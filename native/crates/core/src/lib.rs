@@ -29,11 +29,13 @@ pub mod library_copy;
 pub mod library_profiles;
 pub mod library_swap;
 pub mod log;
+pub mod logical_store; // J1-E: Logical Device file owner
 pub mod module_file_io;
 pub mod module_store;
 pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
 pub mod osc;
+pub mod osc_files; // J1-E: OSC file owner (RUST-OSC-FILE-WRITERS)
 pub mod osc_rows;
 pub mod output;
 pub mod owners; // J0: the file owner traits (one writer per file)

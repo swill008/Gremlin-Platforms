@@ -11,11 +11,17 @@ the file's other keys are left as they are. Writes go through
 gremlin.modules.store, so module-file History records them.
 
 Main thread only.
+
+The file's owner is Rust (core::osc_files::OscFiles, through
+gremlin_ui.RustOscFiles; stage J1-E): the cleaning rules, the file edits, the
+trace lines, the notices and the engine's `osc_file_changed`. This module keeps
+the public names, the page's rows (OscRows is Python's until its own move) and
+the seams the program and the tests replace (path, _rows, new_id, trace, store).
 """
 
 from __future__ import annotations
 
-import ipaddress
+import json
 import logging
 import re
 import uuid
@@ -25,6 +31,7 @@ from typing import TYPE_CHECKING, Any
 from gremlin import trace
 from gremlin.error import quiet
 from gremlin.modules import store
+from gremlin.modules.store_bridge import StoreBridge
 
 if TYPE_CHECKING:
     from gremlin.osc_rows import OscRows
@@ -123,40 +130,6 @@ def _trace(text: str, **kwargs: object) -> None:
 _WHY = re.compile(r"\): (.*?)\.? It is kept in the file")
 
 
-def _note_cleaned(raw: object) -> None:
-    """Trace each server value the file had that clean_server changed to
-    its default ("port abc cleaned to 8001")."""
-    if not trace.osc_on("setup") or not isinstance(raw, dict):
-        return
-    cleaned = clean_server(raw)
-    for key, default in SERVER_DEFAULTS.items():
-        if key not in raw or key == "allow_senders":
-            continue
-        given = raw[key]
-        if (
-            cleaned[key] == default
-            and str(given).strip().lower() != str(default).lower()
-            and not (isinstance(given, bool) and given == default)
-        ):
-            _trace(f"{key} {given} cleaned to {default}")
-    senders = raw.get("allow_senders")
-    for item in senders if isinstance(senders, list) else []:
-        if sender_entry(item) is None:
-            _trace(f"allow_senders {item} dropped (not an IP address or range)")
-
-
-def _identity() -> dict:
-    from gremlin.modules import ids
-
-    return {
-        "kind": "control.hardware",
-        "device": WHO,
-        "direction": "source",
-        "boundName": WHO,
-        "boundGuidLocal": str(ids.OSC).upper(),
-    }
-
-
 def _rows(rows: OscRows | None) -> OscRows:
     if rows is not None:
         return rows
@@ -165,14 +138,52 @@ def _rows(rows: OscRows | None) -> OscRows:
     return OscDevice().rows
 
 
-def _clean(inputs: object) -> list[dict]:
-    """The input rows as a list of dicts, whatever was read (a to_dict()
-    result or the list itself)."""
-    if isinstance(inputs, dict):
-        inputs = inputs.get(KEY)
-    if not isinstance(inputs, list):
-        return []
-    return [dict(r) for r in inputs if isinstance(r, dict)]
+def _dump(value: object) -> str:
+    """A value as the JSON text the owner takes (an object JSON can't hold is
+    given as its text, as the cleaners' str() would read it)."""
+    return json.dumps(value, default=str)
+
+
+_owner: Any = None
+
+
+def _rust() -> Any:  # noqa: ANN401
+    """The Rust UI module (gremlin_ui), loaded once: it holds OSC's file owner."""
+    from gremlin import rust_ui
+
+    return rust_ui.load()
+
+
+def _files() -> Any:  # noqa: ANN401
+    """The Rust owner of OSC's file, made once, over this module's hooks."""
+    global _owner
+    if _owner is None:
+        _owner = _rust().RustOscFiles(_Hooks())
+    return _owner
+
+
+class _Hooks(StoreBridge):
+    """What the owner calls back. Each looks this module's current function up
+    on every call, so a test's replacement of path, new_id, trace or store
+    takes effect at once."""
+
+    def path(self) -> Path:
+        return path()
+
+    def write_path(self) -> Path:
+        return _write_path()
+
+    def trace_on(self) -> bool:
+        return trace.osc_on("setup")
+
+    def trace(self, text: str, warning: bool | None) -> None:
+        if warning is None:
+            _trace(text)
+        else:
+            _trace(text, warning=warning)
+
+    def new_id(self) -> str:
+        return new_id()
 
 
 def _raw(inputs: object) -> list:
@@ -182,332 +193,101 @@ def _raw(inputs: object) -> list:
     return list(inputs) if isinstance(inputs, list) else []
 
 
-def _with_unreadable(inputs: list[dict], rows: object) -> list:
-    """inputs with the entries the rows couldn't read put back in their
-    places (AD1), so a Save never drops a row of the file."""
-    out: list = list(inputs)
-    for index, entry in sorted(
-        getattr(rows, "unreadable", None) or [], key=lambda pair: pair[0]
-    ):
-        out.insert(min(index, len(out)), entry)
-    return out
-
-
-def _number(value: object) -> int | None:
-    try:
-        return int(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
-        return None
-
-
-def _flag(value: object, default: bool) -> bool:
-    if isinstance(value, bool):
-        return value
-    if isinstance(value, str):
-        text = value.strip().lower()
-        if text in ("true", "1", "yes", "on"):
-            return True
-        if text in ("false", "0", "no", "off", ""):
-            return False
-        return default
-    if isinstance(value, (int, float)):
-        return bool(value)
-    return default
-
-
-def _port(value: object, default: int) -> int:
-    number = _number(str(value or "").replace(",", "").strip() or None)
-    return number if number is not None and 1 <= number <= 65535 else default
-
-
-def _delay(value: object, default: int) -> int:
-    try:
-        delay = int(float(str(value).replace(",", "").strip()))
-    except (TypeError, ValueError):
-        return default
-    return max(0, min(delay, 10000))
-
-
 def clean_server(raw: object) -> dict:
     """Server settings with every key, defaults for missing or bad values;
     unknown keys are kept, the old layout's keys dropped (AD7)."""
-    given = dict(raw) if isinstance(raw, dict) else {}
-    out = {k: v for k, v in given.items() if k not in _OLD_SERVER_KEYS}
-    d = SERVER_DEFAULTS
-    out["enabled"] = _flag(given.get("enabled"), d["enabled"])
-    out["host"] = str(given.get("host") or "").strip()
-    out["port"] = _port(given.get("port"), d["port"])
-    out["autorelease_no_arg"] = _flag(
-        given.get("autorelease_no_arg"), d["autorelease_no_arg"]
-    )
-    out["autorelease_delay_ms"] = _delay(
-        given.get("autorelease_delay_ms"), d["autorelease_delay_ms"]
-    )
-    out["pad_args"] = _flag(given.get("pad_args"), d["pad_args"])
-    for key in _BOOL_KEYS:
-        out[key] = _flag(given.get(key), d[key])
-    address = str(given.get("sync_address") or "").strip()
-    out["sync_address"] = address if address.startswith("/") else d["sync_address"]
-    out["feedback_rate"] = _rate(given.get("feedback_rate"), d["feedback_rate"])
-    out["allow_senders"] = clean_senders(given.get("allow_senders"))
-    return out
+    return json.loads(_rust().osc_file_clean_server(_dump(raw)))
 
 
 def sender_entry(text: object) -> str | None:
     """An allow-list entry in its usual form ("192.168.1.5",
     "192.168.1.0/24"), or None when it is neither an IP address nor a CIDR
     range. Host bits of a range are dropped (192.168.1.7/24 is the /24)."""
-    raw = str(text if text is not None else "").strip()
-    if not raw:
-        return None
-    try:
-        if "/" in raw:
-            return str(ipaddress.ip_network(raw, strict=False))
-        return str(ipaddress.ip_address(raw))
-    except ValueError:
-        return None
+    return _rust().osc_file_sender_entry(_dump(text))
 
 
 def clean_senders(raw: object) -> list[str]:
     """The allow-list: entries in their usual form, bad ones dropped, each
     once, in the order given."""
-    if isinstance(raw, (str, bytes)) or not isinstance(raw, (list, tuple)):
-        return []
-    out: list[str] = []
-    for item in raw:
-        entry = sender_entry(item)
-        if entry is not None and entry not in out:
-            out.append(entry)
-    return out
-
-
-def _rate(value: object, default: int) -> int:
-    try:
-        rate = int(float(str(value).replace(",", "").strip()))
-    except (TypeError, ValueError):
-        return default
-    return rate if rate >= 1 else default
-
-
-def _float(value: object, default: float) -> float:
-    try:
-        return float(str(value).replace(",", "").strip())
-    except (TypeError, ValueError):
-        return default
+    return json.loads(_rust().osc_file_clean_senders(_dump(raw)))
 
 
 def new_id() -> str:
     return uuid.uuid4().hex
 
 
-# Fixed: the "Default" target keeps one id everywhere.
-_ORIGIN = uuid.UUID("0b8e6a52-3f4d-4c1e-a7d9-91c2f5e83b47")
-
-
 def default_target() -> dict:
     """The "Default" target, 127.0.0.1:8000 (S9, S96)."""
-    return {
-        "id": uuid.uuid5(_ORIGIN, "target:default").hex,
-        "name": DEFAULT_TARGET,
-        "host": DEFAULT_TARGET_HOST,
-        "port": DEFAULT_TARGET_PORT,
-    }
+    return json.loads(_rust().osc_file_default_target())
 
 
 def clean_targets(raw: object) -> list[dict]:
     """Targets as {id, name, host, port}: rows that aren't dicts are dropped,
     a missing id is made, a bad port becomes 8000; ids are unique."""
-    out: list[dict] = []
-    seen: set[str] = set()
-    for entry in raw if isinstance(raw, list) else []:
-        if not isinstance(entry, dict):
-            continue
-        row = dict(entry)
-        tid = str(row.get("id") or "").strip()
-        if not tid or tid in seen or tid == REPLY:
-            tid = new_id()
-        seen.add(tid)
-        row["id"] = tid
-        row["name"] = str(row.get("name") or "").strip()
-        row["host"] = str(row.get("host") or "").strip()
-        row["port"] = _port(row.get("port"), DEFAULT_TARGET_PORT)
-        out.append(row)
-    return out
-
-
-def _source(raw: object) -> dict:
-    given = raw if isinstance(raw, dict) else {}
-    kind = str(given.get("kind") or "")
-    if kind not in SOURCE_KINDS:
-        kind = "mode"
-
-    def part(value: object) -> int | str | None:
-        if value is None or value == "":
-            return None
-        if isinstance(value, int) and not isinstance(value, bool):
-            return value
-        return str(value)
-
-    out: dict = {
-        "kind": kind,
-        "device": part(given.get("device")),
-        "input": part(given.get("input")),
-    }
-    # action_state's action id; kept only when set.
-    action = str(given.get("action") or "").strip()
-    if action:
-        out["action"] = action
-    return out
+    return json.loads(_rust().osc_file_clean_targets(_dump(raw), new_id))
 
 
 def clean_feedback(raw: object) -> list[dict]:
     """Feedback rows with every key (see the OSC contract); defaults for
     missing or bad values; unknown keys are kept."""
-    out: list[dict] = []
-    seen: set[str] = set()
-    for entry in raw if isinstance(raw, list) else []:
-        if not isinstance(entry, dict):
-            continue
-        row = dict(entry)
-        fid = str(row.get("id") or "").strip()
-        if not fid or fid in seen:
-            fid = new_id()
-        seen.add(fid)
-        row["id"] = fid
-        row["enabled"] = _flag(row.get("enabled"), True)
-        row["source"] = _source(row.get("source"))
-        row["target"] = str(row.get("target") or REPLY).strip() or REPLY
-        row["address"] = str(row.get("address") or "").strip()
-        row["min"] = _float(row.get("min"), 0.0)
-        row["max"] = _float(row.get("max"), 1.0)
-        kind = str(row.get("type") or "auto").strip().lower()
-        row["type"] = kind if kind in VALUE_TYPES else "auto"
-        # Off/on values and template: kept only when set (rows without them
-        # stay as they were written).
-        for key in ("off_value", "on_value"):
-            value = _off_on(row.pop(key, None))
-            if value is not None:
-                row[key] = value
-        template = row.pop("template", None)
-        if template in TEMPLATES:
-            row["template"] = template
-        # Show under this input (S153): an OSC input uid, kept only when set.
-        under = str(row.pop("input", None) or "").strip()
-        if under:
-            row["input"] = under
-        out.append(row)
-    return out
-
-
-def _off_on(value: object) -> str | int | float | None:
-    """An off/on value: None (not set: Min/Max are sent), a number, or
-    text such as "#2a7a46"."""
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return value
-    text = str(value).strip()
-    return text or None
+    return json.loads(_rust().osc_file_clean_feedback(_dump(raw), new_id))
 
 
 def find_companion_target(targets: list[dict] | None = None) -> dict | None:
     """The target named "Companion", else one at 127.0.0.1:12321."""
     targets = read_targets() if targets is None else targets
-    for target in targets:
-        if str(target.get("name") or "").casefold() == COMPANION_TARGET.casefold():
-            return target
-    for target in targets:
-        here = (target.get("host"), target.get("port"))
-        if here == (COMPANION_HOST, COMPANION_PORT):
-            return target
-    return None
+    found = _rust().osc_file_find_companion_target(_dump(targets))
+    return None if found is None else json.loads(found)
 
 
 def ensure_companion_target(who: str = "") -> dict:
     """The Companion target, added (127.0.0.1:12321) when there is none.
     Raises OSError when the write failed."""
-    targets = read_targets()
-    found = find_companion_target(targets)
-    if found is not None:
-        return found
-    target = {
-        "id": new_id(),
-        "name": COMPANION_TARGET,
-        "host": COMPANION_HOST,
-        "port": COMPANION_PORT,
-    }
-    write_targets([*targets, target], who)
-    return find_companion_target() or target
+    return json.loads(_files().ensure_companion_target(who))
 
 
 def read_inputs() -> list[dict]:
     """The file's input rows; empty when the file is missing or damaged."""
-    return _clean(store.read_path(path()).get(KEY))
+    return json.loads(_files().read_inputs())
 
 
 def read_server() -> dict:
     """The file's server settings, defaults filled in (all defaults when the
     file is missing or damaged)."""
-    return clean_server(store.read_path(path()).get(SERVER_KEY))
+    return json.loads(_files().read_server())
 
 
 def read_targets() -> list[dict]:
     """The file's targets. A file without "targets" gives the one "Default"
     target (written on the next write)."""
-    doc = store.read_path(path())
-    if TARGETS_KEY not in doc:
-        return [default_target()]
-    return clean_targets(doc.get(TARGETS_KEY))
+    return json.loads(_files().read_targets())
 
 
 def read_feedback() -> list[dict]:
     """The file's feedback rows; empty when there are none."""
-    return clean_feedback(store.read_path(path()).get(FEEDBACK_KEY))
-
-
-def _write_key(key: str, value: object, who: str, signal_name: str) -> bool:
-    same: list[bool] = []
-
-    def change(doc: dict) -> bool:
-        if doc.get(key) == value:
-            same.append(True)
-            return False
-        _put_identity(doc)
-        doc[key] = value
-        return True
-
-    count = len(value) if isinstance(value, list) else 0
-    what = f"{count} {_KEY_TEXT.get(key, key)}"
-    if not store.update_path(_write_path(), change, who or WHO):
-        _trace(
-            f"OSC/module.json not written ({what} unchanged)"
-            if same
-            else "OSC/module.json not saved: the file is damaged (refused)",
-            warning=not same,
-        )
-        return False
-    _trace(f"OSC/module.json saved ({what})")
-    _emit(signal_name)
-    return True
-
-
-_KEY_TEXT = {TARGETS_KEY: "targets", FEEDBACK_KEY: "feedback rows"}
+    return json.loads(_files().read_feedback())
 
 
 def write_targets(targets: list[dict], who: str = "") -> bool:
     """Writes the targets list, keeping the rest of the file. True when
     written; False when unchanged or a damaged file was refused. Raises
     OSError when the write failed. Says oscServerSettingsChanged."""
-    return _write_key(
-        TARGETS_KEY, clean_targets(targets), who, "oscServerSettingsChanged"
-    )
+    return _files().write_targets(_dump(targets), who)
 
 
 def write_feedback(rows: list[dict], who: str = "") -> bool:
     """Writes the feedback rows, keeping the rest of the file. True when
     written; False when unchanged or a damaged file was refused. Raises
     OSError when the write failed. Says oscFeedbackChanged."""
-    return _write_key(FEEDBACK_KEY, clean_feedback(rows), who, "oscFeedbackChanged")
+    return _files().write_feedback(_dump(rows), who)
+
+
+def write_server(settings: dict, who: str = "") -> bool:
+    """Writes the server settings (missing keys get defaults), keeping the
+    rest of the file. True when written; False when unchanged or a damaged
+    file was refused. Raises OSError when the write failed. Says
+    oscServerSettingsChanged so the server applies them at once."""
+    return _files().write_server(_dump(settings), who)
 
 
 def load(rows: OscRows | None = None) -> dict:
@@ -531,72 +311,15 @@ def load(rows: OscRows | None = None) -> dict:
         place = places[n] + 1 if n < len(places) else n + 1
         why = found.group(1) if found else warning
         _trace(f"row {place} unreadable: {why} (kept in the file)", warning=True)
-    _note_cleaned(doc.get(SERVER_KEY))
-    if trace.osc_on("setup"):
-        targets = doc.get(TARGETS_KEY) if TARGETS_KEY in doc else [default_target()]
-        skipped = f", {len(places)} unreadable" if places else ""
-        _trace(
-            f"OSC/module.json loaded ({len(_raw(doc.get(KEY))) - len(places)} inputs, "
-            f"{len(clean_targets(targets))} targets{skipped})"
-        )
+    _files().trace_cleaned(_dump(doc.get(SERVER_KEY)))
+    _files().trace_loaded(_dump(doc), len(places))
     target.layout = store.normalize_layout(doc.get(store.LAYOUT_KEY))
-    target.names = _read_names(doc)
+    target.names = json.loads(_rust().osc_file_read_names(_dump(doc)))
     # What the file held: a save writes only the names the page changed,
     # so names written another way (Module Setup, Device Pack) are kept.
     target.names_loaded = dict(target.names)
     target.mark_saved()
     return clean_server(doc.get(SERVER_KEY))
-
-
-def _read_names(doc: dict) -> dict[str, str]:
-    """Your names for OSC's inputs: the claim's "osc:<uid>" friendly names."""
-    claim = doc.get("claim")
-    friendly = claim.get("friendly") if isinstance(claim, dict) else None
-    names: dict[str, str] = {}
-    for key, value in (friendly or {}).items():
-        key_text, text = str(key), str(value or "").strip()
-        if key_text.startswith(NAME_PREFIX) and key_text != NAME_PREFIX and text:
-            names[key_text] = text
-    return names
-
-
-def _put_layout(
-    doc: dict, layout: dict, names: dict[str, str], loaded: dict[str, str]
-) -> None:
-    """The page's groups, order and names into the file's "layout" key and
-    the claim's "osc:<uid>" friendly names. Only names the page changed
-    since it read the file are written or removed; others are kept."""
-    if not layout or layout == store.empty_layout():
-        doc.pop(store.LAYOUT_KEY, None)
-    else:
-        doc[store.LAYOUT_KEY] = layout
-    claim = doc.get("claim")
-    if not isinstance(claim, dict):
-        claim = doc["claim"] = {}
-    friendly = claim.get("friendly")
-    if not isinstance(friendly, dict):
-        friendly = {}
-    friendly = dict(friendly)
-    for key in loaded:
-        if key not in names:
-            friendly.pop(key, None)
-    for key, name in names.items():
-        if name and loaded.get(key) != name:
-            friendly[key] = name
-    if friendly:
-        claim["friendly"] = friendly
-    else:
-        claim.pop("friendly", None)
-    if not claim:
-        doc.pop("claim", None)
-
-
-def _put_identity(doc: dict) -> None:
-    # What makes it OSC's module file for the Library and Import; kept as
-    # they are when already there.
-    for key, value in _identity().items():
-        if not doc.get(key):
-            doc[key] = value
 
 
 def save(rows: OscRows | None = None, who: str = "") -> bool:
@@ -605,20 +328,16 @@ def save(rows: OscRows | None = None, who: str = "") -> bool:
     their places (AD1). False when a damaged file was refused (said in the
     error dialog); raises OSError when the write failed."""
     source = _rows(rows)
-    inputs = _with_unreadable(_clean(source.to_dict()), source)
+    given = {
+        "to_dict": source.to_dict(),
+        "unreadable": [[i, e] for i, e in getattr(source, "unreadable", None) or []],
+    }
     layout = store.normalize_layout(source.layout)
     names = dict(source.names)
     loaded = dict(getattr(source, "names_loaded", {}) or {})
-
-    def change(doc: dict) -> None:
-        _put_identity(doc)
-        doc[KEY] = inputs
-        _put_layout(doc, layout, names, loaded)
-
-    if not store.update_path(_write_path(), change, who or WHO):
-        _trace("OSC/module.json not saved: the file is damaged (refused)", warning=True)
+    given.update({"layout": layout, "names": names, "loaded": loaded})
+    if not _files().save(_dump(given), who):
         return False
-    _trace(f"OSC/module.json saved ({len(inputs)} inputs)")
     source.names_loaded = names
     source.mark_saved()
     return True
@@ -632,39 +351,8 @@ def save_if_dirty(who: str = "") -> bool:
     return save(rows, who)
 
 
-def _emit(name: str) -> None:
-    from gremlin.signal import signal
-
-    sig = getattr(signal, name, None)
-    if sig is not None:
-        sig.emit()
-
-
-def write_server(settings: dict, who: str = "") -> bool:
-    """Writes the server settings (missing keys get defaults), keeping the
-    rest of the file. True when written; False when unchanged or a damaged
-    file was refused. Raises OSError when the write failed. Says
-    oscServerSettingsChanged so the server applies them at once."""
-    server = clean_server(settings)
-
-    same: list[bool] = []
-
-    def change(doc: dict) -> bool:
-        if doc.get(SERVER_KEY) == server:
-            same.append(True)
-            return False
-        _put_identity(doc)
-        doc[SERVER_KEY] = server
-        return True
-
-    if not store.update_path(_write_path(), change, who or WHO):
-        _trace(
-            "OSC/module.json not written (server settings unchanged)"
-            if same
-            else "OSC/module.json not saved: the file is damaged (refused)",
-            warning=not same,
-        )
-        return False
-    _trace("OSC/module.json saved (server settings)")
-    _emit("oscServerSettingsChanged")
-    return True
+def reloaded(warnings: list[str]) -> None:
+    """OSC's rows were read again after the file was replaced (store._reload_osc):
+    the inputs that couldn't be read are said, screens redraw, the server applies
+    the settings at once."""
+    _files().reloaded([str(w) for w in warnings])

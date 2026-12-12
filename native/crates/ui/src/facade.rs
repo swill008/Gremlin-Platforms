@@ -13,6 +13,13 @@
 
 use gremlin_core::error::GremlinError;
 
+#[cfg(feature = "pyext")]
+pub mod logical_store; // J1-E: gremlin.logical_device_file over core::logical_store::LogicalFile
+#[cfg(feature = "pyext")]
+pub mod osc_files;
+#[cfg(feature = "pyext")]
+mod py_bridge; // J1-E: what the store facades share // J1-E: gremlin.osc_device_file over core::osc_files::OscFiles
+
 /// The Python exception a facade raises for `error`: (module, class name).
 pub fn python_exception(error: &GremlinError) -> (&'static str, &'static str) {
     const OWN: &str = "gremlin.error";
