@@ -1,0 +1,307 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+"""Live Log Reader > Trace (D-01-TRACE), through the program's own window
+calls (D-RUST-J-WINDOW-TESTS). The same checks as test/unit/test_trace_tab.py,
+which drives PySide6 and the trace module inside the process.
+
+The Trace tab opens by a click, a device is ticked by a click, Tracing is
+turned on by a click; then tracing is on, red debug mode shows, Debug >
+Tracing is checked, and it all stays on when the window closes. Trace lines
+show in the tab, and Save Diagnostics puts trace.log in its zip. No QML
+warnings from the new files.
+
+What differs: the trace module's own state (`trace.ticked(...)`,
+`trace.osc_ticked()`) is read from what the window shows instead (the
+tick's colour, the "k of 5" count, the status line "1 device"). The probe
+line the old test wrote with `trace.event` is replaced by lines the program
+writes itself when tracing starts ("Tracing on", "Trace rows ticked: ...").
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import zipfile
+from collections.abc import Iterator
+
+import pytest
+from behaviour.harness import (  # pyright: ignore[reportMissingImports]
+    AnotherCopyOpen,
+    Program,
+)
+
+from . import wtools
+from .harness import Item, Ui, has_text
+
+LOG = "Live Log Reader"
+SIZE = (1200, 4000)  # tall: the list draws only the rows in view
+OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
+STARTED_LINES = ("Tracing on", "Trace rows ticked: 1 device(s)")
+
+
+@pytest.fixture(scope="module")
+def program(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Program]:
+    """The program with Qt's binding-removal notes on (the QML warnings the
+    last test looks for are read from qt.log)."""
+    started = Program(tmp_path_factory.mktemp("parity-ui-trace"))
+    old = os.environ.get("QT_LOGGING_RULES")
+    os.environ["QT_LOGGING_RULES"] = "qt.qml.binding.removal.info=true"
+    try:
+        try:
+            started.start()
+        except AnotherCopyOpen as e:
+            pytest.skip(str(e))
+        yield started
+    finally:
+        started.stop()
+        if old is None:
+            os.environ.pop("QT_LOGGING_RULES", None)
+        else:
+            os.environ["QT_LOGGING_RULES"] = old
+
+
+@pytest.fixture(autouse=True)
+def tracing_off_after(program: Program) -> Iterator[None]:
+    """Tracing is the program's own state: each test leaves it off."""
+    yield
+    if program.call("state")["tracing"]:
+        program.call("command.run", id="debug.tracing")
+
+
+def _main(ui: Ui) -> str:
+    return ui.titles()[0]
+
+
+def _open_trace(ui: Ui) -> list[Item]:
+    ui.open("debug.liveLog", LOG)
+    wtools.resize(ui, LOG, *SIZE)
+    ui.press(LOG, "Trace")
+    return wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "traceTree")),
+        "the Trace tab's list",
+    )
+
+
+def _tick(items: list[Item], prefix: str) -> Item:
+    """The first tick box whose name starts with `prefix`."""
+    return next(i for i in items if str(i["name"]).startswith(prefix))
+
+
+def _click_tick(ui: Ui, prefix: str) -> list[Item]:
+    name = str(_tick(wtools.read(ui, LOG), prefix)["name"])
+    before = wtools.first(wtools.read(ui, LOG), name)["color"]
+    wtools.click(ui, LOG, name)
+    return wtools.wait(
+        ui,
+        LOG,
+        lambda i: (
+            wtools.first(i, name)["color"] != before
+            or wtools.first(i, name)["text"] != ""
+        ),
+        f"'{name}' changed by a click",
+    )
+
+
+def _count_of_five(items: list[Item]) -> str:
+    return next(str(i["text"]) for i in items if str(i["text"]).endswith(" of 5"))
+
+
+def _debug_menu_tracing_checked(ui: Ui) -> bool:
+    """Opens the main window's Debug menu and reads the Tracing check."""
+    ui.press(_main(ui), "Debug")
+    items = wtools.wait(
+        ui,
+        _main(ui),
+        lambda i: any(r.get("popup") and r["text"] == "Tracing" for r in i),
+        "the Debug menu",
+    )
+    checked = next(r for r in items if r.get("popup") and r["text"] == "Tracing").get(
+        "checked"
+    )
+    wtools.key(ui, _main(ui), "Esc")
+    return bool(checked)
+
+
+def _frame_shown(ui: Ui, title: str) -> bool:
+    return bool(wtools.named_all(wtools.read(ui, title), "gremlinDebugFrame"))
+
+
+def _tracing_on(program: Program, ui: Ui) -> None:
+    ui.press(LOG, "traceSwitch")
+    assert program.call("state")["tracing"] is True
+
+
+def test_tracing_is_off_at_start(program: Program) -> None:
+    assert program.call("state")["tracing"] is False
+
+
+def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
+    items = _open_trace(ui)
+    device = str(_tick(items, "traceTick_device_")["name"])
+    unticked = wtools.first(items, device)["color"]
+    # The device opens to its controls by a click on its name.
+    row = device.replace("traceTick_", "traceRow_")
+    if not wtools.named_all(items, "traceTick_control_Axis 1"):
+        wtools.click(ui, LOG, row)
+    items = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "traceTick_control_Axis 1")),
+        "the device's controls",
+    )
+    control_unticked = wtools.first(items, "traceTick_control_Axis 1")["color"]
+    ticked = _click_tick(ui, device)
+    assert wtools.first(ticked, device)["color"] != unticked
+    assert wtools.first(ticked, "traceTick_control_Axis 1")["color"] != control_unticked
+    status = wtools.first(ticked, "traceStatusTicked")["text"]
+    assert str(status).startswith("<b>1</b> device"), status
+    _click_tick(ui, device)  # leave it unticked
+
+
+def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
+    items = _open_trace(ui)
+    assert all(wtools.named_all(items, f"traceRow_osc-area_{n}") for n in OSC_AREAS), (
+        "the OSC row's five areas"
+    )
+    assert wtools.named_all(items, "traceTick_osc_OSC")
+    none = wtools.first(items, "traceTick_osc_OSC")["color"]
+    assert _count_of_five(items) == "0 of 5"
+    area = wtools.first(items, "traceTick_osc-area_Receive")["color"]
+    # One area: the row is partly ticked, "1 of 5"; only that area is ticked.
+    one = _click_tick(ui, "traceTick_osc-area_Receive")
+    assert _count_of_five(one) == "1 of 5"
+    assert wtools.first(one, "traceTick_osc_OSC")["text"] == "\u2013"
+    assert wtools.first(one, "traceTick_osc-area_Receive")["color"] != area
+    for other in OSC_AREAS[1:]:
+        assert wtools.first(one, f"traceTick_osc-area_{other}")["color"] == area
+    # The row: all five; again: none.
+    everything = _click_tick(ui, "traceTick_osc_OSC")
+    assert _count_of_five(everything) == "5 of 5"
+    assert wtools.first(everything, "traceTick_osc_OSC")["color"] != none
+    nothing = _click_tick(ui, "traceTick_osc_OSC")
+    assert _count_of_five(nothing) == "0 of 5"
+    assert wtools.first(nothing, "traceTick_osc_OSC")["color"] == none
+    # The Points filter has an OSC choice.
+    ui.press(LOG, "Points: All \u25be")
+    menu = wtools.wait(
+        ui, LOG, lambda i: any(r.get("popup") for r in i), "the Points menu"
+    )
+    assert "OSC" in wtools.popup_texts(menu)
+    wtools.key(ui, LOG, "Esc")
+
+
+def test_screen_saver_mode_row_ticks_by_click(ui: Ui) -> None:
+    items = _open_trace(ui)
+    name = str(_tick(items, "traceTick_screen-saver_")["name"])
+    off = wtools.first(items, name)["color"]
+    on = _click_tick(ui, "traceTick_screen-saver_")
+    assert wtools.first(on, name)["color"] != off
+    back = _click_tick(ui, "traceTick_screen-saver_")
+    assert wtools.first(back, name)["color"] == off
+
+
+def test_switch_turns_on_tracing_red_debug_mode_and_menu_check(
+    program: Program, ui: Ui
+) -> None:
+    _open_trace(ui)
+    assert not _frame_shown(ui, LOG)
+    assert not _frame_shown(ui, _main(ui))
+    assert not _debug_menu_tracing_checked(ui)
+    _tracing_on(program, ui)
+    items = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "gremlinDebugFrame")),
+        "the red debug frame",
+    )
+    assert _frame_shown(ui, _main(ui))
+    assert _debug_menu_tracing_checked(ui)
+    since = wtools.first(items, "traceSince")["text"]
+    assert str(since).startswith("since "), since
+
+
+def test_tracing_keeps_running_when_the_window_closes(program: Program, ui: Ui) -> None:
+    _open_trace(ui)
+    _tracing_on(program, ui)
+    ui.close(LOG)
+    assert program.call("state")["tracing"] is True
+    assert _debug_menu_tracing_checked(ui)
+    assert _frame_shown(ui, _main(ui))
+
+
+def test_trace_lines_show_in_the_tab(program: Program, ui: Ui) -> None:
+    _open_trace(ui)
+    _click_tick(ui, "traceTick_device_")
+    _tracing_on(program, ui)
+    items = wtools.wait(
+        ui,
+        LOG,
+        lambda i: all(has_text(i, line) for line in STARTED_LINES),
+        "the lines tracing writes when it starts",
+    )
+    assert "lines" in str(wtools.first(items, "traceStatusLines")["text"])
+    _click_tick(ui, "traceTick_device_")
+
+
+def test_save_diagnostics_has_trace_log(
+    program: Program, ui: Ui, tmp_path: pathlib.Path
+) -> None:
+    _open_trace(ui)
+    _click_tick(ui, "traceTick_device_")
+    _tracing_on(program, ui)
+    wtools.wait(ui, LOG, lambda i: has_text(i, STARTED_LINES[1]), "trace lines")
+    _click_tick(ui, "traceTick_device_")
+    ui.open("help.diagnostics", "Save Diagnostics")
+    dest = tmp_path / "diag.zip"
+    program.call("test.answer_dialog", path=str(dest))
+    ui.press("Save Diagnostics", "Save\u2026")
+    wtools.wait(
+        ui,
+        "Save Diagnostics",
+        lambda i: any(str(r["text"]).startswith("Diagnostics saved") for r in i),
+        "the saved zip",
+    )
+    with zipfile.ZipFile(dest) as zf:
+        names = sorted(zf.namelist())
+        trace = next((n for n in names if n.endswith("trace.log")), None)
+        assert "logs/trace.log" in names, names
+        assert trace is not None
+        text = zf.read(trace).decode("utf-8")
+    assert "Tracing on" in text
+
+
+def test_debug_menu_tracing_turns_it_off(program: Program, ui: Ui) -> None:
+    _open_trace(ui)
+    _tracing_on(program, ui)
+    ui.press(_main(ui), "Debug")
+    wtools.wait(
+        ui,
+        _main(ui),
+        lambda i: any(r.get("popup") and r["text"] == "Tracing" for r in i),
+        "the Debug menu",
+    )
+    ui.press(_main(ui), "Tracing")
+    wtools.wait(ui, LOG, lambda i: has_text(i, "Tracing off"), "the switch off")
+    assert program.call("state")["tracing"] is False
+
+
+def test_no_qml_warnings_from_the_trace_tab(program: Program, ui: Ui) -> None:
+    _open_trace(ui)
+    _tracing_on(program, ui)
+    ui.close(LOG)
+    log = program.home / "Gremlin Platforms" / "logs" / "qt.log"
+    text = log.read_text("utf-8", "replace") if log.is_file() else ""
+    seen = text + program.output(100000)
+    bad = [
+        line
+        for line in seen.splitlines()
+        if "LiveLogTrace.qml" in line
+        or "DialogLiveLog.qml" in line
+        or "main_commands.js" in line
+        or "trace_model" in line
+    ]
+    assert bad == [], "\n".join(bad)
