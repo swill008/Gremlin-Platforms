@@ -449,6 +449,7 @@ impl qobject::HardwareLayoutModel {
                     e.on_pending(&first, &second)
                 });
             }
+            other if other.starts_with("osc") => {}
             other => log::error!("Device Bindings page: unknown notice {other}"),
         }
     }

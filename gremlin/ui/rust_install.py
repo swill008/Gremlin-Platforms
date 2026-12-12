@@ -6130,3 +6130,370 @@ def hardware_backend_of(model: QtCore.QObject) -> _HardwareBackend | None:
     import shiboken6
 
     return hardware_backends.get(int(shiboken6.getCppPointer(model)[0]))
+
+
+# ---- OSC page (09 S122, S134, S141, S145-S164) ------------------------------------
+
+_OSC_FEEDBACK_WHO = "OSC page"
+
+
+class _OscLayoutBackend(_LayoutProfileBackend):
+    """What the Rust OscLayoutModel asks of the program (native/crates/ui
+    binding_pages/osc_python.rs `PyOscBackend`), one object per model: OSC's
+    rows and their layout, the feedback rows in OSC's module file, the live
+    state, the OSC Monitor's seen addresses and the settings edits. Each call
+    is the one Python's OscLayoutModel and OscLayoutStore made at that point.
+    Lists and dicts cross as JSON text."""
+
+    def bind(self, model: int) -> None:
+        self._model = int(model)
+
+    # OSC's rows
+
+    @staticmethod
+    def _rows() -> Any:  # noqa: ANN401
+        from gremlin.osc import OscDevice
+
+        return OscDevice().rows
+
+    def _row(self, uid: str) -> Any:  # noqa: ANN401
+        return self._rows().by_uid(uid)
+
+    def inputs(self) -> str:
+        import json
+
+        from gremlin.types import InputType
+
+        out = []
+        for r in self._rows().rows():
+            out.append(
+                {
+                    "uid": r.uid,
+                    "kind": "axis" if r.input_type == InputType.JoystickAxis else "button",
+                    "id": r.input_id,
+                    "label": r.label,
+                    "mode": r.mode,
+                    "source": r.source,
+                    "range_min": r.range_min,
+                    "range_max": r.range_max,
+                    "enc_format": r.enc_format,
+                    "enc_output": r.enc_output,
+                    "enc_step": r.enc_step,
+                    "enc_accel": r.enc_accel,
+                    "delay_ms": r.delay_ms,
+                    "cmd_mode": r.cmd_mode,
+                    "data": list(r.data),
+                    "trigger": r.trigger,
+                    "invert": r.invert,
+                    "deadzone": list(r.deadzone),
+                    "is_pattern": bool(r.is_pattern),
+                }
+            )
+        return json.dumps(out)
+
+    def uid_of(self, kind: str, input_id: int) -> str | None:
+        from gremlin.types import InputType
+
+        return self._rows().uid_of(  # type: ignore[no-any-return]
+            InputType.JoystickAxis if kind == "axis" else InputType.JoystickButton,
+            input_id,
+        )
+
+    def layout(
+        self,
+    ) -> tuple[list[str], list[str], list[tuple[str, str]], list[tuple[str, str]]]:
+        from gremlin.modules import store
+
+        rows = self._rows()
+        doc = store.normalize_layout(rows.layout)
+        return (
+            list(doc["groups"]),
+            list(doc["order"]),
+            [(str(k), str(v)) for k, v in doc["group_of"].items()],
+            [(str(k), str(v or "")) for k, v in rows.names.items()],
+        )
+
+    def set_layout(
+        self,
+        groups: list[str],
+        order: list[str],
+        group_of: list[tuple[str, str]],
+        names: list[tuple[str, str]],
+    ) -> None:
+        self._rows().set_layout(
+            {"groups": groups, "order": order, "group_of": dict(group_of)},
+            dict(names),
+        )
+
+    def rows_dict(self) -> str:
+        import json
+
+        return json.dumps(self._rows().to_dict()["inputs"])
+
+    def load_rows(self, text: str) -> None:
+        import json
+
+        rows = self._rows()
+        rows.load_dict({"inputs": json.loads(text)}, keep_unreadable=True)
+        # load_dict counts as saved; this is an edit to save.
+        rows.mark_dirty()
+
+    def delete_row(self, uid: str) -> None:
+        self._rows().delete(uid)
+
+    # The feedback rows in OSC's module file
+
+    def stored_feedback(self) -> str:
+        import copy
+        import json
+
+        from gremlin import osc_device_file
+        from gremlin.modules import store
+
+        raw = store.read_path(osc_device_file.path()).get(osc_device_file.FEEDBACK_KEY)
+        return json.dumps(copy.deepcopy(raw) if isinstance(raw, list) else [])
+
+    def read_feedback(self) -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_feedback())
+
+    def write_feedback(self, text: str) -> None:
+        import json
+
+        from gremlin import osc_device_file
+
+        osc_device_file.write_feedback(json.loads(text), _OSC_FEEDBACK_WHO)
+
+    def read_targets(self) -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_targets())
+
+    def clean_row(self, text: str) -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.clean_feedback([json.loads(text)])[0])
+
+    def new_id(self) -> str:
+        from gremlin import osc_device_file
+
+        return osc_device_file.new_id()
+
+    def new_row(self) -> str:
+        import json
+
+        from gremlin.ui import osc_feedback_model
+
+        return json.dumps(osc_feedback_model.new_row())
+
+    def action_inputs(self) -> list[tuple[str, str]]:
+        from gremlin.ui import osc_feedback_model
+
+        profile = self._profile()
+        if profile is None:
+            return []
+        return list(osc_feedback_model.action_inputs(profile).items())
+
+    def stateful_labels(self) -> list[tuple[str, str]]:
+        from gremlin import action_state
+
+        profile = self._profile()
+        if profile is None:
+            return []
+        out: dict[str, str] = {}
+        for aid, label in action_state.stateful_actions(profile):
+            out.setdefault(str(aid), label)
+        return list(out.items())
+
+    def logical_names(self) -> list[tuple[str, str]]:
+        from gremlin.ui import osc_feedback_model
+
+        return [(c["value"], c["text"]) for c in osc_feedback_model.logical_choices()]
+
+    def vjoy_ids(self) -> list[int]:
+        from gremlin.ui import osc_feedback_model
+
+        return list(osc_feedback_model._vjoy_ids())
+
+    def check_pattern(self, address: str) -> str:
+        from gremlin import osc_pattern
+
+        # Outgoing addresses are exact (S149).
+        return osc_pattern.check(address, allow_pattern=False)  # type: ignore[no-any-return]
+
+    def address_error(self, address: str) -> str:
+        from gremlin import osc_pattern
+
+        return osc_pattern.check(address)  # type: ignore[no-any-return]
+
+    def companion_target(self) -> str:
+        from gremlin import osc_device_file
+
+        found = osc_device_file.find_companion_target()
+        if found is None:
+            found = osc_device_file.ensure_companion_target(_OSC_FEEDBACK_WHO)
+        return str(found["id"])
+
+    def template_row(self, kind: str, target_id: str) -> tuple[bool, str]:
+        import json
+
+        from gremlin.ui import osc_feedback_model
+
+        row = osc_feedback_model.template_row(kind, {}, target_id)
+        if isinstance(row, str):
+            return (False, row)
+        return (True, json.dumps(row))
+
+    # Live state and the settings edits
+
+    def live(self, uid: str) -> str | None:
+        import json
+
+        from gremlin.osc import OscRuntime
+
+        found = OscRuntime().live(uid) if uid else None
+        return None if found is None else json.dumps(found)
+
+    def take_press(self, uid: str) -> bool:
+        from gremlin.osc import OscRuntime
+
+        return bool(OscRuntime().take_press(uid))
+
+    def now(self) -> float:
+        from gremlin import clock
+
+        return float(clock.now())
+
+    def seen_addresses(self) -> list[str]:
+        from gremlin.ui import osc_device_model
+
+        return osc_device_model.seen_addresses()
+
+    def seen_matching(self, address: str, seen: list[str] | None) -> list[str]:
+        from gremlin.ui import osc_device_model
+
+        return osc_device_model.seen_matching(address, seen)
+
+    def last_edit(self) -> tuple[int, str]:
+        from gremlin.ui import osc_device_model
+
+        return osc_device_model.last_edit()
+
+    def emit_modified(self) -> None:
+        from gremlin.ui import osc_device_model
+
+        osc_device_model._emit_modified()
+
+    def highlighting_free(self) -> bool:
+        from gremlin import shared_state
+        from gremlin.config import Configuration
+
+        return bool(Configuration().value("ui", "general", "input-highlighting")) and not (
+            shared_state.suspend_input_highlighting() or shared_state.runtime_active()
+        )
+
+    def update_settings(self, uid: str, text: str) -> str:
+        import json
+
+        from gremlin.ui import osc_device_model
+
+        return osc_device_model.update_settings(uid, json.loads(text))
+
+    def has_actions(self, uid: str) -> bool:
+        from gremlin.ui import osc_device_model
+
+        row = self._row(uid)
+        return row is not None and bool(osc_device_model.has_actions(row))
+
+    def settings_of(self, uid: str) -> str:
+        import json
+
+        from gremlin.ui import osc_device_model
+
+        row = self._row(uid)
+        return json.dumps({} if row is None else osc_device_model.settings_of(row))
+
+    def companion_text(self, uid: str) -> str:
+        from gremlin.ui import osc_device_model
+
+        return osc_device_model.companion_text(self._row(uid))  # type: ignore[no-any-return]
+
+    def copy_text(self, text: str) -> None:
+        from gremlin.ui import osc_device_model
+
+        osc_device_model.copy_text(text)
+
+    def send_test(self, uid: str, kind: str, value: float | None) -> bool:
+        from gremlin.osc import OscRuntime
+
+        if value is None:
+            return bool(OscRuntime().send_test(uid, kind))
+        return bool(OscRuntime().send_test(uid, kind, float(value)))
+
+    def release_delay_ms(self) -> int:
+        from gremlin import osc_device_file
+
+        return int(osc_device_file.read_server()["autorelease_delay_ms"])
+
+    def schedule_release(self, uid: str, ms: int) -> None:
+        from gremlin.osc import OscRuntime
+
+        QtCore.QTimer.singleShot(
+            max(1, int(ms)), lambda: OscRuntime().send_test(uid, "release")
+        )
+
+    def setting_keys(self) -> list[str]:
+        from gremlin.ui import osc_device_model
+
+        return list(osc_device_model.SETTING_KEYS)
+
+    def shaping_keys(self) -> list[str]:
+        from gremlin.ui import osc_device_model
+
+        return list(osc_device_model.SHAPING_KEYS)
+
+
+_osc_layout_connected = False
+
+
+def install_osc_layout(
+    profile: Callable[[], Profile | None] | None = None,
+    backend: Callable[[], object] | None = None,
+) -> None:
+    """Connects the Rust OscLayoutModel (the OSC page) to the program: a
+    backend per model, and OSC's own notices (its rows changed, reloaded or
+    modified, the feedback rows, the Logical Device, an input's live state) to
+    every model. The profile notices come from install_hardware_layout. The app
+    does it at start-up, before any QML loads; `profile` and `backend` are for
+    tests; installing again replaces the backend."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_osc_layout_backend(backend or (lambda: _OscLayoutBackend(profile)))
+    global _osc_layout_connected
+    if _osc_layout_connected:
+        return
+    _osc_layout_connected = True
+
+    def notice(what: str, first: str = "") -> None:
+        module.layout_notice(what, first, "")
+
+    for name, what in (
+        ("oscFeedbackChanged", "oscFeedback"),
+        ("oscDeviceModified", "oscModified"),
+        ("oscDeviceReloaded", "oscFileRead"),
+        ("logicalDeviceModified", "oscLogical"),
+    ):
+        found = getattr(signal, name, None)
+        if found is not None:
+            found.connect(lambda *_, what=what: notice(what))
+    from gremlin.osc import OscRuntime
+
+    OscRuntime().liveChanged.connect(lambda uid: notice("oscLive", str(uid)))

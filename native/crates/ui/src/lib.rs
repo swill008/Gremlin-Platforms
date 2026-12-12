@@ -174,6 +174,8 @@ pub mod binding_catalog;
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
 #[cfg(feature = "qt")]
 pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
+#[cfg(feature = "qt")]
+pub mod osc_layout_model; // OSC page: the page's QObject
 
 #[cfg(feature = "qt")]
 mod python;

@@ -366,6 +366,10 @@ def set_hardware_backend(factory: Callable[[], object]) -> None:
     backend (gremlin.ui.rust_install._HardwareBackend) for each
     HardwareLayoutModel."""
 
+def set_osc_layout_backend(factory: Callable[[], object]) -> None:
+    """The OSC page's Python side: a callable that returns a new backend
+    (gremlin.ui.rust_install._OscLayoutBackend) for each OscLayoutModel."""
+
 def layout_notice(what: str, first: str, second: str) -> None:
     """The program's notice to every Device Bindings model: profile,
     modeRenamed (old, new), modeDeleted (name), cantSend, config, devices,

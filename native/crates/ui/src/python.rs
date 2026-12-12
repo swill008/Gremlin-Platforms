@@ -4857,5 +4857,9 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m
     )?)?;
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::binding_pages::osc_python::set_osc_layout_backend,
+        m
+    )?)?;
     Ok(())
 }

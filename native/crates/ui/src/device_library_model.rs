@@ -246,7 +246,7 @@ use crate::device_library_ops::{
 };
 use crate::device_library_window::{self as win, py_str, truthy};
 
-type VariantMap = QMap<QMapPair_QString_QVariant>;
+pub(crate) type VariantMap = QMap<QMapPair_QString_QVariant>;
 
 /// Rust state behind `DeviceLibraryModel`.
 pub struct DeviceLibraryModelRust {
@@ -288,7 +288,7 @@ fn text(value: &str) -> QVariant {
 }
 
 /// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
-fn variant_of(value: &Value) -> QVariant {
+pub(crate) fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::Null => QVariant::default(),
         Value::Bool(b) => QVariant::from(b),
@@ -321,7 +321,7 @@ fn map_of(map: &Map<String, Value>) -> VariantMap {
     out
 }
 
-fn map_value(value: &Value) -> VariantMap {
+pub(crate) fn map_value(value: &Value) -> VariantMap {
     match value {
         Value::Object(map) => map_of(map),
         _ => VariantMap::default(),
@@ -336,7 +336,7 @@ fn list_value(value: &Value) -> QList<QVariant> {
 }
 
 /// What QML handed in, as JSON (Python got the same values from PySide6).
-fn json_of(variant: &QVariant) -> Value {
+pub(crate) fn json_of(variant: &QVariant) -> Value {
     match variant.type_name() {
         "" | "std::nullptr_t" => Value::Null,
         "bool" => json!(variant.value::<bool>().unwrap_or(false)),
@@ -379,7 +379,7 @@ fn json_items(list: &QList<QVariant>) -> Vec<Value> {
     list.iter().map(json_of).collect()
 }
 
-fn json_map(map: &VariantMap) -> Value {
+pub(crate) fn json_map(map: &VariantMap) -> Value {
     Value::Object(
         map.iter()
             .map(|(k, v)| (k.to_string(), json_of(v)))

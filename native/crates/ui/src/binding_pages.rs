@@ -274,6 +274,7 @@ pub mod keyboard_layout; // 05 S128: the Keyboard page
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page
 pub mod osc_layout; // 09 S122-S164: the OSC page
+pub mod osc_python; // 09 S122-S164: the OSC page's Python side
 pub mod qt_base; // 05 S142: the pages' shared Qt side (queue, shown rows, Driver)
 
 #[cfg(test)]

@@ -95,6 +95,47 @@ pub struct OscInput {
     pub is_pattern: bool,
 }
 
+impl OscInput {
+    /// An input from the dict the Python backend builds (its `OscRow` fields).
+    pub fn from_json(d: &Value) -> Option<Self> {
+        let f = |k: &str| d.get(k).and_then(Value::as_f64);
+        let t = |k: &str| d.get(k).and_then(Value::as_str).map(str::to_owned);
+        Some(Self {
+            uid: t("uid")?,
+            input_type: if d.get("kind").and_then(Value::as_str) == Some("axis") {
+                InputType::JoystickAxis
+            } else {
+                InputType::JoystickButton
+            },
+            input_id: d.get("id")?.as_i64()?,
+            label: t("label")?,
+            mode: t("mode")?,
+            source: d.get("source")?.as_i64()?,
+            range_min: f("range_min")?,
+            range_max: f("range_max")?,
+            enc_format: t("enc_format")?,
+            enc_output: t("enc_output")?,
+            enc_step: f("enc_step")?,
+            enc_accel: t("enc_accel")?,
+            delay_ms: d.get("delay_ms").and_then(Value::as_i64),
+            cmd_mode: t("cmd_mode")?,
+            data: d
+                .get("data")?
+                .as_array()?
+                .iter()
+                .map(|v| v.as_str().unwrap_or("").to_owned())
+                .collect(),
+            trigger: d.get("trigger")?.as_bool()?,
+            invert: d.get("invert")?.as_bool()?,
+            deadzone: (
+                d.get("deadzone")?.get(0)?.as_f64()?,
+                d.get("deadzone")?.get(1)?.as_f64()?,
+            ),
+            is_pattern: d.get("is_pattern")?.as_bool()?,
+        })
+    }
+}
+
 /// What the page tells the outside besides the shared engine's [`Event`]s.
 #[derive(Debug, Clone, PartialEq)]
 pub enum OscEvent {
@@ -184,6 +225,18 @@ pub trait OscBackend: ProfileAccess {
     fn companion_target(&self) -> Result<String, String>;
     /// `osc_feedback_model.template_row(kind, {}, target_id)`: the row, or why not (text).
     fn template_row(&self, kind: &str, target_id: &str) -> Result<Value, String>;
+    /// `logical_choices()` as the pickers list them (value and text).
+    fn logical_choices(&self) -> Vec<Value> {
+        Vec::new()
+    }
+    /// The OSC inputs as choices (`osc_device_file.read_inputs()`).
+    fn osc_choices(&self) -> Vec<Value> {
+        Vec::new()
+    }
+    /// The profile's Smart Toggles and Tempos as choices.
+    fn action_choices(&self) -> Vec<Value> {
+        Vec::new()
+    }
     /// `osc_feedback_model.KEY_NOTE`.
     fn key_note(&self) -> String {
         fw::KEY_NOTE.to_owned()
@@ -345,7 +398,7 @@ fn float_of(v: Option<&Value>) -> Option<f64> {
     }
 }
 
-fn truthy(v: Option<&Value>) -> bool {
+pub(crate) fn truthy(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
@@ -1386,7 +1439,61 @@ impl<B: OscBackend> OscPage<B> {
         self.b.osc_event(&OscEvent::FeedbackEditorChanged);
     }
 
-    /// `_editor()` without `choices` (the model adds the pickers' lists).
+    /// The editor's pickers (`_choices()`): the Rust feedback rules' lists.
+    pub fn choices_json(&self) -> Value {
+        let pairs = |labels: &[(&str, &str)]| -> Vec<Value> {
+            labels
+                .iter()
+                .map(|(v, t)| json!({"value": v, "text": t}))
+                .collect()
+        };
+        let mut targets: Vec<Value> = self
+            .b
+            .read_targets()
+            .iter()
+            .map(|t| {
+                let name = text_of(t.get("name"));
+                let text = if name.is_empty() {
+                    format!("{}:{}", text_of(t.get("host")), text_of(t.get("port")))
+                } else {
+                    name
+                };
+                json!({"value": t.get("id").cloned().unwrap_or(Value::Null), "text": text})
+            })
+            .collect();
+        targets.push(json!({"value": fw::REPLY, "text": fw::REPLY_LABEL}));
+        let osc = self.b.osc_choices();
+        let mut show_under = vec![json!({"value": "", "text": SHOW_UNDER_NONE})];
+        show_under.extend(osc.iter().cloned());
+        json!({
+            "kinds": pairs(&fw::KIND_LABELS),
+            "targets": targets,
+            "types": pairs(&fw::TYPE_LABELS),
+            "vjoy": self
+                .b
+                .vjoy_ids()
+                .iter()
+                .map(|i| json!({"value": i, "text": format!("vJoy {i}")}))
+                .collect::<Vec<_>>(),
+            "logical": self.b.logical_choices(),
+            "osc": osc,
+            "actions": self.b.action_choices(),
+            "showUnder": show_under,
+        })
+    }
+
+    /// `_editor()` with `choices` ({} with no draft).
+    pub fn editor_full(&self) -> Value {
+        let mut editor = self.editor_json();
+        if let Some(o) = editor.as_object_mut() {
+            if !o.is_empty() {
+                o.insert("choices".into(), self.choices_json());
+            }
+        }
+        editor
+    }
+
+    /// `_editor()` without `choices` (the golden file's form).
     pub fn editor_json(&self) -> Value {
         let Some(draft) = &self.editor.draft else {
             return json!({});
