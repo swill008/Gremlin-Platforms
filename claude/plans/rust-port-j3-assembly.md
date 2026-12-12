@@ -100,6 +100,17 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 
 - J3-ASM start 12:16; PC froze about 12:42 (six heavy builds) and restarted; resumed 14:08.
 - Step 1 (this plan) 12:16-12:40. Step 2 (the program starts, control API, quit) 14:08-14:24.
+- Merge of rust-port (cfda4e5a) 14:26-14:29. Step 3a (OSC file owner, four OSC screens) 14:29-14:34.
+  Step 3b (the three logs, Options rows) 14:34-14:45.
+
+## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
+
+| Piece | What it needs | Size (no timing data; rough guess) |
+|---|---|---|
+| History's app host | `HistoryHost` (about 15 methods: entry titles, module and Library texts, the restores of inputs, Library and module files, settings values) over the profile host, Library host, module store and config; `FolderFiles` exists | 1-2 h |
+| Full `AppContext` | History's host, the Logical Device rows owner (fu21-j2w7 / MERGE-JB), `Runtime::build` over the context instead of `build_test_mode` (TMP-38) | 30-60 min after History |
+| Normal mode's runtime | `Engine` takes its drivers from outside (`DillSource`, `DllVJoy`, `DllXbox::with_own_pads`, `WinKeySender`, hooks) instead of building the fakes; test mode passes the fakes; never started against real drivers in tests | 1-2 h |
+| The other built backends | each needs app ports: Options window (`StartupEntry`, `Speech`, `ProcessList`, the rows; test mode must not touch the real startup entry or speak), Scripts (`ScriptHost`, `KeyLookup`, `IdentifierObjects`), Calibration (`CalibrationWorld`, the runtime's feed), OSC Server (discovery, Qt clipboard), OSC Feedback (Logical / vJoy / action ports), Search, Health, Xbox Setup, Auto Mapping, Reset Devices, Drivers, HidHide, Update, What's New, edit lock, Xbox page, Device Map pairing | 10-30 min each |
 
 ## 8. How to start it (test mode, off-screen, never the real folder)
 
