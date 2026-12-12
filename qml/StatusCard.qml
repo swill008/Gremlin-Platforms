@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -77,12 +78,11 @@ Rectangle {
     Instantiator {
         id: _oscMaker
         model: _card._isOsc ? 1 : 0
-        // Made by ModelFactory (PYSIDE-1407), owned by the delegate, so it
+        // The Rust OscCardStatus (Gremlin.Backend), owned by the delegate, so it
         // goes when the card stops being the OSC card.
         delegate: QtObject {
             id: _oscHolder
-            readonly property OscCardStatus status:
-                ModelFactory.create("OscCardStatus", _oscHolder)
+            readonly property OscCardStatus status: OscCardStatus {}
         }
     }
     z: stackIndex + (lifting || resizing ? 100 : 0)

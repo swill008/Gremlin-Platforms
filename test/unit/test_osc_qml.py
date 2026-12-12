@@ -142,11 +142,6 @@ def _smoke() -> None:
     class InputIdentifier(QtCore.QObject):
         pass
 
-    class OscSettingsInfo(QtCore.QObject):
-        @QtCore.Slot(result=str)
-        def summary(self) -> str:
-            return "Listening on port 8001."
-
     class OscBulkCapture(QtCore.QObject):
         @QtCore.Slot("QVariant", "QVariant")
         def start(self, model: object, settings: object) -> None:
@@ -257,7 +252,7 @@ def _smoke() -> None:
         "Gremlin.Style", 1, 0, "Style",
     )
     for cls in (
-        OscDeviceManagementModel, OscLayoutModel, OscSettingsInfo,
+        OscDeviceManagementModel, OscLayoutModel,
         OscBulkCapture, InputIdentifier,
     ):
         QtQml.qmlRegisterType(cls, "Gremlin.Device", 1, 0, cls.__name__)
@@ -267,9 +262,13 @@ def _smoke() -> None:
     from gremlin.ui import type_aliases as ta
 
     for cls in (
-        OscDeviceManagementModel, OscLayoutModel, OscSettingsInfo, OscBulkCapture,
+        OscDeviceManagementModel, OscLayoutModel, OscBulkCapture,
     ):
         ta.QML_TYPES[cls.__name__] = cls
+    # The Rust OscSettingsInfo (Gremlin.Backend) over OSC's file.
+    from gremlin.ui import rust_install
+
+    rust_install.install_osc_info()
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(_ROOT / "theme"))
     backend = FakeBackend()
@@ -548,7 +547,6 @@ def test_osc_add_listen_edit_and_import_reach_the_model(tmp_path: pathlib.Path) 
 _REAL = {
     "OscDeviceManagementModel": "gremlin/ui/osc_device_model.py",
     "OscLayoutModel": "gremlin/ui/osc_layout.py",
-    "OscSettingsInfo": "gremlin/ui/osc_settings_info.py",
     "OscBulkCapture": "gremlin/ui/osc_bulk.py",
 }
 

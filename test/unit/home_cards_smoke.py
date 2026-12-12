@@ -191,14 +191,16 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     qml_dir = Path(os.environ.get("HOME_QML_DIR") or (_ROOT / "qml"))
 
-    import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
     import shiboken6
     from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest
     from qt_wait import wait_until  # pyright: ignore[reportMissingImports]
 
     import gremlin.ui.device  # noqa: F401  (Gremlin.Device)
     import gremlin.ui.folder_memory  # noqa: F401  (FilePicker)
-    import gremlin.ui.osc_card_status  # noqa: F401  (OscCardStatus)
+    from gremlin.ui import rust_install
+
+    rust_install.install_osc_card()  # the Rust OscCardStatus (Gremlin.Backend)
+    import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
 
     def result(name: str, value: object) -> None:
         print(f"RESULT {name} {json.dumps(value)}", flush=True)

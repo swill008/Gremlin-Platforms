@@ -5,7 +5,8 @@
 Companion needs from OSC's settings, each OK or what to change.
 
 Only reads OSC's module file and the runtime's state; never changes either.
-The Output tab of OSC's Module Setup shows it (gremlin.ui.osc_companion_model)."""
+The Output tab of OSC's Module Setup shows it (the Rust OscCompanionCheck,
+native/crates/ui osc_companion_model.rs)."""
 
 from __future__ import annotations
 

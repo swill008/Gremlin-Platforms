@@ -476,3 +476,121 @@ def set_auto_mapping_tool_backend(backend: AutoMappingToolBackend) -> None:
 def auto_mapping_tool_changed() -> None:
     """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
     the device change): every live list reads again."""
+
+# ---- H15: OSC Monitor, Home OSC card line, Add window text -------------------------
+
+class OscMonitorBackend:
+    """The object set_osc_monitor_backend takes
+    (gremlin.ui.rust_install._OscMonitorBackend)."""
+
+    def recent(self) -> str:
+        """osc_traffic.recent() as a JSON list of entries."""
+    def listen(self, on: bool) -> None:
+        """Starts or stops delivering each new message to osc_monitor_note."""
+    def hold_open(self, token: str) -> None: ...
+    def release_open(self, token: str) -> None: ...
+    def paused_note(self, address: str) -> None: ...
+    def clear(self) -> None: ...
+    def allow_sender(self, host: str) -> str: ...
+
+def set_osc_monitor_backend(backend: OscMonitorBackend) -> None:
+    """Installs the Python side of the OSC Monitor (09 S138); replaces an earlier one.
+    A call that raises is logged as `<slot> raised: <Type>: <message>`."""
+
+def osc_monitor_note(entry: str) -> None:
+    """The traffic log noted a message (JSON; main thread): every active OscMonitorModel
+    takes it at the end of the current step."""
+
+class OscCardBackend:
+    """The object set_osc_card_backend takes
+    (gremlin.ui.rust_install._OscCardBackend)."""
+
+    def listen_info(self) -> str:
+        """OscRuntime().listenInfo() as JSON (texts)."""
+
+def set_osc_card_backend(backend: OscCardBackend) -> None:
+    """Installs the Python side of the Home OSC card line."""
+
+def osc_card_listen_changed() -> None:
+    """The OSC runtime's listen state changed (main thread)."""
+
+def osc_card_message(address: str, first: str, sender: str | None) -> None:
+    """A message arrived (main thread); `first` is its first value tagged (""
+    for none)."""
+
+class OscInfoBackend:
+    """The object set_osc_info_backend takes
+    (gremlin.ui.rust_install._OscInfoBackend)."""
+
+    def settings(self) -> str:
+        """OSC's server settings and Targets as JSON."""
+
+def set_osc_info_backend(backend: OscInfoBackend) -> None:
+    """Installs the Python side of the OSC Add window's Listening text."""
+
+class OscServerBackend:
+    """The object set_osc_server_backend takes
+    (gremlin.ui.rust_install._OscServerBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_targets(self, targets: str) -> bool: ...
+    def new_id(self) -> str: ...
+    def add_sender(self, text: str) -> str:
+        """JSON {ok, why, error}."""
+    def remove_sender(self, entry: str) -> str: ...
+    def apply_discovery(self, key: str, port: str, announce: bool, find: bool) -> bool:
+        """True when the found list must be read again."""
+    def found(self) -> str: ...
+    def discovery_available(self) -> bool: ...
+    def pc_addresses(self) -> str: ...
+    def copy_text(self, text: str) -> bool: ...
+
+def set_osc_server_backend(backend: OscServerBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Server section."""
+
+def osc_server_reload() -> None:
+    """OSC's file changed (Python's notices): every OscServerModel reads it again."""
+
+def osc_server_found() -> None:
+    """Discovery's list changed: every OscServerModel reads it again."""
+
+class OscCompanionBackend:
+    """The object set_osc_companion_backend takes
+    (gremlin.ui.rust_install._OscCompanionBackend)."""
+
+    def check(self) -> str:
+        """The check's lines, a JSON array of {label, ok, warn, fix}."""
+    def trace_lines(self, lines: str) -> None: ...
+
+def set_osc_companion_backend(backend: OscCompanionBackend) -> None:
+    """Installs the Python side of the Companion setup check."""
+
+class OscFeedbackBackend:
+    """The object set_osc_feedback_backend takes
+    (gremlin.ui.rust_install._OscFeedbackBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_feedback(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_feedback(self, rows: str) -> bool: ...
+    def new_row(self) -> str: ...
+    def check_pattern(self, address: str) -> str:
+        """Why an outgoing address can't be used ("" when it can)."""
+    def vjoy_ids(self) -> str: ...
+    def companion_target(self, targets: str) -> str:
+        """The Companion target's id; "" when the file can't be written."""
+    def logical_choices(self) -> str: ...
+    def osc_choices(self) -> str: ...
+    def action_choices(self) -> str: ...
+
+def set_osc_feedback_backend(backend: OscFeedbackBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Feedback section."""
+
+def osc_feedback_reload() -> None:
+    """OSC's file changed: every OscFeedbackModel reads it again."""
+
+def osc_feedback_logical() -> None:
+    """The Logical Device changed: every OscFeedbackModel announces `changed`."""

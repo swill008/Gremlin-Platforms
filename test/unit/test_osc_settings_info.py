@@ -10,9 +10,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file as odf
-from gremlin.ui.osc_settings_info import OscSettingsInfo
 
 
 @pytest.fixture
@@ -27,7 +27,7 @@ def test_edited_default_target_is_shown(osc_file: Path) -> None:
     default["host"] = "192.168.1.30"
     default["port"] = 9000
     assert odf.write_targets([default])
-    summary = OscSettingsInfo().summary()
+    summary = rust_osc.OscSettingsInfo().summary()
     assert "Targets: Default 192.168.1.30:9000" in summary
     assert "127.0.0.1:8000" not in summary
     assert "Output host" not in summary
@@ -38,7 +38,7 @@ def test_every_target_is_listed(osc_file: Path) -> None:
     [default] = odf.read_targets()
     companion = {"id": "c1", "name": "Companion", "host": "127.0.0.1", "port": 12321}
     assert odf.write_targets([default, companion])
-    summary = OscSettingsInfo().summary()
+    summary = rust_osc.OscSettingsInfo().summary()
     assert "Default 127.0.0.1:8000, Companion 127.0.0.1:12321" in summary
 
 
@@ -47,6 +47,6 @@ def test_output_switch_and_no_targets(osc_file: Path) -> None:
     server["output_enabled"] = False
     assert odf.write_server(server)
     assert odf.write_targets([]) or odf.read_targets() == []
-    summary = OscSettingsInfo().summary()
+    summary = rust_osc.OscSettingsInfo().summary()
     assert "OSC output: Off" in summary
     assert "Targets: none" in summary

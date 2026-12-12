@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
@@ -49,9 +50,8 @@ Item {
     }
     Component.onDestruction: commit()
 
-    // Made by ModelFactory (PYSIDE-1407); lives as long as this section.
-    readonly property OscFeedbackModel _model:
-        ModelFactory.create("OscFeedbackModel", _root)
+    // The Rust OscFeedbackModel (Gremlin.Backend); lives as long as this section.
+    readonly property OscFeedbackModel _model: OscFeedbackModel {}
     Connections {
         target: _model
         function onMessageChanged() {
