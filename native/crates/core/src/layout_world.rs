@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! What the four layout pages (Device Bindings, Keyboard, Logical Device, OSC) ask of the
+//! rest of the program, as one port (J2 wave 3, PG-P). The open profile itself comes through
+//! [`OpenProfile`]; this adds what Python's `rust_install._LayoutProfileBackend` read from
+//! `shared_state`, `binding_summary` and `signal`: the edit lock, the program's facts, an
+//! input's own name on a stick, the notification and `actionsChanged`.
+//!
+//! The port lives in core so the app implements it over its profile owner (permanent
+//! adapter, `app/src/layout_world.rs`) and the UI crate consumes it without either crate
+//! depending on the other.
+
+use std::sync::Arc;
+
+use crate::event::InputType;
+use crate::library_profiles::OpenProfile;
+use crate::usages::UsageFacts;
+
+pub trait LayoutWorld: OpenProfile {
+    /// `binding_summary.editing_locked()`: nothing is edited while the profile runs.
+    fn editing_locked(&self) -> bool;
+    /// What the usage walk asks of the program; None while the program has none (the pages
+    /// then read every input as having no actions).
+    fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>>;
+    /// A stick's own name for one of its inputs (`DeviceDatabase().get_mapping_by_uuid(guid)
+    /// .input_name((type, id))`); None when it has none.
+    fn input_name(&self, _device: &str, _kind: InputType, _id: i64) -> Option<String> {
+        None
+    }
+    /// `signal.showNotification.emit(title, text)`.
+    fn show_notification(&self, title: &str, text: &str);
+    /// `signal.actionsChanged.emit()`.
+    fn actions_changed(&self);
+}

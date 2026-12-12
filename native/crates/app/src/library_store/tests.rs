@@ -183,14 +183,43 @@ impl StoreEnv for FakeStoreEnv {
     }
 }
 
-struct Rig {
-    root: PathBuf,
-    modules: PathBuf,
-    store: LibraryStore,
+/// A store over `modules` (already laid out) with the same fakes as [`Rig`], shared.
+pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
+    let outside = Arc::new(FakeOutside {
+        wires: FakeEnvWires,
+        world: device_pack::NoWorld,
+    });
+    let env = Arc::new(FakeStoreEnv {
+        outside: Arc::clone(&outside),
+        notices: Mutex::new(0),
+    });
+    let host = Arc::new(StoreHost::new(
+        modules.clone(),
+        Arc::new(NoHistory),
+        Arc::new(SystemClock),
+        env,
+    ));
+    Arc::new(LibraryStore::new(modules, host, outside))
+}
+
+/// The layout of the Library store's golden, written under `modules`.
+pub(crate) fn write_layout(modules: &Path) {
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    for file in golden["layout"].as_array().unwrap() {
+        let path = modules.join(file["path"].as_str().unwrap());
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, unhex(file["data"].as_str().unwrap())).unwrap();
+    }
+}
+
+pub(crate) struct Rig {
+    pub(crate) root: PathBuf,
+    pub(crate) modules: PathBuf,
+    pub(crate) store: LibraryStore,
 }
 
 impl Rig {
-    fn new() -> Rig {
+    pub(crate) fn new() -> Rig {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let root = std::env::temp_dir().join(format!(
             "gremlin-libstore-test-{}-{}",
@@ -227,14 +256,14 @@ impl Rig {
         }
     }
 
-    fn rel(&self, path: &Path) -> String {
+    pub(crate) fn rel(&self, path: &Path) -> String {
         path.strip_prefix(&self.modules)
             .map(|p| p.to_string_lossy().replace('\\', "/"))
             .unwrap_or_else(|_| path.to_string_lossy().into_owned())
     }
 
     /// Every file under the modules folder but `device.json`: relative path -> sha1.
-    fn tree(&self) -> std::collections::BTreeMap<String, String> {
+    pub(crate) fn tree(&self) -> std::collections::BTreeMap<String, String> {
         fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
             for entry in std::fs::read_dir(dir).unwrap().flatten() {
                 let path = entry.path();

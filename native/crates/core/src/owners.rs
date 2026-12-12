@@ -249,6 +249,12 @@ pub trait OscFilesOwner: FileOwner {
     fn read_feedback(&self) -> OscResult<Vec<Doc>>;
     /// `read_inputs()`.
     fn read_inputs(&self) -> OscResult<Vec<Doc>>;
+    /// The feedback rows as the module file holds them, uncleaned (`store.read_path(path)
+    /// .get(FEEDBACK_KEY)`, a copy; empty when it is not a list): the OSC page's Undo steps
+    /// keep them as they are. Owners that do not hold OSC's module file refuse.
+    fn stored_feedback(&self) -> OscResult<Vec<Json>> {
+        Err(crate::osc_files::OscError::Hook(NOT_HELD.to_owned()))
+    }
     /// `write_server(settings, who)`. Every method here is Err when a hook or the write
     /// failed, where Python raised (J1-E, user 2026-12-12).
     fn write_server(&self, settings: &Doc, who: &str) -> OscResult<bool>;

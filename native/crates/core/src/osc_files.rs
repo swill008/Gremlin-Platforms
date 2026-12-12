@@ -1252,6 +1252,13 @@ impl OscFilesOwner for OscFiles {
         self.read_inputs_inner()
     }
 
+    fn stored_feedback(&self) -> OscResult<Vec<Json>> {
+        Ok(match self.read()?.get(FEEDBACK_KEY) {
+            Some(Json::Array(rows)) => rows.clone(),
+            _ => Vec::new(),
+        })
+    }
+
     fn write_server(&self, settings: &Doc, who: &str) -> OscResult<bool> {
         self.write_server_json(&Json::Object(settings.clone()), who)
     }

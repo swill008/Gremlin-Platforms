@@ -16,7 +16,9 @@
 // J2-W1A: Search, Health, Xbox Setup, Auto Mapping Tool lists.
 pub mod auto_mapping;
 pub mod binding_edits; // the edits Search and Health share
+pub mod device_pack; // J2-W8
 pub mod health;
+pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
 pub mod xbox_setup;
@@ -61,12 +63,19 @@ pub mod trace; // J2-W5 // J2-W5
 // J2-W6 (Modules, Xbox page, Device Map and photo maker, the pages' edit lock): one block.
 pub mod device_map_pairing; // J2-W6
 pub mod edit_lock; // J2-W6
-pub mod xbox_page; // J2-W6
+pub mod layout_profile;
+pub mod xbox_page; // J2-W6 // J2-W7 PG-P: the layout pages' profile questions
+
+// J2-W7: the OSC page (PG-O).
+pub mod osc_layout;
 
 // J2-W9B (the Device Map editor's store and the photo maker's store).
 pub mod map_store; // J2-W9B
 
 pub mod logical_layout; // J2-W7: the Logical Device page
+
+// J2-W9A (the Modules page: Home's cards, Configure Module's list, the module file watch).
+pub mod modules; // J2-W9A
 
 /// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.
 /// The app implements it over Qt's clipboard; Search and Health take it as a port.

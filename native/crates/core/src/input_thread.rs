@@ -556,6 +556,15 @@ mod tests {
         t.call_wait(|| (), LONG).unwrap();
     }
 
+    /// Like [`sync`], and the loop has beaten after the call: a call's result is set
+    /// while the job is still being dropped, before the loop's own `beat()`, so one
+    /// call can return a moment before the beat it causes. The loop takes messages in
+    /// order and beats after each, so the second call starts only after that beat.
+    fn sync_and_beat(t: &InputThread<u32>) {
+        sync(t);
+        sync(t);
+    }
+
     #[test]
     fn the_idle_loop_does_not_sleep_on_a_virtual_clock() {
         let (clock, t) = virtual_thread();
@@ -887,7 +896,7 @@ mod tests {
         assert_eq!(t.last_beat(), Some(Duration::from_secs(100)));
         clock.step(Duration::from_secs(3));
         // The idle loop wakes in real time; a call makes it beat at the stepped time.
-        sync(&t);
+        sync_and_beat(&t);
         assert_eq!(t.last_beat(), Some(Duration::from_secs(103)));
         assert_eq!(t.silent_for(), Duration::ZERO);
         let (stuck, release) = (Arc::new(Event::new()), Arc::new(Event::new()));
@@ -905,7 +914,7 @@ mod tests {
             t.silent_for()
         );
         release.set();
-        sync(&t);
+        sync_and_beat(&t);
         assert_eq!(t.silent_for(), Duration::ZERO);
         finish(&t);
     }

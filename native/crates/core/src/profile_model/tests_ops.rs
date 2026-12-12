@@ -1044,3 +1044,41 @@ fn a_draft_behaviour_change_follows_python() {
         include_str!("testdata/drafts_behavior.xml"),
     );
 }
+
+#[test]
+fn a_snapshot_keeping_empty_is_none_only_for_an_input_that_is_not_there() {
+    // `Library.snapshot(item, keep_empty=True)` (the pages' Undo steps, KBD-REDO-LAST-ACTION).
+    let mut model = ops();
+    let held = button(1);
+    let snap = model.input_snapshot_keeping_empty(&held).unwrap();
+    assert!(!snap.actions.is_empty());
+    assert_eq!(model.input_snapshot(&held), Some(snap));
+    let empty = button(9);
+    model.get_or_create_input(&empty);
+    assert!(model.input_snapshot(&empty).is_none());
+    let kept = model.input_snapshot_keeping_empty(&empty).unwrap();
+    assert!(kept.actions.is_empty());
+    assert!(kept.input.contains("<input-id>9</input-id>"));
+    assert!(model.input_snapshot_keeping_empty(&button(77)).is_none());
+    // Putting it back keeps the input; putting back "none" takes it out.
+    model.put_input(&empty, Some(&kept), false).unwrap();
+    assert!(model.input(&empty).is_some());
+    model.put_input(&empty, None, false).unwrap();
+    assert!(model.input(&empty).is_none());
+}
+
+#[test]
+fn a_draft_tells_its_fingerprint_and_follows_a_renamed_mode() {
+    let mut model = ops();
+    let key = button(1);
+    let d = model.open_draft(Some(&key), None, None, false).unwrap();
+    let fingerprint = model.draft_fingerprint(d).unwrap();
+    assert!(fingerprint.contains("map-to-vjoy"));
+    assert_eq!(model.draft(d).unwrap().item().mode, "Default");
+    model.draft_set_mode(d, "Main");
+    assert_eq!(model.draft(d).unwrap().item().mode, "Main");
+    assert_eq!(model.draft_fingerprint(d).unwrap(), fingerprint);
+    model.discard(Some(d));
+    assert!(model.draft_fingerprint(d).is_none());
+    model.draft_set_mode(d, "Other");
+}

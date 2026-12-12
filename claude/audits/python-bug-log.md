@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 37 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 43 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,60 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## PY-UNDO-MODE-QUOTES: Undo Delete Mode's "can't be put back" text is wrapped in quote marks
+
+- **Status:** logged only (found by the QML-PROFILE agent, 2026-12-12; fu21-flaky/J2 profile screens); not fixed in Python (decision 13). Text from the lead's report; Rust differs on purpose
+- **Affects:** main Python repo (`ModeHierarchyModel.undoDelete` at `gremlin/ui/profile.py` line 1075 and `GremlinError.__str__` at `gremlin/error.py` line 39-40 exist at 23a1a322)
+- **Symptom / how to trigger:** In Manage Modes, delete the mode "Landing", add a new "Landing", then press Undo Delete Mode: the notification, the return text and the system log show "The mode 'Landing' can't be put back: ..." wrapped in quote marks.
+- **Cause:** `ModeHierarchyModel.undoDelete` uses `str(e)` and `GremlinError.__str__` returns `repr(self.value)`, which adds the quotes.
+- **Fix:** use `e.value` for the log line, the notification and the return value. Test: delete a mode, add one of the same name, call `undoDelete()`, assert the result does not start with a quote.
+- **Spec:** none (not traced to a spec statement)
+
+## HISTORY-HOST-LIBRARY-TEXT-CRASH: A damaged saved list makes the History window fail in `history_text`
+
+- **Status:** logged only (found by the History host agent, 2026-12-12; fu21-histhost); not fixed in Python (decision 13). Text from the lead's report; Rust differs on purpose
+- **Affects:** main Python repo (`gremlin/device_library.py` `history_text`, line 392 at 23a1a322; `for rec in doc.get("devices") or []` at line 409 and `item.get("exists")` at line 419 have no type checks)
+- **Symptom / how to trigger:** a damaged saved list ("devices": 5, or a files item that is a string) makes the History window fail with TypeError or AttributeError.
+- **Cause:** `history_text` iterates `doc.get("devices")` and calls `item.get("exists")` without checking that they are a list and objects.
+- **Fix:** skip anything that is not a list or object ("No devices." when none). Test: `history_text({"text": '{"devices": 5}'}) == "No devices."` and `history_text({"files": ["x"]}) == ""`.
+- **Spec:** none (not traced to a spec statement)
+
+## J2W9A-UPDATE-PATH-NO-LOCK: Two concurrent saves of one module file lose one change
+
+- **Status:** logged only (found by the J2-W9A agent, 2026-12-12; fu21-j2w9a); not fixed in Python (decision 13). Text from the lead's report; the Rust owner is fixed
+- **Affects:** main Python repo (`gremlin/modules/store.py` `update_path`, line 755 at 23a1a322: it reads the file, calls `change`, writes it back, with no lock; the only lock in the file is `_dirs_lock` for the folder map)
+- **Symptom / how to trigger:** two threads that save the same module file at once (each reads fresh, edits, writes) can end with only one of the two changes in the file.
+- **Cause:** `update_path` has no lock around the read-change-write.
+- **Fix:** fixed on the Rust side with one edit lock in `StoreHost` (the core test now asserts that all 40 concurrent changes land). In Python: hold one lock (per file or one for the store) around the read, `change` and the write, with a test of 40 threads first.
+- **Spec:** none (not traced to a spec statement)
+
+## J2W9A-WRITE-CLAIM-STAT-OUTSIDE-TRY: `_ModulesBackend.write_claim` reads `path.stat().st_size` outside its try
+
+- **Status:** logged only (found by the J2-W9A agent, 2026-12-12; fu21-j2w9a); not fixed in Python (decision 13). Text from the lead's report
+- **Affects:** hybrid-only (`gremlin/ui/rust_install.py` does not exist at 23a1a322)
+- **Symptom / how to trigger:** a module file that vanishes between the write and the `stat` raises out of the slot.
+- **Cause:** `path.stat().st_size` is read outside the `try` that guards the write.
+- **Fix:** none applied; move the `stat` into the try and treat a missing file as an error the slot reports.
+- **Spec:** none (not traced to a spec statement)
+
+## J2W9A-LOGICAL-PICTURE-NODES-NOT-LIST: `_put_logical_picture` raises AttributeError for a non-list `nodes`
+
+- **Status:** logged only (found by the J2-W9A agent, 2026-12-12; fu21-j2w9a); not fixed in Python (decision 13). Text from the lead's report
+- **Affects:** main Python repo (`gremlin/ui/module_model.py` `_put_logical_picture`, line 500 at 23a1a322: `nodes = doc.setdefault("nodes", [])`)
+- **Symptom / how to trigger:** on a Logical Device file whose `nodes` is not a list, `doc.setdefault('nodes', [])` returns the non-list and the following list call raises `AttributeError`, not the `OSError` the Undo step reports.
+- **Cause:** `setdefault` does not check the type of an existing value.
+- **Fix:** none applied; check `isinstance(nodes, list)` and raise `OSError` as the step's other failures do, with a test first.
+- **Spec:** none (not traced to a spec statement)
+
+## J2W8-HISTORY-RESTORE-THING-NONE-KIND: `history_restore._thing` formats a None kind into the key
+
+- **Status:** logged only (found by the J2-W8 agent, 2026-12-12; fu21-j2w8); no fix needed. Text from the lead's report
+- **Affects:** main Python repo (`_thing` is at `gremlin/ui/history_model.py` line 94 at 23a1a322; on rust-port it is in `gremlin/history_restore.py`)
+- **Symptom / how to trigger:** a History entry whose kind is None gets a key like `profile|None|...`; the entries still fold as they should, so nothing is visible.
+- **Cause:** `_thing` formats the kind with an f-string, so None becomes the text "None".
+- **Fix:** none needed (harmless). The Rust History backend matches it on purpose.
+- **Spec:** none (not traced to a spec statement)
 
 ## FEED-INPUT-MONITOR-TWO-CLOCK-READS: `input_monitor._entry` reads the clock twice
 

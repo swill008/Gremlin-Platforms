@@ -1795,8 +1795,19 @@ impl ProfileModel {
 
     /// An input and its actions as XML (Python `input_snapshot`); None without actions.
     pub fn input_snapshot(&self, key: &InputKey) -> Option<InputSnapshot> {
+        self.snapshot_of(key, false)
+    }
+
+    /// Python `Library.snapshot(item, keep_empty=True)`: None only for an input that is not in
+    /// the profile; an input with no actions gives a snapshot with none, so a restore of it
+    /// keeps the input (the pages' Undo steps, KBD-REDO-LAST-ACTION).
+    pub fn input_snapshot_keeping_empty(&self, key: &InputKey) -> Option<InputSnapshot> {
+        self.snapshot_of(key, true)
+    }
+
+    fn snapshot_of(&self, key: &InputKey, keep_empty: bool) -> Option<InputSnapshot> {
         let input = self.input(key)?;
-        if input.bindings.is_empty() {
+        if input.bindings.is_empty() && !keep_empty {
             return None;
         }
         let tree = actions::reachable(&self.doc.library, &Self::roots_of([input]));

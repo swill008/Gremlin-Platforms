@@ -348,7 +348,7 @@ fn at_of(entry: &Entry) -> f64 {
 
 /// Python `entry.get("at", 0)` read by `_when`: a missing `at` is 0, an
 /// unreadable one is None (shown as "").
-fn at_shown(entry: &Entry) -> Option<f64> {
+pub fn at_shown(entry: &Entry) -> Option<f64> {
     entry.get("at").map_or(Some(0.0), py_float)
 }
 
@@ -1602,7 +1602,7 @@ impl History {
         history_unpack_text(text).ok().flatten()
     }
 
-    fn title_of(&self, entry: &Entry) -> String {
+    pub fn title_of(&self, entry: &Entry) -> String {
         let keys = obj(entry.get("subject")).and_then(|s| s.get("keys"));
         if str_of(entry, "area") == "settings" {
             if let Some(Value::Array(list)) = keys {
@@ -1802,7 +1802,7 @@ impl History {
         }
     }
 
-    fn area_label(&self, entry: &Entry) -> String {
+    pub fn area_label(&self, entry: &Entry) -> String {
         if self.is_library(entry) {
             return LIBRARY_AREA.into();
         }
@@ -2297,6 +2297,11 @@ folder and the profile's own folder."
         )
     }
 
+    /// `history_restore._matches`: does the entry fit the window's filter?
+    pub fn matches_filter(&self, entry: &Entry, wanted: &Entry) -> bool {
+        matches(self.host.as_ref(), entry, wanted)
+    }
+
     /// An entry that records a Restore (hidden in the window).
     pub fn is_restore(entry: &Entry) -> bool {
         entry.get("of").is_some_and(truthy)
@@ -2615,7 +2620,7 @@ pub fn is_kept_copy_name(name: &str) -> bool {
     is_kept_name(name)
 }
 
-fn size_text(size: i64) -> String {
+pub fn size_text(size: i64) -> String {
     if size >= 1024 * 1024 {
         format!("{} MB", py_round(size as f64 / (1024.0 * 1024.0)))
     } else if size >= 1024 {
@@ -2793,6 +2798,8 @@ pub fn thing(entry: &Entry) -> String {
         );
     }
     if area == "profile" {
+        // `f"profile|{kind}|..."`: a missing kind reads "None".
+        let kind = entry.get("kind").map_or_else(|| "None".to_string(), py_str);
         return format!("profile|{kind}|{}", norm(subject.get("profile")));
     }
     if area == "settings" {
