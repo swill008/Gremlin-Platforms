@@ -73,6 +73,7 @@ pub mod run_scope;
 pub mod screen_saver;
 pub mod search_index;
 pub mod search_query;
+pub mod settings_registry; // SET-REG: every registered setting
 pub mod store_host;
 pub mod stores;
 pub mod sync;

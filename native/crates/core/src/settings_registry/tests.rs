@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+use std::sync::Arc;
+
+use serde_json::{json, Value as Json};
+
+use super::*;
+use crate::clock::VirtualClock;
+
+fn golden() -> Vec<Json> {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../test/golden_files/settings_registry_expected.json"
+    );
+    let text = std::fs::read_to_string(path).expect("settings_registry_expected.json");
+    let Json::Array(rows) = serde_json::from_str(&text).expect("golden is JSON") else {
+        panic!("golden is not a list");
+    };
+    rows
+}
+
+fn config() -> Config {
+    // A virtual clock never fires the deferred save, so nothing is written.
+    Config::unloaded(
+        std::env::temp_dir().join("gremlin-settings-registry-never-written.json"),
+        Arc::new(VirtualClock::starting_now()),
+    )
+}
+
+/// The default as the golden writes it (folder tokens left in).
+fn default_json(spec: &Spec) -> Json {
+    match spec.default {
+        Def::Bool(b) => json!(b),
+        Def::Int(i) => json!(i),
+        Def::Float(f) => json!(f),
+        Def::Text(t) | Def::Path(t) => json!(t),
+        Def::Json(j) => serde_json::from_str(j).expect("default JSON"),
+    }
+}
+
+fn properties_json(spec: &Spec) -> Json {
+    if spec.properties.is_empty() {
+        json!({})
+    } else {
+        serde_json::from_str(spec.properties).expect("properties JSON")
+    }
+}
+
+#[test]
+fn table_equals_python_golden() {
+    let golden = golden();
+    assert_eq!(SPECS.len(), golden.len(), "number of settings");
+    for (spec, row) in SPECS.iter().zip(&golden) {
+        let key = format!("{}/{}/{}", spec.section, spec.group, spec.name);
+        assert_eq!(json!(spec.section), row["section"], "{key}");
+        assert_eq!(json!(spec.group), row["group"], "{key}");
+        assert_eq!(json!(spec.name), row["name"], "{key}");
+        assert_eq!(json!(spec.kind.name()), row["type"], "{key} type");
+        assert_eq!(default_json(spec), row["default"], "{key} default");
+        assert_eq!(json!(spec.description), row["description"], "{key} text");
+        assert_eq!(properties_json(spec), row["properties"], "{key} properties");
+        assert_eq!(json!(spec.expose), row["expose"], "{key} expose");
+    }
+}
+
+#[test]
+fn every_key_is_registered_once() {
+    let mut seen = std::collections::HashSet::new();
+    for spec in SPECS {
+        assert!(
+            seen.insert((spec.section, spec.group, spec.name)),
+            "{}/{}/{} twice",
+            spec.section,
+            spec.group,
+            spec.name
+        );
+    }
+}
+
+#[test]
+fn register_all_registers_every_setting_with_its_type_default_and_text() {
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\profile\\Gremlin Platforms").expect("registers");
+    for spec in SPECS {
+        let (s, g, n) = (spec.section, spec.group, spec.name);
+        assert!(cfg.exists(s, g, n), "{s}/{g}/{n} missing");
+        assert_eq!(cfg.data_type(s, g, n).unwrap(), spec.kind, "{s}/{g}/{n}");
+        assert_eq!(cfg.description(s, g, n).unwrap(), spec.description);
+        assert_eq!(cfg.expose(s, g, n).unwrap(), spec.expose);
+        assert_eq!(
+            cfg.value(s, g, n).unwrap(),
+            spec.default_value("D:\\data", "C:\\profile\\Gremlin Platforms"),
+            "{s}/{g}/{n} value"
+        );
+    }
+}
+
+#[test]
+fn folders_follow_the_data_and_profile_folders() {
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\profile\\Gremlin Platforms").expect("registers");
+    let path = |name: &str| match cfg.value("global", "files", name).unwrap() {
+        Value::Path(p) => p,
+        other => panic!("{name}: {other:?}"),
+    };
+    assert_eq!(path("data-folder"), "C:\\profile\\Gremlin Platforms");
+    assert_eq!(path("modules-folder"), "D:\\data\\modules");
+    assert_eq!(path("device-library-folder"), "D:\\data\\device library");
+    let props = cfg.properties("global", "files", "logs-folder").unwrap();
+    assert_eq!(props["default_path"], json!("D:\\data\\logs"));
+    assert_eq!(props["is_folder"], json!(true));
+}
+
+#[test]
+fn registering_twice_changes_nothing() {
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\p").expect("first");
+    let first = cfg.snapshot();
+    register_with(&cfg, "D:\\data", "C:\\p").expect("second");
+    assert_eq!(cfg.snapshot(), first);
+    assert_eq!(cfg.count(), SPECS.len());
+}
+
+#[test]
+fn a_saved_value_survives_registering() {
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\p").expect("first");
+    cfg.set("ui", "general", "ui-scale", Value::Int(150))
+        .expect("set");
+    register_with(&cfg, "D:\\data", "C:\\p").expect("again");
+    assert_eq!(
+        cfg.value("ui", "general", "ui-scale").unwrap(),
+        Value::Int(150)
+    );
+}
+
+#[test]
+fn group_lists_one_groups_settings_in_table_order() {
+    let names: Vec<&str> = group("global", "screen-saver-mode")
+        .map(|s| s.name)
+        .collect();
+    assert_eq!(names.first(), Some(&"enabled"));
+    assert_eq!(names.len(), 12);
+    assert!(group("nope", "nothing").next().is_none());
+}
+
+#[test]
+fn exposed_settings_are_listed_by_the_config() {
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\p").expect("registers");
+    assert!(cfg.sections(true).contains(&"ui".to_owned()));
+    assert!(cfg
+        .entries("global", "general", true)
+        .contains(&"minimize-to-tray".to_owned()));
+    assert!(!cfg
+        .entries("global", "general", true)
+        .contains(&"log-level".to_owned()));
+}

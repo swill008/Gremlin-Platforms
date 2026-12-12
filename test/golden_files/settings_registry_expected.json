@@ -1,0 +1,1661 @@
+[
+ {
+  "section": "action",
+  "group": "play-sound",
+  "name": "playback-mode",
+  "type": "selection",
+  "default": "Sequential",
+  "description": "When playing sound files wait for the previous sound to finish (Sequential) or interrupt current playback (Interrupt), or play sounds in parallel (Overlap).",
+  "properties": {
+   "valid_options": [
+    "Sequential",
+    "Interrupt",
+    "Overlap"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "change-mode",
+  "name": "resolution-mode",
+  "type": "selection",
+  "default": "Oldest",
+  "description": "Defines which mode is switched to in the case that a cyclical mode traversal is detected. \"Oldest\" switches to the oldest mode in the cycle while \"newest\" finds the most recent common mode and switches to that one.",
+  "properties": {
+   "valid_options": [
+    "Oldest",
+    "Newest"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "vjoy",
+  "name": "keep-alive",
+  "type": "bool",
+  "default": false,
+  "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "macro",
+  "name": "default-delay",
+  "type": "float",
+  "default": 0.05,
+  "description": "The time (in seconds) macros wait between actions when no pauses are present. Used by every profile that does not set its own delay (Profile settings).",
+  "properties": {
+   "min": 0.0,
+   "max": 10.0
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "text-to-speech",
+  "name": "voice",
+  "type": "string",
+  "default": "",
+  "description": "Name of the TTS voice to use for all Text to Speech actions.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "ui",
+  "group": "general",
+  "name": "display-mode",
+  "type": "selection",
+  "default": "Numerical and Label",
+  "description": "Defines how input name is displayed.",
+  "properties": {
+   "valid_options": [
+    "Numerical",
+    "Numerical and Label",
+    "Label"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "show-stubs",
+  "type": "bool",
+  "default": true,
+  "description": "Show a card for each device without a module.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "auto-mapping-tool",
+  "group": "mapper",
+  "name": "remember-overwrite",
+  "type": "bool",
+  "default": true,
+  "description": "Remember the Auto Mapping Tool overwrite-used-inputs checkbox.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "auto-mapping-tool",
+  "group": "mapper",
+  "name": "overwrite-used-inputs",
+  "type": "bool",
+  "default": false,
+  "description": "Last Auto Mapping Tool overwrite-used-inputs value.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "ui",
+  "group": "general",
+  "name": "input-highlight-speed",
+  "type": "string",
+  "default": "Slow",
+  "description": "How quickly the UI jumps to an input that was used.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "action",
+  "group": "axis-delta",
+  "name": "threshold",
+  "type": "float",
+  "default": 0.1,
+  "description": "Default axis delta threshold before triggering.",
+  "properties": {
+   "min": 0.0001,
+   "max": 2.0
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "double-tap",
+  "name": "duration",
+  "type": "float",
+  "default": 0.5,
+  "description": "The time in seconds that can elapse between subsequent presses in order to trigger the double tap action.",
+  "properties": {
+   "min": 0.0,
+   "max": 10.0
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "macro",
+  "name": "axis-minimum-change-amount",
+  "type": "float",
+  "default": 0.05,
+  "description": "Minimum amount of change required for a joystick axis event to be recorded during macro recording.",
+  "properties": {
+   "min": 0.0,
+   "max": 1.0
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "macro",
+  "name": "axis-minimum-time-interval",
+  "type": "float",
+  "default": 0.01,
+  "description": "Minimum time in seconds between subsequent axis events of the same input in order to record a new macro action.",
+  "properties": {
+   "min": 0.0,
+   "max": 100.0
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "macro",
+  "name": "record-event-types",
+  "type": "list",
+  "default": [
+   "axis",
+   "button",
+   "hat"
+  ],
+  "description": "Input event types recorded during macro recording.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "action",
+  "group": "macro",
+  "name": "record-timings",
+  "type": "bool",
+  "default": false,
+  "description": "Whether to record timing pauses between inputs during macro recording.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "action",
+  "group": "smart-toggle",
+  "name": "duration",
+  "type": "float",
+  "default": 0.5,
+  "description": "Default time before triggering the toggle mode.",
+  "properties": {
+   "min": 0.0,
+   "max": 10.0
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "tempo",
+  "name": "duration",
+  "type": "float",
+  "default": 0.5,
+  "description": "Default time before triggering the long press action.",
+  "properties": {
+   "min": 0.0,
+   "max": 10.0
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "last-mode-per-profile",
+  "type": "dict",
+  "default": {},
+  "description": "Last active mode for each profile path",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "twin-device-names",
+  "type": "dict",
+  "default": {},
+  "description": "Names given to identical devices, by device id",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "own-xbox-pads",
+  "type": "list",
+  "default": [],
+  "description": "The devices that are virtual Xbox pads made by Gremlin-Platforms",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "last-profile",
+  "type": "string",
+  "default": "",
+  "description": "Most recently used profile",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "recent-profiles",
+  "type": "list",
+  "default": [],
+  "description": "List of recently opened profiles",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "check-for-updates",
+  "type": "bool",
+  "default": true,
+  "description": "Check online for a new version when the program starts.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "skipped-update-version",
+  "type": "string",
+  "default": "",
+  "description": "Release the user chose to skip in the Update dialog.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "device-map-recent-colours",
+  "type": "list",
+  "default": [],
+  "description": "Colors last applied in the Device Mapping Editor, newest first.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "last-folders",
+  "type": "dict",
+  "default": {},
+  "description": "The last folder used for each kind of file, by kind.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "last-run-version",
+  "type": "string",
+  "default": "",
+  "description": "Version that ran last, to say so once after an update.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "update-feed-url",
+  "type": "string",
+  "default": "",
+  "description": "Release feed used instead of GitHub (testing only).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "data-folder",
+  "type": "path",
+  "default": "<PROFILE>",
+  "description": "Root folder for user files. Takes effect on the next start.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<PROFILE>"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "modules-folder",
+  "type": "path",
+  "default": "<DATA>/modules",
+  "description": "Device files, pictures, and imported copies.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/modules"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "logs-folder",
+  "type": "path",
+  "default": "<DATA>/logs",
+  "description": "Live log and the diagnostic logs. Takes effect on the next start.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/logs"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "profiles-folder",
+  "type": "path",
+  "default": "<DATA>/profiles",
+  "description": "Folder the profile dialogs open in.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/profiles"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "scripts-folder",
+  "type": "path",
+  "default": "<DATA>/scripts",
+  "description": "User scripts.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/scripts"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "export-folder",
+  "type": "path",
+  "default": "<DATA>/export",
+  "description": "Device packs saved from the program.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/export"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "history-folder",
+  "type": "path",
+  "default": "<DATA>/history",
+  "description": "The history of every saved change. Changes saved before the folder is moved stay in the old folder.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/history"
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "files",
+  "name": "device-library-folder",
+  "type": "path",
+  "default": "<DATA>/device library",
+  "description": "The Device Library: saved setups and autosaves.",
+  "properties": {
+   "is_folder": true,
+   "allow_reset": true,
+   "default_path": "<DATA>/device library"
+  },
+  "expose": true
+ },
+ {
+  "section": "action",
+  "group": "general",
+  "name": "action-priorities",
+  "type": "list",
+  "default": [],
+  "description": "Priority order of the actions",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "device-change-behavior",
+  "type": "selection",
+  "default": "Reload",
+  "description": "What a running profile does when a controller is plugged in or removed: Stop stops it, Ignore does nothing, Reload stops it and runs it again.",
+  "properties": {
+   "valid_options": [
+    "Disable",
+    "Ignore",
+    "Reload"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "ui",
+  "group": "general",
+  "name": "dark-mode",
+  "type": "bool",
+  "default": true,
+  "description": "Use the dark mode UI.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "ui",
+  "group": "general",
+  "name": "ui-scale",
+  "type": "int",
+  "default": 100,
+  "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
+  "properties": {
+   "min": 70,
+   "max": 200
+  },
+  "expose": true
+ },
+ {
+  "section": "ui",
+  "group": "general",
+  "name": "disable-windows-scaling",
+  "type": "bool",
+  "default": false,
+  "description": "Ignore Windows display scaling and use the UI scale slider instead. Takes effect on the next start.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "minimize-to-tray",
+  "type": "bool",
+  "default": false,
+  "description": "Minimizing or closing the window hides it to the system tray, and the profile keeps running. Exit from File > Exit or the tray icon's menu.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "start-with-windows",
+  "type": "bool",
+  "default": false,
+  "description": "Gremlin-Platforms opens minimized when you sign in to Windows; Run is not started.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "tray-notice-shown",
+  "type": "bool",
+  "default": false,
+  "description": "The one-time notice that closing kept the program in the tray was shown.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "log-level",
+  "type": "string",
+  "default": "Warning",
+  "description": "Diagnostic log level written to the user-profile log files.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "refresh-axis-on-activation",
+  "type": "bool",
+  "default": true,
+  "description": "Use known physical device state to perform actions using these values when the profile starts running.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "refresh-axis-on-mode-change",
+  "type": "bool",
+  "default": true,
+  "description": "Force an update of all axes by emitting axis events upon a mode change.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "history",
+  "name": "keep-days",
+  "type": "int",
+  "default": 90,
+  "description": "Days the history keeps each saved change (Tools > History). Checked at start.",
+  "properties": {
+   "min": 1,
+   "max": 3650
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "history",
+  "name": "max-megabytes",
+  "type": "int",
+  "default": 20,
+  "description": "Largest size of each history file, in MB. The oldest changes go first. Checked at start.",
+  "properties": {
+   "min": 1,
+   "max": 500
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "log-when-not-responding",
+  "type": "bool",
+  "default": false,
+  "description": "When the program stops responding for 5 seconds, write where it is stuck to the log.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "ui",
+  "group": "general",
+  "name": "input-highlighting",
+  "type": "bool",
+  "default": true,
+  "description": "Select the input in the UI by using an input on the physical device. Selects only inputs if the active tab matches the device.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "profile",
+  "group": "automation",
+  "name": "enable-auto-loading",
+  "type": "bool",
+  "default": false,
+  "description": "Load and run a profile when its program comes to the front.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "profile",
+  "group": "automation",
+  "name": "no-profile-action",
+  "type": "selection",
+  "default": "stop",
+  "description": "What happens when a program with no profile comes to the front: stop the profile, keep it running or load the default profile.",
+  "properties": {
+   "valid_options": [
+    "stop",
+    "keep",
+    "default"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "profile",
+  "group": "automation",
+  "name": "default-profile",
+  "type": "path",
+  "default": "",
+  "description": "The profile loaded when a program with no profile comes to the front, with Load the default profile chosen.",
+  "properties": {
+   "is_folder": false
+  },
+  "expose": true
+ },
+ {
+  "section": "profile",
+  "group": "automation",
+  "name": "entries-auto-loading",
+  "type": "list",
+  "default": [],
+  "description": "List of executable and profile combinations for automatic loading.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "devices",
+  "group": "display",
+  "name": "aliases",
+  "type": "list",
+  "default": [],
+  "description": "Friendly display names for devices and inputs.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "hidden-slugs",
+  "type": "string",
+  "default": "",
+  "description": "Ignored Status card slugs (comma separated).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "card-order",
+  "type": "string",
+  "default": "",
+  "description": "Status card order (comma separated slugs).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "compact-view",
+  "type": "bool",
+  "default": false,
+  "description": "Status compact cards: text only, no photo.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "split-mode",
+  "type": "string",
+  "default": "none",
+  "description": "Status split: none, vertical, or horizontal.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "split-ratio",
+  "type": "float",
+  "default": 0.5,
+  "description": "Status splitter position (0.2–0.8).",
+  "properties": {
+   "min": 0.2,
+   "max": 0.8
+  },
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "card-stacks",
+  "type": "string",
+  "default": "",
+  "description": "Status card stacks (slug+slug|slug).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "card-sizes",
+  "type": "string",
+  "default": "",
+  "description": "Status card sizes (slug=WxH).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "status",
+  "name": "kept-stubs",
+  "type": "string",
+  "default": "",
+  "description": "Devices kept visible as stubs after Delete Device.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "games",
+  "type": "string",
+  "default": "[]",
+  "description": "Hardware Hide game whitelist (name + exe path).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "photos",
+  "type": "string",
+  "default": "{}",
+  "description": "Hardware Hide device photos keyed by instance id.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "module-links",
+  "type": "string",
+  "default": "{}",
+  "description": "Hardware Hide device to input or output module.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "list-mode",
+  "type": "string",
+  "default": "",
+  "description": "Hardware Hide program list mode: allow or block.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "hidden-devices",
+  "type": "string",
+  "default": "",
+  "description": "Hardware Hide device instance ids that stay hidden.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "cloak",
+  "type": "string",
+  "default": "",
+  "description": "Hardware Hide enforcement: on or off.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "managed",
+  "type": "string",
+  "default": "",
+  "description": "Set after the user saves HidHide Enabled. Empty means leave the driver alone.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "general",
+  "name": "hidhide-on-start",
+  "type": "bool",
+  "default": false,
+  "description": "Turn HidHide on when the program starts.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "gaming-only",
+  "type": "string",
+  "default": "",
+  "description": "Limit the HidHide device list to game controllers.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "window-width",
+  "type": "int",
+  "default": 720,
+  "description": "Hardware Hide window width.",
+  "properties": {
+   "min": 480,
+   "max": 8000
+  },
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "window-height",
+  "type": "int",
+  "default": 640,
+  "description": "Hardware Hide window height.",
+  "properties": {
+   "min": 360,
+   "max": 8000
+  },
+  "expose": false
+ },
+ {
+  "section": "display",
+  "group": "hidhide",
+  "name": "split-ratio",
+  "type": "int",
+  "default": 600,
+  "description": "Hardware Hide device list share of the splitter, in thousandths.",
+  "properties": {
+   "min": 150,
+   "max": 850
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "enabled",
+  "type": "bool",
+  "default": false,
+  "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "screen-saver-on",
+  "type": "bool",
+  "default": true,
+  "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "screen-saver-wait-s",
+  "type": "int",
+  "default": 0,
+  "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
+  "properties": {
+   "min": 0,
+   "max": 86400
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "power-off-on",
+  "type": "bool",
+  "default": true,
+  "description": "Screen Saver Mode: power off the displays.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "power-off-wait-s",
+  "type": "int",
+  "default": 0,
+  "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
+  "properties": {
+   "min": 0,
+   "max": 86400
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "hold-fullscreen",
+  "type": "bool",
+  "default": true,
+  "description": "Screen Saver Mode: hold off during full-screen programs.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "hold-controller",
+  "type": "bool",
+  "default": true,
+  "description": "Screen Saver Mode: hold off while a game controller is in use.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "controller-movement-pct",
+  "type": "int",
+  "default": 5,
+  "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
+  "properties": {
+   "min": 1,
+   "max": 50
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "controller-hold-min",
+  "type": "int",
+  "default": 5,
+  "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
+  "properties": {
+   "min": 1,
+   "max": 60
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "devices-wait-s",
+  "type": "int",
+  "default": 10,
+  "description": "Screen Saver Mode: at most how many seconds the displays wait for the devices to switch off before they power off.",
+  "properties": {
+   "min": 1,
+   "max": 60
+  },
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "devices",
+  "type": "list",
+  "default": [],
+  "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "global",
+  "group": "screen-saver-mode",
+  "name": "wake-pc",
+  "type": "list",
+  "default": [],
+  "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "ticks",
+  "type": "string",
+  "default": "{}",
+  "description": "Trace: ticked controls per device.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "out-of-step",
+  "type": "string",
+  "default": "[]",
+  "description": "Trace: devices with the out-of-step check.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "hidhide",
+  "type": "string",
+  "default": "",
+  "description": "Trace: HidHide row ticked (on or empty).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "screen-saver-mode",
+  "type": "string",
+  "default": "",
+  "description": "Trace: Screen Saver Mode row ticked (on or empty).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "osc",
+  "type": "string",
+  "default": "[]",
+  "description": "Trace: ticked OSC areas.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "window",
+  "type": "string",
+  "default": "",
+  "description": "Trace: Window row ticked (on or empty).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "timing",
+  "type": "string",
+  "default": "",
+  "description": "Trace: Timing row ticked (on or empty).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "max-mb",
+  "type": "int",
+  "default": 5,
+  "description": "Trace: trace.log max size in MB.",
+  "properties": {
+   "min": 1,
+   "max": 1000
+  },
+  "expose": false
+ },
+ {
+  "section": "debug",
+  "group": "trace",
+  "name": "axis-rate",
+  "type": "float",
+  "default": 10.0,
+  "description": "Trace: axis lines per second.",
+  "properties": {
+   "min": 0.1,
+   "max": 50.0
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "window-x",
+  "type": "int",
+  "default": 0,
+  "description": "Saved main window placement.",
+  "properties": {
+   "min": -100000,
+   "max": 100000
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "window-y",
+  "type": "int",
+  "default": 0,
+  "description": "Saved main window placement.",
+  "properties": {
+   "min": -100000,
+   "max": 100000
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "window-width",
+  "type": "int",
+  "default": 1400,
+  "description": "Saved main window placement.",
+  "properties": {
+   "min": -100000,
+   "max": 100000
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "window-height",
+  "type": "int",
+  "default": 900,
+  "description": "Saved main window placement.",
+  "properties": {
+   "min": -100000,
+   "max": 100000
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "window-maximized",
+  "type": "bool",
+  "default": false,
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "display-panels",
+  "type": "string",
+  "default": "{}",
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "close-pane-after-ok",
+  "type": "bool",
+  "default": false,
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "action-pane-width",
+  "type": "int",
+  "default": 560,
+  "description": "Saved main window placement.",
+  "properties": {
+   "min": -100000,
+   "max": 100000
+  },
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "tool-windows",
+  "type": "string",
+  "default": "{}",
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "pane-splits",
+  "type": "string",
+  "default": "{}",
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "tool-rows",
+  "type": "string",
+  "default": "{}",
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "list-appearance",
+  "type": "string",
+  "default": "{}",
+  "description": "Saved main window placement.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "labels",
+  "name": "01-chip-text",
+  "type": "selection",
+  "default": "Name",
+  "description": "What chips show. Name: the control's name, or the name you gave it. Action: what the control does in the profile, in the mode chosen under View > Labels mode. Name and action: both.",
+  "properties": {
+   "valid_options": [
+    "Name",
+    "Action",
+    "Name and action"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "labels",
+  "name": "02-description-first",
+  "type": "bool",
+  "default": true,
+  "description": "When a control has a Description action, show its text instead of the text made from its other actions.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "labels",
+  "name": "03-several-actions",
+  "type": "selection",
+  "default": "First",
+  "description": "A control with several actions shows the first one's text, or all of them joined with +.",
+  "properties": {
+   "valid_options": [
+    "First",
+    "All"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "labels",
+  "name": "04-unbound",
+  "type": "selection",
+  "default": "Name",
+  "description": "What a chip shows in Action mode when its control does nothing in that mode: its name, nothing, or a dash.",
+  "properties": {
+   "valid_options": [
+    "Name",
+    "Blank",
+    "Dash"
+   ]
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "01-undo-steps",
+  "type": "int",
+  "default": 80,
+  "description": "How many steps Undo can go back while editing a map.",
+  "properties": {
+   "min": 20,
+   "max": 500
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "02-rotate-snap",
+  "type": "int",
+  "default": 15,
+  "description": "Degrees per step when Shift is held while turning an item or drawing a line.",
+  "properties": {
+   "min": 1,
+   "max": 90
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "03-press-to-find",
+  "type": "bool",
+  "default": true,
+  "description": "While editing, pressing a button or hat on the device selects its chip and scrolls to it. A control not on the map is shown in the pool.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "04-find-axes",
+  "type": "bool",
+  "default": false,
+  "description": "Press to find also reacts to an axis pushed past halfway.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "05-mirror-pictures",
+  "type": "bool",
+  "default": false,
+  "description": "Mirror Layout and Copy Device Map from Device also mirror pictures. Off, pictures only move, so text in them still reads.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "editing",
+  "name": "06-chip-only",
+  "type": "bool",
+  "default": false,
+  "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "right-click",
+  "name": "01-favourites-shown",
+  "type": "int",
+  "default": 5,
+  "description": "How many favourites the top of the right-click menu shows (0 turns them off). Add one with the ☆ on any command's row; remove it with its ×.",
+  "properties": {
+   "min": 0,
+   "max": 15
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "recovery",
+  "name": "01-recovery-copies",
+  "type": "bool",
+  "default": true,
+  "description": "While you edit a map, keep a recovery copy of unsaved changes. After a crash, opening the device offers to restore them.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "recovery",
+  "name": "02-recovery-seconds",
+  "type": "int",
+  "default": 60,
+  "description": "Seconds between recovery copies.",
+  "properties": {
+   "min": 10,
+   "max": 600
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "view",
+  "name": "02-rulers",
+  "type": "bool",
+  "default": false,
+  "description": "Show rulers along the top and left of the map while editing. Drag out of a ruler to add a guide. Also in View > Rulers.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "view",
+  "name": "01-zoom-speed",
+  "type": "int",
+  "default": 100,
+  "description": "How fast the mouse wheel zooms the map, in percent of the usual speed.",
+  "properties": {
+   "min": 25,
+   "max": 300
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "colours",
+  "name": "01-recent-colours",
+  "type": "int",
+  "default": 10,
+  "description": "How many recent colors the color picker keeps.",
+  "properties": {
+   "min": 4,
+   "max": 30
+  },
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "colours",
+  "name": "02-print-area-color",
+  "type": "string",
+  "default": "#EF4444",
+  "description": "The print area's frame, label and rubber band (View > Print Area Color...), as #RRGGBB.",
+  "properties": {},
+  "expose": true
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "internal",
+  "name": "styles",
+  "type": "list",
+  "default": [],
+  "description": "Saved Device Map styles: [{name, kind, fields}].",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "plane-view",
+  "name": "bm-fg-faint",
+  "type": "bool",
+  "default": true,
+  "description": "Background mode shows the foreground faintly (the banner's Show foreground faintly tick).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "plane-view",
+  "name": "bm-bg-hidden",
+  "type": "bool",
+  "default": false,
+  "description": "The Background row's eye: the background is hidden on screen.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "plane-view",
+  "name": "bm-bg-opacity",
+  "type": "float",
+  "default": 1.0,
+  "description": "The Background row's Opacity: how strongly the background shows on screen.",
+  "properties": {
+   "min": 0.0,
+   "max": 1.0
+  },
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "plane-view",
+  "name": "bm-bg-hint-seen",
+  "type": "bool",
+  "default": false,
+  "description": "Background mode's first-time line has been shown.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "device-map-options-group",
+  "type": "string",
+  "default": "labels",
+  "description": "Device Mapping Editor: the Options pane's group last shown.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "panels",
+  "name": "side-panels",
+  "type": "dict",
+  "default": {},
+  "description": "Device Mapping Editor side panels: {id: {width, pinned, open}}.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "panels",
+  "name": "props-split",
+  "type": "float",
+  "default": 0.6,
+  "description": "Device Mapping Editor: the Layers panel's share above the Properties panel.",
+  "properties": {
+   "min": 0.2,
+   "max": 0.8
+  },
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "panels",
+  "name": "print-area-shown",
+  "type": "bool",
+  "default": false,
+  "description": "Device Mapping Editor: the print area's frame is shown (View > Show Print Area).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "panels",
+  "name": "props-shown",
+  "type": "bool",
+  "default": true,
+  "description": "Device Mapping Editor: Properties shows under Layers (View > Properties).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "panels",
+  "name": "options-groups-width",
+  "type": "int",
+  "default": 0,
+  "description": "Device Map Options: the group list's width (0 = fit the names).",
+  "properties": {
+   "min": 0,
+   "max": 2000
+  },
+  "expose": false
+ },
+ {
+  "section": "device-mapping-editor",
+  "group": "internal",
+  "name": "favourites",
+  "type": "list",
+  "default": [],
+  "description": "Device Mapping Editor: the right-click menu's favourite command ids.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "device-map-picture-folder",
+  "type": "string",
+  "default": "",
+  "description": "Folder Choose Photo and Import Picture last took a picture from.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "live-log-tab",
+  "type": "string",
+  "default": "",
+  "description": "Live Log Reader: the last tab chosen.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "live-log-file",
+  "type": "string",
+  "default": "",
+  "description": "Live Log Reader: the last file chosen.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "live-log-level",
+  "type": "string",
+  "default": "",
+  "description": "Live Log Reader: the last level chosen.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "live-start-empty",
+  "type": "bool",
+  "default": false,
+  "description": "Live Log Reader: Live starts with an empty view.",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "update-pending-version",
+  "type": "string",
+  "default": "",
+  "description": "Version the in-app update was installing (checked on the next start).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "internal",
+  "name": "update-pending-setup",
+  "type": "string",
+  "default": "",
+  "description": "Installer the in-app update ran (its log is beside it).",
+  "properties": {},
+  "expose": false
+ },
+ {
+  "section": "global",
+  "group": "control",
+  "name": "allow-other-programs",
+  "type": "bool",
+  "default": false,
+  "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
+  "properties": {},
+  "expose": true
+ }
+]

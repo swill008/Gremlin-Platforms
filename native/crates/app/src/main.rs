@@ -143,6 +143,11 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
         folder.join("configuration.json"),
         Arc::new(SystemClock) as Arc<dyn Clock>,
     ));
+    // SET-REG: register all settings (the folder is both the data and the profile folder here)
+    let here = folder.display().to_string();
+    if let Err(error) = gremlin_core::settings_registry::register_with(&config, &here, &here) {
+        ::log::error!(target: "system", "Settings could not be registered: {error}");
+    }
     // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
     let runtime = runtime::Runtime::build_test_mode(
         runtime::TestInputs {
