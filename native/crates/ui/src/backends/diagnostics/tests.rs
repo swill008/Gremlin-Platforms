@@ -1,0 +1,377 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Save Diagnostics backend over fake program facts and real files in a folder named
+//! `Zed`. Expected values come from `rust_install._DiagnosticsBackend`
+//! (`test/golden_files/make_diagnostics_backend_expected.py`): each case's plan, the zip it
+//! wrote (names, text, compression), the messages and the log lines.
+
+use std::io::Read;
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
+
+use gremlin_core::clock::VirtualClock;
+use gremlin_os_win::diagnostics::{Plan as ZipPlan, ProfileFacts, PyError};
+use serde_json::{json, Value};
+
+use super::*;
+use crate::test_log::{capture_logs, logged};
+
+const GOLDEN: &str =
+    include_str!("../../../../../../test/golden_files/diagnostics_backend_expected.json");
+
+fn golden() -> Value {
+    serde_json::from_str(GOLDEN).expect("valid JSON")
+}
+
+fn s(v: &Value) -> String {
+    v.as_str().unwrap_or_default().to_owned()
+}
+
+/// The folder `<temp>/diagbk_<tag>_<pid>/Zed`, empty.
+fn fresh(tag: &str) -> PathBuf {
+    let base = std::env::temp_dir()
+        .join(format!("diagbk_{tag}_{}", std::process::id()))
+        .join("Zed");
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(base.join("logs")).expect("logs");
+    std::fs::create_dir_all(base.join("tester")).expect("tester");
+    std::fs::create_dir_all(base.join("out")).expect("out");
+    base
+}
+
+/// Python's `mark`: the folder written as `<ROOT>` (also its scrubbed form).
+fn mark(text: &str, base: &Path) -> String {
+    let raw = base.display().to_string();
+    let doubled = raw.replace('\\', "\\\\");
+    let mut text = text.to_owned();
+    for form in [raw, doubled] {
+        let scrubbed = diagnostics::scrub(&form, &["Zed".to_owned()]);
+        text = text.replace(&scrubbed, "<ROOT>").replace(&form, "<ROOT>");
+    }
+    text
+}
+
+fn unmark(text: &str, base: &Path) -> String {
+    text.replace("<ROOT>", &base.display().to_string())
+}
+
+fn write_files(base: &Path, g: &Value) {
+    let files = &g["files"];
+    let put = |rel: &str, name: &str| {
+        std::fs::write(base.join(rel), s(&files[name]).as_bytes()).expect("write");
+    };
+    put("logs/system.log", "system.log");
+    put("logs/a.log", "a.log");
+    put("tester/tester.log", "tester.log");
+    put("configuration.json", "configuration.json");
+    std::fs::write(
+        base.join("Real.xml"),
+        b"\xef\xbb\xbf<profile>\xc3\xa4</profile>",
+    )
+    .expect("real");
+    std::fs::write(base.join("Bad.xml"), b"\xff\xfe\xfa not utf-8").expect("bad");
+}
+
+/// The program's facts as `make_diagnostics_backend_expected.py` patched them.
+struct Facts {
+    base: PathBuf,
+    profile: Option<ProfileFacts>,
+}
+
+impl DiagSource for Facts {
+    fn logs_dir(&self) -> Result<PathBuf, PyError> {
+        Ok(self.base.join("logs"))
+    }
+    fn settings_path(&self) -> Result<PathBuf, PyError> {
+        Ok(self.base.join("configuration.json"))
+    }
+    fn tester_dir(&self) -> Result<PathBuf, PyError> {
+        Ok(self.base.join("tester"))
+    }
+    fn devices(&self) -> Value {
+        json!({"devices": [], "modules": []})
+    }
+    fn versions(&self) -> Value {
+        json!({"program": "x"})
+    }
+    fn profile(&self) -> Option<ProfileFacts> {
+        self.profile.clone()
+    }
+    fn window_state(&self) -> Result<String, PyError> {
+        Ok("windows: 2".to_owned())
+    }
+    fn recent_lines(&self) -> Result<Vec<String>, PyError> {
+        Ok(vec!["ev1".to_owned(), "ev2".to_owned()])
+    }
+    fn snapshot_text(&self) -> Result<String, PyError> {
+        Ok("state line C:\\Users\\Zed\\x".to_owned())
+    }
+    fn log_exception(&self, text: &str) {
+        log::error!("{text}");
+    }
+}
+
+struct Pc {
+    qt_desktop: String,
+    userprofile: String,
+}
+
+impl DiagHost for Pc {
+    fn username(&self) -> String {
+        "Zed".to_owned()
+    }
+    fn userprofile(&self) -> String {
+        self.userprofile.clone()
+    }
+    fn desktop_location(&self) -> String {
+        self.qt_desktop.clone()
+    }
+    fn home(&self) -> String {
+        "C:\\Users\\Zed".to_owned()
+    }
+}
+
+/// 2023-11-14 22:13:20.25 UTC, in a zone five hours ahead (the golden was made with TZ=XYZ-5).
+fn clock() -> Arc<dyn Clock> {
+    Arc::new(VirtualClock::new(
+        SystemTime::UNIX_EPOCH + Duration::from_millis(1_700_000_000_250),
+        Duration::ZERO,
+    ))
+}
+
+fn backend(
+    base: &Path,
+    profile: Option<ProfileFacts>,
+    qt: &str,
+    up: &str,
+) -> RustDiagnosticsBackend {
+    RustDiagnosticsBackend::new(
+        Arc::new(Facts {
+            base: base.to_path_buf(),
+            profile,
+        }),
+        Arc::new(Pc {
+            qt_desktop: qt.to_owned(),
+            userprofile: up.to_owned(),
+        }),
+        clock(),
+    )
+    .with_offset(Arc::new(|_| Some(5 * 3600)))
+}
+
+fn plan_of(plan: Plan) -> ZipPlan {
+    *plan.downcast::<ZipPlan>().expect("a zip plan")
+}
+
+fn zip_entries(path: &Path, base: &Path) -> Vec<Value> {
+    let mut zip = zip::ZipArchive::new(std::fs::File::open(path).expect("zip")).expect("archive");
+    let mut out = Vec::new();
+    for i in 0..zip.len() {
+        let mut entry = zip.by_index(i).expect("entry");
+        let mut text = String::new();
+        entry.read_to_string(&mut text).expect("utf-8");
+        let method = match entry.compression() {
+            zip::CompressionMethod::Deflated => 8,
+            _ => 0,
+        };
+        out.push(json!({
+            "name": mark(&entry.name().map(|n| n.into_owned()).unwrap_or_default(), base),
+            "text": mark(&text, base),
+            "method": method,
+        }));
+    }
+    out
+}
+
+#[test]
+fn urls_become_the_paths_python_made() {
+    let g = golden();
+    let base = fresh("urls");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    let cases = g["to_local_path"].as_array().expect("cases");
+    assert_eq!(cases.len(), 10);
+    for case in cases {
+        assert_eq!(b.to_local_path(&s(&case[0])), s(&case[1]), "{case}");
+    }
+}
+
+#[test]
+fn the_desktop_and_the_default_file_follow_qt_then_the_profile() {
+    let g = golden();
+    let base = fresh("desk");
+    for row in g["desktop"].as_array().expect("rows") {
+        let b = backend(&base, None, &s(&row["qt"]), &s(&row["userprofile"]));
+        assert_eq!(b.desktop_folder(), s(&row["folder"]), "{row}");
+        assert_eq!(b.default_file(), s(&row["file"]), "{row}");
+    }
+}
+
+#[test]
+fn every_scenario_collects_saves_and_fails_as_python_did() {
+    capture_logs();
+    let g = golden();
+    let base = fresh("cases");
+    write_files(&base, &g);
+    let cases = g["cases"].as_array().expect("cases");
+    assert_eq!(cases.len(), 6);
+    for case in cases {
+        let profile = match &case["profile"] {
+            Value::Null => None,
+            p => Some(ProfileFacts {
+                fpath: unmark(&s(&p["fpath"]), &base),
+                xml: if p["fails"] == json!(true) {
+                    Err(PyError::new("RuntimeError", "bad"))
+                } else {
+                    Ok(s(&p["text"]))
+                },
+            }),
+        };
+        let b = backend(&base, profile, "", "C:\\Users\\Zed");
+        let plan = b.collect(case["include"] == json!(true));
+        assert_eq!(plan.is_some(), case["collected"] == json!(true), "{case}");
+        for line in case["log"].as_array().expect("log") {
+            let level = if s(&line[0]) == "ERROR" {
+                "ERROR"
+            } else {
+                "WARN"
+            };
+            assert!(logged(&format!("{level}: {}", s(&line[1]))), "{case}");
+        }
+        let Some(plan) = plan else {
+            for d in case["dest"].as_array().expect("dest") {
+                let dest = unmark(&s(&d["dest"]), &base);
+                assert_eq!(
+                    mark(&b.failure_text(&dest), &base),
+                    s(&d["failure_text"]),
+                    "{d}"
+                );
+            }
+            continue;
+        };
+        let expected = &case["plan"];
+        let zip_plan = plan_of(plan);
+        assert_eq!(
+            zip_plan.profile_name,
+            s(&expected["profile_name"]),
+            "{case}"
+        );
+        assert_eq!(
+            zip_plan.profile_text,
+            expected["profile_text"].as_str().map(str::to_owned),
+            "{case}"
+        );
+        assert_eq!(zip_plan.made, s(&expected["made"]), "{case}");
+        assert_eq!(zip_plan.names, vec!["Zed".to_owned()], "{case}");
+        assert_eq!(
+            zip_plan.window_state,
+            s(&expected["window_state"]),
+            "{case}"
+        );
+        assert_eq!(
+            zip_plan.recent_events,
+            s(&expected["recent_events"]),
+            "{case}"
+        );
+        assert_eq!(
+            mark(&zip_plan.state, &base),
+            s(&expected["state"]),
+            "{case}"
+        );
+        for d in case["dest"].as_array().expect("dest") {
+            let dest = unmark(&s(&d["dest"]), &base);
+            if d["label"] == json!("dest_is_folder") {
+                std::fs::create_dir_all(&dest).expect("folder");
+            }
+            let (ok, message) = b.save(Box::new(zip_plan.clone()), &dest).expect("a result");
+            assert_eq!(ok, d["ok"] == json!(true), "{d}");
+            assert_eq!(mark(&message, &base), s(&d["message"]), "{d}");
+            for line in d["log"].as_array().expect("log") {
+                let want = format!("WARN: {}", s(&line[1]));
+                assert!(
+                    crate::test_log::lines()
+                        .iter()
+                        .any(|l| mark(l, &base) == want),
+                    "{d}"
+                );
+            }
+            let part = PathBuf::from(format!("{dest}.part"));
+            assert_eq!(part.exists(), d["part_left"] == json!(true), "{d}");
+            if ok {
+                assert_eq!(
+                    zip_entries(Path::new(&dest), &base),
+                    d["entries"].as_array().cloned().expect("entries"),
+                    "{d}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_failed_start_and_a_failed_collect_log_python_s_messages() {
+    capture_logs();
+    let base = fresh("logs");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    b.log_start_failed("no thread");
+    assert!(logged("ERROR: Diagnostics: could not start"));
+}
+
+#[test]
+fn the_failure_texts_match_python() {
+    let g = golden();
+    let base = fresh("fail");
+    write_files(&base, &g);
+    std::fs::create_dir_all(base.join("out").join("all-isdir")).expect("folder");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    for case in g["failure_text"].as_array().expect("cases") {
+        let dest = unmark(&s(&case["dest"]), &base);
+        assert_eq!(
+            mark(&b.failure_text(&dest), &base),
+            s(&case["text"]),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn a_plan_that_is_not_a_zip_plan_saves_nothing() {
+    let base = fresh("alien");
+    let b = backend(&base, None, "", "C:\\Users\\Zed");
+    assert!(b.save(Box::new(5_u8), "x.zip").is_none());
+}
+
+#[test]
+fn zips_written_on_worker_threads_at_once_are_all_whole() {
+    let g = golden();
+    let base = fresh("race");
+    write_files(&base, &g);
+    let b = Arc::new(backend(&base, None, "", r"C:\Users\Zed"));
+    let plan = plan_of(b.collect(false).expect("a plan"));
+    let mut handles = Vec::new();
+    for n in 0..6 {
+        let (b, plan) = (b.clone(), plan.clone());
+        let dest = base.join("out").join(format!("race{n}.zip"));
+        handles.push(
+            gremlin_core::threads::start(
+                &format!("diag race {n}"),
+                move || {
+                    let (ok, _) = b
+                        .save(Box::new(plan), &dest.display().to_string())
+                        .expect("a result");
+                    assert!(ok);
+                },
+                None,
+            )
+            .expect("thread"),
+        );
+    }
+    for handle in handles {
+        assert!(handle.wait(Duration::from_secs(20)));
+    }
+    let first = zip_entries(&base.join("out").join("race0.zip"), &base);
+    for n in 1..6 {
+        let got = zip_entries(&base.join("out").join(format!("race{n}.zip")), &base);
+        assert_eq!(got, first);
+    }
+    assert!(!first.is_empty());
+}

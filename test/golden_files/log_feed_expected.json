@@ -1,0 +1,1982 @@
+{
+ "results": [
+  {
+   "step": {
+    "op": "apply",
+    "level": "Warning"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [],
+     "user": [],
+     "event": []
+    },
+    "calls": 0,
+    "raised": 0,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "INFO",
+    "msg": "before start, info",
+    "t": 1000000000.0
+   },
+   "state": {
+    "active": false,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [],
+     "user": [],
+     "event": []
+    },
+    "calls": 0,
+    "raised": 0,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "WARNING",
+    "msg": "before start, warning",
+    "t": 1000000001.0
+   },
+   "state": {
+    "active": false,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 0,
+    "raised": 0,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "listener"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 0,
+    "raised": 0,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "bad_listener"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 0,
+    "raised": 0,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "listener"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 0,
+    "raised": 0,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 30,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "start"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "start"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 0,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "DEBUG",
+    "msg": "debug while running",
+    "t": 1000000002.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 1,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "user",
+    "level": "INFO",
+    "msg": "script line\nsecond line",
+    "t": 1000000003.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 2,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": []
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "event",
+    "level": "ERROR",
+    "msg": "event error",
+    "t": 1000000004.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 3,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "user",
+    "level": "WARNING",
+    "msg": "script warning",
+    "t": 1000000005.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 4,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "after",
+    "seq": 2
+   },
+   "state": {
+    "active": true,
+    "last_seq": 4,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 30
+     }
+    }
+   },
+   "after": [
+    {
+     "rank": 3,
+     "source": "Events",
+     "text": "<T>  [Events]  ERROR    event error",
+     "seq": 3
+    },
+    {
+     "rank": 2,
+     "source": "Scripts",
+     "text": "<T>  [Scripts]  WARNING  script warning",
+     "seq": 4
+    }
+   ]
+  },
+  {
+   "step": {
+    "op": "apply",
+    "level": "Error"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 4,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "event",
+    "level": "INFO",
+    "msg": "event info under Error",
+    "t": 1000000006.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 5,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     },
+     {
+      "rank": 1,
+      "source": "Events",
+      "text": "<T>  [Events]  INFO     event info under Error",
+      "seq": 5
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "ERROR",
+    "msg": "system error",
+    "t": 1000000007.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 6,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     },
+     {
+      "rank": 1,
+      "source": "Events",
+      "text": "<T>  [Events]  INFO     event info under Error",
+      "seq": 5
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error",
+      "seq": 6
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "apply",
+    "level": "Off"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 6,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     },
+     {
+      "rank": 1,
+      "source": "Events",
+      "text": "<T>  [Events]  INFO     event info under Error",
+      "seq": 5
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error",
+      "seq": 6
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "user",
+    "level": "ERROR",
+    "msg": "user error under Off",
+    "t": 1000000008.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 7,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     },
+     {
+      "rank": 1,
+      "source": "Events",
+      "text": "<T>  [Events]  INFO     event info under Error",
+      "seq": 5
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error",
+      "seq": 6
+     },
+     {
+      "rank": 3,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  ERROR    user error under Off",
+      "seq": 7
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "ERROR",
+    "msg": "system error under Off",
+    "t": 1000000009.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 8,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     },
+     {
+      "rank": 1,
+      "source": "Events",
+      "text": "<T>  [Events]  INFO     event info under Error",
+      "seq": 5
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error",
+      "seq": 6
+     },
+     {
+      "rank": 3,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  ERROR    user error under Off",
+      "seq": 7
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error under Off",
+      "seq": 8
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "reassert"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 8,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 0,
+      "source": "System",
+      "text": "<T>  [System]  DEBUG    debug while running",
+      "seq": 1
+     },
+     {
+      "rank": 1,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  INFO     script line\nsecond line",
+      "seq": 2
+     },
+     {
+      "rank": 3,
+      "source": "Events",
+      "text": "<T>  [Events]  ERROR    event error",
+      "seq": 3
+     },
+     {
+      "rank": 2,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  WARNING  script warning",
+      "seq": 4
+     },
+     {
+      "rank": 1,
+      "source": "Events",
+      "text": "<T>  [Events]  INFO     event info under Error",
+      "seq": 5
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error",
+      "seq": 6
+     },
+     {
+      "rank": 3,
+      "source": "Scripts",
+      "text": "<T>  [Scripts]  ERROR    user error under Off",
+      "seq": 7
+     },
+     {
+      "rank": 3,
+      "source": "System",
+      "text": "<T>  [System]  ERROR    system error under Off",
+      "seq": 8
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "clear"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 8,
+    "version_changed": null,
+    "entries": [],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "event",
+    "level": "WARNING",
+    "msg": "after clear",
+    "t": 1000000010.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "after",
+    "seq": 0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   },
+   "after": [
+    {
+     "rank": 2,
+     "source": "Events",
+     "text": "<T>  [Events]  WARNING  after clear",
+     "seq": 9
+    }
+   ]
+  },
+  {
+   "step": {
+    "op": "saved",
+    "level": "Info"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 2,
+    "raised": 1,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 40
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 51
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "stop"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "user": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "event": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "stop"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "user": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "event": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "DEBUG",
+    "msg": "debug after stop",
+    "t": 1000000011.0
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "user": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "event": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "system",
+    "level": "INFO",
+    "msg": "info after stop at Info",
+    "t": 1000000012.0
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "user": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "event": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "user",
+    "level": "INFO",
+    "msg": "user info after stop",
+    "t": 1000000013.0
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning",
+      "INFO user info after stop"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "user": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     },
+     "event": {
+      "disabled": false,
+      "level": 20,
+      "file_level": 20
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "apply",
+    "level": "ALL"
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning",
+      "INFO user info after stop"
+     ],
+     "event": [
+      "ERROR event error"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "event",
+    "level": "DEBUG",
+    "msg": "debug at ALL",
+    "t": 1000000014.0
+   },
+   "state": {
+    "active": false,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning",
+      "INFO user info after stop"
+     ],
+     "event": [
+      "ERROR event error",
+      "DEBUG debug at ALL"
+     ]
+    },
+    "calls": 4,
+    "raised": 2,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "start"
+   },
+   "state": {
+    "active": true,
+    "last_seq": 9,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning",
+      "INFO user info after stop"
+     ],
+     "event": [
+      "ERROR event error",
+      "DEBUG debug at ALL"
+     ]
+    },
+    "calls": 6,
+    "raised": 3,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "log",
+    "logger": "event",
+    "level": "DEBUG",
+    "msg": "debug at ALL, running",
+    "t": 1000000015.0
+   },
+   "state": {
+    "active": true,
+    "last_seq": 10,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     },
+     {
+      "rank": 0,
+      "source": "Events",
+      "text": "<T>  [Events]  DEBUG    debug at ALL, running",
+      "seq": 10
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning",
+      "INFO user info after stop"
+     ],
+     "event": [
+      "ERROR event error",
+      "DEBUG debug at ALL",
+      "DEBUG debug at ALL, running"
+     ]
+    },
+    "calls": 6,
+    "raised": 3,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     }
+    }
+   }
+  },
+  {
+   "step": {
+    "op": "after",
+    "seq": 99
+   },
+   "state": {
+    "active": true,
+    "last_seq": 10,
+    "version_changed": null,
+    "entries": [
+     {
+      "rank": 2,
+      "source": "Events",
+      "text": "<T>  [Events]  WARNING  after clear",
+      "seq": 9
+     },
+     {
+      "rank": 0,
+      "source": "Events",
+      "text": "<T>  [Events]  DEBUG    debug at ALL, running",
+      "seq": 10
+     }
+    ],
+    "files": {
+     "system": [
+      "WARNING before start, warning",
+      "ERROR system error",
+      "ERROR system error under Off",
+      "INFO info after stop at Info"
+     ],
+     "user": [
+      "WARNING script warning",
+      "INFO user info after stop"
+     ],
+     "event": [
+      "ERROR event error",
+      "DEBUG debug at ALL",
+      "DEBUG debug at ALL, running"
+     ]
+    },
+    "calls": 6,
+    "raised": 3,
+    "gates": {
+     "system": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "user": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     },
+     "event": {
+      "disabled": false,
+      "level": 10,
+      "file_level": 10
+     }
+    }
+   },
+   "after": []
+  }
+ ],
+ "wrap": {
+  "max": 10000,
+  "first_seq_before": 10,
+  "count": 10000,
+  "first": {
+   "rank": 3,
+   "source": "System",
+   "text": "<T>  [System]  ERROR    wrap 5",
+   "seq": 16
+  },
+  "last": {
+   "rank": 3,
+   "source": "System",
+   "text": "<T>  [System]  ERROR    wrap 10004",
+   "seq": 10015
+  },
+  "last_seq": 10015
+ }
+}

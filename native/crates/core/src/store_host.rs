@@ -13,17 +13,23 @@
 //! `FolderModuleHistory` (the Rust History writer, J1-F2); the Python module store is a
 //! facade over this owner (`ui/src/facade/module_store.rs`).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::clock::Clock;
+use crate::device_zip;
 use crate::error::GremlinError;
 use crate::module_file_io::{refused_report, ModuleFileDamaged};
 use crate::module_folders;
+use crate::module_pictures::{
+    HeaderProbe, ModulePicturesOwner, PictureProbe, PictureSrc, PictureWorld,
+};
 use crate::module_store::{HeldParts, ModuleHistoryPort, ModuleStore, ModuleStoreHooks};
 use crate::modules::DeviceContext;
 use crate::owners::{Doc, FileOwner, ModuleStoreOwner};
 use crate::pyjson;
+use crate::sync::lock;
 use serde_json::Value as Json;
 
 /// What the app does around a write.
@@ -65,6 +71,14 @@ pub trait StoreEnv: Send + Sync {
     fn dirs_changed(&self) {}
     /// `syslog.warning`.
     fn warn(&self, _message: &str) {}
+    /// `_reload_internal(path)`: the Logical Device and OSC read their own module file again
+    /// after it was replaced as a whole.
+    fn reload_internal(&self, _path: &Path) {}
+    /// The picture header reader (`QImageReader`'s size and text): the Qt-free one unless the
+    /// app gives Qt's.
+    fn picture_probe(&self) -> &dyn PictureProbe {
+        &HeaderProbe
+    }
 }
 
 struct HostHooks {
@@ -105,6 +119,14 @@ impl ModuleStoreHooks for HostHooks {
     fn warn(&self, message: &str) {
         self.env.warn(message);
     }
+
+    fn error(&self, message: &str) {
+        self.env.error(message);
+    }
+
+    fn reload_internal(&self, path: &Path) {
+        self.env.reload_internal(path);
+    }
 }
 
 /// The module files' owner.
@@ -112,6 +134,10 @@ pub struct StoreHost {
     store: ModuleStore,
     env: Arc<dyn StoreEnv>,
     folder: PathBuf,
+    /// One edit at a time: begin, stage, commit, cancel, recover and the unused-picture
+    /// clean-up run one after the other (Python ran them on the main thread). Readers of a
+    /// module file never wait for it: a write swaps the file whole.
+    edits: Mutex<()>,
 }
 
 impl StoreHost {
@@ -129,7 +155,26 @@ impl StoreHost {
             store: ModuleStore::with_history(history, clock, hooks),
             env,
             folder,
+            edits: Mutex::new(()),
         }
+    }
+
+    /// The reads (a size, a key, the folder list) never wait for an edit.
+    fn reading<R>(&self, run: impl FnOnce(&PictureWorld<'_>) -> R) -> R {
+        run(&PictureWorld::new(
+            &self.store,
+            &self.folder,
+            self.env.as_ref(),
+        ))
+    }
+
+    fn pictures<R>(&self, run: impl FnOnce(&PictureWorld<'_>) -> R) -> R {
+        let _one_at_a_time = lock(&self.edits);
+        run(&PictureWorld::new(
+            &self.store,
+            &self.folder,
+            self.env.as_ref(),
+        ))
     }
 }
 
@@ -261,6 +306,146 @@ impl ModuleStoreOwner for StoreHost {
             context: e.text,
             source: e.error,
         })
+    }
+}
+
+fn io_error(e: crate::module_file_io::WriteError) -> GremlinError {
+    GremlinError::Io {
+        context: e.text,
+        source: e.error,
+    }
+}
+
+impl ModulePicturesOwner for StoreHost {
+    fn device_dirs(&self) -> Vec<(String, PathBuf)> {
+        self.reading(|w| w.device_dirs())
+    }
+
+    fn find_picture(&self, dir: &Path, stored: &str, staged: Option<&Path>) -> Option<PathBuf> {
+        crate::module_pictures::find_picture(dir, stored, staged)
+    }
+
+    fn picture_size(&self, folder: Option<&Path>, reference: &str) -> (i64, i64) {
+        self.reading(|w| w.picture_size(folder, reference))
+    }
+
+    fn put_picture(
+        &self,
+        name: &str,
+        guid: &str,
+        src: &PictureSrc,
+        as_name: &str,
+    ) -> crate::error::Result<String> {
+        self.pictures(|w| w.put_picture(name, guid, src, as_name))
+            .map_err(io_error)
+    }
+
+    fn device_image_ref(&self, doc: &Json) -> String {
+        device_zip::device_image_ref(doc)
+    }
+
+    fn background_key(&self, doc: &Json, folder: Option<&Path>) -> String {
+        self.reading(|w| w.background_key(doc, folder))
+    }
+
+    fn device_photo_key(&self, folder: &Path) -> String {
+        self.reading(|w| w.device_photo_key(folder))
+    }
+
+    fn write_device_photo(&self, folder: &Path, png: &[u8]) -> crate::error::Result<()> {
+        self.pictures(|w| w.write_device_photo(folder, png))
+            .map_err(io_error)
+    }
+
+    fn stage_picture(
+        &self,
+        name: &str,
+        guid: &str,
+        src: &PictureSrc,
+        as_name: &str,
+        owner: &str,
+    ) -> crate::error::Result<String> {
+        self.pictures(|w| w.stage_picture(name, guid, src, as_name, owner))
+            .map_err(io_error)
+    }
+
+    fn stage_copied(
+        &self,
+        name: &str,
+        guid: &str,
+        src_dir: &Path,
+        refs: &[String],
+        owner: &str,
+    ) -> crate::error::Result<BTreeMap<String, String>> {
+        self.pictures(|w| w.stage_copied(name, guid, src_dir, refs, owner))
+            .map_err(io_error)
+    }
+
+    fn begin_edit(&self, name: &str, guid: &str, owner: &str) -> crate::error::Result<PathBuf> {
+        self.pictures(|w| w.begin_edit(name, guid, owner))
+            .map_err(io_error)
+    }
+
+    fn commit_edit(
+        &self,
+        name: &str,
+        guid: &str,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        owner: &str,
+        who: &str,
+    ) -> crate::error::Result<String> {
+        self.pictures(|w| w.commit_edit(name, guid, change, owner, who))
+            .map_err(io_error)
+    }
+
+    fn cancel_edit(&self, name: &str, guid: &str, owner: &str) {
+        self.pictures(|w| w.cancel_edit(name, guid, owner));
+    }
+
+    fn recover_edit(&self, name: &str, guid: &str, owner: &str) -> String {
+        self.pictures(|w| w.recover_edit(name, guid, owner))
+    }
+
+    fn remove_unused_pictures(
+        &self,
+        name: &str,
+        guid: &str,
+        used_refs: Option<&[String]>,
+    ) -> Vec<PathBuf> {
+        self.pictures(|w| w.remove_unused_pictures(name, guid, used_refs))
+    }
+
+    fn folder(&self) -> PathBuf {
+        self.folder.clone()
+    }
+
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf {
+        self.reading(|w| w.device_dir(name, guid))
+    }
+
+    fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf {
+        self.reading(|w| w.edit_temp_dir(name, guid, owner))
+    }
+
+    fn staged_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf {
+        self.reading(|w| w.staged_dir(name, guid, owner))
+    }
+
+    fn put_picture_at(&self, dest: &Path, src: &PictureSrc) -> crate::error::Result<()> {
+        self.pictures(|w| w.put_picture_at(dest, src))
+            .map_err(io_error)
+    }
+
+    fn named_refs(&self, doc: &Json) -> std::collections::BTreeSet<String> {
+        self.reading(|w| w.named_refs(doc))
+    }
+
+    fn remove_device_photo(&self, folder: &Path) {
+        self.pictures(|w| w.remove_device_photo(folder));
+    }
+
+    fn module_files(&self) -> Vec<PathBuf> {
+        self.reading(|w| w.module_files())
     }
 }
 

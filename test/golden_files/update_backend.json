@@ -1,0 +1,236 @@
+{
+ "settings": [
+  {
+   "step": "defaults",
+   "check_for_updates": true,
+   "feed_url": "",
+   "skipped_version": "",
+   "last_run_version": "",
+   "pending": [
+    "",
+    ""
+   ]
+  },
+  {
+   "step": "skip 1.2.3",
+   "check_for_updates": true,
+   "feed_url": "",
+   "skipped_version": "1.2.3",
+   "last_run_version": "",
+   "pending": [
+    "",
+    ""
+   ]
+  },
+  {
+   "step": "last run",
+   "check_for_updates": true,
+   "feed_url": "",
+   "skipped_version": "1.2.3",
+   "last_run_version": "1.0.39",
+   "pending": [
+    "",
+    ""
+   ]
+  },
+  {
+   "step": "pending",
+   "check_for_updates": true,
+   "feed_url": "",
+   "skipped_version": "1.2.3",
+   "last_run_version": "1.0.39",
+   "pending": [
+    "1.3.0",
+    "C:\\Users\\x\\updates\\Setup-1.3.0.exe"
+   ]
+  },
+  {
+   "step": "pending cleared",
+   "check_for_updates": true,
+   "feed_url": "",
+   "skipped_version": "1.2.3",
+   "last_run_version": "1.0.39",
+   "pending": [
+    "",
+    ""
+   ]
+  },
+  {
+   "step": "off and a feed",
+   "check_for_updates": false,
+   "feed_url": "http://127.0.0.1:1/feed",
+   "skipped_version": "1.2.3",
+   "last_run_version": "1.0.39",
+   "pending": [
+    "",
+    ""
+   ]
+  }
+ ],
+ "pending_keys": [
+  [
+   "global",
+   "internal",
+   "update-pending-version"
+  ],
+  [
+   "global",
+   "internal",
+   "update-pending-setup"
+  ]
+ ],
+ "net": [
+  {
+   "kind": "fetch",
+   "path": "/ok",
+   "bytes": 179200,
+   "error": null,
+   "request": [
+    {
+     "path": "/ok",
+     "headers": {
+      "Accept-Encoding": "identity",
+      "User-Agent": "Gremlin-Platforms",
+      "Connection": "close",
+      "Accept": "application/vnd.github+json"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "fetch",
+   "path": "/empty",
+   "bytes": 0,
+   "error": null,
+   "request": [
+    {
+     "path": "/empty",
+     "headers": {
+      "Accept-Encoding": "identity",
+      "User-Agent": "Gremlin-Platforms",
+      "Connection": "close",
+      "Accept": "application/vnd.github+json"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "fetch",
+   "path": "/missing",
+   "bytes": null,
+   "error": "HTTP Error 404: Not Found",
+   "request": [
+    {
+     "path": "/missing",
+     "headers": {
+      "Accept-Encoding": "identity",
+      "User-Agent": "Gremlin-Platforms",
+      "Connection": "close",
+      "Accept": "application/vnd.github+json"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "download",
+   "path": "/ok",
+   "result": [
+    "finished",
+    ""
+   ],
+   "progress": [
+    65536,
+    131072,
+    179200
+   ],
+   "file_size": 179200,
+   "request": [
+    {
+     "path": "/ok",
+     "headers": {
+      "Accept-Encoding": "identity",
+      "User-Agent": "Gremlin-Platforms",
+      "Connection": "close"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "download",
+   "path": "/empty",
+   "result": [
+    "finished",
+    ""
+   ],
+   "progress": [],
+   "file_size": 0,
+   "request": [
+    {
+     "path": "/empty",
+     "headers": {
+      "Accept-Encoding": "identity",
+      "User-Agent": "Gremlin-Platforms",
+      "Connection": "close"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "download",
+   "path": "/missing",
+   "result": [
+    "network",
+    "HTTP Error 404: Not Found"
+   ],
+   "progress": [],
+   "file_size": 0,
+   "request": [
+    {
+     "path": "/missing",
+     "headers": {
+      "Accept-Encoding": "identity",
+      "User-Agent": "Gremlin-Platforms",
+      "Connection": "close"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "download",
+   "path": "/ok",
+   "cancelled": true,
+   "result": [
+    "cancelled",
+    ""
+   ],
+   "progress": [],
+   "file_size": 0
+  },
+  {
+   "kind": "download",
+   "path": "/ok",
+   "no_folder": true,
+   "result": [
+    "write",
+    "<text>"
+   ]
+  },
+  {
+   "kind": "fetch",
+   "path": "file",
+   "error": "Not a web address: file:///C:/x"
+  }
+ ],
+ "chunk": 65536,
+ "body_len": 179200,
+ "offline": {
+  "offline": true,
+  "fetch": "offline",
+  "download": [
+   "network",
+   "offline"
+  ],
+  "empty_value": false,
+  "unset": false
+ }
+}

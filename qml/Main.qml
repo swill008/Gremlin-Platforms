@@ -1269,6 +1269,13 @@ ApplicationWindow {
 
     // The same, with properties (Tools > History shows everything, even
     // when it is open on one device's changes).
+    // Every tool window is made here (Helpers.createComponent from any window
+    // calls this): its QML context and closing handler belong to this window,
+    // which lives as long as the program, not to the window that opened it.
+    function makeToolWindow(spec, properties) {
+        return Helpers.createHere(spec, properties)
+    }
+
     function openToolWith(spec, properties) {
         Helpers.createComponent(spec, properties)
     }

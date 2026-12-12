@@ -20,6 +20,8 @@ gremlin_os_win = { path = "../os_win" }
 gremlin_drivers = { path = "../drivers" }
 gremlin_actions = { path = "../actions" }
 gremlin_scripting = { path = "../scripting" }
+# J2-W8: the app implements the screens' port traits (the backends live in gremlin_ui).
+gremlin_ui = { path = "../ui" }
 log.workspace = true
 serde_json.workspace = true
 gremlin_ui_shim = { path = "../ui_shim", optional = true }

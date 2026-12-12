@@ -1,0 +1,58 @@
+{
+ "rows": [
+  {
+   "step": "unregistered",
+   "saved": null
+  },
+  {
+   "step": "default",
+   "saved": "Warning"
+  },
+  {
+   "step": "ALL",
+   "saved": "ALL",
+   "all": true
+  },
+  {
+   "step": "all",
+   "saved": "all",
+   "all": true
+  },
+  {
+   "step": "debug",
+   "saved": "debug",
+   "all": true
+  },
+  {
+   "step": "Info",
+   "saved": "Info",
+   "all": false
+  },
+  {
+   "step": "Warning",
+   "saved": "Warning",
+   "all": false
+  },
+  {
+   "step": "Off",
+   "saved": "Off",
+   "all": false
+  },
+  {
+   "step": "bogus",
+   "saved": "bogus",
+   "all": false
+  },
+  {
+   "step": "",
+   "saved": "",
+   "all": false
+  }
+ ],
+ "state": {
+  "feed": false,
+  "tracing": false,
+  "feed_after_start": true,
+  "tracing_on": true
+ }
+}

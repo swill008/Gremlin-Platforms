@@ -238,12 +238,7 @@ pub fn size_text(count: usize) -> String {
 }
 
 /// `write_failure.export_failure`: which file, which folder and why (07 Q19).
-pub(crate) fn export_failure(
-    port: &dyn ExportPort,
-    dest: &Path,
-    reason: &str,
-    fallback: &str,
-) -> String {
+pub fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback: &str) -> String {
     let why = if reason.is_empty() {
         port.write_problem(dest, fallback)
     } else {
@@ -261,7 +256,7 @@ pub(crate) fn export_failure(
 }
 
 /// `Path.as_uri()` of an absolute path ("" for a relative one, where Python raises).
-pub(crate) fn as_uri(path: &Path) -> String {
+pub fn as_uri(path: &Path) -> String {
     let text = path.display().to_string().replace('\\', "/");
     let bytes = text.as_bytes();
     let quote = |s: &str| {

@@ -922,7 +922,7 @@ impl DeviceContext {
 
     /// `store._home_label`: the name Home's card shows: the user's alias, else the twin
     /// name ("<name> (2)", only while its base name still matches, 02 S16), else `name`.
-    fn home_label(&self, name: &str, guid: &str) -> String {
+    pub fn home_label(&self, name: &str, guid: &str) -> String {
         let key = guid_key(guid);
         let mut shown = name.to_owned();
         let twin = self
@@ -1047,7 +1047,7 @@ pub struct FolderEntry {
 }
 
 /// A JSON object file read quietly (`store._read_json`): `{}` when missing or damaged.
-pub(crate) fn read_json_quiet(path: &Path) -> Map<String, Value> {
+pub fn read_json_quiet(path: &Path) -> Map<String, Value> {
     fs::read_to_string(path)
         .ok()
         .and_then(|text| crate::pyjson::parse(&text).ok())
@@ -1148,6 +1148,25 @@ fn folder_index(folders: &[FolderEntry]) -> HashMap<String, usize> {
         }
     }
     index
+}
+
+/// `store.device_dirs()`: `{normalized id key: device folder}` for every folder with an id,
+/// in the order the keys first appear (Python's dict order).
+pub fn device_dirs(folders: &[FolderEntry]) -> Vec<(String, PathBuf)> {
+    let index = folder_index(folders);
+    let mut seen: Vec<String> = Vec::new();
+    let mut out = Vec::new();
+    for folder in folders {
+        let key = norm_id(&folder.id);
+        if key.is_empty() || seen.contains(&key) {
+            continue;
+        }
+        seen.push(key.clone());
+        if let Some(&n) = index.get(&key) {
+            out.push((key, folders[n].path.clone()));
+        }
+    }
+    out
 }
 
 /// `store._may_use`: a folder of the device's name may be used: it has no id, the same

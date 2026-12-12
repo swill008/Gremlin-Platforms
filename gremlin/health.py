@@ -197,6 +197,8 @@ _index: SearchIndex | None = None
 _cached_rows: tuple | None = None
 _cached: Results = MappingProxyType({})
 _listeners: list[Callable[[], None]] = []
+# Counts the resets: results worked out before one are not kept after it.
+_generation = 0
 
 
 def attach(index: SearchIndex | None) -> None:
@@ -223,9 +225,10 @@ def _current_index() -> SearchIndex:
 
 
 def _drop() -> None:
-    global _cached_rows, _cached
+    global _cached_rows, _cached, _generation
     _cached_rows = None
     _cached = MappingProxyType({})
+    _generation += 1
 
 
 def _index_changed() -> None:
@@ -282,10 +285,15 @@ def results(rows: Iterable[SearchRow] | None = None) -> Results:
     with _lock:
         if _cached_rows is snapshot:
             return _cached
+        generation = _generation
     worked = compute(snapshot)
     with _lock:
-        _cached_rows = snapshot
-        _cached = worked
+        # A reset while the rules ran (a device came or went) means what they
+        # read may be old: the answer goes to this caller only, and the next
+        # read works it out again.
+        if generation == _generation:
+            _cached_rows = snapshot
+            _cached = worked
     return worked
 
 

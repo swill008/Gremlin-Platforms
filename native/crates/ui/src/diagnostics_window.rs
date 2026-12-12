@@ -20,6 +20,29 @@ use crate::trace_window::path_name;
 use gremlin_core::pytext;
 use std::sync::Arc;
 
+/// A collected zip plan (Python's `diagnostics.Plan`), kept until the worker writes it.
+pub type Plan = Box<dyn std::any::Any + Send>;
+
+/// What Save Diagnostics needs from the program (`gremlin.diagnostics`). Moved here from
+/// `diagnostics_model.rs` (J2-W5) so the Rust backend builds without Qt.
+pub trait DiagnosticsBackend: Send + Sync {
+    /// `str(to_local_path(url))`.
+    fn to_local_path(&self, url: &str) -> String;
+    /// `diagnostics.collect(include_profile)`; `None` when it raised (logged as
+    /// "Diagnostics: collect failed").
+    fn collect(&self, include_profile: bool) -> Option<Plan>;
+    /// `diagnostics.failure_text(dest)`.
+    fn failure_text(&self, dest: &str) -> String;
+    /// `diagnostics.save(plan, dest)` (on the worker); `None` when it raised.
+    fn save(&self, plan: Plan, dest: &str) -> Option<(bool, String)>;
+    /// `diagnostics.desktop_folder()`.
+    fn desktop_folder(&self) -> String;
+    /// `str(diagnostics.desktop_folder() / diagnostics.default_name())`.
+    fn default_file(&self) -> String;
+    /// The worker could not start: logged as "Diagnostics: could not start".
+    fn log_start_failed(&self, error: &str);
+}
+
 /// What happened, for the model layer to deliver in order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Event {
