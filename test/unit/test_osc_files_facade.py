@@ -140,3 +140,44 @@ def test_a_held_layout_is_kept_while_the_file_changes(modules: Path) -> None:
     assert odf.save(rows) is True
     friendly = json.loads(odf.path().read_text(encoding="utf-8"))["claim"]["friendly"]
     assert friendly == {"osc:" + "b" * 32: "Other", "osc:" + "a" * 32: "Mine"}
+
+
+def test_a_raising_trace_stops_the_write_where_python_stopped(
+    modules: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The trace line follows the write and comes before the notice: a trace that
+    raises leaves the file written, raises its own error out of write_server and says
+    nothing (as before the move)."""
+    import gremlin.signal as signal_module
+
+    said: list[str] = []
+
+    class Sig:
+        def emit(self) -> None:
+            said.append("emit")
+
+    class Boom:
+        def osc(self, *_a: object, **_k: object) -> None:
+            raise KeyError("trace broke")
+
+        def osc_on(self, _area: str) -> bool:
+            return True
+
+    real = signal_module.signal
+    monkeypatch.setattr(
+        signal_module,
+        "signal",
+        type(
+            "S",
+            (),
+            {
+                "oscServerSettingsChanged": Sig(),
+                "__getattr__": lambda s, n: getattr(real, n),
+            },
+        )(),
+    )
+    monkeypatch.setattr(odf, "trace", Boom())
+    with pytest.raises(KeyError, match="trace broke"):
+        odf.write_server({"port": 9100}, "T")
+    assert said == []
+    assert json.loads(odf.path().read_text(encoding="utf-8"))["server"]["port"] == 9100

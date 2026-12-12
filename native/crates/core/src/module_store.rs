@@ -116,46 +116,107 @@ fn text_or_empty(value: Option<&Value>) -> String {
     }
 }
 
-/// The module store's writer.
-pub struct ModuleStore {
-    history: Arc<History>,
-    module_history: ModuleHistory,
-    clock: Arc<dyn Clock>,
-    hooks: Arc<dyn ModuleStoreHooks>,
+/// What a write needs of History (the four calls `_write` makes on `history_modules`). The
+/// store never holds the History owner itself: [`FolderModuleHistory`] is the Rust
+/// implementation over `core::history::History`; a test, or the hybrid while History is
+/// still Python's, gives its own (J1-E, user ruling 2026-12-12).
+pub trait ModuleHistoryPort: Send + Sync {
+    /// `history_modules.is_module_file(path)`.
+    fn is_module_file(&self, path: &Path) -> bool;
+    /// `history_modules.text_before(path)`: the file's text now, before the write.
+    fn text_before(&self, path: &Path) -> Option<String>;
+    /// `history_modules.before_change(path)`: keeps the pictures the file names now.
+    fn before_change(&self, path: &Path);
+    /// `history_modules.note_write(path, text, old)`: after the write went through.
+    fn note_write(&self, path: &Path, text: &str, old: Option<&str>);
 }
 
-impl ModuleStore {
-    pub fn new(
-        history: Arc<History>,
-        module_history: ModuleHistory,
-        clock: Arc<dyn Clock>,
-        hooks: Arc<dyn ModuleStoreHooks>,
-    ) -> Self {
-        ModuleStore {
+/// [`ModuleHistoryPort`] over the Rust History and its module-file rules.
+pub struct FolderModuleHistory {
+    history: Arc<History>,
+    module_history: ModuleHistory,
+}
+
+impl FolderModuleHistory {
+    pub fn new(history: Arc<History>, module_history: ModuleHistory) -> Self {
+        Self {
             history,
             module_history,
-            clock,
-            hooks,
         }
     }
 
     pub fn module_history(&self) -> &ModuleHistory {
         &self.module_history
     }
+}
+
+impl ModuleHistoryPort for FolderModuleHistory {
+    fn is_module_file(&self, path: &Path) -> bool {
+        self.module_history.is_module_file(path)
+    }
+
+    fn text_before(&self, path: &Path) -> Option<String> {
+        self.module_history.text_before(path)
+    }
+
+    fn before_change(&self, path: &Path) {
+        self.module_history.before_change(&self.history, path);
+    }
+
+    fn note_write(&self, path: &Path, text: &str, old: Option<&str>) {
+        self.module_history
+            .note_write(&self.history, path, text, old);
+    }
+}
+
+/// The module store's writer.
+pub struct ModuleStore {
+    history: Arc<dyn ModuleHistoryPort>,
+    clock: Arc<dyn Clock>,
+    hooks: Arc<dyn ModuleStoreHooks>,
+}
+
+impl ModuleStore {
+    /// A store over the Rust History.
+    pub fn new(
+        history: Arc<History>,
+        module_history: ModuleHistory,
+        clock: Arc<dyn Clock>,
+        hooks: Arc<dyn ModuleStoreHooks>,
+    ) -> Self {
+        Self::with_history(
+            Arc::new(FolderModuleHistory::new(history, module_history)),
+            clock,
+            hooks,
+        )
+    }
+
+    /// A store over any [`ModuleHistoryPort`].
+    pub fn with_history(
+        history: Arc<dyn ModuleHistoryPort>,
+        clock: Arc<dyn Clock>,
+        hooks: Arc<dyn ModuleStoreHooks>,
+    ) -> Self {
+        ModuleStore {
+            history,
+            clock,
+            hooks,
+        }
+    }
 
     /// `_write`: the one writer: atomic, with History for a module file (other files, such
     /// as the backups in `imported`, are not kept). An `Err` is a write that failed: no
     /// History entry (08 S13).
     pub fn write(&self, path: &Path, data: &[u8], text: Option<&str>) -> Result<(), WriteError> {
-        let is_module = self.module_history.is_module_file(path);
+        let is_module = self.history.is_module_file(path);
         let old = if is_module {
-            self.module_history.text_before(path)
+            self.history.text_before(path)
         } else {
             None
         };
         if is_module {
             // The pictures it names now, before anything replaces them (GL-082).
-            self.module_history.before_change(&self.history, path);
+            self.history.before_change(path);
         }
         let held = if is_module {
             self.hooks.held_parts_of(path)
@@ -168,8 +229,7 @@ impl ModuleStore {
         }
         let text = text.map(str::to_owned).or_else(|| text_of(data));
         if let Some(text) = &text {
-            self.module_history
-                .note_write(&self.history, path, text, old.as_deref());
+            self.history.note_write(path, text, old.as_deref());
             self.sync_id_file(path, text);
         }
         self.hooks.saved();

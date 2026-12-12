@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::osc_files::{self, OscError, OscFiles, OscFilesHooks, OscResult, SaveRows};
-use gremlin_core::owners::Doc;
+use gremlin_core::owners::{Doc, OscFilesOwner};
 use pyo3::exceptions::{PyOverflowError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use serde_json::Value as Json;
@@ -42,17 +42,17 @@ impl OscFilesHooks for PyHooks {
         self.path_of("write_path")
     }
 
-    fn trace_on(&self) -> bool {
+    fn trace_on(&self) -> OscResult<bool> {
         self.call(
             "trace_on",
             |py| pyo3::types::PyTuple::new(py, Vec::<Py<PyAny>>::new()),
             |r| r.is_truthy(),
         )
-        .unwrap_or(false)
+        .ok_or_else(|| OscError::Hook("trace_on failed".into()))
     }
 
-    fn trace(&self, text: &str, warning: Option<bool>) {
-        let _ = self.call(
+    fn trace(&self, text: &str, warning: Option<bool>) -> OscResult<()> {
+        self.call(
             "trace",
             |py| {
                 pyo3::types::PyTuple::new(
@@ -67,16 +67,17 @@ impl OscFilesHooks for PyHooks {
                 )
             },
             |_| Ok(()),
-        );
+        )
+        .ok_or_else(|| OscError::Hook("trace failed".into()))
     }
 
-    fn new_id(&self) -> String {
+    fn new_id(&self) -> OscResult<String> {
         self.call(
             "new_id",
             |py| pyo3::types::PyTuple::new(py, Vec::<Py<PyAny>>::new()),
             |r| r.extract::<String>(),
         )
-        .unwrap_or_default()
+        .ok_or_else(|| OscError::Hook("new_id failed".into()))
     }
 }
 
@@ -137,28 +138,28 @@ impl RustOscFiles {
 
     fn read_inputs(&self) -> PyResult<String> {
         guarded(|| {
-            let rows = self.finish(self.files.read_inputs_checked())?;
+            let rows = self.finish(self.files.read_inputs())?;
             Ok(docs_json(&rows))
         })
     }
 
     fn read_server(&self) -> PyResult<String> {
         guarded(|| {
-            let doc = self.finish(self.files.read_server_checked())?;
+            let doc = self.finish(self.files.read_server())?;
             Ok(doc_json(&doc))
         })
     }
 
     fn read_targets(&self) -> PyResult<String> {
         guarded(|| {
-            let rows = self.finish(self.files.read_targets_checked())?;
+            let rows = self.finish(self.files.read_targets())?;
             Ok(docs_json(&rows))
         })
     }
 
     fn read_feedback(&self) -> PyResult<String> {
         guarded(|| {
-            let rows = self.finish(self.files.read_feedback_checked())?;
+            let rows = self.finish(self.files.read_feedback())?;
             Ok(docs_json(&rows))
         })
     }
@@ -166,21 +167,21 @@ impl RustOscFiles {
     fn write_server(&self, settings: &str, who: &str) -> PyResult<bool> {
         guarded(|| {
             let settings = parse(settings)?;
-            self.finish(self.files.write_server_checked(&settings, who))
+            self.finish(self.files.write_server_json(&settings, who))
         })
     }
 
     fn write_targets(&self, targets: &str, who: &str) -> PyResult<bool> {
         guarded(|| {
             let targets = parse(targets)?;
-            self.finish(self.files.write_targets_checked(&targets, who))
+            self.finish(self.files.write_targets_json(&targets, who))
         })
     }
 
     fn write_feedback(&self, rows: &str, who: &str) -> PyResult<bool> {
         guarded(|| {
             let rows = parse(rows)?;
-            self.finish(self.files.write_feedback_checked(&rows, who))
+            self.finish(self.files.write_feedback_json(&rows, who))
         })
     }
 
@@ -218,7 +219,7 @@ impl RustOscFiles {
 
     fn ensure_companion_target(&self, who: &str) -> PyResult<String> {
         guarded(|| {
-            let target = self.finish(self.files.ensure_companion_target_checked(who))?;
+            let target = self.finish(self.files.ensure_companion_target(who))?;
             Ok(doc_json(&target))
         })
     }
@@ -294,7 +295,7 @@ fn osc_file_clean_targets(raw: &str, new_id: Py<PyAny>) -> PyResult<String> {
         let raw = parse(raw)?;
         let failed: Raised = Arc::new(Mutex::new(None));
         let rows = osc_files::clean_targets(Some(&raw), &mut || next_id(&new_id, &failed));
-        raise_kept(&failed)?;
+        let rows = finish(&failed, rows)?;
         Ok(docs_json(&rows))
     })
 }
@@ -306,30 +307,22 @@ fn osc_file_clean_feedback(raw: &str, new_id: Py<PyAny>) -> PyResult<String> {
         let raw = parse(raw)?;
         let failed: Raised = Arc::new(Mutex::new(None));
         let rows = osc_files::clean_feedback(Some(&raw), &mut || next_id(&new_id, &failed));
-        raise_kept(&failed)?;
+        let rows = finish(&failed, rows)?;
         Ok(docs_json(&rows))
     })
 }
 
-fn next_id(new_id: &Py<PyAny>, failed: &Raised) -> String {
+fn next_id(new_id: &Py<PyAny>, failed: &Raised) -> OscResult<String> {
     with_gil(|py| {
         new_id
             .bind(py)
             .call0()
             .and_then(|r| r.extract::<String>())
-            .unwrap_or_else(|e| {
+            .map_err(|e| {
                 keep(failed, e);
-                String::new()
+                OscError::Hook("new_id failed".into())
             })
     })
-}
-
-fn raise_kept(failed: &Raised) -> PyResult<()> {
-    let held = failed
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .take();
-    held.map_or(Ok(()), Err)
 }
 
 /// `default_target()`.

@@ -496,11 +496,14 @@ pub fn default_target() -> Doc {
 
 /// `clean_targets(raw)`: {id, name, host, port} rows; rows that aren't dicts are dropped, a
 /// missing or repeated id is made (`new_id`), a bad port becomes 8000.
-pub fn clean_targets(raw: Option<&Json>, new_id: &mut dyn FnMut() -> String) -> Vec<Doc> {
+pub fn clean_targets(
+    raw: Option<&Json>,
+    new_id: &mut dyn FnMut() -> OscResult<String>,
+) -> OscResult<Vec<Doc>> {
     let mut out = Vec::new();
     let mut seen: Vec<String> = Vec::new();
     let Some(Json::Array(entries)) = raw else {
-        return out;
+        return Ok(out);
     };
     for entry in entries {
         let Json::Object(source) = entry else {
@@ -509,7 +512,7 @@ pub fn clean_targets(raw: Option<&Json>, new_id: &mut dyn FnMut() -> String) -> 
         let mut row = source.clone();
         let mut tid = stripped(row.get("id"));
         if tid.is_empty() || seen.contains(&tid) || tid == REPLY {
-            tid = new_id();
+            tid = new_id()?;
         }
         seen.push(tid.clone());
         row.insert("id".into(), Json::String(tid));
@@ -519,7 +522,7 @@ pub fn clean_targets(raw: Option<&Json>, new_id: &mut dyn FnMut() -> String) -> 
         row.insert("port".into(), int_value(p));
         out.push(row);
     }
-    out
+    Ok(out)
 }
 
 /// `_source(raw)`.
@@ -569,11 +572,14 @@ fn off_on(value: Option<Json>) -> Option<Json> {
 
 /// `clean_feedback(raw)`: rows with every key; defaults for missing or bad values; unknown
 /// keys kept; ids unique (`new_id`).
-pub fn clean_feedback(raw: Option<&Json>, new_id: &mut dyn FnMut() -> String) -> Vec<Doc> {
+pub fn clean_feedback(
+    raw: Option<&Json>,
+    new_id: &mut dyn FnMut() -> OscResult<String>,
+) -> OscResult<Vec<Doc>> {
     let mut out = Vec::new();
     let mut seen: Vec<String> = Vec::new();
     let Some(Json::Array(entries)) = raw else {
-        return out;
+        return Ok(out);
     };
     for entry in entries {
         let Json::Object(source) = entry else {
@@ -582,7 +588,7 @@ pub fn clean_feedback(raw: Option<&Json>, new_id: &mut dyn FnMut() -> String) ->
         let mut row = source.clone();
         let mut fid = stripped(row.get("id"));
         if fid.is_empty() || seen.contains(&fid) {
-            fid = new_id();
+            fid = new_id()?;
         }
         seen.push(fid.clone());
         row.insert("id".into(), Json::String(fid));
@@ -641,7 +647,7 @@ pub fn clean_feedback(raw: Option<&Json>, new_id: &mut dyn FnMut() -> String) ->
         }
         out.push(row);
     }
-    out
+    Ok(out)
 }
 
 /// `_clean(inputs)`: the input rows as dicts, whatever was read (a dict holding "inputs",
@@ -773,11 +779,11 @@ pub trait OscFilesHooks: Send + Sync {
     /// `_write_path()`: `path()`, its folder made first (with its `device.json`).
     fn write_path(&self) -> OscResult<PathBuf>;
     /// `trace.osc_on("setup")`.
-    fn trace_on(&self) -> bool;
+    fn trace_on(&self) -> OscResult<bool>;
     /// `trace.osc("setup", text, warning=...)`: `None` leaves the keyword out.
-    fn trace(&self, text: &str, warning: Option<bool>);
+    fn trace(&self, text: &str, warning: Option<bool>) -> OscResult<()>;
     /// `new_id()`: a fresh id (a uuid4 in hex).
-    fn new_id(&self) -> String;
+    fn new_id(&self) -> OscResult<String>;
     /// The engine's `osc_file_changed`: Feedback reads the file again (09 S155). Any thread.
     fn file_changed(&self) {}
 }
@@ -834,7 +840,7 @@ impl OscFiles {
         self
     }
 
-    fn id(&self) -> impl FnMut() -> String + '_ {
+    fn id(&self) -> impl FnMut() -> OscResult<String> + '_ {
         || self.hooks.new_id()
     }
 
@@ -848,7 +854,7 @@ impl OscFiles {
     }
 
     /// `read_inputs()`: the file's input rows; empty when the file is missing or damaged.
-    pub fn read_inputs_checked(&self) -> OscResult<Vec<Doc>> {
+    fn read_inputs_inner(&self) -> OscResult<Vec<Doc>> {
         let doc = self.read()?;
         Ok(clean_inputs(doc.get(KEY))
             .into_iter()
@@ -860,25 +866,22 @@ impl OscFiles {
     }
 
     /// `read_server()`: the server settings, defaults filled in.
-    pub fn read_server_checked(&self) -> OscResult<Doc> {
+    fn read_server_inner(&self) -> OscResult<Doc> {
         clean_server(self.read()?.get(SERVER_KEY))
     }
 
     /// `read_targets()`: a file without "targets" gives the one "Default" target.
-    pub fn read_targets_checked(&self) -> OscResult<Vec<Doc>> {
+    fn read_targets_inner(&self) -> OscResult<Vec<Doc>> {
         let doc = self.read()?;
         if !doc.contains_key(TARGETS_KEY) {
             return Ok(vec![default_target()]);
         }
-        Ok(clean_targets(doc.get(TARGETS_KEY), &mut self.id()))
+        clean_targets(doc.get(TARGETS_KEY), &mut self.id())
     }
 
     /// `read_feedback()`: the feedback rows; empty when there are none.
-    pub fn read_feedback_checked(&self) -> OscResult<Vec<Doc>> {
-        Ok(clean_feedback(
-            self.read()?.get(FEEDBACK_KEY),
-            &mut self.id(),
-        ))
+    fn read_feedback_inner(&self) -> OscResult<Vec<Doc>> {
+        clean_feedback(self.read()?.get(FEEDBACK_KEY), &mut self.id())
     }
 
     /// `_write_key(key, value, who, signal_name)`.
@@ -912,17 +915,17 @@ impl OscFiles {
                 self.hooks.trace(
                     &format!("OSC/module.json not written ({what} unchanged)"),
                     Some(false),
-                );
+                )?;
             } else {
                 self.hooks.trace(
                     "OSC/module.json not saved: the file is damaged (refused)",
                     Some(true),
-                );
+                )?;
             }
             return Ok(false);
         }
         self.hooks
-            .trace(&format!("OSC/module.json saved ({what})"), None);
+            .trace(&format!("OSC/module.json saved ({what})"), None)?;
         self.say(topic);
         self.hooks.file_changed();
         Ok(true)
@@ -930,8 +933,8 @@ impl OscFiles {
 
     /// `write_targets(targets, who)`: True when written; False when unchanged or a damaged
     /// file was refused. Says `oscServerSettingsChanged`.
-    pub fn write_targets_checked(&self, targets: &Json, who: &str) -> OscResult<bool> {
-        let clean = clean_targets(Some(targets), &mut self.id());
+    pub fn write_targets_json(&self, targets: &Json, who: &str) -> OscResult<bool> {
+        let clean = clean_targets(Some(targets), &mut self.id())?;
         self.write_key(
             TARGETS_KEY,
             Json::Array(clean.into_iter().map(Json::Object).collect()),
@@ -941,8 +944,8 @@ impl OscFiles {
     }
 
     /// `write_feedback(rows, who)`: says `oscFeedbackChanged`.
-    pub fn write_feedback_checked(&self, rows: &Json, who: &str) -> OscResult<bool> {
-        let clean = clean_feedback(Some(rows), &mut self.id());
+    pub fn write_feedback_json(&self, rows: &Json, who: &str) -> OscResult<bool> {
+        let clean = clean_feedback(Some(rows), &mut self.id())?;
         self.write_key(
             FEEDBACK_KEY,
             Json::Array(clean.into_iter().map(Json::Object).collect()),
@@ -953,7 +956,7 @@ impl OscFiles {
 
     /// `write_server(settings, who)`: missing keys get defaults, the rest of the file is
     /// kept. Says `oscServerSettingsChanged` so the server applies them at once.
-    pub fn write_server_checked(&self, settings: &Json, who: &str) -> OscResult<bool> {
+    pub fn write_server_json(&self, settings: &Json, who: &str) -> OscResult<bool> {
         let server = Json::Object(clean_server(Some(settings))?);
         let path = self.hooks.write_path()?;
         let mut same = false;
@@ -975,17 +978,17 @@ impl OscFiles {
                 self.hooks.trace(
                     "OSC/module.json not written (server settings unchanged)",
                     Some(false),
-                );
+                )?;
             } else {
                 self.hooks.trace(
                     "OSC/module.json not saved: the file is damaged (refused)",
                     Some(true),
-                );
+                )?;
             }
             return Ok(false);
         }
         self.hooks
-            .trace("OSC/module.json saved (server settings)", None);
+            .trace("OSC/module.json saved (server settings)", None)?;
         self.say(Topic::OscServerSettingsChanged);
         self.hooks.file_changed();
         Ok(true)
@@ -1018,37 +1021,37 @@ impl OscFiles {
             self.hooks.trace(
                 "OSC/module.json not saved: the file is damaged (refused)",
                 Some(true),
-            );
+            )?;
             return Ok(false);
         }
         self.hooks
-            .trace(&format!("OSC/module.json saved ({count} inputs)"), None);
+            .trace(&format!("OSC/module.json saved ({count} inputs)"), None)?;
         self.hooks.file_changed();
         Ok(true)
     }
 
     /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
     /// there is none.
-    pub fn ensure_companion_target_checked(&self, who: &str) -> OscResult<Doc> {
-        let targets = self.read_targets_checked()?;
+    pub fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
+        let targets = self.read_targets_inner()?;
         if let Some(found) = find_companion_target(&targets) {
             return Ok(found);
         }
         let mut target = Map::new();
-        target.insert("id".into(), Json::String(self.hooks.new_id()));
+        target.insert("id".into(), Json::String(self.hooks.new_id()?));
         target.insert("name".into(), Json::String(COMPANION_TARGET.into()));
         target.insert("host".into(), Json::String(COMPANION_HOST.into()));
         target.insert("port".into(), int_value(COMPANION_PORT));
         let mut all: Vec<Json> = targets.into_iter().map(Json::Object).collect();
         all.push(Json::Object(target.clone()));
-        self.write_targets_checked(&Json::Array(all), who)?;
-        Ok(find_companion_target(&self.read_targets_checked()?).unwrap_or(target))
+        self.write_targets_json(&Json::Array(all), who)?;
+        Ok(find_companion_target(&self.read_targets_inner()?).unwrap_or(target))
     }
 
     /// `_note_cleaned(raw)`: traces each server value the file had that `clean_server`
     /// changed to its default ("port abc cleaned to 8001").
     pub fn trace_cleaned(&self, raw: Option<&Json>) -> OscResult<()> {
-        if !self.hooks.trace_on() {
+        if !self.hooks.trace_on()? {
             return Ok(());
         }
         let Some(Json::Object(given)) = raw else {
@@ -1072,7 +1075,7 @@ impl OscFiles {
                 self.hooks.trace(
                     &format!("{key} {shown} cleaned to {}", value_str(default)),
                     None,
-                );
+                )?;
             }
         }
         if let Some(Json::Array(items)) = given.get("allow_senders") {
@@ -1089,7 +1092,7 @@ impl OscFiles {
                             value_str(item)
                         ),
                         None,
-                    );
+                    )?;
                 }
             }
         }
@@ -1099,7 +1102,7 @@ impl OscFiles {
     /// The "loaded" trace line of `load()`: `places` is how many entries the rows could not
     /// read.
     pub fn trace_loaded(&self, doc: &Doc, unreadable: usize) -> OscResult<()> {
-        if !self.hooks.trace_on() {
+        if !self.hooks.trace_on()? {
             return Ok(());
         }
         let default = Json::Array(vec![Json::Object(default_target())]);
@@ -1118,9 +1121,9 @@ impl OscFiles {
         // report only entries of this list).
         let text = format!(
             "OSC/module.json loaded ({inputs} inputs, {} targets{skipped})",
-            clean_targets(Some(targets), &mut self.id()).len()
+            clean_targets(Some(targets), &mut self.id())?.len()
         );
-        self.hooks.trace(&text, None);
+        self.hooks.trace(&text, None)?;
         Ok(())
     }
 
@@ -1157,10 +1160,6 @@ fn non_empty(who: &str) -> &str {
     }
 }
 
-fn docs(rows: OscResult<Vec<Doc>>) -> Vec<Doc> {
-    rows.unwrap_or_default()
-}
-
 impl FileOwner for OscFiles {
     fn owner_name(&self) -> &'static str {
         "osc_files"
@@ -1174,58 +1173,52 @@ impl FileOwner for OscFiles {
     fn flush(&self) {}
 }
 
-/// The contract's trait: errors that Python raised (a failed write) read as "not written"
-/// here; the checked methods above return them.
 impl OscFilesOwner for OscFiles {
-    fn read_server(&self) -> Doc {
-        self.read_server_checked()
-            .unwrap_or_else(|_| server_defaults())
+    fn read_server(&self) -> OscResult<Doc> {
+        self.read_server_inner()
     }
 
-    fn read_targets(&self) -> Vec<Doc> {
-        docs(self.read_targets_checked())
+    fn read_targets(&self) -> OscResult<Vec<Doc>> {
+        self.read_targets_inner()
     }
 
-    fn read_feedback(&self) -> Vec<Doc> {
-        docs(self.read_feedback_checked())
+    fn read_feedback(&self) -> OscResult<Vec<Doc>> {
+        self.read_feedback_inner()
     }
 
-    fn read_inputs(&self) -> Vec<Doc> {
-        docs(self.read_inputs_checked())
+    fn read_inputs(&self) -> OscResult<Vec<Doc>> {
+        self.read_inputs_inner()
     }
 
-    fn write_server(&self, settings: &Doc, who: &str) -> bool {
-        self.write_server_checked(&Json::Object(settings.clone()), who)
-            .unwrap_or(false)
+    fn write_server(&self, settings: &Doc, who: &str) -> OscResult<bool> {
+        self.write_server_json(&Json::Object(settings.clone()), who)
     }
 
-    fn write_targets(&self, targets: &[Doc], who: &str) -> bool {
+    fn write_targets(&self, targets: &[Doc], who: &str) -> OscResult<bool> {
         let list = Json::Array(targets.iter().cloned().map(Json::Object).collect());
-        self.write_targets_checked(&list, who).unwrap_or(false)
+        self.write_targets_json(&list, who)
     }
 
-    fn write_feedback(&self, rows: &[Doc], who: &str) -> bool {
+    fn write_feedback(&self, rows: &[Doc], who: &str) -> OscResult<bool> {
         let list = Json::Array(rows.iter().cloned().map(Json::Object).collect());
-        self.write_feedback_checked(&list, who).unwrap_or(false)
+        self.write_feedback_json(&list, who)
     }
 
-    fn save_if_dirty(&self, who: &str) -> bool {
+    fn save_if_dirty(&self, who: &str) -> OscResult<bool> {
         let Some(source) = &self.rows else {
-            return false;
+            return Ok(false);
         };
         let Some(rows) = source.dirty_rows() else {
-            return false;
+            return Ok(false);
         };
-        match self.save_rows(&rows, who) {
-            Ok(true) => {
-                source.rows_saved(&rows.names);
-                true
-            }
-            _ => false,
+        if self.save_rows(&rows, who)? {
+            source.rows_saved(&rows.names);
+            return Ok(true);
         }
+        Ok(false)
     }
 
-    fn new_id(&self) -> String {
+    fn new_id(&self) -> OscResult<String> {
         self.hooks.new_id()
     }
 }

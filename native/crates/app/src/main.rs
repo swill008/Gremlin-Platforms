@@ -17,6 +17,11 @@ mod runtime; // J0 skeleton: J1 group C
 mod scripts;
 mod server;
 mod ssm;
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime (group C) at the switch")
+)]
+mod store_host; // J1-E: the module files' owner (ModuleStoreOwner)
 mod test_mode;
 
 use std::path::{Path, PathBuf};

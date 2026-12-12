@@ -12,6 +12,7 @@ use serde_json::{json, Value as Json};
 use super::*;
 use crate::error::Result as CoreResult;
 use crate::notices::{Delivery, Handler, SubscriptionId};
+use crate::owners::OscFilesOwner;
 
 type Log = Arc<Mutex<Vec<String>>>;
 
@@ -90,6 +91,7 @@ impl NoticeHub for FakeHub {
 struct FakeHooks {
     log: Log,
     counter: Mutex<u32>,
+    trace_fails: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl OscFilesHooks for FakeHooks {
@@ -100,16 +102,21 @@ impl OscFilesHooks for FakeHooks {
         note(&self.log, "folder made".into());
         self.path()
     }
-    fn trace_on(&self) -> bool {
-        true
+    fn trace_on(&self) -> OscResult<bool> {
+        Ok(true)
     }
-    fn trace(&self, text: &str, warning: Option<bool>) {
+    fn trace(&self, text: &str, warning: Option<bool>) -> OscResult<()> {
+        if self.trace_fails.load(std::sync::atomic::Ordering::SeqCst) {
+            note(&self.log, "trace raised".into());
+            return Err(OscError::Hook("trace raised".into()));
+        }
         note(&self.log, format!("trace {text} {warning:?}"));
+        Ok(())
     }
-    fn new_id(&self) -> String {
+    fn new_id(&self) -> OscResult<String> {
         let mut c = self.counter.lock().unwrap();
         *c += 1;
-        format!("id{:030}", *c)
+        Ok(format!("id{:030}", *c))
     }
     fn file_changed(&self) {
         note(&self.log, "engine osc_file_changed".into());
@@ -117,6 +124,17 @@ impl OscFilesHooks for FakeHooks {
 }
 
 fn owner() -> (OscFiles, Arc<FakeStore>, Log) {
+    let (files, store, log, _) = owner_with_trace_switch();
+    (files, store, log)
+}
+
+fn owner_with_trace_switch() -> (
+    OscFiles,
+    Arc<FakeStore>,
+    Log,
+    Arc<std::sync::atomic::AtomicBool>,
+) {
+    let trace_fails: Arc<std::sync::atomic::AtomicBool> = Arc::default();
     let log: Log = Arc::default();
     let store = Arc::new(FakeStore {
         doc: Mutex::new(None),
@@ -130,9 +148,10 @@ fn owner() -> (OscFiles, Arc<FakeStore>, Log) {
         Arc::new(FakeHooks {
             log: Arc::clone(&log),
             counter: Mutex::new(0),
+            trace_fails: Arc::clone(&trace_fails),
         }),
     );
-    (files, store, log)
+    (files, store, log, trace_fails)
 }
 
 fn taken(log: &Log) -> Vec<String> {
@@ -149,7 +168,7 @@ fn the_cleaners_give_what_python_gave() {
         let mut counter = 0_u32;
         let mut ids = || {
             counter += 1;
-            format!("id{counter:030}")
+            Ok(format!("id{counter:030}"))
         };
         let got: OscResult<Json> = match name {
             "clean_server" => clean_server(Some(&input)).map(Json::Object),
@@ -159,18 +178,10 @@ fn the_cleaners_give_what_python_gave() {
             }
             .map_or(Json::Null, Json::String)),
             "clean_senders" => Ok(Json::Array(clean_senders(Some(&input)))),
-            "clean_targets" => Ok(Json::Array(
-                clean_targets(Some(&input), &mut ids)
-                    .into_iter()
-                    .map(Json::Object)
-                    .collect(),
-            )),
-            "clean_feedback" => Ok(Json::Array(
-                clean_feedback(Some(&input), &mut ids)
-                    .into_iter()
-                    .map(Json::Object)
-                    .collect(),
-            )),
+            "clean_targets" => clean_targets(Some(&input), &mut ids)
+                .map(|rows| Json::Array(rows.into_iter().map(Json::Object).collect())),
+            "clean_feedback" => clean_feedback(Some(&input), &mut ids)
+                .map(|rows| Json::Array(rows.into_iter().map(Json::Object).collect())),
             other => panic!("unknown cleaner {other}"),
         };
         let context = format!("{name}({})", case["input"].as_str().unwrap());
@@ -205,7 +216,7 @@ fn the_default_target_keeps_its_python_id() {
 fn a_changed_server_writes_then_traces_then_says_then_tells_the_engine() {
     let (files, store, log) = owner();
     assert!(files
-        .write_server_checked(&json!({"port": "9001"}), "Tester")
+        .write_server_json(&json!({"port": "9001"}), "Tester")
         .unwrap());
     assert_eq!(
         taken(&log),
@@ -232,9 +243,7 @@ fn a_changed_server_writes_then_traces_then_says_then_tells_the_engine() {
         ]
     );
     // the same settings again: nothing written, no notice, no engine call
-    assert!(!files
-        .write_server_checked(&json!({"port": 9001}), "")
-        .unwrap());
+    assert!(!files.write_server_json(&json!({"port": 9001}), "").unwrap());
     assert_eq!(
         taken(&log),
         [
@@ -249,7 +258,7 @@ fn a_changed_server_writes_then_traces_then_says_then_tells_the_engine() {
 fn a_damaged_file_is_refused_with_a_warning_and_no_notice() {
     let (files, store, log) = owner();
     *store.damaged.lock().unwrap() = true;
-    assert!(!files.write_feedback_checked(&json!([]), "F").unwrap());
+    assert!(!files.write_feedback_json(&json!([]), "F").unwrap());
     assert_eq!(
         taken(&log),
         [
@@ -265,7 +274,7 @@ fn a_failed_write_is_an_error_and_says_nothing() {
     let (files, store, log) = owner();
     *store.fail.lock().unwrap() = true;
     let error = files
-        .write_targets_checked(&json!([{"name": "A"}]), "")
+        .write_targets_json(&json!([{"name": "A"}]), "")
         .unwrap_err();
     assert!(matches!(error, OscError::Hook(_)));
     assert_eq!(taken(&log), ["folder made", "update by OSC"]);
@@ -327,9 +336,40 @@ fn a_reload_says_the_warnings_then_the_four_notices_then_tells_the_engine() {
 #[test]
 fn the_companion_target_is_added_once() {
     let (files, _store, _log) = owner();
-    let first = files.ensure_companion_target_checked("E").unwrap();
+    let first = files.ensure_companion_target("E").unwrap();
     assert_eq!(first["port"], 12321);
-    let again = files.ensure_companion_target_checked("").unwrap();
+    let again = files.ensure_companion_target("").unwrap();
     assert_eq!(first, again);
-    assert_eq!(files.read_targets_checked().unwrap().len(), 2);
+    assert_eq!(files.read_targets().unwrap().len(), 2);
+}
+
+#[test]
+fn a_raising_trace_stops_the_write_where_python_stopped() {
+    // Python: the trace line is written after the file and before the notice, so a trace
+    // that raises leaves the file written and says no notice and tells no engine.
+    let (files, store, log, fails) = owner_with_trace_switch();
+    fails.store(true, std::sync::atomic::Ordering::SeqCst);
+    let error = files
+        .write_server_json(&json!({"port": 9001}), "T")
+        .unwrap_err();
+    assert!(matches!(error, OscError::Hook(_)));
+    assert_eq!(
+        taken(&log),
+        ["folder made", "update by T", "written", "trace raised"]
+    );
+    assert!(store.doc.lock().unwrap().is_some());
+}
+
+#[test]
+fn a_raising_id_hook_stops_the_cleaner_before_the_file_is_touched() {
+    struct Failing;
+    let mut calls = 0;
+    let mut ids = || -> OscResult<String> {
+        calls += 1;
+        let _ = Failing;
+        Err(OscError::Hook("new_id raised".into()))
+    };
+    let raw = json!([{"name": "A"}, {"name": "B"}]);
+    assert!(clean_targets(Some(&raw), &mut ids).is_err());
+    assert_eq!(calls, 1);
 }
