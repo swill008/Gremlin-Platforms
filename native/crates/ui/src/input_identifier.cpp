@@ -4,6 +4,9 @@
 #include "gremlin_ui/src/input_identifier_model.cxxqt.h"
 
 #include <QtCore/QMetaObject>
+#include <QtCore/QDebug>
+#include <QtQml/QJSEngine>
+#include <QtQml/QQmlEngine>
 #include <QtCore/QPointer>
 
 #include <algorithm>
@@ -51,5 +54,25 @@ void gremlin_ui_identifiers_names_changed()
         if (QObject* object = entry.data()) {
             QMetaObject::invokeMethod(object, "changed", Qt::DirectConnection);
         }
+    }
+}
+
+void gremlin_ui_identifier_raise(const InputIdentifier& identifier, const QString& property,
+                                 const QString& message)
+{
+    // PySide's own text for a Python property getter that raised.
+    qWarning().noquote() << QString("libpyside: An error occurred executing the property "
+                                    "metacall ReadProperty on property \"%1\" of %2/%3")
+                                .arg(property, QString("InputIdentifier"),
+                                     QString("0x%1").arg(reinterpret_cast<quintptr>(&identifier),
+                                                         0, 16));
+    // An object handed to QML (a context property, a property value) has a JS wrapper in
+    // the engine that reads it; one QML made itself has a QML context.
+    QJSEngine* engine = qjsEngine(&identifier);
+    if (engine == nullptr) {
+        engine = qmlEngine(&identifier);
+    }
+    if (engine != nullptr) {
+        engine->throwError(message);
     }
 }

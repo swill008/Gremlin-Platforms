@@ -34,6 +34,10 @@ pub mod qobject {
         /// Lists an identifier for direct `changed` delivery (`input_identifier.cpp`).
         #[cxx_name = "gremlin_ui_identifier_register"]
         fn identifier_register(identifier: &InputIdentifier);
+        /// A failed property read: throws `message` as a JavaScript error into the QML
+        /// binding that is reading it and warns as PySide did (`input_identifier.cpp`).
+        #[cxx_name = "gremlin_ui_identifier_raise"]
+        fn identifier_raise(identifier: &InputIdentifier, property: &QString, message: &QString);
         /// Sends `changed` to every listed identifier now.
         #[cxx_name = "gremlin_ui_identifiers_names_changed"]
         fn identifiers_names_changed();
@@ -134,9 +138,15 @@ impl qobject::InputIdentifier {
         match self.rust().rules.label(&facts::Facts) {
             Ok(text) => QString::from(text.as_str()),
             Err(e) => {
-                // Python raised inside the property read: its traceback went to the log and
-                // QML saw no value.
-                log::error!("InputIdentifier.label: {}: {}", e.class, e.message);
+                // What PySide did for a Python property getter that raised: the exception
+                // went to `sys.excepthook` (the traceback), Qt got a warning, QML's binding got the exception
+                // as a JavaScript error, and a read from Python gave an empty text.
+                facts::print_error(&e);
+                qobject::identifier_raise(
+                    self,
+                    &QString::from("label"),
+                    &QString::from(e.message.as_str()),
+                );
                 QString::default()
             }
         }

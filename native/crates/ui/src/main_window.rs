@@ -48,7 +48,32 @@ pub struct PyError {
     pub message: String,
     /// `CallError.code` (the control API's error code); `None` for other exceptions.
     pub code: Option<String>,
+    /// The Python traceback text (`traceback.format_exception`), when the exception came from
+    /// a Python call; what PySide printed to `sys.stderr` for a failed property read.
+    pub traceback: Option<String>,
+    /// The caught exception itself, for the host that raised it (a `PyErr` in the Python
+    /// host); the rules never look inside.
+    pub source: Option<Source>,
 }
+
+/// An opaque exception object a host keeps in a [`PyError`]. Equal to every other one: it is
+/// not part of what the rules compare.
+#[derive(Clone)]
+pub struct Source(pub std::sync::Arc<dyn std::any::Any + Send + Sync>);
+
+impl std::fmt::Debug for Source {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Source(..)")
+    }
+}
+
+impl PartialEq for Source {
+    fn eq(&self, _other: &Self) -> bool {
+        true
+    }
+}
+
+impl Eq for Source {}
 
 impl PyError {
     pub fn new(class: &str, message: impl Into<String>) -> Self {
@@ -56,6 +81,8 @@ impl PyError {
             class: class.to_owned(),
             message: message.into(),
             code: None,
+            traceback: None,
+            source: None,
         }
     }
 

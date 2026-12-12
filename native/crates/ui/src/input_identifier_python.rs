@@ -28,7 +28,52 @@ fn error_of(py: Python<'_>, e: &PyErr) -> PyError {
         .value(py)
         .str()
         .map_or_else(|_| String::new(), |s| s.to_string());
-    PyError::new(&class, message)
+    let mut error = PyError::new(&class, message);
+    error.traceback = py.import("traceback").ok().and_then(|module| {
+        module
+            .call_method1(
+                "format_exception",
+                (e.get_type(py), e.value(py), e.traceback(py)),
+            )
+            .and_then(|lines| lines.extract::<Vec<String>>())
+            .ok()
+            .map(|lines| lines.concat())
+    });
+    error.source = Some(crate::main_window::Source(std::sync::Arc::new(
+        e.clone_ref(py),
+    )));
+    error
+}
+
+/// What PySide did for an exception raised in a Python property getter: `PyErr_Print`, which
+/// calls `sys.excepthook` (the program logs it; with none installed it goes to `sys.stderr`).
+/// An error that did not come from Python is written to `sys.stderr` as text.
+pub fn print_error(error: &PyError) {
+    with_gil(|py| {
+        let source = error
+            .source
+            .as_ref()
+            .and_then(|s| s.0.downcast_ref::<PyErr>());
+        if let Some(e) = source {
+            e.clone_ref(py).print(py);
+            return;
+        }
+        let text = error.traceback.clone().unwrap_or_else(|| {
+            format!(
+                "Traceback (most recent call last):
+{}: {}
+",
+                error.class, error.message
+            )
+        });
+        let written = py
+            .import("sys")
+            .and_then(|sys| sys.getattr("stderr"))
+            .and_then(|stderr| stderr.call_method1("write", (text.as_str(),)));
+        if written.is_err() {
+            eprint!("{text}");
+        }
+    });
 }
 
 impl Facts {
