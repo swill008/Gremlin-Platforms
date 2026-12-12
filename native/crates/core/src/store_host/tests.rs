@@ -98,6 +98,8 @@ impl Drop for Temp {
     }
 }
 
+/// One folder per test: the name must be unique in this file (a repeat made two parallel
+/// tests wipe each other's folder).
 fn host(name: &str, refresh_fails: bool) -> (StoreHost, Temp, Log) {
     let dir = std::env::temp_dir().join(format!("gp-store-host-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -290,7 +292,7 @@ fn two_saves_at_once_both_land_and_leave_a_whole_file() {
 
 #[test]
 fn a_save_while_another_thread_reads_never_shows_a_torn_file() {
-    let (host, temp, _log) = host("read", false);
+    let (host, temp, _log) = host("read-torn", false);
     let path = temp.0.join("OSC").join("module.json");
     host.update_path(
         &path,
