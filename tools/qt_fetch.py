@@ -14,7 +14,8 @@ aqtinstall 3.3 cannot read Qt 6.11's repository layout, so this reads it
 directly: the per-compiler folder
 `<host>/desktop/qt6_<ver>/qt6_<ver>_<compiler>/Updates.xml`, each package's
 archives, a SHA-1 check per archive against the repository's `.sha1` file,
-then 7-Zip extraction into `<out>` (giving `<out>/<version>/<compiler>`) and a
+then 7-Zip extraction into `<out>/<version>/<compiler>` (the archives hold
+bin/, lib/ at their root) and a
 `bin/qt.conf` so qmake finds its own folder. Prints the qmake path last.
 """
 
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import pathlib
 import shutil
 import subprocess
@@ -40,15 +42,22 @@ def get(url: str) -> bytes:
 
 
 def extract(archive: pathlib.Path, out: pathlib.Path) -> None:
-    """7-Zip extraction: py7zr when installed, else 7z on PATH."""
+    """7-Zip extraction: py7zr when installed, else 7z on PATH, else the
+    Windows tar (libarchive reads 7z)."""
+    out.mkdir(parents=True, exist_ok=True)
     try:
         import py7zr  # pyright: ignore[reportMissingImports]
     except ImportError:
         seven = shutil.which("7z") or shutil.which("7z.exe")
-        if seven is None:
-            sys.exit("qt_fetch: need py7zr (pip install py7zr) or 7z on PATH")
-        subprocess.run([seven, "x", "-y", f"-o{out}", str(archive)], check=True,
-                       stdout=subprocess.DEVNULL)
+        if seven is not None:
+            subprocess.run([seven, "x", "-y", f"-o{out}", str(archive)], check=True,
+                           stdout=subprocess.DEVNULL)
+            return
+        windows = pathlib.Path(os.environ.get("SystemRoot", r"C:\Windows"))
+        tar = windows / "System32" / "tar.exe"
+        if not tar.is_file():
+            sys.exit("qt_fetch: need py7zr, 7z on PATH or the Windows tar")
+        subprocess.run([str(tar), "-xf", str(archive), "-C", str(out)], check=True)
         return
     with py7zr.SevenZipFile(archive) as z:
         z.extractall(out)
@@ -109,7 +118,9 @@ def main() -> int:
                   flush=True)
             target = downloads / f"{version}{archive}"
             target.write_bytes(data)
-            extract(target, out)
+            # Qt 6.11's archives hold bin/, lib/ ... at their root: they unpack
+            # into <out>/<version>/<compiler>, not into <out>.
+            extract(target, qt)
     if not qmake.is_file():
         print(f"qt_fetch: qmake missing after extraction: {qmake}", file=sys.stderr)
         return 1
