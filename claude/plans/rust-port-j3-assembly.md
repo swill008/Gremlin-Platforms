@@ -104,7 +104,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 - Merge of rust-port (cfda4e5a) 14:26-14:29. Step 3a (OSC file owner, four OSC screens) 14:29-14:34.
   Step 3b (the three logs, Options rows) 14:34-14:45.
 - Merge of rust-port (b61b9db0) 14:46. Step 4a (the engine given its drivers; normal mode's runtime over
-  `Drivers::real`, its build path tested over the fakes) 14:46-15:20.
+  `Drivers::real`, its build path tested over the fakes) 14:46-15:01.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 
