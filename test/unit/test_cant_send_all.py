@@ -285,7 +285,8 @@ for tag, qml in CASES:
     url = QtCore.QUrl.fromLocalFile(os.path.join(ROOT, "action_plugins",
                                                  tag.replace("-", "_"), qml))
     component = QtQml.QQmlComponent(app.engine, url)
-    obj = component.createWithInitialProperties({"action": am})
+    obj = component.createWithInitialProperties(
+        {"action": getattr(am, "qobject", am)})
     if obj is None:
         print(f"E|{tag}|NOT CREATED {component.errorString()}", flush=True)
         continue

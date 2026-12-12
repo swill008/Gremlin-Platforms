@@ -85,7 +85,7 @@ def test_loaded_self_target_shows_selected_and_marked(
     case = matrix.open(TAG, kind, Surface.PANE_LOGICAL)
     own = _control(case.key[1], case.key[2])
     # As loaded from a file (from_xml keeps a self-target, see below).
-    case.model().map_data().logical_input_id = own.id
+    case.model().action_data.logical_input_id = own.id
     picker = case.model().controlPicker
     picker.refresh()
     settle()

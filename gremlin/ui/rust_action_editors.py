@@ -516,9 +516,10 @@ class RustEditor:
 
 def _view(value: object) -> object:
     """A property's value for Python code: a Rust sub-object (or a list of
-    them, Response Curve's dots) as an ObjectView."""
+    them, Response Curve's dots) as an ObjectView; an object Python made
+    (Map to Logical Device's picker and identifier) as itself."""
     if isinstance(value, QtCore.QObject):
-        return ObjectView(value)
+        return value if type(value) is not QtCore.QObject else ObjectView(value)
     if isinstance(value, list):
         return [ObjectView(v) if isinstance(v, QtCore.QObject) else v for v in value]
     return value
@@ -630,4 +631,8 @@ class RustModel:
         qobject.destroyed.connect(lambda *_a, h=handle: _records.pop(h, None))
         view = RustEditor(handle, qobject)
         rec.view = view
+        # An editor's own objects (Map to Logical Device's picker), made with it.
+        created = _TAG_CALLS.get(self.tag, {}).get("created")
+        if created is not None:
+            created(rec)
         return view

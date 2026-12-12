@@ -142,6 +142,7 @@ EDITORS: list[tuple[str, str, str]] = [
     ("ChangeModeModel", "change_mode", "simple"),
     ("HatButtonsModel", "hat_buttons", "simple"),
     ("ChainModel", "chain", "simple"),
+    ("MapToLogicalDeviceModel", "map_to_logical_device", "simple"),
 ]
 
 # (model, property or slot) -> Rust expression for a member the editor table does not
@@ -151,6 +152,17 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("AxisSensitivityModel", "graphValues"): 'simple_graph(h, "axis_sensitivity")',
     ("HatButtonsModel", "actionsDroppedBy"): (
         'val_i32(py_val(h, "actionsDroppedBy", vec![json!(a0)]))'
+    ),
+    # Map to Logical Device: the picker and the identifier are Python QObjects (the data
+    # side makes them and gives their addresses); the identifier's setter is below.
+    ("MapToLogicalDeviceModel", "controlPicker"): (
+        'py_object(h, "controlPicker", Vec::new())'
+    ),
+    ("MapToLogicalDeviceModel", "logicalInputIdentifier"): (
+        'py_object(h, "logicalInputIdentifier", Vec::new())'
+    ),
+    ("MapToLogicalDeviceModel", "set:logicalInputIdentifier"): (
+        "set_logical_identifier(h, a, value)"
     ),
     # A setter ("set:<property>"; the value is `value`) the table leaves to Python.
     ("HatButtonsModel", "set:buttonCount"): (
@@ -169,6 +181,9 @@ QT_TYPES = {
     "QStringList": ("QStringList", True),
     "QVariant": ("QVariant", True),
     "PyObject": ("QVariant", True),
+    # A QObject a Python data side made, as a QVariant holding its QObject*.
+    "QObject*": ("QVariant", True),
+    "InputIdentifier*": ("QVariant", True),
 }
 
 # Rust type -> (getter conversion of `simple_get`, setter Val from `value`).
@@ -381,10 +396,9 @@ def impl_block(model: str, folder: str, members: Member) -> str:
             "    }",
         ]
         if writable:
-            _, make = SIMPLE_CONVERT[rust]
             arg = f"&{impl_type(rust)}" if by_ref else rust
             setter = OVERRIDES.get((model, f"set:{name}")) or (
-                f'simple_set(h, a, "{folder}", "{name}", {make})'
+                f'simple_set(h, a, "{folder}", "{name}", {SIMPLE_CONVERT[rust][1]})'
             )
             lines += [
                 f"    fn {snake(name)}_set(self: Pin<&mut Self>, value: {arg}) {{",
