@@ -91,9 +91,10 @@ def test_page_appearance_toggles_remembers_and_asks(tmp_path: pathlib.Path) -> N
 def _part(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from PySide6 import QtCore
 
-    from gremlin.ui import window_placement
+    from gremlin.ui import rust_install, window_placement
 
     app, engine, warnings = s._engine(out)  # noqa: F841
+    rust_install.install_window_placement()
     window_placement.set_display_panel_open("osc", "page", False)
     engine.loadData(
         b"""

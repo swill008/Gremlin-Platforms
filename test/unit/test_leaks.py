@@ -283,7 +283,6 @@ os._exit(0)
 """
 
 _NAMES = [
-    "WindowPlacement",
     "QTimer",
 ]
 

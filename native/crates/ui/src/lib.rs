@@ -72,6 +72,7 @@ pub mod tools_window; // H25: Tools (Auto Mapping Tool dialog) rules
 pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
+pub mod window_placement; // H25: WindowPlacement rules
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
@@ -215,6 +216,10 @@ pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 pub mod tools_model;
 #[cfg(feature = "qt")]
 mod tools_python;
+#[cfg(feature = "qt")]
+pub mod window_placement_model;
+#[cfg(feature = "qt")]
+mod window_placement_python;
 
 #[cfg(feature = "qt")]
 mod python;

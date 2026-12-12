@@ -47,6 +47,7 @@ EXPECTED = {
     "install_osc_companion", "install_osc_feedback", "install_viewer",
     "install_keyboard",
     "install_tools",
+    "install_window_placement",
 }
 
 # The app's one explicit install: it passes device_events=True (follows the

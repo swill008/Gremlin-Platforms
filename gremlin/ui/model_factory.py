@@ -80,7 +80,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "SensitivityWindowModel",
         "StartupModeModel",
         "VJoyInputOrOutputModel",
-        "WindowPlacement",
     }
 )
 

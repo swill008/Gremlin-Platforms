@@ -167,6 +167,7 @@ def _logical(s, out: pathlib.Path) -> None:  # noqa: ANN001
     import gremlin.config
     from gremlin.ui import rust_install
     rust_install.install_logical_layout()
+    rust_install.install_window_placement()
     import gremlin.ui.profile  # noqa: F401
     from gremlin import plugin_manager, shared_state
     from gremlin.common import InputType
@@ -332,9 +333,11 @@ Window {
 
 
 def _store(s, out: pathlib.Path) -> None:  # noqa: ANN001
+    from rust_window_placement import Placement  # pyright: ignore[reportMissingImports]
+
     from gremlin.ui import window_placement
 
-    placement = window_placement.WindowPlacement()
+    placement = Placement()
     mine = {"rowSpacing": 9, "parentAlign": "right"}
     window_placement.set_list_appearance("device-bindings", {"rowSpacing": 3})
     placement.setListAppearance("logical", json.dumps(mine))

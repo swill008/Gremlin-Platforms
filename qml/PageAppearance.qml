@@ -7,6 +7,7 @@ import QtQuick.Layouts
 
 import Gremlin.Style
 import Gremlin.UI
+import Gremlin.Backend
 
 // The Appearance part shared by the four list pages (Device Bindings,
 // Logical Device, Keyboard, OSC; to-do 91, PB1 from the Logical Device
@@ -90,7 +91,7 @@ ListAppearancePanel {
             _openPlace.setDisplayPanelOpen(pageKey, "page", displayOpen)
     }
 
-    readonly property WindowPlacement _openPlace: ModelFactory.create("WindowPlacement", _part)
+    readonly property WindowPlacement _openPlace: WindowPlacement {}
 
     Component.onCompleted: {
         load()

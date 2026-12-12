@@ -270,15 +270,6 @@ def _smoke() -> None:
         def start(self, model: object, settings: object) -> None:
             pass
 
-    class WindowPlacement(QtCore.QObject):
-        @QtCore.Slot("QVariant", str, int, int)
-        def restoreTool(self, host: object, name: str, w: int, h: int) -> None:
-            pass
-
-        @QtCore.Slot("QVariant", str)
-        def saveTool(self, host: object, name: str) -> None:
-            pass
-
     class OscDeviceManagementModel(QtCore.QAbstractListModel):
         listenChanged = QtCore.Signal()
         commandCaptured = QtCore.Signal(str, str)
@@ -320,8 +311,7 @@ def _smoke() -> None:
 
     for cls in stand_ins:
         ta.QML_TYPES[cls.__name__] = cls
-    QtQml.qmlRegisterType(WindowPlacement, "Gremlin.UI", 1, 0, "WindowPlacement")
-    ta.QML_TYPES["WindowPlacement"] = WindowPlacement
+    rust_install.install_window_placement()
     # The Rust OSC models (Gremlin.Backend) over the real traffic log and file.
     rust_install.install_osc_monitor()
     rust_install.install_osc_card()
@@ -392,6 +382,10 @@ def _smoke() -> None:
     mon = roots[-1]
     mq = as_quick(mon)
     mq.show()
+    # The real WindowPlacement sizes the window to the tool default (800 x 600);
+    # the checks below were written for the window's own 1000 x 600.
+    mq.resize(1000, 600)
+    QtTest.QTest.qWait(100)
     wait_until(lambda: runtime.calls, "the port hold on open", fail=False)
     report("hold-on-open", [c[0] for c in runtime.calls])
     osc_traffic.note("in", "/fader/3", [0.25], ("10.0.0.9", 8000), [])

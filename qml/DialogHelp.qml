@@ -17,6 +17,7 @@ import Gremlin.UI
 import "help/index.js" as Book
 import "help_search.js" as HelpSearch
 import "help_links.js" as HelpLinks
+import Gremlin.Backend
 
 ApplicationWindow {
     font.pixelSize: Style.fontSize
@@ -84,7 +85,7 @@ ApplicationWindow {
     readonly property string hoverReason: _body.hoveredLink.length
                                           ? ((_linkReasons || {})[_body.hoveredLink] || "") : ""
 
-    readonly property WindowPlacement _place: ModelFactory.create("WindowPlacement", _win)
+    readonly property WindowPlacement _place: WindowPlacement {}
 
     function _defaultListWidth() {
         return Style.dp(290)

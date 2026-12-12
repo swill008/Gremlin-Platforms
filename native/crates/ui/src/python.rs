@@ -5600,6 +5600,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(auto_mapping_tool_changed, m)?)?;
     // H25 (Tools)
     crate::tools_python::register(m)?;
+    crate::window_placement_python::register(m)?;
     // H20 (Scripts models)
     m.add_function(wrap_pyfunction!(set_scripts_backend, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_changed, m)?)?;

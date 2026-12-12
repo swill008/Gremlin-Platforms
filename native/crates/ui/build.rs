@@ -71,6 +71,7 @@ fn main() {
             "src/action_editor_models.rs",
             // H25 (Tools)
             "src/tools_model.rs",
+            "src/window_placement_model.rs",
         ])
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
@@ -104,6 +105,8 @@ fn main() {
         .cpp_file("src/input_viewer.cpp")
         // H24 part b
         .cpp_file("src/action_editors.cpp")
+        // H25 (WindowPlacement's screens and windows)
+        .cpp_file("src/placement.cpp")
         .include_dir("include")
         .build();
 }

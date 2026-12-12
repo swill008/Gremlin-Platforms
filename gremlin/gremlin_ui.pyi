@@ -605,6 +605,20 @@ class ToolsBackend:
 def set_tools_backend(backend: ToolsBackend) -> None:
     """Installs the Python side of Tools (createMappings, lastOverwriteUsedInputs)."""
 
+class PlacementBackend:
+    """The object set_window_placement_backend takes
+    (gremlin.ui.rust_install._PlacementBackend): the program settings
+    WindowPlacement keeps, each value as json.dumps text, and the main window's
+    address (0 when none)."""
+
+    def ensure(self) -> None: ...
+    def value(self, key: str) -> str: ...
+    def set(self, key: str, json_text: str) -> None: ...
+    def main_window_address(self) -> int: ...
+
+def set_window_placement_backend(backend: PlacementBackend) -> None:
+    """Installs the Python side of WindowPlacement (H25)."""
+
 def auto_mapping_tool_changed() -> None:
     """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
     the device change): every live list reads again."""

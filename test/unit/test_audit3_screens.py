@@ -314,6 +314,10 @@ def _engine(out: pathlib.Path) -> tuple:
     import joystick_gremlin
 
     joystick_gremlin.register_config_options()
+    # Every window and page that remembers its place makes a Rust WindowPlacement.
+    from gremlin.ui import rust_install
+
+    rust_install.install_window_placement()
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(_ROOT / "theme"))
     warnings: list[str] = []

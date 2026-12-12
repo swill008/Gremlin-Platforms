@@ -297,15 +297,16 @@ def test_s22_ok_writes_keeps_the_profile_unsaved_and_the_pane_on_a_new_copy(
 def test_s23_close_after_ok_and_the_pane_width_are_remembered(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from rust_window_placement import Placement  # pyright: ignore[reportMissingImports]
+
     from gremlin import config, history
     from gremlin.common import SingletonMetaclass
-    from gremlin.ui.window_placement import WindowPlacement
 
     settings = str(tmp_path / "configuration.json")
     monkeypatch.setattr(config, "_config_file_path", settings)
     monkeypatch.setattr(history, "record", lambda *_a, **_k: None)
     SingletonMetaclass._instances.pop(config.Configuration, None)
-    first = WindowPlacement()
+    first = Placement()
     first.setClosePaneAfterOk(True)
     first.setActionPaneWidth(700)
     config.Configuration().save_now()
@@ -313,7 +314,7 @@ def test_s23_close_after_ok_and_the_pane_width_are_remembered(
 
     # The next session reads the file again.
     SingletonMetaclass._instances.pop(config.Configuration, None)
-    again = WindowPlacement()
+    again = Placement()
     assert again.closePaneAfterOk() is True
     assert again.actionPaneWidth() == 700
     again.deleteLater()

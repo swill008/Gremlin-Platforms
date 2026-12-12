@@ -69,7 +69,7 @@ _DEFAULT_ORDER = (
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
-    "install_keyboard", "install_tools",
+    "install_keyboard", "install_tools", "install_window_placement",
 )
 
 
@@ -3056,6 +3056,56 @@ def install_tools(backend: object | None = None) -> None:
     any QML loads; `backend` is for tests; installing again replaces it."""
     rust_ui.load().set_tools_backend(
         backend if backend is not None else _ToolsBackend()
+    )
+
+
+# ---- H25: WindowPlacement (where windows reopen, pane and Appearance settings) ----
+
+
+class _PlacementBackend:
+    """What the Rust WindowPlacement needs from Python: the program settings
+    it keeps (gremlin.ui.window_placement's `_ensure` and keys, `global/internal`)
+    and the address of the main window. The module's functions stay in Python
+    for the code that reads the same settings."""
+
+    def ensure(self) -> None:
+        from gremlin.ui import window_placement
+
+        window_placement._ensure()
+
+    def value(self, key: str) -> str:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.ui import window_placement as wp
+
+        return json.dumps(Configuration().value(wp.SECTION, wp.GROUP, key))
+
+    def set(self, key: str, json_text: str) -> None:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.ui import window_placement as wp
+
+        Configuration().set(wp.SECTION, wp.GROUP, key, json.loads(json_text))
+
+    def main_window_address(self) -> int:
+        import shiboken6
+        from PySide6 import QtGui
+
+        window = getattr(QtGui.QGuiApplication.instance(), "main_window", None)
+        if window is None or not shiboken6.isValid(window):
+            return 0
+        return int(shiboken6.getCppPointer(window)[0])
+
+
+@_default_install
+def install_window_placement(backend: object | None = None) -> None:
+    """Connects the Rust WindowPlacement (every window and page that remembers
+    its place) to the program settings. The app does it at start-up, before any
+    QML loads; `backend` is for tests; installing again replaces it."""
+    rust_ui.load().set_window_placement_backend(
+        backend if backend is not None else _PlacementBackend()
     )
 
 
