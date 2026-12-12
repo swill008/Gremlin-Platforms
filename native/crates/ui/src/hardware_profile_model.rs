@@ -35,6 +35,16 @@ pub mod qobject {
         /// A new model for Python (`gremlin_ui.new_hardware_profile`), owned by the caller.
         #[cxx_name = "gremlin_ui_new_hardware_profile"]
         fn new_hardware_profile() -> *mut HardwareProfile;
+        /// Lists a model (an id above 0) for the signals sent at the point Python sent them.
+        #[cxx_name = "gremlin_ui_hp_register"]
+        fn hp_register(model: &HardwareProfile, id: u64);
+        /// Sends the model's signal `name` (no arguments) now, on the Qt thread; false when
+        /// the model is gone or this is not the Qt thread.
+        #[cxx_name = "gremlin_ui_hp_emit"]
+        fn hp_emit(id: u64, name: &QString) -> bool;
+        /// The same for a signal with one text argument.
+        #[cxx_name = "gremlin_ui_hp_emit_text"]
+        fn hp_emit_text(id: u64, name: &QString, text: &QString) -> bool;
         /// A JavaScript array or object QML handed a QVariant slot, as a plain QVariant.
         #[cxx_name = "gremlin_ui_plain_variant"]
         fn plain_variant(value: &QVariant) -> QVariant;
@@ -57,43 +67,43 @@ pub mod qobject {
         /// `_pack_done`: the pack worker's result, on the main thread (queued).
         #[qinvokable]
         #[cxx_name = "_pack_done"]
-        fn pack_done(self: Pin<&mut HardwareProfile>, result: &QString);
+        fn pack_done(self: &HardwareProfile, result: &QString);
         #[qinvokable]
-        fn default_export_url(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        fn default_export_url(self: &HardwareProfile, device_name: &QString) -> QString;
         #[qinvokable]
-        fn pack_devices(self: Pin<&mut HardwareProfile>) -> QString;
+        fn pack_devices(self: &HardwareProfile) -> QString;
         #[qinvokable]
         fn peek_pack_device_by_id(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             device_guid: &QString,
         ) -> QString;
         #[qinvokable]
-        fn peek_pack_zip(self: Pin<&mut HardwareProfile>, zip_url: &QString) -> QString;
+        fn peek_pack_zip(self: &HardwareProfile, zip_url: &QString) -> QString;
         #[qinvokable]
         fn export_pack(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             dest_url: &QString,
             options: &QString,
         ) -> QString;
         #[qinvokable]
         fn export_pack_async(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             dest_url: &QString,
             options: &QString,
         ) -> QString;
         #[qinvokable]
         fn import_pack(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             zip_url: &QString,
             target_name: &QString,
             selection: &QString,
         ) -> QString;
         #[qinvokable]
         fn preview_pack_import(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             zip_url: &QString,
             target_name: &QString,
             selection: &QString,
@@ -101,17 +111,17 @@ pub mod qobject {
         /// `undoPackImport()`.
         #[qinvokable]
         #[cxx_name = "undoPackImport"]
-        fn undo_pack_import(self: Pin<&mut HardwareProfile>) -> QString;
+        fn undo_pack_import(self: &HardwareProfile) -> QString;
         /// `undoPackImport(force)`.
         #[qinvokable]
         #[cxx_name = "undoPackImport"]
-        fn undo_pack_import_force(self: Pin<&mut HardwareProfile>, force: bool) -> QString;
+        fn undo_pack_import_force(self: &HardwareProfile, force: bool) -> QString;
         #[qinvokable]
-        fn keep_pack_import(self: Pin<&mut HardwareProfile>);
+        fn keep_pack_import(self: &HardwareProfile);
         #[qinvokable]
-        fn drop_pack_preview(self: Pin<&mut HardwareProfile>);
+        fn drop_pack_preview(self: &HardwareProfile);
         #[qinvokable]
-        fn can_undo_pack_import(self: Pin<&mut HardwareProfile>) -> bool;
+        fn can_undo_pack_import(self: &HardwareProfile) -> bool;
 
         #[qsignal]
         fn document_changed(self: Pin<&mut HardwareProfile>);
@@ -129,7 +139,7 @@ pub mod qobject {
         /// `_bindings_changed`: (re)starts the labels timer.
         #[qinvokable]
         #[cxx_name = "_bindings_changed"]
-        fn bindings_changed(self: Pin<&mut HardwareProfile>);
+        fn bindings_changed(self: &HardwareProfile);
         #[qinvokable]
         fn action_labels(
             self: &HardwareProfile,
@@ -141,133 +151,102 @@ pub mod qobject {
         #[qinvokable]
         fn profile_modes(self: &HardwareProfile) -> QList_QVariant;
         #[qinvokable]
-        fn note_colour(self: Pin<&mut HardwareProfile>, hex_colour: &QString);
+        fn note_colour(self: &HardwareProfile, hex_colour: &QString);
         #[qinvokable]
-        fn image_aspect(self: Pin<&mut HardwareProfile>, stored: &QString) -> f64;
+        fn image_aspect(self: &HardwareProfile, stored: &QString) -> f64;
         #[qinvokable]
         fn chips(self: &HardwareProfile, guid: &QString) -> QVariant;
         #[qinvokable]
         fn chips_key(self: &HardwareProfile, guid: &QString) -> QString;
         #[qinvokable]
-        fn set_device_guid(self: Pin<&mut HardwareProfile>, guid: &QString);
+        fn set_device_guid(self: &HardwareProfile, guid: &QString);
         #[qinvokable]
-        fn saved_layouts(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QList_QVariant;
+        fn saved_layouts(self: &HardwareProfile, device_name: &QString) -> QList_QVariant;
         #[qinvokable]
-        fn layout_nodes(
-            self: Pin<&mut HardwareProfile>,
-            slug: &QString,
-            device_name: &QString,
-        ) -> QString;
+        fn layout_nodes(self: &HardwareProfile, slug: &QString, device_name: &QString) -> QString;
         #[qinvokable]
-        fn templates(self: Pin<&mut HardwareProfile>) -> QList_QVariant;
+        fn templates(self: &HardwareProfile) -> QList_QVariant;
         #[qinvokable]
-        fn template_exists(self: Pin<&mut HardwareProfile>, name: &QString) -> bool;
+        fn template_exists(self: &HardwareProfile, name: &QString) -> bool;
         #[qinvokable]
         fn save_template(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             name: &QString,
             nodes_json: &QString,
             device_name: &QString,
         ) -> bool;
         #[qinvokable]
-        fn template_nodes(
-            self: Pin<&mut HardwareProfile>,
-            name: &QString,
-            device_name: &QString,
-        ) -> QString;
+        fn template_nodes(self: &HardwareProfile, name: &QString, device_name: &QString)
+            -> QString;
         #[qinvokable]
         fn device_controls(self: &HardwareProfile, guid: &QString) -> QMap_QString_QVariant;
         #[qinvokable]
-        fn delete_template(self: Pin<&mut HardwareProfile>, name: &QString) -> bool;
+        fn delete_template(self: &HardwareProfile, name: &QString) -> bool;
         #[qinvokable]
         fn template_error(self: &HardwareProfile) -> QString;
         #[qinvokable]
-        fn rename_template(
-            self: Pin<&mut HardwareProfile>,
-            name: &QString,
-            new_name: &QString,
-        ) -> bool;
+        fn rename_template(self: &HardwareProfile, name: &QString, new_name: &QString) -> bool;
         #[qinvokable]
-        fn save_recovery(
-            self: Pin<&mut HardwareProfile>,
-            device_name: &QString,
-            payload: &QString,
-        ) -> bool;
+        fn save_recovery(self: &HardwareProfile, device_name: &QString, payload: &QString) -> bool;
         #[qinvokable]
-        fn load_recovery(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        fn load_recovery(self: &HardwareProfile, device_name: &QString) -> QString;
         #[qinvokable]
-        fn clear_recovery(self: Pin<&mut HardwareProfile>, device_name: &QString);
+        fn clear_recovery(self: &HardwareProfile, device_name: &QString);
         #[qinvokable]
-        fn load(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        fn load(self: &HardwareProfile, device_name: &QString) -> QString;
         #[qinvokable]
-        fn save(
-            self: Pin<&mut HardwareProfile>,
-            device_name: &QString,
-            json_text: &QString,
-        ) -> bool;
+        fn save(self: &HardwareProfile, device_name: &QString, json_text: &QString) -> bool;
         #[qinvokable]
-        fn save_ui(
-            self: Pin<&mut HardwareProfile>,
-            device_name: &QString,
-            json_text: &QString,
-        ) -> bool;
+        fn save_ui(self: &HardwareProfile, device_name: &QString, json_text: &QString) -> bool;
         #[qinvokable]
         fn copy_overlay(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             source_url: &QString,
             device_name: &QString,
         ) -> QString;
         #[qinvokable]
         fn keep_image(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             source_url: &QString,
         ) -> QString;
         #[qinvokable]
         fn keep_photo(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             source_url: &QString,
         ) -> QString;
         #[qinvokable]
         fn copy_image(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             source_url: &QString,
             device_name: &QString,
         ) -> QString;
         #[qinvokable]
         fn choose_picture_for(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             reference: &QString,
             url: &QString,
         ) -> QString;
         #[qinvokable]
-        fn begin_edit_for(self: Pin<&mut HardwareProfile>, device_name: &QString, owner: &QString);
+        fn begin_edit_for(self: &HardwareProfile, device_name: &QString, owner: &QString);
         #[qinvokable]
-        fn edit_active_for(
-            self: Pin<&mut HardwareProfile>,
-            device_name: &QString,
-            owner: &QString,
-        ) -> bool;
+        fn edit_active_for(self: &HardwareProfile, device_name: &QString, owner: &QString) -> bool;
         #[qinvokable]
-        fn cancel_edit(self: Pin<&mut HardwareProfile>, device_name: &QString) -> bool;
+        fn cancel_edit(self: &HardwareProfile, device_name: &QString) -> bool;
         #[qinvokable]
-        fn cancel_edit_for(
-            self: Pin<&mut HardwareProfile>,
-            device_name: &QString,
-            owner: &QString,
-        ) -> bool;
+        fn cancel_edit_for(self: &HardwareProfile, device_name: &QString, owner: &QString) -> bool;
         #[qinvokable]
-        fn recover_edit(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        fn recover_edit(self: &HardwareProfile, device_name: &QString) -> QString;
         #[qinvokable]
         fn recover_edit_for(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             owner: &QString,
         ) -> QString;
         #[qinvokable]
         fn commit_edit_for(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             owner: &QString,
         ) -> QString;
@@ -276,30 +255,30 @@ pub mod qobject {
         #[qinvokable]
         fn note_picture_folder(self: &HardwareProfile, file_url: &QString);
         #[qinvokable]
-        fn image_url(self: Pin<&mut HardwareProfile>, stored: &QString) -> QString;
+        fn image_url(self: &HardwareProfile, stored: &QString) -> QString;
         #[qinvokable]
-        fn has_device_image(self: Pin<&mut HardwareProfile>, device_name: &QString) -> bool;
+        fn has_device_image(self: &HardwareProfile, device_name: &QString) -> bool;
         /// `profilePhotoUrl(device_name)`.
         #[qinvokable]
         #[cxx_name = "profilePhotoUrl"]
-        fn profile_photo_url(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        fn profile_photo_url(self: &HardwareProfile, device_name: &QString) -> QString;
         /// `profilePhotoUrl(device_name, guid)`: the device with that id becomes this object's.
         #[qinvokable]
         #[cxx_name = "profilePhotoUrl"]
         fn profile_photo_url_for(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             device_name: &QString,
             guid: &QString,
         ) -> QString;
         #[qinvokable]
-        fn generated_photo_url(self: Pin<&mut HardwareProfile>, device_name: &QString) -> QString;
+        fn generated_photo_url(self: &HardwareProfile, device_name: &QString) -> QString;
         #[qinvokable]
         fn picture_size(self: &HardwareProfile, url: &QString) -> QVariant;
         #[qinvokable]
         fn has_picture_files(self: &HardwareProfile, urls: &QVariant) -> bool;
         #[qinvokable]
         fn import_picture_files(
-            self: Pin<&mut HardwareProfile>,
+            self: &HardwareProfile,
             urls: &QList_QVariant,
             device_name: &QString,
         ) -> QList_QVariant;
@@ -308,21 +287,22 @@ pub mod qobject {
         #[qinvokable]
         fn show_folder(self: &HardwareProfile, folder_url: &QString);
         #[qinvokable]
-        fn export_template(self: Pin<&mut HardwareProfile>, name: &QString, url: &QString) -> bool;
+        fn export_template(self: &HardwareProfile, name: &QString, url: &QString) -> bool;
         #[qinvokable]
-        fn import_template(self: Pin<&mut HardwareProfile>, url: &QString) -> QString;
+        fn import_template(self: &HardwareProfile, url: &QString) -> QString;
     }
 
     impl cxx_qt::Threading for HardwareProfile {}
     impl cxx_qt::Initialize for HardwareProfile {}
 }
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cxx_qt::{CxxQtType, Threading};
+use cxx_qt::Threading;
 use cxx_qt_lib::{QList, QString, QVariant};
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::py_repr::str_repr;
@@ -392,7 +372,6 @@ pub trait PackForward: Send + Sync {
 #[derive(Default)]
 struct PackMirror {
     guid: Mutex<String>,
-    changed: std::sync::atomic::AtomicBool,
 }
 
 thread_local! {
@@ -416,8 +395,9 @@ fn host() -> Option<Arc<dyn HardwareHost>> {
 /// Handles to the models that exist (for the bindings notice).
 static LIVE: Mutex<Vec<cxx_qt::CxxQtThread<qobject::HardwareProfile>>> = Mutex::new(Vec::new());
 
-/// Rust state behind `HardwareProfile` (the Python object's own fields).
-pub struct HardwareProfileRust {
+/// The Python object's own fields.
+#[derive(Clone)]
+struct State {
     device_name: String,
     device_guid: String,
     owner: String,
@@ -426,34 +406,55 @@ pub struct HardwareProfileRust {
     text: String,
     /// Which start of the labels timer a tick belongs to (`QTimer.start` restarts).
     labels_gen: u64,
-    /// The Device Pack slots (Python until H23B) and what they read back.
-    pack: Option<Arc<dyn PackForward>>,
+}
+
+/// Rust state behind `HardwareProfile`. Slots take `&self` and borrow the state only for
+/// short reads and writes, never across a Python call or a signal: a QML handler that calls
+/// back into this object while a slot runs (a signal it sent, a dialog Python showed) works
+/// as it did in Python.
+pub struct HardwareProfileRust {
+    st: RefCell<State>,
+    /// This model's number in the C++ list the signals go through.
+    id: u64,
+    /// The Device Pack slots (Python until H23B) and the id they read back.
+    pack: RefCell<Option<Arc<dyn PackForward>>>,
     pack_mirror: Arc<PackMirror>,
 }
 
 impl Default for HardwareProfileRust {
     fn default() -> Self {
         Self {
-            device_name: DEFAULT_DEVICE.to_owned(),
-            device_guid: String::new(),
-            owner: String::new(),
-            template_error: String::new(),
-            path: String::new(),
-            text: "{}".to_owned(),
-            labels_gen: 0,
-            pack: None,
+            st: RefCell::new(State {
+                device_name: DEFAULT_DEVICE.to_owned(),
+                device_guid: String::new(),
+                owner: String::new(),
+                template_error: String::new(),
+                path: String::new(),
+                text: "{}".to_owned(),
+                labels_gen: 0,
+            }),
+            id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            pack: RefCell::new(None),
             pack_mirror: Arc::new(PackMirror::default()),
         }
     }
 }
 
+static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+
+/// Sends model `id`'s signal now (`gremlin_ui_hp_emit`), at the point Python sent it.
+fn emit(id: u64, name: &str) {
+    qobject::hp_emit(id, &QString::from(name));
+}
+
 impl cxx_qt::Initialize for qobject::HardwareProfile {
-    fn initialize(mut self: Pin<&mut Self>) {
+    fn initialize(self: Pin<&mut Self>) {
+        qobject::hp_register(self.as_ref().get_ref(), self.id);
         // First: the generation is new before any card asks for its rows.
         if let Some(h) = host() {
             h.hook_profile_generation();
             let mirror = self.pack_mirror.clone();
-            let changed = self.pack_mirror.clone();
+            let id = self.id;
             let handle = self.qt_thread();
             let pack = h.new_pack_slots(
                 Box::new(move || {
@@ -467,13 +468,10 @@ impl cxx_qt::Initialize for qobject::HardwareProfile {
                     // Queued to the main thread, as Python's queued _packDone was.
                     let _ = handle.queue(move |m| m.pack_done(&QString::from(result.as_str())));
                 }),
-                Box::new(move || {
-                    changed
-                        .changed
-                        .store(true, std::sync::atomic::Ordering::SeqCst);
-                }),
+                // packExportingChanged at once, inside exportPackAsync, as Python sent it.
+                Box::new(move || emit(id, "packExportingChanged")),
             );
-            self.as_mut().rust_mut().get_mut().pack = pack;
+            *self.pack.borrow_mut() = pack;
         }
         LIVE.lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -507,10 +505,13 @@ fn settings_host() -> Option<Arc<dyn crate::device_map_options_model::OptionsHos
 }
 
 impl qobject::HardwareProfile {
-    /// Runs rules over this object's state, then emits the signals the call collected, in
-    /// order (the Python slot emitted them as it went).
+    /// Runs rules over a copy of this object's state; a signal the rules send goes out at that
+    /// point (the state it reports written first), and the fields the call changed are
+    /// written back after it. No borrow is held across the call: a slot QML runs from inside
+    /// it (a handler of that signal, a dialog Python showed) sees and changes the state as
+    /// in Python.
     fn rules<T>(
-        mut self: Pin<&mut Self>,
+        &self,
         default: T,
         f: impl FnOnce(&mut HardwareRules<'_>, &dyn HardwareHost) -> T,
     ) -> T {
@@ -518,46 +519,70 @@ impl qobject::HardwareProfile {
             return default;
         };
         let now = || host.now();
-        let (out, signals) = {
-            let mut r = HardwareRules::new(host.store(), &now, host.install_root());
-            r.device_name = self.device_name.clone();
-            r.device_guid = self.device_guid.clone();
-            r.owner = self.owner.clone();
-            r.template_error = self.template_error.clone();
-            r.path = self.path.clone();
-            r.text = self.text.clone();
-            let out = f(&mut r, host.as_ref());
-            let state = &mut self.as_mut().rust_mut().get_mut();
-            state.device_name = r.device_name;
-            state.device_guid = r.device_guid;
-            state.owner = r.owner;
-            state.template_error = r.template_error;
-            state.path = r.path;
-            state.text = r.text;
-            *state
+        let before = self.st.borrow().clone();
+        let id = self.id;
+        let st = &self.st;
+        let mut on_signal = |name: &'static str, path: &str, text: &str| {
+            {
+                let mut s = st.borrow_mut();
+                s.path = path.to_owned();
+                s.text = text.to_owned();
+            }
+            emit(id, name);
+        };
+        let mut r = HardwareRules::new(host.store(), &now, host.install_root());
+        r.device_name = before.device_name.clone();
+        r.device_guid = before.device_guid.clone();
+        r.owner = before.owner.clone();
+        r.template_error = before.template_error.clone();
+        r.path = before.path.clone();
+        r.text = before.text.clone();
+        r.on_signal = Some(&mut on_signal);
+        let out = f(&mut r, host.as_ref());
+        let after = (
+            r.device_name.clone(),
+            r.device_guid.clone(),
+            r.owner.clone(),
+            r.template_error.clone(),
+            r.path.clone(),
+            r.text.clone(),
+        );
+        drop(r);
+        {
+            let mut s = self.st.borrow_mut();
+            if after.0 != before.device_name {
+                s.device_name = after.0;
+            }
+            if after.1 != before.device_guid {
+                s.device_guid = after.1;
+            }
+            if after.2 != before.owner {
+                s.owner = after.2;
+            }
+            if after.3 != before.template_error {
+                s.template_error = after.3;
+            }
+            if after.4 != before.path {
+                s.path = after.4;
+            }
+            if after.5 != before.text {
+                s.text = after.5;
+            }
+            *self
                 .pack_mirror
                 .guid
                 .lock()
-                .unwrap_or_else(|e| e.into_inner()) = state.device_guid.clone();
-            (out, r.signals)
-        };
-        for signal in signals {
-            match signal {
-                "pathChanged" => self.as_mut().path_changed(),
-                "documentChanged" => self.as_mut().document_changed(),
-                "recentColoursChanged" => self.as_mut().recent_colours_changed(),
-                _ => {}
-            }
+                .unwrap_or_else(|e| e.into_inner()) = s.device_guid.clone();
         }
         out
     }
 
     fn get_path(&self) -> QString {
-        qs(&self.path)
+        qs(&self.st.borrow().path)
     }
 
     fn get_text(&self) -> QString {
-        qs(&self.text)
+        qs(&self.st.borrow().text)
     }
 
     fn get_recent_colours(&self) -> QList<QVariant> {
@@ -571,11 +596,11 @@ impl qobject::HardwareProfile {
         variant_list(&colours)
     }
 
-    fn bindings_changed(mut self: Pin<&mut Self>) {
+    fn bindings_changed(&self) {
         let generation = {
-            let state = &mut self.as_mut().rust_mut().get_mut();
-            state.labels_gen += 1;
-            state.labels_gen
+            let mut s = self.st.borrow_mut();
+            s.labels_gen += 1;
+            s.labels_gen
         };
         let handle = self.qt_thread();
         SystemClock.call_after(
@@ -585,7 +610,8 @@ impl qobject::HardwareProfile {
                 // The window may have closed and the model gone: nothing then (Python's
                 // timer was the object's child and went with it).
                 let _ = handle.queue(move |model| {
-                    if model.labels_gen == generation {
+                    let current = model.st.borrow().labels_gen;
+                    if current == generation {
                         model.profile_labels_changed();
                     }
                 });
@@ -632,16 +658,16 @@ impl qobject::HardwareProfile {
         variant_list(&modes)
     }
 
-    fn note_colour(self: Pin<&mut Self>, hex_colour: &QString) {
+    fn note_colour(&self, hex_colour: &QString) {
         let Some(h) = settings_host() else {
             return;
         };
         if edit::note_colour(h.settings(), &hex_colour.to_string()) {
-            self.recent_colours_changed();
+            emit(self.id, "recentColoursChanged");
         }
     }
 
-    fn image_aspect(self: Pin<&mut Self>, stored: &QString) -> f64 {
+    fn image_aspect(&self, stored: &QString) -> f64 {
         let stored = stored.to_string();
         self.rules(1.0, |r, _| r.image_aspect(&stored))
     }
@@ -666,38 +692,33 @@ impl qobject::HardwareProfile {
         qs(&chips::chips_key(p.as_ref(), &guid.to_string()))
     }
 
-    fn set_device_guid(self: Pin<&mut Self>, guid: &QString) {
+    fn set_device_guid(&self, guid: &QString) {
         let guid = guid.to_string();
         self.rules((), |r, _| r.set_device_guid(&guid));
     }
 
-    fn saved_layouts(self: Pin<&mut Self>, device_name: &QString) -> QList<QVariant> {
+    fn saved_layouts(&self, device_name: &QString) -> QList<QVariant> {
         let name = device_name.to_string();
         let rows = self.rules(Vec::new(), |r, _| r.saved_layouts(&name));
         variant_list(&rows)
     }
 
-    fn layout_nodes(self: Pin<&mut Self>, slug: &QString, device_name: &QString) -> QString {
+    fn layout_nodes(&self, slug: &QString, device_name: &QString) -> QString {
         let (slug, name) = (slug.to_string(), device_name.to_string());
         qs(&self.rules(String::new(), |r, _| r.layout_nodes(&slug, &name)))
     }
 
-    fn templates(self: Pin<&mut Self>) -> QList<QVariant> {
+    fn templates(&self) -> QList<QVariant> {
         let rows = self.rules(Vec::new(), |r, _| r.templates());
         variant_list(&rows)
     }
 
-    fn template_exists(self: Pin<&mut Self>, name: &QString) -> bool {
+    fn template_exists(&self, name: &QString) -> bool {
         let name = name.to_string();
         self.rules(false, |r, _| r.template_exists(&name))
     }
 
-    fn save_template(
-        self: Pin<&mut Self>,
-        name: &QString,
-        nodes_json: &QString,
-        device_name: &QString,
-    ) -> bool {
+    fn save_template(&self, name: &QString, nodes_json: &QString, device_name: &QString) -> bool {
         let (name, nodes, device) = (
             name.to_string(),
             nodes_json.to_string(),
@@ -706,7 +727,7 @@ impl qobject::HardwareProfile {
         self.rules(false, |r, _| r.save_template(&name, &nodes, &device))
     }
 
-    fn template_nodes(self: Pin<&mut Self>, name: &QString, device_name: &QString) -> QString {
+    fn template_nodes(&self, name: &QString, device_name: &QString) -> QString {
         let (name, device) = (name.to_string(), device_name.to_string());
         qs(&self.rules(String::new(), |r, _| r.template_nodes(&name, &device)))
     }
@@ -725,36 +746,36 @@ impl qobject::HardwareProfile {
         }
     }
 
-    fn delete_template(self: Pin<&mut Self>, name: &QString) -> bool {
+    fn delete_template(&self, name: &QString) -> bool {
         let name = name.to_string();
         self.rules(false, |r, _| r.delete_template(&name))
     }
 
     fn template_error(&self) -> QString {
-        qs(&self.template_error)
+        qs(&self.st.borrow().template_error)
     }
 
-    fn rename_template(self: Pin<&mut Self>, name: &QString, new_name: &QString) -> bool {
+    fn rename_template(&self, name: &QString, new_name: &QString) -> bool {
         let (name, new_name) = (name.to_string(), new_name.to_string());
         self.rules(false, |r, _| r.rename_template(&name, &new_name))
     }
 
-    fn save_recovery(self: Pin<&mut Self>, device_name: &QString, payload: &QString) -> bool {
+    fn save_recovery(&self, device_name: &QString, payload: &QString) -> bool {
         let (name, payload) = (device_name.to_string(), payload.to_string());
         self.rules(false, |r, _| r.save_recovery(&name, &payload))
     }
 
-    fn load_recovery(self: Pin<&mut Self>, device_name: &QString) -> QString {
+    fn load_recovery(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
         qs(&self.rules(String::new(), |r, _| r.load_recovery(&name)))
     }
 
-    fn clear_recovery(self: Pin<&mut Self>, device_name: &QString) {
+    fn clear_recovery(&self, device_name: &QString) {
         let name = device_name.to_string();
         self.rules((), |r, _| r.clear_recovery(&name));
     }
 
-    fn load(self: Pin<&mut Self>, device_name: &QString) -> QString {
+    fn load(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
         let text = self.rules(String::new(), |r, h| {
             let (text, _) = r.load(&name);
@@ -770,24 +791,24 @@ impl qobject::HardwareProfile {
         qs(&text)
     }
 
-    fn save(self: Pin<&mut Self>, device_name: &QString, json_text: &QString) -> bool {
+    fn save(&self, device_name: &QString, json_text: &QString) -> bool {
         let (name, text) = (device_name.to_string(), json_text.to_string());
         self.rules(false, |r, _| r.save(&name, &text))
     }
 
-    fn save_ui(self: Pin<&mut Self>, device_name: &QString, json_text: &QString) -> bool {
+    fn save_ui(&self, device_name: &QString, json_text: &QString) -> bool {
         let (name, text) = (device_name.to_string(), json_text.to_string());
         self.rules(false, |r, _| r.save_ui(&name, &text))
     }
 
-    fn copy_overlay(self: Pin<&mut Self>, source_url: &QString, device_name: &QString) -> QString {
+    fn copy_overlay(&self, source_url: &QString, device_name: &QString) -> QString {
         let (url, name) = (source_url.to_string(), device_name.to_string());
         qs(&self.rules(String::new(), |r, h| {
             r.copy_overlay(&h.to_local_path(&url), &name)
         }))
     }
 
-    fn keep_image(self: Pin<&mut Self>, device_name: &QString, source_url: &QString) -> QString {
+    fn keep_image(&self, device_name: &QString, source_url: &QString) -> QString {
         let (name, url) = (device_name.to_string(), source_url.to_string());
         qs(&self.rules(String::new(), |r, h| {
             let src = h.local_image(&url);
@@ -806,11 +827,11 @@ impl qobject::HardwareProfile {
         }))
     }
 
-    fn keep_photo(self: Pin<&mut Self>, device_name: &QString, source_url: &QString) -> QString {
+    fn keep_photo(&self, device_name: &QString, source_url: &QString) -> QString {
         self.copy_image(source_url, device_name)
     }
 
-    fn copy_image(self: Pin<&mut Self>, source_url: &QString, device_name: &QString) -> QString {
+    fn copy_image(&self, source_url: &QString, device_name: &QString) -> QString {
         let (url, name) = (source_url.to_string(), device_name.to_string());
         qs(&self.rules(String::new(), |r, h| {
             let src = h.local_image(&url);
@@ -828,7 +849,7 @@ impl qobject::HardwareProfile {
         }))
     }
 
-    fn choose_picture_for(self: Pin<&mut Self>, _reference: &QString, url: &QString) -> QString {
+    fn choose_picture_for(&self, _reference: &QString, url: &QString) -> QString {
         let url = url.to_string();
         qs(&self.rules(String::new(), |r, h| {
             let src = h.local_image(&url);
@@ -836,35 +857,35 @@ impl qobject::HardwareProfile {
         }))
     }
 
-    fn begin_edit_for(self: Pin<&mut Self>, device_name: &QString, owner: &QString) {
+    fn begin_edit_for(&self, device_name: &QString, owner: &QString) {
         let (name, owner) = (device_name.to_string(), owner.to_string());
         self.rules((), |r, _| r.begin_edit_for(&name, &owner));
     }
 
-    fn edit_active_for(self: Pin<&mut Self>, device_name: &QString, owner: &QString) -> bool {
+    fn edit_active_for(&self, device_name: &QString, owner: &QString) -> bool {
         let (name, owner) = (device_name.to_string(), owner.to_string());
         self.rules(false, |r, _| r.edit_active_for(&name, &owner))
     }
 
-    fn cancel_edit(self: Pin<&mut Self>, device_name: &QString) -> bool {
+    fn cancel_edit(&self, device_name: &QString) -> bool {
         self.cancel_edit_for(device_name, &QString::default())
     }
 
-    fn cancel_edit_for(self: Pin<&mut Self>, device_name: &QString, owner: &QString) -> bool {
+    fn cancel_edit_for(&self, device_name: &QString, owner: &QString) -> bool {
         let (name, owner) = (device_name.to_string(), owner.to_string());
         self.rules(false, |r, _| r.cancel_edit_for(&name, &owner))
     }
 
-    fn recover_edit(self: Pin<&mut Self>, device_name: &QString) -> QString {
+    fn recover_edit(&self, device_name: &QString) -> QString {
         self.recover_edit_for(device_name, &QString::default())
     }
 
-    fn recover_edit_for(self: Pin<&mut Self>, device_name: &QString, owner: &QString) -> QString {
+    fn recover_edit_for(&self, device_name: &QString, owner: &QString) -> QString {
         let (name, owner) = (device_name.to_string(), owner.to_string());
         qs(&self.rules(String::new(), |r, _| r.recover_edit_for(&name, &owner)))
     }
 
-    fn commit_edit_for(self: Pin<&mut Self>, device_name: &QString, owner: &QString) -> QString {
+    fn commit_edit_for(&self, device_name: &QString, owner: &QString) -> QString {
         let (name, owner) = (device_name.to_string(), owner.to_string());
         qs(&self.rules(String::new(), |r, _| r.commit_edit_for(&name, &owner)))
     }
@@ -887,31 +908,27 @@ impl qobject::HardwareProfile {
         edit::note_picture_folder(s.settings(), Path::new(&chosen));
     }
 
-    fn image_url(self: Pin<&mut Self>, stored: &QString) -> QString {
+    fn image_url(&self, stored: &QString) -> QString {
         let stored = stored.to_string();
         qs(&self.rules(String::new(), |r, _| r.image_url(&stored)))
     }
 
-    fn has_device_image(self: Pin<&mut Self>, device_name: &QString) -> bool {
+    fn has_device_image(&self, device_name: &QString) -> bool {
         let name = device_name.to_string();
         self.rules(false, |r, _| r.has_device_image(&name))
     }
 
-    fn profile_photo_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
+    fn profile_photo_url(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
         qs(&self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, true)))
     }
 
-    fn profile_photo_url_for(
-        mut self: Pin<&mut Self>,
-        device_name: &QString,
-        guid: &QString,
-    ) -> QString {
-        self.as_mut().set_device_guid(guid);
+    fn profile_photo_url_for(&self, device_name: &QString, guid: &QString) -> QString {
+        self.set_device_guid(guid);
         self.profile_photo_url(device_name)
     }
 
-    fn generated_photo_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
+    fn generated_photo_url(&self, device_name: &QString) -> QString {
         let name = device_name.to_string();
         qs(&self.rules(String::new(), |r, h| r.photo_url(h.plane(), &name, false)))
     }
@@ -943,7 +960,7 @@ impl qobject::HardwareProfile {
     }
 
     fn import_picture_files(
-        mut self: Pin<&mut Self>,
+        &self,
         urls: &QList<QVariant>,
         device_name: &QString,
     ) -> QList<QVariant> {
@@ -954,7 +971,6 @@ impl qobject::HardwareProfile {
         let mut out = Vec::new();
         for path in h.picture_files(&urls) {
             let rel = self
-                .as_mut()
                 .copy_overlay(&qs(&edit::as_uri(&path)), device_name)
                 .to_string();
             if !rel.is_empty() {
@@ -974,21 +990,21 @@ impl qobject::HardwareProfile {
         }
     }
 
-    fn export_template(mut self: Pin<&mut Self>, name: &QString, url: &QString) -> bool {
+    fn export_template(&self, name: &QString, url: &QString) -> bool {
         let Some(h) = host() else {
             return false;
         };
         let error = h.export_template(&name.to_string(), &url.to_string());
-        self.as_mut().rust_mut().get_mut().template_error = error.clone();
+        self.st.borrow_mut().template_error = error.clone();
         error.is_empty()
     }
 
-    fn import_template(mut self: Pin<&mut Self>, url: &QString) -> QString {
+    fn import_template(&self, url: &QString) -> QString {
         let Some(h) = host() else {
             return QString::default();
         };
         let name = h.import_template(&url.to_string());
-        if !name.is_empty() && self.as_mut().template_exists(&qs(&name)) {
+        if !name.is_empty() && self.template_exists(&qs(&name)) {
             qs(&name)
         } else {
             QString::default()
@@ -1004,28 +1020,21 @@ fn json_map(v: &Value) -> &serde_json::Map<String, Value> {
 
 impl qobject::HardwareProfile {
     /// One Device Pack slot in Python; then packExportingChanged when it asked for one.
-    fn pack(mut self: Pin<&mut Self>, name: &str, args: Vec<Value>) -> Value {
-        let Some(pack) = self.pack.clone() else {
+    fn pack(&self, name: &str, args: Vec<Value>) -> Value {
+        let Some(pack) = self.pack.borrow().clone() else {
             return Value::Null;
         };
         // The id the slot reads is this object's now.
+        let guid = self.st.borrow().device_guid.clone();
         *self
             .pack_mirror
             .guid
             .lock()
-            .unwrap_or_else(|e| e.into_inner()) = self.device_guid.clone();
-        let out = pack.call(name, args);
-        if self
-            .pack_mirror
-            .changed
-            .swap(false, std::sync::atomic::Ordering::SeqCst)
-        {
-            self.as_mut().pack_exporting_changed();
-        }
-        out
+            .unwrap_or_else(|e| e.into_inner()) = guid;
+        pack.call(name, args)
     }
 
-    fn pack_text(self: Pin<&mut Self>, name: &str, args: Vec<Value>) -> QString {
+    fn pack_text(&self, name: &str, args: Vec<Value>) -> QString {
         match self.pack(name, args) {
             Value::String(text) => qs(&text),
             _ => QString::default(),
@@ -1033,33 +1042,28 @@ impl qobject::HardwareProfile {
     }
 
     fn get_pack_exporting(&self) -> bool {
-        self.pack
-            .as_ref()
-            .is_some_and(|p| p.call("packExporting", Vec::new()) == Value::Bool(true))
+        let pack = self.pack.borrow().clone();
+        pack.is_some_and(|p| p.call("packExporting", Vec::new()) == Value::Bool(true))
     }
 
-    fn pack_done(mut self: Pin<&mut Self>, result: &QString) {
-        self.as_mut().pack("pack_done", Vec::new());
-        self.as_mut().pack_exporting_changed();
-        self.pack_exported(result.clone());
+    fn pack_done(&self, result: &QString) {
+        self.pack("pack_done", Vec::new());
+        emit(self.id, "packExportingChanged");
+        qobject::hp_emit_text(self.id, &QString::from("packExported"), result);
     }
 
-    fn default_export_url(self: Pin<&mut Self>, device_name: &QString) -> QString {
+    fn default_export_url(&self, device_name: &QString) -> QString {
         self.pack_text(
             "defaultExportUrl",
             vec![Value::String(device_name.to_string())],
         )
     }
 
-    fn pack_devices(self: Pin<&mut Self>) -> QString {
+    fn pack_devices(&self) -> QString {
         self.pack_text("packDevices", Vec::new())
     }
 
-    fn peek_pack_device_by_id(
-        self: Pin<&mut Self>,
-        device_name: &QString,
-        device_guid: &QString,
-    ) -> QString {
+    fn peek_pack_device_by_id(&self, device_name: &QString, device_guid: &QString) -> QString {
         self.pack_text(
             "peekPackDeviceById",
             vec![
@@ -1069,21 +1073,16 @@ impl qobject::HardwareProfile {
         )
     }
 
-    fn peek_pack_zip(self: Pin<&mut Self>, zip_url: &QString) -> QString {
+    fn peek_pack_zip(&self, zip_url: &QString) -> QString {
         self.pack_text("peekPackZip", vec![Value::String(zip_url.to_string())])
     }
 
-    fn export_pack(
-        self: Pin<&mut Self>,
-        device_name: &QString,
-        dest_url: &QString,
-        options: &QString,
-    ) -> QString {
+    fn export_pack(&self, device_name: &QString, dest_url: &QString, options: &QString) -> QString {
         self.pack_text("exportPack", strings(&[device_name, dest_url, options]))
     }
 
     fn export_pack_async(
-        self: Pin<&mut Self>,
+        &self,
         device_name: &QString,
         dest_url: &QString,
         options: &QString,
@@ -1095,7 +1094,7 @@ impl qobject::HardwareProfile {
     }
 
     fn import_pack(
-        self: Pin<&mut Self>,
+        &self,
         zip_url: &QString,
         target_name: &QString,
         selection: &QString,
@@ -1104,7 +1103,7 @@ impl qobject::HardwareProfile {
     }
 
     fn preview_pack_import(
-        self: Pin<&mut Self>,
+        &self,
         zip_url: &QString,
         target_name: &QString,
         selection: &QString,
@@ -1115,23 +1114,23 @@ impl qobject::HardwareProfile {
         )
     }
 
-    fn undo_pack_import(self: Pin<&mut Self>) -> QString {
+    fn undo_pack_import(&self) -> QString {
         self.pack_text("undoPackImport", Vec::new())
     }
 
-    fn undo_pack_import_force(self: Pin<&mut Self>, force: bool) -> QString {
+    fn undo_pack_import_force(&self, force: bool) -> QString {
         self.pack_text("undoPackImport", vec![Value::Bool(force)])
     }
 
-    fn keep_pack_import(self: Pin<&mut Self>) {
+    fn keep_pack_import(&self) {
         self.pack("keepPackImport", Vec::new());
     }
 
-    fn drop_pack_preview(self: Pin<&mut Self>) {
+    fn drop_pack_preview(&self) {
         self.pack("dropPackPreview", Vec::new());
     }
 
-    fn can_undo_pack_import(self: Pin<&mut Self>) -> bool {
+    fn can_undo_pack_import(&self) -> bool {
         self.pack("canUndoPackImport", Vec::new()) == Value::Bool(true)
     }
 }

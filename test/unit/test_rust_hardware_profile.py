@@ -69,7 +69,7 @@ def _files(root: pathlib.Path) -> dict[str, str]:
         if p.is_file():
             rel = str(p.relative_to(root)).replace("\\", "/")
             if p.suffix == ".json":
-                text = p.read_text(encoding="utf-8")
+                text = p.read_bytes().decode("utf-8", "replace")
                 # Times differ between the two runs.
                 try:
                     doc = json.loads(text)
@@ -493,3 +493,62 @@ def test_the_device_pack_slots_forward_to_python(
     assert json.loads(hp.undoPackImport()) == json.loads(
         hardware_profile.HardwareProfile().undoPackImport()
     )
+
+
+def test_signals_go_out_where_python_sent_them_and_handlers_may_call_back(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """pathChanged goes out in load before the file is read (the handler sees
+    the new path and the old text), documentChanged after; a handler calling
+    back into the same object from inside the slot works as in Python."""
+
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        seen: list = []
+        hp.pathChanged.connect(
+            lambda: seen.append(("path", hp.path.replace("\\", "/"), hp.text))
+        )
+        hp.documentChanged.connect(
+            lambda: seen.append(("doc", hp.text, hp.imageUrl("")))
+        )
+        hp.load(DEVICE)
+        hp.save(DEVICE, _payload())
+        hp.load(DEVICE)
+        return seen
+
+    got = _same(monkeypatch, tmp_path, steps)
+    assert got[0][0] == "path"
+
+
+def test_the_refused_save_dialog_calling_back_in_works_as_in_python(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    """A damaged module file refuses Save with the error dialog (signal
+    showError, emitted from inside the slot); the dialog's handler calls back
+    into the same object (load, then reads path and text)."""
+    from gremlin.signal import signal
+
+    def steps(hp, modules, pics):  # noqa: ANN001, ANN202
+        hp.load(DEVICE)
+        hp.save(DEVICE, _payload())
+        store.module_file(DEVICE).write_bytes(b"\xff\xfe not json")
+        seen: list = []
+
+        def dialog(message: str, details: str) -> None:
+            seen.append(
+                ("shown", message.replace("\\", "/"), details.replace("\\", "/"))
+            )
+            if len(seen) > 1:
+                return  # the copy below is refused too: its dialog only records
+            seen.append(("reloaded", hp.load(DEVICE), hp.path.replace("\\", "/")))
+            seen.append(("image", hp.copyImage(_png(pics / "d.png").as_uri(), DEVICE)))
+
+        signal.showError.connect(dialog)
+        try:
+            seen.append(("saved", hp.save(DEVICE, _payload())))
+            seen.append(("after", hp.text, hp.path.replace("\\", "/")))
+        finally:
+            signal.showError.disconnect(dialog)
+        return seen
+
+    got = _same(monkeypatch, tmp_path, steps)
+    assert got[0][0] == "shown" and ("saved", False) in [tuple(x) for x in got]

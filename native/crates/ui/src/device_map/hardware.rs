@@ -60,6 +60,9 @@ pub enum StageSrc<'a> {
 /// store's own lock, as it called the Python function.
 pub type Change = Box<dyn FnMut(&mut Map<String, Value>) -> bool + Send>;
 
+/// Told a signal's name with `_path` and `_text` as they are when it is sent.
+pub type SignalHook<'b> = dyn FnMut(&'static str, &str, &str) + 'b;
+
 /// The module store's calls the editor's slots make (names as in `gremlin.modules.store`),
 /// and the app hooks.
 pub trait MapStore {
@@ -411,6 +414,9 @@ pub struct HardwareRules<'a> {
     pub install_root: PathBuf,
     /// The signals the calls emitted, in order (`pathChanged`, `documentChanged`).
     pub signals: Vec<&'static str>,
+    /// Told each signal at the point Python sent it, with `_path` and `_text` as they are then
+    /// (the model sends it there).
+    pub on_signal: Option<&'a mut SignalHook<'a>>,
     /// `_path`.
     pub path: String,
     /// `_text`.
@@ -432,6 +438,7 @@ impl<'a> HardwareRules<'a> {
             now,
             install_root,
             signals: Vec::new(),
+            on_signal: None,
             path: String::new(),
             text: "{}".to_owned(),
         }
@@ -460,6 +467,14 @@ impl<'a> HardwareRules<'a> {
         let name = self.name(device_name);
         let added = self.store.staged_dir(&name, &self.device_guid, &self.owner);
         added.is_dir().then_some(added)
+    }
+
+    /// A signal Python sent here (`self.<signal>.emit()`).
+    pub(crate) fn signal(&mut self, name: &'static str) {
+        self.signals.push(name);
+        if let Some(on_signal) = self.on_signal.as_mut() {
+            on_signal(name, &self.path, &self.text);
+        }
     }
 
     /// `setDeviceGuid`.
@@ -875,8 +890,8 @@ impl<'a> HardwareRules<'a> {
             return String::new();
         }
         self.path = path.display().to_string();
-        self.signals.push("pathChanged");
-        self.signals.push("documentChanged");
+        self.signal("pathChanged");
+        self.signal("documentChanged");
         rel
     }
 

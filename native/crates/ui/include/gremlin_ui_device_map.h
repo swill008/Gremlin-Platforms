@@ -5,6 +5,7 @@
 
 #include <cstdint>
 
+#include <QtCore/QString>
 #include <QtCore/QVariant>
 
 class MappedAxisModel;
@@ -36,6 +37,14 @@ int32_t gremlin_ui_options_deliver(int32_t kind, uint64_t stop);
 void gremlin_ui_options_deliver_after(int32_t kind, uint64_t id);
 
 class HardwareProfile;
+
+// Lists a HardwareProfile (an id above 0) for the signals it sends at the point Python sent
+// them, while a slot of it may be running.
+void gremlin_ui_hp_register(const HardwareProfile& model, uint64_t id);
+// Sends model `id`'s signal `name` now (no argument / one text argument); false when the
+// model is gone or this is not the Qt thread.
+bool gremlin_ui_hp_emit(uint64_t id, const QString& name);
+bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& text);
 
 // A new HardwareProfile for Python (gremlin_ui.new_hardware_profile), owned by the caller.
 HardwareProfile* gremlin_ui_new_hardware_profile();

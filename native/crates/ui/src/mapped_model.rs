@@ -403,9 +403,11 @@ macro_rules! mapped_model {
                 self.as_mut().begin_reset_model();
                 let fresh = self.0.read_rows();
                 let Some(rows) = fresh else {
-                    // Python raised out of the slot after beginResetModel; the rows are
-                    // unchanged and the stamp stays.
-                    self.as_mut().end_reset_model();
+                    // Python raised out of the slot after beginResetModel, before
+                    // endResetModel: the same here (the rows and the stamp stay). Not
+                    // reachable from a loaded profile: a Map to vJoy's input type is read
+                    // as an InputType (map_to_vjoy, PropertyType.InputType), so `_maps_of`'s
+                    // InputType(...) never raises.
                     return;
                 };
                 self.as_mut().rust_mut().get_mut().0.rows = rows;

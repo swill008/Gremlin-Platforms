@@ -29,6 +29,12 @@ std::vector<Entry>& live()
     return list;
 }
 
+std::vector<Entry>& hp_live()
+{
+    static std::vector<Entry> list;
+    return list;
+}
+
 std::vector<Entry>& options_live()
 {
     static std::vector<Entry> list;
@@ -155,4 +161,44 @@ QVariant gremlin_ui_plain_variant(const QVariant& value)
         return value.value<QJSValue>().toVariant();
     }
     return value;
+}
+
+void gremlin_ui_hp_register(const HardwareProfile& model, uint64_t id)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    hp_live().push_back({QPointer<QObject>(const_cast<HardwareProfile*>(&model)), id});
+}
+
+namespace {
+QObject* hp_object(uint64_t id)
+{
+    if (!on_qt_thread()) {
+        return nullptr;
+    }
+    for (const auto& entry : snapshot(hp_live())) {
+        if (entry.id == id) {
+            return entry.object.data();
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+bool gremlin_ui_hp_emit(uint64_t id, const QString& name)
+{
+    QObject* object = hp_object(id);
+    if (object == nullptr) {
+        return false;
+    }
+    return QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection);
+}
+
+bool gremlin_ui_hp_emit_text(uint64_t id, const QString& name, const QString& text)
+{
+    QObject* object = hp_object(id);
+    if (object == nullptr) {
+        return false;
+    }
+    return QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection,
+                                     Q_ARG(QString, text));
 }

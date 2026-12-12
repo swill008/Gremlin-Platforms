@@ -254,7 +254,7 @@ impl HardwareRules<'_> {
         let name = self.name(device_name);
         let path = self.file_path(&name);
         self.path = path.display().to_string();
-        self.signals.push("pathChanged");
+        self.signal("pathChanged");
         let shown = path.display().to_string();
         let text = if path.is_file() {
             let text = self.store.read_text(&path);
@@ -268,15 +268,15 @@ impl HardwareRules<'_> {
             String::new()
         };
         self.text = text.clone();
-        self.signals.push("documentChanged");
+        self.signal("documentChanged");
         (text.clone(), text)
     }
 
     fn after_save(&mut self, path: &Path) {
         self.path = path.display().to_string();
         self.text = self.store.read_text(path).unwrap_or_default();
-        self.signals.push("pathChanged");
-        self.signals.push("documentChanged");
+        self.signal("pathChanged");
+        self.signal("documentChanged");
     }
 
     /// `_write_map`: `store.update_path` for the editor's slots: a failed write is false,
