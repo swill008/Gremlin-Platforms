@@ -106,6 +106,14 @@ pub(crate) struct Fakes {
     pub xbox: Arc<FakeXbox>,
 }
 
+/// Normal mode's live output: keys and mouse sent, sound, speech and commands real, OSC's
+/// port opens; the keyboard hook installed unless off-screen. Never made by a test.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Live {
+    /// The low-level keyboard hook is installed (not off-screen, 01 S21).
+    pub hooks: bool,
+}
+
 /// What the engine runs on.
 pub(crate) struct Drivers {
     pub clock: Arc<dyn Clock>,
@@ -114,6 +122,9 @@ pub(crate) struct Drivers {
     pub xbox: Arc<dyn XboxDriver>,
     /// Test mode's fakes (none in normal mode: no `test.*` call is registered then).
     pub fakes: Option<Fakes>,
+    /// Normal mode's live output; none: everything is remembered or recorded (test mode, and
+    /// every test).
+    pub live: Option<Live>,
 }
 
 impl Drivers {
@@ -136,6 +147,7 @@ impl Drivers {
                 vjoy,
                 xbox,
             }),
+            live: None,
         }
     }
 
@@ -146,7 +158,7 @@ impl Drivers {
         not(feature = "qt"),
         allow(dead_code, reason = "normal mode runs with the Qt side")
     )]
-    pub(crate) fn real(exe_dir: &Path, root: &Path) -> Result<Drivers, String> {
+    pub(crate) fn real(exe_dir: &Path, root: &Path, hooks: bool) -> Result<Drivers, String> {
         if cfg!(test) {
             vjoy::mark_test_run();
         }
@@ -163,6 +175,7 @@ impl Drivers {
             // TEMP (TMP-82): removed at J3 (the Xbox bus takes the device list's own pads)
             xbox: Arc::new(DllXbox::new(vigem)),
             fakes: None,
+            live: Some(Live { hooks }),
         })
     }
 
@@ -192,6 +205,13 @@ pub(crate) fn dll_path(exe_dir: &Path, root: &Path, folder: &str, name: &str) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_fakes_never_go_live() {
+        // No SendInput, no hook, no real host or OSC port: only `Drivers::real` sets `live`.
+        assert!(Drivers::fakes(&[1]).live.is_none());
+        assert!(Drivers::fakes_as_normal(&[1]).live.is_none());
+    }
 
     #[test]
     fn test_runs_refuse_the_real_vjoy_dll() {

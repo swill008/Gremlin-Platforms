@@ -104,7 +104,8 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 - Merge of rust-port (cfda4e5a) 14:26-14:29. Step 3a (OSC file owner, four OSC screens) 14:29-14:34.
   Step 3b (the three logs, Options rows) 14:34-14:45.
 - Merge of rust-port (b61b9db0) 14:46. Step 4a (the engine given its drivers; normal mode's runtime over
-  `Drivers::real`, its build path tested over the fakes) 14:46-15:01.
+  `Drivers::real`, its build path tested over the fakes) 14:46-15:01. Step 4b (vJoy guard for test runs only)
+  15:02-15:04. Step 4c (live keys, mouse, keyboard hook, real hosts, OSC port) 15:04-15:10.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 
@@ -112,7 +113,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 |---|---|---|
 | History's app host | `HistoryHost` (about 15 methods: entry titles, module and Library texts, the restores of inputs, Library and module files, settings values) over the profile host, Library host, module store and config; `FolderFiles` exists | 1-2 h |
 | Full `AppContext` | History's host, the Logical Device rows owner (fu21-j2w7 / MERGE-JB), `Runtime::build` over the context instead of `build_test_mode` (TMP-38) | 30-60 min after History |
-| Normal mode's runtime | done for the drivers (step 4a, `runtime/drivers.rs`); left (TMP-82): the real key and mouse sender, the hooks, the real hosts (sound, speech, OSC sends, commands), OSC's port, Screen Saver Mode, the Xbox own-pads list; and the real-vJoy load guard (decision) | 1-2 h left |
+| Normal mode's runtime | drivers (4a), the vJoy guard (4b), keys, mouse, keyboard hook, sound, speech, commands, OSC's port (4c) done; left (TMP-82): OSC sends, the real Screen Saver Mode, the mouse hook, the Xbox own-pads list | no timing data; rough guess 1-2 h left (Screen Saver Mode is most of it) |
 | The other built backends | each needs app ports: Options window (`StartupEntry`, `Speech`, `ProcessList`, the rows; test mode must not touch the real startup entry or speak), Scripts (`ScriptHost`, `KeyLookup`, `IdentifierObjects`), Calibration (`CalibrationWorld`, the runtime's feed), OSC Server (discovery, Qt clipboard), OSC Feedback (Logical / vJoy / action ports), Search, Health, Xbox Setup, Auto Mapping, Reset Devices, Drivers, HidHide, Update, What's New, edit lock, Xbox page, Device Map pairing | 10-30 min each |
 
 ## 8. How to start it (test mode, off-screen, never the real folder)

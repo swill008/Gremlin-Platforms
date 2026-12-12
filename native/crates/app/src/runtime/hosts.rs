@@ -23,12 +23,16 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 
+use gremlin_core::config::{Config, Value as ConfigValue};
 use gremlin_core::notices::MainThread;
 use gremlin_core::output::{
-    CommandLauncher, HostRecorder, OscSender, SoundPlayer, SpeechQueueMode, SpeechRequest,
-    SpeechService,
+    CommandLauncher, HostRecorder, OscSender, PlaybackMode, SoundPlayer, SpeechQueueMode,
+    SpeechRequest, SpeechService,
 };
 use gremlin_core::sync::lock;
+use gremlin_os_win::launcher::Launcher;
+use gremlin_os_win::sound::SoundHost;
+use gremlin_os_win::speech::SpeechHost;
 
 /// Makes a service handle for one call.
 pub(crate) type Make<T> = Arc<dyn Fn() -> Box<T> + Send + Sync>;
@@ -146,5 +150,80 @@ impl RunLifecycle for RecordingSpeech {
 impl SpeechLifecycle for RecordingSpeech {
     fn close(&self) {
         self.stop();
+    }
+}
+
+impl RunLifecycle for SoundHost {
+    fn start(&self) {
+        SoundHost::start(self);
+    }
+
+    fn stop(&self) {
+        SoundHost::stop(self);
+    }
+}
+
+impl RunLifecycle for SpeechHost {
+    fn start(&self) {
+        SpeechHost::start(self);
+    }
+
+    fn stop(&self) {
+        SpeechHost::stop(self);
+    }
+}
+
+impl SpeechLifecycle for SpeechHost {
+    fn close(&self) {
+        SpeechHost::close(self);
+    }
+}
+
+/// The program's main thread as the speech host's (its own one-method trait).
+struct SpeechMain(Arc<dyn MainThread>);
+
+impl gremlin_os_win::speech::MainThread for SpeechMain {
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        self.0.post(job);
+    }
+}
+
+/// A text setting, "" when missing or not text (Python `Configuration().value`).
+fn text_setting(config: &Config, section: &str, group: &str, name: &str) -> String {
+    match config.value(section, group, name) {
+        Ok(ConfigValue::Text(text)) => text,
+        _ => String::new(),
+    }
+}
+
+impl Hosts {
+    /// Normal mode (J1-C2's hosts): sound on the default audio device in the saved playback
+    /// mode (`AudioPlayer`), speech in the saved voice (`TTSManager`), the program launcher.
+    /// The OSC sender stays the recording one until OSC output is wired (TMP-82).
+    pub(crate) fn real(
+        config: &Config,
+        main: Arc<dyn MainThread>,
+        recorder: &HostRecorder,
+    ) -> Self {
+        let mode = PlaybackMode::from_name(&text_setting(
+            config,
+            "action",
+            "play-sound",
+            "playback-mode",
+        ))
+        .unwrap_or_default();
+        let sound = SoundHost::new(mode);
+        let voice = text_setting(config, "action", "text-to-speech", "voice");
+        let speech = SpeechHost::new(Arc::new(SpeechMain(main)), &voice);
+        let (s, v, r) = (sound.clone(), speech.clone(), recorder.clone());
+        Self {
+            sound: Arc::new(move || Box::new(s.clone()) as Box<dyn SoundPlayer>),
+            sound_run: Arc::new(sound),
+            speech: Arc::new(move || Box::new(v.clone()) as Box<dyn SpeechService>),
+            speech_run: Arc::new(speech),
+            launcher: Arc::new(|| Box::new(Launcher::new()) as Box<dyn CommandLauncher>),
+            // TEMP (TMP-82): removed at J3 (OSC output through the OSC manager's sender)
+            osc: Arc::new(move || Box::new(r.clone()) as Box<dyn OscSender>),
+        }
     }
 }

@@ -189,16 +189,16 @@ impl AppProgram {
             .map_err(|e| StartupError::new("The program could not start.", e.to_string())),
             Mode::Normal => {
                 let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
-                let drivers = Drivers::real(&exe_dir, &self.root)
+                let drivers = Drivers::real(&exe_dir, &self.root, !self.no_hooks)
                     .map_err(|e| StartupError::new("The program could not start.", e))?;
                 // TEMP (TMP-82): removed at J3 (the engine's keys, hooks, hosts, OSC and Screen
                 // Saver Mode over the real ones)
                 ::log::error!(
                     target: "system",
-                    "TODO (TMP-82): normal mode runs on the real joystick, vJoy and Xbox drivers, \
-                     but keys and mouse are still remembered, not sent, no hooks are installed, \
-                     sound, speech, OSC and commands are recorded, OSC opens no port and Screen \
-                     Saver Mode is the test one"
+                    "TODO (TMP-82): normal mode runs on the real drivers, keys, mouse, keyboard hook, \
+                     sound, speech and commands, but OSC sends are still recorded, Screen Saver \
+                     Mode is the test one, there is no mouse hook and the Xbox bus has no \
+                     own-pads list"
                 );
                 Runtime::build_with(
                     TestInputs {

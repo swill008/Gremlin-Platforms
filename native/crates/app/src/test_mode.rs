@@ -21,7 +21,7 @@ use gremlin_core::health::{self, Facts};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::{guid_key, Claim, InputModules, Kind, OutputModule, UUID_OSC};
 use gremlin_core::notices::MainThread;
-use gremlin_core::output::{HostRecorder, Outputs};
+use gremlin_core::output::{HostRecorder, MouseSender, Outputs};
 use gremlin_core::profile_model::settings::Settings;
 use gremlin_core::profile_xml::{self, Profile};
 use gremlin_core::stores::ModuleFile;
@@ -38,9 +38,9 @@ use gremlin_drivers::source::JoystickSource;
 use gremlin_drivers::vjoy_output::AXIS_COUNT;
 use serde_json::{json, Map, Value};
 
-use gremlin_os_win::event_hook::{drain_key_events, KeyEvent, Shared as HookQueue};
+use gremlin_os_win::event_hook::{drain_key_events, KeyEvent, KeyboardHook, Shared as HookQueue};
 use gremlin_os_win::osc_manager::OscManager;
-use gremlin_os_win::sendinput::{WinKeySender, SENDER_FLUSH};
+use gremlin_os_win::sendinput::{WinKeySender, WinMouse, SENDER_FLUSH};
 
 use crate::axis_refresh;
 use crate::host::Host;
@@ -49,7 +49,7 @@ use crate::osc_feedback::{AppFeedbackSources, OscFeedback};
 use crate::osc_host::{self, AppOscHost};
 use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyOut, XboxOut};
 use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
-use crate::runtime::drivers::{Drivers, Fakes, VJoyDriver, XboxDriver};
+use crate::runtime::drivers::{Drivers, Fakes, Live, VJoyDriver, XboxDriver};
 use crate::runtime::hosts::Hosts;
 use crate::runtime::main_jobs::MainJobs;
 use crate::scripts;
@@ -352,12 +352,38 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
-/// The program in test mode: devices, the input thread, the open profile and its Run.
+/// Starts the low-level keyboard hook (normal mode, Python `KeyboardHook`): every key it hears
+/// goes where the fake send function's keys go (`heard`: the hook queue, drained on the input
+/// thread). The forwarding thread ends when the hook stops and its queue closes.
+fn start_keyboard_hook(heard: Arc<dyn Fn(KeyEvent) + Send + Sync>) -> Result<KeyboardHook, String> {
+    let mut hook = KeyboardHook::new();
+    let Some(rx) = hook.start(QUEUE_CAPACITY).map_err(|e| e.to_string())? else {
+        return Ok(hook);
+    };
+    threads::start(
+        "keyboard hook forward",
+        move || {
+            while let Ok(event) = rx.recv() {
+                heard(event);
+            }
+        },
+        None,
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(hook)
+}
+
+/// The program's engine (test mode on the fakes, normal mode on the real drivers): devices, the
+/// input thread, the open profile and its Run.
 pub struct Engine {
     /// The clock: the test clock in test mode, the system's in normal mode.
     time: Arc<dyn Clock>,
     /// Test mode's fakes (the `test.*` calls); none in normal mode.
     fakes: Option<Fakes>,
+    /// Normal mode's live output (`Drivers::live`): the mouse goes out through SendInput.
+    live: bool,
+    /// Normal mode's low-level keyboard hook (none off-screen and in test mode).
+    keyboard_hook: Mutex<Option<KeyboardHook>>,
     input: InputThread<Event>,
     /// Behind a lock: the Options default macro delay is set at each Run start.
     factory: Mutex<ActionFactory>,
@@ -453,6 +479,7 @@ impl Engine {
             vjoy,
             xbox,
             fakes,
+            live,
         } = drivers;
         let input = InputThread::new(Arc::clone(&clock));
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
@@ -472,7 +499,7 @@ impl Engine {
                 Arc::new(SystemClock) as Arc<dyn Clock>,
             ))
         });
-        let sources = ModuleSources::new(source.devices(), config);
+        let sources = ModuleSources::new(source.devices(), Arc::clone(&config));
         let told = Arc::new(Told::default());
         let pump_wake = Arc::new(Signal::new());
         told.set_turn(Arc::clone(&pump_wake));
@@ -512,13 +539,22 @@ impl Engine {
                 }
             })
         };
-        let keys = SharedKeys(Arc::new(WinKeySender::new(fake_key_send(
-            sent.clone(),
-            heard,
-        ))));
+        // Normal mode: keys go out through SendInput and the keyboard hook hears every key
+        // (the program's own marked); test mode: the fake send function above.
+        let keyboard_hook = match live {
+            Some(Live { hooks: true }) => Some(start_keyboard_hook(Arc::clone(&heard))?),
+            _ => None,
+        };
+        let keys = SharedKeys(Arc::new(match live {
+            Some(_) => WinKeySender::real(),
+            None => WinKeySender::new(fake_key_send(sent.clone(), heard)),
+        }));
         let recorder = HostRecorder::new();
-        let (hosts, spoken_on) =
-            Hosts::recording(&recorder, Arc::clone(&main) as Arc<dyn MainThread>);
+        let main_thread = Arc::clone(&main) as Arc<dyn MainThread>;
+        let (hosts, spoken_on) = match live {
+            Some(_) => (Hosts::real(&config, main_thread, &recorder), Arc::default()),
+            None => Hosts::recording(&recorder, main_thread),
+        };
         let host = Host::new(hosts);
         // OSC's inputs: read from the module file, applied on the input thread's timers.
         let osc_modules = modules_folder.clone();
@@ -535,8 +571,12 @@ impl Engine {
             Arc::new(input.clone()),
             gremlin_core::trace::global().clone(),
         );
-        // Test mode keeps OSC off (13 S32): the manager opens no port.
-        let osc_manager = OscManager::new(osc.clone(), gremlin_core::trace::global().clone(), true);
+        // Test mode keeps OSC off (13 S32): the manager opens no port; normal mode's does.
+        let osc_manager = OscManager::new(
+            osc.clone(),
+            gremlin_core::trace::global().clone(),
+            live.is_none(),
+        );
         let logical = read_logical_device(user_folder);
         let feedback = osc_feedback(
             &me_cell,
@@ -559,6 +599,8 @@ impl Engine {
         let engine = Arc::new_cyclic(|me| Self {
             time: clock,
             fakes,
+            live: live.is_some(),
+            keyboard_hook: Mutex::new(keyboard_hook),
             input,
             factory: Mutex::new(factory),
             logical,
@@ -622,6 +664,15 @@ impl Engine {
         self.fakes.is_some()
     }
 
+    /// Takes the keyboard hook out (normal mode); its forwarding thread ends with it.
+    fn stop_keyboard_hook(&self) {
+        if let Some(mut hook) = lock(&self.keyboard_hook).take() {
+            if !hook.stop() {
+                ::log::warn!(target: "system", "The keyboard hook did not stop in time");
+            }
+        }
+    }
+
     /// Test mode's fakes (the tests).
     #[cfg(test)]
     pub(crate) fn test_fakes(&self) -> &Fakes {
@@ -630,6 +681,7 @@ impl Engine {
 
     /// Ends the input thread (bounded).
     pub fn shutdown(&self) {
+        self.stop_keyboard_hook();
         self.screen_saver.shutdown();
         self.keys.0.stop();
         self.hook_queue.close();
@@ -647,7 +699,11 @@ impl Engine {
             Box::new(self.output.clone()),
             Box::new(self.output.clone()),
             Box::new(self.keys.clone()),
-            Box::new(self.sent.clone()),
+            if self.live {
+                Box::new(WinMouse::real()) as Box<dyn MouseSender>
+            } else {
+                Box::new(self.sent.clone())
+            },
         );
         outputs.set_sound_player(Box::new(self.host.clone()));
         outputs.set_speech_service(Box::new(self.host.clone()));
@@ -1424,6 +1480,7 @@ impl Engine {
 
     /// S3 (`EventListener.terminate`): the hooks stop and the driver calls nothing more.
     pub(crate) fn close_listener(&self) {
+        self.stop_keyboard_hook();
         self.hook_queue.close();
         self.source.stop();
     }
