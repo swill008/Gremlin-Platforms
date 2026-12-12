@@ -2111,3 +2111,26 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | H20 b2 check: QML name 'type' impossible in cxx-qt 0.10 (cxx_name parsed as a Rust ident); variableType kept | agent check | 5 min | 1 min | 21:59-22:00 |
 | 2026-12-11 | H22 part a: Modules Home layout, card list, Configure Module input rules (64 layout scenarios, 1000+ ops vs Python) (worktree) | agent port | 60 min | 27 min | 21:38-22:05 |
 | 2026-12-11 | Batch 4 quick tests (--changed): Rust 1863 pass, Python 1 fail (GIL test used subprocess.run; moved to proc_tree) | quick tests | ~18 min | 14 min | 21:56-22:10 |
+| 2026-12-11 | Batch 4 local commit fd58624a (no push) | lead commit | 5 min | 2 min | 22:10-22:12 |
+| 2026-12-11 | H19: Xbox device page on Rust, 5 types (260 list cases golden; 17 Python files converted) (worktree) | agent screen port | 50 min | 49 min | 21:23-22:12 |
+| 2026-12-11 | H23B part a: Device Pack window slot rules (92 scenarios + 36 path cases vs Python) (worktree) | agent port | 60 min | 12 min | 22:01-22:13 |
+| 2026-12-11 | H24-ACTIONS part 1: ResponseCurve + 21 action editor models' rules (about 5,400 golden steps) (worktree) | agent port | 60 min | 35 min | 21:42-22:17 |
+| 2026-12-11 | H19 part b2: Xbox page at-once delivery (C++ live registry), lights timing as Python, pytext lower/strip (worktree) | agent fix | 15 min | 6 min | 22:11-22:17 |
+| 2026-12-11 | H23 part 1 (partial): Device Mapping Editor options, hardware, edit, photo, labels rules (~500 golden steps) (worktree; includes the usage-limit pause) | agent port | 60 min | 75 min incl. pause | 21:49-23:04 |
+| 2026-12-11 | H24-LAYOUTS: control_layout, live_follow, logical_layout, keyboard_layout rules (~500 steps + 1280 combos golden) (worktree; incl. usage pause) | agent port | 60 min | ~65 min working | 21:43-23:06 |
+| 2026-12-11 | H16-MODEL: Live Log, Trace, Diagnostics, Debug mode models on Rust (9 types, 6 race tests, 12 files converted) (worktree) | agent screen port (Opus) | 60 min | ~38 min active | 21:43-23:08 |
+| 2026-12-11 | H24-LAYOUTS: hardware_layout rules + 5 engine hooks (128 golden steps) (worktree) | agent port | 25-40 min | ~6 min | 23:06-23:12 |
+| 2026-12-11 | MERGE-B5A: h18+h20+h21 merged onto batch 4 (2057 Rust + 251 ui + 475 Python tests) | agent merge (Opus) | 45 min | ~18 min active | 22:13-23:15 |
+| 2026-12-11 | H23 part 1 done: chips, input pairing, delete, photo URL decisions, bigint widths, UNC names (worktree) | agent port | 30 min | 13 min | 23:04-23:17 |
+| 2026-12-11 | H24-COND: Condition (12 scenarios, 490 steps) and Reference (10 scenarios, 400 steps) editor rules (worktree) | agent port | 50 min | 17 min | 23:04-23:21 |
+| 2026-12-11 | H24-MACRO: Macro editor rules incl. recording (12 scenarios, ~780 ops golden) (worktree) | agent port | 50 min | 17 min | 23:07-23:24 |
+| 2026-12-11 | H24-LAYOUT-MODEL: EditLock on Rust (6 QML pages); stopped to propose the engine design + split for the 3 layout models (worktree) | agent screen port (Opus) | 90 min | 11 min | 23:13-23:24 |
+| 2026-12-11 | H24-MACRO follow-up: Python MacroRecorder.start resets last-event time (bug, fail-first test); KeyboardError path golden (worktree) | agent fix | 15 min | 4 min | 23:24-23:28 |
+| 2026-12-11 | H24-COND follow-up: Python stale Joystick condition editor bug fixed (fail-first); EditNoted effects (245 in golden); casefold + int(hex,16) port (worktree) | agent fix | 15 min | 7 min | 23:22-23:29 |
+| 2026-12-11 | H23B: core Device Pack export port (20 golden cases), shape errors as Python, DevicePackModel + QML switch (owners Python-side) (worktree) | agent port | 60 min | ~38 min active | 22:01-23:30 |
+| 2026-12-11 | H24-JOIN: Condition/Reference + Macro branches joined into fu19-h24 (14 action_editors tests pass) | agent merge | 10 min | 1 min | 23:34-23:35 |
+| 2026-12-11 | H17: vJoy Viewer window on Rust (4 types, C++ live registry, golden + 132 Python tests) (worktree) | agent screen port | 60 min | 31 min | 23:08-23:39 |
+| 2026-12-11 | H24-EDITNOTED: EditNoted recorded in all 8 editor goldens, Rust points added (worktree) | agent fix | 30 min | 5 min | 23:36-23:41 |
+| 2026-12-11 | H23-MODEL: core dest_text (claim_ids raise), Mapped Axis/Button/Hat models on Rust; asked to continue (worktree) | agent screen port (Opus) | 90 min | 25 min | 23:17-23:42 |
+| 2026-12-11 | Batch 5a quick tests (rerun): Rust 2057 pass; Python 2 fail (stale factory-guard count fixed; SSM refresh test passed on rerun) | quick tests | ~15 min | 13 min | 23:27-23:40 |
+| 2026-12-11 | H23B follow-up: C zlib backend (deflate bytes = Python), ~12 Device Pack test files converted (worktree) | agent fix | 30 min | ~25 min | 23:30-23:55 |

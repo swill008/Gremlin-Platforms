@@ -26,10 +26,12 @@ from typing import Any, cast
 
 import pytest
 from PySide6 import QtCore
+from rust_scripts import (
+    ScriptListModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import code_runner, user_script
 from gremlin.profile import Profile, ScriptManager
-from gremlin.ui.script import ScriptListModel
 
 LIMIT = 1.0
 TIMEOUT = f"Its top-level code did not finish within {LIMIT:g} s (it may loop or wait)"

@@ -7,8 +7,8 @@ model, the Xbox Setup backend, the Options rows' backend, the Calibration
 window's backend, the Reset Devices window's backend, the Drivers window's
 backend, the HidHide window's backend, the History window's backend, the
 Screen Saver Mode window's backend, the Search window's backend, the Health
-window's backend, the Update model and the Device Library model with its
-backend.
+window's backend, the Auto Mapping Tool's lists, the Scripts page's backend,
+the Update model and the Device Library model with its backend.
 UI code: it reads the option modules.
 The loader itself is gremlin/rust_ui.py (core)."""
 
@@ -20,6 +20,7 @@ import types
 import weakref
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any, cast
 
 from PySide6 import QtCore
 
@@ -2843,3 +2844,361 @@ def install_health(
             notice.connect(lambda *_: module.health_notice())
         _health_connected = True
     return made
+
+
+# ---- Auto Mapping Tool lists (H18, 08 S90) ---------------------------------------
+
+_auto_mapping_tool_connected = False
+
+
+class _AutoMappingToolBackend:
+    """What the Rust AutoMappingToolInputModel and AutoMappingToolOutputModel
+    need from Python: the two lists. Which modules are listed (the registry's
+    claimed input modules, one per device, and the vJoy output modules of the
+    output layer) stays with the module owner
+    (gremlin.modules.auto_mapping_tool, page 03); the Rust lists show what it
+    returns."""
+
+    @staticmethod
+    def _rows(
+        rows: list[dict],
+    ) -> list[tuple[str, str, str | None, int | None]]:
+        return [
+            (row["name"], row["slug"], row.get("guid"), row.get("vjoyId"))
+            for row in rows
+        ]
+
+    def input_modules(self) -> list[tuple[str, str, str | None, int | None]]:
+        from gremlin.modules.auto_mapping_tool import input_modules
+
+        return self._rows(input_modules())
+
+    def output_modules(self) -> list[tuple[str, str, str | None, int | None]]:
+        from gremlin.modules.auto_mapping_tool import output_modules
+
+        return self._rows(output_modules())
+
+
+def install_auto_mapping_tool(backend: object | None = None) -> None:
+    """Connects the Rust AutoMappingToolInputModel and
+    AutoMappingToolOutputModel (Tools > Mapping > Auto Mapping Tool) to the
+    module owner, and their re-reads to the notices the Python lists followed:
+    profileChanged, configChanged, moduleFilesChanged and the device change.
+    The app does it at start-up, before any QML loads; `backend` is for tests;
+    installing again replaces the backend."""
+    from gremlin import event_handler
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_auto_mapping_tool_backend(
+        backend if backend is not None else _AutoMappingToolBackend()
+    )
+    global _auto_mapping_tool_connected
+    if not _auto_mapping_tool_connected:
+        signal.profileChanged.connect(module.auto_mapping_tool_changed)
+        signal.configChanged.connect(module.auto_mapping_tool_changed)
+        signal.moduleFilesChanged.connect(module.auto_mapping_tool_changed)
+        event_handler.EventListener().device_change_event.connect(
+            module.auto_mapping_tool_changed
+        )
+        _auto_mapping_tool_connected = True
+
+
+# ---- Scripts page (H20, 04 S84-S89, S96) ------------------------------------------
+
+_scripts_connected = False
+
+# The Rust Kind order (native/crates/ui scripts_window.rs): what each variable class is.
+_SCRIPT_KINDS: tuple[str, ...] = (
+    "BoolVariable",
+    "FloatVariable",
+    "IntegerVariable",
+    "KeyboardVariable",
+    "LogicalDeviceVariable",
+    "OscInputVariable",
+    "ModeVariable",
+    "SelectionVariable",
+    "StringVariable",
+    "PhysicalInputVariable",
+    "VirtualInputVariable",
+)
+
+
+class _ScriptsBackend:
+    """What the Rust ScriptListModel and the 11 variable models (Options >
+    Scripts) need from Python. Their rules (which signal follows which write,
+    written only when different, the Record label, the missing OSC input shown
+    last, the Esc-held events) are Rust's (native/crates/ui scripts_window.rs).
+    The scripts, their variables and the manager that adds, removes and renames
+    them stay here (profile.ScriptManager, user_script) until the script host
+    owns them. A variable is known to Rust by a handle (what `variable()`
+    gives back); the handles stay valid for the life of this backend. Calls
+    raise what Python raised; Rust logs it."""
+
+    def __init__(self, manager: Callable[[], object] | None = None) -> None:
+        self._manager_source = manager
+        self._vars: list[object] = []
+        self._ids: dict[int, int] = {}
+
+    # ---- the list ----
+
+    def _manager(self) -> Any:  # noqa: ANN401
+        if self._manager_source is not None:
+            return self._manager_source()
+        from gremlin import shared_state
+
+        return cast(Any, shared_state.current_profile).scripts
+
+    def _handle(self, var: object) -> int:
+        found = self._ids.get(id(var))
+        if found is None or self._vars[found] is not var:
+            self._vars.append(var)
+            found = len(self._vars) - 1
+            self._ids[id(var)] = found
+        return found
+
+    def _var(self, handle: int) -> Any:  # noqa: ANN401
+        return self._vars[handle]
+
+    def script_count(self) -> int:
+        return len(self._manager().scripts)
+
+    def script_text(self, row: int, field: str) -> str:
+        script = self._manager().scripts[row]
+        if field == "path":
+            return str(script.path)
+        if field == "name":
+            return str(script.name)
+        return str(script.shown_load_error)
+
+    def script_starting(self, row: int) -> bool:
+        return bool(self._manager().scripts[row].starting)
+
+    def script_variables(self, row: int) -> list[int]:
+        script = self._manager().scripts[row]
+        return [self._handle(v) for v in script.shown_variables.values()]
+
+    def kind(self, handle: int) -> int:
+        """The index of the model the variable's class has (`KeyError` for a
+        class without one)."""
+        from gremlin import user_script
+
+        cls = type(self._var(handle))
+        names = {getattr(user_script, n): i for i, n in enumerate(_SCRIPT_KINDS)}
+        return names[cls]
+
+    def add_script(self, qml_url: str) -> None:
+        from gremlin.ui.util import to_local_path
+
+        self._manager().add_script(to_local_path(qml_url))
+
+    def index_of(self, path: str, name: str) -> int:
+        from pathlib import Path
+
+        return int(self._manager().index_of(Path(path), name))
+
+    def remove_script(self, path: str, name: str) -> None:
+        from pathlib import Path
+
+        self._manager().remove_script(Path(path), name)
+
+    def rename_script(self, path: str, old_name: str, new_name: str) -> None:
+        from pathlib import Path
+
+        self._manager().rename_script(Path(path), old_name, new_name)
+
+    # ---- every variable ----
+
+    def info(self, handle: int) -> tuple[str, str, str, bool]:
+        v = self._var(handle)
+        return (v.description, v.name, v.xml_tag, bool(v.is_optional))
+
+    def is_valid(self, handle: int) -> bool:
+        return bool(self._var(handle).is_valid())
+
+    def value(self, handle: int) -> object:
+        return self._var(handle).value
+
+    def set_value(self, handle: int, value: object) -> None:
+        self._var(handle).value = value
+
+    def range(self, handle: int) -> tuple[float, float]:
+        v = self._var(handle)
+        return (float(v.min_value), float(v.max_value))
+
+    def options(self, handle: int) -> list[str]:
+        return list(self._var(handle).options)
+
+    def valid_types(self, handle: int) -> list[str]:
+        from gremlin.types import InputType
+
+        return [InputType.to_string(t) for t in self._var(handle).valid_types]
+
+    # ---- keyboard ----
+
+    def key_name(self, handle: int) -> str | None:
+        key = self._var(handle).value
+        return None if key is None else str(key.name)
+
+    def set_key(self, handle: int, identifier: list[int]) -> None:
+        from gremlin import keyboard
+
+        self._var(handle).value = keyboard.key_from_code(
+            identifier[0], bool(identifier[1])
+        )
+
+    # ---- logical device ----
+
+    @staticmethod
+    def _resolve_logical(uid: str | None, input_type: Any, input_id: int) -> Any:  # noqa: ANN401
+        """Shared Logical Device reference resolver (D-04-LD-FILE)."""
+        try:
+            from gremlin.logical_device import resolve_logical_reference
+        except ImportError:
+            from action_plugins.map_to_logical_device import resolve_logical_reference
+        return resolve_logical_reference(uid, input_type, input_id)
+
+    def ld_label(self, handle: int) -> str:
+        return str(self._var(handle).value.label)
+
+    def ld_shown(self, handle: int) -> tuple[str, int]:
+        """The control the variable shows: the one its stored uid names now,
+        else the saved type and number."""
+        from gremlin.types import InputType
+
+        v = self._var(handle)
+        input_type, input_id = v._identifier.type, v._identifier.id
+        uid = getattr(v, "uid", None)
+        if uid and input_id is not None:
+            ident, _ = self._resolve_logical(uid, input_type, input_id)
+            if ident is not None:
+                input_type, input_id = ident.type, ident.id
+        return (InputType.to_string(input_type), cast(int, input_id))
+
+    def ld_choose(self, handle: int, input_type: str, input_id: int) -> bool:
+        from gremlin.logical_device import LogicalDevice
+        from gremlin.types import InputType
+
+        v = self._var(handle)
+        chosen = InputType.to_enum(input_type)
+        if chosen not in v.valid_types:
+            return False
+        v.value = LogicalDevice.Input.Identifier(chosen, input_id)
+        # The variable points at the chosen control's permanent id (D-04-LD-FILE).
+        try:
+            v.uid = LogicalDevice().uid_of(chosen, input_id)
+        except AttributeError:
+            pass  # data class without a stored uid
+        return True
+
+    @staticmethod
+    def identifier_object(parent: int, input_type: str, input_id: int) -> int:
+        """A new InputIdentifier (Python's QObject, the Logical Device's
+        control) owned by the QObject at address `parent`; its address."""
+        import shiboken6
+
+        from gremlin.logical_device import LogicalDevice
+        from gremlin.types import InputType
+        from gremlin.ui.device import InputIdentifier
+
+        owner = cast(Any, shiboken6.wrapInstance(parent, QtCore.QObject))
+        made = InputIdentifier(
+            LogicalDevice.device_guid, InputType.to_enum(input_type), input_id, owner
+        )
+        return int(shiboken6.getCppPointer(made)[0])
+
+    @staticmethod
+    def identifier_fields(address: int) -> tuple[str, int]:
+        import shiboken6
+
+        from gremlin.types import InputType
+
+        found = shiboken6.wrapInstance(address, QtCore.QObject)
+        return (InputType.to_string(found.input_type), int(found.input_id))  # type: ignore[attr-defined]
+
+    # ---- OSC input ----
+
+    def osc_choices(self, handle: int) -> list[tuple[str, str]]:
+        return [(r.uid, r.label) for r in self._var(handle).choices()]
+
+    def osc_is_missing(self, handle: int) -> bool:
+        return bool(self._var(handle).is_missing())
+
+    def osc_uid(self, handle: int) -> str | None:
+        return self._var(handle).uid  # type: ignore[no-any-return]
+
+    def set_osc_uid(self, handle: int, uid: str) -> None:
+        self._var(handle).uid = uid
+
+    # ---- physical input ----
+
+    def physical_label(self, handle: int) -> str:
+        from gremlin.ui.device import InputIdentifier
+
+        return str(InputIdentifier(*self._var(handle).value).label)
+
+    def set_physical(
+        self, handle: int, device_guid: str, event_type: str, identifier: int
+    ) -> None:
+        import uuid
+
+        from gremlin.types import InputType
+
+        self._var(handle).value = (
+            uuid.UUID(device_guid),
+            InputType.to_enum(event_type),
+            identifier,
+        )
+
+    # ---- vJoy input ----
+
+    @staticmethod
+    def canonical_input_type(text: str) -> str:
+        from gremlin.types import InputType
+
+        return InputType.to_string(InputType.to_enum(text))
+
+    def virtual_type(self, handle: int) -> str:
+        from gremlin.types import InputType
+
+        return InputType.to_string(self._var(handle)._input_type)
+
+    def set_virtual_type(self, handle: int, input_type: str) -> None:
+        from gremlin.types import InputType
+
+        self._var(handle)._input_type = InputType.to_enum(input_type)
+
+    def virtual_input_id(self, handle: int) -> int:
+        return int(self._var(handle).input_id)
+
+    def set_virtual_input_id(self, handle: int, value: int) -> None:
+        self._var(handle)._input_id = value
+
+    def vjoy_id(self, handle: int) -> int:
+        return int(self._var(handle).vjoy_id)
+
+    def set_vjoy_id(self, handle: int, value: int) -> None:
+        self._var(handle)._vjoy_id = value
+
+
+def install_scripts(backend: object | None = None) -> None:
+    """Connects the Rust ScriptListModel and variable models (Options >
+    Scripts) to the profile's scripts and to the "a script finished starting"
+    notice. The app does it at start-up, before any QML loads; `backend` is
+    for tests (an object with the same methods, e.g. a _ScriptsBackend over
+    one manager); installing again replaces the backend."""
+    from gremlin import user_script
+
+    module = rust_ui.load()
+    module.set_scripts_backend(backend if backend is not None else _ScriptsBackend())
+    global _scripts_connected
+    if not _scripts_connected:
+        user_script.start_notifier.started.connect(module.scripts_started)
+        _scripts_connected = True
+
+
+def scripts_changed() -> None:
+    """The open profile (or its scripts) changed: every Rust ScriptListModel
+    shows the scripts again. Does nothing before the Rust module is loaded."""
+    if _scripts_connected:
+        rust_ui.load().scripts_changed()  # type: ignore[attr-defined]

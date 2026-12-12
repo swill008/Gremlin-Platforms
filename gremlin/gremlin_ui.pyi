@@ -324,6 +324,25 @@ def set_history_backend(backend: HistoryBackend) -> None:
     """Installs the Python side of the History window (08 S12); replaces an
     earlier one. A call that raises is logged and reads as nothing."""
 
+# ---- H20: Options > Scripts -------------------------------------------------------
+
+class ScriptsBackend:
+    """The object set_scripts_backend takes: the scripts of the open profile and
+    their variables, a variable known by an integer handle (see
+    gremlin.ui.rust_install._ScriptsBackend for every method)."""
+
+def set_scripts_backend(backend: ScriptsBackend) -> None:
+    """Installs the Python side of the Scripts page (04 S84-S89); replaces an
+    earlier one. A call that raises is logged and reads as nothing."""
+
+def scripts_changed() -> None:
+    """The open profile (or its scripts) changed: every ScriptListModel shows
+    the scripts again."""
+
+def scripts_started() -> None:
+    """A script finished starting (any thread): every ScriptListModel shows its
+    rows again."""
+
 def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
@@ -440,3 +459,20 @@ def health_changed() -> None:
 def health_notice() -> None:
     """A profile, binding, action or mode notice: the open profile is indexed
     again once 300 ms pass without another."""
+# ---- H18: Tools > Mapping > Auto Mapping Tool ------------------------------------
+
+class AutoMappingToolBackend:
+    """The object set_auto_mapping_tool_backend takes
+    (gremlin.ui.rust_install._AutoMappingToolBackend). Each list is rows of
+    (name, slug, guid or None, vJoy id or None)."""
+
+    def input_modules(self) -> list[tuple[str, str, str | None, int | None]]: ...
+    def output_modules(self) -> list[tuple[str, str, str | None, int | None]]: ...
+
+def set_auto_mapping_tool_backend(backend: AutoMappingToolBackend) -> None:
+    """Installs the Python side of the Auto Mapping Tool's two lists (08 S90);
+    replaces an earlier one. A list that raises is logged and keeps its rows."""
+
+def auto_mapping_tool_changed() -> None:
+    """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
+    the device change): every live list reads again."""

@@ -1310,6 +1310,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_search()
         # Health (01 S197): the Rust HealthModel, over Python's index and health.
         rust_install.install_health()
+        # Tools > Mapping > Auto Mapping Tool (08): the Rust module lists.
+        rust_install.install_auto_mapping_tool()
+        # Options > Scripts (04): the Rust script models work through Python's scripts.
+        rust_install.install_scripts()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

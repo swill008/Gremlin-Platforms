@@ -199,19 +199,18 @@ def test_osc_plugin_gives_callbacks_the_osc_object() -> None:
 
 def test_script_editor_picks_an_osc_input_by_address(fresh_registry: None) -> None:
     """The Scripts page's model: addresses to pick from, stores the uid."""
-    from gremlin.ui import script as ui_script
+    import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
 
     rows = OscDevice().rows
     a = rows.create(InputType.JoystickButton, "/script/a")
     b = rows.create(InputType.JoystickAxis, "/script/b")
     var = user_script.OscInputVariable("Pick", "", False)
-    assert ui_script.ScriptListModel.data_class_lookup[type(var)] is (
-        ui_script.OscInputVariableModel
-    )
-    model = ui_script.OscInputVariableModel(var)
-    assert "/script/a" in model.options and "/script/b" in model.options
-    assert model.currentIndex == -1
-    model.select(model.options.index("/script/b"))
+    model, _list = rust_scripts.variable_model(var)
+    assert model.metaObject().className() == "OscInputVariableModel"
+    options = list(model.property("options"))
+    assert "/script/a" in options and "/script/b" in options
+    assert model.property("currentIndex") == -1
+    rust_scripts.call(model, "select", options.index("/script/b"))
     assert var.uid == b.uid
-    assert model.options[model.currentIndex] == "/script/b"
+    assert model.property("options")[model.property("currentIndex")] == "/script/b"
     assert a.uid != var.uid

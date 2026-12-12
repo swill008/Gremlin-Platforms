@@ -50,13 +50,29 @@ def _step_model() -> tuple[object, object]:
     return action, LogicalDeviceActionModel(action)
 
 
+class _RustVariable:
+    """The Rust LogicalDeviceModel with the old model's `logicalInputIdentifier`."""
+
+    def __init__(self, variable: object) -> None:
+        import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
+
+        self._model, self._list = rust_scripts.variable_model(variable)
+
+    @property
+    def logicalInputIdentifier(self) -> InputIdentifier:  # noqa: N802
+        return self._model.property("logicalInputIdentifier")  # type: ignore[return-value]
+
+    @logicalInputIdentifier.setter
+    def logicalInputIdentifier(self, value: InputIdentifier) -> None:  # noqa: N802
+        self._model.setProperty("logicalInputIdentifier", value)
+
+
 def _variable_model() -> tuple[object, object]:
     from gremlin import user_script
-    from gremlin.ui.script import LogicalDeviceModel
 
     with mock.patch.object(user_script, "_current_script_id", return_value=None):
         variable = user_script.LogicalDeviceVariable("v", "", False, [B])
-    return variable, LogicalDeviceModel(variable)
+    return variable, _RustVariable(variable)
 
 
 @pytest.mark.parametrize("make", [_step_model, _variable_model])

@@ -57,8 +57,6 @@ QML_IMPORT_MAJOR_VERSION = 1
 FACTORY_ONLY: frozenset[str] = frozenset(
     {
         # Stage 1 (claude/plans/memory-qml-factory.md section 3)
-        "AutoMappingToolInputModel",
-        "AutoMappingToolOutputModel",
         "DebugLog",
         "Device",
         "DeviceLiveState",

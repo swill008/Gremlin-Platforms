@@ -163,8 +163,23 @@ def story(j: Journey) -> None:  # noqa: PLR0915
 
     def pick(variable: Any, kind: InputType, index: int) -> None:  # noqa: ANN401
         """The input listener's answer: this stick input."""
-        variable.updateJoystick(
-            [Event(kind, index, guid, "Default", is_pressed=True)]
+        import sys
+
+        sys.path.insert(0, str(_ROOT / "test"))
+        import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
+
+        event = Event(kind, index, guid, "Default", is_pressed=True)
+        # As ScriptConfiguration.qml hands it: the recorded events as plain maps.
+        rust_scripts.call(
+            variable,
+            "updateJoystick",
+            [
+                {
+                    "deviceGuid": str(event.device_guid),
+                    "eventType": InputType.to_string(event.event_type),
+                    "identifier": [event.identifier],
+                }
+            ],
         )
 
     # vars_all_types: all eleven shown.

@@ -34,6 +34,7 @@
 //!   `whats_new_model.rs`), listed in `build.rs` `files`.
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
+pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
@@ -49,7 +50,9 @@ pub mod qt_guard;
 pub mod reset_devices; // H6: Reset Devices window rules
 pub mod screen_saver_state; // H13: Screen Saver Mode window state
 pub mod screen_saver_window; // H13: Screen Saver Mode window rules
+pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
+pub mod sensitivity_window; // H21: Sensitivity window rules
 pub mod update;
 pub mod whats_new;
 pub mod xbox_setup;
@@ -107,6 +110,13 @@ pub mod screen_saver_model; // H13
 // H14 (Device Library window)
 #[cfg(feature = "qt")]
 pub mod device_library_model;
+// H18 (Auto Mapping Tool lists)
+#[cfg(feature = "qt")]
+pub mod auto_mapping_tool_modules;
+
+// H20 (Scripts models)
+#[cfg(feature = "qt")]
+pub mod scripts_model;
 
 #[cfg(feature = "qt")]
 mod python;

@@ -10,6 +10,7 @@ use pyo3::prelude::*;
 
 use gremlin_core::modules::Curve;
 
+use crate::auto_mapping_tool_window::{AutoMappingBackend, Kind as AutoMappingKind, RawRow}; // H18
 use crate::calibration::{AxisInfo, CalibrationBackend, DeviceInfo, ModuleRow};
 use crate::drivers_window::{BackendError, DriversBackend, LaunchError, Process as DriversProcess}; // H8
 use crate::hidhide_window::{DillDevice, Game, HidHideBackend, Row, TesterRead}; // H9
@@ -2125,6 +2126,340 @@ impl crate::screen_saver_state::ScreenSaverBackend for PyScreenSaverBackend {
     }
 }
 
+// ---- H18: Tools > Mapping > Auto Mapping Tool (kept apart from the other screens' blocks) ---
+
+/// Installs the Python side of the Auto Mapping Tool's lists (08 S90): one object with the
+/// methods `input_modules()` and `output_modules()`, each a list of `(name, slug, guid or None,
+/// vjoyId or None)`. Replaces an earlier one.
+#[pyfunction]
+fn set_auto_mapping_tool_backend(backend: Py<PyAny>) {
+    crate::auto_mapping_tool_window::set_backend(std::sync::Arc::new(PyAutoMappingBackend {
+        backend,
+    }));
+}
+
+/// One of Python's notices (`profileChanged`, `configChanged`, `moduleFilesChanged`, the device
+/// change event): every live Auto Mapping Tool list reads again.
+#[pyfunction]
+fn auto_mapping_tool_changed() {
+    crate::auto_mapping_tool_modules::changed();
+}
+
+/// [`AutoMappingBackend`] over one Python object; a raising loader carries `Type: text`.
+struct PyAutoMappingBackend {
+    backend: Py<PyAny>,
+}
+
+impl AutoMappingBackend for PyAutoMappingBackend {
+    fn modules(&self, kind: AutoMappingKind) -> Result<Vec<RawRow>, String> {
+        let method = match kind {
+            AutoMappingKind::Input => "input_modules",
+            AutoMappingKind::Output => "output_modules",
+        };
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method0(method)
+                .and_then(|v| v.extract::<Vec<(String, String, Option<String>, Option<i64>)>>())
+                .map(|rows| {
+                    rows.into_iter()
+                        .map(|(name, slug, guid, vjoy_id)| RawRow {
+                            name,
+                            slug,
+                            guid,
+                            vjoy_id,
+                        })
+                        .collect()
+                })
+                .map_err(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    let kind = e
+                        .get_type(py)
+                        .name()
+                        .map_or_else(|_| "Exception".to_string(), |n| n.to_string());
+                    format!("{kind}: {}", e.value(py))
+                })
+        })
+    }
+}
+
+// ---- H20 (Scripts models) --------------------------------------------------------------------
+
+/// Installs the Python side of the Scripts page (04 S84-S89): one object with the methods
+/// `script_count()`, `script_text(row, field)`, `script_starting(row)`,
+/// `script_variables(row)`, `kind(var)`, `add_script(url)`, `index_of(path, name)`,
+/// `remove_script(path, name)`, `rename_script(path, old, new)` and the per-variable methods
+/// of `ScriptsBackend` (`gremlin.ui.rust_install._ScriptsBackend`). Replaces an earlier one.
+#[pyfunction]
+fn set_scripts_backend(backend: Py<PyAny>) {
+    crate::scripts_window::set_backend(std::sync::Arc::new(PyScriptsBackend { backend }));
+}
+
+/// The open profile (or its scripts) changed: every `ScriptListModel` shows the scripts again.
+#[pyfunction]
+fn scripts_changed() {
+    crate::scripts_model::changed();
+}
+
+/// A script finished starting (any thread): every `ScriptListModel` shows its rows again.
+#[pyfunction]
+fn scripts_started() {
+    crate::scripts_model::started();
+}
+
+/// [`ScriptsBackend`] over one Python object. A raising call carries the exception's class
+/// and its first argument, as the Python models let them out.
+struct PyScriptsBackend {
+    backend: Py<PyAny>,
+}
+
+fn script_error(py: Python<'_>, e: &PyErr) -> crate::scripts_window::PyError {
+    let kind = e
+        .get_type(py)
+        .name()
+        .map_or_else(|_| "Exception".to_string(), |n| n.to_string());
+    let value = e.value(py);
+    let msg = value
+        .getattr("args")
+        .and_then(|args| args.get_item(0))
+        .map_or_else(|_| value.to_string(), |first| first.to_string());
+    crate::scripts_window::PyError { kind, msg }
+}
+
+fn kind_of_index(index: usize) -> Option<crate::scripts_window::Kind> {
+    use crate::scripts_window::Kind;
+    Some(match index {
+        0 => Kind::Bool,
+        1 => Kind::Float,
+        2 => Kind::Int,
+        3 => Kind::Keyboard,
+        4 => Kind::LogicalDevice,
+        5 => Kind::OscInput,
+        6 => Kind::Mode,
+        7 => Kind::Selection,
+        8 => Kind::String,
+        9 => Kind::PhysicalInput,
+        10 => Kind::VirtualInput,
+        _ => return None,
+    })
+}
+
+fn val_of_py(obj: &Bound<'_, PyAny>) -> PyResult<crate::scripts_window::Val> {
+    use crate::scripts_window::Val;
+    if let Ok(b) = obj.cast::<pyo3::types::PyBool>() {
+        return Ok(Val::Bool(b.is_true()));
+    }
+    if let Ok(i) = obj.extract::<i64>() {
+        return Ok(Val::Int(i));
+    }
+    if let Ok(f) = obj.extract::<f64>() {
+        return Ok(Val::Float(f));
+    }
+    obj.extract::<String>().map(Val::Text)
+}
+
+impl PyScriptsBackend {
+    fn call<T>(
+        &self,
+        run: impl for<'py> FnOnce(&Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> crate::scripts_window::Res<T> {
+        with_gil(|py| {
+            run(self.backend.bind(py)).and_then(extract).map_err(|e| {
+                if is_guard(py, &e) {
+                    panic!("{}", e.value(py));
+                }
+                script_error(py, &e)
+            })
+        })
+    }
+
+    fn get<T: for<'a, 'py> FromPyObject<'a, 'py, Error = PyErr>>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> crate::scripts_window::Res<T> {
+        self.call(|b| b.call_method1(name, args), |v| v.extract())
+    }
+
+    fn put(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> crate::scripts_window::Res<()> {
+        self.call(|b| b.call_method1(name, args), |_| Ok(()))
+    }
+}
+
+impl crate::scripts_window::ScriptsBackend for PyScriptsBackend {
+    fn script_count(&self) -> usize {
+        self.get("script_count", ()).unwrap_or_default()
+    }
+    fn script_text(
+        &self,
+        row: usize,
+        field: crate::scripts_window::Field,
+    ) -> crate::scripts_window::Res<String> {
+        use crate::scripts_window::Field;
+        let name = match field {
+            Field::Path => "path",
+            Field::Name => "name",
+            Field::LoadError => "load_error",
+        };
+        self.get("script_text", (row, name))
+    }
+    fn script_starting(&self, row: usize) -> crate::scripts_window::Res<bool> {
+        self.get("script_starting", (row,))
+    }
+    fn script_variables(&self, row: usize) -> crate::scripts_window::Res<Vec<u64>> {
+        self.get("script_variables", (row,))
+    }
+    fn kind(&self, var: u64) -> crate::scripts_window::Res<crate::scripts_window::Kind> {
+        let index: usize = self.get("kind", (var,))?;
+        kind_of_index(index).ok_or_else(|| crate::scripts_window::PyError::new("KeyError", "kind"))
+    }
+    fn add_script(&self, qml_url: &str) -> crate::scripts_window::Res<()> {
+        self.put("add_script", (qml_url,))
+    }
+    fn index_of(&self, path: &str, name: &str) -> crate::scripts_window::Res<i32> {
+        self.get("index_of", (path, name))
+    }
+    fn remove_script(&self, path: &str, name: &str) -> crate::scripts_window::Res<()> {
+        self.put("remove_script", (path, name))
+    }
+    fn rename_script(
+        &self,
+        path: &str,
+        old_name: &str,
+        new_name: &str,
+    ) -> crate::scripts_window::Res<()> {
+        self.put("rename_script", (path, old_name, new_name))
+    }
+
+    fn info(&self, var: u64) -> crate::scripts_window::Res<crate::scripts_window::VarInfo> {
+        let (description, name, tag, is_optional): (String, String, String, bool) =
+            self.get("info", (var,))?;
+        Ok(crate::scripts_window::VarInfo {
+            description,
+            name,
+            tag,
+            is_optional,
+        })
+    }
+    fn is_valid(&self, var: u64) -> crate::scripts_window::Res<bool> {
+        self.get("is_valid", (var,))
+    }
+    fn value(&self, var: u64) -> crate::scripts_window::Res<crate::scripts_window::Val> {
+        self.call(|b| b.call_method1("value", (var,)), |v| val_of_py(&v))
+    }
+    fn set_value(
+        &self,
+        var: u64,
+        value: crate::scripts_window::Val,
+    ) -> crate::scripts_window::Res<()> {
+        use crate::scripts_window::Val;
+        match value {
+            Val::Bool(b) => self.put("set_value", (var, b)),
+            Val::Int(i) => self.put("set_value", (var, i)),
+            Val::Float(f) => self.put("set_value", (var, f)),
+            Val::Text(t) => self.put("set_value", (var, t)),
+        }
+    }
+    fn range(&self, var: u64) -> crate::scripts_window::Res<(f64, f64)> {
+        self.get("range", (var,))
+    }
+    fn options(&self, var: u64) -> crate::scripts_window::Res<Vec<String>> {
+        self.get("options", (var,))
+    }
+    fn valid_types(&self, var: u64) -> crate::scripts_window::Res<Vec<String>> {
+        self.get("valid_types", (var,))
+    }
+    fn key_name(&self, var: u64) -> crate::scripts_window::Res<Option<String>> {
+        self.get("key_name", (var,))
+    }
+    fn set_key(&self, var: u64, identifier: &[i64]) -> crate::scripts_window::Res<()> {
+        self.put("set_key", (var, identifier.to_vec()))
+    }
+    fn ld_label(&self, var: u64) -> crate::scripts_window::Res<String> {
+        self.get("ld_label", (var,))
+    }
+    fn ld_shown(&self, var: u64) -> crate::scripts_window::Res<(String, i64)> {
+        self.get("ld_shown", (var,))
+    }
+    fn ld_choose(
+        &self,
+        var: u64,
+        input_type: &str,
+        input_id: i64,
+    ) -> crate::scripts_window::Res<bool> {
+        self.get("ld_choose", (var, input_type, input_id))
+    }
+    fn identifier_object(
+        &self,
+        parent: usize,
+        input_type: &str,
+        input_id: i64,
+    ) -> crate::scripts_window::Res<usize> {
+        self.get("identifier_object", (parent, input_type, input_id))
+    }
+    fn identifier_fields(&self, address: usize) -> crate::scripts_window::Res<(String, i64)> {
+        self.get("identifier_fields", (address,))
+    }
+    fn osc_choices(&self, var: u64) -> crate::scripts_window::Res<Vec<(String, String)>> {
+        self.get("osc_choices", (var,))
+    }
+    fn osc_is_missing(&self, var: u64) -> crate::scripts_window::Res<bool> {
+        self.get("osc_is_missing", (var,))
+    }
+    fn osc_uid(&self, var: u64) -> crate::scripts_window::Res<Option<String>> {
+        self.get("osc_uid", (var,))
+    }
+    fn set_osc_uid(&self, var: u64, uid: &str) -> crate::scripts_window::Res<()> {
+        self.put("set_osc_uid", (var, uid))
+    }
+    fn physical_label(&self, var: u64) -> crate::scripts_window::Res<String> {
+        self.get("physical_label", (var,))
+    }
+    fn set_physical(
+        &self,
+        var: u64,
+        event: &crate::scripts_window::JoystickEvent,
+    ) -> crate::scripts_window::Res<()> {
+        self.put(
+            "set_physical",
+            (
+                var,
+                event.device_guid.as_str(),
+                event.event_type.as_str(),
+                event.identifier,
+            ),
+        )
+    }
+    fn canonical_input_type(&self, text: &str) -> crate::scripts_window::Res<String> {
+        self.get("canonical_input_type", (text,))
+    }
+    fn virtual_type(&self, var: u64) -> crate::scripts_window::Res<String> {
+        self.get("virtual_type", (var,))
+    }
+    fn set_virtual_type(&self, var: u64, input_type: &str) -> crate::scripts_window::Res<()> {
+        self.put("set_virtual_type", (var, input_type))
+    }
+    fn virtual_input_id(&self, var: u64) -> crate::scripts_window::Res<i64> {
+        self.get("virtual_input_id", (var,))
+    }
+    fn set_virtual_input_id(&self, var: u64, id: i64) -> crate::scripts_window::Res<()> {
+        self.put("set_virtual_input_id", (var, id))
+    }
+    fn vjoy_id(&self, var: u64) -> crate::scripts_window::Res<i64> {
+        self.get("vjoy_id", (var,))
+    }
+    fn set_vjoy_id(&self, var: u64, id: i64) -> crate::scripts_window::Res<()> {
+        self.put("set_vjoy_id", (var, id))
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -2188,5 +2523,12 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::search_python::register(m)?;
     // H11 (Health window)
     crate::health_python::register(m)?;
+    // H18 (Auto Mapping Tool lists)
+    m.add_function(wrap_pyfunction!(set_auto_mapping_tool_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(auto_mapping_tool_changed, m)?)?;
+    // H20 (Scripts models)
+    m.add_function(wrap_pyfunction!(set_scripts_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(scripts_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(scripts_started, m)?)?;
     Ok(())
 }

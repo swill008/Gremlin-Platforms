@@ -102,7 +102,6 @@ hidden_imports = [
     "gremlin.ui.device",
     "gremlin.ui.option",
     "gremlin.ui.profile",
-    "gremlin.ui.script",
     "gremlin.ui.tools",
     "gremlin.ui.type_aliases",
     "gremlin.ui.util",
