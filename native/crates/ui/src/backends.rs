@@ -27,5 +27,7 @@ pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 
+pub mod logical_layout; // J2-W7: the Logical Device page
+
 #[cfg(test)]
 mod test_support;
