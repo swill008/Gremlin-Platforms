@@ -1,0 +1,550 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Options window backend against what Python's `OptionsWindowBackend` answered for the
+//! program's real settings (`test/golden_files/options_backend.json`), and the changes it
+//! makes through the owners.
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::clock::SystemClock;
+use gremlin_core::config::{Config, HatDirection, PropertyType, Value as Setting};
+use gremlin_core::notices::{Delivery, NoticeHub, Topic};
+use serde_json::{json, Map, Value as Json};
+
+use super::layout;
+use super::*;
+use crate::backends::test_support::hub;
+
+const GOLDEN: &str = include_str!("../../../../../../test/golden_files/options_backend.json");
+
+fn golden() -> Json {
+    serde_json::from_str(GOLDEN).expect("golden is JSON")
+}
+
+fn key_of(json: &Json) -> Key {
+    let parts: Vec<&str> = json
+        .as_array()
+        .expect("key")
+        .iter()
+        .map(|p| p.as_str().expect("text"))
+        .collect();
+    (parts[0].into(), parts[1].into(), parts[2].into())
+}
+
+/// The registered value as the setting owner holds it.
+fn typed(kind: &str, value: &Json) -> Setting {
+    let text = || value.as_str().expect("text value").to_owned();
+    match kind {
+        "int" => Setting::Int(value.as_i64().expect("int")),
+        "float" => Setting::Float(value.as_f64().expect("float")),
+        "bool" => Setting::Bool(value.as_bool().expect("bool")),
+        "path" => Setting::path(&text()),
+        "hat_direction" => Setting::Hat(HatDirection::from_name(&text()).expect("hat")),
+        "string" | "selection" | "input_type" | "axis_mode" | "activation-mode" | "uuid"
+        | "point2d" => Setting::Text(text()),
+        _ => Setting::Json(value.clone()),
+    }
+}
+
+fn temp_path(tag: &str) -> std::path::PathBuf {
+    use std::sync::atomic::AtomicU32;
+    static N: AtomicU32 = AtomicU32::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("gremlin-j2w1b-{}-{tag}-{n}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp dir");
+    dir.join("configuration.json")
+}
+
+fn config_from_golden(tag: &str) -> Arc<Config> {
+    let config = Config::open(temp_path(tag), Arc::new(SystemClock));
+    for entry in golden()["registrations"].as_array().expect("list") {
+        let kind = entry["type"].as_str().expect("type");
+        let key = key_of(&entry["key"]);
+        let props: Map<String, Json> = entry["properties"].as_object().cloned().unwrap_or_default();
+        config
+            .register(
+                &key.0,
+                &key.1,
+                &key.2,
+                PropertyType::from_name(kind).expect("type name"),
+                typed(kind, &entry["value"]),
+                entry["description"].as_str().unwrap_or(""),
+                props,
+                entry["expose"].as_bool().expect("expose"),
+            )
+            .unwrap_or_else(|e| panic!("register {key:?}: {e}"));
+    }
+    Arc::new(config)
+}
+
+fn rows_from_golden() -> Vec<RowOption> {
+    golden()["rows"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .map(|r| RowOption {
+            key: key_of(&r["key"]),
+            description: r["description"].as_str().expect("text").to_owned(),
+            qml_path: r["qml"].as_str().expect("text").to_owned(),
+        })
+        .collect()
+}
+
+#[derive(Default)]
+struct FakeStartup {
+    read: Mutex<Option<bool>>,
+    note: Mutex<Option<String>>,
+    allow: Mutex<bool>,
+    writes: Mutex<Vec<bool>>,
+}
+
+impl StartupEntry for FakeStartup {
+    fn read(&self) -> Option<bool> {
+        *self.read.lock().unwrap()
+    }
+    fn note(&self) -> Option<String> {
+        self.note.lock().unwrap().clone()
+    }
+    fn write(&self, on: bool) -> bool {
+        self.writes.lock().unwrap().push(on);
+        *self.allow.lock().unwrap()
+    }
+}
+
+#[derive(Default)]
+struct FakeSpeech {
+    updated: Mutex<Vec<String>>,
+}
+
+impl Speech for FakeSpeech {
+    fn voices(&self) -> Vec<String> {
+        vec!["Anna".into(), "Bob".into()]
+    }
+    fn update_voice(&self, name: &str) {
+        self.updated.lock().unwrap().push(name.to_owned());
+    }
+}
+
+struct FakeProcesses;
+
+impl ProcessList for FakeProcesses {
+    fn processes(&self) -> Vec<String> {
+        vec!["b.exe".into(), "a.exe".into()]
+    }
+}
+
+struct Rig {
+    backend: RustOptionsWindowBackend,
+    config: Arc<Config>,
+    startup: Arc<FakeStartup>,
+    speech: Arc<FakeSpeech>,
+    config_changed: Arc<AtomicUsize>,
+}
+
+fn rig(tag: &str) -> Rig {
+    let config = config_from_golden(tag);
+    let (notices, _main) = hub();
+    let config_changed = Arc::new(AtomicUsize::new(0));
+    let counter = Arc::clone(&config_changed);
+    notices.subscribe(
+        Topic::ConfigChanged,
+        Delivery::Auto,
+        Arc::new(move |_| {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    let startup = Arc::new(FakeStartup::default());
+    let speech = Arc::new(FakeSpeech::default());
+    let backend = RustOptionsWindowBackend::new(
+        config.clone(),
+        rows_from_golden(),
+        notices,
+        startup.clone(),
+        speech.clone(),
+        Arc::new(FakeProcesses),
+    );
+    Rig {
+        backend,
+        config,
+        startup,
+        speech,
+        config_changed,
+    }
+}
+
+/// A model value as the golden writes it.
+fn as_json(value: &Value) -> Json {
+    match value {
+        Value::None => Json::Null,
+        Value::Bool(b) => json!(b),
+        Value::Int(i) => json!(i),
+        Value::Float(f) => json!(f),
+        Value::Text(t) => json!(t),
+        Value::List(items) => Json::Array(items.iter().map(as_json).collect()),
+        Value::Map(pairs) => {
+            Json::Object(pairs.iter().map(|(k, v)| (k.clone(), as_json(v))).collect())
+        }
+    }
+}
+
+fn keys_json(keys: &[Key]) -> Json {
+    Json::Array(keys.iter().map(|k| json!([k.0, k.1, k.2])).collect())
+}
+
+fn display_groups(json: &Json) -> Vec<DisplayGroup> {
+    json.as_array()
+        .expect("groups")
+        .iter()
+        .map(|g| DisplayGroup {
+            title: g[0].as_str().expect("title").to_owned(),
+            keys: g[1].as_array().expect("keys").iter().map(key_of).collect(),
+        })
+        .collect()
+}
+
+#[test]
+fn the_sections_are_what_python_listed() {
+    let r = rig("sections");
+    let got: Vec<Json> = r
+        .backend
+        .sections()
+        .iter()
+        .map(|s| {
+            let groups: Vec<Json> = s
+                .groups
+                .as_ref()
+                .expect("groups")
+                .iter()
+                .map(|g| json!([g.title, keys_json(&g.keys)]))
+                .collect();
+            json!([s.title, groups])
+        })
+        .collect();
+    assert_eq!(Json::Array(got), golden()["sections"]);
+}
+
+#[test]
+fn the_group_rows_are_what_python_listed() {
+    let r = rig("group_rows");
+    for case in golden()["group_rows"].as_array().expect("cases") {
+        let section = case["section"].as_str().expect("section");
+        let groups = (!case["groups"].is_null()).then(|| display_groups(&case["groups"]));
+        let got: Vec<Json> = r
+            .backend
+            .group_rows(section, groups.as_deref())
+            .iter()
+            .map(|g| {
+                json!([
+                    g.heading,
+                    g.keys.as_ref().map_or(Json::Null, |k| keys_json(k)),
+                    g.stored
+                ])
+            })
+            .collect();
+        assert_eq!(Json::Array(got), case["out"], "{section:?} {groups:?}");
+    }
+}
+
+#[test]
+fn the_entry_keys_are_what_python_listed() {
+    let r = rig("entry_keys");
+    for case in golden()["entry_keys"].as_array().expect("cases") {
+        let keys: Option<Vec<Key>> = (!case["keys"].is_null()).then(|| {
+            case["keys"]
+                .as_array()
+                .expect("keys")
+                .iter()
+                .map(key_of)
+                .collect()
+        });
+        let got = r.backend.entry_keys(
+            case["section"].as_str().expect("section"),
+            case["group"].as_str().expect("group"),
+            keys.as_deref(),
+        );
+        assert_eq!(keys_json(&got), case["out"], "{case}");
+    }
+}
+
+#[test]
+fn every_role_of_every_setting_is_what_python_answered() {
+    let r = rig("roles");
+    let mut checked = 0;
+    for case in golden()["entry_values"].as_array().expect("cases") {
+        let key = key_of(&case["key"]);
+        for (role, name) in EntryRole::ALL {
+            let wanted = &case["roles"][name];
+            if wanted.get("raised").is_some() {
+                continue;
+            }
+            let got = as_json(&r.backend.entry_value(&key, role));
+            assert_eq!(&got, wanted, "{key:?} {name}");
+            checked += 1;
+        }
+        assert_eq!(
+            json!(r.backend.entry_description(&key)),
+            case["description"],
+            "{key:?} description"
+        );
+        assert_eq!(
+            json!(r.backend.full_title(&key)),
+            case["full_title"],
+            "{key:?}"
+        );
+        assert_eq!(
+            json!(layout::entry_title(&key.2, "")),
+            case["title"],
+            "{key:?}"
+        );
+    }
+    assert!(checked > 200, "{checked}");
+}
+
+#[test]
+fn titles_search_text_and_dependencies_are_what_python_answered() {
+    let r = rig("titles");
+    for case in golden()["titles"].as_array().expect("cases") {
+        let got = layout::entry_title(
+            case["name"].as_str().expect("name"),
+            case["key"].as_str().expect("key"),
+        );
+        assert_eq!(json!(got), case["out"], "{case}");
+    }
+    for case in golden()["search_text"].as_array().expect("cases") {
+        assert_eq!(
+            json!(r.backend.search_text(case["in"].as_str().expect("in"))),
+            case["out"],
+            "{case}"
+        );
+    }
+    for case in golden()["depends_on"].as_array().expect("cases") {
+        assert_eq!(
+            json!(r
+                .backend
+                .depends_on(&key_of(&case["key"]), &key_of(&case["changed"]))),
+            case["out"],
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn the_list_settings_are_what_python_read() {
+    let r = rig("lists");
+    let priorities: Vec<Json> = r
+        .backend
+        .action_priorities()
+        .iter()
+        .map(|(n, s)| json!([n, s]))
+        .collect();
+    assert_eq!(Json::Array(priorities), golden()["priorities"]);
+    let loading: Vec<Json> = r
+        .backend
+        .auto_loading()
+        .iter()
+        .map(|(p, e, on)| json!([p, e, on]))
+        .collect();
+    assert_eq!(Json::Array(loading), golden()["auto_loading"]);
+    assert_eq!(json!(r.backend.saved_voice()), golden()["saved_voice"]);
+}
+
+fn key(s: &str, g: &str, n: &str) -> Key {
+    (s.into(), g.into(), n.into())
+}
+
+#[test]
+fn a_switch_is_stored_and_tells_the_hub() {
+    let r = rig("switch");
+    let k = key("global", "general", "check-for-updates");
+    assert_eq!(r.backend.set_entry(&k, Value::Bool(false)), Some(true));
+    assert_eq!(
+        r.config.value(&k.0, &k.1, &k.2).unwrap(),
+        Setting::Bool(false)
+    );
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), 1);
+    // The same value again is still "changed": Options emitted configChanged every time.
+    assert_eq!(r.backend.set_entry(&k, Value::Bool(false)), Some(true));
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), 2);
+}
+
+#[test]
+fn a_choice_shown_in_other_words_is_stored_as_it_was() {
+    let r = rig("choice");
+    let k = key("global", "general", "device-change-behavior");
+    assert_eq!(
+        r.backend.set_entry(&k, Value::Text("Stop".into())),
+        Some(true)
+    );
+    assert_eq!(
+        r.config.value(&k.0, &k.1, &k.2).unwrap(),
+        Setting::Text("Disable".into())
+    );
+    assert_eq!(
+        r.backend.entry_value(&k, EntryRole::Value),
+        Value::Text("Stop".into())
+    );
+    let k = key("profile", "automation", "no-profile-action");
+    assert_eq!(
+        r.backend.set_entry(&k, Value::Text("Keep running".into())),
+        Some(true)
+    );
+    assert_eq!(
+        r.config.value(&k.0, &k.1, &k.2).unwrap(),
+        Setting::Text("keep".into())
+    );
+}
+
+#[test]
+fn the_default_profile_row_waits_for_its_choice() {
+    let r = rig("waits");
+    let row = key("profile", "automation", "default-profile");
+    let choice = key("profile", "automation", "no-profile-action");
+    r.backend
+        .set_entry(&choice, Value::Text("Keep running".into()));
+    assert_eq!(
+        r.backend.entry_value(&row, EntryRole::Enabled),
+        Value::Bool(false)
+    );
+    r.backend
+        .set_entry(&choice, Value::Text("Load the default profile".into()));
+    assert_eq!(
+        r.backend.entry_value(&row, EntryRole::Enabled),
+        Value::Bool(true)
+    );
+    assert!(r.backend.depends_on(&row, &choice));
+}
+
+#[test]
+fn a_file_row_takes_text_and_shows_it_as_text() {
+    let r = rig("path");
+    let k = key("profile", "automation", "default-profile");
+    assert_eq!(
+        r.backend
+            .set_entry(&k, Value::Text("C:/profiles/main.xml".into())),
+        Some(true)
+    );
+    assert_eq!(
+        r.config.value(&k.0, &k.1, &k.2).unwrap(),
+        Setting::path("C:/profiles/main.xml")
+    );
+    assert_eq!(
+        r.backend.entry_value(&k, EntryRole::Value),
+        Value::Text("C:\\profiles\\main.xml".into())
+    );
+    assert_eq!(
+        r.backend.set_entry(&k, Value::Text(String::new())),
+        Some(true)
+    );
+    assert_eq!(
+        r.backend.entry_value(&k, EntryRole::Value),
+        Value::Text(String::new()),
+        "no file chosen shows empty, not \".\""
+    );
+    let before = r.config_changed.load(Ordering::SeqCst);
+    assert_eq!(r.backend.set_entry(&k, Value::Bool(true)), None);
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), before);
+}
+
+#[test]
+fn a_refused_change_says_nothing_and_changes_nothing() {
+    let r = rig("refused");
+    assert_eq!(
+        r.backend
+            .set_entry(&key("no", "such", "setting"), Value::Bool(true)),
+        None
+    );
+    let k = key("global", "general", "check-for-updates");
+    let before = r.config.value(&k.0, &k.1, &k.2).unwrap();
+    assert_eq!(
+        r.backend.set_entry(&k, Value::Text("yes".into())),
+        None,
+        "wrong type"
+    );
+    assert_eq!(r.config.value(&k.0, &k.1, &k.2).unwrap(), before);
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn start_with_windows_follows_windows_and_goes_through_its_writer() {
+    let r = rig("startup");
+    let k = key("global", "general", "start-with-windows");
+    // The real store is blocked: the stored value shows.
+    let stored = r.config.value(&k.0, &k.1, &k.2).unwrap();
+    assert_eq!(
+        r.backend.entry_value(&k, EntryRole::Value),
+        Value::Bool(matches!(stored, Setting::Bool(true)))
+    );
+    *r.startup.read.lock().unwrap() = Some(true);
+    assert_eq!(
+        r.backend.entry_value(&k, EntryRole::Value),
+        Value::Bool(true)
+    );
+    *r.startup.note.lock().unwrap() = Some("Off in Windows.".into());
+    assert_eq!(
+        r.backend.entry_value(&k, EntryRole::Description),
+        Value::Text("Off in Windows.".into())
+    );
+    // Windows refuses: nothing is stored, nothing is announced, the row says "not changed".
+    *r.startup.allow.lock().unwrap() = false;
+    assert_eq!(r.backend.set_entry(&k, Value::Bool(true)), Some(false));
+    assert_eq!(r.config.value(&k.0, &k.1, &k.2).unwrap(), stored);
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), 0);
+    *r.startup.allow.lock().unwrap() = true;
+    assert_eq!(r.backend.set_entry(&k, Value::Bool(true)), Some(true));
+    assert_eq!(
+        r.config.value(&k.0, &k.1, &k.2).unwrap(),
+        Setting::Bool(true)
+    );
+    assert_eq!(*r.startup.writes.lock().unwrap(), [true, true]);
+    assert_eq!(r.config_changed.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn the_add_action_menu_and_auto_loading_rows_are_saved_as_lists() {
+    let r = rig("saved_lists");
+    r.backend
+        .set_action_priorities(&[("Macro".into(), false), ("Tempo".into(), true)]);
+    assert_eq!(
+        r.backend.action_priorities(),
+        [("Macro".to_owned(), false), ("Tempo".to_owned(), true)]
+    );
+    r.backend
+        .set_auto_loading(&[("a.xml".into(), "a.exe".into(), true)]);
+    assert_eq!(
+        r.backend.auto_loading(),
+        [("a.xml".to_owned(), "a.exe".to_owned(), true)]
+    );
+    let stored = r
+        .config
+        .value("profile", "automation", "entries-auto-loading")
+        .unwrap();
+    assert_eq!(stored, Setting::Json(json!([["a.xml", "a.exe", true]])));
+}
+
+#[test]
+fn a_damaged_list_reads_as_nothing() {
+    let r = rig("damaged");
+    r.config
+        .set(
+            "action",
+            "general",
+            "action-priorities",
+            Setting::Json(json!([["Macro", true], ["broken"]])),
+        )
+        .unwrap();
+    assert!(r.backend.action_priorities().is_empty());
+}
+
+#[test]
+fn voices_and_processes_come_from_their_owners_and_a_voice_is_saved_then_told() {
+    let r = rig("voices");
+    assert_eq!(r.backend.voices(), ["Anna", "Bob"]);
+    assert_eq!(r.backend.processes(), ["b.exe", "a.exe"]);
+    r.backend.set_voice("Bob");
+    assert_eq!(r.backend.saved_voice(), "Bob");
+    assert_eq!(*r.speech.updated.lock().unwrap(), ["Bob"]);
+    r.backend.set_voice("");
+    assert_eq!(r.backend.saved_voice(), "");
+    assert_eq!(*r.speech.updated.lock().unwrap(), ["Bob", ""]);
+}

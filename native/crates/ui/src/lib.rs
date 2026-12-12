@@ -43,6 +43,7 @@
 pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
 pub mod action_editors; // H24: the action editors' model rules
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
+pub mod backends; // J2: the screens' Rust backends over the J1 owners
 pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
@@ -86,7 +87,8 @@ pub mod window_plumbing; // H26: window plumbing rules (title bars, ...)
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
-#[cfg(feature = "pyext")]
+// J2-W1B: the Options rows' model has no Python adapter of its own (its backend is a trait).
+#[cfg(feature = "qt_base")]
 pub mod option_models_model;
 
 #[cfg(feature = "pyext")]
@@ -109,8 +111,8 @@ pub mod module_calibration_model;
 #[cfg(feature = "pyext")]
 pub mod reset_devices_model;
 
-// H7 (Options window list models)
-#[cfg(feature = "pyext")]
+// H7 (Options window list models); J2-W1B: no Python adapter of its own.
+#[cfg(feature = "qt_base")]
 pub mod options_window_model;
 
 // H8 (Drivers window)
@@ -166,8 +168,8 @@ pub mod auto_mapping_tool_modules;
 // H20 (Scripts models)
 #[cfg(feature = "pyext")]
 pub mod action_editor_models; // H24 part b: the action editor models
-#[cfg(feature = "pyext")]
-pub mod scripts_model;
+#[cfg(feature = "qt_base")]
+pub mod scripts_model; // J2-W1B: no Python adapter of its own
 
 // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
 #[cfg(feature = "pyext")]
