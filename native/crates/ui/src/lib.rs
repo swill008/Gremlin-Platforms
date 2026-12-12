@@ -40,6 +40,7 @@
 //!   `whats_new_model.rs`), listed in `build.rs` `files`.
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
+pub mod action_editor_backend; // ACT-HOSTS part 2: the editors' backend on Rust (rust_action_editors.py)
 pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
 pub mod action_editors; // H24: the action editors' model rules
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
@@ -184,8 +185,10 @@ pub mod device_library_model;
 pub mod auto_mapping_tool_modules; // J2-W1A: Rust backend `backends::auto_mapping`
 
 // H20 (Scripts models)
-#[cfg(feature = "pyext")]
-pub mod action_editor_models; // H24 part b: the action editor models
+#[cfg(feature = "qt_base")]
+pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS: no Python adapter inside)
+#[cfg(feature = "qt_base")]
+pub mod action_tree_editors; // ACT-HOSTS: one editor object per action-tree node
 #[cfg(feature = "qt_base")]
 pub mod scripts_model; // J2-W1B: no Python adapter of its own
 

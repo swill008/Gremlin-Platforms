@@ -50,6 +50,9 @@ pub mod qobject {
         /// Emits the signal `name` of the QObject at `address` at once.
         #[cxx_name = "gremlin_ui_editor_emit"]
         fn editor_emit(address: usize, name: &QString);
+        /// Deletes the QObject at `address` once control is back in the event loop.
+        #[cxx_name = "gremlin_ui_editor_delete_later"]
+        fn editor_delete_later(address: usize);
         /// The same with one `double` argument.
         #[cxx_name = "gremlin_ui_editor_emit_double"]
         fn editor_emit_double(address: usize, name: &QString, value: f64);
@@ -3970,6 +3973,11 @@ pub fn new_editor(tag: &str, handle: u64, parent: usize) -> usize {
     qobject::new_action_editor(&QString::from(tag), handle, parent)
 }
 
+/// Deletes the QObject at `address` once control is back in the event loop.
+pub fn delete_later(address: usize) {
+    qobject::editor_delete_later(address);
+}
+
 /// `gremlin_ui.editor_invoke`: a Rust editor's slot called from Python. None: the object
 /// has no such method.
 pub fn invoke(address: usize, name: &str, args: &QList<QVariant>) -> Option<QVariant> {
@@ -4054,8 +4062,8 @@ fn text_of(value: &Value) -> QString {
 }
 
 /// Emits a signal of the object at `address` (signals go out by name, so a property read
-/// can send them as Python's did).
-fn emit(address: usize, name: &str) {
+/// can send them as Python's did; the binding model's `rootActionChanged`).
+pub fn emit(address: usize, name: &str) {
     qobject::editor_emit(address, &QString::from(name));
 }
 

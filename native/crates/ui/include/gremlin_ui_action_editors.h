@@ -16,6 +16,9 @@ QVariant gremlin_ui_editor_object_variant(std::size_t address);
 // Emits the signal `name` of the QObject at `address` at once (no argument / one double).
 void gremlin_ui_editor_emit(std::size_t address, const QString& name);
 void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, double value);
+// The QObject at `address` is deleted once control is back in the event loop (an editor of
+// a binding whose tree was made again; the slot that asked may still be running).
+void gremlin_ui_editor_delete_later(std::size_t address);
 // Response Curve's Deadzone and dot objects, children of `parent`; their addresses.
 std::size_t gremlin_ui_new_rc_deadzone(std::size_t parent, std::uint64_t handle);
 std::size_t gremlin_ui_new_rc_point(std::size_t parent, std::uint64_t handle, std::uint64_t id);

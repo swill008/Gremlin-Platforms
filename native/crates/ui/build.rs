@@ -54,6 +54,8 @@ const QT_FILES: &[&str] = &[
     "src/history_model.rs",
     // QML-PROFILE (the Gremlin.Profile types of gremlin/ui/profile.py)
     "src/profile_qml_model.rs",
+    // H24 part b (action editor models; ACT-HOSTS: on qt_base, the backend is Rust's)
+    "src/action_editor_models.rs",
 ];
 
 /// C++ files of those models.
@@ -79,6 +81,8 @@ const QT_CPP: &[&str] = &[
     "src/profile_qml.cpp",
     // LIB-VIEW
     "src/device_library_model.cpp",
+    // H24 part b / ACT-HOSTS
+    "src/action_editors.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -105,8 +109,6 @@ const PYEXT_FILES: &[&str] = &[
     // H15 (OSC Monitor, card line, Add window text)
     // H17 (vJoy Viewer)
     "src/input_viewer_model.rs",
-    // H24 part b (action editor models)
-    "src/action_editor_models.rs",
     // H21 part b (Sensitivity window)
     "src/sensitivity_model.rs",
     // H25 (Tools)
@@ -143,8 +145,6 @@ const PYEXT_CPP: &[&str] = &[
     // H19
     // H17
     "src/input_viewer.cpp",
-    // H24 part b
-    "src/action_editors.cpp",
     // H21 part b
     "src/sensitivity_live.cpp",
     // H25 (WindowPlacement's screens and windows)
