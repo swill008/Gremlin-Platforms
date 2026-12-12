@@ -322,19 +322,20 @@ def test_traffic_note_error_is_logged_and_traced(logs: _Records, traced: None) -
 def test_monitor_hold_release_and_paused_drop_are_traced(
     traced: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
     from gremlin import osc_traffic
-    from gremlin.ui import osc_monitor_model as mm
 
     _ = qt_app.app()
     # The real runtime's hold/release with the port already open (no bind).
     runtime = _open_runtime(monkeypatch)
-    monkeypatch.setattr(mm, "_runtime", lambda: runtime)
-    model = mm.OscMonitorModel()
-    model.active = True  # pyright: ignore[reportAttributeAccessIssue]
-    model.paused = True  # pyright: ignore[reportAttributeAccessIssue]
-    model._on_note({"address": "/p", "direction": "in", "args": []})
-    model.active = False  # pyright: ignore[reportAttributeAccessIssue]
+    rust_osc.patch_runtime(monkeypatch, runtime)
+    model = rust_osc.OscMonitorModel()
+    model.active = True
+    model.paused = True
+    osc_traffic.note("in", "/p", [], None, [])
+    rust_osc.pump()
+    model.active = False
     lines = _osc_lines()
     # Each once: the runtime writes them, the Monitor doesn't repeat them.
     assert lines.count("Monitor holds the port") == 1, lines

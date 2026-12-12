@@ -33,7 +33,9 @@ from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402
 
 import gremlin.ui.device_names  # noqa: E402, F401  (Gremlin.Device)
 import gremlin.ui.folder_memory  # noqa: E402, F401  (FilePicker)
-import gremlin.ui.osc_card_status  # noqa: E402, F401  (OscCardStatus)
+from gremlin.ui import rust_install as _osc_install  # noqa: E402
+
+_osc_install.install_osc_card()  # the Rust OscCardStatus (Gremlin.Backend)
 import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
 
 calls: list[str] = []

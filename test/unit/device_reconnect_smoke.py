@@ -96,10 +96,12 @@ def main() -> None:
     out: dict = {}
 
     import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_viewer import (  # pyright: ignore[reportMissingImports]  (test/)
+        DeviceLiveState,
+        ModuleClaimedInputModel,
+    )
 
     from gremlin.ui.device import Device, DeviceAxisSeries
-    from gremlin.ui.live_input import DeviceLiveState
-    from gremlin.ui.module_inputs import ModuleClaimedInputModel
     from gremlin.ui.module_model import DriverInputModel
 
     # Calibration's list while the stick is there (its module's slug).
@@ -126,7 +128,7 @@ def main() -> None:
         return {
             "input-configuration": device.rowCount(),
             "axis-graph": len(series._state),
-            "live-values": len(live._kinds),
+            "live-values": sum(1 for i in range(200) if live.kindAt(i)),
             "claimed": claimed._device is not None,
             "module-setup-rows": setup.rowCount(),
             "module-setup-save-refused": bool(setup.saveBlockedReason()),

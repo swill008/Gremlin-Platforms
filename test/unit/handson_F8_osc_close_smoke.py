@@ -72,6 +72,9 @@ def main() -> None:
         "Gremlin.Style", 1, 0, "Style",
     )
     import gremlin.ui.osc_option  # noqa: F401  (Gremlin.Config types)
+    from gremlin.ui import rust_install
+
+    rust_install.install_osc_server()  # the Rust OscServerModel (Gremlin.Backend)
     import joystick_gremlin
 
     joystick_gremlin.register_config_options()  # History reads its options

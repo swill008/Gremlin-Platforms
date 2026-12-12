@@ -1,4 +1,7 @@
 # -*- coding: utf-8; -*-
+# ruff: noqa
+# FROZEN COPY of gremlin/ui/live_input.py as it was when its models moved to Rust
+# (H17, input_viewer_model.rs). Reference for the golden file (gen_golden.py); nothing else imports it.
 # SPDX-License-Identifier: GPL-3.0-only
 
 from __future__ import annotations
@@ -495,5 +498,6 @@ class DeviceLiveState(QtCore.QObject):
     stamp = QtCore.Property(int, fget=_get_stamp, notify=stampChanged)
 
 
-import gremlin.ui.pair_live  # noqa: F401
+# gremlin.ui.input_pairing moved to Rust (H23, mapped_model.rs; its frozen copy is
+# device_map/testdata/frozen_input_pairing.py): its import here registered QML types only.
 import gremlin.ui.viewer_devices  # noqa: F401

@@ -76,11 +76,15 @@ def _smoke() -> None:
     from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest
     from qt_wait import wait_until  # pyright: ignore[reportMissingImports]
 
+    import gremlin.ui.device  # noqa: F401  (registers Gremlin.Device / Gremlin.UI)
     from gremlin import osc_traffic
-    from gremlin.ui import osc_monitor_model as mm
+    from gremlin.ui import (
+        model_factory,  # noqa: F401
+        rust_install,
+    )
 
     runtime = FakeRuntime()
-    mm._runtime = lambda: runtime  # type: ignore[assignment]
+    rust_install._osc_runtime = lambda: runtime  # type: ignore[assignment]
 
     class FakeBackend(QtCore.QObject):
         uiScaleChanged = QtCore.Signal()
@@ -108,6 +112,10 @@ def _smoke() -> None:
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style", 1, 0, "Style",
     )
+    # The Rust OSC models (Gremlin.Backend) over the real traffic log and file.
+    rust_install.install_osc_monitor()
+    rust_install.install_osc_card()
+    rust_install.install_osc_info()
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(_ROOT / "theme"))
     backend = FakeBackend()

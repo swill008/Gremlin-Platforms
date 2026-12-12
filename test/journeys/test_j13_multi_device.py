@@ -40,7 +40,8 @@ from typing import Any
 import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))  # rust_device_library
+# rust_device_library, rust_viewer
+sys.path.insert(0, str(pathlib.Path(__file__).parents[1]))
 from _harness import RIG, Journey, run_journey, step  # noqa: E402
 
 TWIN_NAME = "Right Twin"
@@ -318,9 +319,29 @@ def _viewer_rows(model: Any) -> list[dict]:  # noqa: ANN401
     return [dict(r) for r in model._rows]
 
 
+def _pair_model(window: Any) -> Any:  # noqa: ANN401
+    """The vJoy Viewer window's Rust device list, as the test helper's model."""
+    from PySide6 import QtCore
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    return ModulePairDeviceModel.of(
+        next(
+            (
+                m
+                for m in window.findChildren(QtCore.QAbstractListModel)
+                if m.metaObject().className() == "ModulePairDeviceModel"
+            ),
+            None,
+        )
+    )
+
+
 def _part_viewer(j: Journey) -> None:
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     out = j.out
     ids = _ids(j)
@@ -330,9 +351,7 @@ def _part_viewer(j: Journey) -> None:
     j.settle()
     j.ev('Helpers.createComponent("DialogInputViewer.qml")')
     window = j.window("vJoy Viewer")
-    model = j.wait_until(
-        lambda: window.findChild(ModulePairDeviceModel), "the vJoy Viewer list"
-    )
+    model = j.wait_until(lambda: _pair_model(window), "the vJoy Viewer list")
     j.await_value(lambda: len(model._rows), 4)
     rows = _viewer_rows(model)
     out["viewer:names"] = sorted(str(r["name"]) for r in rows)
@@ -354,10 +373,12 @@ def _part_twin_rename(j: Journey) -> None:
     from rust_device_library import (
         DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
     )
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     from gremlin.ui import device_names
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
 
     out = j.out
     ids = _ids(j)

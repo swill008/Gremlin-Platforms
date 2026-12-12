@@ -27,10 +27,10 @@ Item {
     function resetView() { _face.resetView() }
     function clampPan() { if (_face.clampPan) _face.clampPan() }
 
-    // Made by ModelFactory, freed with this card (memory-qml-factory.md).
+    // The Rust PairLiveThrottle (Gremlin.Backend); it lives as long as this card.
+    // Made by ModelFactory, freed with this card (memory-qml-factory.md): the others.
     // Above the stamps that read them.
-    readonly property PairLiveThrottle _live:
-        ModelFactory.create("PairLiveThrottle", _root, {})
+    readonly property PairLiveThrottle _live: PairLiveThrottle {}
     // The Rust mapped-control models (Gremlin.Backend); they live as long as this card.
     readonly property MappedButtonModel _buttons: MappedButtonModel {}
     readonly property MappedAxisModel _axes: MappedAxisModel {}

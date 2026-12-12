@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Device
 import Gremlin.Style
@@ -23,9 +24,8 @@ Flickable {
     required property OscServerModel server
 
     // Companion setup check (09 S144): only reads and reports.
-    // Made by ModelFactory (PYSIDE-1407); lives as long as this tab.
-    readonly property OscCompanionCheck _check:
-        ModelFactory.create("OscCompanionCheck", _root)
+    // The Rust OscCompanionCheck (Gremlin.Backend); lives as long as this tab.
+    readonly property OscCompanionCheck _check: OscCompanionCheck {}
 
     clip: true
     contentWidth: width

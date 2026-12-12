@@ -305,11 +305,10 @@ def test_incoming_messages_read_no_file(fb: dict, osc: dict) -> None:
 
 
 def test_companion_check_lines_are_traced(osc: dict) -> None:
-    from gremlin.ui.osc_companion_model import OscCompanionCheck
+    import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
     _on()
-    check = OscCompanionCheck()
-    check._lines = []
+    check = rust_osc.OscCompanionCheck()
     import gremlin.osc_companion_check as cc
 
     real = cc.check

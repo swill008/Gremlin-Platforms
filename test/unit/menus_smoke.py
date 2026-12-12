@@ -111,8 +111,15 @@ def main() -> None:
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
     app = QtGui.QGuiApplication(sys.argv[:1])
-    # Gremlin.Device: StatusCard declares the OSC card's OscCardStatus.
-    import gremlin.ui.osc_card_status  # noqa: F401
+    # Gremlin.Device / Gremlin.UI, and Gremlin.Backend: StatusCard declares the OSC
+    # card's OscCardStatus.
+    import gremlin.ui.device  # noqa: F401
+    from gremlin.ui import (
+        model_factory,  # noqa: F401
+        rust_install,
+    )
+
+    rust_install.install_osc_card()
     font = QtGui.QFont("Segoe UI")
     font.setPixelSize(15)
     app.setFont(font)

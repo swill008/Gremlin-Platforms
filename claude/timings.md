@@ -2154,3 +2154,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | H23-MODEL: options notice order, HardwareProfile slice a1-a3 on Rust (not registered yet) (worktree) | agent screen port (Opus) | 45 min | 36 min | 00:12-00:48 |
 | 2026-12-12 | PREMERGE-1517: h15+h17 combined on batch 5a, owner switches, 47 files green (worktree) | agent merge | 25 min | 23 min | 00:34-00:57 |
 | 2026-12-12 | FIX-B5B: test app-type crash (127 files to qt_app helper + guard), pack exception lines, Python pack slots removed | agent fix | 20 min | 28 min | 00:31-00:59 |
+| 2026-12-12 | lead: batch 5b quick checks + commit 4ea34acc | lead commit | 5 min | 5 min | 00:59-01:04 |
+| 2026-12-12 | H24-KEYBOARD: Keyboard page model on Rust over shared base (worktree) | agent page model | 60 min (guess) | 54 min | 00:12-01:06 |
+| 2026-12-12 | H24-LOGICAL: Logical Device page model on Rust over shared base (worktree) | agent page model | 60 min (guess) | 60 min | 00:12-01:12 |
+| 2026-12-12 | H25: Unicode hex, LogicalDeviceSelector/DeviceAxisSeries/wiring rules, InputIdentifier Rust QObject + 22 test files (worktree) | agent screen port | 45 min | 49 min | 00:29-01:18 |
+| 2026-12-12 | H22-MODEL follow-up: merge 5a, 4 differences closed, overloads restored, 111 files per-file (worktree) | agent fix | 45 min | 49 min | 00:29-01:18 |
+| 2026-12-12 | H23-MODEL: HardwareProfile signals at Python's point, call-back-in tests, slice a4 pictures (worktree) | agent screen port (Opus) | 45 min | 32 min | 00:48-01:20 |
+| 2026-12-12 | H24-HARDWARE: Hardware page model on Rust over shared base + 5 race tests (worktree) | agent page model | 60 min (guess) | 70 min | 00:13-01:23 |
+| 2026-12-12 | H24-ACT-MODEL steps 4-5: Response Curve on Rust + Sensitivity window switch (worktree) | agent screen port (Opus) | 4-6 h (agent guess) | 63 min | 00:31-01:34 |
+| 2026-12-12 | MERGE-1517: OSC + vJoy Viewer merged into main (13 conflicts), map pages 02/03/07/09/14 | agent merge | 25 min | 36 min | 01:04-01:40 |

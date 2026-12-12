@@ -183,3 +183,9 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
   RUST-PROFILE-NOTE-OUTSIDE (app), app wiring of config/trace/data_folder/history/recovery/SSM (calls listed in the
   agents' reports and module headers), RUST-H3-PY-LEFT, RUST-H5-STORE, UI-module log to system.log, HTML entities.
 - Stage H: screens 9-26 (HidHide next; the biggest last). Stage J: the real Rust program. Live end session.
+
+## Update 01:05 (2026-12-12)
+- Batch 5b committed locally as 4ea34acc (not pushed; CI only at the end): Live Log/Trace/Diagnostics/Debug mode (h16), Xbox page (h19), Device Pack (h23b), config texts, disabler test race, qt_app helper (no bare QCoreApplication in tests), pack exception lines, Python pack slots removed.
+- fu19-m1517 = h15 (OSC) + h17 (vJoy Viewer) combined on batch 5a; MERGE-1517 is merging it into main (staged, uncommitted). RACE-OSCCARD works in wt/m1517 on the OSC card flood test.
+- Worktrees still running: h22 (Modules: merge 5a + close 4 diffs), h23 (Device Mapping Editor HardwareProfile a4/b/c; drop PackSlots at merge since 5b has the Rust Device Pack), h24 (action editors: host+registry+QML done 1483763c; Response Curve next), h25 (main window rules done; InputIdentifier Qt object next), h24L/h24K/h24H (Logical/Keyboard/Hardware page models on the shared base 7f57da24).
+- Ownership: gremlin/ui/profile.py and sensitivity_window.py belong to the h24 action-editor agent.

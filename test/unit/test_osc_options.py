@@ -127,7 +127,11 @@ if setup is not None:
     setup.close()
     app.processEvents()
 
-from gremlin.ui.osc_settings_info import OscSettingsInfo
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(joystick_gremlin.__file__), "test"))
+from rust_osc import OscSettingsInfo
+
 out["summary"] = OscSettingsInfo().summary()
 
 from gremlin import settings_layout

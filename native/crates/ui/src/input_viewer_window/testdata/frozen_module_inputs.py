@@ -1,4 +1,7 @@
 # -*- coding: utf-8; -*-
+# ruff: noqa
+# FROZEN COPY of gremlin/ui/module_inputs.py as it was when its models moved to Rust
+# (H17, input_viewer_model.rs). Reference for the golden file (gen_golden.py); nothing else imports it.
 # SPDX-License-Identifier: GPL-3.0-only
 
 from __future__ import annotations

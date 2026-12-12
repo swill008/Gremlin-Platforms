@@ -683,3 +683,216 @@ class DevicePackBackend:
 def set_device_pack_backend(backend: DevicePackBackend) -> None:
     """Installs the owners of the Export / Import Device window (08); replaces an
     earlier one."""
+# ---- H15: OSC Monitor, Home OSC card line, Add window text -------------------------
+
+class OscMonitorBackend:
+    """The object set_osc_monitor_backend takes
+    (gremlin.ui.rust_install._OscMonitorBackend)."""
+
+    def recent(self) -> str:
+        """osc_traffic.recent() as a JSON list of entries."""
+    def listen(self, on: bool) -> None:
+        """Starts or stops delivering each new message to osc_monitor_note."""
+    def hold_open(self, token: str) -> None: ...
+    def release_open(self, token: str) -> None: ...
+    def paused_note(self, address: str) -> None: ...
+    def clear(self) -> None: ...
+    def allow_sender(self, host: str) -> str: ...
+
+def set_osc_monitor_backend(backend: OscMonitorBackend) -> None:
+    """Installs the Python side of the OSC Monitor (09 S138); replaces an earlier one.
+    A call that raises is logged as `<slot> raised: <Type>: <message>`."""
+
+def osc_monitor_note(entry: str) -> None:
+    """The traffic log noted a message (JSON; main thread): every active OscMonitorModel
+    takes it at the end of the current step."""
+
+class OscCardBackend:
+    """The object set_osc_card_backend takes
+    (gremlin.ui.rust_install._OscCardBackend)."""
+
+    def listen_info(self) -> str:
+        """OscRuntime().listenInfo() as JSON (texts)."""
+
+def set_osc_card_backend(backend: OscCardBackend) -> None:
+    """Installs the Python side of the Home OSC card line."""
+
+def osc_card_listen_changed() -> None:
+    """The OSC runtime's listen state changed (main thread)."""
+
+def osc_card_message(address: str, first: str, sender: str | None) -> None:
+    """A message arrived (main thread); `first` is its first value tagged (""
+    for none)."""
+
+class OscInfoBackend:
+    """The object set_osc_info_backend takes
+    (gremlin.ui.rust_install._OscInfoBackend)."""
+
+    def settings(self) -> str:
+        """OSC's server settings and Targets as JSON."""
+
+def set_osc_info_backend(backend: OscInfoBackend) -> None:
+    """Installs the Python side of the OSC Add window's Listening text."""
+
+class OscServerBackend:
+    """The object set_osc_server_backend takes
+    (gremlin.ui.rust_install._OscServerBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_targets(self, targets: str) -> bool: ...
+    def new_id(self) -> str: ...
+    def add_sender(self, text: str) -> str:
+        """JSON {ok, why, error}."""
+    def remove_sender(self, entry: str) -> str: ...
+    def apply_discovery(self, key: str, port: str, announce: bool, find: bool) -> bool:
+        """True when the found list must be read again."""
+    def found(self) -> str: ...
+    def discovery_available(self) -> bool: ...
+    def pc_addresses(self) -> str: ...
+    def copy_text(self, text: str) -> bool: ...
+
+def set_osc_server_backend(backend: OscServerBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Server section."""
+
+def osc_server_reload() -> None:
+    """OSC's file changed (Python's notices): every OscServerModel reads it again."""
+
+def osc_server_found() -> None:
+    """Discovery's list changed: every OscServerModel reads it again."""
+
+class OscCompanionBackend:
+    """The object set_osc_companion_backend takes
+    (gremlin.ui.rust_install._OscCompanionBackend)."""
+
+    def check(self) -> str:
+        """The check's lines, a JSON array of {label, ok, warn, fix}."""
+    def trace_lines(self, lines: str) -> None: ...
+
+def set_osc_companion_backend(backend: OscCompanionBackend) -> None:
+    """Installs the Python side of the Companion setup check."""
+
+class OscFeedbackBackend:
+    """The object set_osc_feedback_backend takes
+    (gremlin.ui.rust_install._OscFeedbackBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_feedback(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_feedback(self, rows: str) -> bool: ...
+    def new_row(self) -> str: ...
+    def check_pattern(self, address: str) -> str:
+        """Why an outgoing address can't be used ("" when it can)."""
+    def vjoy_ids(self) -> str: ...
+    def companion_target(self, targets: str) -> str:
+        """The Companion target's id; "" when the file can't be written."""
+    def logical_choices(self) -> str: ...
+    def osc_choices(self) -> str: ...
+    def action_choices(self) -> str: ...
+
+def set_osc_feedback_backend(backend: OscFeedbackBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Feedback section."""
+
+def osc_feedback_reload() -> None:
+    """OSC's file changed: every OscFeedbackModel reads it again."""
+
+def osc_feedback_logical() -> None:
+    """The Logical Device changed: every OscFeedbackModel announces `changed`."""
+
+# ---- H17: the vJoy Viewer ---------------------------------------------------------
+
+class ViewerBackend:
+    """The object set_viewer_backend takes
+    (gremlin.ui.rust_install._ViewerBackend)."""
+
+    def device_rows(self) -> list[tuple[str, str, str, str, bool]]:
+        """(guid, shown name, raw module name, pair label, destination empty) of each
+        source module with vJoy wires, in the order found."""
+    def mapped_rows(
+        self, guid: str, device_name: str, kind: str
+    ) -> list[tuple[int, str, int, int, str, str, bool]]:
+        """(identifier, label, vJoy id, vJoy input, vJoy label, vJoy guid, claimed) of
+        the
+        wired axes ("axis") or buttons ("button") of a source module."""
+    def hardware_key(self, guid: str) -> str | None: ...
+    def watched_vjoy(self, guid: str) -> list[tuple[str, int]]:
+        """(guid key, vJoy id) of the vJoy devices the source's wires send to."""
+    def gremlin_running(self) -> bool: ...
+    def vjoy_state(self, vjoy_id: int) -> list[tuple[str, int, float]]:
+        """("axis" or "button", number, value) of the claimed outputs."""
+    def viewer_device_rows(self) -> list[tuple[str, str, str, bool]]:
+        """(guid, name, pair label, wired) of each Device Mapping Editor device."""
+    def plugged_in(self, guid: str, name: str) -> bool: ...
+    def read_device(
+        self, owner: int, guid: str
+    ) -> tuple[list[int], int, int, int] | None:
+        """(axis numbers, axis count, button count, hat count), or None."""
+    def forget_owners(self, owners: list[int]) -> None:
+        """The claimed lists that were dropped: forget what they kept."""
+    def claim_rows(
+        self, owner: int, device_name: str, guid: str
+    ) -> list[tuple[str, int, str]] | None:
+        """(kind, number, shown name) of each claimed input; None without a file."""
+    def description(
+        self, owner: int, guid: str, kind: str, hw_id: int, mode: str
+    ) -> str: ...
+    def live_device(
+        self, guid: str, incoming: str
+    ) -> tuple[int, list[int], list[tuple[int, int]], int, int, str] | None:
+        """(axis count, axis numbers, lookup pairs, buttons, hats, UUID), or None."""
+    def resolve_vjoy(self, device_name: str, guid: str) -> int: ...
+    def vjoy_held(self, vjoy_id: int) -> bool: ...
+    def vjoy_hat_state(
+        self, vjoy_id: int
+    ) -> list[tuple[str, int, float, int, int, bool]]:
+        """(kind, number, value, hat x, hat y, present) of the vJoy output module."""
+    def runtime_active(self) -> bool: ...
+    def assert_main(self, what: str) -> str | None:
+        """`threads.assert_main(what)`: what it raised, else None."""
+
+def set_viewer_backend(backend: ViewerBackend) -> None:
+    """Installs the Python side of the vJoy Viewer (03 S122); replaces an earlier one. A
+    call that raises is logged and reads as nothing."""
+
+def viewer_notice(kind: int) -> None:
+    """The models' notices: 0 bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3
+    a
+    device change, 4 logicalDeviceModified, 5 profileChanged, 6 inputItemChanged. Each
+    model's slot runs at once on the Qt
+    thread, queued from another thread."""
+
+def viewer_event(
+    device_key: str,
+    kind: str,
+    identifier: int | None,
+    value: float | None,
+    pressed: bool | None,
+    hat: str,
+    hat_a: float,
+    hat_b: float,
+    queued: bool = False,
+) -> None:
+    """One input module event for every live PairLiveThrottle (any thread). `queued` is
+    Python's queued connection (the input thread is not inline)."""
+
+
+def viewer_live_event(
+    device_key: str,
+    device_uuid: str,
+    kind: str,
+    identifier: int | None,
+    number_kind: str,
+    number: float,
+    number_error: str,
+    value: float | None,
+    pressed: bool,
+    hat_x: int,
+    hat_y: int,
+    queued: bool = False,
+) -> None:
+    """One input module event for every live DeviceLiveState (any thread)."""
+
+def viewer_run_changed(queued: bool = False) -> None:
+    """A Run started or stopped: every live DeviceLiveState asks if it is locked."""

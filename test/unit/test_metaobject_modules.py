@@ -11,7 +11,7 @@ next one, which QML then reads through the old type ("X is not a function").
 See test_page_model_metaobject.py for the page models.
 
 Covers DriverInputModel, ModuleListModel (module_model.py) and
-ModuleClaimedInputModel (module_inputs.py), made with a parent as the
+(ModuleClaimedInputModel is Rust now), made with a parent as the
 ModelFactory makes them.
 
 Spec: none (no behaviour change; the pages work as specified).
@@ -29,7 +29,6 @@ from PySide6 import QtCore
 from gremlin import event_handler, shared_state
 from gremlin.profile import Profile
 from gremlin.signal import signal
-from gremlin.ui.module_inputs import ModuleClaimedInputModel
 from gremlin.ui.module_model import DriverInputModel, ModuleListModel
 from test.unit.metaobject_helper import (
     broken_static_metaobjects,
@@ -41,7 +40,6 @@ from test.unit.metaobject_helper import (
 MODELS: dict[str, Callable[[QtCore.QObject], QtCore.QObject]] = {
     "DriverInputModel": DriverInputModel,
     "ModuleListModel": ModuleListModel,
-    "ModuleClaimedInputModel": ModuleClaimedInputModel,
 }
 
 

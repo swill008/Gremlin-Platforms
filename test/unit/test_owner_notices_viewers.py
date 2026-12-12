@@ -83,27 +83,35 @@ def _resets_after(
 
 
 def _module_pair_device() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairDeviceModel()
+    return ModulePairDeviceModel()  # type: ignore[return-value]
 
 
 def _module_pair_buttons() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairButtonModel
+    from rust_viewer import (
+        ModulePairButtonModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairButtonModel()
+    return ModulePairButtonModel()  # type: ignore[return-value]
 
 
 def _module_pair_axes() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairAxisModel
+    from rust_viewer import (
+        ModulePairAxisModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairAxisModel()
+    return ModulePairAxisModel()  # type: ignore[return-value]
 
 
 def _viewer_devices() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ViewerDeviceModel()
+    return ViewerDeviceModel()  # type: ignore[return-value]
 
 
 def _xbox_pad_sections() -> QtCore.QAbstractItemModel:
@@ -223,8 +231,11 @@ def test_device_mapping_editor_pool_key_moves_on_the_bindings_notice() -> None:
 
 
 def test_a_deleted_model_stops_listening(qtbot: object) -> None:
-    # Bound slots only: a model gone from the page is no longer reached.
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
+    # A model gone from the page is no longer reached: a notice finds nothing to call
+    # and the next model made reads once.
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     def flush() -> None:
         qtbot.wait(20)  # type: ignore[attr-defined]
@@ -234,7 +245,8 @@ def test_a_deleted_model_stops_listening(qtbot: object) -> None:
 
     flush()
     model = ViewerDeviceModel()
-    receivers = signal.receivers(QtCore.SIGNAL("bindingsChanged()"))
     model.deleteLater()
     flush()
-    assert signal.receivers(QtCore.SIGNAL("bindingsChanged()")) == receivers - 1
+    signal.bindingsChanged.emit()
+    flush()
+    assert _resets_after(qtbot, ViewerDeviceModel(), signal.bindingsChanged) == 1  # type: ignore[arg-type]
