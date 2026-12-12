@@ -1,0 +1,1106 @@
+{
+ "results": [
+  {
+   "step": {
+    "op": "enable",
+    "on": true
+   },
+   "state": {
+    "enabled": true,
+    "version": 0
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000000.123,
+    "mono": 1000.0,
+    "event": {
+     "type": "button",
+     "device": "alias",
+     "id": 3,
+     "pressed": true
+    },
+    "callbacks": [
+     {
+      "kind": "binding",
+      "actions": [
+       {
+        "name": "Map to vJoy",
+        "dest": "vJoy 1 · Button 3"
+       },
+       {
+        "name": "Tempo",
+        "dest": ""
+       }
+      ]
+     }
+    ]
+   },
+   "state": {
+    "enabled": true,
+    "version": 1
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000000.9996,
+    "mono": 1000.01,
+    "event": {
+     "type": "button",
+     "device": "alias",
+     "id": 3,
+     "pressed": false
+    },
+    "callbacks": [
+     {
+      "kind": "script"
+     }
+    ]
+   },
+   "state": {
+    "enabled": true,
+    "version": 2
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.001,
+    "mono": 1000.02,
+    "event": {
+     "type": "button",
+     "device": "unknown",
+     "id": 4,
+     "pressed": true
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 3
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.002,
+    "mono": 1000.03,
+    "event": {
+     "type": "button",
+     "device": "unknown",
+     "id": 4,
+     "pressed": true
+    },
+    "callbacks": [],
+    "paused": true
+   },
+   "state": {
+    "enabled": true,
+    "version": 4
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.003,
+    "mono": 1000.04,
+    "event": {
+     "type": "button",
+     "device": "empty_alias",
+     "id": 1,
+     "pressed": true
+    },
+    "callbacks": [
+     {
+      "kind": "binding",
+      "actions": []
+     }
+    ]
+   },
+   "state": {
+    "enabled": true,
+    "version": 5
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.004,
+    "mono": 1000.05,
+    "event": {
+     "type": "key",
+     "device": "keyboard",
+     "scan": 30,
+     "ext": false,
+     "pressed": true
+    },
+    "callbacks": [
+     {
+      "kind": "script"
+     },
+     {
+      "kind": "binding",
+      "actions": [
+       {
+        "name": "Macro",
+        "dest": ""
+       }
+      ]
+     }
+    ]
+   },
+   "state": {
+    "enabled": true,
+    "version": 6
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.005,
+    "mono": 1000.06,
+    "event": {
+     "type": "key",
+     "device": "keyboard",
+     "scan": 28,
+     "ext": true,
+     "pressed": false
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 7
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.006,
+    "mono": 1000.07,
+    "event": {
+     "type": "key",
+     "device": "keyboard",
+     "scan": 1,
+     "ext": false,
+     "pressed": true
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 8
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.007,
+    "mono": 1000.08,
+    "event": {
+     "type": "hat",
+     "device": "alias",
+     "id": 1,
+     "hat": "NorthEast"
+    },
+    "callbacks": [
+     {
+      "kind": "binding",
+      "actions": [
+       {
+        "name": "Map to vJoy",
+        "dest": "vJoy 1 · Button 3"
+       },
+       {
+        "name": "Tempo",
+        "dest": ""
+       }
+      ]
+     }
+    ]
+   },
+   "state": {
+    "enabled": true,
+    "version": 9
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.008,
+    "mono": 1000.09,
+    "event": {
+     "type": "virtual",
+     "device": "virtual",
+     "id": 2,
+     "pressed": true
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 10
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.009,
+    "mono": 1000.1,
+    "event": {
+     "type": "mouse",
+     "device": "keyboard",
+     "id": 1,
+     "pressed": true
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 11
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.01,
+    "mono": 1000.11,
+    "event": {
+     "type": "button",
+     "device": "osc",
+     "id": 7,
+     "pressed": true
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 12
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000001.011,
+    "mono": 1000.12,
+    "event": {
+     "type": "hat",
+     "device": "alias",
+     "id": 2,
+     "hat": "Center",
+     "mode": "Other mode"
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 13
+   }
+  },
+  {
+   "step": {
+    "op": "entries"
+   },
+   "state": {
+    "enabled": true,
+    "version": 13
+   },
+   "entries": [
+    [
+     "ran",
+     "<T>.123  Throttle (Left) · Button 3  pressed  [Default]  →  Map to vJoy (vJoy 1 · Button 3), Tempo"
+    ],
+    [
+     "ran",
+     "<T>.999  Throttle (Left) · Button 3  released  [Default]  →  script"
+    ],
+    [
+     "none",
+     "<T>.001  Unknown device · Button 4  pressed  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.002  Unknown device · Button 4  pressed  [Default]  →  paused"
+    ],
+    [
+     "ran",
+     "<T>.003  Unknown device · Button 1  pressed  [Default]  →  no actions"
+    ],
+    [
+     "ran",
+     "<T>.004  Keyboard · A  pressed  [Default]  →  Macro"
+    ],
+    [
+     "none",
+     "<T>.005  Keyboard · Enter (numpad)  released  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.006  Keyboard ·   pressed  [Default]  →  no bindings"
+    ],
+    [
+     "ran",
+     "<T>.007  Throttle (Left) · Hat 1  HatDirection.NorthEast  [Default]  →  Map to vJoy (vJoy 1 · Button 3), Tempo"
+    ],
+    [
+     "none",
+     "<T>.008  Virtual button · Virtual-button 2  None  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.009  Keyboard · Mouse 1  None  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.010  OSC · Button 7  pressed  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.011  Throttle (Left) · Hat 2  HatDirection.Center  [Other mode]  →  no bindings"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000100.0,
+    "mono": 2000.2,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.5
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 14
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000100.25,
+    "mono": 2000.4,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": -0.25
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 15
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000100.5,
+    "mono": 2000.6000000000001,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 3,
+     "value": 0.0625
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 16
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000100.75,
+    "mono": 2000.8000000000002,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.0005
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 17
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000101.0,
+    "mono": 2001.0000000000002,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": 0.0015
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 18
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000101.25,
+    "mono": 2001.2000000000003,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 3,
+     "value": 0.9995
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 19
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000101.5,
+    "mono": 2001.4000000000003,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": -0.0
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 20
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000101.75,
+    "mono": 2001.6000000000004,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": 1.0
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 21
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000102.0,
+    "mono": 2001.8000000000004,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 3,
+     "value": 0.00025
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 22
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000102.25,
+    "mono": 2002.0000000000005,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": -1.0
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 23
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000102.5,
+    "mono": 2002.2000000000005,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": 0.1235
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 24
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000102.75,
+    "mono": 2002.4000000000005,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 3,
+     "value": 0.3125
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 25
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000103.0,
+    "mono": 2002.6000000000006,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": "nan"
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 26
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000103.25,
+    "mono": 2002.8000000000006,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": "inf"
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 27
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000103.5,
+    "mono": 2003.0000000000007,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 3,
+     "value": "-inf"
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 28
+   }
+  },
+  {
+   "step": {
+    "op": "entries"
+   },
+   "state": {
+    "enabled": true,
+    "version": 28
+   },
+   "entries": [
+    [
+     "ran",
+     "<T>.123  Throttle (Left) · Button 3  pressed  [Default]  →  Map to vJoy (vJoy 1 · Button 3), Tempo"
+    ],
+    [
+     "ran",
+     "<T>.999  Throttle (Left) · Button 3  released  [Default]  →  script"
+    ],
+    [
+     "none",
+     "<T>.001  Unknown device · Button 4  pressed  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.002  Unknown device · Button 4  pressed  [Default]  →  paused"
+    ],
+    [
+     "ran",
+     "<T>.003  Unknown device · Button 1  pressed  [Default]  →  no actions"
+    ],
+    [
+     "ran",
+     "<T>.004  Keyboard · A  pressed  [Default]  →  Macro"
+    ],
+    [
+     "none",
+     "<T>.005  Keyboard · Enter (numpad)  released  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.006  Keyboard ·   pressed  [Default]  →  no bindings"
+    ],
+    [
+     "ran",
+     "<T>.007  Throttle (Left) · Hat 1  HatDirection.NorthEast  [Default]  →  Map to vJoy (vJoy 1 · Button 3), Tempo"
+    ],
+    [
+     "none",
+     "<T>.008  Virtual button · Virtual-button 2  None  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.009  Keyboard · Mouse 1  None  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.010  OSC · Button 7  pressed  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.011  Throttle (Left) · Hat 2  HatDirection.Center  [Other mode]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.000  Throttle (Left) · X Axis  +0.500  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.250  Throttle (Left) · Y Axis  -0.250  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.500  Throttle (Left) · Z Axis  +0.062  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.750  Throttle (Left) · X Axis  +0.001  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.000  Throttle (Left) · Y Axis  +0.002  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.250  Throttle (Left) · Z Axis  +1.000  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.500  Throttle (Left) · X Axis  -0.000  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.750  Throttle (Left) · Y Axis  +1.000  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.000  Throttle (Left) · Z Axis  +0.000  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.250  Throttle (Left) · X Axis  -1.000  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.500  Throttle (Left) · Y Axis  +0.123  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.750  Throttle (Left) · Z Axis  +0.312  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.000  Throttle (Left) · X Axis  +nan  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.250  Throttle (Left) · Y Axis  +inf  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.500  Throttle (Left) · Z Axis  -inf  [Default]  →  no bindings"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "op": "clear",
+    "mono": 3000.0
+   },
+   "state": {
+    "enabled": true,
+    "version": 29
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.001,
+    "mono": 3000.5,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.1
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 30
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.002,
+    "mono": 3000.55,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.2
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 31
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.003,
+    "mono": 3000.56,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": 0.3
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 32
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.004,
+    "mono": 3000.57,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 2,
+     "value": 0.4
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 33
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.005,
+    "mono": 3000.58,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.5
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 33
+   }
+  },
+  {
+   "step": {
+    "op": "version"
+   },
+   "state": {
+    "enabled": true,
+    "version": 33
+   }
+  },
+  {
+   "step": {
+    "op": "entries",
+    "mono": 3000.59
+   },
+   "state": {
+    "enabled": true,
+    "version": 32
+   },
+   "entries": [
+    [
+     "none",
+     "<T>.001  Throttle (Left) · X Axis  +0.100  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.003  Throttle (Left) · Y Axis  +0.300  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.005  Throttle (Left) · X Axis  +0.500  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.004  Throttle (Left) · Y Axis  +0.400  [Default]  →  no bindings"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "op": "version"
+   },
+   "state": {
+    "enabled": true,
+    "version": 32
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.006,
+    "mono": 3000.6,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.6
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 33
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.007,
+    "mono": 3000.75,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.7
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 33
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.008,
+    "mono": 3000.76,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.8
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 34
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000200.009,
+    "mono": 3000.9,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.9
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": true,
+    "version": 34
+   }
+  },
+  {
+   "step": {
+    "op": "entries"
+   },
+   "state": {
+    "enabled": true,
+    "version": 34
+   },
+   "entries": [
+    [
+     "none",
+     "<T>.001  Throttle (Left) · X Axis  +0.100  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.003  Throttle (Left) · Y Axis  +0.300  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.005  Throttle (Left) · X Axis  +0.500  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.004  Throttle (Left) · Y Axis  +0.400  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.007  Throttle (Left) · X Axis  +0.700  [Default]  →  no bindings"
+    ],
+    [
+     "none",
+     "<T>.009  Throttle (Left) · X Axis  +0.900  [Default]  →  no bindings"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "op": "enable",
+    "on": false
+   },
+   "state": {
+    "enabled": false,
+    "version": 34
+   }
+  },
+  {
+   "step": {
+    "op": "clear"
+   },
+   "state": {
+    "enabled": false,
+    "version": 35
+   }
+  },
+  {
+   "step": {
+    "op": "entries"
+   },
+   "state": {
+    "enabled": false,
+    "version": 35
+   },
+   "entries": []
+  },
+  {
+   "step": {
+    "op": "clear",
+    "mono": 0.0
+   },
+   "state": {
+    "enabled": false,
+    "version": 36
+   }
+  },
+  {
+   "step": {
+    "op": "record",
+    "now": 1700000300.0,
+    "mono": 0.05,
+    "event": {
+     "type": "axis",
+     "device": "alias",
+     "id": 1,
+     "value": 0.05
+    },
+    "callbacks": []
+   },
+   "state": {
+    "enabled": false,
+    "version": 37
+   }
+  },
+  {
+   "step": {
+    "op": "version"
+   },
+   "state": {
+    "enabled": false,
+    "version": 37
+   }
+  },
+  {
+   "step": {
+    "op": "entries"
+   },
+   "state": {
+    "enabled": false,
+    "version": 37
+   },
+   "entries": [
+    [
+     "none",
+     "<T>.000  Throttle (Left) · X Axis  +0.050  [Default]  →  no bindings"
+    ]
+   ]
+  }
+ ],
+ "wrap": {
+  "count": 5000,
+  "first": [
+   "none",
+   "<T>.000  Throttle (Left) · Button 6  pressed  [Default]  →  no bindings"
+  ],
+  "last": [
+   "none",
+   "<T>.000  Throttle (Left) · Button 5005  released  [Default]  →  no bindings"
+  ],
+  "version": 5043,
+  "version_after_clear": 38
+ }
+}

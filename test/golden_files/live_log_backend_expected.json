@@ -1,0 +1,398 @@
+{
+ "dirs": {
+  "logs_dir": "<ROOT>\\logs",
+  "activity_path": "<ROOT>\\logs\\logs.txt"
+ },
+ "files": [
+  {
+   "label": "sample0",
+   "path": "<ROOT>\\logs\\sample.log",
+   "offset": 0,
+   "stat_size": 22,
+   "stat_ns_matches": true,
+   "is_file": true,
+   "read": "YWxwaGEKYmV0YSDDpMO2CmdhbW1hCg=="
+  },
+  {
+   "label": "sample7",
+   "path": "<ROOT>\\logs\\sample.log",
+   "offset": 7,
+   "stat_size": 22,
+   "stat_ns_matches": true,
+   "is_file": true,
+   "read": "ZXRhIMOkw7YKZ2FtbWEK"
+  },
+  {
+   "label": "sample_end",
+   "path": "<ROOT>\\logs\\sample.log",
+   "offset": 22,
+   "stat_size": 22,
+   "stat_ns_matches": true,
+   "is_file": true,
+   "read": ""
+  },
+  {
+   "label": "sample_past",
+   "path": "<ROOT>\\logs\\sample.log",
+   "offset": 999,
+   "stat_size": 22,
+   "stat_ns_matches": true,
+   "is_file": true,
+   "read": ""
+  },
+  {
+   "label": "missing",
+   "path": "<ROOT>\\logs\\none.log",
+   "offset": 0,
+   "stat_size": null,
+   "stat_ns_matches": null,
+   "is_file": false,
+   "read": null
+  },
+  {
+   "label": "folder",
+   "path": "<ROOT>\\logs\\folder",
+   "offset": 0,
+   "stat_size": 0,
+   "stat_ns_matches": true,
+   "is_file": false,
+   "read": null
+  }
+ ],
+ "writes": [
+  {
+   "label": "new",
+   "path": "<ROOT>\\logs\\w1.txt",
+   "text": "hello ä\nsecond",
+   "ok": true,
+   "bytes": "aGVsbG8gw6QNCnNlY29uZA=="
+  },
+  {
+   "label": "again",
+   "path": "<ROOT>\\logs\\w1.txt",
+   "text": "replaced",
+   "ok": true,
+   "bytes": "cmVwbGFjZWQ="
+  },
+  {
+   "label": "empty",
+   "path": "<ROOT>\\logs\\w2.txt",
+   "text": "",
+   "ok": true,
+   "bytes": ""
+  },
+  {
+   "label": "folder",
+   "path": "<ROOT>\\logs\\folder",
+   "text": "x",
+   "ok": false,
+   "bytes": null
+  },
+  {
+   "label": "no_dir",
+   "path": "<ROOT>\\logs\\no\\w.txt",
+   "text": "x",
+   "ok": false,
+   "bytes": null
+  },
+  {
+   "label": "write_empty_file",
+   "bytes": ""
+  },
+  {
+   "label": "write_empty_missing",
+   "exists": false
+  }
+ ],
+ "settings": [
+  {
+   "step": "load_default",
+   "tab": "",
+   "file": "",
+   "level": ""
+  },
+  {
+   "step": "save_tab",
+   "value": "Live",
+   "tab": "Live",
+   "file": "",
+   "level": ""
+  },
+  {
+   "step": "save_file",
+   "value": "system.log",
+   "tab": "Live",
+   "file": "system.log",
+   "level": ""
+  },
+  {
+   "step": "save_level",
+   "value": "Warning",
+   "tab": "Live",
+   "file": "system.log",
+   "level": "Warning"
+  },
+  {
+   "step": "save_tab",
+   "value": "",
+   "tab": "",
+   "file": "system.log",
+   "level": "Warning"
+  },
+  {
+   "step": "start_empty_default",
+   "value": false
+  },
+  {
+   "step": "start_empty_set",
+   "value": true
+  },
+  {
+   "step": "start_empty_unset",
+   "value": false
+  }
+ ],
+ "logging_on": [
+  {
+   "step": "default",
+   "value": true
+  },
+  {
+   "step": "Off",
+   "value": false
+  },
+  {
+   "step": "off",
+   "value": false
+  },
+  {
+   "step": "ALL",
+   "value": true
+  },
+  {
+   "step": "debug",
+   "value": true
+  },
+  {
+   "step": "Info",
+   "value": true
+  },
+  {
+   "step": "Warning",
+   "value": true
+  },
+  {
+   "step": "Warn",
+   "value": true
+  },
+  {
+   "step": "Error",
+   "value": true
+  },
+  {
+   "step": "bogus",
+   "value": true
+  },
+  {
+   "step": "",
+   "value": true
+  }
+ ],
+ "activity": [
+  {
+   "step": "start",
+   "empty": true,
+   "text": ""
+  },
+  {
+   "step": "flushed",
+   "text": "READ | Live Log | load | <root>\\logs\\x.xml | ok\r\nSAVE | Live Log | save | <root>\\logs\\y.xml | failed: ä\r\n"
+  },
+  {
+   "step": "empty_drops_waiting",
+   "ok": true,
+   "text": "",
+   "pending": 0
+  },
+  {
+   "step": "flush_nothing",
+   "text": ""
+  },
+  {
+   "step": "empty_unwritable",
+   "ok": false
+  }
+ ],
+ "truncate": [
+  {
+   "step": "written",
+   "system": "bGluZSBvbmUNCmxpbmUgdHdvDQo=",
+   "user": "bGluZSBvbmUNCmxpbmUgdHdvDQo="
+  },
+  {
+   "step": "wrong_key",
+   "done": false
+  },
+  {
+   "step": "wrong_path",
+   "done": false,
+   "user": "bGluZSBvbmUNCmxpbmUgdHdvDQo="
+  },
+  {
+   "step": "system",
+   "done": true,
+   "bytes": "",
+   "user": "bGluZSBvbmUNCmxpbmUgdHdvDQo="
+  },
+  {
+   "step": "after_clear",
+   "bytes": "YWZ0ZXIgY2xlYXINCg=="
+  },
+  {
+   "step": "upper_case_path",
+   "done": true,
+   "user": ""
+  },
+  {
+   "step": "closed",
+   "done": false,
+   "bytes": "YWZ0ZXIgY2xlYXINCg=="
+  }
+ ],
+ "feed": [
+  {
+   "step": "start_seq",
+   "value": 0
+  },
+  {
+   "step": "active_after_start",
+   "value": true
+  },
+  {
+   "step": "last_seq",
+   "value": 5
+  },
+  {
+   "step": "after_0",
+   "entries": [
+    [
+     0,
+     "System",
+     "2023-11-15 03:13:21  [System]  DEBUG    d line",
+     1
+    ],
+    [
+     1,
+     "Scripts",
+     "2023-11-15 03:13:22  [Scripts]  INFO     i line",
+     2
+    ],
+    [
+     3,
+     "Events",
+     "2023-11-15 03:13:23  [Events]  ERROR    e line",
+     3
+    ],
+    [
+     3,
+     "System",
+     "2023-11-15 03:13:24  [System]  CRITICAL c line",
+     4
+    ],
+    [
+     2,
+     "System",
+     "2023-11-15 03:13:25  [System]  WARNING  w ä line",
+     5
+    ]
+   ]
+  },
+  {
+   "step": "after_3",
+   "entries": [
+    [
+     3,
+     "System",
+     "2023-11-15 03:13:24  [System]  CRITICAL c line",
+     4
+    ],
+    [
+     2,
+     "System",
+     "2023-11-15 03:13:25  [System]  WARNING  w ä line",
+     5
+    ]
+   ]
+  },
+  {
+   "step": "cleared",
+   "entries": [],
+   "last_seq": 5
+  },
+  {
+   "step": "active_after_stop",
+   "value": false
+  }
+ ],
+ "hms": {
+  "at": 1700000000,
+  "text": "03:13:20"
+ },
+ "monitor": [
+  {
+   "step": "start",
+   "enabled": false,
+   "version": 1,
+   "entries": []
+  },
+  {
+   "step": "on",
+   "enabled": true
+  },
+  {
+   "step": "two",
+   "version": 3,
+   "entries": [
+    [
+     true,
+     "10:00:00.001  Stick · Button 1  pressed  [Default]  →  Map to vJoy"
+    ],
+    [
+     false,
+     "10:00:00.002  Stick · Button 2  released  [Default]  →  no bindings"
+    ]
+   ]
+  },
+  {
+   "step": "pending_axis_counts",
+   "version": 4
+  },
+  {
+   "step": "pending_axis_recorded",
+   "entries": [
+    [
+     true,
+     "10:00:00.001  Stick · Button 1  pressed  [Default]  →  Map to vJoy"
+    ],
+    [
+     false,
+     "10:00:00.002  Stick · Button 2  released  [Default]  →  no bindings"
+    ],
+    [
+     true,
+     "10:00:00.003 axis"
+    ]
+   ],
+   "version": 4
+  },
+  {
+   "step": "cleared",
+   "version": 5,
+   "entries": []
+  },
+  {
+   "step": "off",
+   "enabled": false
+  }
+ ]
+}

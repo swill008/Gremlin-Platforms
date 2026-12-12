@@ -1,0 +1,73 @@
+{
+ "begin_twice": {
+  "locked": [
+   false,
+   true,
+   true,
+   false
+  ],
+  "steps": [
+   "begin",
+   "begin",
+   "stop"
+  ]
+ },
+ "idle": {
+  "locked": [
+   false
+  ],
+  "steps": []
+ },
+ "many": {
+  "locked": [
+   false,
+   true,
+   false,
+   true,
+   false,
+   true
+  ],
+  "steps": [
+   "begin",
+   "stop",
+   "begin",
+   "stop",
+   "begin"
+  ]
+ },
+ "run_then_stop": {
+  "locked": [
+   false,
+   true,
+   false
+  ],
+  "steps": [
+   "begin",
+   "stop"
+  ]
+ },
+ "stop_twice": {
+  "locked": [
+   false,
+   true,
+   false,
+   false
+  ],
+  "steps": [
+   "begin",
+   "stop",
+   "stop"
+  ]
+ },
+ "stop_without_run": {
+  "locked": [
+   false,
+   false,
+   true
+  ],
+  "steps": [
+   "stop",
+   "begin"
+  ]
+ }
+}

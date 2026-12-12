@@ -1,0 +1,2159 @@
+{
+ "rows": [
+  {
+   "instanceId": "HID\\VID_046D&PID_C216\\1",
+   "instanceIds": [
+    "HID\\VID_046D&PID_C216\\1",
+    "HID\\VID_046D&PID_C216\\2"
+   ],
+   "gamingIds": [
+    "HID\\VID_046D&PID_C216\\1"
+   ],
+   "name": "Logitech Pad",
+   "canHide": true,
+   "photo": "",
+   "gaming": true,
+   "openDenied": false
+  },
+  {
+   "instanceId": "HID\\VID_231D&PID_0200\\9",
+   "instanceIds": [
+    "HID\\VID_231D&PID_0200\\9"
+   ],
+   "gamingIds": [],
+   "name": "VKB Gladiator",
+   "canHide": true,
+   "photo": "",
+   "gaming": false,
+   "openDenied": true
+  },
+  {
+   "instanceId": "HID\\X\\3",
+   "instanceIds": [
+    "HID\\X\\3"
+   ],
+   "name": "Other",
+   "canHide": true,
+   "photo": "",
+   "gaming": false,
+   "openDenied": false
+  }
+ ],
+ "list": [
+  {
+   "instanceId": "HID\\VID_046D&PID_C216\\1",
+   "instanceIds": [
+    "HID\\VID_046D&PID_C216\\1",
+    "HID\\VID_046D&PID_C216\\2"
+   ],
+   "gamingIds": [
+    "HID\\VID_046D&PID_C216\\1"
+   ],
+   "name": "Logitech Pad",
+   "canHide": true,
+   "photo": "",
+   "gaming": true,
+   "openDenied": false
+  },
+  {
+   "instanceId": "HID\\VID_231D&PID_0200\\9",
+   "instanceIds": [
+    "HID\\VID_231D&PID_0200\\9"
+   ],
+   "gamingIds": [],
+   "name": "VKB Gladiator",
+   "canHide": true,
+   "photo": "",
+   "gaming": false,
+   "openDenied": true
+  },
+  {
+   "instanceId": "HID\\X\\3",
+   "instanceIds": [
+    "HID\\X\\3"
+   ],
+   "name": "Other",
+   "canHide": true,
+   "photo": "",
+   "gaming": false,
+   "openDenied": false
+  }
+ ],
+ "vid_pid": [
+  [
+   "HID\\VID_046D&PID_C216\\7&1",
+   [
+    1133,
+    49686
+   ]
+  ],
+  [
+   "usb\\vid_231d&pid_0200\\x",
+   [
+    8989,
+    512
+   ]
+  ],
+  [
+   "HID\\VID_ZZZZ&PID_12\\1",
+   [
+    null,
+    null
+   ]
+  ],
+  [
+   "HID\\VID_1&PID_\\1",
+   [
+    null,
+    null
+   ]
+  ],
+  [
+   "NOTHING",
+   [
+    null,
+    null
+   ]
+  ],
+  [
+   "",
+   [
+    null,
+    null
+   ]
+  ],
+  [
+   "HID\\PID_0001",
+   [
+    null,
+    1
+   ]
+  ],
+  [
+   "HID\\VID_FFFF&PID_FFFF",
+   [
+    65535,
+    65535
+   ]
+  ]
+ ],
+ "display_name": [
+  [
+   "",
+   "",
+   "HID-compliant game controller"
+  ],
+  [
+   "Logitech Pad",
+   "",
+   "Logitech Pad"
+  ],
+  [
+   "",
+   "Dill Name",
+   "Dill Name"
+  ],
+  [
+   "HID-compliant game controller",
+   "Stick",
+   "Stick"
+  ],
+  [
+   "HID\\VID_1\\2",
+   "",
+   "HID-compliant game controller"
+  ],
+  [
+   "  spaced  ",
+   "x",
+   "x"
+  ],
+  [
+   "HID-compliant game controller",
+   "",
+   "HID-compliant game controller"
+  ],
+  [
+   "USB Input Device",
+   "",
+   "USB Input Device"
+  ]
+ ],
+ "log": [
+  {
+   "call": "hh_log",
+   "args": [
+    "a message",
+    10
+   ],
+   "lines": [
+    [
+     "DEBUG",
+     "HidHide a message"
+    ]
+   ]
+  },
+  {
+   "call": "hh_log",
+   "args": [
+    "an info",
+    20
+   ],
+   "lines": [
+    [
+     "INFO",
+     "HidHide an info"
+    ]
+   ]
+  },
+  {
+   "call": "hh_log",
+   "args": [
+    "a warning",
+    30
+   ],
+   "lines": [
+    [
+     "WARNING",
+     "HidHide a warning"
+    ]
+   ]
+  },
+  {
+   "call": "log_set_hidden",
+   "args": [
+    true,
+    "HID\\A",
+    [
+     "HID\\A",
+     "HID\\B"
+    ],
+    [
+     "HID\\A",
+     "it's"
+    ]
+   ],
+   "lines": [
+    [
+     "DEBUG",
+     "HidHide set hidden=True id=HID\\A group=['HID\\\\A', 'HID\\\\B'] blacklist=['HID\\\\A', \"it's\"]"
+    ]
+   ]
+  },
+  {
+   "call": "log_set_hidden",
+   "args": [
+    false,
+    "HID\\A",
+    [],
+    []
+   ],
+   "lines": [
+    [
+     "DEBUG",
+     "HidHide set hidden=False id=HID\\A group=[] blacklist=[]"
+    ]
+   ]
+  }
+ ],
+ "add_game_rows": [
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "",
+   "path": "C:\\Games\\New Game.exe",
+   "result": [
+    [
+     "New Game",
+     "C:\\Games\\New Game.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "  My Name  ",
+   "path": "C:\\Games\\New\\..\\Fresh.exe",
+   "result": [
+    [
+     "My Name",
+     "C:\\Games\\Fresh.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "Again",
+   "path": "c:\\GAMES\\sim.EXE",
+   "result": [
+    [
+     "Again",
+     "C:\\GAMES\\sim.EXE"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "",
+   "path": "D:\\y\\Other.exe",
+   "result": [
+    [
+     "Other",
+     "D:\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "Zed",
+   "path": "C:/Games//Zed.exe",
+   "result": [
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Zed",
+     "C:\\Games\\Zed.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "",
+   "path": "C:\\Games\\noext",
+   "result": [
+    [
+     "noext",
+     "C:\\Games\\noext"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "",
+   "path": "C:\\Games\\.hidden",
+   "result": [
+    [
+     ".hidden",
+     "C:\\Games\\.hidden"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "",
+   "path": "C:\\Games\\trail.",
+   "result": [
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "trail.",
+     "C:\\Games\\trail."
+    ]
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "c:/games/race.exe"
+    ],
+    [
+     "Other",
+     "D:\\x\\..\\y\\Other.exe"
+    ]
+   ],
+   "name": "name",
+   "path": "",
+   "result": null
+  },
+  {
+   "games": [],
+   "name": "",
+   "path": "E:\\One.exe",
+   "result": [
+    [
+     "One",
+     "E:\\One.exe"
+    ]
+   ]
+  }
+ ],
+ "same_path": [
+  [
+   "C:\\A\\b.exe",
+   "c:/a/B.EXE",
+   true
+  ],
+  [
+   "C:\\A\\b.exe",
+   "C:\\A\\c.exe",
+   false
+  ],
+  [
+   "C:\\A\\..\\A\\b.exe",
+   "C:\\A\\b.exe",
+   true
+  ],
+  [
+   "C:\\A\\b.exe ",
+   "C:\\A\\b.exe",
+   false
+  ],
+  [
+   "",
+   "",
+   true
+  ],
+  [
+   "\\\\srv\\sh\\x",
+   "//SRV/SH/x",
+   true
+  ],
+  [
+   "rel\\a",
+   "REL/a",
+   true
+  ]
+ ],
+ "old_tester_entry": [
+  [
+   [
+    "C:\\Old\\Gremlin Input Tester.exe",
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "C:\\Gremlin\\Gremlin Input Tester.exe",
+   "C:\\Old\\Gremlin Input Tester.exe"
+  ],
+  [
+   [
+    "C:\\Old\\gremlin input tester.EXE"
+   ],
+   "C:\\Gremlin\\Gremlin Input Tester.exe",
+   "C:\\Old\\gremlin input tester.EXE"
+  ],
+  [
+   [
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "C:\\Gremlin\\Gremlin Input Tester.exe",
+   ""
+  ],
+  [
+   [
+    "C:\\Old\\Gremlin Input Tester.exe"
+   ],
+   "",
+   ""
+  ],
+  [
+   [],
+   "C:\\Gremlin\\Gremlin Input Tester.exe",
+   ""
+  ]
+ ],
+ "tester_result": [
+  {
+   "result": null,
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    null,
+    null,
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": null,
+   "change": null,
+   "answer": [
+    null,
+    null,
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {},
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    null,
+    null,
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {},
+   "change": null,
+   "answer": [
+    null,
+    null,
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T10:45:10",
+    "summary": " ok  "
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "ok"
+    ],
+    "10:45",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T10:45:10",
+    "summary": " ok  "
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "ok"
+    ],
+    "10:45",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "fail",
+    "written": "2026-12-12T09:15:00",
+    "summary": "1 stick missing"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "fail",
+     "1 stick missing"
+    ],
+    "09:15",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "fail",
+    "written": "2026-12-12T09:15:00",
+    "summary": "1 stick missing"
+   },
+   "change": null,
+   "answer": [
+    [
+     "fail",
+     "1 stick missing"
+    ],
+    "09:15",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "fail",
+    "written": "2026-12-12 09:15",
+    "summary": ""
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "fail",
+     ""
+    ],
+    "09:15",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "fail",
+    "written": "2026-12-12 09:15",
+    "summary": ""
+   },
+   "change": null,
+   "answer": [
+    [
+     "fail",
+     ""
+    ],
+    "09:15",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T10:30:00",
+    "summary": "same second"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "same second"
+    ],
+    "10:30",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T10:30:00",
+    "summary": "same second"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "same second"
+    ],
+    "10:30",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T10:29:59.999999",
+    "summary": "just before"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "just before"
+    ],
+    "10:29",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T10:29:59.999999",
+    "summary": "just before"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "just before"
+    ],
+    "10:29",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T09:00:00+00:00",
+    "summary": "aware"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "aware"
+    ],
+    "09:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T09:00:00+00:00",
+    "summary": "aware"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "aware"
+    ],
+    "09:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T09:00:00Z",
+    "summary": "aware z"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "aware z"
+    ],
+    "09:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T09:00:00Z",
+    "summary": "aware z"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "aware z"
+    ],
+    "09:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "garbage",
+    "summary": "bad time"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "bad time"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "garbage",
+    "summary": "bad time"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "bad time"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "",
+    "summary": "empty time"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "empty time"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "",
+    "summary": "empty time"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "empty time"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "summary": "no time"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "no time"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "summary": "no time"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "no time"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "summary": "only a summary",
+    "written": "2026-12-12T11:00:00"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "",
+     "only a summary"
+    ],
+    "11:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "summary": "only a summary",
+    "written": "2026-12-12T11:00:00"
+   },
+   "change": null,
+   "answer": [
+    [
+     "",
+     "only a summary"
+    ],
+    "11:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": null,
+    "written": "2026-12-12",
+    "summary": null
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "",
+     ""
+    ],
+    "00:00",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": null,
+    "written": "2026-12-12",
+    "summary": null
+   },
+   "change": null,
+   "answer": [
+    [
+     "",
+     ""
+    ],
+    "00:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "20261212T080000",
+    "summary": "basic"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "basic"
+    ],
+    "08:00",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "20261212T080000",
+    "summary": "basic"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "basic"
+    ],
+    "08:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T08",
+    "summary": "hour only"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "hour only"
+    ],
+    "08:00",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T08",
+    "summary": "hour only"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "hour only"
+    ],
+    "08:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-02-30T08:00:00",
+    "summary": "no such day"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "no such day"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-02-30T08:00:00",
+    "summary": "no such day"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "no such day"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T24:00:00",
+    "summary": "hour 24"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "hour 24"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T24:00:00",
+    "summary": "hour 24"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "hour 24"
+    ],
+    "",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T08:00:00.5",
+    "summary": "fraction"
+   },
+   "change": "2026-12-12T10:30:00",
+   "answer": [
+    [
+     "pass",
+     "fraction"
+    ],
+    "08:00",
+    true
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "pass",
+    "written": "2026-12-12T08:00:00.5",
+    "summary": "fraction"
+   },
+   "change": null,
+   "answer": [
+    [
+     "pass",
+     "fraction"
+    ],
+    "08:00",
+    false
+   ],
+   "log": []
+  },
+  {
+   "result": {
+    "verdict": "fail",
+    "written": "2026-12-12T09:15:00",
+    "summary": "1 stick missing"
+   },
+   "change": "2026-12-12T10:30:00",
+   "fail": "result",
+   "answer": [
+    null,
+    null,
+    false
+   ],
+   "log": [
+    [
+     "ERROR",
+     "Input Tester result not read"
+    ]
+   ]
+  },
+  {
+   "result": {
+    "verdict": "fail",
+    "written": "2026-12-12T09:15:00",
+    "summary": "1 stick missing"
+   },
+   "change": "2026-12-12T10:30:00",
+   "fail": "change",
+   "answer": [
+    [
+     "fail",
+     "1 stick missing"
+    ],
+    "09:15",
+    false
+   ],
+   "log": [
+    [
+     "ERROR",
+     "Input Tester result not read"
+    ]
+   ]
+  },
+  {
+   "result": null,
+   "change": null,
+   "no_link": true,
+   "answer": [
+    null,
+    null,
+    false
+   ],
+   "log": []
+  }
+ ],
+ "tester_path": [
+  {
+   "label": "link",
+   "path": "C:\\Gremlin\\Gremlin Input Tester.exe",
+   "log": [],
+   "present": true
+  },
+  {
+   "label": "none",
+   "path": "",
+   "log": [],
+   "present": true
+  },
+  {
+   "label": "raises",
+   "path": "",
+   "log": [
+    [
+     "ERROR",
+     "Input Tester path failed"
+    ]
+   ],
+   "present": true
+  },
+  {
+   "label": "no_link",
+   "path": "",
+   "log": [],
+   "present": false
+  }
+ ],
+ "tester_path_problem": [
+  {
+   "label": "link",
+   "paths": [
+    "C:\\Old\\Gremlin Input Tester.exe"
+   ],
+   "result": "The Input Tester on the list is an old copy (C:\\Old\\Gremlin Input Tester.exe); the current one is C:\\Gremlin\\Gremlin Input Tester.exe"
+  },
+  {
+   "label": "link",
+   "paths": [
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "link",
+   "paths": [],
+   "result": ""
+  },
+  {
+   "label": "link",
+   "paths": [
+    "C:\\Old\\Gremlin Input Tester.exe",
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "none",
+   "paths": [
+    "C:\\Old\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "none",
+   "paths": [
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "none",
+   "paths": [],
+   "result": ""
+  },
+  {
+   "label": "none",
+   "paths": [
+    "C:\\Old\\Gremlin Input Tester.exe",
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "no_link",
+   "paths": [
+    "C:\\Old\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "no_link",
+   "paths": [
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  },
+  {
+   "label": "no_link",
+   "paths": [],
+   "result": ""
+  },
+  {
+   "label": "no_link",
+   "paths": [
+    "C:\\Old\\Gremlin Input Tester.exe",
+    "C:\\Gremlin\\Gremlin Input Tester.exe"
+   ],
+   "result": ""
+  }
+ ],
+ "launch_tester": [
+  {
+   "label": "started",
+   "fresh": false,
+   "answer": [
+    true,
+    ""
+   ],
+   "log": [],
+   "calls": [
+    false
+   ]
+  },
+  {
+   "label": "message",
+   "fresh": false,
+   "answer": [
+    true,
+    "not built"
+   ],
+   "log": [],
+   "calls": [
+    false
+   ]
+  },
+  {
+   "label": "fresh",
+   "fresh": true,
+   "answer": [
+    true,
+    ""
+   ],
+   "log": [],
+   "calls": [
+    true
+   ]
+  },
+  {
+   "label": "raises",
+   "fresh": false,
+   "answer": [
+    false,
+    "could not start"
+   ],
+   "log": [
+    [
+     "ERROR",
+     "Input Tester launch failed"
+    ]
+   ],
+   "calls": [
+    false
+   ]
+  },
+  {
+   "label": "no_link",
+   "fresh": false,
+   "answer": [
+    false,
+    "'NoneType' object has no attribute 'launch'"
+   ],
+   "log": [
+    [
+     "ERROR",
+     "Input Tester launch failed"
+    ]
+   ],
+   "calls": null
+  }
+ ],
+ "images": [
+  "C:\\Games\\Sim.exe",
+  "D:\\Other\\Sim.exe",
+  "c:\\games\\RACE.exe",
+  "E:\\Race.exe",
+  "E:\\race.EXE",
+  ""
+ ],
+ "game_path_problems": [
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Race",
+     "C:\\Games\\Race.exe"
+    ]
+   ],
+   "result": [
+    "Sim.exe is running from D:\\Other\\Sim.exe, which isn't on the list",
+    "Race.exe is running from E:\\Race.exe, which isn't on the list"
+   ]
+  },
+  {
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ],
+   "result": [
+    "Sim.exe is running from D:\\Other\\Sim.exe, which isn't on the list"
+   ]
+  },
+  {
+   "games": [],
+   "result": []
+  },
+  {
+   "games": [
+    [
+     "x",
+     ""
+    ]
+   ],
+   "result": []
+  }
+ ],
+ "programs": [
+  [
+   "C:\\Games\\Sim.exe",
+   "2026-12-12T09:00:00"
+  ],
+  [
+   "D:\\Other\\Sim.exe",
+   "2026-12-12T09:05:00"
+  ],
+  [
+   "C:\\Gremlin\\Gremlin Input Tester.exe",
+   "2026-12-12T08:15:00"
+  ],
+  [
+   "c:\\games\\sim.exe",
+   "2026-12-12T07:45:00"
+  ],
+  [
+   "C:\\Games\\Late.exe",
+   "2026-12-12T11:00:00"
+  ],
+  [
+   "C:\\Games\\Unknown.exe",
+   null
+  ]
+ ],
+ "stale_programs": [
+  {
+   "label": "link",
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ],
+    [
+     "Late",
+     "C:\\Games\\Late.exe"
+    ],
+    [
+     "T",
+     "C:\\Gremlin\\Gremlin Input Tester.exe"
+    ]
+   ],
+   "answer": [
+    [
+     "sim.exe was started (07:45) before the last HidHide change (10:30): restart it so the change applies. HidHide only checks devices when a program opens them."
+    ],
+    "Gremlin Input Tester was started (08:15) before the last HidHide change (10:30): restart it so the change applies. Restart Input Tester opens a new one; close the old window."
+   ],
+   "log": [],
+   "asked": [
+    [
+     "C:\\Games\\Sim.exe",
+     "C:\\Games\\Late.exe",
+     "C:\\Gremlin\\Gremlin Input Tester.exe"
+    ]
+   ]
+  },
+  {
+   "label": "link_no_games",
+   "games": [],
+   "answer": [
+    [],
+    ""
+   ],
+   "log": [],
+   "asked": []
+  },
+  {
+   "label": "link_empty_paths",
+   "games": [
+    [
+     "x",
+     ""
+    ]
+   ],
+   "answer": [
+    [],
+    ""
+   ],
+   "log": [],
+   "asked": []
+  },
+  {
+   "label": "no_change",
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ],
+   "answer": [
+    [],
+    ""
+   ],
+   "log": [],
+   "asked": []
+  },
+  {
+   "label": "change_raises",
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ],
+   "answer": [
+    [],
+    ""
+   ],
+   "log": [
+    [
+     "ERROR",
+     "HidHide change not read"
+    ]
+   ],
+   "asked": []
+  },
+  {
+   "label": "no_link",
+   "games": [
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ],
+   "answer": [
+    [],
+    ""
+   ],
+   "log": [],
+   "asked": []
+  },
+  {
+   "label": "tester_missing",
+   "games": [
+    [
+     "T",
+     "C:\\Gremlin\\Gremlin Input Tester.exe"
+    ],
+    [
+     "Sim",
+     "C:\\Games\\Sim.exe"
+    ]
+   ],
+   "answer": [
+    [
+     "sim.exe was started (07:45) before the last HidHide change (10:30): restart it so the change applies. HidHide only checks devices when a program opens them.",
+     "Gremlin Input Tester was started (08:15) before the last HidHide change (10:30): restart it so the change applies. Restart Input Tester opens a new one; close the old window."
+    ],
+    ""
+   ],
+   "log": [],
+   "asked": [
+    [
+     "C:\\Gremlin\\Gremlin Input Tester.exe",
+     "C:\\Games\\Sim.exe"
+    ]
+   ]
+  }
+ ],
+ "window": [
+  {
+   "width": 900,
+   "height": 700,
+   "split": 600,
+   "splits": null,
+   "answer": [
+    900,
+    700,
+    0.6
+   ]
+  },
+  {
+   "width": 480,
+   "height": 360,
+   "split": 150,
+   "splits": "{\"hardwareHide\": 0.4}",
+   "answer": [
+    480,
+    360,
+    0.4
+   ]
+  },
+  {
+   "width": 8000,
+   "height": 8000,
+   "split": 850,
+   "splits": "{}",
+   "answer": [
+    8000,
+    8000,
+    0.85
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 600,
+   "splits": "not json",
+   "answer": [
+    720,
+    640,
+    0.6
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "[1, 2]",
+   "answer": [
+    720,
+    640,
+    0.3
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "{\"hardwareHide\": \"0.25\"}",
+   "answer": [
+    720,
+    640,
+    0.25
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "{\"hardwareHide\": \"x\"}",
+   "answer": [
+    720,
+    640,
+    0.3
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "{\"hardwareHide\": null}",
+   "answer": [
+    720,
+    640,
+    0.3
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "{\"hardwareHide\": true}",
+   "answer": [
+    720,
+    640,
+    1.0
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "{\"other\": 0.9}",
+   "answer": [
+    720,
+    640,
+    0.3
+   ]
+  },
+  {
+   "width": 720,
+   "height": 640,
+   "split": 300,
+   "splits": "{\"hardwareHide\": 0.123456}",
+   "answer": [
+    720,
+    640,
+    0.123456
+   ]
+  }
+ ],
+ "save_window_size": [
+  {
+   "width": 1000,
+   "height": 800,
+   "stored": [
+    1000,
+    800
+   ]
+  },
+  {
+   "width": 500,
+   "height": 400,
+   "stored": [
+    500,
+    400
+   ]
+  }
+ ],
+ "save_split": [
+  {
+   "share": 0.4,
+   "stored": "{\"a\": 1, \"hardwareHide\": 0.4, \"zed\": 0.5}"
+  },
+  {
+   "share": 0.123456,
+   "stored": "{\"a\": 1, \"hardwareHide\": 0.1235, \"zed\": 0.5}"
+  },
+  {
+   "share": 5e-05,
+   "stored": "{\"a\": 1, \"hardwareHide\": 0.0001, \"zed\": 0.5}"
+  },
+  {
+   "share": 0.99995,
+   "stored": "{\"a\": 1, \"hardwareHide\": 1.0, \"zed\": 0.5}"
+  },
+  {
+   "share": 0.5,
+   "stored": "{\"a\": 1, \"hardwareHide\": 0.5, \"zed\": 0.5}"
+  },
+  {
+   "share": 1.0,
+   "stored": "{\"a\": 1, \"hardwareHide\": 1.0, \"zed\": 0.5}"
+  },
+  {
+   "share": 0.33335,
+   "stored": "{\"a\": 1, \"hardwareHide\": 0.3333, \"zed\": 0.5}"
+  }
+ ],
+ "access_denied": [
+  [
+   0,
+   false
+  ],
+  [
+   5,
+   true
+  ],
+  [
+   32,
+   false
+  ],
+  [
+   -1,
+   false
+  ]
+ ],
+ "forget_unlisted_photos": [
+  {
+   "photos": {
+    "HID\\A\\1": "a.png",
+    "HID\\B\\2": "b.png",
+    "hid\\c\\3": "c.png",
+    "HID\\D\\4": "d.png"
+   },
+   "links": {
+    "HID\\D\\4": "Some Stick"
+   },
+   "rows": [
+    {
+     "instanceIds": [
+      "HID\\A\\1"
+     ],
+     "instanceId": "HID\\A\\1"
+    }
+   ],
+   "after": {
+    "HID\\A\\1": "a.png",
+    "HID\\D\\4": "d.png"
+   },
+   "log": [
+    [
+     "DEBUG",
+     "HidHide forgot photo of ['HID\\\\B\\\\2', 'HID\\\\C\\\\3']"
+    ]
+   ]
+  },
+  {
+   "photos": {
+    "HID\\A\\1": "a.png",
+    "HID\\B\\2": "b.png",
+    "hid\\c\\3": "c.png",
+    "HID\\D\\4": "d.png"
+   },
+   "links": {
+    "HID\\D\\4": "Some Stick"
+   },
+   "rows": [
+    {
+     "instanceId": "hid\\b\\2"
+    }
+   ],
+   "after": {
+    "HID\\B\\2": "b.png",
+    "HID\\D\\4": "d.png"
+   },
+   "log": [
+    [
+     "DEBUG",
+     "HidHide forgot photo of ['HID\\\\A\\\\1', 'HID\\\\C\\\\3']"
+    ]
+   ]
+  },
+  {
+   "photos": {
+    "HID\\A\\1": "a.png",
+    "HID\\B\\2": "b.png",
+    "hid\\c\\3": "c.png",
+    "HID\\D\\4": "d.png"
+   },
+   "links": {
+    "HID\\D\\4": "Some Stick"
+   },
+   "rows": [
+    {
+     "instanceIds": [],
+     "instanceId": "HID\\C\\3"
+    }
+   ],
+   "after": {
+    "hid\\c\\3": "c.png",
+    "HID\\D\\4": "d.png"
+   },
+   "log": [
+    [
+     "DEBUG",
+     "HidHide forgot photo of ['HID\\\\A\\\\1', 'HID\\\\B\\\\2']"
+    ]
+   ]
+  },
+  {
+   "photos": {
+    "HID\\A\\1": "a.png",
+    "HID\\B\\2": "b.png",
+    "hid\\c\\3": "c.png",
+    "HID\\D\\4": "d.png"
+   },
+   "links": {
+    "HID\\D\\4": "Some Stick"
+   },
+   "rows": [
+    {
+     "instanceIds": null,
+     "instanceId": null
+    },
+    {
+     "instanceId": ""
+    }
+   ],
+   "after": {
+    "HID\\D\\4": "d.png"
+   },
+   "log": [
+    [
+     "DEBUG",
+     "HidHide forgot photo of ['HID\\\\A\\\\1', 'HID\\\\B\\\\2', 'HID\\\\C\\\\3']"
+    ]
+   ]
+  },
+  {
+   "photos": {
+    "HID\\A\\1": "a.png",
+    "HID\\B\\2": "b.png",
+    "hid\\c\\3": "c.png",
+    "HID\\D\\4": "d.png"
+   },
+   "links": {
+    "HID\\D\\4": "Some Stick"
+   },
+   "rows": [],
+   "after": {
+    "HID\\D\\4": "d.png"
+   },
+   "log": [
+    [
+     "DEBUG",
+     "HidHide forgot photo of ['HID\\\\A\\\\1', 'HID\\\\B\\\\2', 'HID\\\\C\\\\3']"
+    ]
+   ]
+  }
+ ],
+ "parents": {
+  "HID\\VID_046D&PID_C216\\1": "USB\\VID_046D&PID_C216\\A1",
+  "HID\\VID_046D&PID_C216\\2": "USB\\VID_046D&PID_C216\\A1",
+  "HID\\VID_231D&PID_0200\\9": "USB\\VID_231D&PID_0200\\B2",
+  "HID\\VIGEM\\1": "USB\\VID_045E&PID_028E\\D4",
+  "USB\\VID_045E&PID_028E\\D4": "ROOT\\ViGEmBus\\0000",
+  "ROOT\\ViGEmBus\\0000": "ROOT\\SYSTEM"
+ },
+ "descriptions": {
+  "ROOT\\ViGEmBus\\0000": "Virtual Gamepad Emulation Bus",
+  "USB\\VID_046D&PID_C216\\A1": "USB Input Device"
+ },
+ "reset_available": [
+  {
+   "label": "real",
+   "rows": [
+    {
+     "instanceId": "HID\\VID_046D&PID_C216\\1",
+     "instanceIds": [
+      "HID\\VID_046D&PID_C216\\1",
+      "HID\\VID_046D&PID_C216\\2"
+     ],
+     "gamingIds": [
+      "HID\\VID_046D&PID_C216\\1"
+     ],
+     "name": "Logitech Pad",
+     "canHide": true,
+     "photo": "",
+     "gaming": true,
+     "openDenied": false
+    }
+   ],
+   "result": true
+  },
+  {
+   "label": "gaming_only_filter",
+   "rows": [
+    {
+     "instanceId": "HID\\VID_231D&PID_0200\\9",
+     "instanceIds": [
+      "HID\\VID_231D&PID_0200\\9"
+     ],
+     "gamingIds": [],
+     "name": "VKB Gladiator",
+     "canHide": true,
+     "photo": "",
+     "gaming": false,
+     "openDenied": true
+    }
+   ],
+   "result": false
+  },
+  {
+   "label": "none_gaming",
+   "rows": [
+    {
+     "instanceId": "HID\\VID_231D&PID_0200\\9",
+     "instanceIds": [
+      "HID\\VID_231D&PID_0200\\9"
+     ],
+     "gamingIds": [],
+     "name": "VKB Gladiator",
+     "canHide": true,
+     "photo": "",
+     "gaming": false,
+     "openDenied": true
+    },
+    {
+     "instanceId": "HID\\X\\3",
+     "instanceIds": [
+      "HID\\X\\3"
+     ],
+     "name": "Other",
+     "canHide": true,
+     "photo": "",
+     "gaming": false,
+     "openDenied": false
+    }
+   ],
+   "result": false
+  },
+  {
+   "label": "vigem_only",
+   "rows": [
+    {
+     "instanceId": "HID\\VIGEM\\1",
+     "instanceIds": [
+      "HID\\VIGEM\\1"
+     ],
+     "name": "Xbox",
+     "gamingIds": [
+      "HID\\VIGEM\\1"
+     ]
+    }
+   ],
+   "result": false
+  },
+  {
+   "label": "empty",
+   "rows": [],
+   "result": false
+  },
+  {
+   "label": "no_gaming_key",
+   "rows": [
+    {
+     "instanceId": "HID\\X\\3",
+     "instanceIds": [
+      "HID\\X\\3"
+     ],
+     "name": "Other",
+     "canHide": true,
+     "photo": "",
+     "gaming": false,
+     "openDenied": false
+    },
+    {
+     "instanceId": "HID\\VID_231D&PID_0200\\9",
+     "instanceIds": [
+      "HID\\VID_231D&PID_0200\\9"
+     ],
+     "name": "VKB"
+    }
+   ],
+   "result": true
+  }
+ ]
+}

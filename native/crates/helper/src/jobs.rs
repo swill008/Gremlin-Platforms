@@ -717,7 +717,15 @@ pub fn parse_status(text: &str) -> Vec<(i64, String)> {
             .collect();
         (!word.is_empty()).then(|| (id, word.to_uppercase()))
     }
-    text.lines().filter_map(one).collect()
+    // A dict in Python: a repeated id keeps its first place and its last word.
+    let mut found: Vec<(i64, String)> = Vec::new();
+    for (id, word) in text.lines().filter_map(one) {
+        match found.iter_mut().find(|(known, _)| *known == id) {
+            Some(slot) => slot.1 = word,
+            None => found.push((id, word)),
+        }
+    }
+    found
 }
 
 /// Device numbers `vJoyConfig -t` lists as existing (not MISSING/UNKNOWN).
@@ -727,6 +735,22 @@ pub fn parse_status_list(text: &str) -> Vec<i64> {
         .filter(|(_, word)| word != "MISSING" && word != "UNKNOWN")
         .map(|(id, _)| id)
         .collect()
+}
+
+/// Ids another process holds (BUSY or OWNED; vJoyConfig is its own process, so both mean
+/// someone else), sorted; empty when vJoyConfig can't be read (Python `busy_vjoy_devices`).
+pub fn busy_vjoy_devices(env: &JobEnv) -> Vec<i64> {
+    let (_, output) = env.run(
+        &[env.vjoyconfig_path(), "-t".to_owned()],
+        VJOYCONFIG_TIMEOUT,
+    );
+    let mut busy: Vec<i64> = parse_status(&output)
+        .into_iter()
+        .filter(|(_, word)| word == "BUSY" || word == "OWNED")
+        .map(|(id, _)| id)
+        .collect();
+    busy.sort_unstable();
+    busy
 }
 
 /// What vJoy has now (read-only); empty when vJoy or vJoyConfig is missing.

@@ -53,7 +53,7 @@ const NO_FILE: &str = "This device has no module file yet.";
 /// `gremlin.modules.ids.OSC`.
 const OSC_DEVICE: &str = "a7c3e91b4d2f4e189b062f8c1d5a6e70";
 
-type Members = Vec<(String, Vec<u8>)>;
+pub type Members = Vec<(String, Vec<u8>)>;
 
 // ---- environment ------------------------------------------------------------------
 
@@ -226,7 +226,8 @@ fn entry_json(value: &Value) -> Vec<u8> {
 
 // ---- picture references (store.normal_ref and friends) -------------------------------
 
-fn is_outside_ref(text: &str) -> bool {
+/// `store._is_outside_ref`: a `file:` URL or an absolute path.
+pub fn is_outside_ref(text: &str) -> bool {
     if text.to_lowercase().starts_with("file:") {
         return true;
     }
@@ -282,6 +283,18 @@ pub fn picture_name(reference: &str) -> String {
     } else {
         name.to_owned()
     }
+}
+
+/// `store._layer_refs`: the picture layers a document names, sorted.
+pub fn layer_refs_of(doc: &Value) -> Vec<String> {
+    let mut refs = BTreeSet::new();
+    if doc.is_object() {
+        layer_refs(doc, &mut refs);
+    } else if let Some(nodes) = Some(doc) {
+        // A bare node list (`{"nodes": nodes}`).
+        layer_refs(&serde_json::json!({ "nodes": nodes }), &mut refs);
+    }
+    refs.into_iter().collect()
 }
 
 fn layer_refs(doc: &Value, refs: &mut BTreeSet<String>) {

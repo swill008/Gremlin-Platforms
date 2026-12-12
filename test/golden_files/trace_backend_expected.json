@@ -1,0 +1,1369 @@
+{
+ "devices": [
+  [
+   "11111111-2222-3333-4444-555555555555",
+   "Alpha Stick",
+   [
+    1,
+    2,
+    3
+   ],
+   12,
+   1
+  ],
+  [
+   "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+   "beta pedals",
+   [
+    1,
+    2
+   ],
+   0,
+   0
+  ]
+ ],
+ "targets": {
+  "11111111-2222-3333-4444-555555555555": [
+   [
+    "axis",
+    1,
+    "→ vJoy 1 X"
+   ],
+   [
+    "button",
+    3,
+    "→ vJoy 1 Button 3"
+   ]
+  ],
+  "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee": []
+ },
+ "initial": {
+  "enabled": false,
+  "since": null,
+  "max_mb": 5,
+  "axis_rate": 10.0,
+  "keep_on": false,
+  "file_size": 0,
+  "main_is_file": false,
+  "older_is_file": false,
+  "older_size": null,
+  "notice": "",
+  "file_path": "<ROOT>\\logs\\trace.log",
+  "lines": [],
+  "hidhide": false,
+  "screen_saver": false,
+  "window": false,
+  "timing": false,
+  "osc": []
+ },
+ "now": {
+  "hms": "03:13:20"
+ },
+ "max_mb": [
+  {
+   "text": "10",
+   "result": "",
+   "max_mb": 10
+  },
+  {
+   "text": "10.0",
+   "result": "",
+   "max_mb": 10
+  },
+  {
+   "text": " 25 ",
+   "result": "",
+   "max_mb": 25
+  },
+  {
+   "text": "0",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 25
+  },
+  {
+   "text": "1000",
+   "result": "",
+   "max_mb": 1000
+  },
+  {
+   "text": "1001",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 1000
+  },
+  {
+   "text": "abc",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 1000
+  },
+  {
+   "text": "",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 1000
+  },
+  {
+   "text": "5.5",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 1000
+  },
+  {
+   "text": "1e1",
+   "result": "",
+   "max_mb": 10
+  },
+  {
+   "text": "nan",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 10
+  },
+  {
+   "text": "inf",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 10
+  },
+  {
+   "text": "-3",
+   "result": "Max size is 1 to 1000 MB",
+   "max_mb": 10
+  },
+  {
+   "text": "1_0",
+   "result": "",
+   "max_mb": 10
+  }
+ ],
+ "axis_rate": [
+  {
+   "text": "5",
+   "result": "",
+   "axis_rate": 5.0
+  },
+  {
+   "text": "0.1",
+   "result": "",
+   "axis_rate": 0.1
+  },
+  {
+   "text": "0.05",
+   "result": "Axis lines is 0.1 to 50 per second",
+   "axis_rate": 0.1
+  },
+  {
+   "text": "50",
+   "result": "",
+   "axis_rate": 50.0
+  },
+  {
+   "text": "50.1",
+   "result": "Axis lines is 0.1 to 50 per second",
+   "axis_rate": 50.0
+  },
+  {
+   "text": " 2.5 ",
+   "result": "",
+   "axis_rate": 2.5
+  },
+  {
+   "text": "abc",
+   "result": "Axis lines is 0.1 to 50 per second",
+   "axis_rate": 2.5
+  },
+  {
+   "text": "1e1",
+   "result": "",
+   "axis_rate": 10.0
+  },
+  {
+   "text": "nan",
+   "result": "Axis lines is 0.1 to 50 per second",
+   "axis_rate": 10.0
+  },
+  {
+   "text": "-1",
+   "result": "Axis lines is 0.1 to 50 per second",
+   "axis_rate": 10.0
+  },
+  {
+   "text": "0.1234",
+   "result": "",
+   "axis_rate": 0.123
+  },
+  {
+   "text": "",
+   "result": "Axis lines is 0.1 to 50 per second",
+   "axis_rate": 0.123
+  }
+ ],
+ "ticks": [
+  {
+   "step": "set_device_on",
+   "a": {
+    "ticks": [
+     true,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_off_clears_all",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_axis_1",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1
+     ],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_axis_3",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_button_5",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_hat_0",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     [
+      0
+     ]
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_bad_kind",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     [
+      0
+     ]
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_bad_device",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     [
+      0
+     ]
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_tick_b",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     [
+      0
+     ]
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_oos_a",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     [
+      0
+     ]
+    ],
+    "oos": true
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_oos_bad",
+   "a": {
+    "ticks": [
+     false,
+     [
+      1,
+      3
+     ],
+     [
+      5
+     ],
+     [
+      0
+     ]
+    ],
+    "oos": true
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_device_off",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": true
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_oos_off",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_hidhide",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": false,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_screen_saver",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": false,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_window",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": false,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_timing",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_osc_inputs",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": [
+     "inputs"
+    ]
+   }
+  },
+  {
+   "step": "set_osc_receive",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": [
+     "receive",
+     "inputs"
+    ]
+   }
+  },
+  {
+   "step": "set_osc_bad",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": [
+     "receive",
+     "inputs"
+    ]
+   }
+  },
+  {
+   "step": "set_osc_inputs_off",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": [
+     "receive"
+    ]
+   }
+  },
+  {
+   "step": "set_osc_all_on",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": [
+     "receive",
+     "inputs",
+     "output",
+     "feedback",
+     "setup"
+    ]
+   }
+  },
+  {
+   "step": "set_osc_all_off",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": true,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": []
+   }
+  },
+  {
+   "step": "set_hidhide_off",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": false,
+    "hidhide": false,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": []
+   }
+  },
+  {
+   "step": "keep_on",
+   "a": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "b": {
+    "ticks": [
+     false,
+     [],
+     [
+      1
+     ],
+     []
+    ],
+    "oos": false
+   },
+   "bad": {
+    "ticks": [
+     false,
+     [],
+     [],
+     []
+    ],
+    "oos": false
+   },
+   "flags": {
+    "keep_on": true,
+    "hidhide": false,
+    "screen_saver": true,
+    "window": true,
+    "timing": true,
+    "osc": []
+   }
+  }
+ ],
+ "view": [
+  {
+   "step": "on",
+   "enabled": true,
+   "since": 1700000000.25,
+   "max_mb": 10,
+   "axis_rate": 0.123,
+   "keep_on": true,
+   "file_size": 104,
+   "main_is_file": true,
+   "older_is_file": false,
+   "older_size": null,
+   "notice": "",
+   "file_path": "<ROOT>\\logs\\trace.log",
+   "lines": [
+    [
+     "03:13:20.250",
+     "",
+     "EVENT",
+     "--- 2023-11-15 ---",
+     false
+    ],
+    [
+     "03:13:20.250",
+     "",
+     "EVENT",
+     "Tracing on",
+     false
+    ],
+    [
+     "03:13:20.250",
+     "State",
+     "EVENT",
+     "State (tracing on)",
+     false
+    ]
+   ],
+   "hidhide": false,
+   "screen_saver": true,
+   "window": true,
+   "timing": true,
+   "osc": []
+  },
+  {
+   "step": "view_cleared",
+   "lines": []
+  },
+  {
+   "step": "clear_file",
+   "result": "",
+   "enabled": true,
+   "since": 1700000000.25,
+   "max_mb": 10,
+   "axis_rate": 0.123,
+   "keep_on": true,
+   "file_size": 44,
+   "main_is_file": true,
+   "older_is_file": false,
+   "older_size": null,
+   "notice": "",
+   "file_path": "<ROOT>\\logs\\trace.log",
+   "lines": [
+    [
+     "03:13:20.250",
+     "",
+     "EVENT",
+     "Trace file cleared",
+     false
+    ]
+   ],
+   "hidhide": false,
+   "screen_saver": true,
+   "window": true,
+   "timing": true,
+   "osc": []
+  },
+  {
+   "step": "notice_cleared",
+   "notice": ""
+  },
+  {
+   "step": "off",
+   "enabled": false,
+   "since": null,
+   "max_mb": 10,
+   "axis_rate": 0.123,
+   "keep_on": true,
+   "file_size": 81,
+   "main_is_file": true,
+   "older_is_file": false,
+   "older_size": null,
+   "notice": "",
+   "file_path": "<ROOT>\\logs\\trace.log",
+   "lines": [
+    [
+     "03:13:20.250",
+     "",
+     "EVENT",
+     "Trace file cleared",
+     false
+    ],
+    [
+     "03:13:20.250",
+     "",
+     "EVENT",
+     "Tracing off",
+     false
+    ]
+   ],
+   "hidhide": false,
+   "screen_saver": true,
+   "window": true,
+   "timing": true,
+   "osc": []
+  }
+ ],
+ "version_moves": {
+  "v": true
+ }
+}

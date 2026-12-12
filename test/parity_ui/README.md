@@ -58,3 +58,5 @@ used through `window_tools.py`, which keeps each in the transcript.
 
 Helpers beyond `Ui`: `wtools.py` (`key`, `click`, `drag`, `resize`, `set_value`, `read` with S42 details,
 `wait`) and `help_view.py` (the Help window as chapters, folds and topics).
+
+Family C, first half (FAM-4): `test_device_image.py` (10: Home card Add / Change / Remove Image, Undo / Redo, Module Setup Save and Cancel; from `test_device_image_e2e.py`, `test_device_image_setup.py`), `test_home_cards.py` (2: the red line's words, Export / Import Device in the card menu); helper `card_helpers.py` (Home cards, their menu and submenus). Left in the old files: TMP-60.
