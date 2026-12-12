@@ -719,7 +719,9 @@ dependencies = [
  "mdns-sd",
  "rodio",
  "serde_json",
+ "time",
  "windows",
+ "zip",
 ]
 
 [[package]]

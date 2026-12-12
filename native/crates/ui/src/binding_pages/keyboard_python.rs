@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-18): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The Keyboard page's Python side (05 S128, S131): one Python object
 //! (`gremlin.ui.rust_install._KeyboardBackend`, a `_LayoutProfileBackend` with the Keyboard's

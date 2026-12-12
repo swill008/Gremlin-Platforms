@@ -111,10 +111,15 @@ def _filetime(ticks: int) -> datetime.datetime | None:
     """A FILETIME (100 ns since 1601, UTC) as a local time without zone."""
     if ticks <= 0:
         return None
-    utc = datetime.datetime(1601, 1, 1, tzinfo=datetime.UTC) + datetime.timedelta(
-        microseconds=ticks // 10
-    )
-    return utc.astimezone().replace(tzinfo=None)
+    try:
+        utc = datetime.datetime(1601, 1, 1, tzinfo=datetime.UTC) + datetime.timedelta(
+            microseconds=ticks // 10
+        )
+        return utc.astimezone().replace(tzinfo=None)
+    except (OSError, OverflowError, ValueError):
+        # Before 1970 or after the year 3000 the C runtime can't make a local
+        # time: an unknown start time, as when it can't be read.
+        return None
 
 
 def _key(path: str) -> str:

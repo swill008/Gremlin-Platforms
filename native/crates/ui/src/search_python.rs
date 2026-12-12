@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-12): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H10: the Python side of the Search window (`gremlin_ui.set_search_backend` and the four
 //! entry points the program calls: `search_index_changed`, `search_notice`, `search_listened`,

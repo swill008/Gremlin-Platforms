@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-2): removed at J3 (the switch); hybrid-only, whole file
 
 """Loads the Rust UI module (`gremlin.gremlin_ui`, native/crates/ui) into this
 PySide6 process and makes its objects (Rust port stage H).

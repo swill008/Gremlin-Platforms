@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-8): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! The `gremlin_ui` Python extension module: the start-up guard, QML registration and the
 //! helpers Python needs to use Rust QObjects. Pointers cross as integers
@@ -5548,6 +5549,13 @@ impl crate::device_map::chips::Pairing for PyPairing {
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
+    // J1-F: the settings facade
+    crate::facade::config::register(m)?;
+    crate::facade::activity_log::register(m)?;
+    crate::facade::log_file::register(m)?;
+    // J1-E: the stores' facades
+    crate::facade::osc_files::register(m)?;
+    crate::facade::logical_store::register(m)?;
     m.add_function(wrap_pyfunction!(emit_log, m)?)?;
     m.add_function(wrap_pyfunction!(rust_qt, m)?)?;
     m.add_function(wrap_pyfunction!(check_qt, m)?)?;

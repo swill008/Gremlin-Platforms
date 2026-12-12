@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// TEMP (TMP-9): removed at J3 (the switch); the hybrid's Python adapter, whole file
 
 //! H24 part b: the Python side of the action editor models: `gremlin_ui.
 //! set_action_editor_backend(backend)` (`rust_action_editors.Backend`: `call(handle, name,

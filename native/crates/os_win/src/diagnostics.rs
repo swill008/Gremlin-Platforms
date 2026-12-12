@@ -1,0 +1,862 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Help > Save Diagnostics (01 S132): one zip with the program's logs, its settings, the
+//! device list and the program and Windows versions, and the open profile only when asked for.
+//! The user's name in folder paths becomes `<user>` in everything written, file names
+//! included. Python `gremlin/diagnostics.py`.
+//!
+//! [`collect`] runs on the main thread (it asks the program, through [`DiagSource`], for the
+//! devices and the open profile's text); [`write_zip`] only reads files and writes the zip, so
+//! it runs on a worker.
+//!
+//! Differences from Python:
+//! * What Python reads from the running program (`util`, `trace`, `window_state`, the open
+//!   profile, the input driver) comes through [`DiagSource`], [`VersionFacts`], and
+//!   [`devices`]' inputs, which the app fills; "now" is a [`LocalTime`] the caller makes with
+//!   [`now_local`].
+//! * [`versions`] takes the Windows build, edition, Python and Qt facts as inputs; the Rust
+//!   program has no Python, so the app gives the strings it wants shown.
+//! * [`devices`] takes the lists whole: a failure while the rows are being read (not before)
+//!   is not modelled (Python keeps the rows made so far).
+//! * The zip's own header fields differ from Python's `zipfile` (creator system and file
+//!   attributes bytes); the entries (names, order, text, deflate) are the same.
+//! * A path is shown as Python's `str(Path)` shows it only as far as `/` becoming `\`.
+//! * Three programs now hold a copy of `write_failure._write_problem` (here, in
+//!   `core/library_build.rs`, in `ui/device_map/hardware.rs`): the crates cannot share a private
+//!   function; one shared owner is a later clean-up.
+
+use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+
+use gremlin_core::clock::Clock;
+use gremlin_core::device_zip::dumps_indent2;
+use gremlin_core::fingerprint::windows_lower;
+use gremlin_core::library::{os_error_class, os_error_text_paths, os_strerror, OsStyle};
+use gremlin_core::pytext;
+use serde_json::{json, Map, Value};
+
+use crate::process_paths::{self, LocalTime};
+
+pub const USER: &str = "<user>";
+/// In a file name: Windows can't make a file with < or > in its name, so the zip's own file
+/// names use this instead.
+pub const USER_IN_NAMES: &str = "(user)";
+/// A log bigger than this goes in as its last part only.
+pub const MAX_LOG_BYTES: u64 = 8 * 1024 * 1024;
+pub const FAILURE_LEAD: &str = "Diagnostics not saved.";
+/// The Input Tester's files in `<data>\tester` (D-02-INPUT-TESTER addendum item 5).
+pub const TESTER_FILES: [&str; 4] = ["tester.log", "tester.log.1", "expected.json", "result.json"];
+const FALLBACK: &str = "the zip could not be written there";
+
+// ---------------------------------------------------------------- names and scrubbing
+
+/// `Path(text).name`.
+fn path_name(text: &str) -> String {
+    let text = text.replace('/', "\\");
+    let rest = text.split_once(':').map_or(text.as_str(), |(drive, rest)| {
+        if drive.chars().count() == 1 {
+            rest
+        } else {
+            text.as_str()
+        }
+    });
+    rest.split('\\')
+        .rfind(|part| !part.is_empty() && *part != ".")
+        .unwrap_or("")
+        .to_owned()
+}
+
+/// The user's name as it shows in folder paths: the Windows user name (`USERNAME`) and the
+/// name of the user's own folder (`USERPROFILE`'s last part), as they can differ; names of two
+/// characters or more, longest first.
+pub fn user_names(username: &str, userprofile: &str) -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for name in [username.to_owned(), path_name(userprofile)] {
+        if name.chars().count() >= 2 && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    // Python sorts a set by length, longest first; equal lengths keep no particular order.
+    names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
+    names
+}
+
+/// The characters `re` also matches with IGNORECASE for a lower-case letter (Python 3.13
+/// `re/_casefix.py`, written by `make_diagnostics_expected.py`).
+const CASEFIX: &str = include_str!("diagnostics/casefix.txt");
+
+fn simple_lower(c: char) -> char {
+    pytext::lower(&c.to_string()).chars().next().unwrap_or(c)
+}
+
+fn casefix(lower: char) -> Vec<char> {
+    let key = format!("{:x}", u32::from(lower));
+    CASEFIX
+        .lines()
+        .find_map(|line| {
+            let mut parts = line.split(' ');
+            (parts.next() == Some(key.as_str())).then(|| {
+                parts
+                    .filter_map(|h| u32::from_str_radix(h, 16).ok().and_then(char::from_u32))
+                    .collect()
+            })
+        })
+        .unwrap_or_default()
+}
+
+/// A literal character of a pattern under IGNORECASE against a character of the text.
+fn same_char(pattern: char, text: char) -> bool {
+    if pattern == text {
+        return true;
+    }
+    let lo = simple_lower(pattern);
+    let lt = simple_lower(text);
+    lt == lo || casefix(lo).contains(&lt)
+}
+
+fn matches_at(text: &[char], at: usize, name: &[char]) -> bool {
+    at + name.len() <= text.len() && name.iter().zip(&text[at..]).all(|(p, t)| same_char(*p, *t))
+}
+
+/// Python `re.sub(pattern, repl, text, flags=IGNORECASE)` over `text` for one name, where
+/// `ok(before, after)` says whether the match is allowed by its look-behind and look-ahead.
+fn replace_name(
+    text: &str,
+    name: &str,
+    repl: &str,
+    ok: &dyn Fn(Option<char>, Option<char>) -> bool,
+) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let name: Vec<char> = name.chars().collect();
+    let mut out = String::new();
+    let mut i = 0;
+    while i < chars.len() {
+        if matches_at(&chars, i, &name)
+            && ok(
+                i.checked_sub(1).map(|p| chars[p]),
+                chars.get(i + name.len()).copied(),
+            )
+        {
+            out.push_str(repl);
+            i += name.len();
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
+}
+
+/// text with the user's name in folder paths replaced by `<user>`: the name as a whole folder
+/// in a path, after a slash or backslash, up to the next one, a quote, a space, `:;,)]>` or the
+/// end of the line.
+pub fn scrub(text: &str, names: &[String]) -> String {
+    let mut text = text.to_owned();
+    for name in names {
+        text = replace_name(&text, name, USER, &|before, after| {
+            before.is_some_and(|c| c == '\\' || c == '/')
+                && after.is_none_or(|c| {
+                    matches!(
+                        c,
+                        '\\' | '/' | '"' | '\'' | ':' | ';' | ',' | ')' | ']' | '>'
+                    ) || pytext::is_space(c)
+                })
+        });
+    }
+    text
+}
+
+/// A file name with the user's name in it replaced by `(user)` (the name as a whole word: not
+/// next to a letter or digit).
+pub fn scrub_name(file_name: &str, names: &[String]) -> String {
+    let mut text = file_name.to_owned();
+    for name in names {
+        text = replace_name(&text, name, USER_IN_NAMES, &|before, after| {
+            before.is_none_or(|c| !pytext::is_alnum(c))
+                && after.is_none_or(|c| !pytext::is_alnum(c))
+        });
+    }
+    text
+}
+
+// ---------------------------------------------------------------- times and names
+
+/// `datetime.fromtimestamp(clock.now())`: the program clock's time as a local time.
+pub fn now_local(clock: &dyn Clock) -> Option<LocalTime> {
+    let since = clock
+        .now()
+        .duration_since(std::time::SystemTime::UNIX_EPOCH)
+        .ok()?;
+    // Python rounds to the nearest microsecond, halves to even.
+    let nanos = since.subsec_nanos();
+    let (mut secs, mut micro) = (since.as_secs() as i64, nanos / 1000);
+    let rest = nanos % 1000;
+    if rest > 500 || (rest == 500 && micro % 2 == 1) {
+        micro += 1;
+    }
+    if micro == 1_000_000 {
+        micro = 0;
+        secs += 1;
+    }
+    process_paths::unix_to_local(secs, micro, &process_paths::local_offset)
+}
+
+/// `Gremlin-Platforms diagnostics 2026-01-02 0304.zip`.
+pub fn default_name(now: &LocalTime) -> String {
+    format!(
+        "Gremlin-Platforms diagnostics {:04}-{:02}-{:02} {:02}{:02}.zip",
+        now.year, now.month, now.day, now.hour, now.minute
+    )
+}
+
+/// `datetime.isoformat(timespec="seconds")`.
+pub fn made_text(now: &LocalTime) -> String {
+    format!(
+        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}",
+        now.year, now.month, now.day, now.hour, now.minute, now.second
+    )
+}
+
+// ---------------------------------------------------------------- versions and devices
+
+/// What `versions()` shows; the app fills it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VersionFacts {
+    pub version: String,
+    /// `platform.platform()`.
+    pub windows: String,
+    /// The interpreter's version (Python's `sys.version.split()[0]`; the Rust program has none).
+    pub python: String,
+    pub frozen: bool,
+    /// "10.0.26200"; shown when known.
+    pub windows_build: Option<String>,
+    pub windows_edition: Option<String>,
+    pub pyside: Option<String>,
+    pub qt: Option<String>,
+}
+
+/// The versions entry, keys in Python's order.
+pub fn versions(facts: &VersionFacts) -> Value {
+    let mut out = Map::new();
+    out.insert("program".into(), json!("Gremlin-Platforms R2"));
+    out.insert("version".into(), json!(facts.version));
+    out.insert("windows".into(), json!(facts.windows));
+    out.insert("python".into(), json!(facts.python));
+    out.insert("frozen".into(), json!(facts.frozen));
+    for (key, value) in [
+        ("windowsBuild", &facts.windows_build),
+        ("windowsEdition", &facts.windows_edition),
+        ("pyside", &facts.pyside),
+        ("qt", &facts.qt),
+    ] {
+        if let Some(value) = value {
+            out.insert(key.into(), json!(value));
+        }
+    }
+    Value::Object(out)
+}
+
+/// An error as Python shows it: `{type(exc).__name__}: {exc}`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PyError {
+    pub kind: String,
+    pub text: String,
+}
+
+impl PyError {
+    pub fn new(kind: &str, text: &str) -> Self {
+        Self {
+            kind: kind.to_owned(),
+            text: text.to_owned(),
+        }
+    }
+
+    fn shown(&self) -> String {
+        format!("{}: {}", self.kind, self.text)
+    }
+}
+
+/// One device the input driver lists now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeviceRow {
+    pub name: String,
+    /// The device's GUID text as the driver gives it (braces and case as they come).
+    pub guid: String,
+    pub is_virtual: bool,
+    pub vendor_id: i64,
+    pub product_id: i64,
+    pub axes: i64,
+    pub buttons: i64,
+    pub hats: i64,
+}
+
+/// One device module.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ModuleRow {
+    pub name: String,
+    /// The bound device's GUID text ("" when none).
+    pub bound_guid: String,
+    pub is_output: bool,
+    /// The module's device folder name, and its module file's name.
+    pub folder: String,
+    pub file_name: String,
+}
+
+fn guid_text(value: &str) -> String {
+    pytext::upper(pytext::strip(value).trim_matches(|c| c == '{' || c == '}'))
+}
+
+/// The device list from the input side: every device the input driver lists now, and every
+/// device module (input modules say whether their device is connected). `connected(guid)`
+/// is `hardware.device_connected`; an `Err` counts as not connected.
+pub fn devices(
+    devices: &Result<Vec<DeviceRow>, PyError>,
+    modules: &Result<Vec<ModuleRow>, PyError>,
+    connected: &dyn Fn(&str) -> Result<bool, PyError>,
+) -> Value {
+    let mut out = Map::new();
+    let mut device_list = Vec::new();
+    let mut device_error = None;
+    match devices {
+        Ok(rows) => {
+            for dev in rows {
+                device_list.push(json!({
+                    "name": dev.name,
+                    "id": guid_text(&dev.guid),
+                    "kind": if dev.is_virtual { "vJoy device" } else { "Game controller" },
+                    "connected": true,
+                    "vendorId": format!("{:04X}", dev.vendor_id),
+                    "productId": format!("{:04X}", dev.product_id),
+                    "axes": dev.axes,
+                    "buttons": dev.buttons,
+                    "hats": dev.hats,
+                }));
+            }
+        }
+        Err(error) => device_error = Some(error.shown()),
+    }
+    let mut module_list = Vec::new();
+    let mut module_error = None;
+    match modules {
+        Ok(rows) => {
+            for module in rows {
+                let mut row = Map::new();
+                row.insert("name".into(), json!(module.name));
+                row.insert("id".into(), json!(guid_text(&module.bound_guid)));
+                row.insert(
+                    "kind".into(),
+                    json!(if module.is_output {
+                        "Output module"
+                    } else {
+                        "Input module"
+                    }),
+                );
+                row.insert("folder".into(), json!(module.folder));
+                row.insert(
+                    "file".into(),
+                    json!(format!("{}/{}", module.folder, module.file_name)),
+                );
+                if !module.is_output {
+                    let is_connected = !module.bound_guid.is_empty()
+                        && connected(&module.bound_guid).unwrap_or(false);
+                    row.insert("connected".into(), json!(is_connected));
+                }
+                module_list.push(Value::Object(row));
+            }
+        }
+        Err(error) => module_error = Some(error.shown()),
+    }
+    out.insert("devices".into(), Value::Array(device_list));
+    out.insert("modules".into(), Value::Array(module_list));
+    if let Some(text) = device_error {
+        out.insert("devicesError".into(), json!(text));
+    }
+    if let Some(text) = module_error {
+        out.insert("modulesError".into(), json!(text));
+    }
+    Value::Object(out)
+}
+
+// ---------------------------------------------------------------- the plan
+
+/// What goes in the zip: read on the main thread, written on a worker.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plan {
+    pub logs: Option<PathBuf>,
+    pub settings: Option<PathBuf>,
+    pub devices: Value,
+    pub versions: Value,
+    pub profile_name: String,
+    /// The open profile as XML, or `None` when it is left out.
+    pub profile_text: Option<String>,
+    /// The Input Tester's folder; `None` leaves it out.
+    pub tester: Option<PathBuf>,
+    pub names: Vec<String>,
+    pub made: String,
+    /// window-state.txt (read on the main thread) and recent-window-events.txt (01 S132, S177).
+    pub window_state: String,
+    pub recent_events: String,
+    /// state.txt: the trace's state snapshot (01 S146-S150).
+    pub state: String,
+}
+
+/// The open profile.
+#[derive(Clone, Debug)]
+pub struct ProfileFacts {
+    /// The profile's file ("" when it has none yet).
+    pub fpath: String,
+    /// Its text as it is now (unsaved changes included), or why that failed.
+    pub xml: Result<String, PyError>,
+}
+
+/// What `collect` asks the running program (Python reads these from `util`, `trace`,
+/// `window_state`, `shared_state`, `input_tester_link`, the input side). A failing read is the
+/// exception Python caught.
+pub trait DiagSource {
+    fn logs_dir(&self) -> Result<PathBuf, PyError>;
+    /// `Path(util.userprofile_path()) / "configuration.json"`.
+    fn settings_path(&self) -> Result<PathBuf, PyError>;
+    fn tester_dir(&self) -> Result<PathBuf, PyError>;
+    fn devices(&self) -> Value;
+    fn versions(&self) -> Value;
+    /// `shared_state.current_profile`; `None` when none is open.
+    fn profile(&self) -> Option<ProfileFacts>;
+    fn window_state(&self) -> Result<String, PyError>;
+    fn recent_lines(&self) -> Result<Vec<String>, PyError>;
+    fn snapshot_text(&self) -> Result<String, PyError>;
+    /// The program's own failure line (Python's `syslog.exception`).
+    fn log_exception(&self, text: &str);
+}
+
+/// The open profile's file name and its text as it is now; when the text can't be made, the
+/// saved file's text; `Err` when that can't be read either (Python raises).
+fn profile_of(source: &dyn DiagSource) -> Result<(String, Option<String>), String> {
+    let Some(profile) = source.profile() else {
+        return Ok((String::new(), None));
+    };
+    let name = if profile.fpath.is_empty() {
+        "Untitled.xml".to_owned()
+    } else {
+        path_name(&profile.fpath)
+    };
+    match profile.xml {
+        Ok(text) => Ok((name, Some(text))),
+        Err(_) => {
+            source.log_exception("Diagnostics: profile text");
+            if !profile.fpath.is_empty() && Path::new(&profile.fpath).is_file() {
+                let bytes = std::fs::read(&profile.fpath).map_err(|e| e.to_string())?;
+                let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&bytes);
+                let text = String::from_utf8(bytes.to_vec()).map_err(|e| e.to_string())?;
+                Ok((name, Some(text)))
+            } else {
+                Ok((name, None))
+            }
+        }
+    }
+}
+
+/// What to save, read on the main thread. `names` are [`user_names`] of the program's
+/// environment; `now` is [`now_local`] of the program clock. `Err` is an exception Python
+/// would have raised.
+pub fn collect(
+    include_profile: bool,
+    source: &dyn DiagSource,
+    names: Vec<String>,
+    now: &LocalTime,
+) -> Result<Plan, String> {
+    let (profile_name, profile_text) = if include_profile {
+        profile_of(source)?
+    } else {
+        (String::new(), None)
+    };
+    let window_state = source
+        .window_state()
+        .unwrap_or_else(|e| format!("Window state not available: {}", e.shown()));
+    let recent = source.recent_lines().unwrap_or_default();
+    let recent_events = if recent.is_empty() {
+        "No recent window events.".to_owned()
+    } else {
+        recent.join("\n")
+    };
+    let state = source
+        .snapshot_text()
+        .unwrap_or_else(|e| format!("State not available: {}", e.shown()));
+    Ok(Plan {
+        logs: source.logs_dir().ok(),
+        settings: source.settings_path().ok(),
+        devices: source.devices(),
+        versions: source.versions(),
+        profile_name,
+        profile_text,
+        tester: source.tester_dir().ok(),
+        names,
+        made: made_text(now),
+        window_state,
+        recent_events,
+        state,
+    })
+}
+
+// ---------------------------------------------------------------- writing
+
+/// `str(Path)`: backslashes.
+fn shown(path: &Path) -> String {
+    path.display().to_string().replace('/', "\\")
+}
+
+fn file_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// A read that failed, as Python's `f"{path}: {exc.strerror or exc}"` shows it.
+fn read_error(path: &Path, error: &io::Error, style: OsStyle) -> String {
+    format!("{}: {}", shown(path), os_strerror(error, style))
+}
+
+/// Python `_read_text`: the file as text (`errors="replace"`); a file over `max` bytes as its
+/// last `max` bytes with a line saying so.
+fn read_text(path: &Path, max: u64) -> Result<String, (io::Error, OsStyle)> {
+    let size = std::fs::metadata(path)
+        .map_err(|e| (e, OsStyle::WinError))?
+        .len();
+    let mut file = std::fs::File::open(path).map_err(|e| (e, OsStyle::Errno))?;
+    if size > max {
+        file.seek(SeekFrom::Start(size - max))
+            .map_err(|e| (e, OsStyle::Errno))?;
+    }
+    let mut data = Vec::new();
+    file.read_to_end(&mut data)
+        .map_err(|e| (e, OsStyle::Errno))?;
+    let text = String::from_utf8_lossy(&data).into_owned();
+    if size > max {
+        let kept = max / 1024;
+        return Ok(format!(
+            "[only the last {kept} KB of {} KB]\n{text}",
+            size / 1024
+        ));
+    }
+    Ok(text)
+}
+
+fn readme(plan: &Plan, included: &[String]) -> String {
+    let mut lines = vec![
+        "Gremlin-Platforms diagnostics".to_owned(),
+        format!("Made: {}", plan.made),
+        String::new(),
+        "The user's name in folder paths is replaced by <user> (in file names by (user))."
+            .to_owned(),
+        String::new(),
+        "Contents:".to_owned(),
+    ];
+    lines.extend(included.iter().map(|n| format!("  {n}")));
+    if plan.profile_text.is_none() {
+        lines.push(String::new());
+        lines.push("The open profile is not included.".to_owned());
+    }
+    format!("{}\n", lines.join("\n"))
+}
+
+/// Why a zip was not written: the error, how Python's exception would show it, and which
+/// kind of call raised it (the text of an error differs by call).
+#[derive(Debug)]
+pub struct WriteError {
+    pub error: io::Error,
+    /// `str(exc)`.
+    pub text: String,
+    pub style: OsStyle,
+}
+
+impl WriteError {
+    fn from_io(error: io::Error, paths: &[&str], style: OsStyle) -> Self {
+        Self {
+            text: os_error_text_paths(&error, paths, style),
+            error,
+            style,
+        }
+    }
+
+    /// What `failure_text` needs of the exception.
+    pub fn failure(&self) -> Failure {
+        Failure {
+            os_class: Some(os_error_class(&self.error).to_owned()),
+            reason: os_strerror(&self.error, self.style),
+        }
+    }
+}
+
+impl std::fmt::Display for WriteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+/// The names and texts of the zip's entries, README first.
+pub fn entries(plan: &Plan, max_log_bytes: u64) -> Result<Vec<(String, String)>, WriteError> {
+    let names = &plan.names;
+    let mut list: Vec<(String, String)> = Vec::new();
+    let mut add = |arcname: &str, text: &str| {
+        list.push((scrub_name(arcname, names), scrub(text, names)));
+    };
+    add("versions.json", &dumps_indent2(&plan.versions));
+    add("devices.json", &dumps_indent2(&plan.devices));
+    if let Some(settings) = &plan.settings {
+        match read_text(settings, max_log_bytes) {
+            Ok(text) => add(&format!("settings/{}", file_name(settings)), &text),
+            Err((error, style)) => {
+                add(
+                    "settings/not-read.txt",
+                    &read_error(settings, &error, style),
+                );
+            }
+        }
+    }
+    if let Some(logs) = plan.logs.as_ref().filter(|p| p.is_dir()) {
+        let mut paths: Vec<PathBuf> = std::fs::read_dir(logs)
+            .map_err(|e| WriteError::from_io(e, &[&shown(logs)], OsStyle::WinError))?
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .collect();
+        // `sorted(iterdir())` compares Windows paths without regard to case.
+        paths.sort_by_key(|p| windows_lower(&file_name(p)));
+        for path in paths.iter().filter(|p| p.is_file()) {
+            let name = file_name(path);
+            match read_text(path, max_log_bytes) {
+                Ok(text) => add(&format!("logs/{name}"), &text),
+                Err((error, style)) => add(
+                    &format!("logs/{name}.not-read.txt"),
+                    &read_error(path, &error, style),
+                ),
+            }
+        }
+    }
+    if let Some(tester) = &plan.tester {
+        for name in TESTER_FILES {
+            let path = tester.join(name);
+            if !path.is_file() {
+                continue;
+            }
+            match read_text(&path, max_log_bytes) {
+                Ok(text) => add(&format!("tester/{name}"), &text),
+                Err((error, style)) => add(
+                    &format!("tester/{name}.not-read.txt"),
+                    &read_error(&path, &error, style),
+                ),
+            }
+        }
+    }
+    add(
+        "window-state.txt",
+        if plan.window_state.is_empty() {
+            "Window state not available."
+        } else {
+            &plan.window_state
+        },
+    );
+    add(
+        "recent-window-events.txt",
+        if plan.recent_events.is_empty() {
+            "No recent window events."
+        } else {
+            &plan.recent_events
+        },
+    );
+    // The profile's file name is in it: scrubbed as a file name.
+    let state = if plan.state.is_empty() {
+        "State not available."
+    } else {
+        &plan.state
+    };
+    let state: Vec<String> = state.split('\n').map(|x| scrub_name(x, names)).collect();
+    add("state.txt", &state.join("\n"));
+    if let Some(text) = &plan.profile_text {
+        let name = if plan.profile_name.is_empty() {
+            "profile.xml"
+        } else {
+            &plan.profile_name
+        };
+        add(&format!("profile/{name}"), text);
+    }
+    let included: Vec<String> = list.iter().map(|(n, _)| n.clone()).collect();
+    let mut all = vec![("README.txt".to_owned(), readme(plan, &included))];
+    all.extend(list);
+    Ok(all)
+}
+
+/// Writes the zip at `dest` (a part file, then swapped in, so a failure leaves no half zip).
+/// `stamp` is the time the entries are marked with.
+pub fn write_zip(plan: &Plan, dest: &Path, stamp: &LocalTime) -> Result<(), WriteError> {
+    write_zip_limited(plan, dest, stamp, MAX_LOG_BYTES)
+}
+
+/// [`write_zip`] with the size limit of a log given (tests use a small one).
+pub fn write_zip_limited(
+    plan: &Plan,
+    dest: &Path,
+    stamp: &LocalTime,
+    max_log_bytes: u64,
+) -> Result<(), WriteError> {
+    let mut part_name = dest.as_os_str().to_owned();
+    part_name.push(".part");
+    let part = PathBuf::from(part_name);
+    let result = write_part(plan, &part, stamp, max_log_bytes).and_then(|()| {
+        std::fs::rename(&part, dest)
+            .map_err(|e| WriteError::from_io(e, &[&shown(&part), &shown(dest)], OsStyle::WinError))
+    });
+    if result.is_err() {
+        let _ = std::fs::remove_file(&part);
+    }
+    result
+}
+
+fn write_part(
+    plan: &Plan,
+    part: &Path,
+    stamp: &LocalTime,
+    max_log_bytes: u64,
+) -> Result<(), WriteError> {
+    let entries = entries(plan, max_log_bytes)?;
+    let part_text = shown(part);
+    let file = std::fs::File::create(part)
+        .map_err(|e| WriteError::from_io(e, &[&part_text], OsStyle::Errno))?;
+    let to_error = |e: zip::result::ZipError| {
+        let io_error = match e {
+            zip::result::ZipError::Io(io_error) => io_error,
+            other => io::Error::other(other.to_string()),
+        };
+        WriteError {
+            text: os_error_text_paths(&io_error, &[], OsStyle::Errno),
+            error: io_error,
+            style: OsStyle::Errno,
+        }
+    };
+    let mut zip = zip::ZipWriter::new(file);
+    let mut options = zip::write::SimpleFileOptions::default()
+        .compression_method(zip::CompressionMethod::Deflated)
+        .unix_permissions(0o600);
+    if let Ok(year) = u16::try_from(stamp.year) {
+        if let Ok(time) = zip::DateTime::from_date_and_time(
+            year,
+            stamp.month as u8,
+            stamp.day as u8,
+            stamp.hour as u8,
+            stamp.minute as u8,
+            stamp.second as u8,
+        ) {
+            options = options.last_modified_time(time);
+        }
+    }
+    for (name, text) in &entries {
+        zip.start_file(name.as_str(), options).map_err(to_error)?;
+        zip.write_all(text.as_bytes())
+            .map_err(|e| WriteError::from_io(e, &[], OsStyle::Errno))?;
+    }
+    zip.finish().map_err(to_error)?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------- failures
+
+/// An exception as `failure_text` reads it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Failure {
+    /// The Python class when it is an `OSError` (`PermissionError`, `FileNotFoundError`,
+    /// `OSError` ...); `None` for any other exception.
+    pub os_class: Option<String>,
+    /// `str(exc.strerror or exc)`.
+    pub reason: String,
+}
+
+/// `write_failure._write_problem(path, fallback)`: why a file could not be written at `path`,
+/// in a few words (probes the folder).
+pub fn write_problem(path: &Path, fallback: &str) -> String {
+    let folder = path.parent().filter(|p| !p.as_os_str().is_empty());
+    if path.as_os_str().is_empty() || !folder.is_none_or(Path::is_dir) {
+        return "the folder does not exist".to_owned();
+    }
+    if path.is_dir() {
+        return "a folder has that name".to_owned();
+    }
+    if path.exists() {
+        if let Err(e) = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(path)
+        {
+            return match os_error_class(&e) {
+                "PermissionError" => "the file is read-only or open in another program".to_owned(),
+                _ => os_strerror(&e, OsStyle::Errno),
+            };
+        }
+    } else {
+        let folder = folder.map_or_else(|| PathBuf::from("."), Path::to_path_buf);
+        let probe = folder.join(format!("gremlin_probe_{}.tmp", std::process::id()));
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&probe)
+        {
+            Ok(file) => {
+                drop(file);
+                let _ = std::fs::remove_file(&probe);
+            }
+            Err(e) => {
+                return match os_error_class(&e) {
+                    "PermissionError" => "the folder is read-only".to_owned(),
+                    _ => os_strerror(&e, OsStyle::Errno),
+                };
+            }
+        }
+    }
+    fallback.to_owned()
+}
+
+/// Which file, which folder and why (as 07 Q19).
+pub fn failure_text(dest: &Path, failure: Option<&Failure>) -> String {
+    let reason = failure
+        .filter(|f| {
+            f.os_class
+                .as_deref()
+                .is_some_and(|c| c != "PermissionError" && c != "FileNotFoundError")
+        })
+        .map(|f| f.reason.clone())
+        .unwrap_or_default();
+    let why = if reason.is_empty() {
+        write_problem(dest, FALLBACK)
+    } else {
+        reason
+    };
+    let parent = dest
+        .parent()
+        .map(shown)
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| ".".to_owned());
+    format!(
+        "{FAILURE_LEAD} {} could not be written to {parent}: {why}.",
+        file_name(dest)
+    )
+}
+
+/// `write_zip`, then (ok, message): where the zip went, or the failure. A failure is logged to
+/// `log` as the "system" log's warning.
+pub fn save(
+    plan: &Plan,
+    dest: &Path,
+    stamp: &LocalTime,
+    log: &mut dyn FnMut(&str),
+) -> (bool, String) {
+    match write_zip(plan, dest, stamp) {
+        Ok(()) => (true, format!("Diagnostics saved to {}.", shown(dest))),
+        Err(error) => {
+            log(&format!(
+                "Diagnostics: {} not written: {error}",
+                shown(dest)
+            ));
+            (false, failure_text(dest, Some(&error.failure())))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;
