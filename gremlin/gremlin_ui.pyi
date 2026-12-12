@@ -366,6 +366,10 @@ def set_hardware_backend(factory: Callable[[], object]) -> None:
     backend (gremlin.ui.rust_install._HardwareBackend) for each
     HardwareLayoutModel."""
 
+def set_osc_layout_backend(factory: Callable[[], object]) -> None:
+    """The OSC page's Python side: a callable that returns a new backend
+    (gremlin.ui.rust_install._OscLayoutBackend) for each OscLayoutModel."""
+
 # ---- H23: Device Mapping Editor ----------------------------------------------------
 
 class DeviceMapBackend:

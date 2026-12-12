@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 import gremlin
 from gremlin import action_state, osc, osc_feedback, osc_pattern
@@ -223,14 +224,14 @@ def model(qapp: object, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(odf, "read_feedback", lambda: [dict(r) for r in store["rows"]])
     monkeypatch.setattr(odf, "write_feedback", write)
     monkeypatch.setattr(fbm, "_current_profile", lambda: None)
-    return SimpleNamespace(m=fbm.OscFeedbackModel(), store=store)
+    return SimpleNamespace(m=OscFeedbackModel(), store=store)
 
 
 def test_feedback_row_address_refuses_patterns(model: SimpleNamespace) -> None:
     m = model.m
     for address in ("/fader/*", "/f?", "/f/[12]", "/f/{a,b}"):
         assert m.setRowValue(0, "address", address) is False
-        assert m.message == osc_pattern.NO_PATTERN
+        assert m.property("message") == osc_pattern.NO_PATTERN
         assert fbm.check_address(address) == osc_pattern.NO_PATTERN
     assert model.store["rows"][0]["address"] == "/m"
     assert len(model.store["rows"]) == 1

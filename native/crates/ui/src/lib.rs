@@ -202,6 +202,8 @@ pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
 pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
 #[cfg(feature = "qt")]
 pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
+#[cfg(feature = "qt")]
+pub mod osc_layout_model; // OSC page: the page's QObject
 
 #[cfg(feature = "qt")]
 mod python;

@@ -3,13 +3,17 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The Rust OscFeedbackModel (the real Qt model, Gremlin.Backend) over the real OSC file
-answers like the Python OscFeedbackModel that OscLayoutModel still uses for its choices:
-the same steps on both, the same answers, rows, messages and file. The Rust rules are
-also proven step by step against the old model in
-native/crates/ui/src/osc_feedback_window/tests.rs."""
+answers as the old Python OscFeedbackModel did: the same steps give the same answers,
+rows, messages and file. The Python model's answers were recorded once, step by step,
+in test/golden_files/osc_feedback_python_steps.json before that model was deleted. The
+Rust rules are also proven step by step in
+native/crates/ui/src/osc_feedback_window/tests.rs.
+
+Spec: none (no behaviour change)."""
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -18,6 +22,8 @@ import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file as odf
 from gremlin.ui import osc_feedback_model as fbm
+
+_GOLDEN = Path(__file__).parents[1] / "golden_files" / "osc_feedback_python_steps.json"
 
 
 @pytest.fixture
@@ -90,11 +96,7 @@ def _run(make: object, file: Path) -> list[tuple]:
         seen.append((name, answer, look))
     ids = {t["id"]: t["name"] for t in odf.read_targets()}
     file_rows = [
-        {
-            k: (ids.get(v, v) if k == "target" else v)
-            for k, v in r.items()
-            if k != "id"
-        }
+        {k: (ids.get(v, v) if k == "target" else v) for k, v in r.items() if k != "id"}
         for r in odf.read_feedback()
     ]
     seen.append(("file", file_rows, {}))
@@ -103,27 +105,26 @@ def _run(make: object, file: Path) -> list[tuple]:
 
 def test_the_rust_model_answers_like_the_python_model(osc_file: Path) -> None:
     qt_app.app()
-    python = _run(lambda: fbm.OscFeedbackModel(), osc_file)
+    python = json.loads(_GOLDEN.read_text("utf-8"))
     rust = _run(lambda: rust_osc.OscFeedbackModel(), osc_file)
     assert len(python) == len(rust)
     for step, (p, r) in enumerate(zip(python, rust, strict=True)):
-        assert p == r, f"step {step}: {p[0]}"
+        assert p == json.loads(json.dumps(r)), f"step {step}: {p[0]}"
 
 
 def test_a_write_reloads_the_model_inside_the_write(osc_file: Path) -> None:
     """Python's handler for the file's change notice ran inside the write: `changed`
     comes twice for one edit, as it did from the Python model."""
     qt_app.app()
-    for make in (lambda: fbm.OscFeedbackModel(), lambda: rust_osc.OscFeedbackModel()):
-        osc_file.unlink(missing_ok=True)
-        model = make()
-        seen: list[str] = []
-        model.changed.connect(lambda seen=seen: seen.append("changed"))
-        assert model.addRow() is True
-        assert seen == ["changed", "changed"], make
-        seen.clear()
-        assert model.setSetting("resend_run", False) is True
-        assert seen == ["changed", "changed"], make
+    osc_file.unlink(missing_ok=True)
+    model = rust_osc.OscFeedbackModel()
+    seen: list[str] = []
+    model.changed.connect(lambda seen=seen: seen.append("changed"))
+    assert model.addRow() is True
+    assert seen == ["changed", "changed"]
+    seen.clear()
+    assert model.setSetting("resend_run", False) is True
+    assert seen == ["changed", "changed"]
 
 
 def test_inf_and_nan_raise_in_whole_number_fields_and_wide_numbers_stay(
@@ -176,8 +177,8 @@ def test_two_models_hear_a_notice_in_the_order_python_ran_their_handlers(
     made, the writer's own nested among them; the Rust models say the same things in the
     same order, each at once (none waits for the end of the step)."""
     qt_app.app()
-    python = _order(lambda: fbm.OscFeedbackModel(), osc_file)
     rust = _order(lambda: rust_osc.OscFeedbackModel(), osc_file)
-    # The first model writes: its handler (nested), the second's, then its own reload.
-    assert python[:4] == ["A", "B", "A", "|"], python
+    # What the Python models said (recorded before they were deleted). The first model
+    # writes: its handler (nested), the second's, then its own reload.
+    python = ["A", "B", "A", "|", "A", "B", "B", "|", "A", "B"]
     assert rust == python, (rust, python)

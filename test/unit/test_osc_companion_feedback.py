@@ -18,13 +18,13 @@ from typing import Any
 
 import pytest
 from PySide6 import QtTest
+from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 import gremlin
 from gremlin import osc_device_file as odf
 from gremlin import osc_feedback
 from gremlin.modules import output
 from gremlin.ui import osc_feedback_model
-from gremlin.ui.osc_feedback_model import OscFeedbackModel
 
 
 @pytest.fixture
@@ -81,7 +81,7 @@ def test_key_color_template_has_off_on_colors(qapp: object, osc_file: Path) -> N
     assert (row["off_value"], row["on_value"]) == ("#333333", "#2a7a46")
     assert row["source"] == {"kind": "vjoy_button", "device": 2, "input": 1}
     assert row["template"] == "companion_color"
-    shown = model.rows[0]
+    shown = model.property("rows")[0]
     assert (shown["offValue"], shown["onValue"]) == ("#333333", "#2a7a46")
 
 

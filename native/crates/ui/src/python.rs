@@ -5655,5 +5655,9 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_photo_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_device_photo_maker, m)?)?;
     m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::binding_pages::osc_python::set_osc_layout_backend,
+        m
+    )?)?;
     Ok(())
 }

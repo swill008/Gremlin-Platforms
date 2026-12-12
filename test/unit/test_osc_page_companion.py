@@ -158,7 +158,8 @@ def test_osc_page_bar_menu_and_monitor_in_the_program(
     assert problems == [], problems
     got = {
         x.split(" ", 2)[1]: json.loads(x.split(" ", 2)[2])
-        for x in lines if x.startswith("RESULT ")
+        for x in lines
+        if x.startswith("RESULT ")
     }
     assert got["page"] is True
     assert got["empty-text"] == "No OSC inputs yet. Right-click here to add some."
@@ -168,8 +169,14 @@ def test_osc_page_bar_menu_and_monitor_in_the_program(
     assert got["setup-signal"] is True
     assert got["setup-window"] is True
     menu = got["menu"]
-    for row in ("Change Address…", "Edit Settings…", "Copy for Companion",
-                "Send Test Press", "Add Action", "History"):
+    for row in (
+        "Change Address…",
+        "Edit Settings…",
+        "Copy for Companion",
+        "Send Test Press",
+        "Add Action",
+        "History",
+    ):
         assert row in menu, (row, menu)
     clip = got["clipboard"]
     assert "Target Hostname or IP: 192.168.1.20" in clip

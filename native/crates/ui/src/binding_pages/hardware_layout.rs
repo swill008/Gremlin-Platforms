@@ -113,7 +113,7 @@ pub trait HardwareEnv {
     fn follow_device(&self, _uuid: &str) {}
 }
 
-fn normalize(raw: &KeyLayout) -> KeyLayout {
+pub(crate) fn normalize(raw: &KeyLayout) -> KeyLayout {
     let mut groups: Vec<String> = Vec::new();
     for g in &raw.groups {
         let t = pytext::strip(g).to_owned();
@@ -150,14 +150,14 @@ fn same_group(a: &str, b: &str) -> bool {
     pytext::casefold(&squash(a)) == pytext::casefold(&squash(b))
 }
 
-fn smap_set(map: &mut Vec<(String, String)>, key: &str, value: String) {
+pub(crate) fn smap_set(map: &mut Vec<(String, String)>, key: &str, value: String) {
     match map.iter_mut().find(|(k, _)| k == key) {
         Some(e) => e.1 = value,
         None => map.push((key.to_owned(), value)),
     }
 }
 
-fn smap_get<'a>(map: &'a [(String, String)], key: &str) -> Option<&'a String> {
+pub(crate) fn smap_get<'a>(map: &'a [(String, String)], key: &str) -> Option<&'a String> {
     map.iter().find(|(k, _)| k == key).map(|(_, v)| v)
 }
 

@@ -49,6 +49,7 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "test" / "journeys"))
+sys.path.insert(0, str(ROOT / "test"))  # rust_osc_layout
 from _harness import (  # noqa: E402  # pyright: ignore[reportMissingImports]
     Journey,
     run_journey,
@@ -138,13 +139,19 @@ def _parent_key(address: str) -> str:
 
 
 def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
-    from gremlin.ui.osc_layout import OscLayoutModel
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    def made() -> Any:  # noqa: ANN401
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+        found = rust_models.find_page_models(j.win, "OscLayoutModel")
+        if found:
+            return OscPage.wrap(found[0])
+        return None
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
-    return j.wait_until(
-        lambda: j.win.findChild(OscLayoutModel), "the OSC page's layout model"
-    )
+    return j.wait_until(made, "the OSC page's layout model")
 
 
 def _add(j: Journey, settings: dict) -> bool:

@@ -13,9 +13,5 @@ def close_osc_page(model: Any) -> None:  # noqa: ANN401
     not enough: a failed test's traceback keeps it alive, still connected
     to oscDeviceModified, and it rebuilt on a later test's stand-in profile
     (seed 809820, unit-2)."""
-    import shiboken6
-
-    if not shiboken6.isValid(model):
-        return
     model.endPane()
-    shiboken6.delete(model)
+    model.delete()

@@ -148,6 +148,10 @@ pub trait QtSink {
     fn begin_remove_rows(&mut self, first: usize, last: usize);
     fn end_remove_rows(&mut self);
     fn data_changed(&mut self, first: usize, last: usize);
+    /// `dataChanged` with the roles that changed (empty: all).
+    fn data_changed_roles(&mut self, first: usize, last: usize, _roles: &[i32]) {
+        self.data_changed(first, last);
+    }
     fn begin_reset(&mut self);
     fn end_reset(&mut self);
     fn signal(&mut self, signal: BaseSignal);
@@ -460,10 +464,12 @@ impl<P: Page> Driver<P> {
     fn apply_rows(&self, change: RowChange, sink: &mut dyn QtSink) {
         let len = self.shown.borrow().len();
         match change {
-            RowChange::Changed { first, rows } if !rows.is_empty() && first + rows.len() <= len => {
+            RowChange::Changed { first, rows, roles }
+                if !rows.is_empty() && first + rows.len() <= len =>
+            {
                 let last = first + rows.len() - 1;
                 self.shown.borrow_mut()[first..=last].clone_from_slice(&rows);
-                sink.data_changed(first, last);
+                sink.data_changed_roles(first, last, &roles);
             }
             RowChange::Removed { first, last } if first <= last && last < len => {
                 sink.begin_remove_rows(first, last);

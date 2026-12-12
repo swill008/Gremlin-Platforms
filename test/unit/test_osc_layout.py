@@ -3,7 +3,7 @@
 
 """The OSC page's row model on the shared base (D-09-OSC-PAGE, batch 1).
 
-OscLayoutModel: one parent per OSC input with the settings line (S134),
+OscPage: one parent per OSC input with the settings line (S134),
 groups / order / your names in OSC's module file (S28, S133), page Undo
 (S131) also for the Add window's edits, no Hide system name (S132),
 live value and last seen (S141), Send Test (S145), Change Address, Edit
@@ -20,6 +20,8 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file, osc_pattern, plugin_manager, shared_state
 from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime
@@ -27,11 +29,6 @@ from gremlin.profile import Profile
 from gremlin.types import InputType
 from gremlin.ui import osc_device_model
 from gremlin.ui.osc_device_model import OscDeviceManagementModel
-from gremlin.ui.osc_layout import (
-    OscLayoutModel,
-    OscLayoutStore,
-    settings_line,
-)
 from test.unit._device_folders import module_path
 from test.unit._osc_page import close_osc_page
 
@@ -55,13 +52,13 @@ def copied(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 @pytest.fixture
-def page(qapp: object, modules: Path) -> Iterator[OscLayoutModel]:
+def page(qapp: object, modules: Path) -> Iterator[OscPage]:
     OscDevice().rows.reset()
     OscRuntime().reset_live()
     saved = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
-    model = OscLayoutModel()
+    model = OscPage()
     yield model
     close_osc_page(model)
     OscDevice().rows.reset()
@@ -83,7 +80,7 @@ def _key(address: str) -> str:
     return f"parent:{word}:{row.input_id}"
 
 
-def _rows(model: OscLayoutModel) -> list[dict]:
+def _rows(model: OscPage) -> list[dict]:
     names = {int(k): bytes(v.data()).decode() for k, v in model.roleNames().items()}
     out = []
     for r in range(model.rowCount()):
@@ -92,7 +89,7 @@ def _rows(model: OscLayoutModel) -> list[dict]:
     return out
 
 
-def _parent(model: OscLayoutModel, address: str) -> dict:
+def _parent(model: OscPage, address: str) -> dict:
     key = _key(address)
     [row] = [r for r in _rows(model) if r["key"] == key]
     return row
@@ -121,7 +118,7 @@ def _actions(address: str) -> int:
     )
 
 
-def _bind(page: OscLayoutModel, address: str) -> None:
+def _bind(page: OscPage, address: str) -> None:
     page.beginNewAction(_key(address))
     shadow: Any = page._pane_shadow
     shadow.action_sequences[0].root_action.insert_action(_vjoy(3), "children")
@@ -133,7 +130,7 @@ def _bind(page: OscLayoutModel, address: str) -> None:
 
 
 def test_each_input_is_a_parent_row_with_its_settings_line(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/deck/1", mode="button")
     _add("/fader", mode="axis", range_min=-1, range_max=1, source=1)
@@ -147,31 +144,21 @@ def test_each_input_is_a_parent_row_with_its_settings_line(
     assert [r["rowKind"] for r in _rows(page)] == ["group", "parent", "parent"]
 
 
-def test_settings_line_words() -> None:
-    from gremlin.osc_rows import OscRow
-
-    trig = OscRow("u", InputType.JoystickButton, 1, "/t", trigger=True, delay_ms=250)
-    assert settings_line(trig) == (
+def test_settings_line_words(page: OscPage) -> None:
+    _add("/t", mode="button", trigger=True, delay_ms=250)
+    _add("/d", mode="change", cmd_mode="data", data=["1", "2"])
+    _add("/e", mode="encoder")
+    assert _parent(page, "/t")["subtitle"] == (
         "Button · Message only · Source value: P1 · Trigger on message · 250 ms"
     )
-    data = OscRow(
-        "u",
-        InputType.JoystickButton,
-        1,
-        "/d",
-        mode="change",
-        cmd_mode="data",
-        data=["1", "2"],
-    )
-    assert settings_line(data) == "Change · Message + data: 1, 2"
-    enc = OscRow("u", InputType.JoystickAxis, 1, "/e", mode="encoder")
-    assert settings_line(enc) == (
+    assert _parent(page, "/d")["subtitle"] == "Change · Message + data: 1, 2"
+    assert _parent(page, "/e")["subtitle"] == (
         "Encoder · Format: Auto · Output: Axis · Step size: 0.05"
     )
 
 
 def test_a_new_input_with_no_actions_takes_its_first_action(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     """OP2 / S130 on the page's shared pane: Add Action on an empty input."""
     _add("/deck/1")
@@ -186,7 +173,7 @@ def test_a_new_input_with_no_actions_takes_its_first_action(
 
 
 def test_your_name_shows_beside_the_address_and_never_hides_it(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/deck/1")
     key = _key("/deck/1")
@@ -197,7 +184,7 @@ def test_your_name_shows_beside_the_address_and_never_hides_it(
     assert page.hidesSystem(key) is False
 
 
-def test_filters_type_and_search(page: OscLayoutModel) -> None:
+def test_filters_type_and_search(page: OscPage) -> None:
     _add("/deck/1")
     _add("/fader", mode="axis")
     page.setFilter("", "axis", False, False, False)
@@ -214,7 +201,7 @@ def test_filters_type_and_search(page: OscLayoutModel) -> None:
 
 
 def test_groups_order_and_names_are_kept_in_osc_json(
-    page: OscLayoutModel, modules: Path
+    page: OscPage, modules: Path
 ) -> None:
     _add("/deck/1")
     _add("/deck/2")
@@ -246,14 +233,25 @@ def test_groups_order_and_names_are_kept_in_osc_json(
     assert doc["claim"]["friendly"][f"osc:{uid}"] == "Volume"
 
     osc_device_file.load()
-    again = OscLayoutStore()
-    again.load()
-    assert again.group_names() == ["Stream Deck"]
-    assert [i.address for i in again.ordered()] == ["/deck/2", "/deck/1", "/fader"]
-    assert again[uid].second_name == "Volume"
+    again = OscPage()
+    try:
+        shown = [r for r in _rows(again) if r["rowKind"] in ("group", "parent")]
+        assert [r["systemName"] for r in shown if r["rowKind"] == "parent"] == [
+            "/deck/2",
+            "/deck/1",
+            "/fader",
+        ]
+        assert [
+            r["title"]
+            for r in shown
+            if r["rowKind"] == "group" and r["title"] != "Ungrouped"
+        ] == ["Stream Deck"]
+        assert _parent(again, "/fader")["userName"] == "Volume"
+    finally:
+        close_osc_page(again)
 
 
-def test_order_by_address(page: OscLayoutModel) -> None:
+def test_order_by_address(page: OscPage) -> None:
     for address in ("/c", "/a", "/b"):
         _add(address)
     page.sortBySystem()
@@ -265,7 +263,7 @@ def test_order_by_address(page: OscLayoutModel) -> None:
     assert page.property("lastChange") == "Last change: Sort by Address"
 
 
-def test_group_move_is_undone(page: OscLayoutModel) -> None:
+def test_group_move_is_undone(page: OscPage) -> None:
     _add("/deck/1")
     page.addGroup("G")
     page.setSelection([_key("/deck/1")])
@@ -279,7 +277,7 @@ def test_group_move_is_undone(page: OscLayoutModel) -> None:
 
 
 def test_delete_takes_the_input_and_its_actions_and_undo_puts_both_back(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/deck/1")
     _bind(page, "/deck/1")
@@ -294,7 +292,7 @@ def test_delete_takes_the_input_and_its_actions_and_undo_puts_both_back(
     assert OscDevice().rows.by_uid(uid) is None
 
 
-def test_clear_all_is_one_undo_step(page: OscLayoutModel) -> None:
+def test_clear_all_is_one_undo_step(page: OscPage) -> None:
     _add("/a")
     _add("/b", mode="axis")
     page.clearAll()
@@ -304,7 +302,7 @@ def test_clear_all_is_one_undo_step(page: OscLayoutModel) -> None:
     assert sorted(r.label for r in OscDevice().rows.rows()) == ["/a", "/b"]
 
 
-def test_the_add_window_edits_are_page_undo_steps(page: OscLayoutModel) -> None:
+def test_the_add_window_edits_are_page_undo_steps(page: OscPage) -> None:
     """S131: Add / Import through OscDeviceManagementModel."""
     add = OscDeviceManagementModel()
     added: list[str] = []
@@ -323,7 +321,7 @@ def test_the_add_window_edits_are_page_undo_steps(page: OscLayoutModel) -> None:
     assert OscDevice().find_address("/new") is not None
 
 
-def test_change_address_checks_and_undoes(page: OscLayoutModel) -> None:
+def test_change_address_checks_and_undoes(page: OscPage) -> None:
     _add("/one")
     _add("/two")
     key = _key("/one")
@@ -339,7 +337,7 @@ def test_change_address_checks_and_undoes(page: OscLayoutModel) -> None:
 
 
 def test_edit_settings_for_shows_shared_values_and_blanks_differences(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/a", mode="button", delay_ms=100)
     _add("/b", mode="button", delay_ms=200)
@@ -352,7 +350,7 @@ def test_edit_settings_for_shows_shared_values_and_blanks_differences(
 
 
 def test_apply_settings_changes_only_the_given_fields_in_one_step(
-    page: OscLayoutModel,
+    page: OscPage,
 ) -> None:
     _add("/a", delay_ms=100)
     _add("/b", delay_ms=200)
@@ -376,7 +374,7 @@ def test_apply_settings_changes_only_the_given_fields_in_one_step(
 # -- live value, Send Test, Companion -------------------------------------------
 
 
-def test_live_value_and_send_test_update_only_that_row(page: OscLayoutModel) -> None:
+def test_live_value_and_send_test_update_only_that_row(page: OscPage) -> None:
     _add("/deck/1")
     _add("/fader", mode="axis")
     assert _parent(page, "/deck/1")["lastSeen"] == "never"
@@ -384,6 +382,7 @@ def test_live_value_and_send_test_update_only_that_row(page: OscLayoutModel) -> 
     page.dataChanged.connect(lambda a, b, roles=None: changed.append(a.row()))
     # No Run: actions don't fire, the live value still shows (S145).
     assert page.sendTest(_key("/fader"), "value", 0.5) is False
+    rust_models.settle(0)
     row = _parent(page, "/fader")
     assert row["liveValue"] == "0.00"  # 0.5 of 0..1 is the middle, -1..1 scale
     assert row["liveSynthetic"] is True
@@ -391,11 +390,12 @@ def test_live_value_and_send_test_update_only_that_row(page: OscLayoutModel) -> 
     index = next(i for i, r in enumerate(_rows(page)) if r["key"] == _key("/fader"))
     assert changed == [index]
     page.sendTest(_key("/deck/1"), "press", 0)
+    rust_models.settle(0)
     assert _parent(page, "/deck/1")["liveValue"] == "Pressed"
     assert page.lastSeenText(0) == "never"
 
 
-def test_copy_for_companion(page: OscLayoutModel, copied: list[str]) -> None:
+def test_copy_for_companion(page: OscPage, copied: list[str]) -> None:
     _add("/sd/fire")
     text = page.copyForCompanion(_key("/sd/fire"))
     assert "Send integer /sd/fire 1" in text
@@ -422,7 +422,7 @@ def _seen(*addresses: str) -> None:
 
 
 def test_a_pattern_input_says_how_many_addresses_it_matched(
-    page: OscLayoutModel, traffic: None
+    page: OscPage, traffic: None
 ) -> None:
     _seen("/fader/1", "/fader/2", "/fader/1", "/knob/1")
     _add("/fader/*", mode="axis")
@@ -444,14 +444,14 @@ def test_a_pattern_input_says_how_many_addresses_it_matched(
     assert len([r for r in _rows(page) if r["rowKind"] == "parent"]) == 2
 
 
-def test_change_address_gives_the_pattern_error(page: OscLayoutModel) -> None:
+def test_change_address_gives_the_pattern_error(page: OscPage) -> None:
     _add("/deck/1")
     error = page.changeAddress(_key("/deck/1"), "/deck/{a,b")
     assert error == osc_pattern.check("/deck/{a,b") != ""
 
 
 def test_copy_for_companion_on_a_pattern_uses_a_seen_address(
-    page: OscLayoutModel, copied: list[str], traffic: None
+    page: OscPage, copied: list[str], traffic: None
 ) -> None:
     _add("/sd/*")
     text = page.copyForCompanion(_key("/sd/*"))
