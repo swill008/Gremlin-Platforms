@@ -69,7 +69,7 @@ _DEFAULT_ORDER = (
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
-    "install_keyboard",
+    "install_keyboard", "install_sensitivity_window",
 )
 
 
@@ -9502,3 +9502,1022 @@ def hardware_profile(parent: QtCore.QObject | None = None) -> _PythonHardwarePro
     """A Rust HardwareProfile for Python code, with parent as its Qt parent."""
     install_device_map()
     return _PythonHardwareProfile(parent)
+
+
+# ---- Sensitivity window (H21, 05 S126, S127, S155-S160) ----------------------------
+# The window's model is Rust (native/crates/ui sensitivity_model.rs); this is what
+# stays Python: reading the axis back from the profile, writing it as one Undo step per
+# axis through the Device Bindings page's model, the page's slots, the Advanced curves'
+# private Response Curve data and their Rust editors, the precision button, the input
+# feed and the two timers. One backend, one record per window model (by handle).
+
+# Window models by their QObject address (tests read the records).
+sensitivity_records: dict[int, _SensitivityRecord] = {}
+
+_SENS_CURVES = ("normal", "precision")
+_SENS_COLORS = {"normal": "#3e65ff", "precision": "#ff7f0e"}
+_SENS_NORMAL_LABEL = "Normal"
+_SENS_PRECISION_LABEL = "Precision"
+_SENS_CONDITION_LABEL = "Precision"
+_SENS_PANE_OPEN = "Close the action editor on this axis first."
+_SENS_KIND_NAMES = {
+    "PiecewiseLinear": "Piecewise Linear",
+    "CubicSpline": "Cubic Spline",
+    "CubicBezierSpline": "Cubic Bezier Spline",
+}
+
+
+def _sens_float(value: float) -> object:
+    """A float for the Rust side: a number, or "nan" / "inf" / "-inf"."""
+    value = float(value)
+    if value != value or value in (float("inf"), float("-inf")):
+        return str(value)
+    return value
+
+
+def _sens_changers(action: object) -> list[str]:
+    """Names of the actions in this tree that change the axis value, each
+    declared by its plugin (changes_axis_value)."""
+    names: list[str] = []
+    try:
+        if action.changes_axis_value():  # type: ignore[attr-defined]
+            names.append(str(getattr(action, "name", "") or "Action"))
+    except Exception:  # noqa: BLE001 - not an action
+        return names
+    try:
+        kids, _containers = action.get_actions()  # type: ignore[attr-defined]
+    except Exception:  # noqa: BLE001 - no children
+        kids = []
+    for kid in kids or []:
+        names.extend(_sens_changers(kid))
+    return names
+
+
+def _sens_kind_of(action: object) -> str:
+    """ "advanced" for a Response Curve in a slot, else "basic"."""
+    tag = str(getattr(action, "tag", "") or "")
+    return "advanced" if tag == "response-curve" else "basic"
+
+
+def _sens_ident(kind: str, device_uuid: object, input_id: object, code: object) -> str:
+    """What tells two precision buttons apart (`_Button.ident()`), as text."""
+    import json
+
+    return json.dumps(
+        [
+            kind,
+            None if device_uuid is None else str(device_uuid),
+            input_id,
+            None if code is None else list(code),  # type: ignore[call-overload]
+        ]
+    )
+
+
+class _SensButton:
+    """The precision button: a stick button or a keyboard key."""
+
+    def __init__(
+        self,
+        kind: str,
+        device_uuid: uuid.UUID | None,
+        input_id: int | None,
+        key: Any = None,  # noqa: ANN401 - keyboard.Key
+    ) -> None:
+        self.kind = kind
+        self.device_uuid = device_uuid
+        self.input_id = input_id
+        self.key = key
+
+    def event(self, mode: str) -> Any:  # noqa: ANN401 - Event
+        import dill
+        from gremlin.types import Event, InputType
+
+        if self.kind == "key":
+            return Event(
+                InputType.Keyboard,
+                (self.key.scan_code, self.key.is_extended),
+                dill.UUID_Keyboard,
+                mode,
+            )
+        assert self.device_uuid is not None and self.input_id is not None
+        return Event(InputType.JoystickButton, self.input_id, self.device_uuid, mode)
+
+    def condition(self, mode: str) -> Any:  # noqa: ANN401 - AbstractCondition
+        from action_plugins.condition.condition import (
+            JoystickCondition,
+            KeyboardCondition,
+        )
+
+        cond = KeyboardCondition() if self.kind == "key" else JoystickCondition()
+        cond.set_inputs([self.event(mode)])
+        return cond
+
+    def ident(self) -> str:
+        key = self.key
+        code = (key.scan_code, key.is_extended) if key is not None else None
+        return _sens_ident(self.kind, self.device_uuid, self.input_id, code)
+
+    def name(self) -> str:
+        try:
+            states = self.condition("Default")._states
+            return str(states[0].display_name()) if states else ""
+        except Exception:  # noqa: BLE001 - a name only
+            if self.kind == "key":
+                return str(getattr(self.key, "name", "") or "Key")
+            return f"Button {self.input_id}"
+
+    def test(self, works: str) -> bool:
+        """The button's state at Run (Pressed or Toggled on)."""
+        from gremlin.modules import inputs
+
+        if self.kind == "key":
+            if works == "switched":
+                fn = getattr(inputs, "key_switched_on", None)
+                return bool(fn(self.key)) if fn is not None else False
+            return inputs.key_pressed(self.key)
+        if works == "switched":
+            fn = getattr(inputs, "button_switched_on", None)
+            return bool(fn(self.device_uuid, self.input_id)) if fn else False
+        return inputs.button_pressed(self.device_uuid, int(self.input_id or 0))
+
+    @classmethod
+    def from_input(cls, found: dict) -> _SensButton:
+        return cls(
+            str(found["kind"]),
+            found.get("device_uuid"),
+            found.get("input_id"),
+            found.get("key"),
+        )
+
+
+def _sens_adv(data: Any) -> dict:  # noqa: ANN401 - ResponseCurveData
+    """A private Response Curve as the Rust rules hold an Advanced curve."""
+    from gremlin import spline
+
+    curve = data.curve
+    names = {
+        spline.PiecewiseLinear: "PiecewiseLinear",
+        spline.CubicSpline: "CubicSpline",
+        spline.CubicBezierSpline: "CubicBezierSpline",
+    }
+    points: list[list[object]] = []
+    if isinstance(curve, spline.CubicBezierSpline):
+        # As the data's XML lists them: handle, knot, handle.
+        for cp in curve.control_points():
+            left, right = cp.handle_left, cp.handle_right
+            if left:
+                points.append([_sens_float(left.x), _sens_float(left.y)])
+            center = cp.center
+            assert center is not None
+            points.append([_sens_float(center.x), _sens_float(center.y)])
+            if right:
+                points.append([_sens_float(right.x), _sens_float(right.y)])
+    else:
+        points = [[_sens_float(p.x), _sens_float(p.y)] for p in curve.control_points()]
+    return {
+        "deadzone": [_sens_float(v) for v in data.deadzone],
+        "kind": names[type(curve)],
+        "points": points,
+        "symmetric": bool(curve.is_symmetric),
+    }
+
+
+def _sens_data(adv: dict) -> Any:  # noqa: ANN401 - ResponseCurveData
+    """A new private Response Curve holding an Advanced curve of the rules."""
+    from action_plugins.response_curve import ResponseCurveData
+    from action_plugins.response_curve import model as rc_model
+    from gremlin import spline
+    from gremlin.types import InputType
+
+    classes = {
+        "PiecewiseLinear": spline.PiecewiseLinear,
+        "CubicSpline": spline.CubicSpline,
+        "CubicBezierSpline": spline.CubicBezierSpline,
+    }
+    name = str(adv["kind"])
+    points = [[float(x), float(y)] for x, y in adv["points"]]
+    state: dict[str, Any] = {
+        "kind": _SENS_KIND_NAMES[name],
+        "symmetric": bool(adv["symmetric"]),
+    }
+    if name == "CubicBezierSpline":
+        # Flat list: handle, knot, handle (the first knot has no left handle,
+        # the last none on the right).
+        count = (len(points) + 2) // 3
+        knots = []
+        at = 0
+        for i in range(count):
+            left = None
+            if i > 0:
+                left = points[at]
+                at += 1
+            center = points[at]
+            at += 1
+            right = None
+            if i < count - 1:
+                right = points[at]
+                at += 1
+            knots.append([center, left, right])
+        state["knots"] = knots
+    else:
+        state["points"] = points
+    curve = classes[name]()
+    try:
+        rc_model._fill(curve, state)  # noqa: SLF001
+    except Exception:  # noqa: BLE001 - a curve that cannot be fitted is kept as given
+        state["fits"] = False
+        rc_model._fill(curve, state)  # noqa: SLF001
+    data = ResponseCurveData(InputType.JoystickAxis)
+    data.deadzone = [float(v) for v in adv["deadzone"]]
+    data.curve = curve
+    return data
+
+
+class _SensRelay(QtCore.QObject):
+    """The window model's Python-side listeners and timers, a child of the
+    model: Qt frees it with the model. Each calls the Rust model's invokable
+    at once, on the main thread, as the Python model's own slots ran."""
+
+    def __init__(self, rec: _SensitivityRecord) -> None:
+        super().__init__(rec.model)
+        self._rec = rec
+        # Live dot: at most one repaint per 33 ms (as the row's green bar).
+        self._live_timer = QtCore.QTimer(self)
+        self._live_timer.setInterval(33)
+        self._live_timer.setSingleShot(True)
+        self._live_timer.timeout.connect(self._on_live_timer)
+        # Precision on/off: the button's state (Run on, or While held).
+        self._poll = QtCore.QTimer(self)
+        self._poll.setInterval(100)
+        self._poll.timeout.connect(self._on_poll_timer)
+
+    def _invoke(self, name: str, *args: object) -> object:
+        from gremlin.ui import rust_action_editors
+
+        return rust_action_editors.invoke(self._rec.model, name, *args)
+
+    @QtCore.Slot()
+    def _on_live_timer(self) -> None:
+        self._invoke("flushLive")
+
+    @QtCore.Slot()
+    def _on_poll_timer(self) -> None:
+        self._invoke("pollPrecision")
+
+    def timer(self, name: str) -> QtCore.QTimer:
+        return self._live_timer if name == "live" else self._poll
+
+    @QtCore.Slot()
+    def refresh(self) -> None:
+        self._invoke("refresh")
+
+    @QtCore.Slot(bool, str)
+    def on_run_started(self, _ok: bool, _error: str) -> None:
+        self._invoke("refresh")
+
+    @QtCore.Slot()
+    def on_pane(self) -> None:
+        self._invoke("onPaneChanged")
+
+    def edited(self, curve: str) -> None:
+        self._invoke("onCurveEdited", curve)
+
+    @QtCore.Slot(object)
+    def on_event(self, event: Any) -> None:  # noqa: ANN401 - Event
+        import json
+
+        from gremlin.types import InputType
+
+        rec = self._rec
+        if event is None or getattr(event, "synthetic", False):
+            return
+        if event.event_type == InputType.JoystickButton:
+            spec = {
+                "ident": _sens_ident(
+                    "button", event.device_guid, event.identifier, None
+                ),
+                "kind": "button",
+                "device_uuid": str(event.device_guid),
+                "input_id": int(event.identifier),
+                "key": None,
+            }
+            self._invoke("heardButton", json.dumps(spec), bool(event.is_pressed))
+            return
+        if event.event_type != InputType.JoystickAxis:
+            return
+        if rec.device_uuid is None or event.device_guid != rec.device_uuid:
+            return
+        if event.identifier != rec.axis_id:
+            return
+        raw = event.value
+        if raw is None:
+            return
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            return
+        self._invoke("heardAxis", max(-1.0, min(1.0, value)))
+
+    @staticmethod
+    def _is_esc(event: Any) -> bool:  # noqa: ANN401 - Event
+        from gremlin import keyboard
+
+        try:
+            return keyboard.key_from_code(*event.identifier) == keyboard.key_from_name(  # type: ignore[misc]
+                "esc"
+            )
+        except Exception:  # noqa: BLE001 - not a key
+            return False
+
+    @QtCore.Slot(object)
+    def on_key(self, event: Any) -> None:  # noqa: ANN401 - Event
+        import json
+
+        if event is None or getattr(event, "synthetic", False):
+            return
+        scan, extended = event.identifier
+        spec = {
+            "ident": _sens_ident("key", None, None, (scan, extended)),
+            "kind": "key",
+            "device_uuid": None,
+            "input_id": None,
+            "key": [scan, bool(extended)],
+        }
+        pressed = bool(event.is_pressed)
+        self._invoke(
+            "heardKey", json.dumps(spec), pressed, pressed and self._is_esc(event)
+        )
+
+
+class _SensitivityRecord:
+    """One window model's Python state."""
+
+    def __init__(self, handle: int) -> None:
+        self.handle = handle
+        self.address = 0
+        self.model: Any = None
+        self.relay: _SensRelay | None = None
+        self.layout: Any = None
+        # The page's device, mode and inputs, read before a write's Undo step.
+        self.held: dict[str, Any] | None = None
+        self.device_uuid: uuid.UUID | None = None
+        self.axis_id = 0
+        self.feed_on = False
+        self.buttons: dict[str, _SensButton] = {}
+        # Advanced curves: the window's private Response Curve data (in no
+        # profile until Save) and its editor.
+        self.data: dict[str, Any] = {curve: None for curve in _SENS_CURVES}
+        self.editors: dict[str, Any] = {curve: None for curve in _SENS_CURVES}
+        self.placeholder: Any = None
+
+
+class _SensitivityBackend:
+    """What `gremlin_ui.set_sensitivity_backend` calls: one function by name
+    for a window model's record (`call(handle, name, *args)`)."""
+
+    def __init__(self) -> None:
+        self._records: dict[int, _SensitivityRecord] = {}
+
+    def call(self, handle: int, name: str, *args: object) -> object:
+        rec = self._records.get(handle)
+        if rec is None:
+            rec = self._records[handle] = _SensitivityRecord(handle)
+        return getattr(self, f"c_{name}")(rec, *args)
+
+    # ---- the page's model ----------------------------------------------------
+
+    @staticmethod
+    def _layout(rec: _SensitivityRecord) -> Any:  # noqa: ANN401
+        import shiboken6
+
+        layout = rec.layout
+        if layout is None or not shiboken6.isValid(layout):
+            return None
+        return layout
+
+    def _call(self, rec: _SensitivityRecord, name: str, *args: object) -> Any:  # noqa: ANN401
+        return layout_call(rec.layout, name, *args)
+
+    def _backend(self, rec: _SensitivityRecord) -> Any:  # noqa: ANN401 - _HardwareBackend | None
+        if self._layout(rec) is None:
+            return None
+        return hardware_backend_of(rec.layout)
+
+    @staticmethod
+    def _page_item(info: dict) -> Any:  # noqa: ANN401 - LayoutItem
+        from types import SimpleNamespace
+
+        from gremlin.types import InputType
+
+        return SimpleNamespace(
+            type=InputType.to_enum(info["kind"]),
+            id=int(info["id"]),
+            choice_label=str(info["choiceLabel"]),
+        )
+
+    def _device_guid(self, rec: _SensitivityRecord) -> uuid.UUID:
+        if rec.held is not None:
+            return rec.held["guid"]  # type: ignore[no-any-return]
+        return uuid.UUID(str(self._call(rec, "deviceUuid")))
+
+    def _profile(self, rec: _SensitivityRecord) -> Any:  # noqa: ANN401 - Profile | None
+        backend = self._backend(rec)
+        return backend._profile() if backend is not None else None
+
+    def _mode(self, rec: _SensitivityRecord) -> str:
+        import json
+
+        if self._layout(rec) is None:
+            return "Default"
+        if rec.held is not None:
+            return str(rec.held["mode"])
+        state = json.loads(str(self._call(rec, "layoutState")))
+        return str(state.get("mode") or "Default")
+
+    def _item(
+        self, rec: _SensitivityRecord, key: str
+    ) -> Any:  # noqa: ANN401 - LayoutItem | None
+        import json
+
+        if self._layout(rec) is None:
+            return None
+        if rec.held is not None:
+            info = rec.held["items"].get(key)
+            return self._page_item(info) if info else None
+        text = str(self._call(rec, "itemInfo", key) or "")
+        return self._page_item(json.loads(text)) if text else None
+
+    def _real(
+        self, rec: _SensitivityRecord, key: str, create: bool = False
+    ) -> Any:  # noqa: ANN401
+        profile = self._profile(rec)
+        item = self._item(rec, key)
+        if profile is None or item is None:
+            return None
+        return profile.get_input_item(
+            self._device_guid(rec),
+            item.type,
+            item.id,
+            self._mode(rec),
+            create_if_missing=create,
+        )
+
+    @staticmethod
+    def _ours(real: Any) -> tuple[Any, dict | None]:  # noqa: ANN401
+        """The binding holding the window's pieces (and what they are), else
+        the first binding (the outputs) and None."""
+        from gremlin.sensitivity_shape import recognise
+
+        sequences = list(getattr(real, "action_sequences", None) or [])
+        for binding in sequences:
+            found = recognise(binding.root_action)
+            if found is not None:
+                return binding, found
+        return (sequences[0] if sequences else None), None
+
+    # ---- start, layout, small reads ------------------------------------------
+
+    def c_created(self, rec: _SensitivityRecord, address: int) -> dict:
+        import sys
+
+        import shiboken6
+
+        from action_plugins.response_curve import ResponseCurveData
+        from action_plugins.response_curve.model import ResponseCurveModel
+        from gremlin import code_runner, input_thread
+        from gremlin.binding_summary import editing_locked
+        from gremlin.types import InputType
+        from gremlin.ui.rust_action_editors import qml_object
+
+        rec.address = int(address)
+        rec.model = shiboken6.wrapInstance(rec.address, QtCore.QObject)
+        sensitivity_records[rec.address] = rec
+        # Basic shows this disabled in the Response Curve editor's place:
+        # a straight line, never saved, edited, fed or in undo / dirty.
+        rec.placeholder = ResponseCurveModel.detached(
+            ResponseCurveData(InputType.JoystickAxis), rec.model
+        )
+        running = bool(editing_locked())
+        relay = rec.relay = _SensRelay(rec)
+        backend = sys.modules.get("gremlin.ui.backend")
+        owner = getattr(getattr(backend, "Backend", None), "instance", None)
+        if owner is not None:
+            owner.activityChanged.connect(relay.refresh)
+        # Run start and stop (as DeviceLiveState): running, canSave and the
+        # Precision on/off poll follow them live (S155, S160). Emitted on
+        # the input thread: queued to this main-thread object.
+        queued = (
+            QtCore.Qt.ConnectionType.AutoConnection
+            if input_thread.is_inline()
+            else QtCore.Qt.ConnectionType.QueuedConnection
+        )
+        control = code_runner.run_control()
+        control.runStarted.connect(relay.on_run_started, queued)
+        control.runStopped.connect(relay.refresh, queued)
+
+        def forget(*_args: object) -> None:
+            self._records.pop(rec.handle, None)
+            sensitivity_records.pop(rec.address, None)
+
+        rec.model.destroyed.connect(forget)
+        return {
+            "running": running,
+            "placeholder": int(shiboken6.getCppPointer(qml_object(rec.placeholder))[0]),
+        }
+
+    def c_set_layout(self, rec: _SensitivityRecord, address: int) -> None:
+        import shiboken6
+
+        relay = rec.relay
+        assert relay is not None
+        old = rec.layout
+        if old is not None and shiboken6.isValid(old):
+            try:
+                QtCore.QObject.disconnect(
+                    old, QtCore.SIGNAL("paneModelChanged()"), relay.on_pane
+                )
+            except (RuntimeError, TypeError):
+                pass
+        rec.layout = (
+            shiboken6.wrapInstance(int(address), QtCore.QObject) if address else None
+        )
+        if rec.layout is not None:
+            QtCore.QObject.connect(
+                rec.layout, QtCore.SIGNAL("paneModelChanged()"), relay.on_pane
+            )
+
+    def c_running(self, rec: _SensitivityRecord) -> bool:
+        from gremlin.binding_summary import editing_locked
+
+        return bool(editing_locked())
+
+    def c_item_present(self, rec: _SensitivityRecord, key: str) -> bool:
+        return self._item(rec, key) is not None
+
+    def c_pane_holds(self, rec: _SensitivityRecord, keys: list) -> bool:
+        """A refused write's pane is still open with changes."""
+        if not keys or self._layout(rec) is None:
+            return False
+        return any(
+            not self._call(rec, "canDelete", key) and self._call(rec, "paneDirty")
+            for key in keys
+        )
+
+    def c_pane_block(self, rec: _SensitivityRecord, keys: list) -> dict:
+        """An open action pane on an axis written: closed when it has no
+        changes, else the write waits (the window says so until the pane
+        closes)."""
+        for key in keys:
+            if not self._call(rec, "canDelete", key):
+                if self._call(rec, "paneDirty"):
+                    logging.getLogger("system").info(
+                        f"Sensitivity: not written: {_SENS_PANE_OPEN}"
+                    )
+                    return {"blocked": True, "held": [key]}
+                self._call(rec, "endPane")
+        return {"blocked": False, "held": []}
+
+    # ---- trace -----------------------------------------------------------------
+
+    def c_trace(self, rec: _SensitivityRecord, lines: list) -> None:
+        from gremlin import trace
+
+        for text in lines:
+            if trace.window_on():
+                trace.window("Sensitivity", str(text))
+
+    def c_trace_opened(self, rec: _SensitivityRecord, title: str) -> None:
+        from gremlin import trace
+
+        if trace.window_on():
+            text = (
+                f"opened: {rec.layout.property('deviceName') or ''} "
+                f"{title.rsplit(' · ', 1)[-1]}"
+            )
+            if trace.window_on():
+                trace.window("Sensitivity", text)
+
+    # ---- read the axis back (S157) -------------------------------------------------
+
+    def c_read(self, rec: _SensitivityRecord, key: str) -> dict:
+        from gremlin.ui.control_layout import parse_parent
+
+        parsed = parse_parent(key)
+        item = self._item(rec, key)
+        if parsed is None or item is None:
+            return {"parsed": parsed is not None, "item": item is not None}
+        rec.axis_id = int(parsed[1])
+        rec.device_uuid = self._device_guid(rec)
+        device = str(rec.layout.property("deviceName") or "")
+        out: dict[str, Any] = {
+            "parsed": True,
+            "item": True,
+            "axis_id": rec.axis_id,
+            "device": str(rec.device_uuid),
+            "title": f"Sensitivity — {device} · {item.choice_label}",
+            "has": False,
+            "normal": None,
+            "precision": None,
+            "button": None,
+            "works": "held",
+        }
+        real = self._real(rec, key)
+        binding, found = self._ours(real)
+        if found is not None:
+            out["has"] = True
+            out["normal"] = self._read_curve(found["normal"])
+            if found["precision"] is not None:
+                out["precision"] = self._read_curve(found["precision"])
+                button = _SensButton.from_input(found["condition_input"])
+                rec.buttons[button.ident()] = button
+                out["button"] = {"ident": button.ident(), "name": button.name()}
+                out["works"] = "switched" if found["test"] == "switched" else "held"
+        out["left_out"] = self._left_out_names(real, binding, found)
+        out["also"] = self._also_axes(rec, key, found)
+        return out
+
+    @staticmethod
+    def _read_curve(action: Any) -> dict:  # noqa: ANN401
+        """One slot read back: Basic values, or a copy of the Response
+        Curve to edit (S157)."""
+        if _sens_kind_of(action) == "advanced":
+            from action_plugins.response_curve import curve_copy
+
+            return {"kind": "advanced", "adv": _sens_adv(curve_copy(action))}
+        return {
+            "kind": "basic",
+            "shape": action.shape,
+            "gentle_end": action.gentle_end,
+            "curvature": action.curvature,
+            "output_range": action.output_range,
+        }
+
+    @staticmethod
+    def _other_actions(real: Any, binding: Any, found: dict | None) -> list:  # noqa: ANN401
+        """The axis's actions that are not the window's pieces, in order."""
+        actions: list = []
+        for seq in list(getattr(real, "action_sequences", None) or []):
+            if seq is binding:
+                kids = (
+                    found["others"] if found is not None else seq.root_action.children
+                )
+                actions.extend(kids)
+            else:
+                actions.append(seq.root_action)
+        return actions
+
+    @classmethod
+    def _left_out_names(cls, real: Any, binding: Any, found: dict | None) -> list[str]:  # noqa: ANN401
+        names: list[str] = []
+        for action in cls._other_actions(real, binding, found):
+            for name in _sens_changers(action):
+                if name not in names:
+                    names.append(name)
+        return names
+
+    def _also_axes(
+        self, rec: _SensitivityRecord, own_key: str, found: dict | None
+    ) -> list[dict]:
+        import json
+
+        from gremlin.types import InputType
+        from gremlin.ui.control_layout import parent_key
+
+        if self._layout(rec) is None:
+            return []
+        normal_id = found["normal"].id if found is not None else None
+        rows = []
+        for info in json.loads(str(self._call(rec, "orderedItems"))):
+            item = self._page_item(info)
+            if item.type != InputType.JoystickAxis:
+                continue
+            key = parent_key(item.type, item.id)
+            if key == own_key:
+                continue
+            ticked = False
+            if normal_id is not None:
+                _b, other = self._ours(self._real(rec, key))
+                ticked = other is not None and other["normal"].id == normal_id
+            rows.append({"key": key, "name": item.choice_label, "ticked": ticked})
+        return rows
+
+    # ---- the live feed ---------------------------------------------------------------
+
+    def c_connect_feed(self, rec: _SensitivityRecord) -> None:
+        if rec.feed_on:
+            return
+        relay = rec.relay
+        assert relay is not None
+        try:
+            from gremlin import input_thread
+            from gremlin.modules.runtime import InputModuleRuntime
+
+            queued = (
+                QtCore.Qt.ConnectionType.AutoConnection
+                if input_thread.is_inline()
+                else QtCore.Qt.ConnectionType.QueuedConnection
+            )
+            runtime: Any = InputModuleRuntime()
+            runtime.event.connect(relay.on_event, queued)
+            # Keys: Press… and the precision button's preview (S160).
+            runtime.key_event.connect(relay.on_key, queued)
+            rec.feed_on = True
+        except Exception:  # noqa: BLE001 - no input feed (tests)
+            logging.getLogger("system").debug("Sensitivity: no live input feed")
+
+    def c_cached_live(self, rec: _SensitivityRecord) -> float | None:
+        """The axis's last known value from the input cache, so the bars,
+        dot and Output now show at once (gripe 1). None (NaN) when the
+        program never had a value from it or its input module does not
+        claim it."""
+        import math
+
+        from gremlin import input_cache
+        from gremlin.modules import inputs
+        from gremlin.types import InputType
+
+        device = rec.device_uuid
+        if device is None:
+            return None
+        try:
+            from gremlin.modules.runtime import InputModuleRuntime
+
+            if not InputModuleRuntime().allows(
+                device, InputType.JoystickAxis, rec.axis_id
+            ):
+                return None
+            cached = input_cache.Joystick.devices.get(device)
+            if cached is None or not getattr(cached.axis(rec.axis_id), "seen", False):
+                return None
+            value = float(inputs.axis_value(device, rec.axis_id))
+        except Exception:  # noqa: BLE001 - no cache entry: no value
+            return None
+        if math.isnan(value):
+            return None
+        return max(-1.0, min(1.0, value))
+
+    # ---- the precision button ---------------------------------------------------
+
+    def c_make_button(self, rec: _SensitivityRecord, spec: dict) -> dict:
+        from gremlin.keyboard import key_from_code
+
+        if spec["kind"] == "key":
+            scan, extended = spec["key"]
+            button = _SensButton("key", None, None, key_from_code(scan, extended))
+        else:
+            button = _SensButton(
+                "button", uuid.UUID(str(spec["device_uuid"])), int(spec["input_id"])
+            )
+        rec.buttons[button.ident()] = button
+        return {"ident": button.ident(), "name": button.name()}
+
+    def c_button_name(self, rec: _SensitivityRecord, ident: str) -> str:
+        button = rec.buttons.get(ident)
+        return button.name() if button is not None else ""
+
+    def c_button_test(self, rec: _SensitivityRecord, ident: str, works: str) -> bool:
+        button = rec.buttons.get(ident)
+        if button is None:
+            return False
+        try:
+            # Run off, While held: the button as it is now (the input
+            # cache and the keyboard hook work without Run).
+            return bool(button.test(works))
+        except Exception:  # noqa: BLE001 - an unplugged stick reads off
+            return False
+
+    # ---- Advanced curves and their editors --------------------------------------
+
+    def c_editor_new(self, rec: _SensitivityRecord, slot: str, adv: dict) -> dict:
+        """The private copy and its editor (the one Response Curve editor,
+        detached from any binding)."""
+        import shiboken6
+
+        from action_plugins.response_curve.model import ResponseCurveModel
+        from gremlin.ui.rust_action_editors import qml_object
+
+        if rec.editors[slot] is not None:
+            self.c_editor_drop(rec, slot)
+        data = _sens_data(adv)
+        rec.data[slot] = data
+        # The Rust editor's view: its signals and slots by name.
+        editor: Any = ResponseCurveModel.detached(data, rec.model)
+        rec.editors[slot] = editor
+        relay = rec.relay
+        assert relay is not None
+        editor.edited.connect(lambda: relay.edited(slot))
+        editor.deadzone  # noqa: B018 - made now, so its edits are heard
+        editor.setCurveColor(_SENS_COLORS[slot])
+        editor.setShowUnchanged(True)
+        return {
+            "address": int(shiboken6.getCppPointer(qml_object(editor))[0]),
+            "handle": int(editor.handle),
+        }
+
+    def c_editor_drop(self, rec: _SensitivityRecord, slot: str) -> None:
+        editor = rec.editors.get(slot)
+        rec.data[slot] = None
+        if editor is not None:
+            rec.editors[slot] = None
+            editor.dispose()
+            editor.deleteLater()
+
+    def c_data_state(self, rec: _SensitivityRecord, slot: str) -> dict | None:
+        data = rec.data.get(slot)
+        return None if data is None else _sens_adv(data)
+
+    # ---- timers ----------------------------------------------------------------
+
+    def c_timer(self, rec: _SensitivityRecord, name: str, action: str) -> bool | None:
+        relay = rec.relay
+        assert relay is not None
+        timer = relay.timer(name)
+        if action == "start":
+            timer.start()
+            return None
+        if action == "stop":
+            timer.stop()
+            return None
+        return bool(timer.isActive())
+
+    # ---- Save and Remove (S156, S159): one Undo step per axis (S127) ------------
+
+    def _write(
+        self,
+        rec: _SensitivityRecord,
+        key: str,
+        change: Callable[[Any, Any, list], None],
+        label: str,
+    ) -> bool:
+        """One Undo step on the page (S127): change(real, binding, others)
+        rebuilds the binding's root children."""
+        import json
+
+        from gremlin.types import InputType
+        from gremlin.ui.control_layout import parent_key
+
+        real = self._real(rec, key, create=True)
+        if real is None:
+            return False
+        profile = self._profile(rec)
+
+        def edit() -> None:
+            binding, found = self._ours(real)
+            if binding is None:
+                binding = real.add_item_binding()
+            root = binding.root_action
+            old = []
+            if found is not None:
+                old = [found["condition"] or found["normal"]]
+                others = list(found["others"])
+            else:
+                others = list(root.children)
+            while root.children:
+                root.remove_action(0, "children")
+            change(real, binding, others)
+            if not root.children:
+                real.remove_item_binding(binding)
+                profile.library.release([root])
+            if old:
+                profile.library.release(old)
+
+        # One Undo step on the page: the page snapshots the input around the
+        # edit (the Rust model's applyEdit runs it through the backend).
+        # While the page's step runs its slots can't be asked: what the edit
+        # reads of the page is read first.
+        backend = self._backend(rec)
+        items = {
+            parent_key(i.type, i.id): i
+            for i in map(
+                self._page_item, json.loads(str(self._call(rec, "orderedItems")))
+            )
+        }
+        rec.held = {
+            "guid": self._device_guid(rec),
+            "mode": self._mode(rec),
+            "items": {
+                k: {
+                    "kind": InputType.to_string(v.type),
+                    "id": v.id,
+                    "choiceLabel": v.choice_label,
+                }
+                for k, v in items.items()
+            },
+        }
+        backend.pending_edit = edit
+        try:
+            return bool(self._call(rec, "applyEdit", key, label))
+        finally:
+            backend.pending_edit = None
+            rec.held = None
+
+    def _new_piece(
+        self,
+        rec: _SensitivityRecord,
+        st: dict,
+        real: Any,  # noqa: ANN401
+        curve: str,
+        label: str,
+    ) -> Any:  # noqa: ANN401
+        """The slot's action: a Response Curve copied from the private data
+        (Advanced) or Axis Sensitivity (Basic) (S156): the selected kind
+        only; a kept other side is never written."""
+        import copy
+
+        from gremlin.types import InputType
+
+        data = rec.data[curve] if st["kind"][curve] == "advanced" else None
+        if data is None:
+            values = st[curve]
+            action = self._profile(rec).library.create(
+                "Axis Sensitivity", InputType.JoystickAxis, item=real
+            )
+            action.shape = st["shape"]
+            action.gentle_end = st["gentle_end"]
+            action.curvature, action.output_range = (int(values[0]), int(values[1]))
+            action.action_label = label
+            return action
+        action = self._profile(rec).library.create(
+            "Response Curve", InputType.JoystickAxis, item=real
+        )
+        action.deadzone = list(data.deadzone)
+        action.curve = copy.deepcopy(data.curve)
+        action.action_label = label
+        return action
+
+    def c_save_write(self, rec: _SensitivityRecord, keys: list, st: dict) -> bool:
+        """Writes the axis and each ticked Also use for axis, one Undo step
+        each (S156); the outputs stay after the pieces, in order."""
+        from gremlin.types import InputType
+
+        shared: dict[str, Any] = {}
+        button = rec.buttons.get(st["button"]) if st.get("button") else None
+
+        def pieces(real: Any) -> dict[str, Any]:  # noqa: ANN401
+            # Made once: every ticked axis gets the same actions (S156).
+            if not shared:
+                shared["normal"] = self._new_piece(
+                    rec, st, real, "normal", _SENS_NORMAL_LABEL
+                )
+                if st["precision_on"]:
+                    shared["precision"] = self._new_piece(
+                        rec, st, real, "precision", _SENS_PRECISION_LABEL
+                    )
+            return shared
+
+        def change(real: Any, binding: Any, others: list) -> None:  # noqa: ANN401
+            made = pieces(real)
+            root = binding.root_action
+            if st["precision_on"] and button is not None:
+                condition = self._profile(rec).library.create(
+                    "Condition", InputType.JoystickAxis, item=real
+                )
+                condition.action_label = _SENS_CONDITION_LABEL
+                cond = button.condition(self._mode(rec))
+                comparator = cond._comparator
+                comparator.is_pressed = True
+                comparator.test = "switched" if st["works"] == "switched" else "pressed"
+                condition.conditions.append(cond)
+                condition.insert_action(made["precision"], "true")
+                condition.insert_action(made["normal"], "false")
+                root.insert_action(condition, "children")
+            else:
+                root.insert_action(made["normal"], "children")
+            for action in others:
+                root.insert_action(action, "children")
+
+        done = True
+        for key in keys:
+            item = self._item(rec, key)
+            done = (
+                self._write(rec, key, change, f"Sensitivity of {item.choice_label}")
+                and done
+            )
+        return done
+
+    def c_remove_write(
+        self, rec: _SensitivityRecord, key: str, label: str | None = None
+    ) -> bool:
+        """Takes the window's pieces off the axis, keeps the rest (S159).
+        Without a label it is Python's own: asked of the page's item."""
+
+        def change(real: Any, binding: Any, others: list) -> None:  # noqa: ANN401
+            for action in others:
+                binding.root_action.insert_action(action, "children")
+
+        if not label:
+            item = self._item(rec, key)
+            label = f"Remove sensitivity of {item.choice_label}"
+        return self._write(rec, key, change, label)
+
+
+@_default_install
+def install_sensitivity_window(backend: object | None = None) -> object:
+    """Connects the Rust SensitivityWindowModel (the Sensitivity window, 05
+    S155-S160) to the profile, the Device Bindings page's model and the input
+    feed. Every window model gets its own record in the one backend; `backend`
+    is for tests (a fake with the same `call`); installing again replaces it.
+    Returns the backend."""
+    made = backend if backend is not None else _SensitivityBackend()
+    rust_ui.load().set_sensitivity_backend(made)
+    return made

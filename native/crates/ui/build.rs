@@ -69,6 +69,8 @@ fn main() {
             "src/input_viewer_model.rs",
             // H24 part b (action editor models)
             "src/action_editor_models.rs",
+            // H21 part b (Sensitivity window)
+            "src/sensitivity_model.rs",
         ])
         // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
         .qt_module("Gui")
@@ -102,6 +104,8 @@ fn main() {
         .cpp_file("src/input_viewer.cpp")
         // H24 part b
         .cpp_file("src/action_editors.cpp")
+        // H21 part b
+        .cpp_file("src/sensitivity_live.cpp")
         .include_dir("include")
         .build();
 }

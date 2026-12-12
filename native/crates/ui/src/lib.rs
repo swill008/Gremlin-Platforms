@@ -209,6 +209,12 @@ pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
 #[cfg(feature = "qt")]
 pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 
+// H21 part b (Sensitivity window)
+#[cfg(feature = "qt")]
+pub mod sensitivity_model;
+#[cfg(feature = "qt")]
+mod sensitivity_python;
+
 #[cfg(feature = "qt")]
 mod python;
 

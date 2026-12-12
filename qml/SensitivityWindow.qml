@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus as Menus
 import Gremlin.Style
@@ -67,8 +68,8 @@ ApplicationWindow {
     property string mode: "Default"
     property var layoutModel: null
 
-    // Made by ModelFactory (PYSIDE-1407); it lives as long as this window.
-    readonly property SensitivityWindowModel _model: ModelFactory.create("SensitivityWindowModel", _root)
+    // The Rust SensitivityWindowModel (Gremlin.Backend); it lives as long as this window.
+    readonly property SensitivityWindowModel _model: SensitivityWindowModel {}
 
     // The curve the settings below the rule change ("normal" or
     // "precision"): the Normal/Precision row, or a click on a curve.

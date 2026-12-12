@@ -5657,5 +5657,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
     // H24 part b: action editor models
     crate::action_editor_python::register(m)?;
+    // H21 part b (Sensitivity window)
+    crate::sensitivity_python::register(m)?;
     Ok(())
 }
