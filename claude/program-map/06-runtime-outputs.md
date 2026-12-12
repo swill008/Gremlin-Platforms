@@ -448,6 +448,8 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 
 ## 10. Known gaps
 
+- J2W6 (2026-12-12, Rust backends; open): the pages' edit lock (S13) and the Xbox page's profile and output reads have Rust backends (`ui/src/backends/edit_lock.rs`, `xbox_page.rs`), golden-tested against `editing_locked`, `_XboxBackend` and `XboxProxy.snapshot`; the app installs them at J3 (page 14, J2W6-INSTALL-J3).
+
 Code against spec or rule:
 - G1. (done, batch 1 d68f4d88, GL-047: Run timers through `run_scope.timer`) Tempo, Double Tap and Smart Toggle timers fire after Stop and write outputs, reopening vJoy or plugging the Xbox pad back in (S30, RB4). [tracker: AU-116]
 - G2. (done, GL-048) Map to vJoy relative loop can carry into the next Run on a quick Stop/Run (S26, RB5). [tracker: AU-117]

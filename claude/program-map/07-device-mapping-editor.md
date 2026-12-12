@@ -480,6 +480,8 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 
 ## 10. Known gaps
 
+- **J2W6** (2026-12-12, Rust backends; open): the editor's reads of the program (`Pairing`) have a Rust backend, `ui/src/backends/device_map_pairing.rs`, golden-tested against `rust_install._DeviceMapBackend.items_for_guid`; the settings need none (`device_map::options::Settings` is implemented for the settings owner). The editor's module store (`MapStore`: staged pictures, `commit_edit`, templates) and the photo maker's (`PhotoStore`) are not built: core has no owner for `store.py`'s picture and staged-edit half (J2W6-STORE-PICTURES, page 14).
+
 **Code against spec or rules**
 - **G1** Fixed (audit AUD-BMH-03, 2026-10-10): `persistUi` holds `editUiKeys` (print area, print, guides) back while editing (`DialogDeviceMappingEditor.qml:1851`, `:1904-1905`). Was: print area, guides, grid and view are written during an edit and not taken back by Cancel; help says only Save writes (RB3, Q1). `DialogDeviceMappingEditor.qml:1691-1716, 3026-3031, 1505-1513`.
 - **G2** Fixed (audit AUD-BMH-03): `copyImage` no longer writes `image`. Was: Choose Photo writes `image` into the module file at once; History records an entry for an unsaved photo, and another when Cancel puts it back (RB3, Q2). `hardware_profile.py:2455-2466` → `module_file.write_json` → `history_modules._record`.

@@ -51,5 +51,11 @@ pub trait Clipboard: Send + Sync {
 
 // One copy of the fakes both waves' tests use: a main thread, a hub, a settings owner, a
 // recording History, an open profile, a search index, an event log.
+
+// J2-W6 (Modules, Xbox page, Device Map and photo maker, the pages' edit lock): one block.
+pub mod device_map_pairing; // J2-W6
+pub mod edit_lock; // J2-W6
+pub mod xbox_page; // J2-W6
+
 #[cfg(test)]
 pub(crate) mod test_support;
