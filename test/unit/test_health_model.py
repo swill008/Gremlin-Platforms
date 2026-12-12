@@ -6,9 +6,10 @@
 the four checks with counts from gremlin.health, lines grouped profile →
 device with the ⚠ / Not plugged in facts, the Why panel, picking lines
 (Ctrl/Shift), Remove binding… / Change target… on the picked lines and one
-Undo for a change to several lines. The findings are the real
-gremlin.health over a stand-in index; the edits a stand-in
-gremlin.binding_edit that records the calls."""
+Undo for a change to several lines. The model is the Rust HealthModel
+(test/rust_health.py) over the real Python side (rust_install._HealthBackend);
+the findings are the real gremlin.health over a stand-in index; the edits a
+stand-in gremlin.binding_edit that records the calls."""
 
 from __future__ import annotations
 
@@ -19,14 +20,16 @@ import uuid
 from collections.abc import Iterator
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from rust_health import HealthModel  # noqa: E402  (test/)
 
 import gremlin
 from gremlin import health, shared_state
 from gremlin import references as refs
 from gremlin.search_index import SearchRow
 from gremlin.types import InputType
-from gremlin.ui import health_model
-from gremlin.ui.health_model import HealthModel
+from gremlin.ui import rust_install
+from gremlin.ui import search_model as search_model_helpers
 
 _STICK = str(uuid.UUID("{61111111-2222-3333-4444-555555555555}"))
 _GONE = str(uuid.UUID("{71111111-2222-3333-4444-555555555555}"))
@@ -87,6 +90,7 @@ LIBRARY = _row(
     device_guid=_GONE,
 )
 ROWS = [BROKEN, BROKEN_2, FINE, EMPTY, UNPLUGGED, OTHER, LIBRARY]
+_EXTRA: list[SearchRow] = []
 
 
 class _Index:
@@ -185,7 +189,7 @@ def profile(monkeypatch: pytest.MonkeyPatch) -> _Profile:
 @pytest.fixture
 def index(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Index]:
     monkeypatch.setattr(health, "_plugged", lambda guid, name: guid != _GONE)
-    monkeypatch.setattr(health_model, "_watching", True)
+    monkeypatch.setattr(rust_install, "_health_watching", True)
     made = _Index(ROWS)
     health.attach(made)  # type: ignore[arg-type]
     yield made
@@ -202,13 +206,30 @@ def model(
     made.deleteLater()
 
 
+def _is(shown: dict, row: SearchRow) -> bool:
+    """Whether a shown line (its roles) is this row."""
+    return (
+        shown.get("rowKind") == "result"
+        and shown["sourcePath"] == row.source_path
+        and shown["deviceGuid"] == row.device_guid
+        and shown["inputLabel"] == row.input_label
+        and shown["bindingIndex"] == row.binding_index
+        and tuple(shown["path"]) == tuple(row.path)
+    )
+
+
+def _shown(model: HealthModel) -> list[dict]:
+    return [model.get(i) for i in range(model.rowCount())]
+
+
 def _lines(model: HealthModel) -> list[SearchRow]:
-    return [item["_row"] for item in model._rows if "_row" in item]
+    shown = _shown(model)
+    return [row for row in (*ROWS, *_EXTRA) if any(_is(line, row) for line in shown)]
 
 
 def _at(model: HealthModel, row: SearchRow) -> int:
-    for i, item in enumerate(model._rows):
-        if item.get("_row") is row:
+    for i, line in enumerate(_shown(model)):
+        if _is(line, row):
             return i
     raise AssertionError("line not shown")
 
@@ -247,7 +268,7 @@ def test_only_lines_with_a_ticked_problem_show(model: HealthModel) -> None:
 
 
 def test_grouped_profile_then_device_with_the_status_facts(model: HealthModel) -> None:
-    kinds = [(item["rowKind"], item["title"]) for item in model._rows]
+    kinds = [(item["rowKind"], item["title"]) for item in _shown(model)]
     assert kinds[0] == ("profile", "Elite (open)")
     assert ("device", "HID Remapper 2DGG") in kinds and ("device", "T.16000M") in kinds
     broken = model.get(_at(model, BROKEN))
@@ -267,7 +288,7 @@ def test_why_panel_has_the_reason_and_the_fix_with_links(model: HealthModel) -> 
     assert found["why"] == "vJoy 3 isn't there."
     assert found["fix"] == health.FIXES["notFound"]
     assert '<a href="tools.drivers">Tools › Drivers</a>' in found["fixHtml"]
-    assert model.why(0) == {}  # a heading
+    assert not model.why(0)  # a heading
 
 
 def test_click_ctrl_and_shift_pick_lines(model: HealthModel) -> None:
@@ -330,7 +351,8 @@ def test_the_last_action_of_a_binding_goes_first(
     first = _missing(8, binding_index=0)
     second = _missing(8, binding_index=1, path=("1",))
     monkeypatch.setattr(health, "_plugged", lambda guid, name: True)
-    monkeypatch.setattr(health_model, "_watching", True)
+    monkeypatch.setattr(rust_install, "_health_watching", True)
+    monkeypatch.setattr(sys.modules[__name__], "_EXTRA", [first, second])
     idx = _Index([first, second])
     health.attach(idx)  # type: ignore[arg-type]
     made = HealthModel(index=idx)
@@ -341,6 +363,7 @@ def test_the_last_action_of_a_binding_goes_first(
         assert [c[2] for c in edits.calls] == [1, 0]
     finally:
         made.close()
+        made.deleteLater()
         health._reset_for_tests()
 
 
@@ -408,6 +431,7 @@ def test_opening_reads_the_index_again(
         assert refreshed == [1]
     finally:
         made.close()
+        made.deleteLater()
 
 
 def test_health_changes_show_again(
@@ -417,6 +441,7 @@ def test_health_changes_show_again(
 
     index.set_rows([FINE])
     QtCore.QCoreApplication.processEvents()
+    rust_models.settle()
     assert _lines(model) == []
     assert model.statusText == "0 problems in 0 profiles"
 
@@ -425,7 +450,7 @@ def test_copy_as_text_has_every_picked_line(
     model: HealthModel, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     copied: list = []
-    monkeypatch.setattr(health_model, "_set_clipboard", copied.append)
+    monkeypatch.setattr(search_model_helpers, "_set_clipboard", copied.append)
     model.select(_at(model, BROKEN), False, False)
     model.select(_at(model, UNPLUGGED), True, False)
     text = model.copyText()
@@ -445,6 +470,8 @@ def test_the_model_reads_no_health_rule_of_its_own() -> None:
     """One owner (01 S197): the model takes findings from gremlin.health."""
     import pathlib
 
-    text = pathlib.Path(health_model.__file__).read_text(encoding="utf-8")
-    for needle in ("references", ".missing", "plugged_in", "_RULES"):
-        assert needle not in text, needle
+    folder = pathlib.Path(__file__).resolve().parents[2] / "native/crates/ui/src"
+    for name in ("health_window.rs", "health_model.rs", "health_python.rs"):
+        text = (folder / name).read_text(encoding="utf-8")
+        for needle in ("references", ".missing", "plugged_in", "_RULES"):
+            assert needle not in text, (name, needle)

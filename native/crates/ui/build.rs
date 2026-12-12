@@ -26,6 +26,18 @@ fn main() {
             "src/history_model.rs",
             // H22 (Home status cards, Configure Module's list)
             "src/module_model.rs",
+            // H14 (Device Library window)
+            "src/device_library_model.rs",
+            // H13 (Screen Saver Mode window)
+            "src/screen_saver_model.rs",
+            // H10 (Search window)
+            "src/search_model.rs",
+            // H11 (Health window)
+            "src/health_model.rs",
+            // H18 (Auto Mapping Tool lists)
+            "src/auto_mapping_tool_modules.rs",
+            // H20 (Scripts models)
+            "src/scripts_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -33,6 +45,12 @@ fn main() {
         .cpp_file("src/options_window.cpp")
         // H22
         .cpp_file("src/module_model_live.cpp")
+        // H14
+        .cpp_file("src/device_library_model.cpp")
+        // H13 (direct delivery of the program's events to the Screen Saver Mode models)
+        .cpp_file("src/screen_saver_live.cpp")
+        // H20
+        .cpp_file("src/scripts.cpp")
         .include_dir("include")
         .build();
 }

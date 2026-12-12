@@ -16,11 +16,13 @@ import pytest
 import shiboken6
 from PySide6 import QtCore
 from pytestqt.qtbot import QtBot
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import device_library as library
 from gremlin import history, library_undo
 from gremlin.modules import store
-from gremlin.ui.device_library_model import DeviceLibraryModel
 
 
 class _InOrder(list):
@@ -57,23 +59,23 @@ def _filled() -> library_undo.Steps:
 
 
 def test_deleted_model_does_not_stop_clear(qtbot: QtBot, folders: Path) -> None:
+    # A deleted Rust model's steps leave History's Clear working for the rest.
     stale = DeviceLibraryModel(watch_devices=False)
-    stale_steps = stale._steps
-    assert stale_steps.note(0.0, "Rename Stick", undo=lambda: {"ok": True})
     shiboken6.delete(stale)
     live = _filled()
     assert live.undo_text()
     assert history.clear_all()["ok"]
     assert live.undo_text() == ""
-    assert stale_steps.undo_text() == ""
 
 
 def test_deleted_model_stops_listening(qtbot: QtBot, folders: Path) -> None:
+    # A live model hears the Clear (stepsChanged); a deleted one is skipped.
     model = DeviceLibraryModel(watch_devices=False)
-    steps = model._steps
-    assert len(steps.on_cleared) == 1
-    shiboken6.delete(model)
-    assert steps.on_cleared == []
+    gone = DeviceLibraryModel(watch_devices=False)
+    shiboken6.delete(gone)
+    with qtbot.waitSignal(model.stepsChanged, timeout=5000):
+        assert history.clear_all()["ok"]
+    assert model.undoText == ""
 
 
 def test_dead_listener_dropped_and_rest_told(folders: Path) -> None:

@@ -387,6 +387,11 @@ fn input_type_of_member(member: &str) -> Option<InputType> {
     })
 }
 
+/// A saved number as Python `int(text)` reads it (full-width digits, `1_0`, padding).
+fn saved_int(text: &str) -> Option<i64> {
+    gremlin_core::pyfloat::python_int(text)
+}
+
 fn flag(text: &str) -> bool {
     text.trim() == "True"
 }
@@ -399,7 +404,7 @@ fn saved_value(
 ) -> Option<(String, ScriptValue)> {
     let name = property_text(node, "name")?;
     let text = |key: &str| property_text(node, key);
-    let int = |key: &str| text(key).and_then(|t| t.trim().parse::<i64>().ok());
+    let int = |key: &str| text(key).and_then(|t| saved_int(&t));
     let kind = node.attribute("type").unwrap_or_default();
     let value = match kind {
         "bool" => ScriptValue::Bool(flag(&text("value")?)),
@@ -1279,5 +1284,17 @@ mod tests {
             }),
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn saved_numbers_are_read_as_python_int() {
+        assert_eq!(saved_int("\u{ff14}\u{ff12}"), Some(42));
+        assert_eq!(saved_int(" 1_0 "), Some(10));
+        assert_eq!(saved_int("1.5"), None);
     }
 }

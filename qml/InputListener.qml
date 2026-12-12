@@ -21,6 +21,9 @@ Item {
     property bool multipleInputs: false
     property alias text: _name.text
     property var callback
+    // The recorded events as plain maps (deviceGuid, eventType, identifier) for the
+    // callback: what the Rust script models read.
+    property bool plainEvents: false
     signal listenFinished()
 
     implicitWidth: _button.implicitWidth
@@ -36,7 +39,7 @@ Item {
 
         function onListeningTerminated(inputs) {
             if (_root.callback) {
-                _root.callback(inputs)
+                _root.callback(_root.plainEvents ? _listener.plain(inputs) : inputs)
             }
             _root.listenFinished()
         }

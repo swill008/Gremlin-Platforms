@@ -1,0 +1,3993 @@
+{
+ "key_names": {
+  "30,0": "A",
+  "31,0": "S",
+  "32,0": "D",
+  "28,1": "Numpad Enter"
+ },
+ "variables": [
+  {
+   "kind": "bool",
+   "key": "bool",
+   "init": {
+    "value": false
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Flag",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": false
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "A flag",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": false
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "bool",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": false
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": false
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": false
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": false
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": true
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": true
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": true
+       }
+      ]
+     ],
+     "state": {
+      "value": true
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": true
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": true
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": false
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": false
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": false
+       }
+      ]
+     ],
+     "state": {
+      "value": false
+     }
+    }
+   ]
+  },
+  {
+   "kind": "float",
+   "key": "float",
+   "init": {
+    "value": 0.5
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Gain",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "How much",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "float",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": 0.5,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "minValue"
+     },
+     "result": 0.0,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "maxValue"
+     },
+     "result": 2.0,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 0.5
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 1.5
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 1.5
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 1.5
+       }
+      ]
+     ],
+     "state": {
+      "value": 1.5
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 1.5
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 1.5
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 9.0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 2.0
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 2.0
+       }
+      ]
+     ],
+     "state": {
+      "value": 2.0
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 9.0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 2.0
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 2.0
+       }
+      ]
+     ],
+     "state": {
+      "value": 2.0
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": -4.0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 0.0
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 0.0
+       }
+      ]
+     ],
+     "state": {
+      "value": 0.0
+     }
+    }
+   ]
+  },
+  {
+   "kind": "int",
+   "key": "int",
+   "init": {
+    "value": 3
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Count",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "int",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": 3,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "minValue"
+     },
+     "result": 1,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "maxValue"
+     },
+     "result": 10,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 3
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 7
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 7
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 7
+       }
+      ]
+     ],
+     "state": {
+      "value": 7
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 7
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": 7
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 99
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 10
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 10
+       }
+      ]
+     ],
+     "state": {
+      "value": 10
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 99
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 10
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 10
+       }
+      ]
+     ],
+     "state": {
+      "value": 10
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": 0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": 1
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": 1
+       }
+      ]
+     ],
+     "state": {
+      "value": 1
+     }
+    }
+   ]
+  },
+  {
+   "kind": "keyboard",
+   "key": "keyboard_unset",
+   "init": {
+    "key": null
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Key",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "pick a key",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "keyboard",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "Record",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateKeyboard",
+      "arg": []
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": null
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateKeyboard",
+      "arg": [
+       {
+        "key": [
+         30,
+         false
+        ]
+       }
+      ]
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "key": "A"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "key": "A"
+       }
+      ]
+     ],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "A",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateKeyboard",
+      "arg": [
+       {
+        "key": [
+         31,
+         false
+        ]
+       },
+       {
+        "key": [
+         32,
+         false
+        ]
+       }
+      ]
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "key": "S"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "key": "S"
+       }
+      ]
+     ],
+     "state": {
+      "key": "S"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "S",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "S"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateKeyboard",
+      "arg": []
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "S"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "S",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "S"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "keyboard",
+   "key": "keyboard_set",
+   "init": {
+    "key": "A"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Key2",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "keyboard",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "A",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "A"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateKeyboard",
+      "arg": [
+       {
+        "key": [
+         28,
+         true
+        ]
+       }
+      ]
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "key": "Numpad Enter"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "key": "Numpad Enter"
+       }
+      ]
+     ],
+     "state": {
+      "key": "Numpad Enter"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "Numpad Enter",
+     "error": null,
+     "signals": [],
+     "state": {
+      "key": "Numpad Enter"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "logical",
+   "key": "logical",
+   "init": {
+    "type": "axis",
+    "id": 3,
+    "uid": "u-axis3"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "LD",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "a logical control",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "logical-device",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "LD axis 3",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "validTypes"
+     },
+     "result": [
+      "axis",
+      "button"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "logicalInputIdentifier"
+     },
+     "result": {
+      "guid": "LD-GUID",
+      "type": "axis",
+      "id": 3
+     },
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 3,
+      "uid": "u-axis3"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "logicalInputIdentifier",
+      "arg": {
+       "type": "button",
+       "id": 2
+      }
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "type": "button",
+        "id": 2,
+        "uid": "u-btn2"
+       }
+      ]
+     ],
+     "state": {
+      "type": "button",
+      "id": 2,
+      "uid": "u-btn2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "logicalInputIdentifier"
+     },
+     "result": {
+      "guid": "LD-GUID",
+      "type": "button",
+      "id": 2
+     },
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "button",
+      "id": 2,
+      "uid": "u-btn2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "LD button 2",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "button",
+      "id": 2,
+      "uid": "u-btn2"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "logicalInputIdentifier",
+      "arg": {
+       "type": "hat",
+       "id": 1
+      }
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "button",
+      "id": 2,
+      "uid": "u-btn2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "logicalInputIdentifier"
+     },
+     "result": {
+      "guid": "LD-GUID",
+      "type": "button",
+      "id": 2
+     },
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "button",
+      "id": 2,
+      "uid": "u-btn2"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "logicalInputIdentifier",
+      "arg": {
+       "type": "axis",
+       "id": 5
+      }
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "type": "axis",
+        "id": 5,
+        "uid": null
+       }
+      ]
+     ],
+     "state": {
+      "type": "axis",
+      "id": 5,
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "logicalInputIdentifier"
+     },
+     "result": {
+      "guid": "LD-GUID",
+      "type": "axis",
+      "id": 5
+     },
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 5,
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 5,
+      "uid": null
+     }
+    }
+   ]
+  },
+  {
+   "kind": "logical",
+   "key": "logical_missing",
+   "init": {
+    "type": "axis",
+    "id": 9,
+    "uid": "u-gone"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "LD",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "a logical control",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "logical-device",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "LD axis 9",
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "logicalInputIdentifier"
+     },
+     "result": {
+      "guid": "LD-GUID",
+      "type": "axis",
+      "id": 9
+     },
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "validTypes"
+     },
+     "result": [
+      "axis",
+      "button"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "type": "axis",
+      "id": 9,
+      "uid": "u-gone"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "osc",
+   "key": "osc_unset",
+   "init": {
+    "uid": null
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "OSC",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "an osc input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "osc-input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "options"
+     },
+     "result": [
+      "/Fader/1",
+      "/fader/2",
+      "/push/1"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": -1,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 5
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": -1
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": null
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 1
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "uid": "o1"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "uid": "o1"
+       }
+      ]
+     ],
+     "state": {
+      "uid": "o1"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": 1,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o1"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 1
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o1"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "uid": "o2"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "uid": "o2"
+       }
+      ]
+     ],
+     "state": {
+      "uid": "o2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "options"
+     },
+     "result": [
+      "/Fader/1",
+      "/fader/2",
+      "/push/1"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": 0,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o2"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "osc",
+   "key": "osc_chosen",
+   "init": {
+    "uid": "o3"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "OSC",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "an osc input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "osc-input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "options"
+     },
+     "result": [
+      "/Fader/1",
+      "/fader/2",
+      "/push/1"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": 2,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "uid": "o2"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "uid": "o2"
+       }
+      ]
+     ],
+     "state": {
+      "uid": "o2"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": 0,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o2"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "osc",
+   "key": "osc_missing",
+   "init": {
+    "uid": "o9"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "OSC",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "an osc input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "osc-input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "options"
+     },
+     "result": [
+      "/Fader/1",
+      "/fader/2",
+      "/push/1",
+      "(missing OSC input)"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": 3,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o9"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 2
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "uid": "o3"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "uid": "o3"
+       }
+      ]
+     ],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "options"
+     },
+     "result": [
+      "/Fader/1",
+      "/fader/2",
+      "/push/1"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "currentIndex"
+     },
+     "result": 2,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 3
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "uid": "o3"
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "select",
+      "arg": 0
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "uid": "o2"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "uid": "o2"
+       }
+      ]
+     ],
+     "state": {
+      "uid": "o2"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "mode",
+   "key": "mode",
+   "init": {
+    "value": "Default"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Mode",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Default"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "which mode",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Default"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "mode",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Default"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Default"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Default"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": "Default",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Default"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "Combat"
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": "Combat"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": "Combat"
+       }
+      ]
+     ],
+     "state": {
+      "value": "Combat"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "Combat"
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "Combat"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "Gone"
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": "Gone"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": "Gone"
+       }
+      ]
+     ],
+     "state": {
+      "value": "Gone"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "selection",
+   "key": "selection",
+   "init": {
+    "value": "b"
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Choice",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "pick one",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "selection",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": "b",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "options"
+     },
+     "result": [
+      "a",
+      "b",
+      "c"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "b"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "c"
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": "c"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": "c"
+       }
+      ]
+     ],
+     "state": {
+      "value": "c"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "c"
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "c"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "nope"
+     },
+     "result": null,
+     "error": {
+      "type": "ValueError",
+      "msg": "'nope' is not in list"
+     },
+     "signals": [],
+     "state": {
+      "value": "c"
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": "c",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "c"
+     }
+    }
+   ]
+  },
+  {
+   "kind": "string",
+   "key": "string",
+   "init": {
+    "value": ""
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Text",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": ""
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "some text",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": ""
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "string",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": ""
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": ""
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": ""
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "value"
+     },
+     "result": "",
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": ""
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "hi"
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": "hi"
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": "hi"
+       }
+      ]
+     ],
+     "state": {
+      "value": "hi"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": "hi"
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "value": "hi"
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "value",
+      "arg": ""
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "value": ""
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "value": ""
+       }
+      ]
+     ],
+     "state": {
+      "value": ""
+     }
+    }
+   ]
+  },
+  {
+   "kind": "physical",
+   "key": "physical",
+   "init": {
+    "guid": null,
+    "type": "axis",
+    "id": 1
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Pad",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "a control",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "physical-input",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "IDENT None axis 1",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "validTypes"
+     },
+     "result": [
+      "axis",
+      "button"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateJoystick",
+      "arg": []
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": null,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateJoystick",
+      "arg": [
+       {
+        "guid": "G-1",
+        "type": "button",
+        "id": 4
+       }
+      ]
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "guid": "G-1",
+        "type": "button",
+        "id": 4
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "guid": "G-1",
+        "type": "button",
+        "id": 4
+       }
+      ]
+     ],
+     "state": {
+      "guid": "G-1",
+      "type": "button",
+      "id": 4
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "IDENT G-1 button 4",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": "G-1",
+      "type": "button",
+      "id": 4
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": "G-1",
+      "type": "button",
+      "id": 4
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateJoystick",
+      "arg": [
+       {
+        "guid": "G-2",
+        "type": "axis",
+        "id": 2
+       },
+       {
+        "guid": "G-3",
+        "type": "button",
+        "id": 9
+       }
+      ]
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "guid": "G-2",
+        "type": "axis",
+        "id": 2
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "guid": "G-2",
+        "type": "axis",
+        "id": 2
+       }
+      ]
+     ],
+     "state": {
+      "guid": "G-2",
+      "type": "axis",
+      "id": 2
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "IDENT G-2 axis 2",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": "G-2",
+      "type": "axis",
+      "id": 2
+     }
+    },
+    {
+     "step": {
+      "op": "call",
+      "slot": "updateJoystick",
+      "arg": []
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": "G-2",
+      "type": "axis",
+      "id": 2
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "IDENT G-2 axis 2",
+     "error": null,
+     "signals": [],
+     "state": {
+      "guid": "G-2",
+      "type": "axis",
+      "id": 2
+     }
+    }
+   ]
+  },
+  {
+   "kind": "virtual",
+   "key": "virtual",
+   "init": {
+    "vjoy": 1,
+    "type": "axis",
+    "id": 1
+   },
+   "steps": [
+    {
+     "step": {
+      "op": "get",
+      "prop": "name"
+     },
+     "result": "Out",
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "description"
+     },
+     "result": "an output",
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "type"
+     },
+     "result": "vjoy",
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isOptional"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": true,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "label"
+     },
+     "result": "Bla 123",
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "validTypes"
+     },
+     "result": [
+      "axis",
+      "button"
+     ],
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "inputType"
+     },
+     "result": "axis",
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "inputId"
+     },
+     "result": 1,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "vjoyId"
+     },
+     "result": 1,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "axis",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "inputType",
+      "arg": "button"
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "vjoy": 1,
+        "type": "button",
+        "id": 1
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "vjoy": 1,
+        "type": "button",
+        "id": 1
+       }
+      ]
+     ],
+     "state": {
+      "vjoy": 1,
+      "type": "button",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "inputType",
+      "arg": "button"
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "button",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "inputType",
+      "arg": "hat"
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "vjoy": 1,
+        "type": "hat",
+        "id": 1
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "vjoy": 1,
+        "type": "hat",
+        "id": 1
+       }
+      ]
+     ],
+     "state": {
+      "vjoy": 1,
+      "type": "hat",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "inputType",
+      "arg": "bogus"
+     },
+     "result": null,
+     "error": {
+      "type": "GremlinError",
+      "msg": "Invalid type in lookup"
+     },
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "hat",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "inputType"
+     },
+     "result": "hat",
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "hat",
+      "id": 1
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "inputId",
+      "arg": 5
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "vjoy": 1,
+        "type": "hat",
+        "id": 5
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "vjoy": 1,
+        "type": "hat",
+        "id": 5
+       }
+      ]
+     ],
+     "state": {
+      "vjoy": 1,
+      "type": "hat",
+      "id": 5
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "inputId",
+      "arg": 5
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 1,
+      "type": "hat",
+      "id": 5
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "vjoyId",
+      "arg": 2
+     },
+     "result": null,
+     "error": null,
+     "signals": [
+      [
+       "changed",
+       {
+        "vjoy": 2,
+        "type": "hat",
+        "id": 5
+       }
+      ],
+      [
+       "validityChanged",
+       {
+        "vjoy": 2,
+        "type": "hat",
+        "id": 5
+       }
+      ]
+     ],
+     "state": {
+      "vjoy": 2,
+      "type": "hat",
+      "id": 5
+     }
+    },
+    {
+     "step": {
+      "op": "set",
+      "prop": "vjoyId",
+      "arg": 2
+     },
+     "result": null,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 2,
+      "type": "hat",
+      "id": 5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "inputId"
+     },
+     "result": 5,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 2,
+      "type": "hat",
+      "id": 5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "vjoyId"
+     },
+     "result": 2,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 2,
+      "type": "hat",
+      "id": 5
+     }
+    },
+    {
+     "step": {
+      "op": "get",
+      "prop": "isValid"
+     },
+     "result": false,
+     "error": null,
+     "signals": [],
+     "state": {
+      "vjoy": 2,
+      "type": "hat",
+      "id": 5
+     }
+    }
+   ]
+  }
+ ],
+ "list": [
+  {
+   "step": "rowCount",
+   "result": 3,
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 0 path",
+   "result": "C:\\s\\a.py",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 0 name",
+   "result": "Instance 1",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 0 variables",
+   "result": [
+    [
+     "BoolVariableModel",
+     "Flag"
+    ],
+    [
+     "FloatVariableModel",
+     "Gain"
+    ]
+   ],
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 0 loadError",
+   "result": "",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 0 starting",
+   "result": false,
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 1 path",
+   "result": "C:\\s\\a.py",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 1 name",
+   "result": "Instance 2",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 1 variables",
+   "result": [],
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 1 loadError",
+   "result": "boom",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 1 starting",
+   "result": false,
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 2 path",
+   "result": "C:\\s\\b.py",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 2 name",
+   "result": "Main",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 2 variables",
+   "result": [
+    [
+     "StringVariableModel",
+     "Text"
+    ]
+   ],
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 2 loadError",
+   "result": "",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data 2 starting",
+   "result": true,
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "roleNames",
+   "result": [
+    "path",
+    "name",
+    "variables",
+    "loadError",
+    "starting"
+   ],
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data display role",
+   "result": null,
+   "error": {
+    "type": "GremlinError",
+    "msg": "Invalid role 0 in ScriptListModel"
+   },
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "data unknown role",
+   "result": null,
+   "error": {
+    "type": "GremlinError",
+    "msg": "Invalid role 999 in ScriptListModel"
+   },
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "started",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "dataChanged",
+     0,
+     2
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ]
+   ]
+  },
+  {
+   "step": "add c.py",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "layoutAboutToBeChanged"
+    ],
+    [
+     "layoutChanged"
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "add a.py again",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "layoutAboutToBeChanged"
+    ],
+    [
+     "layoutChanged"
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "add plain path",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "layoutAboutToBeChanged"
+    ],
+    [
+     "layoutChanged"
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\0first.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "rename a.py Instance 1 -> Zed",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "dataChanged",
+     0,
+     5
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\0first.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "rename a.py Instance 2 -> Zed (taken)",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "dataChanged",
+     0,
+     5
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\0first.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "rename missing",
+   "result": null,
+   "error": {
+    "type": "AttributeError",
+    "msg": "'NoneType' object has no attribute 'name' and no __dict__ for setting new attributes"
+   },
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\0first.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\b.py",
+     "Main"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "remove b.py Main",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "rowsAboutToBeRemoved",
+     4,
+     4,
+     6
+    ],
+    [
+     "rowsRemoved",
+     4,
+     4,
+     5
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\0first.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "remove missing",
+   "result": null,
+   "error": {
+    "type": "GremlinError",
+    "msg": "Unable to find script C:\\s\\b.py with name 'Main'"
+   },
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\0first.py",
+     "Instance 1"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "remove first",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "rowsAboutToBeRemoved",
+     0,
+     0,
+     5
+    ],
+    [
+     "rowsRemoved",
+     0,
+     0,
+     4
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "started after",
+   "result": null,
+   "error": null,
+   "signals": [
+    [
+     "dataChanged",
+     0,
+     3
+    ]
+   ],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "data 0 name",
+   "result": "Instance 2",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "data 1 name",
+   "result": "Instance 3",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "data 2 name",
+   "result": "Zed",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "data 3 name",
+   "result": "Instance 1",
+   "error": null,
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\a.py",
+     "Instance 2"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Instance 3"
+    ],
+    [
+     "C:\\s\\a.py",
+     "Zed"
+    ],
+    [
+     "C:\\s\\c.py",
+     "Instance 1"
+    ]
+   ]
+  },
+  {
+   "step": "alien variables",
+   "result": null,
+   "error": {
+    "type": "KeyError",
+    "msg": ""
+   },
+   "signals": [],
+   "list": [
+    [
+     "C:\\s\\x.py",
+     "X"
+    ]
+   ]
+  },
+  {
+   "step": "empty rowCount",
+   "result": 0,
+   "error": null,
+   "signals": [],
+   "list": []
+  },
+  {
+   "step": "empty started",
+   "result": null,
+   "error": null,
+   "signals": [],
+   "list": []
+  },
+  {
+   "step": "empty rename",
+   "result": null,
+   "error": {
+    "type": "AttributeError",
+    "msg": "'NoneType' object has no attribute 'name' and no __dict__ for setting new attributes"
+   },
+   "signals": [],
+   "list": []
+  }
+ ]
+}

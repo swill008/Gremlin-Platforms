@@ -28,6 +28,7 @@ use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
 use crate::output::{Key, OscRuntime, Outputs, VJoyReader};
 use crate::profile_xml::{parse_py_float, Element, Profile};
+use crate::pyfloat::python_float;
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
 
@@ -692,82 +693,6 @@ fn load_row(
         id,
         uid,
     })
-}
-
-/// First code points of the Unicode decimal-digit runs above ASCII (`unicodedata.decimal`,
-/// Unicode 15.1); each run is ten digits.
-const DIGIT_ZEROS: [u32; 67] = [
-    0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xDE6,
-    0xE50, 0xED0, 0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50,
-    0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
-    0x104A0, 0x10D30, 0x11066, 0x110F0, 0x11136, 0x111D0, 0x112F0, 0x11450, 0x114D0, 0x11650,
-    0x116C0, 0x11730, 0x118E0, 0x11950, 0x11C50, 0x11D50, 0x11DA0, 0x11F50, 0x16A60, 0x16AC0,
-    0x16B50, 0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC, 0x1D7F6, 0x1E140, 0x1E2F0, 0x1E4F0, 0x1E950,
-    0x1FBF0,
-];
-
-/// Python's `float(text)` of a string: Unicode decimal digits and spaces count as ASCII
-/// ones, surrounding ASCII space is dropped, one `_` may sit between two digits, and
-/// `inf`, `infinity` and `nan` (any case, with a sign) are numbers. None when Python raises
-/// `ValueError`.
-fn python_float(text: &str) -> Option<f64> {
-    let mut ascii = String::with_capacity(text.len());
-    for c in text.chars() {
-        if c.is_ascii() {
-            ascii.push(c);
-        } else if c.is_whitespace() {
-            ascii.push(' ');
-        } else {
-            let n = c as u32;
-            let digit = DIGIT_ZEROS.iter().find(|z| (**z..**z + 10).contains(&n))?;
-            ascii.push(char::from_digit(n - digit, 10)?);
-        }
-    }
-    let body = ascii.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0b' | '\x0c' | '\r'));
-    let unsigned = body.strip_prefix(['+', '-']).unwrap_or(body);
-    let lower = unsigned.to_ascii_lowercase();
-    if matches!(lower.as_str(), "inf" | "infinity" | "nan") {
-        return body.to_ascii_lowercase().parse().ok();
-    }
-    // digits, then an optional point and digits, then an optional exponent
-    let bytes = unsigned.as_bytes();
-    let digits = |at: &mut usize| -> bool {
-        let start = *at;
-        while *at < bytes.len() {
-            match bytes[*at] {
-                b'0'..=b'9' => *at += 1,
-                b'_' if *at > start && bytes.get(*at + 1).is_some_and(u8::is_ascii_digit) => {
-                    *at += 1;
-                }
-                _ => break,
-            }
-        }
-        *at > start
-    };
-    let mut at = 0;
-    let whole = digits(&mut at);
-    let mut fraction = false;
-    if bytes.get(at) == Some(&b'.') {
-        at += 1;
-        fraction = digits(&mut at);
-    }
-    if !whole && !fraction {
-        return None;
-    }
-    if matches!(bytes.get(at), Some(b'e' | b'E')) {
-        at += 1;
-        if matches!(bytes.get(at), Some(b'+' | b'-')) {
-            at += 1;
-        }
-        if !digits(&mut at) {
-            return None;
-        }
-    }
-    if at != bytes.len() {
-        return None;
-    }
-    let sign = if body.starts_with('-') { "-" } else { "" };
-    format!("{sign}{}", unsigned.replace('_', "")).parse().ok()
 }
 
 /// One Logical Device control (`LogicalRows.Input`): its type, number and permanent uid.

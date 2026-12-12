@@ -82,8 +82,11 @@ def factory_made() -> list[str]:
 
 def test_the_scan_finds_the_registered_types() -> None:
     names = _registered()
-    # Rust-port stage H moves types out of Python as their screens move.
-    assert len(names) > 80, sorted(names)
+    # Rust-port stage H moves types out of Python as their screens move, so the
+    # count falls batch by batch; check the scan still finds types that stay in
+    # Python until the last screens move.
+    assert {"ActionModel", "UIState"} <= set(names), sorted(names)
+    assert len(names) > 40, sorted(names)
     assert "HardwareLayoutModel" in names
 
 

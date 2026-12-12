@@ -164,7 +164,7 @@ fn float_or(value: Option<&Json>, default: f64) -> f64 {
     let text = py_str(value).replace(',', "");
     let text = text.trim();
     // Python's float() takes "inf" and "nan" too; Rust's parse does the same.
-    text.parse::<f64>().unwrap_or(default)
+    gremlin_core::pyfloat::python_float(text).unwrap_or(default)
 }
 
 /// `_source`'s `part`: None for null or "", an int as it is, anything else as text.
@@ -345,7 +345,7 @@ fn color(value: &str) -> Option<[i64; 3]> {
     }
     let mut out = [0; 3];
     for (slot, part) in out.iter_mut().zip(&parts) {
-        *slot = part.parse::<i64>().ok()?;
+        *slot = gremlin_core::pyfloat::python_int(part)?;
     }
     out.iter().all(|n| (0..=255).contains(n)).then_some(out)
 }
@@ -440,8 +440,8 @@ pub fn source_text(source: &Source, sources: &dyn FeedbackSources) -> String {
 
 /// A vJoy source's numbers (`int(source["device"])`); None when either isn't a whole number.
 fn vjoy_numbers(source: &Source) -> Option<(u32, u32)> {
-    let device = source.device.as_deref()?.trim().parse::<i64>().ok()?;
-    let input = source.input.as_deref()?.trim().parse::<i64>().ok()?;
+    let device = gremlin_core::pyfloat::python_int(source.device.as_deref()?)?;
+    let input = gremlin_core::pyfloat::python_int(source.input.as_deref()?)?;
     Some((u32::try_from(device).ok()?, u32::try_from(input).ok()?))
 }
 
@@ -1174,3 +1174,20 @@ impl FeedbackSources for AppFeedbackSources {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod py_text_tests {
+    use super::*;
+
+    #[test]
+    fn numbers_are_read_as_python() {
+        assert_eq!(float_or(Some(&Json::String("1_0.5".into())), 0.0), 10.5);
+        let source = Source {
+            kind: "vjoy".into(),
+            device: Some("\u{ff11}".into()),
+            input: Some("1_0".into()),
+            action: None,
+        };
+        assert_eq!(vjoy_numbers(&source), Some((1, 10)));
+    }
+}

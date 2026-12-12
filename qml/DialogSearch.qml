@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -18,8 +19,8 @@ import "search"
 import "search/search_text.js" as SearchText
 
 // Search (D-01-SEARCH-INDEX): type to find keys, actions, names and outputs
-// in every profile, the open one and the Device Library, as you type. The
-// SearchModel (gremlin/ui/search_model.py) does the searching; this window
+// in every profile, the open one and the Device Library, as you type. The Rust
+// SearchModel (native/crates/ui search_model.rs) does the searching; this window
 // shows it (01 S196): Listen, the box with Aa / ab / .*, the status line
 // with the Suggestion list tick, recent searches in the drop-down under the
 // empty box, Look in / Show on the left, results grouped profile › device in
@@ -66,9 +67,8 @@ ApplicationWindow {
     readonly property bool typed: String(_model.text || "").trim().length > 0
     readonly property bool nothingFound: typed && !listening && _model.resultCount === 0
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property SearchModel _model: ModelFactory.create("SearchModel", _root)
+    // The Rust SearchModel (Gremlin.Backend); it lives as long as this window.
+    readonly property SearchModel _model: SearchModel {}
     Connections {
         target: _root._model
         function onModelReset() { _root.current = -1; _root.detailRevision++ }

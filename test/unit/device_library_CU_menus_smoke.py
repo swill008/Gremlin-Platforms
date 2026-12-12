@@ -23,6 +23,7 @@ import os
 import sys
 import tempfile
 import unittest.mock
+from collections.abc import Callable
 from pathlib import Path
 
 from smoke_exit import smoke_exit
@@ -388,6 +389,16 @@ _KEYS = {
 }
 
 
+# Test seams for the scripts that run this window (library_rows_smoke,
+# library_undo_ui_smoke, test_library_menu_refresh), over the program's Rust model:
+# BACKEND(api) makes the model's backend (a rust_install._DeviceLibraryBackend),
+# SEAMS(model, backend, engine) a QObject set as `seams` in QML. MODEL: a model
+# class to use instead (library_rows_smoke's comparison with an older checkout).
+BACKEND: Callable[[object], object] | None = None
+SEAMS: Callable[[object, object, object], QtCore.QObject] | None = None
+MODEL: type | None = None
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     out = Path(sys.argv[1])
@@ -411,7 +422,9 @@ def main() -> None:
     )
     import gremlin.ui.window_placement  # noqa: F401  (Gremlin.UI WindowPlacement)
     import joystick_gremlin
-    from gremlin.ui.device_library_model import DeviceLibraryModel
+    from gremlin.ui.rust_install import (
+        new_device_library_model as DeviceLibraryModel,
+    )
 
     joystick_gremlin.register_config_options()
     lib = MenuLibrary()
@@ -428,12 +441,21 @@ def main() -> None:
             "setups": [],
         },
     )
-    model = DeviceLibraryModel(api=lib.api(), watch_devices=False)
+    model_backend = BACKEND(lib.api()) if BACKEND is not None else None
+    if MODEL is not None:
+        model = MODEL(api=lib.api(), watch_devices=False)
+    else:
+        model = DeviceLibraryModel(
+            api=lib.api(), watch_devices=False, backend=model_backend
+        )
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(ROOT / "theme"))
     backend = FakeBackend()
     engine.rootContext().setContextProperty("backend", backend)
     engine.rootContext().setContextProperty("deviceLibrary", model)
+    if SEAMS is not None:
+        seams = SEAMS(model, model_backend, engine)
+        engine.rootContext().setContextProperty("seams", seams)
     warnings: list[str] = []
     engine.warnings.connect(lambda ws: warnings.extend(w.toString() for w in ws))
 

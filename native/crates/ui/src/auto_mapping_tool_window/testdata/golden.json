@@ -1,0 +1,395 @@
+{
+ "empty": {
+  "count": 0,
+  "count_changes": [
+   0
+  ],
+  "data": [
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": -1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": 0
+   }
+  ],
+  "role_names": {
+   "257": "name",
+   "258": "slug",
+   "259": "guid",
+   "260": "vjoyId"
+  },
+  "row_count": 0,
+  "rows": []
+ },
+ "inputs": {
+  "count": 3,
+  "count_changes": [
+   3
+  ],
+  "data": [
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": -1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "Alpha Stick",
+     "258": "alpha-stick",
+     "259": "AB-CD",
+     "260": 0,
+     "261": null
+    },
+    "row": 0
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "Beta \u00e9 Pedals",
+     "258": "beta-pedals",
+     "259": "",
+     "260": 0,
+     "261": null
+    },
+    "row": 1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "Gamma",
+     "258": "gamma",
+     "259": "",
+     "260": 0,
+     "261": null
+    },
+    "row": 2
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": 3
+   }
+  ],
+  "role_names": {
+   "257": "name",
+   "258": "slug",
+   "259": "guid",
+   "260": "vjoyId"
+  },
+  "row_count": 3,
+  "rows": [
+   {
+    "boundName": "",
+    "claim": {},
+    "dir": "d",
+    "doc": {},
+    "guid": "AB-CD",
+    "isDest": false,
+    "name": "Alpha Stick",
+    "path": "p",
+    "slug": "alpha-stick",
+    "vjoyId": 0
+   },
+   {
+    "boundName": "",
+    "claim": {},
+    "dir": "d",
+    "doc": {},
+    "guid": "",
+    "isDest": false,
+    "name": "Beta \u00e9 Pedals",
+    "path": "p",
+    "slug": "beta-pedals",
+    "vjoyId": 0
+   },
+   {
+    "boundName": "",
+    "claim": {},
+    "dir": "d",
+    "doc": {},
+    "guid": null,
+    "isDest": false,
+    "name": "Gamma",
+    "path": "p",
+    "slug": "gamma",
+    "vjoyId": 0
+   }
+  ]
+ },
+ "missing_keys": {
+  "count": 3,
+  "count_changes": [
+   3
+  ],
+  "data": [
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": -1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "No extras",
+     "258": "no-extras",
+     "259": "",
+     "260": 0,
+     "261": null
+    },
+    "row": 0
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "Zero id",
+     "258": "zero",
+     "259": "G",
+     "260": 0,
+     "261": null
+    },
+    "row": 1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "None id",
+     "258": "none",
+     "259": "G",
+     "260": 0,
+     "261": null
+    },
+    "row": 2
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": 3
+   }
+  ],
+  "role_names": {
+   "257": "name",
+   "258": "slug",
+   "259": "guid",
+   "260": "vjoyId"
+  },
+  "row_count": 3,
+  "rows": [
+   {
+    "name": "No extras",
+    "slug": "no-extras"
+   },
+   {
+    "guid": "G",
+    "name": "Zero id",
+    "slug": "zero",
+    "vjoyId": 0
+   },
+   {
+    "guid": "G",
+    "name": "None id",
+    "slug": "none",
+    "vjoyId": null
+   }
+  ]
+ },
+ "outputs": {
+  "count": 3,
+  "count_changes": [
+   3
+  ],
+  "data": [
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": -1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "vJoy Device 1",
+     "258": "vjoy-1",
+     "259": "",
+     "260": 1,
+     "261": null
+    },
+    "row": 0
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "vJoy Device 2",
+     "258": "vjoy-2",
+     "259": "",
+     "260": 2,
+     "261": null
+    },
+    "row": 1
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": "vJoy Device 16",
+     "258": "vjoy-16",
+     "259": "",
+     "260": 16,
+     "261": null
+    },
+    "row": 2
+   },
+   {
+    "roles": {
+     "-1": null,
+     "0": null,
+     "1": null,
+     "256": null,
+     "257": null,
+     "258": null,
+     "259": null,
+     "260": null,
+     "261": null
+    },
+    "row": 3
+   }
+  ],
+  "role_names": {
+   "257": "name",
+   "258": "slug",
+   "259": "guid",
+   "260": "vjoyId"
+  },
+  "row_count": 3,
+  "rows": [
+   {
+    "boundName": "",
+    "claim": {},
+    "dir": "d",
+    "doc": {},
+    "guid": "",
+    "isDest": true,
+    "name": "vJoy Device 1",
+    "path": "p",
+    "slug": "vjoy-1",
+    "vjoyId": 1
+   },
+   {
+    "boundName": "",
+    "claim": {},
+    "dir": "d",
+    "doc": {},
+    "guid": "",
+    "isDest": true,
+    "name": "vJoy Device 2",
+    "path": "p",
+    "slug": "vjoy-2",
+    "vjoyId": 2
+   },
+   {
+    "boundName": "",
+    "claim": {},
+    "dir": "d",
+    "doc": {},
+    "guid": "",
+    "isDest": true,
+    "name": "vJoy Device 16",
+    "path": "p",
+    "slug": "vjoy-16",
+    "vjoyId": 16
+   }
+  ]
+ }
+}

@@ -1,7 +1,9 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""The Auto Mapping Tool's input and output module lists."""
+"""FROZEN copy of gremlin/ui/auto_mapping_tool_modules.py as it was when the lists
+moved to Rust (2026-12-11, H18). Kept so gen_golden.py can still ask the real
+Python model."""
 
 from __future__ import annotations
 

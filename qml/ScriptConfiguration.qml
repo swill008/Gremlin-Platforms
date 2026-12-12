@@ -9,7 +9,7 @@ import Qt.labs.qmlmodels
 
 import Gremlin.Base
 import Gremlin.Profile
-import Gremlin.Script
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
@@ -68,7 +68,7 @@ ColumnLayout {
 
     DelegateChooser {
         id: _variableRenderer
-        role: "type"
+        role: "variableType"
 
         DelegateChoice {
             roleValue: "bool"
@@ -133,6 +133,7 @@ ColumnLayout {
 
                     text: modelData.label
                     callback: (inputs) => { modelData.updateKeyboard(inputs) }
+                    plainEvents: true
                     multipleInputs: false
                     eventTypes: ["key"]
                 }
@@ -263,6 +264,7 @@ ColumnLayout {
 
                     text: modelData.label
                     callback: (inputs) => { modelData.updateJoystick(inputs) }
+                    plainEvents: true
                     multipleInputs: false
                     eventTypes: modelData.validTypes
                 }

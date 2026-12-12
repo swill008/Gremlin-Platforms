@@ -19,11 +19,13 @@ from pathlib import Path
 
 import pytest
 from pytestqt.qtbot import QtBot
+from rust_device_library import (
+    DeviceLibraryModel,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import device_library as library
 from gremlin import history, shared_state
 from gremlin.modules import module_file, registry, store
-from gremlin.ui.device_library_model import DeviceLibraryModel
 
 GUID = "{6C3D1E20-1111-2222-3333-444455556666}"
 NAME = "Stick A"

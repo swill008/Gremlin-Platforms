@@ -43,6 +43,40 @@ Written by the lead before a context compaction. Read this first when resuming.
 | APP-OSC | wt\apposc (fu13-apposc) | OSC host in the app, action_state clear/read, macro delay from settings |
 | GAP-EDIT (follow-up) | wt\gapedit (fu10-gapedit) | rollback exactness, orphaned children (profile_xml filter), Library.create + draft_set_behavior, builders skip unfinished actions |
 
+## Update 23:01: usage limit hit (~22:20), agents stopped mid-work
+
+All running agents stopped at ~22:20 on the weekly usage limit (resets 11pm America/Chicago). Their work is saved in their worktrees; resume each with SendMessage (same agent) rather than starting new ones:
+- MERGE-B5A (main tree, partial merge of h18/h20/h21 staged, no conflict markers) - resumed 23:01.
+- H15 (wt/h15): was implementing direct delivery for the OSC models, then OscServer/ModuleSetupLink/Feedback/BulkCapture/CompanionCheck/DeviceManagement.
+- H16-MODEL (wt/h16): was writing diagnostics tests and race tests.
+- H19 (wt/h19): part b2 follow-up (queue hop, lights timing, pytext lower) not started or partial.
+- H22-MODEL (wt/h22): was writing the main cxx-qt model file.
+- H23 (wt/h23): Device Mapping Editor rules, was on edit.rs.
+- H23B (wt/h23b): export side port to core, was on the core golden generator.
+- H24-LAYOUTS (wt/h24b): was on the keyboard golden generator.
+- wt/h24c (branch fu19-h24c from fu19-h24) created for a Condition agent, not started; H24-ACTIONS's remaining work: Condition, Macro, Reference, the partial models (Map to Xbox, Hat Buttons, Merge Axis/Dual Axis Deadzone pick lists).
+
+## Update 22:12
+
+- Batch 4 committed LOCALLY as fd58624a (Device Library, Screen Saver Mode, Search, Health on Rust; pyfloat owner). Not pushed. Branch is 1 ahead of origin.
+- Batch 5 screens running in worktrees from 620d08ac (see Batch 5 section). They will need merging onto fd58624a (expect ui registration and rust_install.py conflicts; keep blocks whole).
+- Optional tidy: search_window/testdata/expected.json (6.4 MB) and health_window/testdata/expected.json (3.1 MB) could be gzipped like binding_edit.
+
+## No CI until the end of the port (user, 2026-12-11 21:40)
+
+"dont do ci until the very end of the port. thats a waste of time". Commit batches locally, do NOT push (a push starts CI), don't watch CI. At the very end: push once, run CI, fix, report. Batch 3's run 48924650329 was cancelled.
+
+Also (user, 2026-12-11 21:45): "each build does not need a build and install. do that at the end as well." Per batch: quick tests + local commit only. At the very end: build, silent install, live test, then push + CI.
+
+## End of port list (CI-related)
+
+- Batch 3 CI (before cancel): Rust `test_mode::tests::an_unfinished_action_is_left_out_of_the_run` failed on CI only: the fixture `test/behaviour/profiles/key_loopback.xml` gets CRLF in CI's checkout and the test searched across a line break. Fixed locally (the test normalises line endings; passes with a CRLF copy of the fixture); goes in the batch 4 local commit.
+
+## Update 21:22
+
+- Batch 3 COMMITTED and pushed: 620d08ac. CI run 48924650329 started 21:21 (batch 2 CI took 37 min). Live test passed on the installed build before the commit.
+- MERGE-B4 (Opus, main tree) is merging wt/h14, wt/h13, wt/h10 into the main tree as batch 4 (uncommitted); see the Batch 4 section.
+
 ## Update 19:05 (after compaction)
 
 - DONE and in the main tree: SWAP-SCRIPTS (Python `swap_devices.device_references` + Rust `health::script_rows`,
@@ -64,6 +98,8 @@ APP-WIRE (2026-12-11): the test-mode app uses none of these (it builds the wirin
 
 ## Follow-ups noted (not started)
 
+- core `config.rs` type-error text differs from Python's ("expected ... got ..." vs Python's "expted: 'PropertyType.Int' got '<class ...>'") - found by H23; fix in core with a golden case.
+
 - Python Search regex: a repeat count of 2^32 or more raises an uncaught OverflowError (not a pattern error); fix Python to report it as a pattern error (test first), then match Rust's text.
 
 - Python `search_index._read_pack`: a pack with a corrupt deflate stream raises an uncaught `zlib.error` (Python fails on that pack); Rust reports "Bad CRC-32". Fix Python to give a reason, test first, then match Rust's wording to it.
@@ -78,6 +114,29 @@ APP-WIRE (2026-12-11): the test-mode app uses none of these (it builds the wirin
 - wt/h10 (fu18-h10): also Health window done (h11 part a/b) + Search refusal log fix. Follow-ups: Search and Health golden generators import deleted Python models (freeze copies in testdata, as h13); map: 01 drop gremlin/ui/health_model.py, add health_*.rs; 14 files. Search window done (4c90986f, 13ece25f); SKIP 9587e46f (snapshot wiring.rs fix, main is right). Follow-ups: edit-refusal log line must match Python's (warning + traceback as Python logs it); map lines (01 sections 2/3, 14 new files); record 01 section 10 Python gap: `queryError` is never set (Python's parse records bad regex in Query.error) - a Python gap, after the port (D-RUST-PY-GAPS-AFTER-PORT).
 - wt/h13 (fu17-h13): SSM rules a/a2/a3 + model b (03471632) done. Follow-ups: listener/config/device-change delivery one event-loop pass later (match Python: at once); last-away read per status not per row read; failed saves/thread starts logged without Python's traceback (match); program-row conversion failure text and Wake PC log order (match); the golden generator gen_golden.py imports the removed Python class (keep a copy of the old class in testdata so it regenerates); build_ui.py ignores CARGO_TARGET_DIR (copy step fails); map lines (12 sections 2/4/10, 14). Merge: core pyfloat.rs + pytime.rs; wiring.rs to use pyfloat.
 - wt/h14 (fu16-h14): Device Library rules + model + 2-3b done. Merge: page 10 section 2 must drop gremlin/ui/device_library_model.py (deleted) and add device_library_ops.rs, rust_install relay, threads.track, test_device_library_rust_parity.py; page 14 GIL helper + clock seam. Wanted: core `clock::program()` / `set_program()` so the model uses the program clock (one-line switch). GIL-FIX is porting the with_gil helper to main for batch 3. Merge: pytext upper table vs main's decimal table; library.rs short_id.
+
+## Batch 5 (screens 15-24 in worktrees from 620d08ac)
+
+- wt/h16 (fu19-h16): Live Log/Trace/Diagnostics/Debug mode done (b6850b01). At merge fix: zip worker thread via threads.track (Python sees the name, as H14); 'could not start' log with Python's traceback form; openFolder failure as Python's OSError log; deleted Debug view (Python raised). At merge, switch to shared owners: str.isdigit -> core pytext digit table, py_int -> core pyfloat::python_int, UnicodeDecodeError text -> core pyjson::utf8_error_text.
+- wt/h19 (fu19-h19): Xbox page done (d25c4019, 4e4da5bf, 5d1f6e8a). Note: no re-entrancy 'busy' guard on its direct deliveries (Screen Saver port has one); add if a path re-enters. Map: 02 l.50, 06, 03 l.255, 14.
+- wt/h18 (fu19-h18): Auto Mapping Tool done (9055eece). Map: page 08 drop auto_mapping_tool_modules.py, add the Rust files; 03 line 42, 02 device-change list.
+- wt/h20 (fu19-h20): Scripts page done (b08d1459). Note for page 04: QML role `type` renamed `variableType` (cxx-qt 0.10 can't name a property `type`; internal, no visible change); InputListener `plainEvents` used by the two script recorders. Map: new files, drop gremlin/ui/script.py.
+- wt/h15 (fu19-h15): OSC Monitor, Home OSC card, Listening text done (3f4457a9, 4a4b1431); continuing with OscServer/ModuleSetupLink/Feedback/BulkCapture/CompanionCheck/DeviceManagement; OscLayoutModel waits for control_layout (H24-LAYOUTS). Map items in its report.
+- wt/h21: Sensitivity rules done; part b waits for H24-ACTIONS ResponseCurveModel; a2 follow-up running.
+- wt/h15 OSC page, wt/h19 Xbox page, wt/h22 Modules, wt/h24 action editors, wt/h24b layouts: running.
+
+## Worktree notes for the batch 5 merge
+
+- wt/h24m (fu19-h24m): Macro editor rules + a Python bug fix (gremlin/ui/util.py MacroRecorder.start resets the last-event time; test_macro_recorder_first_pause.py; page 05 section 10 MR-pause). At merge run test_osc_macro.py (not run in the worktree: no built module there).
+- wt/h24c (fu19-h24c): Condition and Reference rules done (9a7381ce, edadd12d) incl. Python fix ConditionModel.removeCondition disposes the editor (test_condition_removed_editor.py; page 05 AE-condition-1). At merge: run the condition Python tests (not run in the worktree), move py_int_base/natural_key to core.
+
+- wt/h23b (fu19-h23b): core device_pack/export.rs + DevicePackModel done. Follow-ups: (1) zip deflate bytes differ from Python's zlib (sizeText can show 3.9 vs 4.0 KB, visible) - decided (lead): switch flate2/zip to the C zlib backend (libz-sys, zlib licence) so bytes match Python 3.13's zlib; verify with the export golden comparing bytes; (2) convert the remaining Device Pack Python tests (test_b2_PACK, test_handson_G3_device_pack, test_stage1_history_pack, test_final_08, smokes); (4) at merge: export worker thread via threads.track so Python sees its name (G3 test was relaxed - restore its thread-name and threads.running() checks); (3) the agent killed a main-repo test run (PID 57484 ~23:25) - rule added to wt_rules.md.
+
+- Merge note (H23): long-form vjoy_dest/xbox_dest are private copies in core/src/usages/actions.rs; move into core dest_text.rs (one owner).
+
+## Binding page layout models (screen 24 part 2b): decided design (lead, 2026-12-11 23:26)
+
+H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout holds a mutable borrow across a whole slot and calls Python inside it; publish changes rows before RowsInserted/Removed). Decided (internal design, no visible change; follows the accepted Device Library pattern): engine in a RefCell; a step's events queued and sent in order after the borrow is released, before the slot returns; one engine hook for row events carrying the changed rows, the Qt model keeping its own copy of shown rows for begin/end brackets; re-entrant calls during a step skipped (matching Python's ignore-while-writing; other skips logged); pane InputItemModel stays Python (pointer passed back). Split: A shared base + profile backend (first), then B Logical, C Keyboard, D Hardware, E test helper + 62 test files, F race tests. Before A: merge the main tree's latest commit into fu19-h24b so the batch-4 helpers (scripts.cpp, screen_saver_live.cpp, with_gil, pyfloat) are there. EditLock already done (1b28cf0a).
 
 ## Batch 3 checkpoint, still to do
 

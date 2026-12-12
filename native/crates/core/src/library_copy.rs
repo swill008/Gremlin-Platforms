@@ -717,7 +717,7 @@ pub fn retarget_vjoy(action_xml: &[String], moves: &BTreeMap<i64, i64>) -> Vec<S
                     if value.tag != "value" {
                         continue;
                     }
-                    if let Some(old) = value.text().and_then(|t| t.trim().parse::<i64>().ok()) {
+                    if let Some(old) = value.text().and_then(|t| crate::pyfloat::python_int(&t)) {
                         if let Some(new) = moves.get(&old) {
                             value.set_text(&new.to_string());
                         }

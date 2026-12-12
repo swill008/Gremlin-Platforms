@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -21,7 +22,7 @@ import "search/search_text.js" as SearchText
 // problem. Left: Look in and the four checks with counts; middle: the
 // lines grouped profile › device with the ⚠ and the "Not plugged in" chip
 // (SearchResultRow with showStatus); right: Why, the reason and what can
-// be done. The HealthModel (gremlin/ui/health_model.py) holds the lines;
+// be done. The Rust HealthModel (native/crates/ui health_model.rs) holds the lines;
 // gremlin/health.py is the only owner of the findings. Right-click: Open,
 // Change target…, Remove binding…, Copy as text; Ctrl/Shift+click pick
 // several; Ctrl+Z takes the last change back until the profile is saved or
@@ -58,9 +59,8 @@ ApplicationWindow {
     property int current: -1
     property int whyRevision: 0
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property HealthModel _model: ModelFactory.create("HealthModel", _root)
+    // The Rust HealthModel (Gremlin.Backend); it lives as long as this window.
+    readonly property HealthModel _model: HealthModel {}
     Connections {
         target: _root._model
         function onModelReset() { _root.current = -1; _root.whyRevision++ }

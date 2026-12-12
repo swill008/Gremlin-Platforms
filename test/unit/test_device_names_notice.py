@@ -56,7 +56,9 @@ def _release(obj: object) -> None:
 def test_the_device_library_rows_follow_a_rename(qtbot: QtBot) -> None:
     """A rename while the Library is open shows the new name (it used to
     wait for a device change)."""
-    from gremlin.ui.device_library_model import DeviceLibraryModel
+    from rust_device_library import (
+        DeviceLibraryModel,  # pyright: ignore[reportMissingImports]
+    )
 
     lib = fake_mod.FakeLibrary()
     model = DeviceLibraryModel(api=lib.api(), watch_devices=False)

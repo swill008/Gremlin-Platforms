@@ -89,6 +89,26 @@ class InputListenerModel(QtCore.QObject):
         # Its name in the input highlighting holds (03 S114, 09 S33).
         self._highlight_holder = f"listen-{next(_holder_ids)}"
 
+    @QtCore.Slot(list, result=list)
+    def plain(self, events: list[Event]) -> list[dict]:
+        """The recorded events as plain maps for QML callbacks that go to Rust
+        models (the Scripts page, 04 S85): `deviceGuid`, `eventType` (the
+        input type's name) and `identifier` (a list: a key's scan code and
+        extended flag, or the input's number)."""
+        out = []
+        for event in events:
+            ident = event.identifier
+            out.append(
+                {
+                    "deviceGuid": str(event.device_guid),
+                    "eventType": InputType.to_string(event.event_type),
+                    "identifier": [int(i) for i in ident]
+                    if isinstance(ident, tuple)
+                    else [int(ident)],
+                }
+            )
+        return out
+
     def _connect_listeners(self) -> None:
         # Start listening to user inputs.
         event_listener = event_handler.EventListener()
