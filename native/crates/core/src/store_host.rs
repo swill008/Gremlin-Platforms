@@ -414,6 +414,39 @@ impl ModulePicturesOwner for StoreHost {
     ) -> Vec<PathBuf> {
         self.pictures(|w| w.remove_unused_pictures(name, guid, used_refs))
     }
+
+    fn folder(&self) -> PathBuf {
+        self.folder.clone()
+    }
+
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf {
+        self.reading(|w| w.device_dir(name, guid))
+    }
+
+    fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf {
+        self.reading(|w| w.edit_temp_dir(name, guid, owner))
+    }
+
+    fn staged_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf {
+        self.reading(|w| w.staged_dir(name, guid, owner))
+    }
+
+    fn put_picture_at(&self, dest: &Path, src: &PictureSrc) -> crate::error::Result<()> {
+        self.pictures(|w| w.put_picture_at(dest, src))
+            .map_err(io_error)
+    }
+
+    fn named_refs(&self, doc: &Json) -> std::collections::BTreeSet<String> {
+        self.reading(|w| w.named_refs(doc))
+    }
+
+    fn remove_device_photo(&self, folder: &Path) {
+        self.pictures(|w| w.remove_device_photo(folder));
+    }
+
+    fn module_files(&self) -> Vec<PathBuf> {
+        self.reading(|w| w.module_files())
+    }
 }
 
 #[cfg(test)]
