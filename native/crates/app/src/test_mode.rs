@@ -13,7 +13,7 @@ use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
-use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::Config;
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
@@ -32,7 +32,7 @@ use gremlin_drivers::abi::{DeviceSummary, Guid, JoystickInputData};
 use gremlin_drivers::events::{
     event_queue, DriverEvent, EventReceiver, INPUT_AXIS, INPUT_BUTTON, INPUT_HAT,
 };
-use gremlin_drivers::fakes::{FakeJoystickSource, FakeVJoy, FakeXbox, HATS};
+use gremlin_drivers::fakes::HATS;
 use gremlin_drivers::hat::HatDirection as DriverHat;
 use gremlin_drivers::source::JoystickSource;
 use gremlin_drivers::vjoy_output::AXIS_COUNT;
@@ -49,6 +49,7 @@ use crate::osc_feedback::{AppFeedbackSources, OscFeedback};
 use crate::osc_host::{self, AppOscHost};
 use crate::outputs::{core_hat, fake_key_send, AppInputs, Sent, SharedKeys, VJoyOut, XboxOut};
 use crate::runtime::devices::{DeviceDriver, DeviceInfo, HotPlug, HotPlugSink, VJoySetup};
+use crate::runtime::drivers::{Drivers, Fakes, VJoyDriver, XboxDriver};
 use crate::runtime::hosts::Hosts;
 use crate::runtime::main_jobs::MainJobs;
 use crate::scripts;
@@ -284,8 +285,9 @@ impl DeviceDriver for EngineDevices {
     }
 }
 
-/// The fake vJoy driver's set-up: each device's counts as the fake driver lists it, hats
-/// continuous; the reset goes through the output module.
+/// vJoy's set-up for the vJoy checks: the driver's ids, layouts and hat check (the fakes:
+/// each device's counts as the fake joystick driver lists it, hats continuous); the reset
+/// goes through the output module.
 struct EngineVJoy(Weak<Engine>);
 
 impl VJoySetup for EngineVJoy {
@@ -298,6 +300,10 @@ impl VJoySetup for EngineVJoy {
         self.0
             .upgrade()
             .and_then(|engine| {
+                // The real driver says; the fakes' layout is their listing of the device.
+                if let Some(layout) = engine.vjoy.layout(vjoy_id) {
+                    return Some(layout);
+                }
                 engine
                     .source
                     .devices()
@@ -308,8 +314,10 @@ impl VJoySetup for EngineVJoy {
             .unwrap_or_default()
     }
 
-    fn hats_continuous(&self, _vjoy_id: u32) -> bool {
-        true
+    fn hats_continuous(&self, vjoy_id: u32) -> bool {
+        self.0
+            .upgrade()
+            .is_none_or(|engine| engine.vjoy.hats_continuous(vjoy_id))
     }
 
     fn reset_vjoy(&self) {
@@ -346,12 +354,15 @@ impl HotPlugSink for EngineHotPlug {
 
 /// The program in test mode: devices, the input thread, the open profile and its Run.
 pub struct Engine {
-    pub clock: VirtualClock,
+    /// The clock: the test clock in test mode, the system's in normal mode.
+    time: Arc<dyn Clock>,
+    /// Test mode's fakes (the `test.*` calls); none in normal mode.
+    fakes: Option<Fakes>,
     input: InputThread<Event>,
     /// Behind a lock: the Options default macro delay is set at each Run start.
     factory: Mutex<ActionFactory>,
     logical: LogicalDevice,
-    source: FakeJoystickSource,
+    source: Arc<dyn JoystickSource>,
     receiver: Mutex<EventReceiver>,
     /// The input modules: claim check and calibration before the wiring.
     modules: InputModules,
@@ -365,9 +376,9 @@ pub struct Engine {
     user_folder: PathBuf,
     /// The output module between the actions and the fake vJoy and Xbox drivers.
     output: OutputModule,
-    vjoy: Arc<FakeVJoy>,
+    vjoy: Arc<dyn VJoyDriver>,
     vjoy_out: VJoyOut,
-    xbox: Arc<FakeXbox>,
+    xbox: Arc<dyn XboxDriver>,
     sent: Sent,
     /// The key sender the actions write to: its queue and thread over the fake send function.
     keys: SharedKeys,
@@ -426,19 +437,32 @@ impl Engine {
         main: Arc<MainJobs>,
         config: Option<Arc<Config>>,
     ) -> Result<Arc<Self>, String> {
-        let clock = VirtualClock::starting_now();
-        let input = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
-        let source = FakeJoystickSource::with_vjoy(&VJOY_IDS);
+        Self::over(Drivers::fakes(&VJOY_IDS), user_folder, main, config)
+    }
+
+    /// The engine over `drivers`: the fakes (test mode) or the real drivers (normal mode).
+    pub(crate) fn over(
+        drivers: Drivers,
+        user_folder: &Path,
+        main: Arc<MainJobs>,
+        config: Option<Arc<Config>>,
+    ) -> Result<Arc<Self>, String> {
+        let Drivers {
+            clock,
+            source,
+            vjoy,
+            xbox,
+            fakes,
+        } = drivers;
+        let input = InputThread::new(Arc::clone(&clock));
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
         source.start(queue).map_err(|e| e.to_string())?;
-        let vjoy = Arc::new(FakeVJoy::new(&VJOY_IDS));
-        let xbox = Arc::new(FakeXbox::new());
         let vjoy_out = VJoyOut::new(Arc::clone(&vjoy));
         let modules_folder = user_folder.join(MODULES_FOLDER);
         let output = OutputModule::new(
             Arc::new(vjoy_out.clone()),
             Arc::new(XboxOut::new(Arc::clone(&xbox))),
-            Arc::new(clock.clone()),
+            Arc::clone(&clock),
             &modules_folder,
         );
         // The settings the module layer reads (twin names, aliases, older calibration).
@@ -530,10 +554,11 @@ impl Engine {
         gremlin_actions::register_all(&mut factory);
         factory.set_vjoy_reader(Arc::new(ModuleReader(output.clone())));
         factory.set_osc_runtime(osc.clone());
-        let clock_for_ssm = clock.clone();
+        let clock_for_ssm = Arc::clone(&clock);
         scripts::register(&mut factory);
         let engine = Arc::new_cyclic(|me| Self {
-            clock,
+            time: clock,
+            fakes,
             input,
             factory: Mutex::new(factory),
             logical,
@@ -572,7 +597,7 @@ impl Engine {
             pump_stop: Arc::new(AtomicBool::new(false)),
             pump_done_signal: Signal::new(),
             pump_thread: Mutex::new(None),
-            screen_saver: crate::ssm::build(Arc::new(clock_for_ssm.clone())),
+            screen_saver: crate::ssm::build(clock_for_ssm),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -590,6 +615,17 @@ impl Engine {
         engine.input.start().map_err(|e| e.to_string())?;
         engine.start_pump()?;
         Ok(engine)
+    }
+
+    /// True over the fakes (test mode): the `test.*` calls exist and control stays on.
+    pub(crate) fn test_mode(&self) -> bool {
+        self.fakes.is_some()
+    }
+
+    /// Test mode's fakes (the tests).
+    #[cfg(test)]
+    pub(crate) fn test_fakes(&self) -> &Fakes {
+        self.fakes.as_ref().expect("test mode")
     }
 
     /// Ends the input thread (bounded).
@@ -841,7 +877,7 @@ impl Engine {
             &profile,
             &scripts::LoadWith {
                 user_folder: self.user_folder.clone(),
-                clock: Arc::new(self.clock.clone()) as Arc<dyn Clock>,
+                clock: Arc::clone(&self.time),
                 logical: self.logical.clone(),
                 layout: Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
                 inputs: self.app_inputs(),
@@ -1173,7 +1209,7 @@ impl Engine {
     /// while no Run is on (`drain_key_events`) and are marked synthetic.
     fn key_heard(&self, key: &KeyEvent) {
         let (scan_code, extended, down) = (key.scan_code & 0xFF, key.is_extended, key.is_pressed);
-        let now = self.clock.monotonic();
+        let now = self.time.monotonic();
         let was_down = self.table.key_pressed(scan_code, extended);
         let last = lock(&self.key_times).insert((scan_code, extended), now);
         // A lost release (no repeat within the gap) means a new press; the fake has no
@@ -1222,7 +1258,9 @@ impl Engine {
                 moved.insert(key, guid);
             }
         }
-        self.source.deliver(guid, input_type, index, raw);
+        if let Some(fakes) = &self.fakes {
+            fakes.source.deliver(guid, input_type, index, raw);
+        }
         let count = self.pump_requested.fetch_add(1, Ordering::SeqCst) + 1;
         self.pump_wake.set();
         let handled =
@@ -1261,7 +1299,10 @@ impl Engine {
                 .unwrap_or(0)
         };
         let seed = NEXT_PLUG_SEED.fetch_add(1, Ordering::SeqCst);
-        let guid = self
+        let Some(fakes) = &self.fakes else {
+            return Err(CallError::new("test.plug: test mode only.", Code::Failed));
+        };
+        let guid = fakes
             .source
             .plug(name, seed, count("axes"), count("buttons"), count("hats"));
         let listed = self.wait_listed(guid, true);
@@ -1275,7 +1316,9 @@ impl Engine {
             .and_then(Value::as_str)
             .unwrap_or_default();
         let guid = self.find_device(device)?;
-        self.source.unplug(guid);
+        if let Some(fakes) = &self.fakes {
+            fakes.source.unplug(guid);
+        }
         let listed = !self.wait_listed(guid, false);
         Ok(json!({"device": guid_text(&guid), "listed": listed}))
     }
@@ -1317,16 +1360,20 @@ impl Engine {
     }
 
     fn step_clock(&self, args: &Map<String, Value>) -> Value {
+        let Some(fakes) = &self.fakes else {
+            return Value::Null;
+        };
+        let clock = &fakes.clock;
         let ms = args.get("ms").and_then(Value::as_u64).unwrap_or(0);
-        let step = self.clock.step(Duration::from_millis(ms));
+        let step = clock.step(Duration::from_millis(ms));
         self.settle_keys();
         let fired = self.fired.fetch_add(step.fired, Ordering::SeqCst) + step.fired;
         json!({
-            "elapsed_ms": self.clock.elapsed().as_millis(),
+            "elapsed_ms": clock.elapsed().as_millis(),
             "woken": step.woken,
-            "sleeping": self.clock.sleeping(),
+            "sleeping": clock.sleeping(),
             "fired": fired,
-            "timers": self.clock.timers(),
+            "timers": clock.timers(),
             "real_time_timers": [],
             "real_time_kinds": [],
         })
@@ -1344,9 +1391,11 @@ impl Engine {
             self.deliver(guid, input_type, index, rest);
         }
         self.sent.clear();
-        self.vjoy.reset();
+        if let Some(fakes) = &self.fakes {
+            fakes.vjoy.reset();
+            fakes.xbox.reset();
+        }
         self.vjoy_out.clear();
-        self.xbox.reset();
         json!({"reset": true})
     }
 }
@@ -1782,6 +1831,10 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             ),
         Engine::profile_load,
     );
+    // The test calls exist only over the fakes (test mode, 13 S32).
+    if engine.fakes.is_none() {
+        return;
+    }
     add(
         "test.send_input",
         CallSpec::new(
@@ -2234,7 +2287,10 @@ mod tests {
             first,
             "a repeat inside the gap is dropped before it is noted"
         );
-        engine.clock.step(REPEAT_GAP + Duration::from_millis(1));
+        engine
+            .test_fakes()
+            .clock
+            .step(REPEAT_GAP + Duration::from_millis(1));
         gremlin_core::output::KeySender::send_key(&mut keys, key(31), true);
         engine.settle_keys();
         assert_ne!(lock(&engine.key_times).get(&(31, false)).copied(), first);
@@ -2446,21 +2502,25 @@ mod tests {
     fn the_idle_input_thread_does_not_sleep_on_the_test_clock() {
         let (engine, dir) = engine("idle");
         engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
-        assert_eq!(engine.clock.sleeping(), 0, "idle waits are real time");
+        assert_eq!(
+            engine.test_fakes().clock.sleeping(),
+            0,
+            "idle waits are real time"
+        );
         // Other threads' waits still follow the test clock.
         let event = Signal::new();
-        let clock = engine.clock.clone();
+        let clock = engine.test_fakes().clock.clone();
         let waiter =
             std::thread::spawn(move || clock.wait_timeout(&event, Duration::from_secs(60)));
         let pause = Signal::new();
         for _ in 0..400 {
-            if engine.clock.sleeping() > 0 {
+            if engine.test_fakes().clock.sleeping() > 0 {
                 break;
             }
             pause.wait_timeout(Duration::from_millis(5));
         }
-        assert_eq!(engine.clock.sleeping(), 1);
-        engine.clock.step(Duration::from_secs(61));
+        assert_eq!(engine.test_fakes().clock.sleeping(), 1);
+        engine.test_fakes().clock.step(Duration::from_secs(61));
         assert!(!waiter.join().unwrap());
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
@@ -2631,7 +2691,7 @@ mod tests {
             .unwrap();
         use gremlin_drivers::events::{DEVICE_CONNECTED, DEVICE_DISCONNECTED};
         for action in [DEVICE_DISCONNECTED, DEVICE_CONNECTED, DEVICE_DISCONNECTED] {
-            assert!(engine.source.send_device_change(stick, action));
+            assert!(engine.test_fakes().source.send_device_change(stick, action));
         }
         assert!(eventually(&engine, || engine
             .sources
@@ -2693,6 +2753,7 @@ mod tests {
             .position(|d| d.device_guid == gremlin_drivers::fakes::stick_guid())
             .unwrap();
         assert!(engine
+            .test_fakes()
             .source
             .send_device_change(stick, gremlin_drivers::events::DEVICE_DISCONNECTED));
         let pause = gremlin_core::sync::Event::new();
@@ -2832,7 +2893,8 @@ mod tests {
     #[test]
     fn a_dropped_input_is_traced_with_the_devices_shown_name() {
         let (engine, dir) = engine("trace-label");
-        let tracer = gremlin_core::trace::Tracer::new(Arc::new(engine.clock.clone()), None);
+        let tracer =
+            gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
         engine.modules.trace_tap().set_tracer(tracer.clone());
         let stick =
             gremlin_core::trace::parse_uuid(&guid_text(&gremlin_drivers::fakes::stick_guid()))
@@ -2863,7 +2925,7 @@ mod tests {
         let module = dir.join("modules").join("vJoy 1");
         fs::create_dir_all(&module).unwrap();
         fs::write(module.join("module.json"), VJOY_MODULE).unwrap();
-        engine.vjoy.set_busy(1, true);
+        engine.test_fakes().vjoy.set_busy(1, true);
         engine
             .output
             .run_started(gremlin_core::run_scope::RunScope::new());
@@ -3103,7 +3165,7 @@ mod tests {
         // The first step (a uid OSC lacks) plays nothing; the macro then waits its delay.
         engine.settle_keys();
         assert_eq!(buttons(&engine), json!([]));
-        engine.clock.step(Duration::from_millis(100));
+        engine.test_fakes().clock.step(Duration::from_millis(100));
         assert!(
             eventually(&engine, || buttons(&engine) == json!([1])),
             "the OSC input's binding ran: {:?}",
@@ -3209,11 +3271,11 @@ mod tests {
         assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
         // The macro runs on its own thread: wait for it to reach its first pause.
         assert!(eventually(&engine, || buttons(&engine) == json!([1])));
-        engine.clock.step(Duration::from_millis(100));
+        engine.test_fakes().clock.step(Duration::from_millis(100));
         engine.settle_keys();
         // The old fixed 0.05 s is long past; the Options' 0.3 s is not.
         assert_eq!(buttons(&engine), json!([1]));
-        engine.clock.step(Duration::from_millis(250));
+        engine.test_fakes().clock.step(Duration::from_millis(250));
         assert!(eventually(&engine, || buttons(&engine) == json!([1, 2])));
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
@@ -3284,7 +3346,7 @@ mod tests {
                 .collect()
         };
         let settle = |engine: &Engine, ms: u64| {
-            engine.clock.step(Duration::from_millis(ms));
+            engine.test_fakes().clock.step(Duration::from_millis(ms));
             engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
         };
         engine
@@ -3362,7 +3424,7 @@ mod tests {
         fs::write(&path, file.to_string()).unwrap();
         engine.osc_file_changed();
         engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
-        engine.clock.step(Duration::from_millis(30));
+        engine.test_fakes().clock.step(Duration::from_millis(30));
         engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
         assert_eq!(
             addresses(&engine),

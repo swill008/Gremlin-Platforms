@@ -38,6 +38,7 @@ use super::startup::{
 use super::window_calls;
 use super::{Program, ShellOs, StartupError, WindowsOs};
 use crate::context::Mode;
+use crate::runtime::drivers::Drivers;
 use crate::runtime::main_jobs::MainJobs;
 use crate::runtime::{self, Runtime, Step, TestInputs};
 
@@ -186,12 +187,31 @@ impl AppProgram {
                 &options,
             )
             .map_err(|e| StartupError::new("The program could not start.", e.to_string())),
-            // TEMP (TMP-82): removed at J3 (normal mode's runtime over the real drivers)
-            Mode::Normal => Err(StartupError::new(
-                "The program could not start.",
-                "TODO (TMP-82): normal mode's runtime over the real drivers is not built yet \
-                 (J3); start the Rust program with --test-api",
-            )),
+            Mode::Normal => {
+                let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
+                let drivers = Drivers::real(&exe_dir, &self.root)
+                    .map_err(|e| StartupError::new("The program could not start.", e))?;
+                // TEMP (TMP-82): removed at J3 (the engine's keys, hooks, hosts, OSC and Screen
+                // Saver Mode over the real ones)
+                ::log::error!(
+                    target: "system",
+                    "TODO (TMP-82): normal mode runs on the real joystick, vJoy and Xbox drivers, \
+                     but keys and mouse are still remembered, not sent, no hooks are installed, \
+                     sound, speech, OSC and commands are recorded, OSC opens no port and Screen \
+                     Saver Mode is the test one"
+                );
+                Runtime::build_with(
+                    TestInputs {
+                        clock: Arc::clone(&self.clock),
+                        config: Arc::clone(config),
+                        notices,
+                        main: Arc::clone(&self.main_jobs),
+                    },
+                    drivers,
+                    &options,
+                )
+                .map_err(|e| StartupError::new("The program could not start.", e.to_string()))
+            }
         }
     }
 

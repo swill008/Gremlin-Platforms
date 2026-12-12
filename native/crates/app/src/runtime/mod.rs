@@ -20,6 +20,7 @@
 
 pub(crate) mod device_env;
 pub(crate) mod devices;
+pub(crate) mod drivers;
 pub(crate) mod hosts;
 pub(crate) mod main_jobs;
 #[cfg(test)]
@@ -52,6 +53,7 @@ use crate::server::ControlSwitch;
 use crate::store_env::{AppStoreEnv, Devices, Refresh};
 use crate::test_mode::Engine;
 use devices::{DeviceList, HotPlug};
+use drivers::Drivers;
 use main_jobs::MainJobs;
 
 /// `_QUIT_STOP_LIMIT_S`: the longest quitting waits for the Run's Stop (01 S95).
@@ -334,7 +336,19 @@ impl Runtime {
     /// wave 3 and the app hosts of History and the stores are not written).
     // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
     pub(crate) fn build_test_mode(inputs: TestInputs, options: &Options) -> Result<Runtime> {
-        let engine = Engine::with(
+        Self::build_with(inputs, Drivers::fakes(&crate::test_mode::VJOY_IDS), options)
+    }
+
+    /// The runtime over `drivers` (D-RUST-J-TESTMODE: one program): the fakes in test mode,
+    /// the real drivers in normal mode. Only the fakes register the `test.*` calls and keep
+    /// the control API on (13 S32); over the real drivers it follows Options.
+    pub(crate) fn build_with(
+        inputs: TestInputs,
+        drivers: Drivers,
+        options: &Options,
+    ) -> Result<Runtime> {
+        let engine = Engine::over(
+            drivers,
             &options.user_folder,
             inputs.main,
             Some(Arc::clone(&inputs.config)),
@@ -458,7 +472,7 @@ impl Runtime {
                 Arc::clone(&config),
                 Arc::clone(&notices),
                 options.user_folder.clone(),
-                true,
+                engine.test_mode(),
             ),
         );
         let e = Arc::clone(&engine);

@@ -20,6 +20,10 @@ pub const STATUS_OWNED: i32 = 0;
 pub const STATUS_FREE: i32 = 1;
 pub const STATUS_BUSY: i32 = 2;
 pub const STATUS_MISSING: i32 = 3;
+/// `VJD_STAT_UNKN`.
+pub const STATUS_UNKNOWN: i32 = 4;
+/// The vJoy device ids there can be (Python `range(1, 17)`).
+pub const MAX_DEVICES: u32 = 16;
 /// Oldest vJoy the program runs with (2.1.8).
 pub const MIN_VERSION: i16 = 0x218;
 
@@ -123,6 +127,47 @@ impl DllVJoy {
         }
         state.verified = true;
         Ok(())
+    }
+
+    /// Python `output.vjoy_ids`: the devices 1-16 whose status is neither missing nor
+    /// unknown (`vjoy.device_exists`).
+    pub fn device_ids(&self) -> Vec<u32> {
+        let f = self.vjoy.functions();
+        (1..=MAX_DEVICES)
+            .filter(|&id| {
+                // SAFETY: plain argument and return value.
+                let status = unsafe { (f.get_vjd_status)(id) };
+                status != STATUS_MISSING && status != STATUS_UNKNOWN
+            })
+            .collect()
+    }
+
+    /// Python `output.vjoy_layout`: (axes, buttons, hats) of the device.
+    pub fn layout(&self, vjoy_id: u32) -> (u32, u32, u32) {
+        let f = self.vjoy.functions();
+        // SAFETY: plain arguments and return values.
+        let (axes, buttons, hats) = unsafe {
+            let axes = (1..=AXIS_COUNT)
+                .filter(|&n| is_true((f.get_vjd_axis_exist)(vjoy_id, axis_usage(n))))
+                .count();
+            (
+                axes,
+                (f.get_vjd_button_number)(vjoy_id),
+                (f.get_vjd_cont_pov_number)(vjoy_id),
+            )
+        };
+        (
+            u32::try_from(axes).unwrap_or(0),
+            u32::try_from(buttons).unwrap_or(0),
+            u32::try_from(hats).unwrap_or(0),
+        )
+    }
+
+    /// Python `vjoy.hat_configuration_valid`: continuous hats at least as many as discrete.
+    pub fn hats_continuous(&self, vjoy_id: u32) -> bool {
+        let f = self.vjoy.functions();
+        // SAFETY: plain arguments and return values.
+        unsafe { (f.get_vjd_cont_pov_number)(vjoy_id) >= (f.get_vjd_disc_pov_number)(vjoy_id) }
     }
 
     /// Reads the device's axes, buttons and hats (Python `_init_axes` / `_init_hats`).

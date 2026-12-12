@@ -88,6 +88,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | 1 | Main.qml cannot load in the Rust program (section 2): checked live, the load stops at `Gremlin.UI`, `Gremlin.Profile`, `Gremlin.Device` "is not installed" | needs a decision | open |
 | 2 | `profile_host::tests::every_scenario_matches_the_python_record` failed once (step 11 of `crash_copy_offer_restore`: a recovery copy listed one tick early) while the whole app test binary ran under load; passed alone twice and in the `qt` run. Not touched by J3; looks timing-dependent | flaky test, report | open |
 | 3 | A cargo run with a temporary USERPROFILE makes sccache panic ("Unable to get config directory") and cargo caches that answer in `<target>/.rustc_info.json`; later runs fail until the file is deleted. Run cargo with the real USERPROFILE; give the temporary one only to `gremlin_app` | tooling note | worked around |
+| 5 | `VJoy::load` refuses the real `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1` (the tests' guard): the shipped normal mode can't load vJoy as it stands | needs a decision | open |
 | 4 | The guard tests need `gremlin/gremlin_ui.pyd` in the worktree (conftest imports it); copied from the main tree (git-ignored) | tooling note | worked around |
 
 ## 6. Decisions needed
@@ -102,6 +103,8 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 - Step 1 (this plan) 12:16-12:40. Step 2 (the program starts, control API, quit) 14:08-14:24.
 - Merge of rust-port (cfda4e5a) 14:26-14:29. Step 3a (OSC file owner, four OSC screens) 14:29-14:34.
   Step 3b (the three logs, Options rows) 14:34-14:45.
+- Merge of rust-port (b61b9db0) 14:46. Step 4a (the engine given its drivers; normal mode's runtime over
+  `Drivers::real`, its build path tested over the fakes) 14:46-15:20.
 
 ## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
 
@@ -109,7 +112,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 |---|---|---|
 | History's app host | `HistoryHost` (about 15 methods: entry titles, module and Library texts, the restores of inputs, Library and module files, settings values) over the profile host, Library host, module store and config; `FolderFiles` exists | 1-2 h |
 | Full `AppContext` | History's host, the Logical Device rows owner (fu21-j2w7 / MERGE-JB), `Runtime::build` over the context instead of `build_test_mode` (TMP-38) | 30-60 min after History |
-| Normal mode's runtime | `Engine` takes its drivers from outside (`DillSource`, `DllVJoy`, `DllXbox::with_own_pads`, `WinKeySender`, hooks) instead of building the fakes; test mode passes the fakes; never started against real drivers in tests | 1-2 h |
+| Normal mode's runtime | done for the drivers (step 4a, `runtime/drivers.rs`); left (TMP-82): the real key and mouse sender, the hooks, the real hosts (sound, speech, OSC sends, commands), OSC's port, Screen Saver Mode, the Xbox own-pads list; and the real-vJoy load guard (decision) | 1-2 h left |
 | The other built backends | each needs app ports: Options window (`StartupEntry`, `Speech`, `ProcessList`, the rows; test mode must not touch the real startup entry or speak), Scripts (`ScriptHost`, `KeyLookup`, `IdentifierObjects`), Calibration (`CalibrationWorld`, the runtime's feed), OSC Server (discovery, Qt clipboard), OSC Feedback (Logical / vJoy / action ports), Search, Health, Xbox Setup, Auto Mapping, Reset Devices, Drivers, HidHide, Update, What's New, edit lock, Xbox page, Device Map pairing | 10-30 min each |
 
 ## 8. How to start it (test mode, off-screen, never the real folder)

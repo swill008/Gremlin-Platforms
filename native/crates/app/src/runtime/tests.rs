@@ -1122,6 +1122,57 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
 }
 
 #[test]
+fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_options() {
+    let dir = temp_dir("normal-path");
+    let main = Arc::new(MainJobs::default());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::clone(&clock),
+    ));
+    let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
+    let runtime = Runtime::build_with(
+        super::TestInputs {
+            clock,
+            config,
+            notices,
+            main,
+        },
+        super::drivers::Drivers::fakes_as_normal(&crate::test_mode::VJOY_IDS),
+        &Options {
+            no_hooks: true,
+            user_folder: dir.clone(),
+        },
+    )
+    .unwrap();
+    // The same device scan as test mode, through the drivers it was given.
+    assert_eq!(runtime.device_error(), None);
+    let names: Vec<String> = runtime
+        .devices()
+        .unwrap()
+        .joystick_devices()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(
+        names,
+        vec!["Test Stick".to_owned(), "vJoy Device".to_owned()]
+    );
+    let api = runtime.control_api().unwrap();
+    let calls = api.calls_list().to_string();
+    assert!(calls.contains("\"run.start\""), "{calls}");
+    assert!(
+        !calls.contains("\"test."),
+        "normal mode has no test calls: {calls}"
+    );
+    runtime.after_window();
+    // Options' "Allow control from other programs" is off by default: no pipe.
+    assert!(!crate::server::endpoint_path(&dir).exists());
+    runtime.shutdown(Duration::from_secs(2));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn normal_mode_is_not_built_yet() {
     let dir = temp_dir("normal");
     let main = Arc::new(MainJobs::default());
