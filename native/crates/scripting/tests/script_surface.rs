@@ -121,6 +121,7 @@ fn event(input_type: &str, identifier: i64) -> ScriptEvent {
         identifier,
         mode: "Default".into(),
         value: Some(0.5),
+        hat: None,
         is_pressed: Some(true),
     }
 }
@@ -144,7 +145,7 @@ fn top_level_code_sees_the_saved_values() {
         ("Gain".to_string(), ScriptValue::Int(5)),
         ("Count".to_string(), ScriptValue::Int(7)),
         ("Label".to_string(), ScriptValue::Text("saved".into())),
-        ("Choice".to_string(), ScriptValue::Selection("b".into())),
+        ("Choice".to_string(), ScriptValue::Selection(1)),
         (
             "Target".to_string(),
             ScriptValue::VJoy {
@@ -381,4 +382,19 @@ fn new_macro_steps_are_described_for_the_app() {
     );
     let err = host.call_periodic(1).unwrap_err();
     assert!(err.to_string().contains("Invalid mouse button"), "{err}");
+}
+
+#[test]
+fn a_saved_selection_index_out_of_range_keeps_the_default() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    for (saved, shown) in [(1, "'b'"), (2, "'a'"), (-1, "'a'")] {
+        let services = ScriptServices {
+            saved_values: HashMap::from([("Choice".to_string(), ScriptValue::Selection(saved))]),
+            ..ScriptServices::default()
+        };
+        let host =
+            ScriptHost::load_services(&fixture("top_level_values.py"), &[], services).unwrap();
+        let at_load = host.global_repr("at_load").unwrap();
+        assert!(at_load.contains(&format!("'choice': {shown}")), "{at_load}");
+    }
 }

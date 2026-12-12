@@ -1,0 +1,134 @@
+[
+ {
+  "text": "<oops",
+  "error": "unclosed token: line 1, column 0"
+ },
+ {
+  "text": "",
+  "error": "no element found: line 1, column 0"
+ },
+ {
+  "text": "   ",
+  "error": "no element found: line 1, column 3"
+ },
+ {
+  "text": "<a></b>",
+  "error": "mismatched tag: line 1, column 5"
+ },
+ {
+  "text": "<a><b></a>",
+  "error": "mismatched tag: line 1, column 8"
+ },
+ {
+  "text": "<a x=1/>",
+  "error": "not well-formed (invalid token): line 1, column 5"
+ },
+ {
+  "text": "text",
+  "error": "syntax error: line 1, column 0"
+ },
+ {
+  "text": "<a>&bad;</a>",
+  "error": "undefined entity: line 1, column 3"
+ },
+ {
+  "text": "<a",
+  "error": "unclosed token: line 1, column 0"
+ },
+ {
+  "text": "<a></a><b/>",
+  "error": "junk after document element: line 1, column 7"
+ },
+ {
+  "text": "<a>\n  <b></c></a>",
+  "error": "mismatched tag: line 2, column 7"
+ },
+ {
+  "text": "<a x='1' x='2'/>",
+  "error": "duplicate attribute: line 1, column 9"
+ },
+ {
+  "text": "<a><",
+  "error": "unclosed token: line 1, column 3"
+ },
+ {
+  "text": "<a>&",
+  "error": "unclosed token: line 1, column 3"
+ },
+ {
+  "text": "<a x=\"1\"y='2'/>",
+  "error": "not well-formed (invalid token): line 1, column 8"
+ },
+ {
+  "text": "<?xml version='1.0'?>\n<a>",
+  "error": "no element found: line 2, column 3"
+ },
+ {
+  "text": "<a b></a>",
+  "error": "not well-formed (invalid token): line 1, column 4"
+ },
+ {
+  "text": "<>",
+  "error": "not well-formed (invalid token): line 1, column 1"
+ },
+ {
+  "text": "<a/>junk",
+  "error": "junk after document element: line 1, column 4"
+ },
+ {
+  "text": "<a>& </a>",
+  "error": "not well-formed (invalid token): line 1, column 4"
+ },
+ {
+  "text": "<a x=\"<\"/>",
+  "error": "not well-formed (invalid token): line 1, column 6"
+ },
+ {
+  "text": "<a></a >",
+  "error": null
+ },
+ {
+  "text": "<a></a",
+  "error": "unclosed token: line 1, column 3"
+ },
+ {
+  "text": "<a><!-- x </a>",
+  "error": "unclosed token: line 1, column 3"
+ },
+ {
+  "text": "<a x='1/>",
+  "error": "unclosed token: line 1, column 0"
+ },
+ {
+  "text": "<a/",
+  "error": "unclosed token: line 1, column 0"
+ },
+ {
+  "text": "<a/x>",
+  "error": "not well-formed (invalid token): line 1, column 3"
+ },
+ {
+  "text": "<a>&#12;&amp;</a>",
+  "error": "reference to invalid character number: line 1, column 3"
+ },
+ {
+  "text": "<a>&#x;</a>",
+  "error": "not well-formed (invalid token): line 1, column 6"
+ },
+ {
+  "text": "<a b='1'c='2'/>",
+  "error": "not well-formed (invalid token): line 1, column 8"
+ },
+ {
+  "text": "<a></a></a>",
+  "error": "not well-formed (invalid token): line 1, column 8"
+ },
+ {
+  "text": "<a><b/></a>\n",
+  "error": null
+ },
+ {
+  "text": "<a>\u00e9</b>",
+  "error": "mismatched tag: line 1, column 6"
+ }
+]

@@ -164,17 +164,27 @@ def main() -> None:
 
     # HidHide re-reads its list when a stick comes or goes (its reading of
     # the PC's devices stood in for: counted, not run).
-    from gremlin.ui import hidhide
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin import hidhide_driver
 
     reads: list[int] = []
-    real_reload = hidhide.HidHideModel.reload
-    hidhide.HidHideModel.reload = lambda self: reads.append(1)  # type: ignore[method-assign]
-    hide = hidhide.HidHideModel()
+    real_list = hidhide_driver.list_hid_devices
+    real_present = hidhide_driver.driver_present
+    hidhide_driver.list_hid_devices = lambda *a: reads.append(1) or []  # type: ignore[assignment]
+    hidhide_driver.driver_present = lambda: False  # type: ignore[assignment]
+    hide = HidHideModel()
     unplug()
     plug()
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    rust_models.settle(100)
     out["hidhide-reads"] = len(reads)
-    hidhide.HidHideModel.reload = real_reload  # type: ignore[method-assign]
-    del hide
+    hidhide_driver.list_hid_devices = real_list  # type: ignore[assignment]
+    hidhide_driver.driver_present = real_present  # type: ignore[assignment]
+    hide.delete()
 
     # Auto Mapping Tool: a tick stays when a stick plugged in or out rebuilds the list.
     engine = app.engine

@@ -1,0 +1,513 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `module_file_io` against Python's own answers (`testdata/expected.json`, made by
+//! `testdata/make_module_file_io.py` from `gremlin/modules/module_file.py`): the encoded
+//! bytes, the JSON and UTF-8 error texts, `damage_reason`, `load_for_update`, the refusal
+//! texts, `_long` and what `write_bytes` leaves behind and raises.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde_json::Value;
+
+use super::*;
+use crate::pyjson::{json_error_text, utf8_error_text};
+use crate::sync::Event;
+
+fn expected() -> Value {
+    serde_json::from_str(include_str!("testdata/expected.json")).unwrap()
+}
+
+fn text(v: &Value) -> &str {
+    v.as_str().unwrap()
+}
+
+/// A folder of its own under the system's temporary folder.
+struct Temp(PathBuf);
+
+impl Temp {
+    fn new(name: &str) -> Temp {
+        let path =
+            std::env::temp_dir().join(format!("gremlin-modfileio-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&path);
+        fs::create_dir_all(&path).unwrap();
+        Temp(path)
+    }
+}
+
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The text with the temporary folder as `<TMP>`, as the golden file has it (also as
+/// Python's `repr` doubles the backslashes).
+fn masked(text: &str, root: &Path) -> String {
+    let root = root.to_string_lossy().into_owned();
+    text.replace(&root.replace('\\', "\\\\\\\\"), "<TMP>")
+        .replace(&root.replace('\\', "\\\\"), "<TMP>")
+        .replace(&root, "<TMP>")
+}
+
+/// A clock whose waits return at once, noting how long each was.
+struct Waits(Mutex<Vec<Duration>>);
+
+impl Clock for Waits {
+    fn now(&self) -> SystemTime {
+        UNIX_EPOCH
+    }
+    fn monotonic(&self) -> Duration {
+        Duration::ZERO
+    }
+    fn sleep(&self, duration: Duration) {
+        self.0.lock().unwrap().push(duration);
+    }
+    fn wait_timeout(&self, _: &Event, _: Duration) -> bool {
+        false
+    }
+    fn call_after(
+        &self,
+        name: &str,
+        _: Duration,
+        _: crate::clock::TimerFn,
+    ) -> crate::threads::TimerHandle {
+        let handle = crate::threads::TimerHandle::new(name);
+        handle.cancel();
+        handle
+    }
+}
+
+fn newline_of(v: &Value) -> Newline<'_> {
+    Newline::from_python(v.as_str())
+}
+
+#[test]
+fn encode_is_python_byte_for_byte() {
+    let doc = expected();
+    let linesep_here = if cfg!(windows) { "\r\n" } else { "\n" };
+    let mut wrong = Vec::new();
+    for case in doc["encode"].as_array().unwrap() {
+        if case["newline"].is_null() && text(&doc["linesep"]) != linesep_here {
+            continue;
+        }
+        let encoding = match text(&case["encoding"]) {
+            "utf-8" => Encoding::Utf8,
+            _ => Encoding::Utf8Sig,
+        };
+        let got = hex::encode(encode(
+            text(&case["text"]),
+            encoding,
+            newline_of(&case["newline"]),
+        ));
+        if got != text(&case["hex"]) {
+            wrong.push(format!("{case}: got {got}"));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn json_errors_are_pythons_words() {
+    let cases = expected()["json"].as_array().unwrap().clone();
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let got = json_error_text(text(&case["text"]));
+        let want = case["error"].as_str().map(str::to_owned);
+        if got != want {
+            let shown: String = text(&case["text"]).chars().take(60).collect();
+            wrong.push(format!("{shown:?}: Python {want:?}, Rust {got:?}"));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of {} differ:\n{}",
+        wrong.len(),
+        cases.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn utf8_errors_are_pythons_words() {
+    let cases = expected()["utf8"].as_array().unwrap().clone();
+    let mut wrong = Vec::new();
+    for case in &cases {
+        let bytes = hex::decode(text(&case["hex"])).unwrap();
+        let got = utf8_error_text(&bytes);
+        let want = case["error"].as_str().map(str::to_owned);
+        if got != want {
+            wrong.push(format!("{}: Python {want:?}, Rust {got:?}", case["hex"]));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of {} differ:\n{}",
+        wrong.len(),
+        cases.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn damaged_files_are_refused_with_pythons_texts() {
+    let doc = expected();
+    let temp = Temp::new("files");
+    fs::create_dir(temp.0.join("files")).unwrap();
+    let mut wrong = Vec::new();
+    for case in doc["files"].as_array().unwrap() {
+        let path = temp
+            .0
+            .join("files")
+            .join(format!("{}.json", text(&case["name"])));
+        let input = case_input(case);
+        fs::write(&path, input).unwrap();
+        let reason = damage_reason(&path);
+        if reason != text(&case["reason"]) {
+            wrong.push(format!(
+                "{}: reason {reason:?}, Python {}",
+                case["name"], case["reason"]
+            ));
+        }
+        match (load_for_update(&path), &case["load"]) {
+            (Ok(got), load) if load["ok"] == true => {
+                if Value::Object(got.clone()) != load["doc"] {
+                    wrong.push(format!("{}: doc {got:?} != {}", case["name"], load["doc"]));
+                }
+            }
+            (Err(got), load) if load["ok"] == false => {
+                if got.reason != text(&load["reason"]) {
+                    wrong.push(format!("{}: load reason {:?}", case["name"], got.reason));
+                }
+                if masked(&got.to_string(), &temp.0) != text(&case["str"]) {
+                    wrong.push(format!("{}: str {got}", case["name"]));
+                }
+                if masked(&refused_message(&got), &temp.0) != text(&case["message"]) {
+                    wrong.push(format!(
+                        "{}: message {}",
+                        case["name"],
+                        refused_message(&got)
+                    ));
+                }
+            }
+            (got, load) => wrong.push(format!("{}: {got:?} vs {load}", case["name"])),
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// The bytes of a value case: its hex, or rebuilt from its rule and checked against the
+/// SHA-256 of Python's bytes.
+fn case_input(case: &Value) -> Vec<u8> {
+    if let Some(h) = case["hex"].as_str() {
+        return hex::decode(h).unwrap();
+    }
+    let rule = case["rule"].as_array().unwrap();
+    let n = rule[1].as_u64().unwrap() as usize;
+    let bytes = match rule[0].as_str().unwrap() {
+        "array" => format!("{{\"a\": {}NaN{}}}", "[".repeat(n), "]".repeat(n)),
+        "objects" => format!("{}1{}", "{\"a\":".repeat(n), "}".repeat(n)),
+        "digits" => format!("{{\"n\": {}}}", "7".repeat(n)),
+        other => panic!("unknown rule {other}"),
+    }
+    .into_bytes();
+    assert_eq!(
+        sha256_hex(&bytes),
+        text(&case["sha256"]),
+        "{}: rebuilt input differs from Python's",
+        case["name"]
+    );
+    bytes
+}
+
+/// What Python reads that `serde_json::Value` can't hold (NaN, Infinity, a number too big
+/// for a float or for 64 bits, a lone surrogate, nesting deeper than 128 levels): read as
+/// Python reads it, and written back as `json.dumps(doc, indent=2) + "\n"` writes it.
+#[test]
+fn values_serde_cannot_hold_read_and_write_back_as_python_does() {
+    let doc = expected();
+    let temp = Temp::new("values");
+    fs::create_dir(temp.0.join("values")).unwrap();
+    let mut wrong = Vec::new();
+    for case in doc["values"].as_array().unwrap() {
+        let path = temp
+            .0
+            .join("values")
+            .join(format!("{}.json", text(&case["name"])));
+        fs::write(&path, case_input(case)).unwrap();
+        let reason = damage_reason(&path);
+        if reason != text(&case["reason"]) {
+            wrong.push(format!(
+                "{}: reason {reason:?}, Python {}",
+                case["name"], case["reason"]
+            ));
+            continue;
+        }
+        if !reason.is_empty() {
+            assert!(load_for_update(&path).is_err());
+            continue;
+        }
+        let loaded = load_for_update(&path).unwrap();
+        let got = format!(
+            "{}
+",
+            crate::device_zip::dumps_indent2(&Value::Object(loaded))
+        );
+        if let Some(dump) = case["dump"].as_str() {
+            if got != dump {
+                wrong.push(format!("{}: wrote {got:?}, Python {dump:?}", case["name"]));
+            }
+        } else if let Some(want) = case["dump_sha256"].as_str() {
+            if got.len() as u64 != case["dump_len"].as_u64().unwrap()
+                || sha256_hex(got.as_bytes()) != want
+            {
+                wrong.push(format!(
+                    "{}: wrote {} bytes, differ from Python's",
+                    case["name"],
+                    got.len()
+                ));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn missing_and_folder_are_not_damaged_and_load_empty() {
+    let temp = Temp::new("special");
+    let missing = temp.0.join("missing.json");
+    let folder = temp.0.join("adir.json");
+    fs::create_dir(&folder).unwrap();
+    for path in [&missing, &folder] {
+        assert_eq!(damage_reason(path), "");
+        assert!(load_for_update(path).unwrap().is_empty());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn a_file_another_program_holds_is_damaged_with_the_os_words() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let doc = expected();
+    let temp = Temp::new("locked");
+    fs::create_dir(temp.0.join("files")).unwrap();
+    let path = temp.0.join("files").join("locked.json");
+    fs::write(&path, b"{}").unwrap();
+    let _held = fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(&path)
+        .unwrap();
+    let want = &doc["special"]["locked"];
+    assert_eq!(
+        masked(&damage_reason(&path), &temp.0),
+        text(&want["reason"])
+    );
+    let err = load_for_update(&path).unwrap_err();
+    assert_eq!(masked(&err.reason, &temp.0), text(&want["load"]["reason"]));
+    assert_eq!(
+        masked(&err.to_string(), &temp.0),
+        text(&want["load"]["str"])
+    );
+}
+
+#[test]
+fn refusal_texts_are_pythons() {
+    let doc = expected();
+    let mut wrong = Vec::new();
+    for case in doc["refused"].as_array().unwrap() {
+        let error = ModuleFileDamaged {
+            path: PathBuf::from(text(&case["path"])),
+            reason: text(&case["reason"]).to_owned(),
+        };
+        let (message, detail) = refused_report(&error);
+        let report = &case["report"];
+        for (what, got, want) in [
+            ("str", error.to_string(), text(&case["str"]).to_owned()),
+            (
+                "message",
+                refused_message(&error),
+                text(&case["message"]).to_owned(),
+            ),
+            ("report message", message, text(&report[0]).to_owned()),
+            ("report detail", detail, text(&report[1]).to_owned()),
+        ] {
+            if got != want {
+                wrong.push(format!("{} {what}: {got:?} != {want:?}", case["path"]));
+            }
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn long_paths_get_the_extended_form_as_python_does() {
+    let mut wrong = Vec::new();
+    for case in expected()["long"].as_array().unwrap() {
+        let got = long_path(Path::new(text(&case["in"])));
+        if got.to_string_lossy() != text(&case["out"]) {
+            wrong.push(format!("{}: {:?} != {}", case["in"], got, case["out"]));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn the_swap_waits_are_pythons() {
+    let want: Vec<f64> = expected()["swap_waits"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_f64().unwrap())
+        .collect();
+    let got: Vec<f64> = SWAP_WAITS.iter().map(Duration::as_secs_f64).collect();
+    assert_eq!(got, want);
+}
+
+/// What is in a folder: (path with `/`, a trailing `/` for a folder, bytes hex), sorted.
+fn listing(root: &Path, folder: &Path, out: &mut Vec<(String, String)>) {
+    let mut items: Vec<_> = fs::read_dir(folder)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .collect();
+    items.sort();
+    for item in items {
+        let rel = item
+            .strip_prefix(root)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        if item.is_dir() {
+            out.push((format!("{rel}/"), String::new()));
+            listing(root, &item, out);
+        } else {
+            out.push((rel, hex::encode(fs::read(&item).unwrap())));
+        }
+    }
+}
+
+#[test]
+fn write_bytes_leaves_and_raises_what_python_does() {
+    let doc = expected();
+    let temp = Temp::new("writes");
+    fs::create_dir(temp.0.join("writes")).unwrap();
+    let mut wrong = Vec::new();
+    for case in doc["writes"].as_array().unwrap() {
+        let name = text(&case["name"]);
+        let folder = temp.0.join("writes").join(name);
+        fs::create_dir(&folder).unwrap();
+        match name {
+            "replace-existing" | "empty-data" => {
+                fs::create_dir(folder.join("Stick A")).unwrap();
+                fs::write(
+                    folder.join("Stick A").join("module.json"),
+                    b"{\"old\": true}\n",
+                )
+                .unwrap();
+            }
+            "parent-is-a-file" | "parent-is-a-file-direct" => {
+                fs::write(folder.join("f"), b"x").unwrap()
+            }
+            "target-is-a-folder" => {
+                fs::create_dir_all(folder.join("Stick A").join("module.json")).unwrap()
+            }
+            _ => {}
+        }
+        let clock = Waits(Mutex::new(Vec::new()));
+        let data = hex::decode(text(&case["data_hex"])).unwrap();
+        let target = folder.join(text(&case["target"]).replace('/', "\\"));
+        let result = write_bytes_named(&target, &data, &clock, "deadbeef");
+        let error = result.err().map(|e| masked(&e.text, &temp.0));
+        let want_error = case["error"].as_str().map(str::to_owned);
+        if error != want_error {
+            wrong.push(format!("{name}: error {error:?}, Python {want_error:?}"));
+        }
+        let slept: Vec<f64> = clock
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .map(Duration::as_secs_f64)
+            .collect();
+        let want_slept: Vec<f64> = case["slept"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_f64().unwrap())
+            .collect();
+        if slept != want_slept {
+            wrong.push(format!("{name}: waits {slept:?}, Python {want_slept:?}"));
+        }
+        let mut after = Vec::new();
+        listing(&folder, &folder, &mut after);
+        let want_after: Vec<(String, String)> = case["after"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| (text(&p[0]).to_owned(), text(&p[1]).to_owned()))
+            .collect();
+        if after != want_after {
+            wrong.push(format!("{name}: folder {after:?}, Python {want_after:?}"));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
+}
+
+#[test]
+fn write_bytes_with_a_real_clock_makes_a_unique_temporary_name() {
+    let temp = Temp::new("real");
+    let target = temp.0.join("Stick A").join("module.json");
+    let clock = Arc::new(crate::clock::SystemClock);
+    write_bytes(&target, b"one", clock.as_ref()).unwrap();
+    write_bytes(&target, b"two", clock.as_ref()).unwrap();
+    assert_eq!(fs::read(&target).unwrap(), b"two");
+    let names: Vec<_> = fs::read_dir(target.parent().unwrap())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(names, ["module.json"]);
+    assert_eq!(unique_suffix(clock.as_ref()).len(), 8);
+    assert_ne!(unique_suffix(clock.as_ref()), unique_suffix(clock.as_ref()));
+}

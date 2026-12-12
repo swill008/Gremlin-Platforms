@@ -65,6 +65,10 @@ impl Action for DualAxisDeadzone {
 /// the Run (05 Q3).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
+    // `is_valid`: both axes chosen and the limits apart (05 Q3).
+    if !crate::validity::dual_axis_deadzone(element).is_empty() {
+        return Ok(None);
+    }
     let label = required(element, "label")?;
     let inner = float_property(element, "inner-deadzone")?;
     let outer = float_property(element, "outer-deadzone")?;

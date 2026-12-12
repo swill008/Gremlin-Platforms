@@ -1,0 +1,37 @@
+[
+ {
+  "id": "00000032-1111-4111-8111-000000000032",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "00000033-1111-4111-8111-000000000033",
+  "loaded": true,
+  "xml": "<action id=\"00000033-1111-4111-8111-000000000033\" type=\"load-profile\"><property type=\"string\"><name>load-profile</name><value>C:\\\\nowhere\\\\p.xml</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000034-1111-4111-8111-000000000034",
+  "loaded": true,
+  "xml": "<action id=\"00000034-1111-4111-8111-000000000034\" type=\"load-profile\"><property type=\"string\"><name>load-profile</name><value>Größe 日本 😀.xml</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000035-1111-4111-8111-000000000035",
+  "loaded": true,
+  "xml": "<action id=\"00000035-1111-4111-8111-000000000035\" type=\"load-profile\"><property type=\"string\"><name>load-profile</name><value>a &amp; b</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000036-1111-4111-8111-000000000036",
+  "loaded": true,
+  "xml": "<action id=\"00000036-1111-4111-8111-000000000036\" type=\"load-profile\"><property type=\"string\"><name>load-profile</name><value>  </value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000037-1111-4111-8111-000000000037",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000038-1111-4111-8111-000000000038",
+  "loaded": false,
+  "xml": null
+ }
+]

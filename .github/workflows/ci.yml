@@ -113,7 +113,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:/Qt/6.11.2
-          key: qt-6.11.2-msvc2022_64-v1
+          key: qt-6.11.2-msvc2022_64-v2
 
       - name: Get Qt (to compile the Rust UI module against)
         if: steps.qt-cache.outputs.cache-hit != 'true'
@@ -153,6 +153,32 @@ jobs:
           # under 2 min) beside them. With 2 parts two cores sat idle for the
           # last 6 of 8 min (run 37687912233).
           "$py" test/run_tests.py --random-order --parts 3
+
+      # The parity corpus (claude/plans/rust-port-process.md section 4; page 14,
+      # RUST-PARITY-JOB): test/behaviour run on the Python program and on the
+      # Rust app, both in test mode, and the outputs compared test by test.
+      # A difference not listed in tools/parity_baseline.json fails the step.
+      # Runs here, not in `rust`, because it needs the poetry environment (the
+      # Python program, pytest) and the built exe; the cargo cache above is
+      # shared. PyO3 needs the project's Python at build time, and the exe
+      # python313.dll on PATH at run time (the corpus runner adds it).
+      - name: Build the Rust app (gremlin_app.exe)
+        id: rust-app
+        if: (success() || failure()) && steps.install.outcome == 'success'
+        working-directory: native
+        run: |
+          py="$(poetry env info --executable)"
+          export PYO3_PYTHON="$py"
+          cargo build -p gremlin_app --locked
+
+      - name: Parity corpus (Python program and Rust app compared)
+        if: (success() || failure()) && steps.rust-app.outcome == 'success'
+        run: |
+          py="$(poetry env info --executable)"
+          home="$RUNNER_TEMP/parity-home"
+          mkdir -p "$home"
+          export USERPROFILE="$(cygpath -w "$home")"
+          "$py" tools/parity_corpus.py
 
       - name: Keep the test times
         if: always() && steps.tests.outcome != 'skipped'
@@ -230,7 +256,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: C:/Qt/6.11.2
-          key: qt-6.11.2-msvc2022_64-v1
+          key: qt-6.11.2-msvc2022_64-v2
 
       - name: Get Qt
         if: steps.qt-cache.outputs.cache-hit != 'true'

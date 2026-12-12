@@ -1,0 +1,192 @@
+[
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000037",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000038",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000038\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/a/b</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000039",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000039\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t1</value></property><property type=\"string\"><name>target-name</name><value>Größe 日本 😀</value></property><property type=\"string\"><name>address</name><value>/a/b</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000040",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000041",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000041\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[{\"source\": \"input\", \"value\": \"1\", \"type\": \"int\"}, {\"source\": \"fixed\", \"value\": \"\\u00e9\\ud83d\\ude00\\u0000\", \"type\": \"text\"}, {\"source\": \"fixed\", \"value\": \"\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"2.5\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"True\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"1e+16\", \"type\": \"float\"}, {\"source\": \"fixed\", \"value\": \"-0.0\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"123456789012345678901234567890\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"[1, 'a', None, True, {'k': 1.5}]\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"{'a': []}\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"nan\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"inf\", \"type\": \"bool\"}, {\"source\": \"fixed\", \"value\": \"inf\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"\", \"type\": \"float\"}]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000042",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000042\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000043",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000043\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000044",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000044\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000045",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000045\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[{\"source\": \"fixed\", \"value\": \"\\ud800\", \"type\": \"auto\"}]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000046",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000046\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[{\"source\": \"fixed\", \"value\": \"0.1\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"1e-05\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"1e+20\", \"type\": \"auto\"}, {\"source\": \"fixed\", \"value\": \"12345678.9\", \"type\": \"auto\"}]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000047",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000047\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>1e+16</value></property><property type=\"float\"><name>input-max</name><value>0.1</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000048",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000048\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>-0.0</value></property><property type=\"float\"><name>input-max</name><value>nan</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000049",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000049\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>inf</value></property><property type=\"float\"><name>input-max</name><value>-inf</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000050",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000050\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>10.0</value></property><property type=\"float\"><name>input-max</name><value>5.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000051",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000052",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000053",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000053\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value>old</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000054",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000054\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>  </value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value> /x </value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000055",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000056",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000057",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000057\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>deactivated</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000058",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000059",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000060",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000061",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000061\" type=\"send-osc\"><property type=\"string\"><name>target</name><value /></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000062",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000062\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000022",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000022\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-main</value></property><property type=\"string\"><name>target-name</name><value>Main box ü</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000023",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000023\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-main</value></property><property type=\"string\"><name>target-name</name><value>Main box ü</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000024",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000024\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-main</value></property><property type=\"string\"><name>target-name</name><value>Main box ü</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000025",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000025\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-two</value></property><property type=\"string\"><name>target-name</name><value>Second</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000026",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000026\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-gone</value></property><property type=\"string\"><name>target-name</name><value>kept ü</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000027",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000027\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-gone</value></property><property type=\"string\"><name>target-name</name><value /></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000028",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000028\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value>named</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000029",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000029\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>reply</value></property><property type=\"string\"><name>target-name</name><value>named</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000030",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000030\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>T-MAIN</value></property><property type=\"string\"><name>target-name</name><value>x</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000031",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000031\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-main</value></property><property type=\"string\"><name>target-name</name><value>Main box ü</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000032",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000032\" type=\"send-osc\"><property type=\"string\"><name>target</name><value /></property><property type=\"string\"><name>target-name</name><value>x</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "bbbbbbbb-0000-4000-8000-000000000033",
+  "loaded": true,
+  "xml": "<action id=\"bbbbbbbb-0000-4000-8000-000000000033\" type=\"send-osc\"><property type=\"string\"><name>target</name><value>t-two</value></property><property type=\"string\"><name>target-name</name><value>Second</value></property><property type=\"string\"><name>address</name><value>/x</value></property><property type=\"string\"><name>values</name><value>[]</value></property><property type=\"float\"><name>input-min</name><value>0.0</value></property><property type=\"float\"><name>input-max</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ }
+]

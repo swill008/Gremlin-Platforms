@@ -213,7 +213,7 @@ def test_s4_a_failed_first_scan_shows_the_failure_window_not_the_main_one(
         from gremlin import windows_event_hook
         windows_event_hook._Hook._listen = lambda self: None
         ctypes.windll.user32.MessageBoxW = lambda *a: 2
-        import gremlin.ui.hidhide
+        import gremlin.hidhide_setup
         gremlin.hidhide_setup.apply_on_start = lambda: None
         import gremlin.ui.update_model as um
         um.startup = lambda *a, **k: None
@@ -792,30 +792,27 @@ def hidhide(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Driver]:
     """A fake HidHide driver; the HidHide settings start as on a new
     install and are put back afterwards."""
     from gremlin import hidhide_driver, hidhide_setup
-    from gremlin.ui import hidhide as hh
-
     hidhide_setup.ensure_options()
     cfg = Configuration()
     kept = {key: cfg.value(*key) for key in _HH_KEYS}
     for key in _HH_KEYS:
         cfg.set(*key, _HH_NEW[key[2]])
     driver = _Driver()
-    monkeypatch.setattr(hh, "driver_present", lambda: driver.present)
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: driver.present)
     monkeypatch.setattr(hidhide_setup, "driver_present", lambda: driver.present)
-    monkeypatch.setattr(hh, "driver_version", lambda: "1.5")
-    monkeypatch.setattr(hh, "get_active", lambda: driver.active)
+    monkeypatch.setattr(hidhide_driver, "driver_version", lambda: "1.5")
+    monkeypatch.setattr(hidhide_driver, "get_active", lambda: driver.active)
     monkeypatch.setattr(hidhide_setup, "get_active", lambda: driver.active)
-    monkeypatch.setattr(hh, "set_active", driver.set_active)
+    monkeypatch.setattr(hidhide_driver, "set_active", driver.set_active)
     monkeypatch.setattr(hidhide_setup, "set_active", driver.set_active)
     monkeypatch.setattr(hidhide_setup, "get_inverse", lambda: driver.inverse)
-    monkeypatch.setattr(hh, "set_inverse", driver.set_inverse)
+    monkeypatch.setattr(hidhide_driver, "set_inverse", driver.set_inverse)
     monkeypatch.setattr(hidhide_setup, "set_inverse", driver.set_inverse)
-    monkeypatch.setattr(hh, "get_blacklist", lambda: list(driver.blacklist))
-    monkeypatch.setattr(hh, "set_blacklist", driver.set_blacklist)
+    monkeypatch.setattr(hidhide_driver, "get_blacklist", lambda: list(driver.blacklist))
+    monkeypatch.setattr(hidhide_driver, "set_blacklist", driver.set_blacklist)
     monkeypatch.setattr(hidhide_setup, "set_blacklist", driver.set_blacklist)
     monkeypatch.setattr(hidhide_setup, "set_whitelist", driver.set_whitelist)
-    monkeypatch.setattr(hh, "list_hid_devices", driver.list_hid_devices)
-    monkeypatch.setattr(hh, "_enrich_devices", lambda rows: rows)
+    monkeypatch.setattr(hidhide_driver, "list_hid_devices", driver.list_hid_devices)
     monkeypatch.setattr(hidhide_setup, "_gremlin_exe", lambda: "C:/Gremlin/gremlin.exe")
     monkeypatch.setattr(hidhide_setup, "_full_image_name", lambda path: f"IMG:{path}")
     monkeypatch.setattr(hidhide_driver, "last_error", lambda: "The driver said no.")
@@ -829,11 +826,13 @@ def hidhide(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Driver]:
 
 @pytest.fixture
 def hidhide_window(hidhide: _Driver) -> Iterator[Any]:
-    from gremlin.ui import hidhide as hh
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    model = hh.HidHideModel()
+    model = HidHideModel()
     yield model
-    shiboken6.delete(model)
+    model.delete()
 
 
 def _hh_value(name: str) -> object:
@@ -931,19 +930,21 @@ def test_s74_a_device_hidden_in_the_driver_is_marked_hidden(
     hidhide: _Driver,
 ) -> None:
     """02 S74 (the model's part; the dimmed HIDDEN look is hands-on)."""
-    from gremlin.ui import hidhide as hh
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     hidhide.rows = [
         {"instanceId": _ROW, "name": "Stick A"},
         {"instanceId": r"HID\VID_1234&PID_0002\1", "name": "Stick B"},
     ]
     hidhide.blacklist = [_ROW]
-    page = hh.HidHideModel()
+    page = HidHideModel()
     try:
         rows = {page.deviceAt(i)["name"]: page.deviceAt(i)["hidden"]
                 for i in range(page.property("deviceCount"))}
     finally:
-        shiboken6.delete(page)
+        page.delete()
     assert rows == {"Stick A": True, "Stick B": False}
 
 
@@ -991,12 +992,12 @@ def test_s67_s77_get_hidhide_and_test_hidhide_open_the_right_places(
     Nefarius releases page) and S77 (Test HidHide opens Windows Game
     Controllers)."""
     from PySide6 import QtGui
-
-    from gremlin.ui import hidhide as hh
-
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     hidhide.present = False
-    page = hh.HidHideModel()
+    page = HidHideModel()
     opened: list[str] = []
     started: list[list[str]] = []
     monkeypatch.setattr(
@@ -1011,7 +1012,7 @@ def test_s67_s77_get_hidhide_and_test_hidhide_open_the_right_places(
         page.openDownload()
         page.openGameControllers()
     finally:
-        shiboken6.delete(page)
+        page.delete()
     assert opened == ["https://github.com/nefarius/HidHide/releases"]
     assert len(started) == 1 and "joy.cpl" in started[0]
     assert hidhide.writes == []

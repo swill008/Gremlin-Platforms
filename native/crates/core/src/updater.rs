@@ -13,8 +13,7 @@
 //! UI's.
 //!
 //! Left out on purpose: the "source" install kind (the Rust program has no
-//! running-from-source form; only installed and portable (zip) are kept), and
-//! `updates_dir()` (the data folder is the config module's). The Python code has
+//! running-from-source form; only installed and portable (zip) are kept). The Python code has
 //! no check-interval setting: it checks once at start-up when
 //! `check-for-updates` is on ([`check_at_startup`]), and on request.
 
@@ -23,6 +22,8 @@ use std::time::Duration;
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+
+use crate::data_folder::DataFolders;
 
 pub const LATEST_RELEASE_URL: &str =
     "https://api.github.com/repos/swill008/Gremlin-Platforms/releases/latest";
@@ -418,6 +419,12 @@ pub fn file_matches(path: &Path, size: u64, sha256: &str) -> bool {
         Ok(f) => digest_matches(f, size, sha256),
         Err(_) => false,
     }
+}
+
+/// Where downloaded updates are kept: `updates` in the data folder (updater.py:223). The data
+/// folder is [`DataFolders`]'s.
+pub fn updates_dir(folders: &DataFolders) -> PathBuf {
+    folders.updates_dir()
 }
 
 /// Arguments for a silent update: progress window only, no questions, start the
@@ -1334,6 +1341,17 @@ mod tests {
             InstallKind::Portable
         ));
         assert!(check_at_startup(true) && !check_at_startup(false));
+    }
+
+    /// updater.py:223 `updates_dir`: `updates` in the data folder.
+    #[test]
+    fn updates_dir_is_updates_in_the_data_folder() {
+        let home = std::env::temp_dir().join(format!("gremlin-updates-dir-{}", std::process::id()));
+        let folders = DataFolders::new(&home, None);
+        let want = Path::new(&folders.data_folder()).join("updates");
+        assert_eq!(updates_dir(&folders), want);
+        assert_eq!(want.file_name().and_then(|n| n.to_str()), Some("updates"));
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

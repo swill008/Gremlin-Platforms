@@ -12,7 +12,6 @@ import Gremlin.Profile
 import Gremlin.Tools
 import Gremlin.Menus as Menus
 import Gremlin.Style
-import Gremlin.Config
 import Gremlin.UI
 import "helpers.js" as Helpers
 import "confirm.js" as Confirm

@@ -122,6 +122,26 @@ def test_check_bad_shapes_never_raise() -> None:
     assert allowed == [PAD]
 
 
+@pytest.mark.parametrize("op", [[1], {"a": 1}, 5, None])
+def test_non_string_op_answers_unknown_operation(
+    op: object, tmp_path: pathlib.Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A list or dict op (unhashable) answers like any unknown operation
+    instead of raising (fixed 2026-12-11)."""
+    allowed, refused = protocol.check_request({"op": op, "ids": ["X"]}, {})
+    assert allowed == [] and refused == {"X": "refused: unknown operation"}
+    runner = FakeRunner()
+    with caplog.at_level("WARNING"):
+        got = helper.handle({"op": op, "ids": ["X"]}, tmp_path / "j.json", runner)
+    assert got == {
+        "ok": False,
+        "results": {"X": "refused: unknown operation"},
+        "error": "unknown operation",
+    }
+    assert f"Unknown operation {op!r}" in caplog.text
+    assert runner.calls == []
+
+
 def test_protocol_imports_nothing_from_the_program() -> None:
     tree = ast.parse(
         (_ROOT / "gremlin" / "device_helper_protocol.py").read_text("utf-8")

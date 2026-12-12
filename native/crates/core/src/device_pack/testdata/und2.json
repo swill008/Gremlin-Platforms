@@ -1,0 +1,421 @@
+{
+ "window": {
+  "describe": {
+   "ok": true,
+   "exportedName": "Left stick",
+   "exportedGuid": "{97B77B40-07D8-11F0-8028-444553540000}",
+   "suggestedName": "",
+   "photoUrl": "device-image.png",
+   "direction": "source",
+   "sections": [
+    {
+     "id": "input",
+     "title": "Input module",
+     "items": [
+      {
+       "id": "in.checks",
+       "title": "Checked controls",
+       "body": "Button 1 \u2014 Fire\nButton 2\nButton 3\nButton 4\nButton 5 \u2014 Extra\nAxis 1 \u2014 Roll\nAxis 2\nAxis 3 \u2014 Throttle\nHat 1 \u2014 POV",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.names",
+       "title": "Friendly names",
+       "body": "Button 1 \u2014 Fire\nButton 5 \u2014 Extra\nAxis 1 \u2014 Roll\nAxis 3 \u2014 Throttle\nHat 1 \u2014 POV",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.calibration",
+       "title": "Calibration",
+       "body": "Axis 1: -100 to 100, inverted\nAxis 3: 5 to 5",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.view",
+       "title": "Output View Appearance",
+       "body": "Layout: left view\nPad A horizontal axis: 1\nPad A vertical axis: 3\nMeters: 2, 3",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.groups",
+       "title": "Device Bindings layout",
+       "body": "The Device Bindings page's groups and the order of its inputs.\nG1: Button 1 \u2014 Fire\nInputs in order: 2",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.image",
+       "title": "Device image",
+       "body": "Device image",
+       "checked": true,
+       "kind": "image",
+       "needs": [],
+       "url": "device-image.png"
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "title": "Device map",
+     "items": [
+      {
+       "id": "in.layout",
+       "title": "Map",
+       "body": "Background picture\nButton 1\nButton 5\nAxis 1\nStack: 2, 3\nPicture on the map",
+       "checked": true,
+       "kind": "text",
+       "needs": [
+        "pic:bg.png",
+        "pic:map.png"
+       ]
+      },
+      {
+       "id": "pic:bg.png",
+       "title": "Map picture 1",
+       "body": "Map picture 1",
+       "checked": true,
+       "kind": "image",
+       "needs": [],
+       "url": "bg.png",
+       "onMap": true
+      },
+      {
+       "id": "pic:map.png",
+       "title": "Map picture 2",
+       "body": "Map picture 2",
+       "checked": true,
+       "kind": "image",
+       "needs": [],
+       "url": "map.png",
+       "onMap": true
+      }
+     ]
+    },
+    {
+     "id": "mapset",
+     "title": "Map settings",
+     "items": [
+      {
+       "id": "in.mapview",
+       "title": "Map view",
+       "body": "Pan, zoom, grid and guides: how the map was last viewed.\nZoom: 80%\nGrid size: 4",
+       "checked": false,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.print",
+       "title": "Print area and print settings",
+       "body": "The print area and the Print & Export settings.\nPrint area: set",
+       "checked": false,
+       "kind": "text",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "id": "wires",
+     "title": "Wires",
+     "items": [
+      {
+       "id": "wire:Combat",
+       "title": "Combat (under Default)",
+       "body": "Axis 1 \u2192 vJoy 1 X (no output module)\nAxis 2 \u2192 vJoy 1 Y (no output module) + vJoy 1 Z (no output module)\nAxis 3 \u2192 vJoy 2 Rx (no output module) + vJoy 2 Ry (no output module) + vJoy 1 Rx (no output module) + vJoy 1 Ry (no output module)",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "wire:Default",
+       "title": "Default",
+       "body": "Button 1 \u2192 vJoy 1 B1 (no output module)\nButton 2 \u2192 vJoy 1 B11 (no output module) + vJoy 1 B11 (no output module)\nButton 3 \u2192 vJoy 1 B15 (no output module)\nButton 4\nHat 1 \u2192 vJoy 1 H1 (no output module) + vJoy 2 H1 (no output module) + vJoy 1 H2 (no output module) + vJoy 2 H2 (no output module)\nButton 5 \u2192 vJoy 2 B5 (no output module) + vJoy 2 B6 (no output module) + vJoy 1 B5 (no output module) + vJoy 1 B6 (no output module)",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "id": "out:vJoy 1",
+     "title": "vJoy 1",
+     "kind": "output",
+     "target": "vJoy 1",
+     "items": [
+      {
+       "id": "out:vJoy 1.checks",
+       "title": "Checked controls",
+       "body": "Button 1\nButton 2\nButton 3\nButton 4\nButton 5\nButton 6\nButton 7\nButton 8\nButton 9\nButton 10",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "drivers": [],
+   "deviceHasFolder": false,
+   "madeBy": "Sam Smith",
+   "note": "My setup",
+   "modes": [
+    "Combat",
+    "Default"
+   ],
+   "notes": {
+    "author": "Sam Smith",
+    "note": "My setup",
+    "exportedOn": "2026-01-01",
+    "program": "9.9.9"
+   }
+  },
+  "preview": {
+   "drivers": [],
+   "ok": true,
+   "device": "Right stick",
+   "pieces": [],
+   "addsChecks": true,
+   "modes": [
+    {
+     "name": "Default",
+     "here": 0,
+     "pack": 5
+    }
+   ],
+   "hasModuleFile": true,
+   "profileOpen": true,
+   "missingLogical": [],
+   "leftOut": [
+    "Button 5",
+    "Axis 3"
+   ],
+   "moves": [
+    {
+     "from": "vJoy 1",
+     "to": "vJoy 2"
+    }
+   ],
+   "deviceKnown": true
+  },
+  "preview_new": {
+   "drivers": [],
+   "ok": true,
+   "device": "Right stick",
+   "pieces": [],
+   "addsChecks": true,
+   "modes": [
+    {
+     "name": "Default",
+     "here": 9,
+     "pack": 6
+    }
+   ],
+   "hasModuleFile": false,
+   "profileOpen": true,
+   "missingLogical": [],
+   "leftOut": [],
+   "moves": [
+    {
+     "from": "vJoy 1",
+     "to": "vJoy 2"
+    }
+   ],
+   "deviceKnown": false,
+   "target": "new",
+   "folder": ""
+  },
+  "drivers": [
+   {
+    "vjoy": true,
+    "devices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "xbox": true,
+    "vjoy_problem": [
+     "",
+     ""
+    ],
+    "xbox_problem": [
+     "",
+     ""
+    ],
+    "describe": [],
+    "preview": []
+   },
+   {
+    "vjoy": false,
+    "devices": [],
+    "xbox": false,
+    "vjoy_problem": [
+     "vJoy is not installed or not running",
+     "Open Tools \u203a Drivers to install vJoy, then restart the program."
+    ],
+    "xbox_problem": [
+     "ViGEmBus is not installed",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+    ],
+    "describe": [
+     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+    ],
+    "preview": [
+     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+    ]
+   },
+   {
+    "vjoy": true,
+    "devices": [
+     1
+    ],
+    "xbox": false,
+    "vjoy_problem": [
+     "",
+     ""
+    ],
+    "xbox_problem": [
+     "ViGEmBus is not installed",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+    ],
+    "describe": [
+     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ],
+    "preview": [
+     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ]
+   },
+   {
+    "vjoy": true,
+    "devices": [
+     2
+    ],
+    "xbox": true,
+    "vjoy_problem": [
+     "",
+     ""
+    ],
+    "xbox_problem": [
+     "",
+     ""
+    ],
+    "describe": [
+     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ],
+    "preview": []
+   }
+  ]
+ },
+ "undo": {
+  "can_undo": true,
+  "files_after_import": {
+   "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+   "Right stick/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAiUmlnaHQgc3RpY2siLAogICJkaXJlY3Rpb24iOiAic291cmNlIiwKICAiY2xhaW0iOiB7CiAgICAiYnV0dG9ucyI6IFsKICAgICAgMSwKICAgICAgMiwKICAgICAgMywKICAgICAgNCwKICAgICAgNgogICAgXSwKICAgICJheGVzIjogWwogICAgICAxLAogICAgICAyCiAgICBdLAogICAgImhhdHMiOiBbCiAgICAgIDEKICAgIF0sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5IjogewogICAgICAiYnV0dG9uOjEiOiAiVHJpZ2dlciIKICAgIH0KICB9LAogICJjYWxpYnJhdGlvbiI6IHsKICAgICIyIjogWwogICAgICAwLAogICAgICAwLAogICAgICAwLAogICAgICAxLAogICAgICB0cnVlCiAgICBdCiAgfSwKICAibm9kZXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJ4IiwKICAgICAgImtpbmQiOiAiYnRuIiwKICAgICAgImh3SWQiOiA2CiAgICB9LAogICAgewogICAgICAiaWQiOiAibjIiLAogICAgICAia2luZCI6ICJidG4iLAogICAgICAiaHdJZCI6IDEKICAgIH0KICBdLAogICJ1aSI6IHsKICAgICJncmlkT24iOiB0cnVlLAogICAgInpvb20iOiAzCiAgfSwKICAiYm91bmROYW1lIjogIlJpZ2h0IHN0aWNrIiwKICAiYm91bmRHdWlkTG9jYWwiOiAiezEyMzQ1Njc4LTEyMzQtMTIzNC0xMjM0LTEyMzQ1Njc4OTBBQn0iCn0K",
+   "vJoy 2/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ==",
+   "vJoy 2/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAidkpveSAyIiwKICAiZGlyZWN0aW9uIjogImRlc3QiLAogICJjbGFpbSI6IHsKICAgICJidXR0b25zIjogWwogICAgICAxLAogICAgICAyLAogICAgICAzCiAgICBdLAogICAgImF4ZXMiOiBbXSwKICAgICJoYXRzIjogW10sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5Ijoge30KICB9LAogICJub2RlcyI6IFtdCn0K"
+  },
+  "changed": [],
+  "done": {
+   "ok": true,
+   "report": "Restored the device as it was before the import."
+  },
+  "can_undo_after": false,
+  "again": {
+   "ok": false,
+   "error": "There is no import to restore."
+  },
+  "files_after_undo": {
+   "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+   "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+   "vJoy 2/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ==",
+   "vJoy 2/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ=="
+  }
+ },
+ "answer": {
+  "ok": true,
+  "error": null,
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Axis 3.\nSaved vJoy 2\\module.json for vJoy 2.\nLeft out controls vJoy 2 doesn't have: Button 4, Button 5, Button 6, Button 7, Button 8, Button 9, Button 10.\n\nReplaced the wires of Right stick in Default (0 controls had actions here). Save the profile to keep them.\nDefault: 5 wires from the file.\nLeft out wires for controls Right stick doesn't have: Button 5.",
+  "device": "Right stick"
+ },
+ "files_before": {
+  "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+  "vJoy 2/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ=="
+ },
+ "files_after": {
+  "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+  "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+  "vJoy 2/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ==",
+  "vJoy 2/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ=="
+ },
+ "ids": {
+  "input": [
+   "in.checks",
+   "in.names",
+   "in.calibration",
+   "in.view",
+   "in.groups",
+   "in.image",
+   "in.layout",
+   "pic:bg.png",
+   "pic:map.png",
+   "in.mapview",
+   "in.print"
+  ],
+  "modes": [
+   "Combat",
+   "Default"
+  ]
+ },
+ "limits": {
+  "button": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "axis": [
+   1,
+   2
+  ],
+  "hat": [
+   1
+  ]
+ },
+ "plan": {
+  "modes": [
+   "Default"
+  ],
+  "counts": {
+   "Default": 5
+  },
+  "leftOut": [
+   "Button 5"
+  ],
+  "missingLogical": [],
+  "inputs": 5,
+  "actions": 17
+ },
+ "vjoy_ids": [
+  1,
+  2
+ ]
+}

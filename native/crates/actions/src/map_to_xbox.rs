@@ -5,7 +5,7 @@
 //! `action_plugins/map_to_xbox/__init__.py`.
 
 use gremlin_core::error::Result;
-use gremlin_core::event::{Event, HatDirection, InputValue, Value};
+use gremlin_core::event::{Event, HatDirection, InputType, InputValue, Value};
 use gremlin_core::output::{XboxTarget, XboxValue};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
@@ -65,10 +65,15 @@ fn target_from_string(text: &str) -> Option<XboxTarget> {
     ALL_TARGETS.iter().copied().find(|t| t.name() == key)
 }
 
-/// `_default_target`, by what the binding's input is (the profile's behaviour); an action
-/// built from the library does not know it, so a missing target takes the button default
-/// A, as `MapToXboxData` does when its behaviour is a button.
-const DEFAULT_TARGET: XboxTarget = XboxTarget::A;
+/// `_default_target` (:36-41): by the behaviour the action works as: an axis is Left Stick
+/// X, a hat is the D-pad, anything else button A.
+fn default_target(behavior: InputType) -> XboxTarget {
+    match behavior {
+        InputType::JoystickAxis => XboxTarget::LeftStickX,
+        InputType::JoystickHat => XboxTarget::Dpad,
+        _ => XboxTarget::A,
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum TriggerRange {
@@ -167,13 +172,16 @@ fn quiet<T>(read: Result<T>, default: T) -> T {
 
 /// `MapToXboxData._from_xml` (:184-209): "xbox-device-id" (1..4), "xbox-target",
 /// "button-inverted" and "trigger-range" ("upper" or anything else full).
-fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let pad = quiet(read_int(element, "xbox-device-id"), 1).clamp(1, 4);
+    // :192-201: a missing property takes the behaviour's default; a text that is no target
+    // (`from_string` raises) takes it too.
+    let fallback = default_target(ctx.behavior());
     let target = read_string(element, "xbox-target")
         .ok()
         .and_then(|t| target_from_string(&t))
-        .unwrap_or(DEFAULT_TARGET);
+        .unwrap_or(fallback);
     let inverted = quiet(read_bool(element, "button-inverted"), false);
     let range = if quiet(read_string(element, "trigger-range"), String::new()) == "upper" {
         TriggerRange::Upper
@@ -436,6 +444,34 @@ mod tests {
             rec.take(),
             [Write::Xbox(1, XboxTarget::A, XboxValue::Button(true))]
         );
+    }
+
+    /// `_default_target` (:36-41): an axis with no target is Left Stick X, a hat the D-pad,
+    /// a button A; an unknown text takes the same default.
+    #[test]
+    fn a_missing_target_takes_the_behaviours_default() {
+        for (kind, text, want) in [
+            ("axis", None, XboxTarget::LeftStickX),
+            ("hat", None, XboxTarget::Dpad),
+            ("button", None, XboxTarget::A),
+            ("axis", Some("Nope"), XboxTarget::LeftStickX),
+            ("hat", Some("Nope"), XboxTarget::Dpad),
+        ] {
+            let props: Vec<(&str, &str, &str)> = text
+                .map(|t| vec![("xbox-target", "string", t)])
+                .unwrap_or_default();
+            let (mut w, rec) = recorded(&single(kind, "1", "map-to-xbox", &props), register);
+            match kind {
+                "axis" => w.process_event(axis(1, 0.5)),
+                "hat" => w.process_event(hat(1, HatDirection::North)),
+                _ => w.process_event(button(1, true)),
+            }
+            let got = rec.take();
+            assert!(
+                matches!(got.as_slice(), [Write::Xbox(1, t, _)] if *t == want),
+                "{kind} {text:?}: {got:?}"
+            );
+        }
     }
 
     /// Two inputs, one stick each, do not disturb each other.

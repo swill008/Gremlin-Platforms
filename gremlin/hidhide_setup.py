@@ -3,7 +3,8 @@
 """The saved HidHide setup: program list, device photos and links, list mode,
 hidden devices, cloak, managed flag, and writing them to the driver.
 
-The driver client is gremlin.hidhide_driver; the window is gremlin.ui.hidhide."""
+The driver client is gremlin.hidhide_driver; the window is the Rust HidHideModel
+(native/crates/ui, hidhide_window.rs)."""
 
 from __future__ import annotations
 

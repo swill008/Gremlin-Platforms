@@ -2,7 +2,7 @@
 
 //! Every operating-system action the helper takes goes through the traits here: one
 //! command run (bounded) and one pnputil call. The real ones run the command; the tests
-//! use recording fakes and never run a command (the real runner panics under `cfg(test)`).
+//! use recording fakes and never run a command (the real runner panics in every test run).
 
 use std::fs::File;
 use std::path::PathBuf;
@@ -68,6 +68,12 @@ impl Default for RealCommands {
     }
 }
 
+/// A command's output as Python reads it: `output.decode("oem", errors="replace")`, the
+/// console's OEM code page.
+pub(crate) fn output_text(bytes: &[u8]) -> String {
+    gremlin_os_win::codepage::decode_oem(bytes)
+}
+
 const POLL: Duration = Duration::from_millis(25);
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -82,9 +88,16 @@ fn scratch_file(tag: &str) -> std::io::Result<(File, PathBuf)> {
     Ok((file, path))
 }
 
+/// True in the unit tests (`cfg(test)`) and in the `tests/` integration tests, which build
+/// the library without `cfg(test)`. Cargo sets `CARGO_MANIFEST_DIR` in the environment of
+/// every test binary it runs; the helper Gremlin starts has none (Python `_under_test`).
+pub fn under_test() -> bool {
+    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+}
+
 impl CommandRunner for RealCommands {
     fn run(&self, command: &[String], timeout: Duration) -> CommandResult {
-        if cfg!(test) {
+        if under_test() {
             panic!("the real command runner was called from a test");
         }
         use std::os::windows::process::CommandExt;
@@ -111,7 +124,7 @@ impl CommandRunner for RealCommands {
                             let code = status.code().map_or(-1, |c| i64::from(c as u32));
                             let mut text = std::fs::read(&out_path).unwrap_or_default();
                             text.extend(std::fs::read(&err_path).unwrap_or_default());
-                            break Ok((code, String::from_utf8_lossy(&text).into_owned()));
+                            break Ok((code, output_text(&text)));
                         }
                         Ok(None) => {}
                         Err(e) => break Err(spawn_error(e)),
@@ -283,6 +296,13 @@ mod tests {
                 r"C:\Windows\System32\pnputil.exe /enable-device HID\d",
             ]
         );
+    }
+
+    #[test]
+    fn command_output_is_read_in_the_oem_code_page_not_as_utf8() {
+        assert_eq!(output_text(b"Failed 5"), "Failed 5");
+        // A lossy UTF-8 read turns 0x82 (a lone continuation byte) into U+FFFD.
+        assert!(!output_text(&[b'a', 0x82]).contains('\u{fffd}'));
     }
 
     #[test]

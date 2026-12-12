@@ -7,7 +7,7 @@ import QtQuick.Layouts
 import Qt.labs.qmlmodels
 
 import Gremlin.Base
-import Gremlin.Config
+import Gremlin.Backend
 import "helpers.js" as Helpers
 import Gremlin.Style
 

@@ -1,0 +1,121 @@
+# Rust port handover, 2026-12-11 19:00
+
+Written by the lead before a context compaction. Read this first when resuming.
+
+## Where the repo is
+
+- Branch `rust-port`. Pushed: `5297a58f` (batch 2), after `48400c11` and `2637c3c7` (CI Qt fixes: qt_fetch skips
+  missing add-ons; unpacks into `<out>/<version>/<compiler>`).
+- CI on 5297a58f: Rust job green (first time past the Qt step). Python job: 2 failures, both handled in batch 3:
+  `test_raw_input_listeners` (guard now allows `gremlin/ui/rust_install.py` for Calibration's raw axes, test edited)
+  and `test_ssm_replug::test_second_try_switches_it_on` (agent CI-REPLUG investigating: flake or bug).
+- **Batch 3 is uncommitted in the main tree** (~270 changed files): `git reset --soft origin/rust-port` was done so
+  `run_tests.py --changed` sees everything. Commit it as ONE batch commit when the checkpoint passes.
+- Do NOT commit `tools/scan_selftest.py` or `tools/monitor_keep_off_test.log` (untracked, user's).
+- `E:\lct` (1.7 GB cargo build cache left by LIVE-CHECK): the safety check blocked deleting it; the user was asked
+  to run `Remove-Item -Recurse -Force E:\lct`.
+- Live probes the LIVE-CHECK agent wrote were moved out of the repo to
+  `C:\Users\Stacie\AppData\Local\Temp\claude\906eff5ad66bc77c\92da7f9b-4d46-40ac-95ec-690942d95479\scratchpad\live\probes\`.
+
+## How parallel work runs (worktrees)
+
+- Agents work in git worktrees under `...\scratchpad\wt\<name>` on branches `fu*-<name>`, made from snapshot
+  commits of the main tree (`GIT_INDEX_FILE` temp index + `git add -A` + `write-tree` + `commit-tree`; never touches
+  the real index or branch). Rules for them: `...\scratchpad\wt_rules.md`, `rust_rules.md`, `py_rules.md`.
+- To bring an agent's work in: commit in its worktree (`git add -A -- . ':!gremlin/gremlin_ui.pyd'` then commit;
+  check the commit actually happened), then in the main tree `git diff --binary <branch>~1 <branch> -- <paths> > p`
+  and `git apply --3way p`. **Check the branch tip is the agent's commit, not the snapshot**, or the patch is the
+  whole snapshot (happened once with H7; git refused it, nothing changed). Testdata compared byte for byte must be
+  copied from the worktree (line endings) and listed in `.gitattributes` with `-text`.
+- After merging UI-crate work, rebuild `gremlin/gremlin_ui.pyd` (`poetry run python tools/build_ui.py`, with
+  `export PATH="$HOME/.cargo/bin:$PATH"`) before any Python test; a stale .pyd makes every off-screen test fail.
+- The 3-minute cron (ce70b2bd) asks for parallel-work checks; keep ~7-10 agents.
+
+## Agents running at 19:00
+
+| Agent | Where | Job |
+|---|---|---|
+| SWAP-SCRIPTS | main tree | User-approved (Q10 a, D-10-SWAP-SCRIPT-REFS, spec 10 S27 already updated): Swap's warnings list script variables, Python + Rust (`core::health::device_references`), tests |
+| CI-REPLUG | main tree | DONE: real Python bug — `Journal.load()` set a journal aside as `.bad` on a transient Windows PermissionError during the swap; now retried (`_read`), new failing-first test; Spec 12 S22. pyright_baseline still to re-run |
+| RACE-F01 (Opus) | main tree | `test_final_01::test_s3_s78_s81_restart...` failed once in the full run: control_api.attach_ui reached the window before its Backend existed — possible start-up race |
+| W-MAP31 | main tree | Map pass for GAP-SSM, CONFIGFLAGS fix, APP-INPUT, GAP-LIBHIST, GAP-EDIT, LINT-PKG (+ macro_osc path) |
+| H8 | wt\h8 (fu11-h8) | Screen 8: Drivers window + driver prompt on the Rust UI backend |
+| APP-OSC | wt\apposc (fu13-apposc) | OSC host in the app, action_state clear/read, macro delay from settings |
+| GAP-EDIT (follow-up) | wt\gapedit (fu10-gapedit) | rollback exactness, orphaned children (profile_xml filter), Library.create + draft_set_behavior, builders skip unfinished actions |
+
+## Update 19:05 (after compaction)
+
+- DONE and in the main tree: SWAP-SCRIPTS (Python `swap_devices.device_references` + Rust `health::script_rows`,
+  golden row, map 10/14), W-MAP31 (map 14/12/10/README; lead fixed page 12 lines 66/175 to 0x0B), RACE-F01 (not a
+  race: leftover Rust update state from test_audit2_coverage; test_final_01 stubbed `update_model.start_pending_install`).
+- Started 19:03: LINT-68 (Sonnet, main tree: fix the new pyright errors) and UPD-RESET (Sonnet, main tree:
+  test-only reset of `ui/src/update.rs` global state + autouse fixture; rebuilds the .pyd).
+- Still running in worktrees: H8, APP-OSC, GAP-EDIT follow-up.
+
+## App wiring list (the app crate must call these; collected from agent reports)
+
+APP-WIRE (2026-12-11): the test-mode app uses none of these (it builds the wiring from `profile_xml::read`, with no `ProfileModel`/`LoadContext`); they are stage J calls, recorded as RUST-STAGE-J-WIRING in `claude/program-map/14-native.md` section 10. Unfinished actions are already left out at Run by each builder's own `validity::` check (test `an_unfinished_action_is_left_out_of_the_run`). Also: SSM-REST callers (`hid_report_scan::scan_real`, `power_requests::list_requests`/`set_ignored`) and MODFILE-IO (`ModuleStoreHooks`, `ModuleHistoryEnv`, `History::shared`); INPUTSTATE-UUID needs none.
+
+- GAP-EDIT: `gremlin_actions::validity::rules()` into `LoadContext.rules`; `note_outside_edit()` where Python calls `note_edit()` outside profile.py; fill `CreateEnv`.
+- XBOX-PADS: build `DllXbox` with `with_own_pads`; feed `note_device` from the device list; read/write `global/internal/own-xbox-pads`; connect core `controller_activity`'s own-pad flag.
+- GTEMPLATE: app-side `TemplateEnv` over the module store + `templateExists` check, calling `core::device_zip::template::import_gtemplate` (RUST-GTEMPLATE-WIRE).
+- SSM-WATCH: done by the lead (RealDisablerSeams::watch returns the real watch).
+- H5-STORE (blocked): History::shared in the app + module_file_io/history_modules (MODFILE-IO porting the core parts).
+
+## Follow-ups noted (not started)
+
+- Python Search regex: a repeat count of 2^32 or more raises an uncaught OverflowError (not a pattern error); fix Python to report it as a pattern error (test first), then match Rust's text.
+
+- Python `search_index._read_pack`: a pack with a corrupt deflate stream raises an uncaught `zlib.error` (Python fails on that pack); Rust reports "Bad CRC-32". Fix Python to give a reason, test first, then match Rust's wording to it.
+- Clippy: `core/src/action_write.rs:143` (expect on Option) and `core/src/py_repr.rs:149` (chunks_exact) from GMAP-DIFFS / H14 work in progress.
+
+- Merge note: `test/golden_files/make_pytext_tables.py` and `core/src/pytext.rs` changed in BOTH the main tree (decimal table, HIDHIDE-VER) and wt/h14 (upper table, H14-RULES 1b); also `core/src/library.rs` (OSC-REST main, H14 short_id). Merge by keeping both tables, then regenerate and check every table is byte-identical.
+
+- Merge note: wt/h13 adds core `pyfloat.rs` (copy of `python_float` from main `wiring.rs`) and `pytime.rs`; after merging, make `wiring.rs` use `crate::pyfloat::python_float` and delete its private copy.
+
+## Batch 4 (screens in worktrees)
+
+- wt/h10 (fu18-h10): also Health window done (h11 part a/b) + Search refusal log fix. Follow-ups: Search and Health golden generators import deleted Python models (freeze copies in testdata, as h13); map: 01 drop gremlin/ui/health_model.py, add health_*.rs; 14 files. Search window done (4c90986f, 13ece25f); SKIP 9587e46f (snapshot wiring.rs fix, main is right). Follow-ups: edit-refusal log line must match Python's (warning + traceback as Python logs it); map lines (01 sections 2/3, 14 new files); record 01 section 10 Python gap: `queryError` is never set (Python's parse records bad regex in Query.error) - a Python gap, after the port (D-RUST-PY-GAPS-AFTER-PORT).
+- wt/h13 (fu17-h13): SSM rules a/a2/a3 + model b (03471632) done. Follow-ups: listener/config/device-change delivery one event-loop pass later (match Python: at once); last-away read per status not per row read; failed saves/thread starts logged without Python's traceback (match); program-row conversion failure text and Wake PC log order (match); the golden generator gen_golden.py imports the removed Python class (keep a copy of the old class in testdata so it regenerates); build_ui.py ignores CARGO_TARGET_DIR (copy step fails); map lines (12 sections 2/4/10, 14). Merge: core pyfloat.rs + pytime.rs; wiring.rs to use pyfloat.
+- wt/h14 (fu16-h14): Device Library rules + model + 2-3b done. Merge: page 10 section 2 must drop gremlin/ui/device_library_model.py (deleted) and add device_library_ops.rs, rust_install relay, threads.track, test_device_library_rust_parity.py; page 14 GIL helper + clock seam. Wanted: core `clock::program()` / `set_program()` so the model uses the program clock (one-line switch). GIL-FIX is porting the with_gil helper to main for batch 3. Merge: pytext upper table vs main's decimal table; library.rs short_id.
+
+## Batch 3 checkpoint, still to do
+
+0. Agents disagree on pyright_baseline (0 new vs 52-54 new): run it once yourself after all merges and the .pyd rebuild, and fix what's real.
+
+1. Merge H8, APP-OSC, GAP-EDIT follow-up, SWAP-SCRIPTS, CI-REPLUG/RACE-F01 fixes; rebuild gremlin_ui.pyd.
+2. `cargo fmt --all`; `cargo clippy --workspace --all-targets --locked -- -D warnings`;
+   `cargo test --workspace --locked --no-fail-fast`; `cargo deny --all-features check licenses advisories bans sources`.
+3. `poetry run python tools/pyright_baseline.py` (0 new; at 19:35 it reported 68 NEW errors from today's merged work — run it, list the files, give them to a lint agent); Python quick tests
+   (`GREMLIN_TEST_PART_LIMIT=2400 poetry run python test/run_tests.py --changed`; ~10 min) — use the Poetry python.
+4. Build + silent install + live test (standing approval): `tools/build_ui.py`, `pyinstaller -y --clean
+   joystick_gremlin.spec`, `installer/build_installer.ps1`, then `dist\Gremlin-Platforms-R2-1.1.3-Setup.exe
+   /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /LOG=...`; start the installed program if setup
+   didn't; test with the INSTALLED `gremlin-ctl.exe` (the MCP gremlin tools speak protocol 1 and are refused).
+5. Commit (Spec lines: 01 S40 S44 (Options on Rust), 02 Reset Devices/Drivers S-refs from H8, 10 S27
+   (D-10-SWAP-SCRIPT-REFS), 12 S34 (CONFIGFLAGS fix), 14-native, plus the agents' suggestions) and push; watch CI.
+
+## Decisions today (all recorded on the program map)
+
+- D-RUST-PACKAGING (all option a), D-RIG-GOLDEN-REMAKE (done: 9 PNGs re-made), D-RUST-LIVE-AT-END then
+  D-RUST-LIVE-SELF (lead runs every live check with no button press; done, LIVE-CHECK.md), D-10-SWAP-SCRIPT-REFS.
+- User directive: fix every gap this port introduced (differences from Python) now, not list them; finish the
+  not-yet-ported parts too; live checks needing a real press at the very end.
+- Bugs found and fixed in both programs: Update retry flag (H4); autosave files left on lowering the limit;
+  CONFIGFLAGS 0x0A→0x0B (12 S34). Journal read during a swap set aside as damaged (12 S22, CI-REPLUG). Rust-only bugs fixed: Map to Keyboard/Macro VK 0; XInput struct layout.
+
+## Open questions for the user
+
+- Rust test mode RECORDS sound, speech, OSC sends and command starts; Python test mode really performs them
+  (spec 13 S32 lists only joystick/vJoy/ViGEm/keys/mouse/clock as faked). Options: a) record in both (change
+  13 S32, Python test mode fakes them too — recommended, tests never touch the PC); b) keep the difference.
+- HidHide live findings: ADD/CLR_SESSION_BLACKLIST fail with error 87 (installed driver 1.4.181 vs installer
+  1.5.230 — cause unverified); version answers differ (driver file vs registry).
+
+## Remaining work after batch 3
+
+- Open gaps on page 14 (W-MAP31 will refresh the list): RUST-SSM-WATCH (device_watch.py), action write hook (each
+  Rust action writes itself as Python does: RUST-GMAP-DIFFS rest), RUST-LOG-ONCE-VJOY, RUST-LD-CHAIN-ONLY-OWN-SENDS,
+  RUST-PROFILE-NOTE-OUTSIDE (app), app wiring of config/trace/data_folder/history/recovery/SSM (calls listed in the
+  agents' reports and module headers), RUST-H3-PY-LEFT, RUST-H5-STORE, UI-module log to system.log, HTML entities.
+- Stage H: screens 9-26 (HidHide next; the biggest last). Stage J: the real Rust program. Live end session.

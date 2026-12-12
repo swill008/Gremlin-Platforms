@@ -138,6 +138,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user's choice (2026-11-22: 16c, to-do only).
 
 ## Parked (the user's choice)
+- **Python program's own known gaps, after the Rust port** (user, 2026-12-11: "we will do it after the port is complete"): the open items in section 10 of program-map pages 01-13 (about 100 by a rough keyword count on 2026-12-11) are not worked during the port; Python stays the reference and the Rust port copies its behaviour. When the port is complete, triage them (page, effect, effort from timings.md) and fix the chosen ones in Rust.
 
 13. PARKED (checked 2026-12-11) Startup time: load rarely used pages on first open, with a startup-time test.
     Measured before shelving (off-screen): window built and drawn about 0.9 s after start-up begins, the whole process about 2.0 s with an empty profile; the user's 386 KB profile about 0.92 s / 2.1 s. Removing single parts of Main.qml changed it by less than run-to-run noise. HidHide and the keyboard and mouse hooks were not measured.

@@ -545,6 +545,31 @@ def test_an_axis_not_yet_seen_is_read_from_the_driver(
     assert listener.axis_value(_STICK, 1) == pytest.approx(expected)
 
 
+def test_the_axes_are_sent_again_in_order_by_one_macro(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One macro plays every axis in turn: a macro each ran on threads of
+    their own and reached the bindings in any order (parity with the Rust
+    app, 02 S42); no default delay between the steps."""
+    from gremlin import macro
+    from gremlin.input_refresh import RefreshPhysicalInputs
+
+    queued: list[Any] = []
+    monkeypatch.setattr(macro.MacroManager(), "run_macro", queued.append)
+    monkeypatch.setattr(
+        device_initialization, "input_devices",
+        lambda: [d for d in device_initialization.joystick_devices()
+                 if d.device_guid.uuid == _STICK],
+    )
+    RefreshPhysicalInputs.refresh_axes()
+    assert len(queued) == 1
+    steps = queued[0].sequence
+    sent = [a.input_id for a in steps if isinstance(a, macro.JoystickAction)]
+    assert sent and sent == sorted(sent)
+    pauses = [a.duration for a in steps if isinstance(a, macro.PauseAction)]
+    assert pauses == [0.0] * (len(sent) - 1)
+
+
 # --- GL-123: a stick back with another layout; an unknown input is logged ---
 
 

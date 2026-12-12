@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use super::*;
 use crate::testkit::*;
 use gremlin_core::event::{InputId, InputKey, UUID_KEYBOARD};
+use gremlin_core::modules::UUID_OSC;
 use gremlin_core::output::{Recorder, VJoyWrite};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::wiring::{InputStateTable, LogicalControl, Request, Wiring};
@@ -668,4 +669,248 @@ fn a_condition_without_a_comparator_fails_the_build() {
         ],
     );
     assert!(Wiring::build(&p, &factory_all()).is_err());
+}
+
+fn range_comparator() -> String {
+    comparator(
+        "range",
+        &(prop("float", "lower-limit", "-1.0") + &prop("float", "upper-limit", "1.0")),
+    )
+}
+
+/// `RangeComparator` on a hat input raises a TypeError in Python (comparator.py:62), which
+/// the Condition does not catch (it catches `GremlinError` only, `_select_functors`): the
+/// call ends with the error and no list runs. Not the same as a `GremlinError` (below),
+/// which is caught and logged by the Condition itself.
+#[test]
+fn a_range_test_on_a_hat_is_raised_as_python_does() {
+    let table = InputStateTable::new();
+    table.set_connected(STICK, true);
+    let check = Check {
+        kind: ConditionType::Joystick,
+        comparator: Comparator::Range {
+            lower: -1.0,
+            upper: 1.0,
+        },
+        states: vec![State::Joystick {
+            device: normalize_guid(STICK),
+            input_type: InputType::JoystickHat,
+            id: 1,
+            osc_uid: None,
+        }],
+    };
+    let logical = LogicalDevice::new(Vec::new());
+    let reads = Reads {
+        inputs: &table,
+        logical: &logical,
+        osc: None,
+    };
+    let value = Value::new(InputValue::Button(true), ModeType::Native);
+    assert_eq!(
+        check.evaluate(&value, &reads),
+        Err(Failure::Raised(
+            "'<=' not supported between instances of 'float' and 'HatDirection'".to_owned()
+        ))
+    );
+    // `states[0]` of no states is an IndexError (comparator.py:62, 155).
+    for comp in [
+        Comparator::Range {
+            lower: -1.0,
+            upper: 1.0,
+        },
+        Comparator::Direction(Vec::new()),
+    ] {
+        let none = Check {
+            kind: ConditionType::CurrentInput,
+            comparator: comp,
+            states: Vec::new(),
+        };
+        assert_eq!(
+            none.evaluate(&value, &reads),
+            Err(Failure::Raised("list index out of range".to_owned()))
+        );
+    }
+    // A wrong input type is a `GremlinError`: caught by the Condition.
+    let bad = Check {
+        kind: ConditionType::Joystick,
+        comparator: Comparator::Pressed {
+            is_pressed: true,
+            switched: false,
+        },
+        states: vec![State::Joystick {
+            device: normalize_guid(STICK),
+            input_type: InputType::Keyboard,
+            id: 1,
+            osc_uid: None,
+        }],
+    };
+    assert!(matches!(
+        bad.evaluate(&value, &reads),
+        Err(Failure::Gremlin(_))
+    ));
+}
+
+/// `select` panics with Python's text for a raised error, and picks no list and keeps the
+/// last list for a `GremlinError`; through the wiring the binding ends and nothing runs.
+#[test]
+fn a_raised_test_ends_the_binding_and_runs_neither_list() {
+    let bad = stick_check("hat", 1, &range_comparator());
+    let p = profile(
+        &[(STICK, "button", "1", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition("c", "condition", "all", &[bad], &["t"], &["f"]),
+            root("r", &["c"]),
+        ],
+    );
+    let table = InputStateTable::new();
+    table.set_connected(STICK, true);
+    let (mut w, _) = setup(&p, &table);
+    // Python's exception is logged by the event handler; the loop goes on.
+    w.process_event(button(STICK, 1, true));
+    w.process_event(button(STICK, 1, false));
+    assert!(seen().is_empty());
+
+    let cond = Condition {
+        activation: Activation::new(ActivationMode::Both),
+        behavior: InputType::JoystickButton,
+        operator: Operator::All,
+        checks: vec![Check {
+            kind: ConditionType::CurrentInput,
+            comparator: Comparator::Direction(Vec::new()),
+            states: Vec::new(),
+        }],
+        logical: LogicalDevice::new(Vec::new()),
+        osc: None,
+        true_actions: Vec::new(),
+        false_actions: Vec::new(),
+        cache: None,
+    };
+    let value = Value::new(InputValue::Button(true), ModeType::Native);
+    let caught =
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| cond.select(&value, &table)))
+            .expect_err("the condition raises");
+    assert_eq!(
+        gremlin_core::log::panic_text(caught.as_ref()),
+        "list index out of range"
+    );
+}
+
+// ---- An OSC input by its uid (09 S159; condition.py JoystickCondition.State) -------------
+
+/// A Joystick test on an OSC input: saved as `kind` number `id`, with `uid` when given.
+fn osc_check(kind: &str, id: u32, uid: Option<&str>, comp: &str) -> String {
+    let uid = uid
+        .map(|u| prop("string", "osc-uid", u))
+        .unwrap_or_default();
+    check(
+        "joystick",
+        &format!(
+            "{comp}<input>{}{}{}{uid}</input>",
+            prop("uuid", "device-guid", UUID_OSC),
+            prop("input_type", "input-type", kind),
+            prop("int", "input-id", &id.to_string())
+        ),
+    )
+}
+
+/// A Condition on button 1 (the Test Stick) testing `check`, reading OSC's rows `osc`.
+fn osc_setup(
+    check: String,
+    osc: &std::sync::Arc<FakeOsc>,
+    table: &InputStateTable,
+) -> (Wiring, Recorder) {
+    let p = profile(
+        &[(STICK, "button", "1", "r")],
+        &[
+            rec("t", "true"),
+            rec("f", "false"),
+            condition("c", "condition", "all", &[check], &["t"], &["f"]),
+            root("r", &["c"]),
+        ],
+    );
+    let mut f = factory_all();
+    f.set_osc_runtime(osc.clone());
+    let (mut w, rec) = wiring(&p, &f, LogicalDevice::default());
+    w.set_input_state(Box::new(table.clone()));
+    (w, rec)
+}
+
+fn osc_button(number: u32, pressed: bool) -> Event {
+    button(UUID_OSC, number, pressed)
+}
+
+#[test]
+fn an_osc_condition_follows_its_uid_not_the_saved_number() {
+    // Saved as button 5, uid "fire"; OSC's file now numbers "fire" 7: the test reads 7.
+    let osc = FakeOsc::with_rows(&[("fire", InputType::JoystickButton, 7)]);
+    let table = InputStateTable::new();
+    let (mut w, _) = osc_setup(
+        osc_check("button", 5, Some("fire"), &pressed(true)),
+        &osc,
+        &table,
+    );
+    send(&mut w, &table, osc_button(5, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(seen(), ["false true"]);
+    send(&mut w, &table, button(STICK, 1, false));
+    send(&mut w, &table, osc_button(7, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(seen().last().map(String::as_str), Some("true true"));
+    // The input is renumbered while the Run goes on: the next test reads the new number.
+    send(&mut w, &table, button(STICK, 1, false));
+    send(&mut w, &table, osc_button(7, false));
+    osc.renumber("fire", 9);
+    send(&mut w, &table, osc_button(9, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(seen().last().map(String::as_str), Some("true true"));
+}
+
+#[test]
+fn an_osc_condition_with_no_uid_binds_to_the_input_of_its_number() {
+    // resolve_osc_reference(None, type, number): the input with that number, and its uid.
+    let osc = FakeOsc::with_rows(&[("fire", InputType::JoystickButton, 5)]);
+    let table = InputStateTable::new();
+    let (mut w, _) = osc_setup(osc_check("button", 5, None, &pressed(true)), &osc, &table);
+    osc.renumber("fire", 8);
+    send(&mut w, &table, osc_button(8, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(seen().last().map(String::as_str), Some("true true"));
+}
+
+#[test]
+fn an_osc_condition_whose_input_is_gone_runs_neither_list() {
+    // The uid is not in OSC's file: never re-targeted by number (D-09-OSC-FILE 2), the
+    // host is told (trace), and neither list runs (MissingOscInput is a GremlinError).
+    let osc = FakeOsc::with_rows(&[("other", InputType::JoystickButton, 5)]);
+    let table = InputStateTable::new();
+    let (mut w, _) = osc_setup(
+        osc_check("button", 5, Some("gone"), &pressed(true)),
+        &osc,
+        &table,
+    );
+    send(&mut w, &table, osc_button(5, true));
+    send(&mut w, &table, button(STICK, 1, true));
+    send(&mut w, &table, button(STICK, 1, false));
+    assert!(seen().is_empty());
+    assert!(osc.calls().contains(&"condition-missing gone".to_owned()));
+}
+
+#[test]
+fn an_osc_condition_goes_missing_when_the_input_is_removed_mid_run() {
+    let osc = FakeOsc::with_rows(&[("fire", InputType::JoystickButton, 5)]);
+    let table = InputStateTable::new();
+    let (mut w, _) = osc_setup(
+        osc_check("button", 5, Some("fire"), &pressed(true)),
+        &osc,
+        &table,
+    );
+    send(&mut w, &table, button(STICK, 1, true));
+    assert_eq!(seen(), ["false true"]);
+    send(&mut w, &table, button(STICK, 1, false));
+    seen();
+    osc.remove("fire");
+    send(&mut w, &table, button(STICK, 1, true));
+    assert!(seen().is_empty());
 }

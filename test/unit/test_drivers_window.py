@@ -4,7 +4,8 @@
 """Tools > Drivers (06 S185), the one driver prompt (S187), Open Drivers on
 the Xbox driver line (S188) and Home's "HidHide update not finished" line
 (S186). Runs the real QML off-screen in its own process with a fake
-DriversModel (the contract's API), a temp USERPROFILE."""
+the real Rust DriversModel over a fake backend (a world of versions, vJoy
+devices and a helper that finishes at once), a temp USERPROFILE."""
 
 from __future__ import annotations
 
@@ -58,7 +59,7 @@ def test_tick_boxes_only_where_tickable(run: dict) -> None:
     assert run["tickVisible"] == {"vjoy": True, "vigembus": True, "hidhide": False}
     assert run["tickChecked"]["vjoy"] is True
     assert run["tickChecked"]["vigembus"] is False
-    assert "tick vigembus True" in run["calls"]
+    assert run["rowsTicked"]["vigembus"] is True
 
 
 def test_rows_are_vjoy_vigembus_hidhide(run: dict) -> None:
@@ -98,7 +99,6 @@ def test_each_device_has_eight_axis_tick_boxes(run: dict) -> None:
 
 
 def test_unticking_an_axis_changes_the_device_through_the_model(run: dict) -> None:
-    assert "axis 0 rx False" in run["calls"]
     assert run["axisCheckedAfter"] == [True, True, True, False, True, True, True, True]
     assert run["deviceAxesAfter"] == ["x", "y", "z", "ry", "rz", "sl0", "sl1"]
     assert run["presetAfterAxis"] == "Custom"
@@ -107,9 +107,14 @@ def test_unticking_an_axis_changes_the_device_through_the_model(run: dict) -> No
 def test_apply_asks_first_then_runs(run: dict) -> None:
     assert run["applyText"] == "Apply"
     assert run["promptOpen"] is True
-    assert run["promptBody"] == "Install vJoy 2.2.2.0 now."
+    # The prompt is the model's own text: vJoy and ViGEmBus ticked, then the set-up.
+    assert run["promptBody"] == run["describe"]
+    assert "1. Install vJoy 2.2.2.0." in run["promptBody"]
     assert run["applyBeforeOk"] is False
     assert run["applyAfterOk"] is True
+    assert run["applyOps"] == ["install", "vjoy_setup", "update"]
+    assert run["result0"] == "vJoy: Installed 2.2.2.0"
+    assert run["restartVisible"] is True
 
 
 def test_alike_devices_ask_yes_or_no_after_ok(run: dict) -> None:
@@ -159,13 +164,11 @@ def test_add_device_row_ends_the_list_and_scrolls_with_it(run: dict) -> None:
     assert run["addPreview16"] == ""
     assert run["addPreview15"] == "vJoy 16 · 113 buttons"
     assert run["addRowScrolledIn"] is True
-    assert run["addCalls"] == ["add"]
     assert run["addIdsAfter"][-1] == 16
     assert run["addNewButtons"] == 113
 
 
 def test_remove_button_and_lowering_devices(run: dict) -> None:
-    assert run["removeCalls"] == ["remove 1"]
     assert run["idsAfterRemove"] == [1, 3, 4]
     assert run["idsAfterLower"] == [1, 3]
 
@@ -193,9 +196,8 @@ def test_device_in_use_by_another_program(run: dict) -> None:
     assert run["inUseTitle"] == "Devices in use"
     assert run["inUseBody"] == drivers.in_use_warning([2])
     assert run["inUseButtons"] == ["Yes", "No"]
-    assert "apply" not in run["inUseNoCalls"]
-    yes = run["inUseYesCalls"]
-    assert yes.index("inUseWarning") < yes.index("alikeWarning") < yes.index("apply")
+    assert run["inUseNoApplied"] is False
+    assert run["inUseYesApplied"] == 1
 
 
 def test_own_run_is_stopped_first_and_not_called_in_use(run: dict) -> None:
@@ -207,13 +209,11 @@ def test_own_run_is_stopped_first_and_not_called_in_use(run: dict) -> None:
     assert run["runBody"] == "Run stops while the vJoy devices change. Continue?"
     assert run["runButtons"] == ["Yes", "No"]
     assert not any(c.startswith("toggle") for c in run["runNoCalls"])
-    assert "inUseWarning" not in run["runNoCalls"]
-    yes = run["runYesCalls"]
-    assert "toggle False" in yes
-    assert "apply" not in yes
+    assert run["runNoApplied"] is False
+    assert "toggle False" in run["runYesCalls"]
+    assert run["runYesApplied"] is False
     assert run["runYesBackend"] is False
     # After Stop the busy ids are read again: vJoy 2 is someone else's.
-    assert yes.index("toggle False") < yes.index("inUseWarning")
     assert run["runYesNext"] == "Devices in use"
 
 
@@ -229,10 +229,8 @@ def test_info_box_before_a_vjoy_update(run: dict) -> None:
     assert run["infoBody"] == drivers.update_info_text([v2, v4])
     assert run["infoOk"] == "OK"
     assert run["infoCancelVisible"] is False
-    assert "inUseWarning" not in run["infoCallsBefore"]
-    assert "apply" not in run["infoCallsAfter"]
-    after = run["infoCallsAfter"]
-    assert after.index("updateInfo") < after.index("inUseWarning")
+    assert run["infoLaunchedBefore"] is False
+    assert run["infoLaunchedAfter"] is False
     assert run["infoNext"] == "Devices in use"
     assert run["noInfoNext"] == "Devices in use"
 
@@ -247,10 +245,12 @@ def test_lost_box_after_the_results(run: dict) -> None:
     assert run["lostTitle"] == "The vJoy update lost a device"
     assert run["lostBody"] == drivers.lost_text([v4])
     assert run["lostButtons"] == ["Repair Now", "Repair Later"]
-    assert run["lostNowCalls"] == ["repairNow"]
-    assert run["lostLaterCalls"] == ["repairLater"]
+    # Repair Now is a second run that puts back exactly the lost device.
+    assert run["lostNowRuns"] == 1
+    assert run["lostNowOps"] == ["vjoy_restore"]
+    assert run["lostNowDevices"] == [4]
+    assert run["lostLaterRuns"] == 0
     assert run["nothingLostOpen"] is False
-    assert run["nothingLostCalls"] == []
 
 
 def test_lost_rows_with_repair(run: dict) -> None:
@@ -260,19 +260,20 @@ def test_lost_rows_with_repair(run: dict) -> None:
     assert run["lostRowMark"] == "lost in the vJoy update"
     assert run["lostRowMarkColor"] == run["styleWarn"]
     assert run["lostRowRepair"] == "Repair"
-    assert run["lostRowCalls"] == ["repairDevice 4"]
+    assert run["lostRowOps"] == ["vjoy_restore"]
+    assert run["lostRowDevices"] == [4]
     assert run["lostRowGone"] is True
 
 
 def test_results_and_restart_buttons(run: dict) -> None:
     assert run["result0"] == "vJoy: Installed 2.2.2.0"
     assert run["restartVisible"] is True
-    assert "restartNow" in run["calls"]
+    assert run["restarts"] == 1
     assert run["restartHidden"] is True
 
 
 def test_finish_hidhide_on_open_installs_then_asks_for_the_restart(run: dict) -> None:
-    assert "finishHidHide" in run["finishCalls"]
+    assert run["finishOps"] == [["install", "hidhide"]]
     assert run["restartPromptTitle"] == "HidHide is installed: one more restart"
     assert run["restartPromptBody"] == (
         "Restart Windows to finish. Your devices aren't hidden until then."

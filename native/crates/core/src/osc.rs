@@ -529,7 +529,7 @@ pub struct Pattern {
 impl Pattern {
     /// The pattern, or the reason it is bad (the same text Python gives).
     pub fn compile(text: &str) -> Result<Self, String> {
-        let chars: Vec<char> = text.to_lowercase().chars().collect();
+        let chars: Vec<char> = crate::pytext::lower(text).chars().collect();
         let mut tokens = Vec::new();
         let mut i = 0;
         while i < chars.len() {
@@ -584,7 +584,7 @@ impl Pattern {
 
     /// True when the whole address (any case) matches.
     pub fn matches(&self, address: &str) -> bool {
-        let chars: Vec<char> = address.to_lowercase().chars().collect();
+        let chars: Vec<char> = crate::pytext::lower(address).chars().collect();
         match_from(&self.tokens, &chars)
     }
 }

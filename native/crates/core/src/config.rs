@@ -7,10 +7,13 @@
 //! `"1e-05"`), lists and dicts as JSON. Layout is the same as Python's (sorted keys, four-space
 //! indent, ASCII escapes) except that lines end with LF.
 //!
-//! What stays with the layers above (Python `use()` hooks): the deferred one-second save (this
-//! module only says [`Config::is_dirty`] and writes in [`Config::save_if_dirty`]), the activity
-//! trace and the History record. The two notices the user is told once (a damaged file, a failed
-//! write) are handed over by [`Config::take_notices`].
+//! What the layers above hand in (Python `use()`): [`Config::use_hooks`] gives the activity trace,
+//! the names Options shows (History titles) and the [`History`] the changed settings are
+//! recorded in; [`Config::defer_saves`] turns on Python's deferred save (one write about a second
+//! after the last change, on the core [`Clock`]; [`Config::flush`] runs a waiting write on quit
+//! and before a re-read). Without it a change only sets [`Config::is_dirty`] and the caller writes
+//! with [`Config::save_if_dirty`]. The two notices the user is told once (a damaged file, a
+//! failed write) are handed over by [`Config::take_notices`].
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -24,8 +27,12 @@ use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::Clock;
 use crate::error::{GremlinError, Result};
+use crate::fingerprint::windows_lower;
+use crate::history::History;
 use crate::profile_xml::{parse_py_float, py_bool, py_float};
+use crate::pyjson::{self, json_float};
 use crate::sync::lock;
+use crate::threads::TimerHandle;
 
 /// A setting's key: section, group, name.
 pub type Key = (String, String, String);
@@ -244,6 +251,15 @@ pub struct Notice {
     pub message: String,
 }
 
+/// The activity trace hook: `(action, window, function, path, result)` (Python `use(trace=)`).
+pub type TraceFn = Arc<dyn Fn(&str, &str, &str, &str, &str) + Send + Sync>;
+/// The names Options shows: `(name, key)` to the title (Python `use(title=)`).
+pub type TitleFn = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
+
+/// The deferred save's delay (Python `deferred_write.schedule` default, 1000 ms).
+pub const SAVE_DELAY: Duration = Duration::from_millis(1000);
+
+#[derive(Default)]
 struct Inner {
     data: BTreeMap<Key, Entry>,
     last_reload: Option<Duration>,
@@ -251,13 +267,94 @@ struct Inner {
     damaged_copy: String,
     write_failure_told: bool,
     notices: Vec<Notice>,
+    trace: Option<TraceFn>,
+    title: Option<TitleFn>,
+    history: Option<Arc<History>>,
+    /// The settings History compares (Python `_history_view`): key text to the saved form.
+    view: Option<BTreeMap<String, Json>>,
+    /// The deferred save's delay; none: changes only set `dirty`.
+    deferred: Option<Duration>,
+    /// A deferred write is waiting (Python `deferred_write._pending`).
+    pending: bool,
+    timer: Option<TimerHandle>,
+}
+
+// Settings the user chooses go in History; window places, sizes and other things the program
+// remembers for itself don't (Python `_HIDHIDE_PLACES`, `_NOT_IN_HISTORY`).
+const HIDHIDE_PLACES: [&str; 4] = [
+    "window-width",
+    "window-height",
+    "split-ratio",
+    "module-links",
+];
+const NOT_IN_HISTORY: [(&str, &str, &str); 4] = [
+    ("global", "general", "log-level"),
+    ("global", "general", "log-when-not-responding"),
+    ("display", "hidhide", "managed"),
+    ("global", "trace", "keep-on"),
+];
+
+/// A setting's value as History compares it, or none for one History leaves out (Python
+/// `_view_entry`).
+fn view_entry(key: &Key, entry: &Entry) -> Option<Json> {
+    let (section, group, name) = (key.0.as_str(), key.1.as_str(), key.2.as_str());
+    if group == "internal" {
+        return None;
+    }
+    if NOT_IN_HISTORY.contains(&(section, group, name))
+        || (section, group) == ("global", "screen-saver-mode")
+    {
+        return None;
+    }
+    let hidhide = (section, group) == ("display", "hidhide");
+    if !entry.expose && !hidhide {
+        return None;
+    }
+    if hidhide && HIDHIDE_PLACES.contains(&name) {
+        return None;
+    }
+    Some(entry.value.to_json())
+}
+
+fn settings_view(data: &BTreeMap<Key, Entry>) -> BTreeMap<String, Json> {
+    data.iter()
+        .filter_map(|(key, entry)| view_entry(key, entry).map(|v| (key_text(key), v)))
+        .collect()
+}
+
+/// A setting that appears (registered the first time, or shown in Options from now on) is noted
+/// with the value it starts with, so a change before the next save is still a change (Python
+/// `_note_first_appearance`).
+fn note_first_appearance(inner: &mut Inner, key: &Key) {
+    let Some(entry) = inner.data.get(key) else {
+        return;
+    };
+    let name = key_text(key);
+    let shown = view_entry(key, entry);
+    if let (Some(view), Some(shown)) = (inner.view.as_mut(), shown) {
+        view.entry(name).or_insert(shown);
+    }
+}
+
+/// Tools > History title of a settings change (Python `settings_history_title`): the names
+/// Options shows, a repeated name once.
+pub fn settings_history_title(title: Option<&TitleFn>, keys: &[String]) -> String {
+    let mut names: Vec<String> = Vec::new();
+    for key in keys {
+        let last = key.rsplit('/').next().unwrap_or(key);
+        let name = title.map_or_else(|| last.to_owned(), |t| t(last, key));
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    format!("Changed {}", names.join(", "))
 }
 
 /// The settings, loaded from and saved to one file.
 pub struct Config {
     path: PathBuf,
     clock: Arc<dyn Clock>,
-    inner: Mutex<Inner>,
+    inner: Arc<Mutex<Inner>>,
 }
 
 const RELOAD_SKIP: Duration = Duration::from_secs(1);
@@ -277,14 +374,7 @@ impl Config {
         let config = Self {
             path: path.into(),
             clock,
-            inner: Mutex::new(Inner {
-                data: BTreeMap::new(),
-                last_reload: None,
-                dirty: false,
-                damaged_copy: String::new(),
-                write_failure_told: false,
-                notices: Vec::new(),
-            }),
+            inner: Arc::new(Mutex::new(Inner::default())),
         };
         config.load();
         config
@@ -304,8 +394,20 @@ impl Config {
                 }
             }
         }
+        // A save still waiting goes to disk first, so the file read is current.
+        self.flush();
         log::info!(target: "system", "Loading configuration from {}.", self.path.display());
-        let json = self.read_file();
+        let (json, result) = self.read_file();
+        let trace = lock(&self.inner).trace.clone();
+        if let Some(trace) = trace {
+            trace(
+                "READ",
+                "Program Settings",
+                "load",
+                &self.path.display().to_string(),
+                result,
+            );
+        }
         let mut data = BTreeMap::new();
         let mut skipped: Vec<String> = Vec::new();
         for (section, sec_data) in &json {
@@ -338,14 +440,15 @@ impl Config {
             );
         }
         let mut inner = lock(&self.inner);
+        inner.view = Some(settings_view(&data));
         inner.data = data;
         inner.last_reload = Some(self.clock.monotonic());
     }
 
     /// The file's top-level object; an unreadable file is kept aside and gives none.
-    fn read_file(&self) -> Map<String, Json> {
+    fn read_file(&self) -> (Map<String, Json>, &'static str) {
         if !self.path.is_file() {
-            return Map::new();
+            return (Map::new(), "missing");
         }
         let parsed = std::fs::read(&self.path)
             .map_err(|e| e.to_string())
@@ -355,16 +458,16 @@ impl Config {
                     // An empty file holds no settings: the same as no file.
                     return Ok(Map::new());
                 }
-                match serde_json::from_str::<Json>(&text).map_err(|e| e.to_string())? {
+                match pyjson::parse(&text)? {
                     Json::Object(map) => Ok(map),
                     _ => Err("not a settings file".to_owned()),
                 }
             });
         match parsed {
-            Ok(map) => map,
+            Ok(map) => (map, "ok"),
             Err(reason) => {
                 self.keep_damaged_file(&reason);
-                Map::new()
+                (Map::new(), "damaged")
             }
         }
     }
@@ -436,33 +539,93 @@ impl Config {
     }
 
     /// Writes the file now: a temporary file, then a swap, so a crash mid-write leaves the old
-    /// file. A failure is logged every time and noticed once per session.
+    /// file. A failure is logged every time and noticed once per session. A write that went
+    /// through is traced and the settings it changed go in History (Python `save_now`).
     pub fn save_now(&self) -> Result<()> {
-        let text = {
-            let inner = lock(&self.inner);
-            to_file_text(&inner.data)
-        };
-        match write_atomic(&self.path, &text) {
-            Ok(()) => {
-                lock(&self.inner).dirty = false;
-                Ok(())
+        save_file(&self.path, &self.inner)
+    }
+
+    /// Turns the deferred save on (Python `Configuration.save`): from now on every change
+    /// schedules one write `delay` later on the clock, a later change moves it later, and
+    /// [`Config::flush`] writes a waiting one at once. `None` turns it off.
+    pub fn defer_saves(&self, delay: Option<Duration>) {
+        let mut inner = lock(&self.inner);
+        inner.deferred = delay;
+        if delay.is_none() {
+            if let Some(timer) = inner.timer.take() {
+                timer.cancel();
             }
-            Err(e) => {
-                let reason = e.to_string();
-                log::error!(target: "system", "Settings could not be saved: {reason}");
-                let mut inner = lock(&self.inner);
-                if !inner.write_failure_told {
-                    inner.write_failure_told = true;
-                    inner.notices.push(Notice {
-                        title: "Settings Not Saved".to_owned(),
-                        message: format!("Settings could not be saved: {reason}"),
-                    });
+        }
+    }
+
+    /// True while a deferred write is waiting (Python `deferred_write.pending`).
+    pub fn save_pending(&self) -> bool {
+        lock(&self.inner).pending
+    }
+
+    /// Runs the write waiting for its delay now, if there is one (Python
+    /// `deferred_write.flush("configuration")`, also what `flush_all` does on quit).
+    pub fn flush(&self) {
+        let waiting = {
+            let mut inner = lock(&self.inner);
+            let waiting = std::mem::take(&mut inner.pending);
+            if waiting {
+                if let Some(timer) = inner.timer.take() {
+                    timer.cancel();
                 }
-                Err(GremlinError::Io {
-                    context: format!("writing {}", self.path.display()),
-                    source: e,
-                })
             }
+            waiting
+        };
+        if waiting {
+            // A failure is logged and noticed by `save_file`.
+            let _ = save_file(&self.path, &self.inner);
+        }
+    }
+
+    /// A change was made: with the deferred save on, one write is scheduled (the one waiting is
+    /// moved later), as Python `save()` does after every change.
+    fn after_change(&self) {
+        let mut inner = lock(&self.inner);
+        let Some(delay) = inner.deferred else {
+            return;
+        };
+        if let Some(timer) = inner.timer.take() {
+            timer.cancel();
+        }
+        inner.pending = true;
+        let shared = Arc::clone(&self.inner);
+        // The file as it is named now: a later path change cannot redirect it.
+        let path = self.path.clone();
+        inner.timer = Some(self.clock.call_after(
+            "configuration save",
+            delay,
+            Box::new(move || {
+                let waiting = std::mem::take(&mut lock(&shared).pending);
+                if waiting {
+                    let _ = save_file(&path, &shared);
+                }
+            }),
+        ));
+    }
+
+    /// Hands the settings what the layers above give (Python `use()`): the activity trace, the
+    /// names Options shows and the History the changed settings are recorded in. `None` keeps
+    /// what was set.
+    pub fn use_hooks(
+        &self,
+        trace: Option<TraceFn>,
+        title: Option<TitleFn>,
+        history: Option<Arc<History>>,
+    ) {
+        let mut inner = lock(&self.inner);
+        if trace.is_some() {
+            inner.trace = trace;
+        }
+        if title.is_some() {
+            inner.title = title;
+        }
+        if history.is_some() {
+            inner.history = history;
         }
     }
 
@@ -524,7 +687,7 @@ impl Config {
             entry.registered = true;
         } else {
             inner.data.insert(
-                key,
+                key.clone(),
                 Entry {
                     value: initial,
                     data_type,
@@ -536,8 +699,13 @@ impl Config {
             );
             changed = true;
         }
+        note_first_appearance(&mut inner, &key);
         if changed {
             inner.dirty = true;
+        }
+        drop(inner);
+        if changed {
+            self.after_change();
         }
         Ok(())
     }
@@ -583,20 +751,26 @@ impl Config {
                 Value::Text(current_version.to_owned()),
             )?;
         }
-        let mut inner = lock(&self.inner);
-        let doomed: Vec<Key> = inner
-            .data
-            .iter()
-            .filter(|(key, entry)| !entry.registered && key.0 != "calibration")
-            .map(|(key, _)| key.clone())
-            .collect();
-        for key in &doomed {
-            // A retired setting: cleanup, not a problem.
-            log::info!(target: "system", "Removed setting {}: no longer used.", key_text(key));
-            inner.data.remove(key);
-        }
+        let doomed: Vec<Key> = {
+            let mut inner = lock(&self.inner);
+            let doomed: Vec<Key> = inner
+                .data
+                .iter()
+                .filter(|(key, entry)| !entry.registered && key.0 != "calibration")
+                .map(|(key, _)| key.clone())
+                .collect();
+            for key in &doomed {
+                // A retired setting: cleanup, not a problem.
+                log::info!(target: "system", "Removed setting {}: no longer used.", key_text(key));
+                inner.data.remove(key);
+            }
+            if !doomed.is_empty() {
+                inner.dirty = true;
+            }
+            doomed
+        };
         if !doomed.is_empty() {
-            inner.dirty = true;
+            self.after_change();
         }
         Ok(())
     }
@@ -604,19 +778,26 @@ impl Config {
     /// Sets a value of the registered type; an unchanged value is not a change.
     pub fn set(&self, section: &str, group: &str, name: &str, value: Value) -> Result<()> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
-        let mut inner = lock(&self.inner);
-        let Some(entry) = inner.data.get_mut(&key) else {
-            return Err(err(format!("No parameter with key '{key:?}' exists.")));
+        let changed = {
+            let mut inner = lock(&self.inner);
+            let Some(entry) = inner.data.get_mut(&key) else {
+                return Err(err(format!("No parameter with key '{key:?}' exists.")));
+            };
+            if !value.fits(entry.data_type) {
+                return Err(err(format!(
+                    "Value has wrong data type, expected: '{:?}' got '{value:?}'",
+                    entry.data_type
+                )));
+            }
+            let changed = entry.value != value;
+            if changed {
+                entry.value = value;
+                inner.dirty = true;
+            }
+            changed
         };
-        if !value.fits(entry.data_type) {
-            return Err(err(format!(
-                "Value has wrong data type, expected: '{:?}' got '{value:?}'",
-                entry.data_type
-            )));
-        }
-        if entry.value != value {
-            entry.value = value;
-            inner.dirty = true;
+        if changed {
+            self.after_change();
         }
         Ok(())
     }
@@ -754,6 +935,91 @@ impl Config {
     }
 }
 
+/// Python `save_now`: the file written, the activity line, then History.
+fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
+    let (text, trace) = {
+        let inner = lock(shared);
+        (to_file_text(&inner.data), inner.trace.clone())
+    };
+    let tell = |result: &str| {
+        if let Some(trace) = &trace {
+            trace(
+                "SAVE",
+                "Program Settings",
+                "save",
+                &path.display().to_string(),
+                result,
+            );
+        }
+    };
+    match write_atomic(path, &text) {
+        Ok(()) => {
+            lock(shared).dirty = false;
+            tell("ok");
+            record_history(shared);
+            Ok(())
+        }
+        Err(e) => {
+            let reason = e.to_string();
+            tell("failed");
+            log::error!(target: "system", "Settings could not be saved: {reason}");
+            let mut inner = lock(shared);
+            if !inner.write_failure_told {
+                inner.write_failure_told = true;
+                inner.notices.push(Notice {
+                    title: "Settings Not Saved".to_owned(),
+                    message: format!("Settings could not be saved: {reason}"),
+                });
+            }
+            Err(GremlinError::Io {
+                context: format!("writing {}", path.display()),
+                source: e,
+            })
+        }
+    }
+}
+
+/// Tools > History: the settings this save changed (only ones that were there before: a
+/// setting appearing for the first time isn't a change) (Python `_record_history`).
+fn record_history(shared: &Mutex<Inner>) {
+    let (before, after, history, title) = {
+        let mut inner = lock(shared);
+        let after = settings_view(&inner.data);
+        let before = inner.view.replace(after.clone());
+        (before, after, inner.history.clone(), inner.title.clone())
+    };
+    let Some(before) = before else {
+        return;
+    };
+    let changed: Vec<String> = after
+        .iter()
+        .filter(|(key, value)| before.get(*key).is_some_and(|old| old != *value))
+        .map(|(key, _)| key.clone())
+        .collect();
+    if changed.is_empty() {
+        return;
+    }
+    let Some(history) = history else {
+        return;
+    };
+    let pick = |view: &BTreeMap<String, Json>| {
+        Json::Object(
+            changed
+                .iter()
+                .filter_map(|key| view.get(key).map(|v| (key.clone(), v.clone())))
+                .collect(),
+        )
+    };
+    history.record(
+        "settings",
+        &settings_history_title(title.as_ref(), &changed),
+        serde_json::json!({ "keys": changed }),
+        pick(&before),
+        pick(&after),
+        "save",
+    );
+}
+
 fn version_key() -> Key {
     (
         VERSION_KEY.0.to_owned(),
@@ -793,6 +1059,79 @@ fn validate_names(section: &str, group: &str, name: &str) -> Result<()> {
     Ok(())
 }
 
+fn is_float(value: &Json) -> bool {
+    json_float(value).is_some()
+}
+
+/// Python `PureWindowsPath(text)` printed again (`str(Path(value))`, what `Path` settings
+/// hold after a load): slashes become backslashes, repeated and trailing separators and `.`
+/// parts go, an empty path is `.`; a drive, a root and a UNC share (`\\server\share\`) are kept.
+pub fn normalise_path(text: &str) -> String {
+    let unified = text.replace('/', "\\");
+    let (drive, root, rest) = split_windows_root(&unified);
+    let parts: Vec<&str> = rest
+        .split('\\')
+        .filter(|p| !p.is_empty() && *p != ".")
+        .collect();
+    let mut out = format!("{drive}{root}{}", parts.join("\\"));
+    if drive.is_empty() && root.is_empty() && parts.is_empty() {
+        out.push('.');
+    }
+    out
+}
+
+/// `ntpath.splitroot` for a path whose slashes are already backslashes, plus pathlib's rule
+/// that a UNC drive (`\\server\share`) takes the root separator.
+fn split_windows_root(p: &str) -> (String, String, String) {
+    let empty = String::new;
+    let first = p.chars().next();
+    let second = p.chars().nth(1);
+    if first == Some('\\') {
+        if second == Some('\\') {
+            let start = if p
+                .get(..8)
+                .is_some_and(|h| h.eq_ignore_ascii_case("\\\\?\\UNC\\"))
+            {
+                8
+            } else {
+                2
+            };
+            let Some(index) = p[start..].find('\\').map(|i| i + start) else {
+                return (p.to_owned(), empty(), empty());
+            };
+            let Some(index2) = p[index + 1..].find('\\').map(|i| i + index + 1) else {
+                // `\\server\share` with nothing after: pathlib adds the root.
+                return finish_unc(p, empty());
+            };
+            return (
+                p[..index2].to_owned(),
+                "\\".to_owned(),
+                p[index2 + 1..].to_owned(),
+            );
+        }
+        return (empty(), "\\".to_owned(), p[1..].to_owned());
+    }
+    if second == Some(':') {
+        if p.chars().nth(2) == Some('\\') {
+            return (p[..2].to_owned(), "\\".to_owned(), p[3..].to_owned());
+        }
+        return (p[..2].to_owned(), empty(), p[2..].to_owned());
+    }
+    (empty(), empty(), p.to_owned())
+}
+
+fn finish_unc(p: &str, rest: String) -> (String, String, String) {
+    // ntpath returns the whole text as the drive; pathlib gives a four-part drive
+    // (`\\server\share`) the root separator, and not `\\.\device` / `\\?\device`.
+    let pieces = p.split('\\').count();
+    let root = if (pieces == 4 && !matches!(p.split('\\').nth(2), Some("?" | "."))) || pieces == 6 {
+        "\\"
+    } else {
+        ""
+    };
+    (p.to_owned(), root.to_owned(), rest)
+}
+
 /// Python `_required_properties`.
 fn check_properties(data_type: PropertyType, props: &Map<String, Json>, key: &Key) -> Result<()> {
     type Check = fn(&Json) -> bool;
@@ -801,7 +1140,7 @@ fn check_properties(data_type: PropertyType, props: &Map<String, Json>, key: &Ke
             ("min", |v| v.is_i64() || v.is_u64()),
             ("max", |v| v.is_i64() || v.is_u64()),
         ],
-        PropertyType::Float => &[("min", Json::is_f64), ("max", Json::is_f64)],
+        PropertyType::Float => &[("min", is_float), ("max", is_float)],
         PropertyType::Selection => &[("valid_options", Json::is_array)],
         PropertyType::Path => &[("is_folder", Json::is_boolean)],
         _ => &[],
@@ -914,6 +1253,10 @@ fn parse_value(data_type: PropertyType, raw: &Json) -> std::result::Result<Value
             Json::String(s) => Ok(Value::Text(s.clone())),
             _ => Err(bad()),
         },
+        T::Path => raw
+            .as_str()
+            .map(|s| Value::Text(normalise_path(s)))
+            .ok_or_else(bad),
         _ => raw
             .as_str()
             .map(|s| Value::Text(s.to_owned()))
@@ -992,7 +1335,10 @@ fn write_json(value: &Json, level: usize, out: &mut String) {
                 out.push_str(&py_float(n.as_f64().unwrap_or(0.0)));
             }
         }
-        Json::String(s) => write_json_string(s, out),
+        Json::String(s) => match pyjson::held_literal(s) {
+            Some(literal) => out.push_str(literal),
+            None => pyjson::write_string(s, out),
+        },
         Json::Array(items) if items.is_empty() => out.push_str("[]"),
         Json::Array(items) => {
             out.push('[');
@@ -1013,7 +1359,7 @@ fn write_json(value: &Json, level: usize, out: &mut String) {
             for (i, key) in keys.into_iter().enumerate() {
                 out.push_str(if i == 0 { "\n" } else { ",\n" });
                 out.push_str(&" ".repeat(4 * (level + 1)));
-                write_json_string(key, out);
+                pyjson::write_string(key, out);
                 out.push_str(": ");
                 if let Some(item) = map.get(key) {
                     write_json(item, level + 1, out);
@@ -1026,29 +1372,112 @@ fn write_json(value: &Json, level: usize, out: &mut String) {
     }
 }
 
-/// A JSON string as Python writes it with `ensure_ascii`.
-fn write_json_string(text: &str, out: &mut String) {
-    use std::fmt::Write as _;
-    out.push('"');
-    for c in text.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            c if (' '..='~').contains(&c) || c == '\u{7f}' => out.push(c),
-            c => {
-                let mut units = [0u16; 2];
-                for unit in c.encode_utf16(&mut units) {
-                    let _ = write!(out, "\\u{unit:04x}");
+// --- the auto-load helpers (Python `get_profile`, `get_profile_with_regex`) ---
+
+const AUTO_LOADING: (&str, &str, &str) = ("profile", "automation", "entries-auto-loading");
+
+/// Python `os.path.normpath` on Windows: slashes become backslashes, `.` and empty parts go,
+/// `..` removes the part before it (above a root it is dropped, in a relative path it stays),
+/// an empty result is `.`.
+fn py_normpath(text: &str) -> String {
+    let unified = text.replace('/', "\\");
+    let (drive, root, rest) = split_windows_root(&unified);
+    let mut parts: Vec<&str> = Vec::new();
+    for part in rest.split('\\') {
+        match part {
+            "" | "." => {}
+            ".." => {
+                if parts.last().is_some_and(|last| *last != "..") {
+                    parts.pop();
+                } else if root.is_empty() {
+                    parts.push("..");
                 }
             }
+            other => parts.push(other),
         }
     }
-    out.push('"');
+    let joined = parts.join("\\");
+    if drive.is_empty() && root.is_empty() && joined.is_empty() {
+        return ".".to_owned();
+    }
+    format!("{drive}{root}{joined}")
+}
+
+/// Paths name the same program whichever slashes or case were typed (Python `_same_program`).
+pub fn same_program(a: &str, b: &str) -> bool {
+    fn clean(path: &str) -> String {
+        windows_lower(&py_normpath(path.trim())).replace('\\', "/")
+    }
+    !a.trim().is_empty() && clean(a) == clean(b)
+}
+
+/// The rows of "Auto-load profiles": `(profile path, program or pattern, ticked)`.
+fn auto_loading_rows(config: &Config) -> Result<Vec<(String, String, bool)>> {
+    let Value::Json(Json::Array(rows)) =
+        config.value(AUTO_LOADING.0, AUTO_LOADING.1, AUTO_LOADING.2)?
+    else {
+        return Err(err("entries-auto-loading is not a list"));
+    };
+    rows.iter()
+        .map(|row| match row.as_array().map(Vec::as_slice) {
+            Some([profile, program, ticked, ..]) => {
+                Ok((json_text(profile), json_text(program), truthy(ticked)))
+            }
+            _ => Err(err(
+                "an entry of entries-auto-loading has fewer than three items",
+            )),
+        })
+        .collect()
+}
+
+fn json_text(value: &Json) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_owned)
+}
+
+/// The profile ticked for exactly this program (Python `get_profile`), or none.
+pub fn get_profile(config: &Config, exec_path: &str) -> Result<Option<String>> {
+    Ok(auto_loading_rows(config)?
+        .into_iter()
+        .find(|(_, program, ticked)| *ticked && same_program(program, exec_path))
+        .map(|(profile, _, _)| profile))
+}
+
+/// The profile for this program: the exact one first, then the first ticked pattern (rows sorted
+/// by the pattern in lower case) that matches anywhere in the path, ignoring case (Python
+/// `get_profile_with_regex`). A blank row, one that names a real file (exact only) and a pattern
+/// that is not valid match nothing.
+pub fn get_profile_with_regex(config: &Config, exec_path: &str) -> Result<Option<String>> {
+    if let Some(profile) = get_profile(config, exec_path)? {
+        log::info!(target: "system", "Found exact match for {exec_path}, returning {profile}");
+        return Ok(Some(profile));
+    }
+    let mut rows = auto_loading_rows(config)?;
+    rows.sort_by_key(|(_, program, _)| program.to_lowercase());
+    for (profile, pattern, ticked) in rows {
+        if !ticked || pattern.trim().is_empty() || Path::new(&pattern).exists() {
+            continue;
+        }
+        let found = match fancy_regex::RegexBuilder::new(&pattern)
+            .case_insensitive(true)
+            .build()
+        {
+            Ok(re) => re.is_match(exec_path).unwrap_or(false),
+            Err(_) => {
+                log::warn!(target: "system", "Auto-load pattern {pattern:?} is not a valid pattern");
+                continue;
+            }
+        };
+        if found {
+            log::info!(
+                target: "system",
+                "Found regex match in {pattern} for {exec_path}, returning {profile}"
+            );
+            return Ok(Some(profile));
+        }
+    }
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -1713,13 +2142,13 @@ mod tests {
     #[test]
     fn file_text_escapes_like_python() {
         let mut out = String::new();
-        write_json_string(
+        pyjson::write_string(
             "Gr\u{f6}\u{df}e \u{65e5} \"q\" \\ \n \u{1}\u{1f600}\u{7f}",
             &mut out,
         );
         assert_eq!(
             out,
-            "\"Gr\\u00f6\\u00dfe \\u65e5 \\\"q\\\" \\\\ \\n \\u0001\\ud83d\\ude00\u{7f}\""
+            "\"Gr\\u00f6\\u00dfe \\u65e5 \\\"q\\\" \\\\ \\n \\u0001\\ud83d\\ude00\\u007f\""
         );
     }
 
@@ -1772,5 +2201,515 @@ mod tests {
         assert!(cfg.save_now().is_ok());
         let saved = std::fs::read_to_string(dir.file()).unwrap_or_default();
         assert_eq!(saved.trim_end(), text.trim_end());
+    }
+
+    // ---- Gap fixes (RUST-CFG-PATH, RUST-CFG-NAN): Python's values from `str(Path(text))` and
+    // `json.loads` / `json.dumps`.
+
+    #[test]
+    fn path_values_are_normalised_as_python_does() {
+        let cases: [(&str, &str); 20] = [
+            ("", "."),
+            (".", "."),
+            ("a/b", "a\\b"),
+            ("a//b/./c/", "a\\b\\c"),
+            ("C:", "C:"),
+            ("C:\\", "C:\\"),
+            ("C:/x//y/", "C:\\x\\y"),
+            ("C:rel/x", "C:rel\\x"),
+            ("\\rooted\\x/", "\\rooted\\x"),
+            ("\\\\srv\\share", "\\\\srv\\share\\"),
+            ("\\\\srv\\share\\", "\\\\srv\\share\\"),
+            ("\\\\srv\\share\\d\\..\\e", "\\\\srv\\share\\d\\..\\e"),
+            ("\\\\srv", "\\\\srv"),
+            ("//?/UNC/srv/share", "\\\\?\\UNC\\srv\\share\\"),
+            ("\\\\?\\C:\\x", "\\\\?\\C:\\x"),
+            ("\\\\.\\dev", "\\\\.\\dev"),
+            ("./a/../b", "a\\..\\b"),
+            (
+                "c:/Users/Ünï/ファイル.json",
+                "c:\\Users\\Ünï\\ファイル.json",
+            ),
+            ("  spaced  ", "  spaced  "),
+            ("a\\\\b", "a\\b"),
+        ];
+        for (text, want) in cases {
+            assert_eq!(normalise_path(text), want, "{text:?}");
+        }
+        let dir = Dir::new();
+        let doc = json!({"g": {"o": {"p": {
+            "data_type": "path", "value": "C:/a//b/", "properties": {"is_folder": true},
+            "expose": false}}}});
+        std::fs::write(dir.file(), doc.to_string()).unwrap();
+        let cfg = Config::open(dir.file(), Arc::new(SystemClock));
+        assert_eq!(
+            cfg.value("g", "o", "p").ok(),
+            Some(Value::Text(r"C:\a\b".into()))
+        );
+    }
+
+    #[test]
+    fn python_constants_in_a_setting_do_not_damage_the_file() {
+        let dir = Dir::new();
+        // Python wrote: json.dumps({... "min": -inf, "max": nan, "list": [inf]})
+        let text = r#"{"g": {"o": {
+            "f": {"data_type": "float", "value": "1.5", "expose": false,
+                  "properties": {"min": -Infinity, "max": NaN}},
+            "l": {"data_type": "list", "value": [Infinity, 1, "NaN", 1e999], "expose": false,
+                  "properties": {}}}}}"#;
+        std::fs::write(dir.file(), text).unwrap();
+        let cfg = Config::open(dir.file(), Arc::new(SystemClock));
+        assert!(dir.bad_copies().is_empty());
+        assert_eq!(cfg.value("g", "o", "f").ok(), Some(Value::Float(1.5)));
+        let props = cfg.properties("g", "o", "f").unwrap();
+        assert_eq!(json_float(&props["min"]), Some(f64::NEG_INFINITY));
+        assert!(json_float(&props["max"]).is_some_and(f64::is_nan));
+        // A real string "NaN" stays a string; the too-big number is infinity.
+        let Ok(Value::Json(Json::Array(list))) = cfg.value("g", "o", "l") else {
+            panic!("list");
+        };
+        assert_eq!(json_float(&list[0]), Some(f64::INFINITY));
+        assert_eq!(list[2], json!("NaN"));
+        assert_eq!(json_float(&list[3]), Some(f64::INFINITY));
+        // Saved again as Python writes them.
+        cfg.set("g", "o", "f", Value::Float(2.0)).unwrap();
+        cfg.save_if_dirty().unwrap();
+        let written = std::fs::read_to_string(dir.file()).unwrap();
+        assert!(written.contains("\"min\": -Infinity"), "{written}");
+        assert!(written.contains("\"max\": NaN"), "{written}");
+        assert!(written.contains("Infinity,\n"), "{written}");
+        assert!(written.contains("\"NaN\""), "{written}");
+        assert!(!written.contains("py-float"), "{written}");
+    }
+
+    #[test]
+    fn a_damaged_file_still_counts_as_damaged() {
+        let dir = Dir::new();
+        std::fs::write(dir.file(), r#"{"a": NaNa}"#).unwrap();
+        let _cfg = Config::open(dir.file(), Arc::new(SystemClock));
+        assert_eq!(dir.bad_copies().len(), 1);
+    }
+
+    // --- the hooks: History, trace, deferred save (Python `use()`, `save`, `_record_history`) ---
+
+    use crate::clock::VirtualClock;
+    use crate::history::{Entry as HistoryEntry, FolderFiles, HistoryHost, KeptFiles};
+    use std::io;
+    use std::time::UNIX_EPOCH;
+
+    /// A History host that does nothing but name settings.
+    struct Host;
+
+    impl HistoryHost for Host {
+        fn local_offset(&self, _at: f64) -> i64 {
+            0
+        }
+        fn module_text(&self, _doc: &HistoryEntry, _shown: Option<&[String]>) -> String {
+            String::new()
+        }
+        fn entry_title(&self, name: &str, _key: &str) -> String {
+            name.to_owned()
+        }
+        fn shown_choice(&self, _s: &str, _g: &str, _n: &str, value: &Json) -> String {
+            value.to_string()
+        }
+        fn settings_history_title(&self, keys: &[String]) -> String {
+            keys.join(", ")
+        }
+        fn library_text(&self, _side: Option<&HistoryEntry>) -> String {
+            String::new()
+        }
+        fn restore_library(&self, _e: &HistoryEntry, _s: Option<&HistoryEntry>) -> (bool, String) {
+            (true, String::new())
+        }
+        fn restore_input(&self, _e: &HistoryEntry, _s: Option<&HistoryEntry>) -> (bool, String) {
+            (true, String::new())
+        }
+        fn restore_module(
+            &self,
+            _e: &HistoryEntry,
+            _s: &HistoryEntry,
+            _k: &dyn KeptFiles,
+        ) -> (bool, String) {
+            (true, String::new())
+        }
+        fn settings_values(
+            &self,
+            _side: Option<&HistoryEntry>,
+        ) -> std::result::Result<Vec<(String, String, String, Json)>, String> {
+            Ok(Vec::new())
+        }
+        fn set_setting(&self, _s: &str, _g: &str, _n: &str, _v: &Json) {}
+        fn file_exists(&self, _path: &Path) -> bool {
+            false
+        }
+        fn inside_profiles_dir(&self, _folder: &Path) -> bool {
+            false
+        }
+        fn write_profile_copy(&self, _path: &Path, _text: &str) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    fn history_in(dir: &Dir, clock: Arc<dyn Clock>) -> Arc<History> {
+        Arc::new(History::new(
+            Box::new(FolderFiles::new(dir.0.join("history"))),
+            Arc::new(Host),
+            clock,
+        ))
+    }
+
+    fn bool_option(cfg: &Config, group: &str, name: &str, initial: bool, expose: bool) {
+        cfg.register(
+            "global",
+            group,
+            name,
+            PropertyType::Bool,
+            Value::Bool(initial),
+            "",
+            Map::new(),
+            expose,
+        )
+        .unwrap();
+    }
+
+    /// test_batch2_B1.py `test_a_change_before_a_new_settings_first_save_is_a_history_entry`.
+    #[test]
+    fn a_change_before_a_new_settings_first_save_is_a_history_entry() {
+        let dir = Dir::new();
+        let clock = Arc::new(VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000)));
+        let cfg = Config::open(dir.file(), clock.clone());
+        let history = history_in(&dir, clock);
+        cfg.use_hooks(None, None, Some(Arc::clone(&history)));
+        bool_option(&cfg, "general", "dark-mode", true, true);
+        bool_option(&cfg, "general", "other", false, true);
+        // Within the same second.
+        cfg.set("global", "general", "dark-mode", Value::Bool(false))
+            .unwrap();
+        cfg.save_now().unwrap(); // one write
+        let entries = history.entries(Some("settings"));
+        assert_eq!(entries.len(), 1);
+        let e = &entries[0];
+        assert_eq!(e["area"], "settings");
+        assert_eq!(e["title"], "Changed dark-mode");
+        // The changed setting only: a first appearance isn't a change (08 S16).
+        assert_eq!(e["subject"], json!({"keys": ["global/general/dark-mode"]}));
+        assert_eq!(e["before"], json!({"global/general/dark-mode": "True"})); // stored as text
+        assert_eq!(e["after"], json!({"global/general/dark-mode": "False"}));
+        // Nothing changed since: a second save records nothing.
+        cfg.save_now().unwrap();
+        assert_eq!(history.entries(Some("settings")).len(), 1);
+    }
+
+    /// History is for configuration (config.py `_view_entry`): not window places, diagnostics,
+    /// Screen Saver Mode, the keep-on trace, an unexposed setting or an internal one.
+    #[test]
+    fn history_leaves_out_what_the_program_remembers_for_itself() {
+        let dir = Dir::new();
+        let clock = Arc::new(VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000)));
+        let cfg = Config::open(dir.file(), clock.clone());
+        let history = history_in(&dir, clock);
+        cfg.use_hooks(None, None, Some(Arc::clone(&history)));
+        let int = |section: &str, group: &str, name: &str, expose: bool| {
+            cfg.register(
+                section,
+                group,
+                name,
+                PropertyType::Int,
+                Value::Int(1),
+                "",
+                int_range(),
+                expose,
+            )
+            .unwrap();
+        };
+        int("global", "general", "log-level", true);
+        int("global", "screen-saver-mode", "idle", true);
+        int("global", "trace", "keep-on", true);
+        int("global", "internal", "x", true);
+        int("global", "general", "hidden", false);
+        int("display", "hidhide", "window-width", false); // a place, even though HidHide
+        int("display", "hidhide", "blocked", false); // HidHide settings need no expose
+        int("global", "general", "shown", true);
+        for (g, n) in [
+            ("general", "log-level"),
+            ("screen-saver-mode", "idle"),
+            ("trace", "keep-on"),
+            ("internal", "x"),
+            ("general", "hidden"),
+            ("general", "shown"),
+        ] {
+            cfg.set("global", g, n, Value::Int(2)).unwrap();
+        }
+        cfg.set("display", "hidhide", "window-width", Value::Int(2))
+            .unwrap();
+        cfg.set("display", "hidhide", "blocked", Value::Int(2))
+            .unwrap();
+        cfg.save_now().unwrap();
+        let entries = history.entries(Some("settings"));
+        assert_eq!(entries.len(), 1);
+        assert_eq!(
+            entries[0]["subject"],
+            json!({"keys": ["display/hidhide/blocked", "global/general/shown"]})
+        );
+    }
+
+    /// config.py `settings_history_title`: the names Options shows, a repeated name once.
+    #[test]
+    fn history_titles_use_the_names_options_shows() {
+        let keys: Vec<String> = ["a/b/ui-scale", "a/c/tempo", "a/d/tempo"]
+            .iter()
+            .map(|k| (*k).to_owned())
+            .collect();
+        assert_eq!(
+            settings_history_title(None, &keys),
+            "Changed ui-scale, tempo"
+        );
+        let title: TitleFn = Arc::new(|name, key| match name {
+            "ui-scale" => "UI scale".to_owned(),
+            "tempo" => format!("Tempo {}", key.split('/').nth(1).unwrap_or("")),
+            other => other.to_owned(),
+        });
+        assert_eq!(
+            settings_history_title(Some(&title), &keys),
+            "Changed UI scale, Tempo c, Tempo d"
+        );
+    }
+
+    /// config.py `save()` through `deferred_write`: one write about a second after the last
+    /// change; a later change moves it later; flush writes at once.
+    #[test]
+    fn the_deferred_save_waits_a_second_after_the_last_change() {
+        let dir = Dir::new();
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let cfg = Config::open(dir.file(), Arc::new(clock.clone()));
+        cfg.defer_saves(Some(SAVE_DELAY));
+        let ms = Duration::from_millis;
+        cfg.register(
+            "global",
+            "g",
+            "n",
+            PropertyType::Int,
+            Value::Int(1),
+            "",
+            int_range(),
+            false,
+        )
+        .unwrap();
+        assert!(cfg.save_pending());
+        clock.step(ms(900));
+        assert!(!dir.file().exists());
+        cfg.set("global", "g", "n", Value::Int(2)).unwrap(); // moves the write later
+        clock.step(ms(900));
+        assert!(!dir.file().exists(), "moved later");
+        assert_eq!(clock.timers(), 1);
+        clock.step(ms(100));
+        assert!(dir.file().is_file());
+        assert!(!cfg.is_dirty() && !cfg.save_pending());
+        // An unchanged value schedules nothing.
+        cfg.set("global", "g", "n", Value::Int(2)).unwrap();
+        assert!(!cfg.save_pending());
+        // flush (quit, or before a re-read) writes the waiting save at once.
+        cfg.set("global", "g", "n", Value::Int(3)).unwrap();
+        assert!(cfg.save_pending());
+        cfg.flush();
+        assert!(!cfg.save_pending() && !cfg.is_dirty());
+        assert_eq!(clock.timers(), 0);
+        assert!(std::fs::read_to_string(dir.file())
+            .unwrap()
+            .contains("\"3\""));
+        // Removed settings are saved the same way.
+        cfg.set("global", "g", "n", Value::Int(4)).unwrap();
+        cfg.flush();
+        let again = Config::open(dir.file(), Arc::new(clock));
+        assert_eq!(again.value("global", "g", "n").ok(), Some(Value::Int(4)));
+    }
+
+    /// Python `load` flushes the waiting save first, so the file read is current.
+    #[test]
+    fn a_reload_writes_the_waiting_save_first() {
+        let dir = Dir::new();
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let cfg = Config::open(dir.file(), Arc::new(clock.clone()));
+        cfg.defer_saves(Some(SAVE_DELAY));
+        cfg.register(
+            "global",
+            "g",
+            "n",
+            PropertyType::Int,
+            Value::Int(7),
+            "",
+            int_range(),
+            false,
+        )
+        .unwrap();
+        clock.step(Duration::from_millis(1500)); // past the one-second skip
+        cfg.register(
+            "global",
+            "g",
+            "m",
+            PropertyType::Int,
+            Value::Int(8),
+            "",
+            int_range(),
+            false,
+        )
+        .unwrap();
+        // The step above wrote `n`; `m` waits. A load now keeps it.
+        assert!(cfg.save_pending());
+        cfg.load();
+        assert_eq!(cfg.value("global", "g", "m").ok(), Some(Value::Int(8)));
+    }
+
+    type Calls = Arc<Mutex<Vec<[String; 5]>>>;
+
+    fn recorder() -> (TraceFn, Calls) {
+        let calls: Calls = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::clone(&calls);
+        let hook: TraceFn = Arc::new(move |a, b, c, d, e| {
+            lock(&seen).push([a, b, c, d, e].map(str::to_owned));
+        });
+        (hook, calls)
+    }
+
+    /// config.py `_trace("READ"/"SAVE", "Program Settings", ...)`.
+    #[test]
+    fn load_and_save_are_traced() {
+        let dir = Dir::new();
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let cfg = Config::open(dir.file(), Arc::new(clock.clone()));
+        let (hook, calls) = recorder();
+        cfg.use_hooks(Some(hook), None, None);
+        let path = dir.file().display().to_string();
+        let row = |a: &str, c: &str, r: &str| {
+            [a, "Program Settings", c, path.as_str(), r].map(str::to_owned)
+        };
+        cfg.save_now().unwrap();
+        assert_eq!(lock(&calls).last(), Some(&row("SAVE", "save", "ok")));
+        // A second later: the file is read again.
+        clock.step(Duration::from_millis(1100));
+        cfg.load();
+        assert_eq!(lock(&calls).last(), Some(&row("READ", "load", "ok")));
+        // A file that can't be read is kept aside.
+        std::fs::write(dir.file(), "{not json").unwrap();
+        clock.step(Duration::from_millis(1100));
+        cfg.load();
+        assert_eq!(lock(&calls).last(), Some(&row("READ", "load", "damaged")));
+        clock.step(Duration::from_millis(1100));
+        cfg.load();
+        assert_eq!(lock(&calls).last(), Some(&row("READ", "load", "missing")));
+        // A write that fails.
+        let blocked = dir.0.join("blocker");
+        std::fs::write(&blocked, "x").unwrap();
+        let bad = Config::open(blocked.join("configuration.json"), Arc::new(SystemClock));
+        let (hook, calls) = recorder();
+        bad.use_hooks(Some(hook), None, None);
+        assert!(bad.save_now().is_err());
+        assert_eq!(lock(&calls)[0][0], "SAVE");
+        assert_eq!(lock(&calls)[0][4], "failed");
+    }
+
+    fn auto_loading(cfg: &Config, rows: Json) {
+        cfg.register(
+            "profile",
+            "automation",
+            "entries-auto-loading",
+            PropertyType::List,
+            Value::Json(json!([])),
+            "",
+            Map::new(),
+            false,
+        )
+        .unwrap();
+        cfg.set(
+            "profile",
+            "automation",
+            "entries-auto-loading",
+            Value::Json(rows),
+        )
+        .unwrap();
+    }
+
+    /// test_autoload_and_mode_prompts.py `test_typed_path_matches_whatever_the_slashes_and_case`.
+    #[test]
+    fn a_typed_path_matches_whatever_the_slashes_and_case() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        auto_loading(&cfg, json!([["game.xml", "C:\\Games\\Sim\\SIM.exe", true]]));
+        assert_eq!(
+            get_profile_with_regex(&cfg, "C:/Games/Sim/sim.exe").unwrap(),
+            Some("game.xml".to_owned())
+        );
+        assert_eq!(
+            get_profile(&cfg, "c:/games/./sim/../sim/sim.EXE").unwrap(),
+            Some("game.xml".to_owned())
+        );
+        assert_eq!(get_profile(&cfg, "C:/Games/Other.exe").unwrap(), None);
+        // An unticked row is never used.
+        auto_loading(
+            &cfg,
+            json!([["game.xml", "C:\\Games\\Sim\\SIM.exe", false]]),
+        );
+        assert_eq!(get_profile(&cfg, "C:/Games/Sim/sim.exe").unwrap(), None);
+    }
+
+    /// test_autoload_and_mode_prompts.py `test_every_ticked_pattern_is_tried`.
+    #[test]
+    fn every_ticked_pattern_is_tried() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        auto_loading(
+            &cfg,
+            json!([
+                ["a.xml", "alpha\\.exe$", true],
+                ["b.xml", "bravo\\.exe$", true]
+            ]),
+        );
+        assert_eq!(
+            get_profile_with_regex(&cfg, "C:/x/bravo.exe").unwrap(),
+            Some("b.xml".to_owned())
+        );
+        // Ignoring case; the exact path wins over a pattern.
+        assert_eq!(
+            get_profile_with_regex(&cfg, "C:/x/ALPHA.EXE").unwrap(),
+            Some("a.xml".to_owned())
+        );
+        auto_loading(
+            &cfg,
+            json!([
+                ["re.xml", "sim", true],
+                ["exact.xml", "C:\\x\\sim.exe", true]
+            ]),
+        );
+        assert_eq!(
+            get_profile_with_regex(&cfg, "C:/x/sim.exe").unwrap(),
+            Some("exact.xml".to_owned())
+        );
+    }
+
+    /// test_autoload_and_mode_prompts.py `test_blank_and_broken_patterns_match_nothing`.
+    #[test]
+    fn blank_and_broken_patterns_match_nothing() {
+        let dir = Dir::new();
+        let cfg = open(&dir);
+        auto_loading(
+            &cfg,
+            json!([
+                ["blank.xml", "  ", true],
+                ["broken.xml", "(unclosed", true],
+                ["off.xml", "any", false]
+            ]),
+        );
+        assert_eq!(
+            get_profile_with_regex(&cfg, "C:/x/anything.exe").unwrap(),
+            None
+        );
+        // Not registered: Python's `value` raises, so does this.
+        let bare = Config::open(dir.0.join("none.json"), Arc::new(SystemClock));
+        assert!(get_profile(&bare, "x").is_err());
+        // Same program: blank never matches, normpath and case are ignored.
+        assert!(!same_program("  ", "  "));
+        assert!(same_program("C:\\A\\..\\B\\x.EXE ", "c:/b/x.exe"));
+        assert!(!same_program("a.exe", "b.exe"));
     }
 }

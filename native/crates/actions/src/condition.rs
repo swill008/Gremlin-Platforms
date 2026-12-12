@@ -4,10 +4,14 @@
 //! input, keys, a vJoy output, a Logical Device control, or the binding's own input),
 //! joined by All or Any. The release goes to the list the press picked (05 S145).
 
+use std::sync::Arc;
+
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{
     normalize_guid, Event, HatDirection, InputType, InputValue, ModeType, Value,
 };
+use gremlin_core::modules::{guid_key, UUID_OSC};
+use gremlin_core::output::OscRuntime;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{
     action_ids, property_text, Action, ActionContext, ActionFactory, Activation, ActivationMode,
@@ -74,17 +78,23 @@ impl Comparator {
     }
 
     /// `__call__` of the comparators, with Python's comparisons of the state values: a
-    /// bool is 1 / 0 next to a number; a hat equals no bool or number.
+    /// bool is 1 / 0 next to a number; a hat equals no bool or number. An `Err` is a
+    /// Python exception that is not a `GremlinError` (see [`Failure::Raised`]).
     fn compare(&self, states: &[InputValue]) -> std::result::Result<bool, String> {
         match self {
             Self::Range { lower, upper } => {
                 let v = match states.first() {
                     Some(InputValue::Axis(v)) => *v,
                     Some(InputValue::Button(b)) => f64::from(u8::from(*b)),
+                    // The texts are Python's own exceptions: `lower <= HatDirection` is a
+                    // TypeError, `states[0]` of nothing an IndexError (comparator.py:62, 155).
                     Some(InputValue::Hat(_)) => {
-                        return Err("a range cannot compare a hat direction".to_owned());
+                        return Err(
+                            "'<=' not supported between instances of 'float' and 'HatDirection'"
+                                .to_owned(),
+                        );
                     }
-                    None => return Err("a range test has no input".to_owned()),
+                    None => return Err("list index out of range".to_owned()),
                 };
                 Ok(*lower <= v && v <= *upper)
             }
@@ -96,7 +106,7 @@ impl Comparator {
             Self::Direction(directions) => match states.first() {
                 Some(InputValue::Hat(d)) => Ok(directions.contains(d)),
                 Some(_) => Ok(false),
-                None => Err("a direction test has no input".to_owned()),
+                None => Err("list index out of range".to_owned()),
             },
         }
     }
@@ -114,6 +124,9 @@ enum State {
         device: String,
         input_type: InputType,
         id: u32,
+        /// An OSC input is kept by its permanent id (09 S159); `input_type` and `id` are
+        /// its number when the Condition was built, read again from the uid on every test.
+        osc_uid: Option<String>,
     },
     /// `KeyboardCondition.State`.
     Key { scan_code: u32, extended: bool },
@@ -153,6 +166,18 @@ impl ConditionType {
     }
 }
 
+/// Why a test could not give an answer.
+#[derive(Debug, PartialEq)]
+enum Failure {
+    /// A `GremlinError` (a stick that is not there, a wrong input type): the Condition
+    /// catches it, logs it and runs neither list (`_select_functors`, :169-175).
+    Gremlin(String),
+    /// Any other Python exception (a TypeError or IndexError from a malformed comparator):
+    /// nothing catches it in the Condition, so the binding's call ends and the event
+    /// handler logs it (`event_handler.py:816`).
+    Raised(String),
+}
+
 /// One condition of the list (`AbstractCondition` subclasses).
 #[derive(Clone, Debug, PartialEq)]
 struct Check {
@@ -165,6 +190,26 @@ struct Check {
 struct Reads<'a> {
     inputs: &'a dyn InputState,
     logical: &'a LogicalDevice,
+    /// OSC's rows (`osc_persist.osc_rows()`); None before the app sets them.
+    osc: Option<&'a dyn OscRuntime>,
+}
+
+/// The Joystick state's device is OSC's (`ids.OSC`).
+fn is_osc(device: &str) -> bool {
+    guid_key(device) == guid_key(UUID_OSC)
+}
+
+/// `MissingOscInput`'s message (condition.py:656).
+fn missing_osc(uid: Option<&str>) -> String {
+    format!(
+        "ConditionAction: OSC input {} not present.",
+        uid.unwrap_or("None")
+    )
+}
+
+/// A `MissingOscInput` (the message [`missing_osc`] makes).
+fn is_missing_osc(message: &str) -> bool {
+    message.starts_with("ConditionAction: OSC input ") && message.ends_with(" not present.")
 }
 
 fn bad_type(input_type: InputType, kind: &str) -> String {
@@ -183,18 +228,26 @@ impl State {
                 device,
                 input_type,
                 id,
-            } => match input_type {
-                InputType::JoystickAxis => Ok(InputValue::Axis(
-                    reads.inputs.axis_value(device, &ControlId::Index(*id)),
-                )),
-                InputType::JoystickButton => Ok(InputValue::Button(
-                    reads.inputs.button_pressed(device, &ControlId::Index(*id)),
-                )),
-                InputType::JoystickHat => Ok(InputValue::Hat(
-                    reads.inputs.hat_direction(device, &ControlId::Index(*id)),
-                )),
-                other => Err(bad_type(*other, "JoystickCondition")),
-            },
+                osc_uid,
+            } => {
+                let (input_type, id) = if is_osc(device) {
+                    Self::refresh_osc(osc_uid.as_deref(), reads)?
+                } else {
+                    (*input_type, *id)
+                };
+                match input_type {
+                    InputType::JoystickAxis => Ok(InputValue::Axis(
+                        reads.inputs.axis_value(device, &ControlId::Index(id)),
+                    )),
+                    InputType::JoystickButton => Ok(InputValue::Button(
+                        reads.inputs.button_pressed(device, &ControlId::Index(id)),
+                    )),
+                    InputType::JoystickHat => Ok(InputValue::Hat(
+                        reads.inputs.hat_direction(device, &ControlId::Index(id)),
+                    )),
+                    other => Err(bad_type(other, "JoystickCondition")),
+                }
+            }
             Self::Key {
                 scan_code,
                 extended,
@@ -228,14 +281,36 @@ impl State {
         }
     }
 
+    /// `_refresh_osc` (condition.py:595) and the `MissingOscInput` of `get`: an OSC input's
+    /// type and number come from its uid now. A uid OSC's file no longer has (or an OSC
+    /// state with no uid) is missing, never re-targeted by number (D-09-OSC-FILE 2): the
+    /// host traces it, and the Condition runs neither list.
+    fn refresh_osc(
+        uid: Option<&str>,
+        reads: &Reads<'_>,
+    ) -> std::result::Result<(InputType, u32), String> {
+        let found = match (uid, reads.osc) {
+            (Some(uid), Some(osc)) => osc.identifier_of_uid(uid),
+            _ => None,
+        };
+        found.ok_or_else(|| {
+            if let Some(osc) = reads.osc {
+                osc.condition_missing(uid);
+            }
+            missing_osc(uid)
+        })
+    }
+
     /// `AbstractState.get_switched`: stick buttons and keys have an on/off.
     fn get_switched(&self, reads: &Reads<'_>) -> bool {
         match self {
+            // An OSC input has no "Switched on" (condition.py:675).
             Self::Joystick {
                 device,
                 input_type: InputType::JoystickButton,
                 id,
-            } => reads
+                ..
+            } if !is_osc(device) => reads
                 .inputs
                 .button_switched_on(device, &ControlId::Index(*id)),
             Self::Key {
@@ -259,8 +334,9 @@ impl Check {
                             s,
                             State::Joystick {
                                 input_type: InputType::JoystickButton,
+                                device,
                                 ..
-                            }
+                            } if !is_osc(device)
                         )
                     })
             }
@@ -271,10 +347,13 @@ impl Check {
     /// `AbstractCondition.__call__` (condition.py:464) with the subclasses' guards: a check
     /// on an unplugged stick is false (05 S146), so is one on a missing Logical Device
     /// control.
-    fn evaluate(&self, value: &Value, reads: &Reads<'_>) -> std::result::Result<bool, String> {
+    fn evaluate(&self, value: &Value, reads: &Reads<'_>) -> std::result::Result<bool, Failure> {
         let never = match self.kind {
             ConditionType::Joystick => self.states.iter().any(|s| match s {
-                State::Joystick { device, .. } => !reads.inputs.device_connected(device),
+                // An OSC input always counts as there (`is_connected`).
+                State::Joystick { device, .. } => {
+                    !is_osc(device) && !reads.inputs.device_connected(device)
+                }
                 _ => false,
             }),
             ConditionType::LogicalDevice => self.states.contains(&State::Logical(None)),
@@ -292,12 +371,17 @@ impl Check {
             .states
             .iter()
             .map(|s| s.get(value, reads))
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        self.comparator.compare(&states)
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(Failure::Gremlin)?;
+        self.comparator.compare(&states).map_err(Failure::Raised)
     }
 
     /// `ConditionData._from_xml`'s per-type `from_xml` (condition.py:719-1296).
-    fn from_element(node: &Element, logical: &LogicalDevice) -> Result<Self> {
+    fn from_element(
+        node: &Element,
+        logical: &LogicalDevice,
+        osc: Option<&dyn OscRuntime>,
+    ) -> Result<Self> {
         let kind = ConditionType::from_name(&read_string(node, "condition-type")?)?;
         let comparator = Comparator::from_condition(node)?;
         let input_type = |e: &Element| -> Result<InputType> {
@@ -313,11 +397,35 @@ impl Check {
             ConditionType::CurrentInput => vec![State::Current],
             ConditionType::Joystick => inputs()
                 .map(|e| {
-                    // "osc-uid" (an OSC input by its permanent id, 09 S159) is not ported.
+                    let device = normalize_guid(&read_named(e, "device-guid", "uuid")?);
+                    let mut input_type = input_type(e)?;
+                    let mut id = number(e, "input-id")?;
+                    // "osc-uid": an OSC input by its permanent id (09 S159), as
+                    // `osc_persist.resolve_osc_reference` takes it: a uid wins (its current
+                    // number, or the saved one when OSC's file lacks it); with none, the
+                    // input with the saved number and its uid.
+                    let mut osc_uid = None;
+                    if is_osc(&device) {
+                        let saved = match property_text(e, "osc-uid") {
+                            Some(_) => read_string(e, "osc-uid")?,
+                            None => String::new(),
+                        };
+                        if !saved.is_empty() {
+                            if let Some((found_type, found_id)) =
+                                osc.and_then(|o| o.identifier_of_uid(&saved))
+                            {
+                                (input_type, id) = (found_type, found_id);
+                            }
+                            osc_uid = Some(saved);
+                        } else {
+                            osc_uid = osc.and_then(|o| o.uid_of_number(input_type, id));
+                        }
+                    }
                     Ok(State::Joystick {
-                        device: normalize_guid(&read_named(e, "device-guid", "uuid")?),
-                        input_type: input_type(e)?,
-                        id: number(e, "input-id")?,
+                        device,
+                        input_type,
+                        id,
+                        osc_uid,
                     })
                 })
                 .collect::<Result<Vec<_>>>()?,
@@ -378,6 +486,8 @@ struct Condition {
     operator: Operator,
     checks: Vec<Check>,
     logical: LogicalDevice,
+    /// OSC's rows (`osc_rows()`), for a test on an OSC input.
+    osc: Option<Arc<dyn OscRuntime>>,
     true_actions: Vec<Box<dyn Action>>,
     false_actions: Vec<Box<dyn Action>>,
     /// The list the last press (hat push, axis move) went to: the release goes there.
@@ -386,11 +496,14 @@ struct Condition {
 
 impl Condition {
     /// `_select_functors` and `_condition_truth_state` (condition/__init__.py:161-196):
-    /// every test runs, then All / Any; an error runs no list.
+    /// every test runs, then All / Any; a `GremlinError` runs no list. Any other error
+    /// is raised as Python lets it go: the call ends (the core catches the panic and logs
+    /// it), no list runs and the Condition's memory of the last list stays as it was.
     fn select(&self, value: &Value, inputs: &dyn InputState) -> Branch {
         let reads = Reads {
             inputs,
             logical: &self.logical,
+            osc: self.osc.as_deref(),
         };
         let outcomes = self
             .checks
@@ -409,10 +522,13 @@ impl Condition {
                     Branch::False
                 }
             }
-            Err(e) => {
+            // `MissingOscInput` was logged (bounded) and traced where it was found (:169).
+            Err(Failure::Gremlin(e)) if is_missing_osc(&e) => Branch::Neither,
+            Err(Failure::Gremlin(e)) => {
                 log::error!(target: "system", "ConditionAction: Error executing condition - {e}");
                 Branch::Neither
             }
+            Err(Failure::Raised(text)) => panic!("{text}"),
         }
     }
 
@@ -578,11 +694,12 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         }
     };
     let logical = ctx.logical_device().clone();
+    let osc = ctx.osc_runtime();
     let mut nodes = Vec::new();
     conditions(element, &mut nodes);
     let checks = nodes
         .into_iter()
-        .map(|n| Check::from_element(n, &logical))
+        .map(|n| Check::from_element(n, &logical, osc.as_deref()))
         .collect::<Result<Vec<_>>>()?;
     Ok(Condition {
         activation,
@@ -590,6 +707,7 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
         operator,
         checks,
         logical,
+        osc,
         true_actions,
         false_actions,
         cache: None,

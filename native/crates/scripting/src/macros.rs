@@ -56,6 +56,8 @@ pub enum MacroStep {
         input_type: String,
         input_id: i64,
         value: StepValue,
+        /// `Absolute` or `Relative` (a missing mode is `Absolute`).
+        axis_mode: String,
     },
     MouseMotion {
         dx: i64,
@@ -649,6 +651,14 @@ fn describe_step(step: &Bound<'_, PyAny>) -> PyResult<MacroStep> {
             input_type: input_type_name(vjoy.input_type.bind(py))?,
             input_id: vjoy.input_id,
             value: step_value(vjoy.value.bind(py))?,
+            axis_mode: {
+                let mode = vjoy.axis_mode.bind(py);
+                if mode.is_none() {
+                    "Absolute".into()
+                } else {
+                    member_name(mode)?
+                }
+            },
         });
     }
     Err(PyValueError::new_err(format!(

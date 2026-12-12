@@ -26,10 +26,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import history, history_modules, history_profile, history_restore, util
 from gremlin.modules import store as module_store
-from gremlin.ui import history_model
 from test.unit import test_stage1_modules
 from test.unit._device_folders import ensure_dir, picture_file, put_picture
 

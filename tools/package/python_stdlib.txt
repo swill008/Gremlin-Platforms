@@ -1,0 +1,97 @@
+# Standard library kept in python313.zip (plan decision 4a, trimmed package).
+# One top-level name per line; text after "#" is the group that put it here.
+# Chosen from: the script host's own imports (host), test/golden_files/script_api.json
+# (script_api), a common set of script modules (common), lazy strptime imports (lazy),
+# and the closure those pull in (closure; measured with sys.modules, I-SPIKE.md).
+# Names that are built into python313.dll (sys, time, math, itertools, ...) have no zip
+# entry and need no line. tools/package_native.py reads this file;
+# test/unit/test_package_lists.py checks it.
+
+# host: what the script host imports itself (lib.rs, variables.rs, stubs/types.py, ISOLATE_SRC)
+enum  # host
+inspect  # host
+os  # host
+typing  # host
+uuid  # host
+
+# script_api: stdlib names in script_api.json's incidental star-import list
+copy  # script_api
+functools  # script_api
+heapq  # script_api
+importlib  # script_api
+logging  # script_api
+numbers  # script_api
+random  # script_api
+string  # script_api
+threading  # script_api
+types  # script_api
+weakref  # script_api
+
+# common: common script modules (a pick, not a contract)
+abc  # common
+base64  # common
+bisect  # common
+collections  # common
+colorsys  # common
+contextlib  # common
+csv  # common
+ctypes  # common
+dataclasses  # common
+datetime  # common
+decimal  # common
+fractions  # common
+hashlib  # common
+json  # common
+operator  # common
+pathlib  # common
+pprint  # common
+queue  # common
+re  # common
+statistics  # common
+struct  # common
+textwrap  # common
+traceback  # common
+warnings  # common
+zoneinfo  # common
+
+# lazy: imported lazily by datetime.strptime / time.strptime
+_strptime  # lazy
+calendar  # lazy
+locale  # lazy
+
+# closure: imported by the names above (measured with sys.modules, I-SPIKE.md)
+__future__  # closure
+_collections_abc  # closure
+_colorize  # closure
+_opcode_metadata  # closure
+_weakrefset  # closure
+ast  # closure
+codecs  # closure
+copyreg  # closure
+dis  # closure
+encodings  # closure
+fnmatch  # closure
+genericpath  # closure
+glob  # closure
+io  # closure
+keyword  # closure
+linecache  # closure
+ntpath  # closure
+opcode  # closure
+posixpath  # closure
+reprlib  # closure
+stat  # closure
+sysconfig  # closure
+token  # closure
+tokenize  # closure
+zipimport  # closure
+
+# Extension modules kept in DLLs\: "pyd <module> [dependency.dll ...]  # group".
+# _hashlib and libcrypto-3.dll are left out: hashlib uses the hashes built into python313.dll.
+pyd _ctypes libffi-8.dll  # common (ctypes)
+pyd _decimal  # common (decimal)
+pyd _queue  # common (queue)
+pyd _uuid  # host (uuid)
+pyd _zoneinfo  # common (zoneinfo)
+pyd unicodedata  # common
+pyd winsound  # common

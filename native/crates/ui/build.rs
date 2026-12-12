@@ -16,9 +16,19 @@ fn main() {
             "src/module_calibration_model.rs",
             // H6 (Reset Devices window)
             "src/reset_devices_model.rs",
+            // H7 (Options window list models)
+            "src/options_window_model.rs",
+            // H8 (Drivers window)
+            "src/drivers_model.rs",
+            // H9 (HidHide window)
+            "src/hidhide_model.rs",
+            // H12 (History window)
+            "src/history_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
+        // H7
+        .cpp_file("src/options_window.cpp")
         .include_dir("include")
         .build();
 }

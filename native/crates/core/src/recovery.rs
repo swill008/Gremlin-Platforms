@@ -247,7 +247,7 @@ impl ProfileRecovery {
     /// an object, no `xml` string).
     fn read(&self, path: Option<&str>) -> Option<(String, String)> {
         let text = self.fs.read(&self.file_for(path)).ok()?;
-        let Value::Object(doc) = serde_json::from_str::<Value>(&text).ok()? else {
+        let Value::Object(doc) = crate::pyjson::parse(&text).ok()? else {
             return None;
         };
         let xml = doc.get("xml")?.as_str()?.to_string();

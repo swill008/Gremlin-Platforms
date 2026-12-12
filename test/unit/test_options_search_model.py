@@ -58,14 +58,18 @@ def test_python_search_equals_qml_search(tmp_path: pathlib.Path) -> None:
 
 
 def test_blank_text_matches_nothing() -> None:
-    from gremlin.ui import option
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = option.ConfigSectionModel()
+    model = rust_models.section_model()
+
+    def matching(text: str) -> list[int]:
+        return rust_models.run(model, f"m.matchingSections({json.dumps(text)})")  # type: ignore[return-value]
+
     for text in ("", "  ", "\t\n"):
-        assert model.matchingSections(text) == []
-    assert model.matchingSections("zzqxj-nothing") == []
+        assert matching(text) == []
+    assert matching("zzqxj-nothing") == []
     # The "Other" heading itself never counts.
-    rows = model.matchingSections("folder")
+    rows = matching("folder")
     assert rows and all(0 <= r < model.rowCount() for r in rows)
 
 
@@ -113,10 +117,11 @@ def _main(out: pathlib.Path) -> None:
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style", 1, 0, "Style",
     )
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
     import gremlin.ui.backend  # noqa: F401
     import gremlin.ui.device_map_options  # noqa: F401
     import joystick_gremlin
-    from gremlin.ui import option
 
     joystick_gremlin.register_config_options()
     engine = QtQml.QQmlApplicationEngine()
@@ -125,7 +130,7 @@ def _main(out: pathlib.Path) -> None:
         lambda ws: [print("WARN " + w.toString(), flush=True) for w in ws]
     )
     for scope in ("",):
-        model = option.ConfigSectionModel()
+        model = rust_models.section_model()
         engine.rootContext().setContextProperty("sectionModel", model)
         # Every section's groups built as the Options page builds them.
         engine.loadData(
@@ -133,7 +138,7 @@ def _main(out: pathlib.Path) -> None:
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Window
-import Gremlin.Config
+import Gremlin.Backend
 Window {
     width: 700; height: 500; visible: true
     property string filterText: ""
@@ -188,7 +193,7 @@ Window {
             win.setProperty("filterText", word)
             expr = QtQml.QQmlExpression(QtQml.qmlContext(win), win, "shown()")
             qml = json.loads(expr.evaluate()[0])
-            ours = model.matchingSections(word)
+            ours = rust_models.run(model, f"m.matchingSections({json.dumps(word)})")
             if not word.strip():
                 # A blank search shows every page; the model answers none.
                 if ours != [] or qml != list(range(model.rowCount())):

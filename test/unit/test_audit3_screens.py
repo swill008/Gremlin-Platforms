@@ -753,13 +753,14 @@ def _options(out: pathlib.Path) -> None:
 
     app, engine, warnings = _engine(out)  # noqa: F841
     from gremlin import settings_layout
-    from gremlin.ui import option
+    sys.path.insert(0, str(_ROOT / "test"))
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
     # A group's settings, under "Other" and under their own title.
     section, groups = settings_layout.main_layout()[0]
     title, keys = groups[0]
-    other = option.ConfigEntryModel(keys[0][0], keys[0][1], keys=keys[:1])
-    titled = option.ConfigEntryModel(keys[0][0], keys[0][1], keys=keys[:1])
+    other = rust_models.entry_model(keys[0][0], keys[0][1], keys[:1])
+    titled = rust_models.entry_model(keys[0][0], keys[0][1], keys[:1])
     engine.rootContext().setContextProperty("otherModel", other)
     engine.rootContext().setContextProperty("titledModel", titled)
     engine.rootContext().setContextProperty("titledName", title)

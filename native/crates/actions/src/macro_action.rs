@@ -14,7 +14,7 @@
 
 use std::panic::{self, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, Weak};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
 use gremlin_core::error::{GremlinError, Result};
@@ -28,10 +28,6 @@ use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
     Action, ActionContext, ActionFactory, Activation, BuildContext, KeyService, LogicalDevice,
 };
-
-/// Options > Action > Macro > Default delay (gremlin/macro.py:1485-1496), used when the
-/// profile has no delay of its own.
-const OPTIONS_DEFAULT_DELAY: f64 = 0.05;
 
 // ---- Reading the profile ----------------------------------------------------------------
 
@@ -425,20 +421,20 @@ fn read_bool(element: &Element, name: &str) -> Result<bool> {
 
 /// The profile's macro delay, or the Options default when it has none or says to use
 /// Options (`ProfileSettings.effective_macro_delay`, gremlin/profile.py:239-270).
-fn default_delay(profile: &Profile) -> f64 {
+fn default_delay(profile: &Profile, options_delay: f64) -> f64 {
     let settings = &profile.settings;
     let from_options = settings
         .child("macro-delay-source")
         .and_then(Element::text)
         .is_some_and(|t| t.trim() == "options");
     if from_options {
-        return OPTIONS_DEFAULT_DELAY;
+        return options_delay;
     }
     settings
         .child("macro-default-delay")
         .and_then(Element::text)
         .and_then(|t| parse_py_float(&t))
-        .unwrap_or(OPTIONS_DEFAULT_DELAY)
+        .unwrap_or(options_delay)
 }
 
 // ---- The scheduler (`MacroManager`) -------------------------------------------------------
@@ -674,6 +670,40 @@ impl State {
     }
 }
 
+/// Macro runs being played right now, on any thread, with what waits for none to be.
+static PLAYING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
+/// Held while a macro run plays its steps (not while it waits on a timer); Python's
+/// `MacroManager().playing_threads()` that are not asleep on the clock.
+pub struct Playing(());
+
+impl Playing {
+    pub fn enter() -> Self {
+        *lock(&PLAYING.0) += 1;
+        Self(())
+    }
+}
+
+impl Drop for Playing {
+    fn drop(&mut self) {
+        let mut count = lock(&PLAYING.0);
+        *count = count.saturating_sub(1);
+        drop(count);
+        PLAYING.1.notify_all();
+    }
+}
+
+/// Waits, at most `limit` of real time, until no macro run is playing (a run is playing
+/// only between its waits): true if none is (`test_api.settle_macros`).
+pub fn wait_settled(limit: Duration) -> bool {
+    let count = lock(&PLAYING.0);
+    let (count, _) = PLAYING
+        .1
+        .wait_timeout_while(count, limit, |count| *count > 0)
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    *count == 0
+}
+
 /// Schedules every macro of one Run (`MacroManager`).
 #[derive(Default)]
 struct Manager {
@@ -682,7 +712,7 @@ struct Manager {
 
 /// What the next turn of a run does once the lock is let go.
 enum Next {
-    Play(Step, LogicalDevice),
+    Play(Step, LogicalDevice, u64),
     Stop,
 }
 
@@ -702,11 +732,11 @@ impl Manager {
     }
 
     /// `stop_macro`: ends it after its current repetition and drops its waiting runs.
-    fn stop_macro(self: &Arc<Self>, def: &Arc<MacroDef>, ctx: &mut ActionContext<'_>) {
+    fn stop_macro(self: &Arc<Self>, macro_id: u64, ctx: &mut ActionContext<'_>) {
         let go = {
             let mut state = lock(&self.state);
             state.sync(ctx.run_scope().number());
-            let mut go = state.stop(def.id);
+            let mut go = state.stop(macro_id);
             go.extend(state.dispatch_waiting());
             go
         };
@@ -768,6 +798,7 @@ impl Manager {
     /// Plays the run on until it must wait or ends (`_repeat` and `_steps`). The lock is
     /// never held while a step plays: a Logical Device send may reach another macro.
     fn advance(self: &Arc<Self>, execution_id: u64, ctx: &mut ActionContext<'_>) {
+        let _playing = Playing::enter();
         loop {
             let next = {
                 let mut state = lock(&self.state);
@@ -808,7 +839,7 @@ impl Manager {
                             return;
                         }
                         Step::Pause(_) => continue,
-                        step => Next::Play(step, execution.def.logical.clone()),
+                        step => Next::Play(step, execution.def.logical.clone(), execution.def.id),
                     }
                 } else {
                     execution.repetition += 1;
@@ -822,9 +853,12 @@ impl Manager {
             };
             let ended = match next {
                 Next::Stop => true,
-                Next::Play(step, logical) => {
+                Next::Play(step, logical, macro_id) => {
+                    // What the step presses belongs to this macro (`run_scope.owning`).
+                    let before = ctx.outputs.set_owner(Some(macro_id));
                     let outcome =
                         panic::catch_unwind(AssertUnwindSafe(|| play(&step, ctx, &logical)));
+                    ctx.outputs.set_owner(before);
                     match outcome {
                         Ok(()) => false,
                         Err(payload) => {
@@ -835,6 +869,9 @@ impl Manager {
                                 .or_else(|| payload.downcast_ref::<String>().cloned())
                                 .unwrap_or_default();
                             log::error!(target: "system", "A macro step failed: {text}");
+                            // Ended early while its Run goes on: what it still holds goes
+                            // up now, not at Stop (`_execute`'s finally, macro.py:337-342).
+                            ctx.outputs.release_owner(macro_id);
                             true
                         }
                     }
@@ -918,12 +955,24 @@ fn play(step: &Step, ctx: &mut ActionContext<'_>, logical: &LogicalDevice) {
             input_id,
             value,
         } => play_logical(ctx, logical, uid.as_deref(), *input_type, *input_id, *value),
-        Step::Osc { uid, .. } => {
-            log::debug!(
-                target: "system",
-                "macro OSC step: input {} not played (no OSC runtime)",
-                uid.as_deref().unwrap_or("(none chosen)")
-            );
+        Step::Osc { uid, value, .. } => {
+            // `OscAction.__call__` (gremlin/macro.py:1010): the OSC runtime looks the input up
+            // by its uid and plays it as its own kind (the recorded value is already shaped).
+            let value = match value {
+                StepValue::Axis(v, _) => *v,
+                StepValue::Button(pressed) => f64::from(u8::from(*pressed)),
+                _ => 0.0,
+            };
+            match ctx.outputs.osc_runtime() {
+                Some(osc) => {
+                    osc.play_step(uid.as_deref(), value);
+                }
+                None => log::debug!(
+                    target: "system",
+                    "macro OSC step: input {} not played (no OSC runtime)",
+                    uid.as_deref().unwrap_or("(none chosen)")
+                ),
+            }
         }
         Step::Pause(_) => {}
     }
@@ -992,33 +1041,80 @@ fn play_logical(
     ));
 }
 
-/// The macros of one wiring share one scheduler (Python's `MacroManager` singleton). A
-/// builder sees no per-wiring slot, so they are found by the profile being built, and
-/// held weakly: the wiring's macro actions keep theirs alive.
-static MANAGERS: Mutex<Vec<(usize, Weak<Manager>)>> = Mutex::new(Vec::new());
-
-/// The scheduler for the wiring being built; the Run's default delay is set on it
-/// (`code_runner`: `MacroManager().default_delay = settings.effective_macro_delay()`).
+/// The scheduler for the wiring being built, one per wiring (Python's `MacroManager`
+/// singleton); the Run's default delay is set on it (`code_runner`:
+/// `MacroManager().default_delay = settings.effective_macro_delay()`), the Options
+/// default read as `Configuration().value("action", "macro", "default-delay")`.
 fn manager_for(ctx: &BuildContext<'_>) -> Arc<Manager> {
-    let key = std::ptr::from_ref(ctx.profile()) as usize;
-    let manager = {
-        let mut all = lock(&MANAGERS);
-        all.retain(|(_, m)| m.strong_count() > 0);
-        match all
-            .iter()
-            .find(|(k, _)| *k == key)
-            .and_then(|(_, m)| m.upgrade())
-        {
-            Some(manager) => manager,
-            None => {
-                let manager = Arc::new(Manager::default());
-                all.push((key, Arc::downgrade(&manager)));
-                manager
-            }
-        }
-    };
-    lock(&manager.state).default_delay = default_delay(ctx.profile());
+    let manager = ctx.slot::<Manager>();
+    lock(&manager.state).default_delay = default_delay(ctx.profile(), ctx.options_macro_delay());
     manager
+}
+
+// ---- Macros of user scripts -------------------------------------------------------------
+
+/// The scheduler of one wiring, for the macros user scripts start (`MacroManager()` is one
+/// singleton in Python, so a script's macros and a Macro action's schedule against each
+/// other).
+#[derive(Clone)]
+pub struct MacroHandle(Arc<Manager>);
+
+/// A macro a script built, ready to play.
+#[derive(Clone)]
+pub struct ScriptMacro(Arc<MacroDef>);
+
+/// The scheduler of the wiring being built.
+pub fn macro_handle(ctx: &BuildContext<'_>) -> MacroHandle {
+    MacroHandle(manager_for(ctx))
+}
+
+impl ScriptMacro {
+    /// `id` is the script macro's own id: the same macro must come with the same one (the
+    /// app keeps it apart from the ids of Macro actions).
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        id: u64,
+        steps: Vec<Step>,
+        repeat: RepeatMode,
+        count: i64,
+        delay: f64,
+        exclusive: bool,
+        preemptive: bool,
+        logical: LogicalDevice,
+    ) -> Self {
+        Self(Arc::new(MacroDef {
+            id,
+            steps,
+            repeat,
+            count,
+            delay,
+            exclusive,
+            preemptive,
+            logical,
+        }))
+    }
+}
+
+impl MacroHandle {
+    /// `MacroManager.run_macro`.
+    pub fn run(&self, script_macro: &ScriptMacro, ctx: &mut ActionContext<'_>) {
+        self.0.run_macro(&script_macro.0, ctx);
+    }
+
+    /// `MacroManager.toggle_macro`.
+    pub fn toggle(&self, script_macro: &ScriptMacro, ctx: &mut ActionContext<'_>) {
+        self.0.toggle_macro(&script_macro.0, ctx);
+    }
+
+    /// `MacroManager.stop_macro`, by the macro's id.
+    pub fn stop(&self, macro_id: u64, ctx: &mut ActionContext<'_>) {
+        self.0.stop_macro(macro_id, ctx);
+    }
+
+    /// `MacroManager.stop`: every macro ends at once.
+    pub fn stop_all(&self) {
+        self.0.reset();
+    }
 }
 
 // ---- The action (`MacroFunctor`) --------------------------------------------------------
@@ -1049,7 +1145,7 @@ impl Action for MacroAction {
         // (06 S38).
         if is_hold && self.holding && !truthy(value.current) {
             self.holding = false;
-            self.manager.stop_macro(&self.def, ctx);
+            self.manager.stop_macro(self.def.id, ctx);
             return true;
         }
         if !self.activation.should_execute(value, false) {
@@ -1065,7 +1161,7 @@ impl Action for MacroAction {
                 self.holding = true;
             } else {
                 // Started by a release: the input is already up.
-                self.manager.stop_macro(&self.def, ctx);
+                self.manager.stop_macro(self.def.id, ctx);
             }
         }
         true
@@ -1341,8 +1437,33 @@ mod tests {
         }
 
         fn build(xml: &str, logical: LogicalDevice, keys: Option<Box<dyn KeySender>>) -> Self {
+            Self::build_with_options(xml, logical, keys, 0.05)
+        }
+
+        /// A Run whose OSC runtime is `osc` (the macro OSC step plays through it).
+        fn with_osc(xml: &str, osc: Arc<crate::testkit::FakeOsc>) -> Self {
+            Self::build_full(xml, LogicalDevice::default(), None, 0.05, Some(osc))
+        }
+
+        fn build_with_options(
+            xml: &str,
+            logical: LogicalDevice,
+            keys: Option<Box<dyn KeySender>>,
+            options_delay: f64,
+        ) -> Self {
+            Self::build_full(xml, logical, keys, options_delay, None)
+        }
+
+        fn build_full(
+            xml: &str,
+            logical: LogicalDevice,
+            keys: Option<Box<dyn KeySender>>,
+            options_delay: f64,
+            osc: Option<Arc<crate::testkit::FakeOsc>>,
+        ) -> Self {
             let profile = Box::new(read(xml).unwrap());
             let mut factory = ActionFactory::new();
+            factory.set_options_macro_delay(options_delay);
             factory.set_key_layout(Arc::new(crate::testkit::FakeKeyLayout));
             register(&mut factory);
             factory.register("press-k", build_press_k);
@@ -1353,12 +1474,16 @@ mod tests {
                 rec: rec.clone(),
                 ..VJoyState::default()
             };
-            w.set_outputs(Outputs::new(
+            let mut outputs = Outputs::new(
                 Box::new(vjoy.clone()),
                 Box::new(rec.clone()),
                 keys.unwrap_or_else(|| Box::new(rec.clone())),
                 Box::new(rec.clone()),
-            ));
+            );
+            if let Some(osc) = osc {
+                outputs.set_osc_runtime(osc);
+            }
+            w.set_outputs(outputs);
             w.set_input_state(Box::new(vjoy.table.clone()));
             let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
             let thread: InputThread<u32> = InputThread::new(Arc::new(clock.clone()));
@@ -2191,7 +2316,7 @@ mod tests {
                 "<profile version=\"16\"><inputs/><library/><settings>{settings}</settings>\
                  <modes><mode>Default</mode></modes></profile>"
             );
-            default_delay(&read(&xml).unwrap())
+            default_delay(&read(&xml).unwrap(), 0.3)
         };
         assert_eq!(with("<macro-default-delay>0.2</macro-default-delay>"), 0.2);
         assert_eq!(
@@ -2199,9 +2324,9 @@ mod tests {
                 "<macro-default-delay>0.2</macro-default-delay>\
                  <macro-delay-source>options</macro-delay-source>"
             ),
-            OPTIONS_DEFAULT_DELAY
+            0.3
         );
-        assert_eq!(with(""), OPTIONS_DEFAULT_DELAY);
+        assert_eq!(with(""), 0.3);
     }
 
     #[test]
@@ -2347,6 +2472,55 @@ mod tests {
         );
     }
 
+    /// An OSC step plays the input the uid names, as the kind its row has (09 S159,
+    /// gremlin/macro.py `OscAction.__call__`): an axis clamped to -1..1 by the host, a
+    /// button pressed or not. A uid OSC's file lacks, or none chosen, is handed over as
+    /// missing (the host traces it); the macro goes on.
+    #[test]
+    fn an_osc_step_plays_through_the_osc_runtime() {
+        let osc_step = |uid: Option<&str>, kind: &str, value: &str| {
+            let uid = uid.map(|u| format!(" uid=\"{u}\"")).unwrap_or_default();
+            format!(
+                "<macro-action type=\"osc\"{uid}>{}{}</macro-action>",
+                prop("input_type", "input-type", kind),
+                prop(
+                    if kind == "axis" { "float" } else { "bool" },
+                    "value",
+                    value
+                )
+            )
+        };
+        let library = [
+            Mac::default().xml(
+                "m",
+                &[
+                    osc_step(Some("fire"), "button", "True"),
+                    osc_step(Some("throttle"), "axis", "0.5"),
+                    osc_step(Some("gone"), "button", "True"),
+                    osc_step(None, "button", "False"),
+                    osc_step(Some("fire"), "button", "False"),
+                ],
+            ),
+            root("r1", &["m"]),
+        ];
+        let osc = crate::testkit::FakeOsc::with_rows(&[
+            ("fire", InputType::JoystickButton, 1),
+            ("throttle", InputType::JoystickAxis, 2),
+        ]);
+        let r = Run::with_osc(&profile(&[(1, "r1")], &library, "0.0"), osc.clone());
+        r.press(1);
+        assert_eq!(
+            osc.calls(),
+            [
+                "button fire true",
+                "axis throttle 0.5",
+                "missing gone",
+                "missing (none chosen)",
+                "button fire false",
+            ]
+        );
+    }
+
     struct Boom;
 
     impl KeySender for Boom {
@@ -2383,5 +2557,95 @@ mod tests {
         assert_eq!(r.presses_of(1), 0);
         r.press(2);
         assert_eq!(r.buttons(), [2]);
+    }
+
+    /// RUST-MACRO-DEFAULT-DELAY: with no delay in the profile the Run uses the Options
+    /// value (`code_runner`: `effective_macro_delay()` -> `options_macro_delay()`), not a
+    /// fixed 0.05.
+    #[test]
+    fn the_options_default_delay_spaces_the_steps() {
+        let library = [
+            Mac::default().xml("m", &[button(1, true), button(2, true)]),
+            root("r", &["m"]),
+        ];
+        let xml = profile(&[(1, "r")], &library, "0.0")
+            .replace("<macro-default-delay>0.0</macro-default-delay>", "");
+        let r = Run::build_with_options(&xml, LogicalDevice::default(), None, 0.2);
+        r.press(1);
+        // 0.05 s (the old fixed value) is long past; the Options' 0.2 s is not.
+        assert_eq!(r.watch_buttons(150).last().unwrap(), &[1]);
+        assert_eq!(r.watch_buttons(100).last().unwrap(), &[1, 2]);
+    }
+
+    /// `_execute`'s finally (macro.py:337-342; test_audit3_run_stop.py
+    /// `test_a_macro_ending_early_lets_go_of_its_own_keys`): a macro whose step fails
+    /// while the Run goes on lets go of the keys it still holds at once, not at Stop.
+    #[test]
+    fn a_failing_macro_lets_go_of_its_keys_at_once() {
+        struct FailOn31(Recorder);
+        impl KeySender for FailOn31 {
+            fn send_key(&mut self, key: Key, down: bool) {
+                assert!(!(key.scan_code == 31 && down), "the key sender failed");
+                self.0.send_key(key, down);
+            }
+        }
+        let key = |scan: &str, pressed: &str| {
+            format!(
+                "<macro-action type=\"key\">{}{}{}</macro-action>",
+                prop("int", "scan-code", scan),
+                prop("bool", "is-extended", "False"),
+                prop("bool", "is-pressed", pressed)
+            )
+        };
+        let library = [
+            Mac::default().xml("fails", &[key("30", "True"), key("31", "True")]),
+            root("r", &["fails"]),
+        ];
+        let rec = Recorder::new();
+        let r = Run::build(
+            &profile(&[(1, "r")], &library, "0.0"),
+            LogicalDevice::default(),
+            Some(Box::new(FailOn31(rec.clone()))),
+        );
+        r.press(1);
+        // Still running (no Stop): key 30 is already up again.
+        assert_eq!(
+            rec.writes()
+                .iter()
+                .filter_map(|w| match w {
+                    Write::Key(k, down) => Some((k.scan_code, *down)),
+                    _ => None,
+                })
+                .collect::<Vec<_>>(),
+            [(30, true), (30, false)]
+        );
+    }
+
+    thread_local! {
+        static HANDLES: std::cell::RefCell<Vec<MacroHandle>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+
+    fn keep_handle(ctx: &BuildContext<'_>) {
+        let handle = macro_handle(ctx);
+        HANDLES.with(|h| h.borrow_mut().push(handle));
+    }
+
+    /// RUST-MACRO-SHARED: one scheduler per wiring (Python's `MacroManager()` of a Run):
+    /// build hooks and builders of one wiring share it, a second wiring built from the same
+    /// profile has its own.
+    #[test]
+    fn each_wiring_has_its_own_scheduler() {
+        let p = read(&profile(&[], &[], "0.0")).unwrap();
+        let mut factory = ActionFactory::new();
+        register(&mut factory);
+        factory.on_build(keep_handle);
+        factory.on_build(keep_handle);
+        Wiring::build(&p, &factory).unwrap();
+        Wiring::build(&p, &factory).unwrap();
+        let handles = HANDLES.with(|h| std::mem::take(&mut *h.borrow_mut()));
+        assert_eq!(handles.len(), 4);
+        assert!(Arc::ptr_eq(&handles[0].0, &handles[1].0));
+        assert!(Arc::ptr_eq(&handles[2].0, &handles[3].0));
+        assert!(!Arc::ptr_eq(&handles[0].0, &handles[2].0));
     }
 }

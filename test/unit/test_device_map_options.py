@@ -13,10 +13,11 @@ sys.path.append(".")
 
 import pathlib
 
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
 from gremlin.config import Configuration
 from gremlin.ui import device_map_options as bmo
 from gremlin.ui import hardware_profile
-from gremlin.ui.option import ConfigGroupModel, ConfigSectionModel
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 
@@ -33,12 +34,12 @@ def test_every_option_is_registered_and_shown_in_options() -> None:
 def test_options_list_a_device_mapping_editor_section_in_group_order() -> None:
     bmo.register()
     # Only in the Device Mapping Editor's own window, never in the main Options.
-    sections = ConfigSectionModel()
+    sections = rust_models.section_model()
     names = [sections.data(sections.index(i), 257) for i in range(sections.rowCount())]
     assert "Device Map" not in names
     # The editor's own window lists the section's groups directly (the
     # section model's "scope" was removed in the 2026-10-12 audit clean-up).
-    groups = ConfigGroupModel(bmo.SECTION)
+    groups = rust_models.group_model(bmo.SECTION)
     shown = [groups.data(groups.index(i), 257) for i in range(groups.rowCount())]
     # Headings may be spelled differently from the stored keys ("colours").
     from gremlin.settings_layout import GROUP_TITLES

@@ -22,7 +22,6 @@ from gremlin import (
     device_initialization,
     event_handler,
     keyboard,
-    process_monitor,
     shared_state,
     threads,
     windows_event_hook,
@@ -565,36 +564,6 @@ class MacroRecorder:
             )
         self._last_event_time = time_now
         self._append_action_callback(action)
-
-
-@ta.QmlElement
-class ProcessListModel(QtCore.QAbstractListModel):
-    """Provides a list model of all currently running processes."""
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-
-        self._processes = sorted(process_monitor.list_current_processes())
-
-    @QtCore.Slot()
-    def refresh(self) -> None:
-        """Refreshes the list of running processes."""
-        self.beginResetModel()
-        self._processes = sorted(process_monitor.list_current_processes())
-        self.endResetModel()
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._processes)
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> str:
-        if not index.isValid():
-            return ""
-
-        if role == QtCore.Qt.ItemDataRole.DisplayRole:
-            return self._processes[index.row()]
-        return ""
 
 
 def to_local_path(path_or_url) -> Path:

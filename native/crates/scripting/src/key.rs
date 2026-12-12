@@ -16,11 +16,11 @@ use crate::services::current;
 #[pyclass(module = "gremlin.keyboard", name = "Key")]
 pub struct Key {
     #[pyo3(get)]
-    name: String,
+    pub(crate) name: String,
     #[pyo3(get)]
-    scan_code: i64,
+    pub(crate) scan_code: i64,
     #[pyo3(get)]
-    is_extended: bool,
+    pub(crate) is_extended: bool,
     #[pyo3(get)]
     virtual_code: i64,
     #[pyo3(get, set)]
@@ -74,20 +74,33 @@ impl From<&CoreKey> for Key {
     }
 }
 
-/// `gremlin.keyboard.key_from_code`. Python raises `KeyboardError`; there is no such class
-/// in the script's `gremlin` package yet, so a `RuntimeError` with the same message.
+/// A `gremlin.error.KeyboardError` with `message` (a `RuntimeError` if the class is missing).
+fn keyboard_error(message: String) -> PyErr {
+    Python::attach(|py| {
+        let made = py
+            .import("gremlin.error")
+            .and_then(|m| m.getattr("KeyboardError"))
+            .and_then(|class| class.call1((message.clone(),)));
+        match made {
+            Ok(error) => PyErr::from_value(error),
+            Err(_) => PyRuntimeError::new_err(message),
+        }
+    })
+}
+
+/// `gremlin.keyboard.key_from_code`; raises `gremlin.error.KeyboardError` as Python does.
 #[pyfunction]
 pub(crate) fn key_from_code(scan_code: i64, is_extended: bool) -> PyResult<Key> {
     let services = current()?;
     let scan = u32::try_from(scan_code).map_err(|_| {
-        PyRuntimeError::new_err(format!(
+        keyboard_error(format!(
             "Invalid scan code specified: ({scan_code}, {})",
             if is_extended { "True" } else { "False" }
         ))
     })?;
     let key = lock(&services.key_tables)
         .key_from_code(services.key_layout.as_ref(), scan, is_extended)
-        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+        .map_err(|e| keyboard_error(e.to_string()))?;
     Ok(Key::from(&key))
 }
 
@@ -97,6 +110,6 @@ pub(crate) fn key_from_name(name: &str) -> PyResult<Key> {
     let services = current()?;
     let key = lock(&services.key_tables)
         .key_from_name(services.key_layout.as_ref(), name)
-        .map_err(|e| PyRuntimeError::new_err(e.to_string()))?;
+        .map_err(|e| keyboard_error(e.to_string()))?;
     Ok(Key::from(&key))
 }

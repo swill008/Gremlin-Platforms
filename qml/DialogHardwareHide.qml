@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -32,9 +33,8 @@ ApplicationWindow {
     color: Style.background
     U.Universal.theme: Style.theme
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property HidHideModel _hh: ModelFactory.create("HidHideModel", _win)
+    // The Rust HidHideModel (Gremlin.Backend); it lives as long as this window.
+    readonly property HidHideModel _hh: HidHideModel {}
 
     onClosing: {
         _split.saveRatio()

@@ -6,6 +6,11 @@
 //! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
 //! program says so and ends.
 
+mod axis_refresh;
+mod host;
+mod module_sources;
+mod osc_feedback;
+mod osc_host;
 mod outputs;
 mod scripts;
 mod server;
@@ -102,8 +107,12 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     let clock = SystemClock;
     let began = clock.monotonic();
     let quit = Event::new();
+    let main_jobs = engine.main_thread();
     loop {
-        if quit.wait_timeout(MAIN_SLICE) {
+        // What other threads handed to the main thread (speech), then a bounded wait.
+        main_jobs.run_pending();
+        main_jobs.wait(MAIN_SLICE);
+        if quit.is_set() {
             break;
         }
         if limit.is_some_and(|l| clock.monotonic().saturating_sub(began) >= l) {

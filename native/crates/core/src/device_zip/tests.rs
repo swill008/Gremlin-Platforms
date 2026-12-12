@@ -692,3 +692,117 @@ fn small_pure_helpers_match_python() {
         ["0123abcd-0123-0123-0123-0123456789ab"]
     );
 }
+
+// ---- RUST-GMAP-DIFFS ------------------------------------------------------------------
+
+#[test]
+fn actions_are_written_as_python_writes_them() {
+    // Hand-edited XML: the Condition's lists and its label and mode out of order, a Map to
+    // Xbox with " Left-Stick-X ", pad 9 and a numeric bool, a Chain numbered 1 and 5.
+    let model = ProfileModel::load(
+        include_str!("testdata/profile_norm.xml"),
+        Some(PathBuf::from("profile_norm.xml")),
+        &LoadContext::default(),
+    )
+    .unwrap();
+    let got = collect_wires(&model, LEFT_ID, None, &Env::new());
+    let want = json_of(include_str!("testdata/wires_norm.json"));
+    for key in ["outputs", "tree"] {
+        assert_eq!(got[key], want[key], "{key}");
+    }
+    let (g, w) = (
+        got["actions"].as_array().unwrap(),
+        want["actions"].as_array().unwrap(),
+    );
+    assert_eq!(g.len(), w.len());
+    for (a, b) in g.iter().zip(w) {
+        assert_eq!(a, b);
+    }
+    assert_eq!(got, want);
+    // The walk follows get_actions(): the true list before the false one.
+    let actions: Vec<&str> = got["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let at = |id: &str| {
+        actions
+            .iter()
+            .position(|a| a.contains(&format!("<action id=\"{id}")))
+            .unwrap()
+    };
+    assert!(at("6f0eca22") < at("e522fe6a"));
+}
+
+#[test]
+fn a_bad_wires_file_is_refused_on_read_back_with_pythons_text() {
+    let case = json_of(include_str!("testdata/read_back_bad.json"));
+    let env = Env::new();
+    let built = build_setup(&env, LEFT, BRACED, Some(&case["wires"]), false).unwrap();
+    assert_eq!(
+        read_back(&built.data).unwrap_err(),
+        case["problem"].as_str().unwrap()
+    );
+    // A good pack reads back.
+    let good = build_setup(&env, LEFT, BRACED, Some(&wires_all()), false).unwrap();
+    assert!(read_back(&good.data).is_ok());
+}
+
+// ---- the actions' write hooks (RUST-GMAP-DIFFS) ----
+
+fn vjoy_blocks(wires: &Value) -> Vec<String> {
+    wires["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|a| a.as_str())
+        .filter(|a| a.contains("type=\"map-to-vjoy\""))
+        .map(str::to_owned)
+        .collect()
+}
+
+fn rules_with(
+    hook: crate::profile_model::WriteHook,
+) -> std::sync::Arc<crate::profile_model::ActionRules> {
+    let mut rules = crate::profile_model::ActionRules::new();
+    rules.register("map-to-vjoy", "Map to vJoy", |_| Vec::new());
+    rules.register_writer("map-to-vjoy", hook);
+    std::sync::Arc::new(rules)
+}
+
+#[test]
+fn an_action_the_hook_drops_is_left_out_of_the_actions_but_stays_in_the_lines() {
+    let mut model = profile();
+    let before = collect_wires(&model, LEFT_ID, None, &Env::new());
+    assert!(!vjoy_blocks(&before).is_empty());
+    model.set_rules(Some(rules_with(|_, _| None)));
+    let after = collect_wires(&model, LEFT_ID, None, &Env::new());
+    assert!(vjoy_blocks(&after).is_empty());
+    assert_eq!(after["modes"], before["modes"]);
+    assert_eq!(after["outputs"], before["outputs"]);
+}
+
+#[test]
+fn an_action_the_hook_writes_gets_the_label_and_mode_last_as_python_writes_them() {
+    let mut model = profile();
+    model.set_rules(Some(rules_with(|action, _| {
+        let mut node = Element::new("action");
+        node.attributes = action.attributes.clone();
+        node.children
+            .push(Node::Element(Element::with_text("marker", "x")));
+        Some(node)
+    })));
+    let wires = collect_wires(&model, LEFT_ID, None, &Env::new());
+    let blocks = vjoy_blocks(&wires);
+    assert!(!blocks.is_empty());
+    for block in blocks {
+        assert!(
+            block.contains("<marker>x</marker><property type=\"string\"><name>action-label</name>")
+        );
+        assert!(
+            block.ends_with("</value></property></action>")
+                && block.contains("<name>activation-mode</name>")
+        );
+    }
+}

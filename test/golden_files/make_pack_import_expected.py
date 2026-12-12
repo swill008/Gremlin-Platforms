@@ -8,6 +8,12 @@ it before the import (`<name>_in.xml`), the profile after `device_pack.apply_zip
 (`<name>_profile.xml`), and `<name>.json`: the answer, the module files under the
 modules folder after the import (relative path -> text), the pictures (base64) and
 the wires plan / item ids / limits Python computes for the same pack.
+
+The rest of the Device Pack import (RUST-PACK-IMPORT-REST) is recorded too: for every
+scenario the window's rows (`describe_zip`), the warning (`preview_import`,
+`preview_new`) and the driver notes under four driver states; for the `und*` scenarios
+the Undo Import steps (the answer, the files and the profile after each); for `new1` the
+pack imported as a new device (`import_as_new`) and its undo.
 """
 
 import base64
@@ -34,7 +40,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import gremlin.profile  # noqa: E402
 from gremlin import device_pack, shared_state, util  # noqa: E402
-from gremlin.modules import store  # noqa: E402
+from gremlin.modules import output, store  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location(
     "_device_folders", ROOT / "test/unit/_device_folders.py"
@@ -49,6 +55,25 @@ RIGHT_ID = "12345678-1234-1234-1234-1234567890ab"
 THIRD_ID = "22222222-2222-2222-2222-222222222222"
 VJOY_ID = "33333333-3333-3333-3333-333333333333"
 shared_state.current_profile = None
+
+# No real driver is touched: the generator sets the driver state it wants.
+STATE = {"vjoy": True, "devices": set(range(1, 17)), "xbox": True}
+output.vjoy_driver_found = lambda: STATE["vjoy"]
+output.vjoy_exists = lambda number: number in STATE["devices"]
+output.xbox_available = lambda: STATE["xbox"]
+output.xbox_driver_installed = lambda: False
+output.xbox_error = lambda: ""
+
+
+def _profile_only_delete(name: str) -> object:
+    """mode_delete.delete_mode without the running mode stack (no program is running
+    here): the profile's own delete, which is what Rust's Undo does."""
+    return shared_state.current_profile.modes.delete_mode(name)
+
+
+import gremlin.mode_delete  # noqa: E402
+
+gremlin.mode_delete.delete_mode = _profile_only_delete
 
 _n = [0]
 
@@ -240,6 +265,49 @@ def snapshot(folder: pathlib.Path) -> dict[str, str]:
     return files
 
 
+def norm_urls(value: object) -> object:
+    """Picture URLs are temp paths: only the file name is compared."""
+    if isinstance(value, dict):
+        return {
+            k: (
+                v.rsplit("/", 1)[-1]
+                if k in ("url", "photoUrl") and isinstance(v, str)
+                else norm_urls(v)
+            )
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [norm_urls(v) for v in value]
+    return value
+
+
+def driver_cases(pack: object, target: object, sel: object, braced: object) -> list:
+    """describe / preview drivers under four driver states, and the notes' words."""
+    cases = []
+    for vjoy, devices, xbox in (
+        (True, set(range(1, 17)), True),
+        (False, set(), False),
+        (True, {1}, False),
+        (True, {2}, True),
+    ):
+        STATE.update(vjoy=vjoy, devices=devices, xbox=xbox)
+        cases.append(
+            {
+                "vjoy": vjoy,
+                "devices": sorted(devices),
+                "xbox": xbox,
+                "vjoy_problem": list(output.vjoy_driver_problem()),
+                "xbox_problem": list(output.xbox_driver_problem()),
+                "describe": device_pack.describe_zip(pack)["drivers"],
+                "preview": device_pack.preview_import(
+                    pack, target, sel, target_guid=braced
+                )["drivers"],
+            }
+        )
+    STATE.update(vjoy=True, devices=set(range(1, 17)), xbox=True)
+    return cases
+
+
 def run(
     name: str,
     target: str,
@@ -250,6 +318,7 @@ def run(
     outputs: dict[str, str] | None = None,
     with_output: bool = False,
     put_existing_vjoy: int | bool = False,
+    record: str = "",
 ) -> dict[str, object]:
     global modules
     shutil.rmtree(modules, ignore_errors=True)
@@ -294,19 +363,52 @@ def run(
     plan = device_pack._plan_wires(
         loaded["wires"], {i for i in items if i.startswith("wire:")}, limits
     )
+    braced = ("{" + target_guid.upper() + "}") if target_guid else ""
+    shared_state.current_profile = prof
+    window = {
+        "describe": norm_urls(device_pack.describe_zip(pack)),
+        "preview": device_pack.preview_import(pack, target, sel, target_guid=braced),
+        "preview_new": device_pack.preview_new(pack, target, sel),
+        "drivers": driver_cases(pack, target, sel, braced),
+    }
+    device_pack.drop_preview()
     _n[0] = 0
     answer = device_pack.apply_zip(
         pack,
         target,
         sel,
         prof,
-        record_undo=False,
+        record_undo=bool(record),
         fresh=fresh,
-        target_guid=("{" + target_guid.upper() + "}") if target_guid else "",
+        target_guid=braced,
     )
     prof.to_xml(p)
     (OUT / f"{name}_profile.xml").write_bytes(p.read_bytes())
+    undo = None
+    if record:
+        undo = {
+            "can_undo": device_pack.can_undo_import(),
+            "files_after_import": snapshot(modules),
+        }
+        if record == "ask":
+            # A later save of the module file: Restore Import asks first, then forces.
+            module = device_pack._device_path(target, braced)
+            module.write_bytes(module.read_bytes() + b" ")
+            undo["changed"] = device_pack.changed_since_import()
+            undo["asked"] = device_pack.undo_import()
+            undo["still_can_undo"] = device_pack.can_undo_import()
+            undo["forced"] = device_pack.undo_import(force=True)
+        else:
+            undo["changed"] = device_pack.changed_since_import()
+            undo["done"] = device_pack.undo_import()
+        undo["can_undo_after"] = device_pack.can_undo_import()
+        undo["again"] = device_pack.undo_import()
+        undo["files_after_undo"] = snapshot(modules)
+        prof.to_xml(p)
+        (OUT / f"{name}_undone.xml").write_bytes(p.read_bytes())
     result = {
+        "window": window,
+        "undo": undo,
         "answer": {k: answer.get(k) for k in ("ok", "error", "report", "device")},
         "files_before": before,
         "files_after": snapshot(modules),
@@ -322,6 +424,7 @@ def run(
         },
         "vjoy_ids": vjoy_ids(wires),
     }
+    shared_state.current_profile = None
     (OUT / f"{name}.json").write_text(
         json.dumps(result, indent=1, default=str), encoding="utf-8"
     )
@@ -394,6 +497,140 @@ if first_vjoy:
         with_output=True,
         put_existing_vjoy=first_vjoy + 1,
     )
+# D: Restore Import: everything back; a later save is asked about, then forced.
+run("und1", "Right stick", RIGHT_ID, ITEMS, RIGHT_DOC, record="ask")
+if first_vjoy:
+    run(
+        "und2",
+        "Right stick",
+        RIGHT_ID,
+        ["in.checks", f"out:{slug}.checks", "wire:Default"],
+        RIGHT_DOC,
+        outputs={slug: f"vJoy {first_vjoy + 1}"},
+        with_output=True,
+        put_existing_vjoy=first_vjoy + 1,
+        record="plain",
+    )
+
+
+def run_new(name: str, items: list[str], taken: bool) -> None:
+    """The pack imported as a new device, then Restore Import."""
+    global modules
+    shutil.rmtree(modules, ignore_errors=True)
+    modules.mkdir()
+    _n[0] = 0
+    prof_src, _left = source_profile()
+    wires = device_pack._collect_wires(LEFT_ID, None, prof_src)
+    pack = build_pack(name, wires, False)
+    if taken:
+        # Another device's folder holds the name: the new one gets "(2)".
+        other = modules / "Left stick"
+        other.mkdir()
+        (other / "device.json").write_text(
+            json.dumps({"format": 1, "id": "name:other", "name": "Other"}, indent=2)
+            + "\n",
+            encoding="utf-8",
+        )
+    p = canonical(name + "_target.xml")
+    (OUT / f"{name}_in.xml").write_bytes(p.read_bytes())
+    prof = gremlin.profile.Profile(bind=False)
+    prof.from_xml(p)
+    shared_state.current_profile = prof
+    sel = {"items": items}
+    before = snapshot(modules)
+    window = {
+        "preview_new": device_pack.preview_new(pack, "", sel),
+        "describe": norm_urls(device_pack.describe_zip(pack)),
+    }
+    device_pack.drop_preview()
+    _n[0] = 0
+    answer = device_pack.import_as_new(pack, "", sel)
+    prof.to_xml(p)
+    (OUT / f"{name}_profile.xml").write_bytes(p.read_bytes())
+    after = snapshot(modules)
+    folders = sorted(d.name for d in modules.iterdir() if d.is_dir())
+    can = device_pack.can_undo_import()
+    undone = device_pack.undo_import()
+    prof.to_xml(p)
+    (OUT / f"{name}_undone.xml").write_bytes(p.read_bytes())
+    after_undo = snapshot(modules)
+    folders_after_undo = sorted(d.name for d in modules.iterdir() if d.is_dir())
+    # Refused: the device by its id has a folder now? Import again after undo is fine;
+    # import twice without undo is refused.
+    device_pack.import_as_new(pack, "", sel)
+    refused = device_pack.import_as_new(pack, "", sel)
+    result = {
+        "window": window,
+        "answer": {
+            k: answer.get(k)
+            for k in ("ok", "error", "report", "device", "folder", "target")
+        },
+        "files_before": before,
+        "files_after": after,
+        "folders_after": folders,
+        "can_undo": can,
+        "undone": undone,
+        "files_after_undo": after_undo,
+        "folders_after_undo": folders_after_undo,
+        "refused": {k: refused.get(k) for k in ("ok", "error")},
+        "folders_final": sorted(d.name for d in modules.iterdir() if d.is_dir()),
+    }
+    shared_state.current_profile = None
+    (OUT / f"{name}.json").write_text(
+        json.dumps(result, indent=1, default=str), encoding="utf-8"
+    )
+
+
+run_new("new1", ["in.checks", "in.names", "in.calibration", "wire:Default"], False)
+run_new("new2", ["in.checks", "wire:Default"], True)
+device_pack.drop_preview()
+# The words ElementTree gives for XML that is not well formed (an action block `_needs`
+# reads), for the Rust scanner to match.
+import xml.etree.ElementTree as ET  # noqa: E402
+
+XML_CASES = [
+    "<oops",
+    "",
+    "   ",
+    "<a></b>",
+    "<a><b></a>",
+    "<a x=1/>",
+    "text",
+    "<a>&bad;</a>",
+    "<a",
+    "<a></a><b/>",
+    "<a>\n  <b></c></a>",
+    "<a x='1' x='2'/>",
+    "<a><",
+    "<a>&",
+    "<a x=\"1\"y='2'/>",
+    "<?xml version='1.0'?>\n<a>",
+    "<a b></a>",
+    "<>",
+    "<a/>junk",
+    "<a>& </a>",
+    '<a x="<"/>',
+    "<a></a >",
+    "<a></a",
+    "<a><!-- x </a>",
+    "<a x='1/>",
+    "<a/",
+    "<a/x>",
+    "<a>&#12;&amp;</a>",
+    "<a>&#x;</a>",
+    "<a b='1'c='2'/>",
+    "<a></a></a>",
+    "<a><b/></a>\n",
+    "<a>\u00e9</b>",
+]
+cases = []
+for text in XML_CASES:
+    try:
+        ET.fromstring(text)
+        cases.append({"text": text, "error": None})
+    except ET.ParseError as exc:
+        cases.append({"text": text, "error": str(exc)})
+(OUT / "xml_errors.json").write_text(json.dumps(cases, indent=1), encoding="utf-8")
 print("ok", OUT)
 sys.stdout.flush()
 os._exit(0)

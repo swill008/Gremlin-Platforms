@@ -34,6 +34,7 @@ import json
 import os
 import pathlib
 import sys
+import threading
 import time
 import traceback
 from collections.abc import Callable, Iterator
@@ -281,7 +282,9 @@ class FakeVJoyDevice:
     def pressed(self) -> list[int]:
         return sorted(
             index
-            for (kind, index), value in self.state.items()
+            # The program's input thread adds keys while a test reads; list()
+            # copies the items in one step under the GIL.
+            for (kind, index), value in list(self.state.items())
             if kind == "button" and value
         )
 
@@ -299,20 +302,26 @@ class FakeVJoy:
     opened: dict[int, list[FakeVJoyDevice]] = {}
     resets: int = 0
 
+    _lock = threading.RLock()
+
     def __getitem__(self, vjoy_id: int) -> FakeVJoyDevice:
-        devices = FakeVJoy.vjoy_devices
-        if vjoy_id not in devices:
-            device = FakeVJoyDevice(vjoy_id)
-            devices[vjoy_id] = device
-            FakeVJoy.opened.setdefault(vjoy_id, []).append(device)
-        return devices[vjoy_id]
+        # Two threads asking for one id must get one device object.
+        with FakeVJoy._lock:
+            devices = FakeVJoy.vjoy_devices
+            if vjoy_id not in devices:
+                device = FakeVJoyDevice(vjoy_id)
+                devices[vjoy_id] = device
+                FakeVJoy.opened.setdefault(vjoy_id, []).append(device)
+            return devices[vjoy_id]
 
     @classmethod
     def reset(cls) -> None:
-        for device in cls.vjoy_devices.values():
-            device.invalidate()
-        cls.vjoy_devices = {}
-        cls.resets += 1
+        # The program's output thread opens devices (adds keys) meanwhile.
+        with cls._lock:
+            for device in list(cls.vjoy_devices.values()):
+                device.invalidate()
+            cls.vjoy_devices = {}
+            cls.resets += 1
 
     @classmethod
     def held_buttons(cls, vjoy_id: int = 1) -> list[int]:
@@ -378,7 +387,8 @@ class Journey:
         # No walk of the PC's HID devices (SHAKE-STRESS-07): every caller
         # (Hardware Hide, Device Reset, the device watch, Input Tester link)
         # goes through this one function. Scripts that need rows fake their
-        # own on top (device_reset.set_enumerator, gremlin.ui.hidhide).
+        # own on top (device_reset.set_enumerator; the HidHide model is Rust,
+        # `gremlin.ui.rust_install`).
         from gremlin import hidhide_driver
 
         hidhide_driver._list_hidhide_class_enum = (  # type: ignore[assignment]

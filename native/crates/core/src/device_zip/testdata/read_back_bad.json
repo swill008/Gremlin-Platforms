@@ -1,0 +1,15 @@
+{
+ "wires": {
+  "modes": [
+   {
+    "name": "Default",
+    "lines": "nope",
+    "inputs": []
+   }
+  ],
+  "actions": [],
+  "outputs": [],
+  "tree": {}
+ },
+ "problem": "Its wires.json has lines in mode \"Default\" that are not a list of text."
+}

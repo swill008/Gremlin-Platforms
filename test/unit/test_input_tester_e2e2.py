@@ -693,23 +693,32 @@ def test_plain_mode_keeps_the_log_in_memory_and_writes_no_file(
 def test_hidhide_page_warns_about_a_game_started_before_the_change(
     gremlin_side: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, qapp: object
 ) -> None:
-    from gremlin import input_tester_link, process_paths
-    from gremlin.ui import hidhide as hh
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin import hidhide_driver, hidhide_setup, input_tester_link, process_paths
 
     game_start = datetime(2026, 10, 10, 9, 15, 0)
     running = [(_GAME, game_start), (r"C:\Windows\explorer.exe", game_start)]
     monkeypatch.setattr(
         process_paths, "running_programs", lambda names=None: list(running)
     )
-    model = hh.HidHideModel()
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: False)
+    monkeypatch.setattr(hidhide_driver, "list_hid_devices", lambda g=False: [])
     # The tester counts only when it is on the list (02 S118, like a game).
-    model._games = [
-        {"name": "Star Citizen", "path": _GAME},
-        {"name": "Gremlin Input Tester", "path": _TESTER_EXE},
-    ]
+    monkeypatch.setattr(
+        hidhide_setup,
+        "load_games",
+        lambda: [
+            {"name": "Star Citizen", "path": _GAME},
+            {"name": "Gremlin Input Tester", "path": _TESTER_EXE},
+        ],
+    )
+    model = HidHideModel()
     model.setPageOpen(True)
-    assert model.staleGameWarnings == []  # no change made or seen yet
-    assert model.staleTesterWarning == ""
+    assert model.property("staleGameWarnings") == []  # no change made or seen yet
+    assert model.property("staleTesterWarning") == ""
     model.setPageOpen(False)
 
     input_tester_link.record_hidhide_change(
@@ -717,12 +726,12 @@ def test_hidhide_page_warns_about_a_game_started_before_the_change(
     )
     running.append((_TESTER_EXE, datetime(2026, 10, 10, 9, 20, 0)))
     model.setPageOpen(True)
-    assert model.staleGameWarnings == [
+    assert model.property("staleGameWarnings") == [
         "StarCitizen.exe was started (09:15) before the last HidHide change "
         "(09:40): restart it so the change applies. HidHide only checks "
         "devices when a program opens them."
     ]
-    assert model.staleTesterWarning == (
+    assert model.property("staleTesterWarning") == (
         "Gremlin Input Tester was started (09:20) before the last HidHide "
         "change (09:40): restart it so the change applies. Restart Input "
         "Tester opens a new one; close the old window."
@@ -736,8 +745,8 @@ def test_hidhide_page_warns_about_a_game_started_before_the_change(
     # Started after the change: nothing to say.
     running[:] = [(_GAME, datetime(2026, 10, 10, 9, 45, 0))]
     model.setPageOpen(True)
-    assert model.staleGameWarnings == []
-    assert model.staleTesterWarning == ""
+    assert model.property("staleGameWarnings") == []
+    assert model.property("staleTesterWarning") == ""
     model.setPageOpen(False)
 
 

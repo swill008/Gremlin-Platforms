@@ -4,7 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 
-import Gremlin.Config
+import Gremlin.Backend
 import Gremlin.UI
 
 Item {
@@ -13,10 +13,8 @@ Item {
     implicitHeight: _combo.implicitHeight
     implicitWidth: _combo.implicitWidth
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this row.
-    readonly property TTSVoiceSelectionModel _model:
-        ModelFactory.create("TTSVoiceSelectionModel", _root)
+    // The Rust TTSVoiceSelectionModel (Gremlin.Backend); it lives as long as this row.
+    readonly property TTSVoiceSelectionModel _model: TTSVoiceSelectionModel {}
 
     ComboBox {
         id: _combo

@@ -8,7 +8,9 @@
 Only when the program starts with --test-api or GREMLIN_TEST_API=1
 (enable(), before any driver loads). Then nothing reaches the PC: the
 joystick driver, vJoy, ViGEm and the key and mouse output are fakes that
-remember what the program sent, and gremlin.clock is a clock only
+remember what the program sent, sound, speech, OSC sends and Run Command
+launches are recorded (FakeHostServices) and not performed, and gremlin.clock
+is a clock only
 test.step_clock moves. In normal mode none of this is installed and the
 calls are not registered (control_api answers "unknown_call").
 
@@ -113,6 +115,13 @@ class FakeClock:
         # for threads that aren't sleepers yet, e.g. settle_macros.
         self.settle_hook: Callable[[], object] | None = None
 
+    def _at(self, seconds: float) -> float:
+        """The clock's time `seconds` from now, to the microsecond. A sleep's
+        length often comes from two monotonic readings (next tick - now);
+        their float error would put the wake a hair after a step of exactly
+        that length, so it would wake a step late. The caller holds _cond."""
+        return round(self._elapsed + float(seconds), 6)
+
     def now(self) -> float:
         with self._cond:
             return self._now0 + self._elapsed
@@ -142,7 +151,7 @@ class FakeClock:
         poll = 0.25 if event is None else EVENT_POLL_S
         with self._cond:
             self._seq += 1
-            wake_at = self._elapsed + float(seconds)
+            wake_at = self._at(seconds)
             self._sleepers[me] = (wake_at, self._seq)
             if event is not None:
                 self._sleep_events[me] = event
@@ -182,7 +191,7 @@ class FakeClock:
         """A threads.ClockTimer, due seconds from now."""
         with self._cond:
             self._seq += 1
-            timer.due = self._elapsed + timer.seconds
+            timer.due = self._at(timer.seconds)
             timer.order = self._seq
             self._timers = [t for t in self._timers if t.is_alive()]
             self._timers.append(timer)
@@ -217,7 +226,7 @@ class FakeClock:
         woken_total = 0
         fired = 0
         with self._cond:
-            target = self._elapsed + max(0.0, float(seconds))
+            target = self._at(max(0.0, float(seconds)))
         if self.settle_hook is not None:
             self.settle_hook()
         for _ in range(STEP_LIMIT):
@@ -281,10 +290,20 @@ def settle_macros(fake: FakeClock, limit_s: float = SETTLE_LIMIT_S) -> bool:
         time.sleep(0.002)
 
 
+# Where the fake monotonic clock starts (seconds), see _install_clock.
+FAKE_MONOTONIC_START = 1000.0
+
+
 def _install_clock() -> FakeClock:
     from gremlin import clock
 
-    fake = FakeClock(time.time(), time.monotonic())
+    # The monotonic clock starts at a small round number, not the PC's
+    # uptime: at an uptime of days a float keeps only ~1e-10 s, so a 10 ms
+    # tick measured as (now - last) came out a hair short and the mouse
+    # motion loop sent 1 px where 2 px were due (the Rust app's clock is
+    # exact). Every program wait is measured on this clock, so only the
+    # starting number changes.
+    fake = FakeClock(time.time(), FAKE_MONOTONIC_START)
     clock.now = fake.now  # type: ignore[assignment]
     clock.monotonic = fake.monotonic  # type: ignore[assignment]
     clock.sleep = fake.sleep  # type: ignore[assignment]
@@ -830,18 +849,71 @@ def _install_dill(vjoy: FakeVJoyDriver) -> None:
     dill.DILL._dill_initialized = False  # noqa: SLF001
 
 
+# --- sound, speech, OSC and commands -----------------------------------------
+
+
+class FakeHostServices:
+    """Sound, speech, OSC sends and Run Command launches, recorded and never
+    performed (13 S32, D-13-TEST-MODE-RECORDS). Installed at the owners'
+    seams: audio_player, tts, osc_output and the Run Command plugin; what
+    each owner does before it (sound and speech dropped with no Run on)
+    still happens. No control call reads these; tests read the lists."""
+
+    def __init__(self) -> None:
+        self.sounds: list[tuple[str, int]] = []
+        self.speech: list[tuple[Any, Any]] = []
+        self.osc: list[tuple[str, int, str, list]] = []
+        self.commands: list[tuple[str, list[str]]] = []
+
+    def reset(self) -> None:
+        self.sounds.clear()
+        self.speech.clear()
+        self.osc.clear()
+        self.commands.clear()
+
+    def play(self, file_name: str, volume: int) -> None:
+        self.sounds.append((file_name, volume))
+
+    def speak(self, request: Any, mode: Any) -> None:  # noqa: ANN401
+        self.speech.append((request, mode))
+
+    def osc_client(self, host: str, port: int) -> Any:  # noqa: ANN401
+        services = self
+
+        class _Client:
+            def send_message(self, address: str, args: Any) -> None:  # noqa: ANN401
+                services.osc.append((host, port, address, list(args)))
+
+        return _Client()
+
+    def launch(self, executable: str, arguments: list[str]) -> bool:
+        self.commands.append((executable, list(arguments)))
+        return True
+
+
+def _install_host_services(fake: FakeHostServices) -> None:
+    from action_plugins import run_command
+    from gremlin import audio_player, osc_output, tts
+
+    audio_player.set_recorder(fake.play)
+    tts.set_recorder(fake.speak)
+    osc_output.set_client_factory(fake.osc_client)
+    run_command.set_launcher(fake.launch)
+
+
 # --- test mode ----------------------------------------------------------------
 
 
 _vjoy: FakeVJoyDriver | None = None
 _vigem: FakeViGEm | None = None
 _sent: SentInput | None = None
+_host: FakeHostServices | None = None
 
 
 def enable(vjoy_ids: Sequence[int] = (1,)) -> None:
     """Test mode from now on (once; again does nothing): the fakes and the
     fake clock go in. Called at the start, before any driver loads."""
-    global _enabled, _vjoy, _vigem, _sent, _clock
+    global _enabled, _vjoy, _vigem, _sent, _clock, _host
     with _lock:
         if _enabled:
             return
@@ -852,13 +924,15 @@ def enable(vjoy_ids: Sequence[int] = (1,)) -> None:
         _install_vjoy(_vjoy)
         _install_vigem(_vigem)
         _install_input(_sent)
+        _host = FakeHostServices()
+        _install_host_services(_host)
         _clock = _install_clock()
         _enabled = True
     import logging
 
     logging.getLogger("system").warning(
         "Test mode: fake joystick driver, vJoy, ViGEm, key and mouse output, "
-        "and clock (test.* control calls)"
+        "sound, speech, OSC and command recorders, and clock (test.* control calls)"
     )
 
 
@@ -994,6 +1068,32 @@ def _step_clock(args: dict) -> dict:
     }
 
 
+def _keys_pending() -> bool:
+    from gremlin import keyboard
+
+    with keyboard._sender_cond:  # noqa: SLF001
+        return bool(keyboard._sender_queue) or keyboard._sender_busy > 0  # noqa: SLF001
+
+
+def _settle_keys() -> None:
+    """Waits (real time, bounded) until every key the program sent has been
+    sent, heard by the fake keyboard hook and handled on the input thread,
+    including keys that handling sent in turn."""
+    from gremlin import input_thread
+
+    limit = time.monotonic() + SETTLE_LIMIT_S
+    for _ in range(8):
+        while _keys_pending() and time.monotonic() < limit:
+            time.sleep(0.002)
+        if input_thread.is_running() and not input_thread.is_input_thread():
+            try:
+                input_thread.call_wait(lambda: None, timeout=INPUT_WAIT_S)
+            except TimeoutError:
+                return
+        if not _keys_pending() or time.monotonic() >= limit:
+            return
+
+
 def _reset(_args: dict) -> dict:
     assert _vjoy is not None and _vigem is not None and _sent is not None
     # The sticks' inputs at rest, through the driver callback as
@@ -1003,6 +1103,9 @@ def _reset(_args: dict) -> dict:
         _moved.items(), key=lambda kv: kv[0][1:]
     ):
         _deliver(guid, input_type, index, _REST[input_type])
+    # Keys those rests let go of come back as keyboard input and may write
+    # in turn: that is part of what they wrote, so it lands first.
+    _settle_keys()
     _sent.reset()
     _vjoy.reset()
     _vigem.reset()

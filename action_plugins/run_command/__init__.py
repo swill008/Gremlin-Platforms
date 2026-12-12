@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import (
     TYPE_CHECKING,
     List,
@@ -39,6 +39,23 @@ if TYPE_CHECKING:
     pass
 
 
+# Test mode (gremlin/test_api.py, 13 S32): a launcher that records the request
+# in place of starting the program.
+_launcher: Callable[[str, list[str]], bool] | None = None
+
+
+def set_launcher(launcher: Callable[[str, list[str]], bool] | None) -> None:
+    global _launcher
+    _launcher = launcher
+
+
+def start_detached(executable: str, arguments: list[str]) -> bool:
+    """Starts a program detached; True if it started."""
+    if _launcher is not None:
+        return _launcher(executable, arguments)
+    return bool(QtCore.QProcess.startDetached(executable, arguments)[0])
+
+
 class RunCommandFunctor(AbstractFunctor):
     """Launches an external program in a fire-and-forget manner."""
 
@@ -61,7 +78,7 @@ class RunCommandFunctor(AbstractFunctor):
         arguments = QtCore.QProcess.splitCommand(self.data.arguments)
         executable = self.data.executable
         try:
-            started = QtCore.QProcess.startDetached(executable, arguments)[0]
+            started = start_detached(executable, arguments)
         except Exception:
             started = False
         if not started:

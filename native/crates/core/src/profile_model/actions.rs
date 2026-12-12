@@ -203,8 +203,18 @@ pub fn reachable<'a>(library: &'a [Element], roots: &[String]) -> Vec<&'a str> {
 /// Python `ElementTree.tostring(node, encoding="unicode")`.
 pub fn et_tostring(element: &Element) -> String {
     let mut out = String::new();
-    write_et(&mut out, element);
+    let mut element = std::borrow::Cow::Borrowed(element);
+    if has_namespaced_name(&element) {
+        crate::profile_xml::qualify_namespaces(element.to_mut());
+    }
+    write_et(&mut out, &element);
     out
+}
+
+fn has_namespaced_name(element: &Element) -> bool {
+    element.tag.starts_with('{')
+        || element.attributes.iter().any(|(k, _)| k.starts_with('{'))
+        || element.elements().any(has_namespaced_name)
 }
 
 fn write_et(out: &mut String, element: &Element) {

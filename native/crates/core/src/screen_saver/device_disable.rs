@@ -119,7 +119,7 @@ impl Journal {
                 return journal;
             }
         };
-        match serde_json::from_str::<Value>(&text) {
+        match crate::pyjson::parse(&text) {
             Ok(Value::Object(map)) => {
                 for (id, value) in map {
                     if let Value::Object(fields) = value {
@@ -183,7 +183,7 @@ impl Journal {
         let mut temp = path.clone().into_os_string();
         temp.push(".tmp");
         let temp = PathBuf::from(temp);
-        let text = serde_json::to_string_pretty(&self.to_json()).map_err(std::io::Error::other)?;
+        let text = crate::pyjson::dumps(&self.to_json(), &crate::pyjson::Style::indent(2).utf8());
         {
             use std::io::Write;
             let mut file = std::fs::File::create(&temp)?;

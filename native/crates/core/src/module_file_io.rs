@@ -1,0 +1,366 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A device's module file (`<Device Folder>/module.json`): read it to change it, and write
+//! it safely (`gremlin/modules/module_file.py`, the Python file `module_file_io` was
+//! renamed to). Where the file is belongs to the module store.
+//!
+//! A file that can't be read is never treated as empty: a save that would replace it with
+//! a nearly empty file is refused ([`ModuleFileDamaged`]) and the user is told. Writes go
+//! to a temporary file that then replaces the real one, so a crash or a full disk can't
+//! leave half a file.
+//!
+//! The reasons shown to the user carry Python's own words, byte for byte: the JSON error
+//! (`json.JSONDecodeError`: `pyjson::json_error_text`, a port of CPython's C scanner), the
+//! UTF-8 error (`UnicodeDecodeError`: `pyjson::utf8_error_text`) and the OS error
+//! (`OSError`: `library::os_error_text`). The JSON is read and written by `pyjson`, so the
+//! values are the ones Python reads (NaN, Infinity, lone surrogates, deep nesting).
+
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use serde_json::{Map, Value};
+use sha1::{Digest, Sha1};
+
+use crate::clock::Clock;
+use crate::library::{os_error_text, os_error_text_paths, OsStyle};
+use crate::py_repr::str_repr;
+use crate::pyjson::{parse, utf8_error_text};
+
+/// The module file exists but can't be read; it is left untouched
+/// (`module_file.ModuleFileDamaged`). Its text is Python's `str` of the error: the
+/// `repr` of `<path>: <reason>` (`GremlinError.__str__` quotes it).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModuleFileDamaged {
+    pub path: PathBuf,
+    pub reason: String,
+}
+
+impl ModuleFileDamaged {
+    /// Python's constructor also logs the error (`GremlinError.__init__`, the "system"
+    /// log at error level); this does the same.
+    pub fn new(path: &Path, reason: &str) -> Self {
+        let error = ModuleFileDamaged {
+            path: path.to_path_buf(),
+            reason: reason.to_owned(),
+        };
+        ::log::error!(target: "system", "{}", error.value());
+        error
+    }
+
+    /// `error.value`: `<path>: <reason>`.
+    pub fn value(&self) -> String {
+        format!("{}: {}", py_path_text(&self.path), self.reason)
+    }
+}
+
+impl std::fmt::Display for ModuleFileDamaged {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&str_repr(&self.value()))
+    }
+}
+
+impl std::error::Error for ModuleFileDamaged {}
+
+/// `str(Path(p))` as Python writes it on Windows: `\` separators, no `.` parts, no doubled
+/// or trailing separator.
+pub fn py_path_text(path: &Path) -> String {
+    use std::path::Component;
+    let mut out = PathBuf::new();
+    for part in path.components() {
+        if part != Component::CurDir {
+            out.push(part.as_os_str());
+        }
+    }
+    out.to_string_lossy().into_owned()
+}
+
+/// What `Path.read_text(encoding="utf-8")` gives: line ends `\r\n` and `\r` read as `\n`.
+pub(crate) fn universal_newlines(text: &str) -> String {
+    text.replace("\r\n", "\n").replace('\r', "\n")
+}
+
+/// The file's text as Python reads it, or the words for why it can't.
+fn read_text(path: &Path) -> Result<String, String> {
+    let bytes = fs::read(path).map_err(|e| {
+        format!(
+            "it can't be read ({})",
+            os_error_text(&e, &path_arg(path), OsStyle::Errno)
+        )
+    })?;
+    if let Some(text) = utf8_error_text(&bytes) {
+        return Err(format!("it can't be read ({text})"));
+    }
+    // The bytes were just checked.
+    Ok(universal_newlines(&String::from_utf8_lossy(&bytes)))
+}
+
+/// A path as Python's error texts show it (`repr` of `str(path)`, without the quotes).
+fn path_arg(path: &Path) -> String {
+    py_path_text(path)
+}
+
+/// Why the module file can't be read, or "" (missing or fine) (`damage_reason`).
+pub fn damage_reason(path: &Path) -> String {
+    damage_and_doc(path).1
+}
+
+/// (the parsed file, why it can't be read).
+fn damage_and_doc(path: &Path) -> (Option<Map<String, Value>>, String) {
+    if !path.is_file() {
+        return (None, String::new());
+    }
+    let text = match read_text(path) {
+        Ok(text) => text,
+        Err(reason) => return (None, reason),
+    };
+    match parse(&text) {
+        Ok(Value::Object(doc)) => (Some(doc), String::new()),
+        Ok(_) => (None, "it is not a module file".to_owned()),
+        Err(why) => (None, format!("it is not valid JSON ({why})")),
+    }
+}
+
+/// The module file's content to change and write back: `{}` when there is no file yet;
+/// `Err` when it exists but can't be read (`load_for_update`).
+pub fn load_for_update(path: &Path) -> Result<Map<String, Value>, ModuleFileDamaged> {
+    if !path.is_file() {
+        return Ok(Map::new());
+    }
+    match damage_and_doc(path) {
+        (Some(doc), _) => Ok(doc),
+        (None, reason) => Err(ModuleFileDamaged::new(path, &reason)),
+    }
+}
+
+// ---- Writing --------------------------------------------------------------------------
+
+/// A write that failed: the OS error and Python's text for it (`OSError`'s `str`).
+#[derive(Debug)]
+pub struct WriteError {
+    pub error: io::Error,
+    pub text: String,
+}
+
+impl std::fmt::Display for WriteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.text)
+    }
+}
+
+impl std::error::Error for WriteError {}
+
+/// Waits between swap attempts (`_SWAP_WAITS`): about 0.75 s in all.
+pub const SWAP_WAITS: [Duration; 4] = [
+    Duration::from_millis(50),
+    Duration::from_millis(100),
+    Duration::from_millis(200),
+    Duration::from_millis(400),
+];
+
+/// `_long`: the path in Windows' extended-length form (`\\?\C:\...`) when it nears the
+/// 260-character limit: the temporary file's suffix can push a file that fits past it. Other
+/// paths are left as they are.
+pub fn long_path(path: &Path) -> PathBuf {
+    if !cfg!(windows) {
+        return path.to_path_buf();
+    }
+    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let text = absolute.to_string_lossy().into_owned();
+    if text.chars().count() < 240 || text.starts_with("\\\\") {
+        return path.to_path_buf();
+    }
+    PathBuf::from(format!("\\\\?\\{text}"))
+}
+
+/// Eight hex digits of its own (`uuid.uuid4().hex[:8]`).
+fn unique_suffix(clock: &dyn Clock) -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let mut hash = Sha1::new();
+    hash.update(std::process::id().to_le_bytes());
+    hash.update(COUNTER.fetch_add(1, Ordering::Relaxed).to_le_bytes());
+    let nanos = clock
+        .now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    hash.update(nanos.to_le_bytes());
+    hex::encode(hash.finalize())[..8].to_owned()
+}
+
+/// `Path.mkdir(parents=..., exist_ok=...)` as pathlib does it (so the error names the path
+/// pathlib names): a missing parent is made first, and a folder that is there already is
+/// fine when `exist_ok`.
+fn py_mkdir(path: &Path, parents: bool, exist_ok: bool) -> Result<(), WriteError> {
+    let failed = |error: io::Error| WriteError {
+        text: os_error_text(&error, &path_arg(path), OsStyle::WinError),
+        error,
+    };
+    match fs::create_dir(path) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {
+            let parent = match path.parent() {
+                Some(p) if !p.as_os_str().is_empty() => p,
+                Some(_) => Path::new("."),
+                None => return Err(failed(e)),
+            };
+            if !parents || parent == path {
+                return Err(failed(e));
+            }
+            py_mkdir(parent, true, true)?;
+            py_mkdir(path, false, exist_ok)
+        }
+        Err(e) => {
+            if !exist_ok || !path.is_dir() {
+                return Err(failed(e));
+            }
+            Ok(())
+        }
+    }
+}
+
+/// `_swap`: Windows refuses the swap while another program (antivirus, an indexer) has the
+/// file open for a moment: tried again after a short wait, then the last refusal is returned.
+fn swap(temporary: &Path, path: &Path, clock: &dyn Clock) -> io::Result<()> {
+    for wait in SWAP_WAITS {
+        if fs::rename(temporary, path).is_ok() {
+            return Ok(());
+        }
+        clock.sleep(wait);
+    }
+    fs::rename(temporary, path)
+}
+
+/// `write_bytes`: writes the whole file safely: a temporary file, then a swap. A crash
+/// mid-write leaves the old file whole; a swap refused every time is an error with the old
+/// file untouched (never written in place). No History here: module files are written
+/// through the module store, the one place History is hooked.
+pub fn write_bytes(path: &Path, data: &[u8], clock: &dyn Clock) -> Result<(), WriteError> {
+    write_bytes_named(path, data, clock, &unique_suffix(clock))
+}
+
+/// [`write_bytes`] with the temporary file's suffix given (`<name>.<suffix>.tmp`).
+pub fn write_bytes_named(
+    path: &Path,
+    data: &[u8],
+    clock: &dyn Clock,
+    suffix: &str,
+) -> Result<(), WriteError> {
+    let parent = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    py_mkdir(parent, true, true)?;
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let temporary = long_path(&path.with_file_name(format!("{name}.{suffix}.tmp")));
+    let result = fs::write(&temporary, data)
+        .map_err(|error| WriteError {
+            text: os_error_text(&error, &path_arg(&temporary), OsStyle::Errno),
+            error,
+        })
+        .and_then(|()| {
+            swap(&temporary, path, clock).map_err(|error| WriteError {
+                text: os_error_text_paths(
+                    &error,
+                    &[&path_arg(&temporary), &path_arg(path)],
+                    OsStyle::WinError,
+                ),
+                error,
+            })
+        });
+    if result.is_err() {
+        // The new data couldn't be written (a full disk) or the swap was refused every
+        // time: the file stays as it was. Writing it directly would only risk cutting it
+        // short.
+        let _ = fs::remove_file(&temporary);
+    }
+    result
+}
+
+// ---- Text -----------------------------------------------------------------------------
+
+/// The encodings module files, profiles and settings are written in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Encoding {
+    Utf8,
+    /// `utf-8-sig`: a byte-order mark first.
+    Utf8Sig,
+}
+
+/// `encode`'s `newline`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Newline<'a> {
+    /// `None`: line ends turned into the system's.
+    System,
+    /// `""`: line ends as they are.
+    Keep,
+    /// Any other text.
+    Custom(&'a str),
+}
+
+impl<'a> Newline<'a> {
+    /// Python's argument: `None`, `""` or text.
+    pub fn from_python(newline: Option<&'a str>) -> Self {
+        match newline {
+            None => Newline::System,
+            Some("") => Newline::Keep,
+            Some(text) => Newline::Custom(text),
+        }
+    }
+}
+
+/// `encode`: the text as a text file is written.
+pub fn encode(text: &str, encoding: Encoding, newline: Newline<'_>) -> Vec<u8> {
+    let text = match newline {
+        Newline::System => {
+            let sep = if cfg!(windows) { "\r\n" } else { "\n" };
+            text.replace("\r\n", "\n").replace('\n', sep)
+        }
+        Newline::Keep => text.to_owned(),
+        Newline::Custom(sep) => text.replace("\r\n", "\n").replace('\n', sep),
+    };
+    let mut out = Vec::with_capacity(text.len() + 3);
+    if encoding == Encoding::Utf8Sig {
+        out.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
+    }
+    out.extend_from_slice(text.as_bytes());
+    out
+}
+
+// ---- What the user is told -------------------------------------------------------------
+
+/// A module file as the user is told it: `<device folder>\module.json` (`_shown_path`).
+fn shown_path(path: &Path) -> String {
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    match path.parent().and_then(Path::file_name) {
+        Some(parent) => format!("{}\\{name}", parent.to_string_lossy()),
+        None => name,
+    }
+}
+
+/// What the user is told when a save into a damaged file is refused (`refused_message`).
+pub fn refused_message(error: &ModuleFileDamaged) -> String {
+    format!(
+        "Nothing was saved: the module file {} is damaged ({}). Its device's inputs are \
+         blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the \
+         device's card (the damaged file is kept).",
+        shown_path(&error.path),
+        error.reason
+    )
+}
+
+/// What `report_refused` shows in the program's error dialog: (the message, the detail,
+/// `str(error.path)`), for `signal.display_error(message, detail)`.
+pub fn refused_report(error: &ModuleFileDamaged) -> (String, String) {
+    (refused_message(error), py_path_text(&error.path))
+}
+
+#[cfg(test)]
+mod tests;

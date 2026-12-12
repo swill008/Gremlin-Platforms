@@ -1,0 +1,17 @@
+{
+ "logical": {"controls": [
+  {"uid": "lu-b3", "type": "button", "id": 3, "label": "", "user-label": "", "group": "", "hide-system": false},
+  {"uid": "lu-b9", "type": "button", "id": 9, "label": "", "user-label": "", "group": "", "hide-system": false},
+  {"uid": "lu-a1", "type": "axis", "id": 1, "label": "", "user-label": "", "group": "", "hide-system": false},
+  {"uid": "lu-h2", "type": "hat", "id": 2, "label": "", "user-label": "", "group": "", "hide-system": false}
+ ], "groups": []},
+ "osc": {"inputs": [
+  {"uid": "ou-b2", "type": "button", "id": 2, "label": "/fire"},
+  {"uid": "ou-b7", "type": "button", "id": 7, "label": "/arm"},
+  {"uid": "ou-a5", "type": "axis", "id": 5, "label": "/throttle"}
+ ]},
+ "osc_targets": [
+  {"id": "t-main", "name": "Main box ü"},
+  {"id": "t-two", "name": "Second"}
+ ]
+}

@@ -4,7 +4,9 @@
 
 """Feeds the Rust UI module's models (Rust port stage H): the What's New
 model, the Xbox Setup backend, the Options rows' backend, the Calibration
-window's backend, the Reset Devices window's backend and the Update model.
+window's backend, the Reset Devices window's backend, the Drivers window's
+backend, the HidHide window's backend, the History window's backend and the
+Update model.
 UI code: it reads the option modules.
 The loader itself is gremlin/rust_ui.py (core)."""
 
@@ -154,6 +156,28 @@ def install_option_models() -> None:
     module.set_option_backend(_OptionBackend())
     signal.uiScaleChanged.connect(module.options_changed)
     _options_connected = True
+    install_options_window()  # H7: the Options window's list models
+
+
+# ---- Options window list models (H7, 01) ------------------------------------
+
+_options_window_connected = False
+
+
+def install_options_window() -> None:
+    """Connects the Rust Options window models (ConfigSectionModel,
+    ConfigGroupModel, ConfigEntryModel, ActionSequenceOrdering,
+    ProfileAutoLoadingModel, TTSVoiceSelectionModel, ProcessListModel) to the
+    settings, the option registry, the voices and the process list
+    (gremlin.ui.option.OptionsWindowBackend). install_option_models() calls it;
+    installing again is a no-op."""
+    global _options_window_connected
+    if _options_window_connected:
+        return
+    from gremlin.ui import option
+
+    rust_ui.load().set_options_window_backend(option.OptionsWindowBackend())
+    _options_window_connected = True
 
 
 def options_changed() -> None:
@@ -457,3 +481,927 @@ def install_reset_devices() -> None:
         listener = event_handler.EventListener()
         listener.device_change_event.connect(module.reset_devices_changed)
         _reset_devices_connected = True
+
+
+# ---- Drivers window (H8, 06 S185-S188) -----------------------------------------
+
+
+class _DriversBackend:
+    """What the Rust DriversModel (Tools > Drivers) needs from Python. The
+    window's rules (rows, ticks, the vJoy layout, the plan, the prompts, the
+    run and the HidHide update) are Rust's (native/crates/ui drivers_window.rs
+    over gremlin_helper::drivers); the installed versions come from the
+    helper's own registry rule through gremlin_ui.driver_installed_version.
+    Python keeps what needs Python-only state: the elevated launch of Gremlin
+    Device Helper (device_disable: its process handle and Refused error), the
+    vJoyConfig reads (driver_jobs' command runner and its test guard), the
+    Windows restart, and the folders (the frozen program's, the temp one, the
+    data one with vjoy_lost.json)."""
+
+    @staticmethod
+    def installed_versions() -> list[tuple[str, str]]:
+        from gremlin import drivers
+
+        module = rust_ui.load()
+        return [(key, module.driver_installed_version(key)) for key in drivers.DRIVERS]
+
+    @staticmethod
+    def app_dir() -> str | None:
+        from gremlin import drivers
+
+        app = drivers.app_dir()
+        return str(app) if app else None
+
+    @staticmethod
+    def temp_dir() -> str:
+        import tempfile
+
+        return tempfile.gettempdir()
+
+    @staticmethod
+    def lost_path() -> str:
+        from gremlin import drivers
+
+        return str(drivers.lost_path())
+
+    @staticmethod
+    def vjoy_devices() -> list[tuple[int, list[str], int, int]]:
+        from gremlin import driver_jobs
+
+        found = driver_jobs.current_vjoy_devices(driver_jobs.real_runner)
+        return [(d.id, list(d.axes), d.buttons, d.hats) for d in found]
+
+    @staticmethod
+    def busy_ids() -> list[int]:
+        """Ids vJoyConfig reports as held by another program (06 S185)."""
+        from gremlin import driver_jobs
+
+        return driver_jobs.busy_vjoy_devices(driver_jobs.real_runner)
+
+    @staticmethod
+    def launch(file: str, params: str) -> object:
+        """The helper started elevated; raises device_disable.Refused when the
+        administrator prompt is declined."""
+        from gremlin import device_disable
+
+        return device_disable._real_launcher(file, params)
+
+    @staticmethod
+    def restart() -> None:
+        import subprocess
+        import sys
+
+        if "pytest" in sys.modules:
+            from gremlin import device_disable
+
+            raise device_disable.RealCallBlocked("Windows restart called from a test")
+        subprocess.Popen(["shutdown.exe", "/r", "/t", "0"], close_fds=True)
+
+
+def install_drivers(backend: object | None = None) -> None:
+    """Connects the Rust DriversModel (Tools > Drivers, the Home HidHide line
+    and the start-up prompt) to the driver work. The app does it at start-up,
+    before any QML loads; `backend` is for tests (a fake with the same
+    methods); installing again replaces the backend."""
+    module = rust_ui.load()
+    module.set_drivers_backend(backend if backend is not None else _DriversBackend())
+
+
+# ---- HidHide window (H9, 02 S60-S124) -------------------------------------------
+
+
+def _module_label(dev: object) -> str:
+    if getattr(dev, "is_virtual", False):
+        return f"vJoy {int(getattr(dev, 'vjoy_id', 0) or 0)}"
+    return str(getattr(dev, "name", "") or "")
+
+
+def _module_photo(hw: object | None, name: str) -> str:
+    if hw is None or not name:
+        return ""
+    try:
+        url = hw.profilePhotoUrl(name) or ""  # type: ignore[attr-defined]
+    except Exception:
+        url = ""
+    if url:
+        return url
+    if name.lower().startswith("vjoy"):
+        try:
+            return hw.profilePhotoUrl("vJoy") or ""  # type: ignore[attr-defined]
+        except Exception:
+            return ""
+    return ""
+
+
+_hidhide_connected = False
+_hidhide_watch_connected = False
+
+
+class _HidHideBackend:
+    """What the Rust HidHideModel (Tools > Device Setup > HidHide) needs from
+    Python. The window's rules (reload, rows, module links and pictures, sort,
+    the setters, Input Tester lines, path checks) are Rust's
+    (native/crates/ui hidhide_window.rs). Python keeps the HidHide driver
+    client (gremlin.hidhide_driver), the saved setup (gremlin.hidhide_setup),
+    the Input Tester link and its datetimes, the process lists, the pathlib
+    work, the device list, HardwareProfile pictures, the Reset Devices list and
+    QDesktopServices; each method keeps the try/except and the log line the old
+    model had around that call."""
+
+    def __init__(self) -> None:
+        self._hw: object | None = None
+
+    # The saved setup ---------------------------------------------------
+    @staticmethod
+    def clear_settings_error() -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.clear_settings_error()
+
+    @staticmethod
+    def ensure_options() -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.ensure_options()
+
+    @staticmethod
+    def settings_error() -> str:
+        from gremlin import hidhide_setup
+
+        return hidhide_setup.settings_error()
+
+    @staticmethod
+    def saved_gaming_only() -> bool:
+        from gremlin import hidhide_setup
+
+        return bool(hidhide_setup.saved_gaming_only())
+
+    @staticmethod
+    def save_gaming_only(on: bool) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_gaming_only(on)
+
+    @staticmethod
+    def saved_cloak() -> bool | None:
+        from gremlin import hidhide_setup
+
+        value = hidhide_setup.saved_cloak()
+        return bool(value) if value is not None else None
+
+    @staticmethod
+    def save_cloak(on: bool) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_cloak(on)
+
+    @staticmethod
+    def saved_block_list() -> bool | None:
+        from gremlin import hidhide_setup
+
+        value = hidhide_setup.saved_block_list()
+        return bool(value) if value is not None else None
+
+    @staticmethod
+    def save_list_mode(block: bool) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_list_mode(block)
+
+    @staticmethod
+    def saved_hidden() -> list[str] | None:
+        from gremlin import hidhide_setup
+
+        value = hidhide_setup.saved_hidden()
+        return [str(i) for i in value] if value is not None else None
+
+    @staticmethod
+    def save_hidden(ids: list[str]) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_hidden(ids)
+
+    @staticmethod
+    def hidhide_managed() -> bool:
+        from gremlin import hidhide_setup
+
+        return bool(hidhide_setup.hidhide_managed())
+
+    @staticmethod
+    def mark_managed() -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.mark_managed()
+
+    @staticmethod
+    def clear_managed() -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.clear_managed()
+
+    @staticmethod
+    def start_enabled() -> bool:
+        from gremlin import hidhide_setup
+
+        return bool(hidhide_setup.start_enabled())
+
+    @staticmethod
+    def save_start(on: bool) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_start(on)
+
+    @staticmethod
+    def apply_saved_list() -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.apply_saved_list()
+
+    @staticmethod
+    def tell_link_hidhide_changed(what: str) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.tell_link_hidhide_changed(what)
+
+    @staticmethod
+    def load_games() -> list[tuple[str, str]]:
+        from gremlin import hidhide_setup
+
+        return [(r["name"], r["path"]) for r in hidhide_setup.load_games()]
+
+    @staticmethod
+    def save_games(games: list[tuple[str, str]]) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_games([{"name": n, "path": p} for n, p in games])
+
+    @staticmethod
+    def load_photos() -> list[tuple[str, str]]:
+        from gremlin import hidhide_setup
+
+        return list(hidhide_setup.load_photos().items())
+
+    @staticmethod
+    def save_photos(photos: list[tuple[str, str]]) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_photos(dict(photos))
+
+    @staticmethod
+    def load_links() -> list[tuple[str, str]]:
+        from gremlin import hidhide_setup
+
+        return list(hidhide_setup.load_links().items())
+
+    @staticmethod
+    def save_links(links: list[tuple[str, str]]) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.save_links(dict(links))
+
+    @staticmethod
+    def card_photo(stored: str) -> str | None:
+        from gremlin import hidhide_setup
+
+        return hidhide_setup.card_photo(stored)
+
+    @staticmethod
+    def forget_unlisted_photos(rows: list[dict]) -> None:
+        from gremlin import hidhide_setup
+
+        hidhide_setup.forget_unlisted_photos(rows)
+
+    # The driver --------------------------------------------------------
+    @staticmethod
+    def driver_present() -> bool:
+        from gremlin import hidhide_driver
+
+        return bool(hidhide_driver.driver_present())
+
+    @staticmethod
+    def access_denied() -> bool:
+        from gremlin import hidhide_driver
+
+        # 02 S67 (D-02-HIDHIDE-BUSY): access denied is HidHide's window open.
+        return hidhide_driver.last_open_error() == hidhide_driver.ERROR_ACCESS_DENIED
+
+    @staticmethod
+    def get_active() -> bool:
+        from gremlin import hidhide_driver
+
+        return bool(hidhide_driver.get_active())
+
+    @staticmethod
+    def driver_version() -> str:
+        from gremlin import hidhide_driver
+
+        return hidhide_driver.driver_version()
+
+    @staticmethod
+    def get_blacklist() -> list[str]:
+        from gremlin import hidhide_driver
+
+        return [str(i) for i in hidhide_driver.get_blacklist()]
+
+    @staticmethod
+    def set_active(on: bool) -> bool:
+        from gremlin import hidhide_driver
+
+        return bool(hidhide_driver.set_active(on))
+
+    @staticmethod
+    def set_inverse(on: bool) -> bool:
+        from gremlin import hidhide_driver
+
+        return bool(hidhide_driver.set_inverse(on))
+
+    @staticmethod
+    def set_blacklist(ids: list[str]) -> bool:
+        from gremlin import hidhide_driver
+
+        return bool(hidhide_driver.set_blacklist(ids))
+
+    @staticmethod
+    def last_error() -> str:
+        from gremlin import hidhide_driver
+
+        return hidhide_driver.last_error() or ""
+
+    @staticmethod
+    def list_hid_devices(gaming_only: bool) -> list[dict]:
+        import logging
+
+        from gremlin import hidhide_driver
+
+        try:
+            return list(hidhide_driver.list_hid_devices(gaming_only))
+        except Exception:
+            logging.getLogger("system").exception("HidHide device list failed")
+            return []
+
+    @staticmethod
+    def vid_pid(instance: str) -> tuple[int | None, int | None]:
+        from gremlin import hidhide_driver
+
+        return hidhide_driver._vid_pid(instance)
+
+    @staticmethod
+    def display_name(row_name: str, device_name: str) -> str:
+        from gremlin import hidhide_driver
+
+        return hidhide_driver._display_name("", "", row_name, device_name)
+
+    @staticmethod
+    def hh_log(message: str, level: int) -> None:
+        from gremlin import hidhide_driver
+
+        hidhide_driver._hh_log(message, level)
+
+    @staticmethod
+    def log_set_hidden(
+        hidden: bool, instance_id: str, group: list[str], kept: list[str]
+    ) -> None:
+        from gremlin import hidhide_driver
+
+        hidhide_driver._hh_log(
+            f"set hidden={bool(hidden)} id={instance_id} group={group} blacklist={kept}"
+        )
+
+    # Devices and pictures ------------------------------------------------
+    @staticmethod
+    def dill_devices() -> list[tuple]:
+        try:
+            from gremlin.device_initialization import joystick_devices
+
+            found = list(joystick_devices())
+        except Exception:
+            found = []
+        out = []
+        for dev in found:
+            virtual = bool(getattr(dev, "is_virtual", False))
+            label = _module_label(dev)
+            vjoy_id = None
+            if virtual:
+                try:
+                    vjoy_id = int(dev.vjoy_id)  # type: ignore[attr-defined]
+                except (TypeError, ValueError, AttributeError):
+                    vjoy_id = None
+            vendor = product = None
+            if not virtual:
+                try:
+                    vendor = int(dev.vendor_id)  # type: ignore[attr-defined]
+                    product = int(dev.product_id)  # type: ignore[attr-defined]
+                except Exception:
+                    vendor = product = None
+            out.append(
+                (
+                    label,
+                    virtual,
+                    vjoy_id,
+                    vendor,
+                    product,
+                    getattr(dev, "name", "") or "",
+                )
+            )
+        return out
+
+    def photo_begin(self) -> None:
+        try:
+            from gremlin.ui.hardware_profile import HardwareProfile
+
+            self._hw = HardwareProfile()
+        except Exception:
+            self._hw = None
+
+    def module_photo(self, module: str) -> str:
+        return _module_photo(self._hw, module)
+
+    @staticmethod
+    def picture_source(path: str) -> str | None:
+        from pathlib import Path
+
+        src = Path(path)
+        if not src.is_file():
+            # QML file url
+            text = path
+            if text.startswith("file:///"):
+                text = text[8:]
+            src = Path(text)
+        if not src.is_file():
+            return None
+        return str(src.resolve())
+
+    @staticmethod
+    def reset_available(rows: list[dict]) -> bool:
+        import logging
+
+        try:
+            from gremlin import device_reset
+
+            return bool(device_reset.list_devices([], hid_groups=rows))
+        except Exception:
+            logging.getLogger("system").exception("Reset Devices: device list failed")
+            return False
+
+    # Programs ------------------------------------------------------------
+    @staticmethod
+    def add_game_rows(
+        games: list[tuple[str, str]], name: str, path: str
+    ) -> list[tuple[str, str]] | None:
+        from pathlib import Path
+
+        path = str(Path(path).resolve()) if path else ""
+        if not path:
+            return None
+        label = (name or "").strip() or Path(path).stem
+        rows = [
+            {"name": n, "path": p}
+            for n, p in games
+            if Path(p).resolve().as_posix().lower() != Path(path).as_posix().lower()
+        ]
+        rows.append({"name": label, "path": path})
+        rows.sort(key=lambda r: r["name"].lower())
+        return [(r["name"], r["path"]) for r in rows]
+
+    @staticmethod
+    def same_path(a: str, b: str) -> bool:
+        import os
+
+        return os.path.normcase(os.path.normpath(a)) == os.path.normcase(
+            os.path.normpath(b)
+        )
+
+    @staticmethod
+    def old_tester_entry(paths: list[str], current: str) -> str:
+        from gremlin import process_paths
+
+        return process_paths.old_tester_entry(paths, current)
+
+    # The Input Tester ------------------------------------------------------
+    @staticmethod
+    def tester_path() -> str:
+        import logging
+
+        from gremlin import hidhide_setup
+
+        link = hidhide_setup.tester_link()
+        if link is None:
+            return ""
+        try:
+            path = link.tester_path()
+        except Exception:
+            logging.getLogger("system").exception("Input Tester path failed")
+            return ""
+        return str(path) if path else ""
+
+    @staticmethod
+    def tester_link_present() -> bool:
+        from gremlin import hidhide_setup
+
+        return hidhide_setup.tester_link() is not None
+
+    @staticmethod
+    def tester_result() -> tuple[tuple[str, str] | None, str | None, bool]:
+        import datetime
+        import logging
+
+        from gremlin import hidhide_setup
+
+        link = hidhide_setup.tester_link()
+        result = None
+        change = None
+        if link is not None:
+            try:
+                result = link.last_result()
+                change = link.last_hidhide_change()
+            except Exception:
+                logging.getLogger("system").exception("Input Tester result not read")
+        changed_at = change[0] if change else None
+        if not result:
+            return None, None, False
+        verdict = str(result.get("verdict") or "")
+        written = str(result.get("written") or "")
+        clock_text = ""
+        stale = False
+        try:
+            when = datetime.datetime.fromisoformat(written)
+            clock_text = when.strftime("%H:%M")
+            stale = changed_at is not None and when < changed_at
+        except (ValueError, TypeError):
+            pass
+        summary = str(result.get("summary") or "").strip()
+        return (verdict, summary), clock_text, bool(stale)
+
+    @staticmethod
+    def launch_tester(fresh: bool) -> tuple[bool, str]:
+        import logging
+
+        from gremlin import hidhide_setup
+
+        link = hidhide_setup.tester_link()
+        try:
+            started = link.launch(fresh=True) if fresh else link.launch()  # type: ignore[union-attr]
+            return True, started or ""
+        except Exception as exc:
+            logging.getLogger("system").exception("Input Tester launch failed")
+            return False, str(exc)
+
+    @staticmethod
+    def watch_results() -> bool:
+        import logging
+
+        from gremlin import hidhide_setup
+
+        global _hidhide_watch_connected
+        if hidhide_setup.tester_link() is None:
+            return False
+        try:
+            if not _hidhide_watch_connected:
+                from gremlin.ui import input_tester_model
+
+                input_tester_model.watcher().resultChanged.connect(
+                    rust_ui.load().hidhide_result_changed
+                )
+                _hidhide_watch_connected = True
+            return True
+        except Exception:
+            logging.getLogger("system").exception("Input Tester watcher not connected")
+            return False
+
+    @staticmethod
+    def game_path_problems(games: list[tuple[str, str]]) -> list[str]:
+        import logging
+
+        from gremlin import process_paths
+
+        try:
+            images = process_paths.running_images()
+        except Exception:
+            logging.getLogger("system").exception("Process list failed")
+            images = []
+        return process_paths.game_path_problems(
+            [{"name": n, "path": p} for n, p in games], images
+        )
+
+    @staticmethod
+    def tester_path_problem(game_paths: list[str]) -> str:
+        from gremlin import process_paths
+
+        return process_paths.tester_path_problem(
+            game_paths, _HidHideBackend.tester_path()
+        )
+
+    @staticmethod
+    def stale_programs(games: list[tuple[str, str]]) -> tuple[list[str], str]:
+        """Warnings for programs on the list (games, the Input Tester) running
+        since before Gremlin's last HidHide change; none when no change is known."""
+        import logging
+
+        from gremlin import hidhide_setup, process_paths
+
+        link = hidhide_setup.tester_link()
+        change = None
+        if link is not None:
+            try:
+                change = link.last_hidhide_change()
+            except Exception:
+                logging.getLogger("system").exception("HidHide change not read")
+        if change is None:
+            return [], ""
+        tester = _HidHideBackend.tester_path()
+        listed = [str(p) for _, p in games if p]
+        if not listed:
+            return [], ""
+        try:
+            programs = process_paths.running_programs(listed)
+        except Exception:
+            logging.getLogger("system").exception("Process list failed")
+            programs = []
+        out_games: list[str] = []
+        tester_text = ""
+        for path, start in process_paths.started_before(programs, listed, change[0]):
+            text = process_paths.stale_text(path, start, change[0])
+            if tester and _HidHideBackend.same_path(path, tester):
+                tester_text = tester_text or text
+            else:
+                out_games.append(text)
+        return out_games, tester_text
+
+    # Window layout ---------------------------------------------------------
+    @staticmethod
+    def window_width() -> int:
+        from gremlin import config, hidhide_setup
+
+        hidhide_setup.ensure_options()
+        try:
+            return max(
+                480,
+                int(
+                    config.Configuration().value(
+                        hidhide_setup.CFG_SECTION,
+                        hidhide_setup.CFG_GROUP,
+                        hidhide_setup.CFG_WINDOW_W,
+                    )
+                ),
+            )
+        except (TypeError, ValueError):
+            return 720
+
+    @staticmethod
+    def window_height() -> int:
+        from gremlin import config, hidhide_setup
+
+        hidhide_setup.ensure_options()
+        try:
+            return max(
+                360,
+                int(
+                    config.Configuration().value(
+                        hidhide_setup.CFG_SECTION,
+                        hidhide_setup.CFG_GROUP,
+                        hidhide_setup.CFG_WINDOW_H,
+                    )
+                ),
+            )
+        except (TypeError, ValueError):
+            return 640
+
+    @staticmethod
+    def save_window_size(width: int, height: int) -> None:
+        from gremlin import config, hidhide_setup
+
+        cfg = config.Configuration()
+        section, group = hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP
+        cfg.set(section, group, hidhide_setup.CFG_WINDOW_W, width)
+        cfg.set(section, group, hidhide_setup.CFG_WINDOW_H, height)
+
+    @staticmethod
+    def split_share() -> float:
+        from gremlin import config, hidhide_setup
+        from gremlin.ui import window_placement
+
+        old = 600
+        hidhide_setup.ensure_options()
+        try:
+            section, group = hidhide_setup.CFG_SECTION, hidhide_setup.CFG_GROUP
+            old = int(
+                config.Configuration().value(section, group, hidhide_setup.CFG_SPLIT)
+            )
+        except (TypeError, ValueError):
+            pass
+        return float(window_placement.split_ratio("hardwareHide", old / 1000))
+
+    @staticmethod
+    def save_split_share(share: float) -> None:
+        from gremlin.ui import window_placement
+
+        window_placement.save_split("hardwareHide", share)
+
+    # The OS ----------------------------------------------------------------
+    @staticmethod
+    def open_url(url: str) -> None:
+        from PySide6 import QtGui
+
+        QtGui.QDesktopServices.openUrl(QtCore.QUrl(url))
+
+    @staticmethod
+    def open_game_controllers() -> None:
+        import logging
+        import os
+
+        if os.name != "nt":
+            return
+        import subprocess
+
+        from gremlin import hidhide_driver
+
+        try:
+            subprocess.Popen(
+                ["rundll32.exe", "shell32.dll,Control_RunDLL", "joy.cpl"],
+                close_fds=True,
+            )
+        except OSError as exc:
+            hidhide_driver._hh_log(f"joy.cpl failed: {exc}", logging.WARNING)
+
+
+def install_hidhide(backend: object | None = None) -> None:
+    """Connects the Rust HidHideModel (Tools > Device Setup > HidHide) to the
+    HidHide driver client, the saved setup and the event handler's device-change
+    signal. The app does it at start-up, before any QML loads; `backend` is for
+    tests (a fake with the same methods); installing again replaces the
+    backend."""
+    from gremlin import event_handler
+
+    module = rust_ui.load()
+    module.set_hidhide_backend(backend if backend is not None else _HidHideBackend())
+    global _hidhide_connected
+    if not _hidhide_connected:
+        listener = event_handler.EventListener()
+        listener.device_change_event.connect(module.hidhide_devices_changed)
+        _hidhide_connected = True
+
+
+# ---- History window (H12, 08 S12, S12b) ------------------------------------------
+
+_history_connected = False
+
+
+class _HistoryBackend:
+    """What the Rust HistoryModel (Tools > History) needs from Python. The
+    list rules (rows, runs folded by day and thing, the open runs, tags in
+    place, "N new changes", the roles) are Rust's (native/crates/ui
+    history_window.rs). What an entry says and does stays here until stage J
+    (RUST-HISTORY-WRITER): the History file's writer and its queue are
+    Python's, and describing an entry (title, area, dates, effect, details,
+    filter and search match) and Restore need the settings layout, the Device
+    Pack words, the plug-in names and the open profile
+    (gremlin.history, gremlin.history_restore). Rows are looked up by id in
+    what was read (entries read earlier stay known until a reload)."""
+
+    def __init__(self) -> None:
+        # Every entry read, restores too (newest first), and by id.
+        self._all: list[dict] = []
+        self._by_id: dict[str, dict] = {}
+
+    def _entry(self, entry_id: str) -> dict:
+        return self._by_id.get(entry_id) or {}
+
+    def read(self, replace: bool) -> None:
+        from gremlin import history
+
+        self._all = history.entries()
+        if replace:
+            self._by_id = {}
+        for entry in self._all:
+            self._by_id[str(entry.get("id", ""))] = entry
+
+    def tags(self) -> list[tuple[str, str]]:
+        from gremlin import history_restore
+
+        return list(history_restore._tags(self._all).items())
+
+    def visible(self, filter_text: str, search: str) -> list[tuple[str, bool]]:
+        import json
+
+        from gremlin import history, history_restore
+
+        wanted = json.loads(filter_text) if filter_text else {}
+        words = search.lower().split()
+        return [
+            (str(e.get("id", "")), e.get("kind") == history.CLEARED_KIND)
+            for e in self._all
+            if not history.is_restore(e)
+            and history_restore._matches(e, wanted)
+            and all(
+                w
+                in (
+                    history_restore._title(e) + " " + json.dumps(e.get("subject"))
+                ).lower()
+                for w in words
+            )
+        ]
+
+    def grouping(self, ids: list[str]) -> list[tuple[str, str]]:
+        from gremlin import history_restore
+
+        out = []
+        for entry_id in ids:
+            entry = self._entry(entry_id)
+            out.append(
+                (
+                    history_restore._thing(entry),
+                    history_restore._day(entry.get("at", 0)),
+                )
+            )
+        return out
+
+    def text(self, entry_id: str, name: str) -> str:
+        from gremlin import history_restore
+
+        entry = self._entry(entry_id)
+        if name == "when":
+            return history_restore._when(entry.get("at", 0))
+        if name == "areaName":
+            return history_restore._area_name(entry)
+        if name == "title":
+            return history_restore._title(entry)
+        if name == "day":
+            return history_restore._day(entry.get("at", 0))
+        if name == "time":
+            return history_restore._time(entry.get("at", 0))
+        if name == "effect":
+            return str(history_restore.describe(entry)["effect"])
+        return ""
+
+    @staticmethod
+    def normalise_filter(text: str) -> str:
+        import json
+
+        try:
+            wanted = json.loads(text) if text else {}
+        except (ValueError, RecursionError):
+            wanted = {}
+        return json.dumps(wanted if isinstance(wanted, dict) else {})
+
+    def detail(self, entry_id: str, tag: str | None) -> tuple[str, str, str]:
+        import json
+
+        from gremlin import history_restore
+
+        entry = next((e for e in self._all if e.get("id") == entry_id), None)
+        shown = history_restore.describe(entry) if entry else {}
+        if entry:
+            shown["tag"] = tag or ""
+            shown["time"] = history_restore._time(entry.get("at", 0))
+            shown["day"] = history_restore._day(entry.get("at", 0))
+        return (
+            json.dumps(shown),
+            json.dumps(list(shown.get("diffRows") or [])),
+            json.dumps(list(shown.get("diffBlocks") or [])),
+        )
+
+    @staticmethod
+    def restore(entry_id: str, which: str, outside: bool) -> tuple[str, bool]:
+        import json
+
+        from gremlin import history_restore
+
+        if outside:
+            result = history_restore.restore(entry_id, which, outside_ok=True)
+        else:
+            result = history_restore.restore(entry_id, which)
+        return json.dumps(result), bool(result.get("ok"))
+
+    @staticmethod
+    def summary() -> str:
+        import json
+
+        from gremlin import history, history_restore
+
+        found = history.summary()
+        return json.dumps(
+            {**found, "size": history_restore._size_text(int(found["bytes"]))}
+        )
+
+    @staticmethod
+    def clear_all() -> str:
+        import json
+
+        from gremlin import history
+
+        return json.dumps(history.clear_all())
+
+
+def install_history(backend: object | None = None) -> None:
+    """Connects the Rust HistoryModel (Tools > History) to the History owner
+    and to the writer's "an entry was written" notice. The app does it at
+    start-up, before any QML loads; `backend` is for tests (a fake with the
+    same methods); installing again replaces the backend."""
+    from gremlin import history
+
+    module = rust_ui.load()
+    module.set_history_backend(backend if backend is not None else _HistoryBackend())
+    global _history_connected
+    if not _history_connected:
+        history.add_written_listener(module.history_written)
+        _history_connected = True

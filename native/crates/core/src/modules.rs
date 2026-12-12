@@ -26,10 +26,13 @@ use std::time::Duration;
 use serde_json::{Map, Value};
 
 use crate::clock::Clock;
-use crate::event::{HatDirection, InputId, InputType, InputValue, UUID_LOGICAL_DEVICE};
+use crate::event::{
+    HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD, UUID_LOGICAL_DEVICE,
+};
 use crate::output::{VJoyWrite, VJoyWriter, XboxTarget, XboxValue, XboxWriter};
 use crate::run_scope::{ActionTimer, AtStop, RunScope};
 use crate::sync::lock;
+use crate::trace::{self, Tracer};
 
 /// OSC's device id (`gremlin/modules/ids.py` `OSC`).
 pub const UUID_OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
@@ -37,7 +40,7 @@ pub const UUID_OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
 pub const MODULE_FILE: &str = "module.json";
 pub const ID_FILE: &str = "device.json";
 /// The program's own folders in the modules folder, never a device's (`store.RESERVED`).
-const RESERVED: [&str; 6] = [
+pub const RESERVED: [&str; 6] = [
     "cache",
     "templates",
     "library",
@@ -212,17 +215,35 @@ impl Claim {
             && self.keys.is_empty()
     }
 
-    /// The user's name for a claimed input ("" when none; `claim.claim_friendly`). OSC's
-    /// names by input uid ("osc:<uid>") need the OSC rows and read as "" here.
+    /// The user's name for a claimed input ("" when none; `claim.claim_friendly`) with no OSC
+    /// rows known: an OSC claim (names by input uid, "osc:<uid>") reads as "".
     pub fn friendly(&self, kind: Kind, id: u32) -> String {
+        self.friendly_with(kind, id, &|_, _| None)
+    }
+
+    /// `claim.claim_friendly`: an OSC claim keeps names only by input uid ("osc:<uid>",
+    /// D-09-OSC-FILE, D-09-OSC-NAMEKEYS), its "button:N" keys are not read; `uid_of` is
+    /// the OSC rows' `uid_of(type, number)` (`osc_rows.OscRows.uid_of`).
+    pub fn friendly_with(
+        &self,
+        kind: Kind,
+        id: u32,
+        uid_of: &dyn Fn(Kind, u32) -> Option<String>,
+    ) -> String {
+        let name = |key: String| {
+            self.friendly
+                .get(&key)
+                .and_then(Value::as_str)
+                .map(|s| s.trim().to_owned())
+                .unwrap_or_default()
+        };
         if self.friendly.keys().any(|k| k.starts_with("osc:")) {
-            return String::new();
+            return match uid_of(kind, id).filter(|uid| !uid.is_empty()) {
+                Some(uid) => name(format!("osc:{uid}")),
+                None => String::new(),
+            };
         }
-        self.friendly
-            .get(&format!("{}:{id}", kind.name()))
-            .and_then(Value::as_str)
-            .map(|s| s.trim().to_owned())
-            .unwrap_or_default()
+        name(format!("{}:{id}", kind.name()))
     }
 }
 
@@ -343,15 +364,32 @@ pub struct Calibrations {
 impl Calibrations {
     /// Each connected stick's curves from its input module (`calibration._source_modules`,
     /// `values_for_device`): none for a stick without one, an output module, or Keyboard,
-    /// OSC and Logical Device files.
+    /// OSC and Logical Device files. The sticks are the connected devices; no aliases or
+    /// twin names are known (see [`Calibrations::build_with`]).
     pub fn build(
         modules: &[Module],
         sticks: &[ConnectedDevice],
         fallback: Option<CalibrationFallback>,
     ) -> Self {
+        let ctx = DeviceContext {
+            sticks: sticks.to_vec(),
+            ..DeviceContext::default()
+        };
+        Self::build_with(modules, &folders_of(modules), &ctx, fallback)
+    }
+
+    /// [`Calibrations::build`] with the device folders and what is known of the connected
+    /// devices (`ctx.sticks` are the ones calibrated).
+    pub fn build_with(
+        modules: &[Module],
+        folders: &[FolderEntry],
+        ctx: &DeviceContext,
+        fallback: Option<CalibrationFallback>,
+    ) -> Self {
         let mut curves = HashMap::new();
-        for stick in sticks {
-            let Some(module) = for_device(modules, &stick.name, &stick.guid) else {
+        for stick in &ctx.sticks {
+            let Some(module) = for_device_in(modules, folders, ctx, &stick.name, &stick.guid)
+            else {
                 continue;
             };
             if module.is_output() || is_internal_input_name(&module.slug) {
@@ -533,7 +571,10 @@ impl Module {
             .map(|axes| {
                 axes.iter()
                     .filter_map(|(axis, curve)| {
-                        Some((axis.trim().parse().ok()?, Curve::from_value(curve)?))
+                        // Python looks the curve up as `str(int(axis))`: "01" or " 1" never match.
+                        let id: u32 = axis.parse().ok()?;
+                        (id.to_string() == *axis).then_some(())?;
+                        Some((id, Curve::from_value(curve)?))
                     })
                     .collect()
             })
@@ -558,7 +599,7 @@ impl Module {
 
 fn read_object(path: &Path) -> Option<Map<String, Value>> {
     let text = fs::read_to_string(path).ok()?;
-    match serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) {
+    match crate::pyjson::parse(text.trim_start_matches('\u{feff}')) {
         Ok(Value::Object(doc)) => Some(doc),
         Ok(_) => None,
         Err(error) => {
@@ -612,11 +653,33 @@ fn norm_id(key: &str) -> String {
     }
 }
 
-/// A device's folder name from its shown name (`store.folder_name_for`, without the
-/// reserved-name suffix).
-fn folder_name_for(shown: &str) -> String {
-    let text = shown.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut out: String = text
+/// Windows' own device names and this program's folders can't be a device's folder name
+/// (`store._WINDOWS_RESERVED`).
+fn is_windows_reserved(lower: &str) -> bool {
+    matches!(lower, "con" | "prn" | "aux" | "nul")
+        || ["com", "lpt"].iter().any(|prefix| {
+            lower
+                .strip_prefix(prefix)
+                .is_some_and(|n| matches!(n, "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9"))
+        })
+}
+
+/// `store._fix_end`: a trailing "." or space becomes "_" (Windows drops them).
+fn fix_end(text: &str) -> String {
+    let mut out = text.to_owned();
+    if out.ends_with('.') || out.ends_with(' ') {
+        out.pop();
+        out.push('_');
+    }
+    out
+}
+
+/// A device's folder name from its shown name (`store.folder_name_for`): spaces collapsed,
+/// characters a file name can't hold become "_", cut to 80 characters, a reserved name
+/// (CON, LPT1, cache, templates ...) gets a trailing "_".
+pub fn folder_name_for(shown: &str) -> String {
+    let text = collapsed(shown);
+    let out: String = text
         .chars()
         .map(|c| {
             if "\\/:*?\"<>|".contains(c) || u32::from(c) < 32 {
@@ -627,38 +690,577 @@ fn folder_name_for(shown: &str) -> String {
         })
         .take(NAME_LIMIT)
         .collect();
-    if out.ends_with('.') || out.ends_with(' ') {
-        out.pop();
-        out.push('_');
-    }
+    let out = fix_end(&out);
     if out.is_empty() {
-        "Device".to_owned()
-    } else {
-        out
+        return "Device".to_owned();
+    }
+    let lower = out.to_lowercase();
+    if is_windows_reserved(&lower) || RESERVED.contains(&lower.as_str()) {
+        if out.chars().count() >= NAME_LIMIT {
+            let mut cut: String = out.chars().take(NAME_LIMIT - 1).collect();
+            cut.push('_');
+            return cut;
+        }
+        return format!("{out}_");
+    }
+    out
+}
+
+/// `store._numbered`: `base (n)`, the base cut so the whole fits in 80 characters.
+fn numbered(base: &str, number: u32) -> String {
+    let suffix = format!(" ({number})");
+    let cut: String = base.chars().take(NAME_LIMIT - suffix.len()).collect();
+    format!("{}{suffix}", fix_end(&cut))
+}
+
+/// Spaces collapsed (Python `" ".join(text.split())`).
+fn collapsed(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// `store._same_name`: spaces collapsed, case ignored.
+fn same_name(left: &str, right: &str) -> bool {
+    collapsed(left).to_lowercase() == collapsed(right).to_lowercase()
+}
+
+// ---- Device lookup: the connected devices (`registry`, `store`, `device_class`) -------------
+
+/// The fixed id of the program's Xbox pad (`vigem.ids.XBOX_TAB_GUID`).
+pub const UUID_XBOX_TAB: &str = "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60";
+
+/// A vJoy device the driver lists now.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConnectedVJoy {
+    pub vjoy_id: u32,
+    pub guid: String,
+    /// The name the driver reports ("vJoy Device").
+    pub name: String,
+}
+
+/// What the device-folder lookup knows about the connected devices and the user's names
+/// for them: `registry.connected_names` / `guid_for_name`, `device_initialization`'s
+/// device list, `store._twin_names` (second identical sticks) and `device_aliases`.
+/// Empty: no device is connected, none has a twin name or an alias.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DeviceContext {
+    pub sticks: Vec<ConnectedDevice>,
+    pub vjoys: Vec<ConnectedVJoy>,
+    /// Device id -> stored twin name ("<name> (2)"), `device_initialization.stored_twins`.
+    pub twins: HashMap<String, String>,
+    /// Device id -> the user's alias (`device_aliases`).
+    pub aliases: HashMap<String, String>,
+}
+
+impl DeviceContext {
+    /// `registry._connected_names`: each connected device's name (spaces collapsed, lower
+    /// case) -> the ids that have it; a vJoy is also listed as "vjoy <n>".
+    fn connected_names(&self) -> HashMap<String, BTreeSet<String>> {
+        let mut names: HashMap<String, BTreeSet<String>> = HashMap::new();
+        let mut add = |name: &str, guid: &str| {
+            let key = collapsed(name).to_lowercase();
+            if !key.is_empty() {
+                names.entry(key).or_default().insert(guid_key(guid));
+            }
+        };
+        for stick in &self.sticks {
+            add(&stick.name, &stick.guid);
+        }
+        for vjoy in &self.vjoys {
+            add(&vjoy.name, &vjoy.guid);
+        }
+        for vjoy in &self.vjoys {
+            add(&format!("vJoy {}", vjoy.vjoy_id), &vjoy.guid);
+        }
+        names
+    }
+
+    /// `registry._guid_for_name`: the id of the connected device with this name ("" when
+    /// none); a vJoy is also found by "vJoy <n>", the name its module file has.
+    fn guid_for_name(&self, name: &str) -> String {
+        let wanted = name.trim().to_lowercase();
+        if wanted.is_empty() {
+            return String::new();
+        }
+        let named = self
+            .sticks
+            .iter()
+            .map(|d| (d.name.as_str(), d.guid.as_str()))
+            .chain(
+                self.vjoys
+                    .iter()
+                    .map(|v| (v.name.as_str(), v.guid.as_str())),
+            );
+        for (device, guid) in named {
+            if device.trim().to_lowercase() == wanted {
+                return stored_guid_key(guid);
+            }
+        }
+        let plain = collapsed(&wanted);
+        for vjoy in &self.vjoys {
+            if format!("vjoy {}", vjoy.vjoy_id) == plain {
+                return stored_guid_key(&vjoy.guid);
+            }
+        }
+        String::new()
+    }
+
+    /// `store.guid_filter`: `guid` when it belongs to the device called `name`; "" for a
+    /// stale id (a connected device of another name has it, or another id while a device of
+    /// this name is connected). An id of a device that isn't connected is kept.
+    fn guid_filter(&self, name: &str, guid: &str) -> String {
+        let given = stored_guid_key(guid);
+        if given.is_empty() {
+            return String::new();
+        }
+        let given_key = guid_key(&given);
+        let owners: HashSet<String> = self
+            .connected_names()
+            .into_iter()
+            .filter(|(_, found)| found.contains(&given_key))
+            .map(|(n, _)| n)
+            .collect();
+        if !owners.is_empty() {
+            let wanted = collapsed(name).to_lowercase();
+            return if owners.contains(&wanted) {
+                guid.to_owned()
+            } else {
+                String::new()
+            };
+        }
+        let owned = self.guid_for_name(name);
+        if !owned.is_empty() && guid_key(&owned) != given_key {
+            return String::new();
+        }
+        guid.to_owned()
+    }
+
+    /// `store._lookup_guid`: the id a lookup uses: the given one with a stale id filtered
+    /// out; with none, a connected device's of that name (never for an output name).
+    fn lookup_guid(&self, name: &str, guid: &str) -> String {
+        if stored_guid_key(guid).is_empty() {
+            note_name_only(self, name);
+            if is_output_name(name) {
+                return String::new();
+            }
+            return self.guid_for_name(name);
+        }
+        self.guid_filter(name, guid)
+    }
+
+    /// `device_class.device_kind` for a connected device (no module file): "keyboard",
+    /// "osc", "logical_device", "xbox", "vjoy"; "" for an external device.
+    fn device_kind(&self, guid: &str, name: &str) -> &'static str {
+        let key = guid_key(guid);
+        for (fixed, kind) in [
+            (UUID_KEYBOARD, "keyboard"),
+            (UUID_OSC, "osc"),
+            (UUID_LOGICAL_DEVICE, "logical_device"),
+            (UUID_XBOX_TAB, "xbox"),
+        ] {
+            if key == guid_key(fixed) {
+                return kind;
+            }
+        }
+        if !key.is_empty() && self.vjoys.iter().any(|v| guid_key(&v.guid) == key) {
+            return "vjoy";
+        }
+        if key.is_empty() && !name.is_empty() {
+            match collapsed(name).to_lowercase().as_str() {
+                "keyboard" => return "keyboard",
+                "osc" => return "osc",
+                "logical device" => return "logical_device",
+                _ => {}
+            }
+        }
+        if !name.is_empty() && is_output_name(name) {
+            return if is_gremlin_xbox_name(name) {
+                "xbox"
+            } else {
+                "vjoy"
+            };
+        }
+        ""
+    }
+
+    /// `store.id_key`: the key a device's folder is found by (device.json "id"): the
+    /// device's id; the fixed id of Keyboard, OSC, the Logical Device and the program's
+    /// Xbox pad; "name:<slug>" for a device known by its name only (vJoy N).
+    fn id_key(&self, name: &str, guid: &str) -> String {
+        let kind = self.device_kind(guid, name);
+        let slug = plain_slug(name);
+        let input = matches!(kind, "keyboard" | "osc" | "logical_device");
+        if input
+            || (kind == "xbox"
+                && (guid_key(guid) == guid_key(UUID_XBOX_TAB)
+                    || matches!(slug.as_str(), "" | "xbox" | "xbox_360_controller")))
+        {
+            let fixed = match kind {
+                "keyboard" => UUID_KEYBOARD,
+                "osc" => UUID_OSC,
+                "logical_device" => UUID_LOGICAL_DEVICE,
+                _ => UUID_XBOX_TAB,
+            };
+            return stored_guid_key(fixed);
+        }
+        if !kind.is_empty() || is_output_name(name) {
+            return if slug.is_empty() {
+                String::new()
+            } else {
+                format!("name:{slug}")
+            };
+        }
+        let key = stored_guid_key(guid);
+        if !key.is_empty() {
+            return key;
+        }
+        if slug.is_empty() {
+            String::new()
+        } else {
+            format!("name:{slug}")
+        }
+    }
+
+    /// `store._home_label`: the name Home's card shows: the user's alias, else the twin
+    /// name ("<name> (2)", only while its base name still matches, 02 S16), else `name`.
+    fn home_label(&self, name: &str, guid: &str) -> String {
+        let key = guid_key(guid);
+        let mut shown = name.to_owned();
+        let twin = self
+            .twins
+            .iter()
+            .find(|(k, _)| guid_key(k) == key)
+            .map(|(_, v)| v.as_str())
+            .unwrap_or("");
+        if !twin.is_empty()
+            && collapsed(strip_twin_number(twin)).to_lowercase() == collapsed(name).to_lowercase()
+        {
+            shown = twin.to_owned();
+        }
+        let alias = self
+            .aliases
+            .iter()
+            .find(|(k, _)| guid_key(k) == key)
+            .map(|(_, v)| v.trim())
+            .unwrap_or("");
+        if alias.is_empty() {
+            shown
+        } else {
+            alias.to_owned()
+        }
+    }
+
+    /// `store.shown_name_of`: the name the program shows for a device (its folder is named
+    /// after it): the user's alias, else the twin name, else its name; Keyboard, OSC,
+    /// Logical Device and the Xbox pad their fixed names; a vJoy module its own "vJoy N".
+    fn shown_name_of(&self, device_name: &str, guid: &str) -> String {
+        let name = collapsed(device_name);
+        let kind = self.device_kind(guid, &name);
+        match kind {
+            "keyboard" => return "Keyboard".to_owned(),
+            "osc" => return "OSC".to_owned(),
+            "logical_device" => return "Logical Device".to_owned(),
+            "xbox" if self.id_key(&name, guid) == stored_guid_key(UUID_XBOX_TAB) => {
+                return "Xbox 360 Controller".to_owned()
+            }
+            _ => {}
+        }
+        let or_device = |text: &str| {
+            if text.is_empty() {
+                "Device".to_owned()
+            } else {
+                text.to_owned()
+            }
+        };
+        if !kind.is_empty() || is_output_name(&name) || stored_guid_key(guid).is_empty() {
+            return or_device(&name);
+        }
+        let key = guid_key(guid);
+        let mut base = name.clone();
+        if let Some(stick) = self.sticks.iter().find(|d| guid_key(&d.guid) == key) {
+            base = if stick.name.is_empty() {
+                name.clone()
+            } else {
+                stick.name.clone()
+            };
+        } else if let Some(vjoy) = self.vjoys.iter().find(|v| guid_key(&v.guid) == key) {
+            base = format!("{} {}", vjoy.name, vjoy.vjoy_id);
+        }
+        let label = self.home_label(&base, guid);
+        if label.is_empty() {
+            or_device(&name)
+        } else {
+            label
+        }
     }
 }
 
-/// The module a connected device uses (`registry.for_device` / `store.device_dir`): the
-/// folder holding its id, else the folder named after it whose id is empty or known by
-/// name only. Not ported: aliases, twin names and the stale-id filter.
-pub fn for_device<'a>(modules: &'a [Module], name: &str, guid: &str) -> Option<&'a Module> {
-    let want = norm_id(&stored_guid_key(guid));
-    if !want.is_empty() {
-        if let Some(found) = modules.iter().find(|m| norm_id(&m.folder_id) == want) {
-            return Some(found);
+/// `store._TWIN_NUMBER.sub("", twin)`: " (n)" at the end removed.
+fn strip_twin_number(twin: &str) -> &str {
+    if let Some(head) = twin.strip_suffix(')') {
+        if let Some(open) = head.rfind(" (") {
+            let digits = &head[open + 2..];
+            if !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) {
+                return &head[..open];
+            }
         }
     }
-    let folder = folder_name_for(name).to_lowercase();
-    modules.iter().find(|m| {
-        if m.slug.to_lowercase() != folder {
-            return false;
+    twin
+}
+
+static TOLD_NAME_ONLY: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// `store._note_name_only`: a connected stick looked up by its name alone (twins share a
+/// name, so each must be looked up by its id): said once per name.
+fn note_name_only(ctx: &DeviceContext, name: &str) {
+    let slug = plain_slug(name);
+    if slug.is_empty()
+        || ["vjoy", "keyboard", "osc", "logical_device", "xbox"]
+            .iter()
+            .any(|p| slug.starts_with(p))
+        || is_output_name(name)
+    {
+        return;
+    }
+    if !ctx.connected_names().keys().any(|n| same_name(n, name)) {
+        return;
+    }
+    let mut told = lock(&TOLD_NAME_ONLY);
+    if told.contains(&slug) {
+        return;
+    }
+    told.push(slug);
+    log::warn!(target: "system", "Folder of {name} looked up without its device id");
+}
+
+// ---- Device lookup: the folders (`store.device_dir`) ----------------------------------------
+
+/// One device folder: its id (`store.dir_id`) and the shown name its device.json holds.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FolderEntry {
+    pub path: PathBuf,
+    /// The folder's name.
+    pub name: String,
+    /// The id key it holds: device.json's "id", else module.json's boundGuidLocal; "".
+    pub id: String,
+    /// device.json's "name"; "".
+    pub shown: String,
+}
+
+/// A JSON object file read quietly (`store._read_json`): `{}` when missing or damaged.
+fn read_json_quiet(path: &Path) -> Map<String, Value> {
+    fs::read_to_string(path)
+        .ok()
+        .and_then(|text| crate::pyjson::parse(&text).ok())
+        .and_then(|doc| doc.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn text_of(doc: &Map<String, Value>, key: &str) -> String {
+    doc.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_owned()
+}
+
+/// A folder entry read from disk.
+fn folder_entry(path: &Path) -> FolderEntry {
+    let device = read_json_quiet(&path.join(ID_FILE));
+    let mut id = text_of(&device, "id");
+    if id.is_empty() {
+        id = stored_guid_key(&text_of(
+            &read_json_quiet(&path.join(MODULE_FILE)),
+            "boundGuidLocal",
+        ));
+    }
+    FolderEntry {
+        path: path.to_path_buf(),
+        name: path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        id,
+        shown: device
+            .get("name")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+    }
+}
+
+/// Every device folder in `base`, reserved folders left out, by name
+/// (`store._device_folders` with `dir_id`).
+pub fn read_folders(base: &Path) -> Vec<FolderEntry> {
+    let Ok(entries) = fs::read_dir(base) else {
+        return Vec::new();
+    };
+    let mut dirs: Vec<PathBuf> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.is_dir())
+        .filter(|p| {
+            p.file_name()
+                .is_some_and(|n| !RESERVED.contains(&n.to_string_lossy().to_lowercase().as_str()))
+        })
+        .collect();
+    dirs.sort_by_key(|p| {
+        p.file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .unwrap_or_default()
+    });
+    dirs.iter().map(|p| folder_entry(p)).collect()
+}
+
+/// The folders of these module files (a folder without a module file is not seen).
+fn folders_of(modules: &[Module]) -> Vec<FolderEntry> {
+    modules.iter().map(|m| folder_entry(&m.dir)).collect()
+}
+
+static TOLD_DUPLICATE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// `store._index`: normalized id key -> folder. Two folders with one id (copied by hand):
+/// the one named after the device wins, else the first by name.
+fn folder_index(folders: &[FolderEntry]) -> HashMap<String, usize> {
+    let mut index: HashMap<String, usize> = HashMap::new();
+    for (n, folder) in folders.iter().enumerate() {
+        let key = norm_id(&folder.id);
+        if key.is_empty() {
+            continue;
         }
-        let held = norm_id(&m.folder_id);
-        held.is_empty()
-            || want.is_empty()
-            || held == want
-            || held.starts_with("name:") != want.starts_with("name:")
-    })
+        let Some(&held) = index.get(&key) else {
+            index.insert(key, n);
+            continue;
+        };
+        let held = &folders[held];
+        let named_after =
+            |f: &FolderEntry| !f.shown.is_empty() && f.name == folder_name_for(&f.shown);
+        if named_after(folder) && held.name != folder.name && !named_after(held) {
+            index.insert(key.clone(), n);
+        }
+        let mut told = lock(&TOLD_DUPLICATE);
+        if !told.contains(&key) {
+            told.push(key);
+            log::warn!(
+                target: "system",
+                "Device folders {} and {} have the same id",
+                held.name,
+                folder.name
+            );
+        }
+    }
+    index
+}
+
+/// `store._may_use`: a folder of the device's name may be used: it has no id, the same
+/// one, or one side is known by name only (a stick's folder saved before it was plugged in).
+fn may_use(folder: &FolderEntry, key: &str) -> bool {
+    let held = norm_id(&folder.id);
+    let want = norm_id(key);
+    held.is_empty()
+        || want.is_empty()
+        || held == want
+        || held.starts_with("name:") != want.starts_with("name:")
+}
+
+/// `store.unique_name`: `base` when no other device's folder has it, else "base (2)", (3)
+/// ...: the first free (03 S132).
+fn unique_name(folders: &[FolderEntry], base: &str, key: &str) -> String {
+    let named = |name: &str| {
+        folders
+            .iter()
+            .find(|f| f.name.to_lowercase() == name.to_lowercase())
+    };
+    let mut number = 1;
+    let mut name = base.to_owned();
+    loop {
+        match named(&name) {
+            None => return name,
+            Some(found) if !norm_id(key).is_empty() && norm_id(&found.id) == norm_id(key) => {
+                return name
+            }
+            Some(_) => {}
+        }
+        number += 1;
+        name = numbered(base, number);
+    }
+}
+
+/// Where a device's folder is.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DeviceDir<'a> {
+    Existing(&'a FolderEntry),
+    /// The folder it would get, not made yet (`store.device_dir`'s last line).
+    New(String),
+}
+
+/// `store.device_dir` (03 S1, S4, S130): the folder holding the device's id (its own, even
+/// when the id looks stale: an unplugged twin must find its own folder, 10 S41), else the
+/// folder of the id after the stale-id filter, else a folder named after it (its shown name
+/// or its name) whose id is empty or its own, else the folder it would get.
+pub fn find_device_dir<'a>(
+    folders: &'a [FolderEntry],
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+) -> DeviceDir<'a> {
+    let index = folder_index(folders);
+    // _own_dir: this id and this device's name.
+    if !stored_guid_key(guid).is_empty() {
+        if let Some(&n) = index.get(&norm_id(&ctx.id_key(name, guid))) {
+            let found = &folders[n];
+            let shown = ctx.shown_name_of(name, guid);
+            if same_name(&found.shown, name) || same_name(&found.shown, &shown) {
+                return DeviceDir::Existing(found);
+            }
+        }
+    }
+    let filtered = ctx.lookup_guid(name, guid);
+    let key = ctx.id_key(name, &filtered);
+    if let Some(&n) = index.get(&norm_id(&key)) {
+        return DeviceDir::Existing(&folders[n]);
+    }
+    let shown = folder_name_for(&ctx.shown_name_of(name, &filtered));
+    let mut tried: Vec<String> = Vec::new();
+    for candidate in [shown.clone(), folder_name_for(name)] {
+        if tried.contains(&candidate) {
+            continue;
+        }
+        if let Some(found) = folders
+            .iter()
+            .find(|f| f.name.to_lowercase() == candidate.to_lowercase())
+        {
+            if may_use(found, &key) {
+                return DeviceDir::Existing(found);
+            }
+        }
+        tried.push(candidate);
+    }
+    DeviceDir::New(unique_name(folders, &shown, &key))
+}
+
+/// The module a connected device uses (`registry.for_device`): the module file in the
+/// folder [`find_device_dir`] finds; none when the folder is new or has no module file.
+pub fn for_device_in<'a>(
+    modules: &'a [Module],
+    folders: &[FolderEntry],
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+) -> Option<&'a Module> {
+    match find_device_dir(folders, ctx, name, guid) {
+        DeviceDir::Existing(folder) => modules.iter().find(|m| m.dir == folder.path),
+        DeviceDir::New(_) => None,
+    }
+}
+
+/// [`for_device_in`] with no connected devices known and the folders of `modules` only.
+pub fn for_device<'a>(modules: &'a [Module], name: &str, guid: &str) -> Option<&'a Module> {
+    for_device_in(
+        modules,
+        &folders_of(modules),
+        &DeviceContext::default(),
+        name,
+        guid,
+    )
 }
 
 // ---- Input modules -------------------------------------------------------------------------
@@ -679,6 +1281,36 @@ pub struct GateSources {
     pub vjoys: Vec<(u32, String)>,
     /// vJoy numbers the profile reads back as an input (`settings.vjoy_as_input`).
     pub vjoy_as_input: BTreeSet<u32>,
+    /// The name the driver gives each vJoy ("vJoy Device"); missing: "vJoy Device".
+    pub vjoy_names: BTreeMap<u32, String>,
+    /// Device id -> stored twin name ("<name> (2)"): the folder lookup's twin names.
+    pub twins: HashMap<String, String>,
+    /// Device id -> the user's alias: the folder lookup's aliases.
+    pub aliases: HashMap<String, String>,
+}
+
+impl GateSources {
+    /// What the device-folder lookup knows of the connected devices.
+    pub fn context(&self) -> DeviceContext {
+        DeviceContext {
+            sticks: self.sticks.clone(),
+            vjoys: self
+                .vjoys
+                .iter()
+                .map(|(vjoy_id, guid)| ConnectedVJoy {
+                    vjoy_id: *vjoy_id,
+                    guid: guid.clone(),
+                    name: self
+                        .vjoy_names
+                        .get(vjoy_id)
+                        .cloned()
+                        .unwrap_or_else(|| "vJoy Device".to_owned()),
+                })
+                .collect(),
+            twins: self.twins.clone(),
+            aliases: self.aliases.clone(),
+        }
+    }
 }
 
 /// The claim check between the hardware and the wiring (`InputModuleRuntime._gate`,
@@ -700,10 +1332,16 @@ pub fn always_forwarded() -> HashSet<String> {
 }
 
 impl InputGate {
+    /// `InputModuleRuntime._read_gate` with the folders of `modules` only.
+    pub fn build(modules: &[Module], sources: &GateSources) -> Self {
+        Self::build_with(modules, &folders_of(modules), sources)
+    }
+
     /// `InputModuleRuntime._read_gate`: the modules bound to a device not connected keep
     /// their claims (an output one blocks its device, unless it is a vJoy read back as an
-    /// input); each connected stick uses the module [`for_device`] finds, and only that.
-    pub fn build(modules: &[Module], sources: &GateSources) -> Self {
+    /// input); each connected stick uses the module [`for_device_in`] finds, and only that.
+    pub fn build_with(modules: &[Module], folders: &[FolderEntry], sources: &GateSources) -> Self {
+        let ctx = sources.context();
         let mut claims = HashMap::new();
         let mut dest = HashSet::new();
         let mut passthrough = always_forwarded();
@@ -737,7 +1375,8 @@ impl InputGate {
             if guid.is_empty() || passthrough.contains(&guid) || stick.name.is_empty() {
                 continue;
             }
-            let Some(module) = for_device(modules, &stick.name, &stick.guid) else {
+            let Some(module) = for_device_in(modules, folders, &ctx, &stick.name, &stick.guid)
+            else {
                 continue;
             };
             if module.is_output() {
@@ -788,16 +1427,107 @@ impl InputGate {
     }
 }
 
+// ---- Notices and trace taps ----------------------------------------------------------------
+
+/// Something the module layer tells the program to show (the app shows it; no UI here).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Notice {
+    /// `signal.display_error(title, detail)`: a vJoy another program holds
+    /// (`output._open_vjoy`), told once per Run per device.
+    Error { title: String, detail: String },
+    /// `signal.cantSendChanged` (`output.notify_cant_send`): what can't be sent may have
+    /// changed (claims saved, a vJoy turned off or back on, Run started or stopped). It
+    /// may come many times in a burst; the claim cache is already dropped. The app sends
+    /// it on once per burst on its main thread, as Python's notice does, and also calls
+    /// [`OutputModule::notify_cant_send`] for the program's own signals: configChanged,
+    /// profileChanged, oscServerSettingsChanged, oscDeviceReloaded, logicalDeviceModified,
+    /// logicalDeviceReloaded, a device change.
+    CantSendChanged,
+}
+
+/// Where the program wants [`Notice`]s sent. Called outside every lock of the module layer.
+pub type NoticeSink = Arc<dyn Fn(&Notice) + Send + Sync>;
+
+/// A ticked input's name for the trace's control column (Python `trace.control_label`:
+/// the short device name plus "Axis n" / "Button n" / "Hat n"); the app knows the names.
+pub type ControlLabeler = Arc<dyn Fn(trace::DeviceKey, trace::Kind, u32) -> String + Send + Sync>;
+
+/// `trace.control_label` when the device name is not known ("Unknown device Axis 3").
+pub fn default_control_label(_device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
+    let word = match kind {
+        trace::Kind::Axis => "Axis",
+        trace::Kind::Button => "Button",
+        trace::Kind::Hat => "Hat",
+    };
+    format!("Unknown device {word} {index}")
+}
+
+/// The tracer and control names the module layer's trace lines use; clones share it.
+/// Without [`TraceTap::set_tracer`] the program's own tracer ([`trace::global`]).
+#[derive(Clone, Default)]
+pub struct TraceTap {
+    inner: Arc<Mutex<TapState>>,
+}
+
+#[derive(Default)]
+struct TapState {
+    tracer: Option<Tracer>,
+    labeler: Option<ControlLabeler>,
+}
+
+impl TraceTap {
+    pub fn set_tracer(&self, tracer: Tracer) {
+        lock(&self.inner).tracer = Some(tracer);
+    }
+
+    pub fn set_labeler(&self, labeler: ControlLabeler) {
+        lock(&self.inner).labeler = Some(labeler);
+    }
+
+    /// Runs `f` with the tracer (never while a lock is held).
+    fn with<R>(&self, f: impl FnOnce(&Tracer, &ControlLabeler) -> R) -> R {
+        let (tracer, labeler) = {
+            let state = lock(&self.inner);
+            (state.tracer.clone(), state.labeler.clone())
+        };
+        let labeler = labeler.unwrap_or_else(|| Arc::new(default_control_label));
+        match &tracer {
+            Some(t) => f(t, &labeler),
+            None => f(trace::global(), &labeler),
+        }
+    }
+}
+
+// ---- The input modules at run time ---------------------------------------------------------
+
+/// What a reload reads again: the program gives the folder, the connected devices as they
+/// are now, and the older program data's curves.
+#[derive(Clone)]
+struct Configured {
+    folder: PathBuf,
+    sources: Arc<dyn Fn() -> GateSources + Send + Sync>,
+    fallback: Option<CalibrationFallback>,
+}
+
 /// The input modules as the input thread uses them: the gate and the curves, swapped whole
 /// at a reload so a reader never sees half of one (`InputModuleRuntime.reload`).
 #[derive(Clone, Default)]
 pub struct InputModules {
     current: Arc<Mutex<Arc<(InputGate, Calibrations)>>>,
+    configured: Arc<Mutex<Option<Configured>>>,
+    /// Axes that have had a value since the program started (`Axis.seen`).
+    seen: Arc<Mutex<HashSet<(String, u32)>>>,
+    tap: TraceTap,
 }
 
 impl InputModules {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The tracer and control names for the dropped-input line.
+    pub fn trace_tap(&self) -> &TraceTap {
+        &self.tap
     }
 
     /// Reads the module files in `folder` again (`reload`, `_init_joysticks`).
@@ -808,9 +1538,54 @@ impl InputModules {
         fallback: Option<CalibrationFallback>,
     ) {
         let modules = read_modules(folder);
-        let gate = InputGate::build(&modules, sources);
-        let curves = Calibrations::build(&modules, &sources.sticks, fallback);
+        let folders = read_folders(folder);
+        let gate = InputGate::build_with(&modules, &folders, sources);
+        let curves = Calibrations::build_with(&modules, &folders, &sources.context(), fallback);
         *lock(&self.current) = Arc::new((gate, curves));
+    }
+
+    /// Tells the module layer what the program's reload triggers re-read: the modules
+    /// `folder`, the connected devices (asked again at every reload) and the older program
+    /// data's curves. Reads once now (`InputModuleRuntime.__init__` ends with `reload()`).
+    pub fn configure(
+        &self,
+        folder: &Path,
+        sources: Arc<dyn Fn() -> GateSources + Send + Sync>,
+        fallback: Option<CalibrationFallback>,
+    ) {
+        *lock(&self.configured) = Some(Configured {
+            folder: folder.to_path_buf(),
+            sources,
+            fallback,
+        });
+        self.reload_configured();
+    }
+
+    /// Reads everything again as [`InputModules::configure`] said (what Python's `reload`
+    /// slot does); false before `configure`.
+    pub fn reload_configured(&self) -> bool {
+        let Some(configured) = lock(&self.configured).clone() else {
+            return false;
+        };
+        let sources = (configured.sources)();
+        self.reload(&configured.folder, &sources, configured.fallback);
+        true
+    }
+
+    /// `signal.configChanged`: a setting or the older program data changed.
+    pub fn on_config_changed(&self) -> bool {
+        self.reload_configured()
+    }
+
+    /// `signal.profileChanged`: the profile changed (its vJoy read-back settings).
+    pub fn on_profile_changed(&self) -> bool {
+        self.reload_configured()
+    }
+
+    /// `EventListener().device_change_event`: a stick was plugged in or removed (even with
+    /// device changes set to Ignore it gets its module's claims).
+    pub fn on_device_change(&self) -> bool {
+        self.reload_configured()
     }
 
     fn snapshot(&self) -> Arc<(InputGate, Calibrations)> {
@@ -818,13 +1593,65 @@ impl InputModules {
     }
 
     /// A raw axis value of the device as -1..1, calibrated (before the gate, as Python).
+    /// The axis counts as seen from now on.
     pub fn calibrate(&self, device_guid: &str, axis: u32, raw: i64) -> f64 {
+        lock(&self.seen).insert((guid_key(device_guid), axis));
         self.snapshot().1.apply(device_guid, axis, raw)
+    }
+
+    /// `EventListener.axis_value`'s first read: an axis that has not moved since the
+    /// program started is read from the driver once (a throttle resting at 80% is not
+    /// centre, D-02-Q7). `Some(calibrated value)` the first time, for the caller to keep
+    /// as the axis's value; `None` once the axis has had a value. `read_raw` asks the
+    /// driver (`dill.get_axis`).
+    pub fn first_axis_read(
+        &self,
+        device_guid: &str,
+        axis: u32,
+        read_raw: impl FnOnce() -> i64,
+    ) -> Option<f64> {
+        if !lock(&self.seen).insert((guid_key(device_guid), axis)) {
+            return None;
+        }
+        Some(self.snapshot().1.apply(device_guid, axis, read_raw()))
+    }
+
+    /// Whether the axis has had a value (`Axis.seen`).
+    pub fn axis_seen(&self, device_guid: &str, axis: u32) -> bool {
+        lock(&self.seen).contains(&(guid_key(device_guid), axis))
+    }
+
+    /// Forgets which axes have had a value (the input state was built new).
+    pub fn forget_seen(&self) {
+        lock(&self.seen).clear();
     }
 
     /// Whether the input's module passes it (`InputModuleRuntime.allows`).
     pub fn allows(&self, device_guid: &str, input_type: InputType, id: &InputId) -> bool {
         self.snapshot().0.allows(device_guid, input_type, id)
+    }
+
+    /// `InputModuleRuntime._on_hid`: whether a joystick event may enter the wiring; a
+    /// ticked input that is dropped is traced ("not claimed, dropped", D-01-TRACE). Other
+    /// event types are neither passed nor traced here.
+    pub fn forward_joystick(&self, device_guid: &str, input_type: InputType, id: &InputId) -> bool {
+        let kind = match input_type {
+            InputType::JoystickAxis => trace::Kind::Axis,
+            InputType::JoystickButton => trace::Kind::Button,
+            InputType::JoystickHat => trace::Kind::Hat,
+            _ => return false,
+        };
+        if self.allows(device_guid, input_type, id) {
+            return true;
+        }
+        if let (InputId::Index(index), Some(device)) = (id, trace::parse_uuid(device_guid)) {
+            self.tap.with(|tracer, labeler| {
+                tracer.wiring(device, kind, *index, "not claimed, dropped", || {
+                    labeler(device, kind, *index)
+                });
+            });
+        }
+        false
     }
 
     pub fn gate(&self) -> InputGate {
@@ -845,8 +1672,14 @@ pub enum OpenError {
 /// vJoy devices as the output module drives them (the app implements it over
 /// `drivers::vjoy_output::VJoyOutput`).
 pub trait VJoyDevices: Send + Sync {
-    /// The driver lists (has set up) device `vjoy_id` (`vjoy.device_exists`).
+    /// The driver lists (has set up) device `vjoy_id` now (`vjoy.device_exists`).
     fn listed(&self, vjoy_id: u32) -> bool;
+    /// The program's device list has this vJoy as an output
+    /// (`device_initialization.output_vjoy_devices`, what `registry.resolve_vjoy_id`
+    /// reads); the driver can have turned it off since (`listed`). Default: `listed`.
+    fn in_device_list(&self, vjoy_id: u32) -> bool {
+        self.listed(vjoy_id)
+    }
     /// The vJoy number of the device with this id, when it is a vJoy device.
     fn vjoy_of_guid(&self, guid: &str) -> Option<u32>;
     /// Takes the device for the program, at rest.
@@ -860,6 +1693,23 @@ pub trait VJoyDevices: Send + Sync {
     fn value(&self, vjoy_id: u32, kind: Kind, id: u32) -> Option<InputValue>;
     /// Sends what the device holds again (the keep-alive, `VJoy.reset`).
     fn refresh(&self, vjoy_id: u32) -> Result<(), String>;
+    /// The vJoy driver is installed and running (`output.vjoy_driver_found`). A vJoy the
+    /// driver doesn't list is called "not available" only while it is (`output._open_vjoy`);
+    /// without the driver the open is tried and its failure said.
+    fn driver_found(&self) -> bool {
+        true
+    }
+    /// The id of the axis at this place in the device's axis list (1 = the first axis),
+    /// `None` when it has none (`dev.is_axis_valid(linear_index=)`, `dev.axis_id`): axes
+    /// can be sparse (1, 2, 6). Asked only for a held device.
+    fn axis_at(&self, _vjoy_id: u32, _linear_index: u32) -> Option<u32> {
+        None
+    }
+    /// The program still owns the device it holds (`VJoy.is_owned`); false when another
+    /// program took it.
+    fn owned(&self, _vjoy_id: u32) -> bool {
+        true
+    }
 }
 
 /// Xbox 360 pads (the app implements it over `drivers::xbox_output::XboxOutput` and
@@ -914,6 +1764,8 @@ pub struct OutputModule {
     clock: Arc<dyn Clock>,
     folder: PathBuf,
     state: Arc<Mutex<OutputState>>,
+    notices: Arc<Mutex<Option<NoticeSink>>>,
+    tap: TraceTap,
 }
 
 impl OutputModule {
@@ -930,7 +1782,33 @@ impl OutputModule {
             clock,
             folder: modules_folder.to_path_buf(),
             state: Arc::default(),
+            notices: Arc::default(),
+            tap: TraceTap::default(),
         }
+    }
+
+    /// Where the busy-vJoy and can't-send notices go (none: they are dropped).
+    pub fn set_notice_sink(&self, sink: NoticeSink) {
+        *lock(&self.notices) = Some(sink);
+    }
+
+    /// The tracer and control names for the OUTPUT and keep-alive lines.
+    pub fn trace_tap(&self) -> &TraceTap {
+        &self.tap
+    }
+
+    fn notify(&self, notice: &Notice) {
+        let sink = lock(&self.notices).clone();
+        if let Some(sink) = sink {
+            sink(notice);
+        }
+    }
+
+    /// `output.notify_cant_send`: what can't be sent may have changed. The claim cache is
+    /// dropped (readers see the new claims) and [`Notice::CantSendChanged`] goes out.
+    pub fn notify_cant_send(&self) {
+        lock(&self.state).claims_at = None;
+        self.notify(&Notice::CantSendChanged);
     }
 
     /// The Keep vJoy devices awake option (`global/vjoy/keep-alive`, off by default); read
@@ -949,8 +1827,16 @@ impl OutputModule {
         }
     }
 
-    /// Reads every output module again now (`output.refresh`, `_refresh_claims`).
+    /// Reads every output module again now (`output.refresh`): on activation and after a
+    /// save; a module file saved or deleted may change what can't be sent, so the notice
+    /// goes out too.
     pub fn refresh(&self) {
+        self.refresh_claims();
+        self.notify_cant_send();
+    }
+
+    /// `output._refresh_claims(force=True)`.
+    fn refresh_claims(&self) {
         let modules = read_modules(&self.folder);
         let mut claims = BTreeMap::new();
         let mut names = BTreeMap::new();
@@ -977,7 +1863,7 @@ impl OutputModule {
     fn refresh_if_old(&self) {
         let at = lock(&self.state).claims_at;
         if at.is_none_or(|at| self.now().saturating_sub(at) >= CLAIM_TTL) {
-            self.refresh();
+            self.refresh_claims();
         }
     }
 
@@ -990,7 +1876,7 @@ impl OutputModule {
             }
         }
         let guess = vjoy_id_from_name(name);
-        if guess != 0 && self.vjoy.listed(guess) {
+        if guess != 0 && self.vjoy.in_device_list(guess) {
             guess
         } else {
             0
@@ -1037,6 +1923,13 @@ impl OutputModule {
     /// Gremlin holds this vJoy now (`output.vjoy_held`).
     pub fn vjoy_held(&self, vjoy_id: u32) -> bool {
         lock(&self.state).held.contains(&vjoy_id)
+    }
+
+    /// True when the program opened this vJoy device and no longer owns it (another program
+    /// took it). A device not opened yet is not lost: the next write opens it
+    /// (`output.vjoy_lost`, 05 S83).
+    pub fn vjoy_lost(&self, vjoy_id: u32) -> bool {
+        self.vjoy_held(vjoy_id) && !self.vjoy.owned(vjoy_id)
     }
 
     /// Seconds since the program last wrote to vJoy or an Xbox pad (`last_write_age_s`).
@@ -1089,52 +1982,71 @@ impl OutputModule {
         for &id in &held {
             self.vjoy.relinquish(id);
         }
+        if !held.is_empty() {
+            // Released at rest (06 S17): the rest counts as written for the out-of-step
+            // watch (S86-S87), else Stop reads as OUT OF STEP (`output.reset_vjoy`).
+            self.tap.with(|tracer, _| tracer.rested(&held));
+        }
         let plugged = !self.xbox.plugged().is_empty();
         self.xbox.remove_all();
-        let mut state = lock(&self.state);
-        if !held.is_empty() || plugged {
-            // Releasing a device and removing a pad count as writes (12 S42).
-            self.note_write(&mut state);
+        let was_off = {
+            let mut state = lock(&self.state);
+            if !held.is_empty() || plugged {
+                // Releasing a device and removing a pad count as writes (12 S42).
+                self.note_write(&mut state);
+            }
+            state.last_active.clear();
+            state.blocked.clear();
+            state.failed_at.clear();
+            state.told_busy.clear();
+            let was_off = !state.vjoy_off.is_empty();
+            state.vjoy_off.clear();
+            state.sending = false;
+            state.scope = None;
+            was_off
+        };
+        if was_off {
+            self.notify_cant_send();
         }
-        state.last_active.clear();
-        state.blocked.clear();
-        state.failed_at.clear();
-        state.told_busy.clear();
-        state.vjoy_off.clear();
-        state.sending = false;
-        state.scope = None;
     }
 
     /// Opens the device for Gremlin if it isn't held (`output._open_vjoy`); false if that
     /// fails. After a failure it is tried again every few seconds, not on every write.
+    /// A held device arms its keep-alive when the option is on and none is alive (the
+    /// option applies at the next write or Run start).
     fn open_vjoy(&self, vjoy_id: u32) -> bool {
         if self.vjoy_held(vjoy_id) {
+            self.arm_keep_alive(vjoy_id, None, KEEP_ALIVE);
             return true;
         }
-        if !self.vjoy.listed(vjoy_id) {
+        if self.vjoy.driver_found() && !self.vjoy.listed(vjoy_id) {
+            // Turned off in the vJoy configuration tool: never asked to open (the driver
+            // logs each try); said once per Run (06 S47).
+            let newly_off = lock(&self.state).vjoy_off.insert(vjoy_id);
+            if newly_off {
+                self.notify_cant_send();
+            }
             let mut state = lock(&self.state);
-            state.vjoy_off.insert(vjoy_id);
             Self::log_once(
                 &mut state,
                 format!("vjoy-off {vjoy_id}"),
                 &format!(
-                    "Output blocked: vJoy {vjoy_id} is not available (the vJoy driver \
-                     doesn't list it)."
+                    "Output blocked: vJoy {vjoy_id} is not available (the vJoy driver                      doesn't list it)."
                 ),
             );
             return false;
         }
         let now = self.now();
+        let back_on = lock(&self.state).vjoy_off.remove(&vjoy_id);
+        if back_on {
+            self.notify_cant_send();
+        }
+        if lock(&self.state)
+            .failed_at
+            .get(&vjoy_id)
+            .is_some_and(|&at| now.saturating_sub(at) < VJOY_RETRY)
         {
-            let mut state = lock(&self.state);
-            state.vjoy_off.remove(&vjoy_id);
-            if state
-                .failed_at
-                .get(&vjoy_id)
-                .is_some_and(|&at| now.saturating_sub(at) < VJOY_RETRY)
-            {
-                return false;
-            }
+            return false;
         }
         match self.vjoy.acquire(vjoy_id) {
             Ok(()) => {
@@ -1151,19 +2063,24 @@ impl OutputModule {
                 true
             }
             Err(error) => {
-                let mut state = lock(&self.state);
-                state.failed_at.insert(vjoy_id, now);
-                let message = match &error {
-                    OpenError::Busy(_) => {
-                        state.told_busy.insert(vjoy_id);
-                        format!(
-                            "vJoy {vjoy_id} is in use by another program. Its outputs won't \
-                             move until that program lets it go."
-                        )
-                    }
-                    OpenError::Failed(text) => format!("vJoy {vjoy_id} unavailable: {text}"),
+                let tell = {
+                    let mut state = lock(&self.state);
+                    state.failed_at.insert(vjoy_id, now);
+                    let message = match &error {
+                        OpenError::Busy(_) => format!(
+                            "vJoy {vjoy_id} is in use by another program. Its outputs won't                              move until that program lets it go."
+                        ),
+                        OpenError::Failed(text) => format!("vJoy {vjoy_id} unavailable: {text}"),
+                    };
+                    Self::log_once(&mut state, format!("vjoy-open {vjoy_id}"), &message);
+                    matches!(error, OpenError::Busy(_)) && state.told_busy.insert(vjoy_id)
                 };
-                Self::log_once(&mut state, format!("vjoy-open {vjoy_id}"), &message);
+                if tell {
+                    self.notify(&Notice::Error {
+                        title: format!("vJoy {vjoy_id} is in use by another program."),
+                        detail: "Its outputs won't move until that program lets it go.".to_owned(),
+                    });
+                }
                 false
             }
         }
@@ -1174,8 +2091,56 @@ impl OutputModule {
         lock(&self.state).told_busy.contains(&vjoy_id)
     }
 
-    /// Sends a value to a claimed vJoy output (`output._write_vjoy`).
+    /// Sends a value to a claimed vJoy output (`output.write_vjoy`): the write, then its
+    /// OUTPUT (or BLOCKED) trace line for a ticked current input.
     pub fn write_vjoy_outcome(&self, vjoy_id: u32, write: VJoyWrite) -> WriteOutcome {
+        let outcome = self.write_vjoy_inner(vjoy_id, write);
+        self.trace_output(vjoy_id, write, &outcome);
+        outcome
+    }
+
+    /// `trace.output(vjoy_id, kind, id, value, result)`.
+    fn trace_output(&self, vjoy_id: u32, write: VJoyWrite, outcome: &WriteOutcome) {
+        let (kind, index, value) = match write {
+            VJoyWrite::Axis(n, v) => (trace::Kind::Axis, n, trace::Value::Axis(v)),
+            VJoyWrite::Button(n, on) => (trace::Kind::Button, n, trace::Value::Button(on)),
+            VJoyWrite::Hat(n, direction) => (
+                trace::Kind::Hat,
+                n,
+                trace::Value::Text(format!("HatDirection.{direction:?}")),
+            ),
+        };
+        let result = match outcome {
+            WriteOutcome::Written => "written".to_owned(),
+            WriteOutcome::NotRunning => "blocked (not running)".to_owned(),
+            WriteOutcome::NotClaimed => {
+                format!("blocked (not claimed by the vJoy {vjoy_id} module)")
+            }
+            WriteOutcome::Missing(text) => format!("missing ({text})"),
+            WriteOutcome::Failed(text) => format!("failed: {text}"),
+        };
+        let name = output_trace_name(kind, index);
+        self.tap.with(|tracer, labeler| {
+            if !tracer.enabled() {
+                return;
+            }
+            let w = trace::OutputWrite {
+                vjoy_id,
+                kind,
+                index,
+                value: &value,
+                name: &name,
+                result: &result,
+            };
+            tracer.output(&w, || match trace::current_input() {
+                Some((device, kind, index)) => labeler(device, kind, index),
+                None => String::new(),
+            });
+        });
+    }
+
+    /// `output._write_vjoy`.
+    fn write_vjoy_inner(&self, vjoy_id: u32, write: VJoyWrite) -> WriteOutcome {
         if !lock(&self.state).sending {
             log::debug!(target: "system", "Output not sent: no profile is running.");
             return WriteOutcome::NotRunning;
@@ -1230,6 +2195,25 @@ impl OutputModule {
         state.last_active.insert(vjoy_id, now);
         self.note_write(&mut state);
         WriteOutcome::Written
+    }
+
+    /// `output._linear_axis_id`: the axis id at this place in the device's axis list (1 =
+    /// the first axis); `None` when there is none or no axis of the device is claimed (the
+    /// device then stays closed).
+    pub fn linear_axis_id(&self, vjoy_id: u32, linear_index: u32) -> Option<u32> {
+        if self.vjoy_claim(vjoy_id).axes.is_empty() || !self.open_vjoy(vjoy_id) {
+            return None;
+        }
+        self.vjoy.axis_at(vjoy_id, linear_index)
+    }
+
+    /// `output.write_vjoy_axis_linear`: writes an axis given by its position in the axis
+    /// list (1 = first axis). A device is opened only for a claimed axis (S49, S51).
+    pub fn write_vjoy_axis_linear(&self, vjoy_id: u32, linear_index: u32, value: f64) -> bool {
+        let Some(axis) = self.linear_axis_id(vjoy_id, linear_index) else {
+            return false;
+        };
+        self.write_vjoy_outcome(vjoy_id, VJoyWrite::Axis(axis, value)) == WriteOutcome::Written
     }
 
     /// A claimed vJoy output's value now; neutral when unclaimed, missing or not held: a
@@ -1353,11 +2337,10 @@ impl OutputModule {
                     let mut state = lock(&self.state);
                     state.last_active.insert(vjoy_id, now);
                     self.note_write(&mut state);
-                    log::debug!(
-                        target: "system",
-                        "vJoy {vjoy_id} keep-alive reset (idle {} s)",
-                        idle.as_secs_f64().round()
-                    );
+                    drop(state);
+                    // The OUTPUT line, not tied to a ticked input (06 S54).
+                    self.tap
+                        .with(|tracer, _| tracer.vjoy_keep_alive(vjoy_id, idle.as_secs_f64()));
                 }
                 Err(error) => {
                     log::error!(target: "system", "vJoy {vjoy_id} keep-alive failed: {error}");
@@ -1379,6 +2362,170 @@ impl OutputModule {
             .map(|(id, _)| *id)
             .collect()
     }
+}
+
+// ---- The script vJoy object (`output.ScriptVJoy`) ------------------------------------------
+
+/// The "vjoy" object user scripts get (`output.ScriptVJoy`): used like the old driver proxy
+/// (`vjoy[1].button(3).is_pressed = True`) but every read and write goes through the output
+/// module, so unclaimed outputs are blocked. The scripting crate wraps these calls:
+/// `device(n)` for `vjoy[n]`, then `axis(..)` / `button(i)` / `hat(i)` and their getters
+/// and setters. A read never opens a device; a write opens it only when claimed.
+#[derive(Clone)]
+pub struct ScriptVJoy {
+    output: OutputModule,
+}
+
+/// One vJoy device as a script sees it: claimed outputs only (`output._ScriptDevice`).
+#[derive(Clone)]
+pub struct ScriptDevice {
+    output: OutputModule,
+    vjoy_id: u32,
+}
+
+/// A script's axis (`output._ScriptAxis`); `value` reads -1..1, `set_value` writes.
+#[derive(Clone)]
+pub struct ScriptAxis {
+    output: OutputModule,
+    vjoy_id: u32,
+    axis_id: u32,
+}
+
+/// A script's button (`output._ScriptButton`).
+#[derive(Clone)]
+pub struct ScriptButton {
+    output: OutputModule,
+    vjoy_id: u32,
+    button_id: u32,
+}
+
+/// A script's hat (`output._ScriptHat`).
+#[derive(Clone)]
+pub struct ScriptHat {
+    output: OutputModule,
+    vjoy_id: u32,
+    hat_id: u32,
+}
+
+impl ScriptVJoy {
+    pub fn new(output: OutputModule) -> Self {
+        Self { output }
+    }
+
+    /// `vjoy[vjoy_id]`.
+    pub fn device(&self, vjoy_id: u32) -> ScriptDevice {
+        ScriptDevice {
+            output: self.output.clone(),
+            vjoy_id,
+        }
+    }
+}
+
+impl ScriptDevice {
+    pub fn vjoy_id(&self) -> u32 {
+        self.vjoy_id
+    }
+
+    /// `device.axis(axis_id=, linear_index=)`: an axis by id, else by its place in the axis
+    /// list (`_linear_axis_id`, which opens the device only for a claimed axis); none found
+    /// is axis 0, which no claim has.
+    pub fn axis(&self, axis_id: Option<u32>, linear_index: Option<u32>) -> ScriptAxis {
+        let id = match (axis_id, linear_index) {
+            (None, Some(index)) => self.output.linear_axis_id(self.vjoy_id, index).unwrap_or(0),
+            (id, _) => id.unwrap_or(0),
+        };
+        ScriptAxis {
+            output: self.output.clone(),
+            vjoy_id: self.vjoy_id,
+            axis_id: id,
+        }
+    }
+
+    pub fn button(&self, index: u32) -> ScriptButton {
+        ScriptButton {
+            output: self.output.clone(),
+            vjoy_id: self.vjoy_id,
+            button_id: index,
+        }
+    }
+
+    pub fn hat(&self, index: u32) -> ScriptHat {
+        ScriptHat {
+            output: self.output.clone(),
+            vjoy_id: self.vjoy_id,
+            hat_id: index,
+        }
+    }
+}
+
+impl ScriptAxis {
+    pub fn value(&self) -> f64 {
+        match self
+            .output
+            .vjoy_value(self.vjoy_id, InputType::JoystickAxis, self.axis_id)
+        {
+            InputValue::Axis(v) => v,
+            _ => 0.0,
+        }
+    }
+
+    pub fn set_value(&self, value: f64) {
+        self.output
+            .write_vjoy_outcome(self.vjoy_id, VJoyWrite::Axis(self.axis_id, value));
+    }
+}
+
+impl ScriptButton {
+    pub fn is_pressed(&self) -> bool {
+        matches!(
+            self.output
+                .vjoy_value(self.vjoy_id, InputType::JoystickButton, self.button_id),
+            InputValue::Button(true)
+        )
+    }
+
+    pub fn set_pressed(&self, pressed: bool) {
+        self.output
+            .write_vjoy_outcome(self.vjoy_id, VJoyWrite::Button(self.button_id, pressed));
+    }
+}
+
+impl ScriptHat {
+    pub fn direction(&self) -> HatDirection {
+        match self
+            .output
+            .vjoy_value(self.vjoy_id, InputType::JoystickHat, self.hat_id)
+        {
+            InputValue::Hat(d) => d,
+            _ => HatDirection::Center,
+        }
+    }
+
+    pub fn set_direction(&self, direction: HatDirection) {
+        self.output
+            .write_vjoy_outcome(self.vjoy_id, VJoyWrite::Hat(self.hat_id, direction));
+    }
+}
+
+/// The output's name in the OUTPUT line (`trace.output`): "axis X", "axis Slider 1",
+/// "Button 3", "Hat 1"; an axis the program has no name for reads "axis Axis 9".
+fn output_trace_name(kind: trace::Kind, index: u32) -> String {
+    if kind != trace::Kind::Axis {
+        return trace::output_name(kind, index);
+    }
+    let long = match index {
+        1 => "X Axis".to_owned(),
+        2 => "Y Axis".to_owned(),
+        3 => "Z Axis".to_owned(),
+        4 => "X Rotation".to_owned(),
+        5 => "Y Rotation".to_owned(),
+        6 => "Z Rotation".to_owned(),
+        7 => "Slider 1".to_owned(),
+        8 => "Slider 2".to_owned(),
+        n => format!("Axis {n}"),
+    };
+    let short = long.strip_suffix(" Axis").unwrap_or(&long);
+    format!("axis {}", short.trim())
 }
 
 impl VJoyWriter for OutputModule {
@@ -1615,6 +2762,7 @@ mod tests {
                 sticks: vec![stick()],
                 vjoys: vec![(1, vjoy.to_owned())],
                 vjoy_as_input: BTreeSet::from([1]),
+                ..GateSources::default()
             },
         );
         assert!(read_back.allows(vjoy, InputType::JoystickButton, &b(7)));
@@ -1705,11 +2853,26 @@ mod tests {
         writes: Mutex<Vec<(u32, VJoyWrite)>>,
         refreshed: Mutex<Vec<u32>>,
         acquired: Mutex<u32>,
+        /// Turned off in the vJoy configuration tool: the device list still has them.
+        driver_off: Mutex<BTreeSet<u32>>,
+        taken: Mutex<BTreeSet<u32>>,
     }
 
     impl VJoyDevices for FakeDevices {
+        fn owned(&self, vjoy_id: u32) -> bool {
+            !lock(&self.taken).contains(&vjoy_id)
+        }
         fn listed(&self, vjoy_id: u32) -> bool {
+            vjoy_id <= 2 && !lock(&self.driver_off).contains(&vjoy_id)
+        }
+        fn in_device_list(&self, vjoy_id: u32) -> bool {
             vjoy_id <= 2
+        }
+        /// Axes 1, 2 and 6 (sparse).
+        fn axis_at(&self, _: u32, linear_index: u32) -> Option<u32> {
+            [1, 2, 6]
+                .get(usize::try_from(linear_index).ok()?.checked_sub(1)?)
+                .copied()
         }
         fn vjoy_of_guid(&self, _: &str) -> Option<u32> {
             None
@@ -1924,6 +3087,20 @@ mod tests {
         );
     }
 
+    // output.vjoy_lost: only a device the program opened and no longer owns; one not
+    // opened yet is not lost (05 S83).
+    #[test]
+    fn a_vjoy_is_lost_only_after_it_was_opened_and_taken() {
+        let mut r = rig("lost");
+        lock(&r.devices.taken).insert(1);
+        assert!(!r.module.vjoy_lost(1));
+        r.module.run_started(r.scope.clone());
+        r.module.write_vjoy(1, VJoyWrite::Button(1, true));
+        assert!(r.module.vjoy_lost(1));
+        lock(&r.devices.taken).clear();
+        assert!(!r.module.vjoy_lost(1));
+    }
+
     // output._open_vjoy: a busy device is retried every 3 s, not on every write.
     #[test]
     fn a_busy_vjoy_is_tried_again_after_a_few_seconds() {
@@ -2005,5 +3182,738 @@ mod tests {
         r.module.keep_alive_check(1, token);
         assert_eq!(lock(&r.host.delays).len(), 3);
         assert!(r.module.keep_alive_armed().is_empty());
+    }
+
+    // ---- Device folder lookup (store.device_dir) ----
+
+    const OTHER: &str = "11111111-a8f5-11f1-8003-444553540000";
+
+    fn put_folder(base: &Path, folder: &str, id: &str, shown: &str, module: Option<Value>) {
+        let dir = base.join(folder);
+        fs::create_dir_all(&dir).unwrap();
+        if !id.is_empty() {
+            fs::write(
+                dir.join(ID_FILE),
+                json!({"format": 1, "id": id, "name": shown}).to_string(),
+            )
+            .unwrap();
+        }
+        if let Some(module) = module {
+            fs::write(dir.join(MODULE_FILE), module.to_string()).unwrap();
+        }
+    }
+
+    fn dir_name(found: DeviceDir<'_>) -> String {
+        match found {
+            DeviceDir::Existing(f) => f.name.clone(),
+            DeviceDir::New(name) => format!("(new) {name}"),
+        }
+    }
+
+    fn connected(name: &str, guid: &str) -> ConnectedDevice {
+        ConnectedDevice {
+            guid: guid.to_owned(),
+            name: name.to_owned(),
+        }
+    }
+
+    // test_module_lookup_device_first.py: renamed_device_finds_its_folder_by_id,
+    // stale_id_does_not_pull_in_another_devices_folder,
+    // no_id_match_falls_back_to_the_shown_name,
+    // a_folder_of_the_name_holding_another_id_is_not_taken.
+    #[test]
+    fn a_devices_folder_is_found_by_its_id_then_its_name() {
+        let base = temp_folder("dir-first");
+        let a = stored_guid_key(STICK);
+        let b = stored_guid_key(OTHER);
+        put_folder(&base, "VKB EVO OT L", &a, "VKB EVO OT L", None);
+        let folders = read_folders(&base);
+        let none = DeviceContext::default();
+        // Saved under the old name; Windows now reports a new name.
+        assert_eq!(
+            dir_name(find_device_dir(
+                &folders,
+                &none,
+                "VKBsim Gladiator EVO OT L",
+                &a
+            )),
+            "VKB EVO OT L"
+        );
+        fs::remove_dir_all(base.join("VKB EVO OT L")).unwrap();
+
+        // Stick A's folder still holds the name Windows gave it before (so the id match is
+        // not the device's "own": its name differs, as after a Windows rename).
+        put_folder(&base, "Stick A", &a, "Old Stick A", None);
+        put_folder(&base, "Stick B", &b, "Stick B", None);
+        let folders = read_folders(&base);
+        let both = DeviceContext {
+            sticks: vec![connected("Stick A", &a), connected("Stick B", &b)],
+            ..DeviceContext::default()
+        };
+        // Stick B passed with Stick A's id: Stick B keeps its own folder.
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &both, "Stick B", &a)),
+            "Stick B"
+        );
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &both, "Stick A", &a)),
+            "Stick A"
+        );
+        // No id: the folder named after the device.
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &none, "Stick A", "")),
+            "Stick A"
+        );
+        // A device with no folder yet: the name it would get, not made (S54).
+        assert_eq!(
+            dir_name(find_device_dir(
+                &folders,
+                &none,
+                "New Stick",
+                "22222222-a8f5-11f1-8003-444553540000"
+            )),
+            "(new) New Stick"
+        );
+        // S132: same shown name, another id -> "<name> (2)".
+        assert_eq!(
+            dir_name(find_device_dir(
+                &folders,
+                &none,
+                "Stick A",
+                "22222222-a8f5-11f1-8003-444553540000"
+            )),
+            "(new) Stick A (2)"
+        );
+        // The stale-id filter: another id while a device of this name is connected is
+        // dropped, so the folder named after the device is used.
+        let only_a = DeviceContext {
+            sticks: vec![connected("Stick A", &a)],
+            ..DeviceContext::default()
+        };
+        assert_eq!(
+            dir_name(find_device_dir(
+                &folders,
+                &only_a,
+                "Stick A",
+                "99999999-0000-0000-0000-000000000000"
+            )),
+            "Stick A"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // test_device_folders_devices.py: test_twins_get_their_own_folders,
+    // test_the_device_whose_id_the_folder_holds_keeps_the_plain_name.
+    #[test]
+    fn twins_find_their_own_folders() {
+        let base = temp_folder("dir-twins");
+        let a = stored_guid_key(STICK);
+        let b = stored_guid_key(OTHER);
+        put_folder(&base, "Test Stick", &a, "Test Stick", None);
+        put_folder(&base, "Test Stick (2)", &b, "Test Stick (2)", None);
+        let folders = read_folders(&base);
+        let twins = HashMap::from([(b.clone(), "Test Stick (2)".to_owned())]);
+        let both = DeviceContext {
+            sticks: vec![
+                connected("Test Stick", &STICK.to_uppercase()),
+                connected("Test Stick", &b),
+            ],
+            twins: twins.clone(),
+            ..DeviceContext::default()
+        };
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &both, "Test Stick", &a)),
+            "Test Stick"
+        );
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &both, "Test Stick", &b)),
+            "Test Stick (2)"
+        );
+        assert_eq!(both.shown_name_of("Test Stick", &b), "Test Stick (2)");
+        // The unplugged twin finds its own folder, never the other's (10 S41).
+        let one_left = DeviceContext {
+            sticks: vec![connected("Test Stick", &a)],
+            twins,
+            ..DeviceContext::default()
+        };
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &one_left, "Test Stick", &b)),
+            "Test Stick (2)"
+        );
+        // The twin name only counts while its base name still matches (02 S16).
+        let renamed = DeviceContext {
+            sticks: vec![connected("Other Name", &b)],
+            twins: HashMap::from([(b.clone(), "Test Stick (2)".to_owned())]),
+            ..DeviceContext::default()
+        };
+        assert_eq!(renamed.shown_name_of("Other Name", &b), "Other Name");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // test_device_folders_devices.py::test_a_scan_after_an_outside_name_change_syncs_the_folder:
+    // a folder named after the device's alias is used while it holds no id.
+    #[test]
+    fn an_alias_names_the_devices_folder() {
+        let base = temp_folder("dir-alias");
+        let a = stored_guid_key(STICK);
+        put_folder(&base, "Renamed Outside", "", "", None);
+        let folders = read_folders(&base);
+        let plain = DeviceContext {
+            sticks: vec![connected("Test Stick", &a)],
+            ..DeviceContext::default()
+        };
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &plain, "Test Stick", &a)),
+            "(new) Test Stick"
+        );
+        let aliased = DeviceContext {
+            aliases: HashMap::from([(STICK.to_owned(), " Renamed Outside ".to_owned())]),
+            ..plain
+        };
+        assert_eq!(aliased.shown_name_of("Test Stick", &a), "Renamed Outside");
+        assert_eq!(
+            dir_name(find_device_dir(&folders, &aliased, "Test Stick", &a)),
+            "Renamed Outside"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // test_device_folders (id_key / shown_name_of): the built-ins have fixed ids and names.
+    #[test]
+    fn built_in_devices_have_fixed_ids_and_names() {
+        let ctx = DeviceContext::default();
+        assert_eq!(ctx.id_key("Keyboard", ""), stored_guid_key(UUID_KEYBOARD));
+        assert_eq!(ctx.id_key("osc", ""), stored_guid_key(UUID_OSC));
+        assert_eq!(
+            ctx.id_key("Logical Device", ""),
+            stored_guid_key(UUID_LOGICAL_DEVICE)
+        );
+        assert_eq!(ctx.id_key("vJoy 1", ""), "name:vjoy_1");
+        assert_eq!(
+            ctx.id_key("Xbox 360 Controller", ""),
+            stored_guid_key(UUID_XBOX_TAB)
+        );
+        assert_eq!(ctx.id_key("Test Stick", STICK), stored_guid_key(STICK));
+        assert_eq!(ctx.id_key("Test Stick", ""), "name:test_stick");
+        assert_eq!(ctx.shown_name_of("keyboard", ""), "Keyboard");
+        assert_eq!(ctx.shown_name_of("vJoy 2", ""), "vJoy 2");
+        assert_eq!(folder_name_for("CON"), "CON_");
+        assert_eq!(folder_name_for("Cache"), "Cache_");
+        assert_eq!(folder_name_for("a:b."), "a_b_");
+        assert_eq!(numbered("Stick", 2), "Stick (2)");
+    }
+
+    // The gate and the curves find a stick's module through the same lookup.
+    #[test]
+    fn the_gate_uses_twin_names_and_aliases() {
+        let base = temp_folder("gate-lookup");
+        let a = stored_guid_key(STICK);
+        put_folder(
+            &base,
+            "Pilot Stick",
+            &a,
+            "Pilot Stick",
+            Some(json!({"device": "Pilot Stick", "boundGuidLocal": a,
+                        "claim": {"buttons": [4]}, "calibration": {"1": [0, 10, 10, 100, true]}})),
+        );
+        let sources = GateSources {
+            sticks: vec![connected("Test Stick", STICK)],
+            aliases: HashMap::from([(a.clone(), "Pilot Stick".to_owned())]),
+            ..GateSources::default()
+        };
+        let modules = InputModules::new();
+        modules.reload(&base, &sources, None);
+        assert!(modules.allows(STICK, InputType::JoystickButton, &InputId::Index(4)));
+        assert_eq!(modules.calibrate(STICK, 1, 100), 1.0);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
+    // else the default; a curve is looked up as str(int(axis)).
+    #[test]
+    fn calibration_order_is_module_then_older_data_then_default() {
+        let base = temp_folder("cal-order");
+        write_module(
+            &base,
+            "Test Stick",
+            json!({"device": "Test Stick", "boundGuidLocal": stored_guid_key(STICK),
+                   "calibration": {"01": [0, 10, 10, 100, true], "2": [0, 10, 10, 100, true],
+                                   "3": [0, 10, 10, 100, "x"], "4": [0, 200, 200, 100, true]}}),
+            Some(&stored_guid_key(STICK)),
+        );
+        let older: CalibrationFallback = Arc::new(|_, axis| {
+            (axis != 6).then_some(Curve {
+                low: 0,
+                center_low: 0,
+                center_high: 0,
+                high: 1000,
+                with_center: false,
+            })
+        });
+        let curves = Calibrations::build(&read_modules(&base), &[stick()], Some(older));
+        // "01" is not axis 1: the older data's curve.
+        assert_eq!(curves.apply(STICK, 1, 500), 0.0);
+        assert_eq!(curves.apply(STICK, 2, 100), 1.0);
+        // A truthy "x" is with centre; an unusable curve (centre outside) is dropped.
+        assert_eq!(curves.apply(STICK, 3, 100), 1.0);
+        assert_eq!(curves.apply(STICK, 4, 500), 0.0);
+        // No usable curve anywhere: the default.
+        assert_eq!(curves.apply(STICK, 6, 32767), 1.0);
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // The gate and curves reload on config, profile and device changes (the signals).
+    #[test]
+    fn the_reload_triggers_read_the_files_and_devices_again() {
+        let base = temp_folder("triggers");
+        write_module(
+            &base,
+            "Test Stick",
+            json!({"device": "Test Stick", "claim": {"buttons": [2]}}),
+            Some(&stored_guid_key(STICK)),
+        );
+        let modules = InputModules::new();
+        assert!(
+            !modules.on_config_changed(),
+            "nothing to read before configure"
+        );
+        let plugged = Arc::new(Mutex::new(Vec::<ConnectedDevice>::new()));
+        let seen = plugged.clone();
+        modules.configure(
+            &base,
+            Arc::new(move || GateSources {
+                sticks: lock(&seen).clone(),
+                ..GateSources::default()
+            }),
+            None,
+        );
+        let button = InputId::Index(2);
+        assert!(!modules.allows(STICK, InputType::JoystickButton, &button));
+        lock(&plugged).push(stick());
+        assert!(modules.on_device_change());
+        assert!(modules.allows(STICK, InputType::JoystickButton, &button));
+        write_module(
+            &base,
+            "Test Stick",
+            json!({"device": "Test Stick", "claim": {"buttons": [3]}}),
+            Some(&stored_guid_key(STICK)),
+        );
+        assert!(modules.on_config_changed());
+        assert!(!modules.allows(STICK, InputType::JoystickButton, &button));
+        assert!(modules.allows(STICK, InputType::JoystickButton, &InputId::Index(3)));
+        assert!(modules.on_profile_changed());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // event_handler.axis_value (D-02-Q7): an axis that hasn't moved is read from the driver
+    // once; one that has is not.
+    #[test]
+    fn an_axis_that_has_not_moved_is_read_from_the_driver_once() {
+        let modules = InputModules::new();
+        assert!(!modules.axis_seen(STICK, 1));
+        assert_eq!(modules.first_axis_read(STICK, 1, || 32767), Some(1.0));
+        assert_eq!(
+            modules.first_axis_read(STICK, 1, || panic!("asked twice")),
+            None
+        );
+        assert_eq!(modules.calibrate(STICK, 2, 0), 0.0);
+        assert_eq!(
+            modules.first_axis_read(STICK, 2, || panic!("moved already")),
+            None
+        );
+        modules.forget_seen();
+        assert!(!modules.axis_seen(STICK, 1));
+    }
+
+    // claim.claim_friendly: OSC's names are by input uid.
+    #[test]
+    fn osc_names_are_by_input_uid() {
+        let osc = Claim::read(&doc(json!({"claim": {"buttons": [1],
+            "friendly": {"osc:u-1": " Fire ", "button:1": "Wrong"}}})));
+        let uid_of =
+            |kind: Kind, id: u32| (kind == Kind::Button && id == 1).then(|| "u-1".to_owned());
+        assert_eq!(osc.friendly_with(Kind::Button, 1, &uid_of), "Fire");
+        assert_eq!(osc.friendly_with(Kind::Button, 2, &uid_of), "");
+        assert_eq!(osc.friendly(Kind::Button, 1), "");
+        let plain = Claim::read(&doc(json!({"claim": {"friendly": {"axis:2": " Roll "}}})));
+        assert_eq!(plain.friendly_with(Kind::Axis, 2, &uid_of), "Roll");
+        assert_eq!(plain.friendly(Kind::Axis, 2), "Roll");
+    }
+
+    // ---- Notices, trace lines, linear axis ----
+
+    fn collect_notices(r: &Rig) -> Arc<Mutex<Vec<Notice>>> {
+        let notices = Arc::new(Mutex::new(Vec::new()));
+        let sink = notices.clone();
+        r.module
+            .set_notice_sink(Arc::new(move |n: &Notice| lock(&sink).push(n.clone())));
+        notices
+    }
+
+    fn errors(notices: &Arc<Mutex<Vec<Notice>>>) -> Vec<(String, String)> {
+        lock(notices)
+            .iter()
+            .filter_map(|n| match n {
+                Notice::Error { title, detail } => Some((title.clone(), detail.clone())),
+                Notice::CantSendChanged => None,
+            })
+            .collect()
+    }
+
+    // test_device_fixes.py: test_busy_vjoy_is_told_once_and_retried_every_few_seconds,
+    // test_a_new_run_tells_again.
+    #[test]
+    fn a_busy_vjoy_is_told_once_per_run() {
+        let mut r = rig("busy-notice");
+        let notices = collect_notices(&r);
+        lock(&r.devices.busy).insert(1);
+        r.module.run_started(r.scope.clone());
+        for _ in 0..50 {
+            assert!(!r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
+        }
+        let told = errors(&notices);
+        assert_eq!(
+            told,
+            vec![(
+                "vJoy 1 is in use by another program.".to_owned(),
+                "Its outputs won't move until that program lets it go.".to_owned()
+            )]
+        );
+        r.module.run_stopped();
+        r.scope.stop();
+        r.scope.begin();
+        r.module.run_started(r.scope.clone());
+        assert_eq!(errors(&notices).len(), 2, "a new Run tells again");
+    }
+
+    // test_device_fixes.py::test_other_vjoy_failures_are_not_called_in_use: no window notice.
+    #[test]
+    fn other_failures_send_no_error_notice() {
+        let r = rig("fail-notice");
+        let notices = collect_notices(&r);
+        r.module.run_started(r.scope.clone());
+        assert!(errors(&notices).is_empty());
+    }
+
+    // output._open_vjoy / clear_blocked_log (06 S47): a vJoy the driver turned off sends the
+    // can't-send notice once, again when it is back on, and at Stop.
+    #[test]
+    fn a_turned_off_vjoy_sends_the_cant_send_notice() {
+        let mut r = rig("off-notice");
+        r.module.run_started(r.scope.clone());
+        lock(&r.devices.driver_off).insert(2);
+        let notices = collect_notices(&r);
+        r.module.run_started(r.scope.clone());
+        r.module.run_stopped();
+        lock(&notices).clear();
+        // vJoy 1: claimed, the driver turns it off before the first write of this Run.
+        r.scope.stop();
+        r.scope.begin();
+        r.module.run_started(r.scope.clone());
+        r.module.run_stopped();
+        r.module.run_started(r.scope.clone());
+        lock(&r.devices.driver_off).insert(1);
+        r.module.run_stopped();
+        lock(&notices).clear();
+        r.module.run_started(r.scope.clone());
+        let count = |notices: &Arc<Mutex<Vec<Notice>>>| {
+            lock(notices)
+                .iter()
+                .filter(|n| **n == Notice::CantSendChanged)
+                .count()
+        };
+        // run_started refreshes (one notice) and finds vJoy 1 off (one more, once).
+        assert_eq!(count(&notices), 2);
+        r.module.write_vjoy(1, VJoyWrite::Button(1, true));
+        assert_eq!(count(&notices), 2, "said once");
+        assert!(matches!(
+            r.module.write_vjoy_outcome(1, VJoyWrite::Button(1, true)),
+            WriteOutcome::Missing(m) if m == "vJoy 1 is not available"
+        ));
+        lock(&r.devices.driver_off).clear();
+        r.module.write_vjoy(1, VJoyWrite::Button(1, true));
+        assert_eq!(count(&notices), 3, "back on");
+        lock(&r.devices.driver_off).insert(1);
+        r.module.run_stopped();
+        r.clock.step(Duration::from_secs(10));
+    }
+
+    // output.refresh / notify_cant_send: the claim cache is dropped and the notice goes out.
+    #[test]
+    fn refresh_and_notify_send_the_cant_send_notice() {
+        let r = rig("refresh-notice");
+        let notices = collect_notices(&r);
+        r.module.refresh();
+        r.module.notify_cant_send();
+        assert_eq!(
+            *lock(&notices),
+            vec![Notice::CantSendChanged, Notice::CantSendChanged]
+        );
+        // A read never sends one.
+        r.module.vjoy_claim(1);
+        assert_eq!(lock(&notices).len(), 2);
+    }
+
+    fn tracing_rig(tag: &str) -> (Rig, Tracer, trace::DeviceKey) {
+        let r = rig(tag);
+        let tracer = Tracer::new(Arc::new(r.clock.clone()), None);
+        r.module.trace_tap().set_tracer(tracer.clone());
+        let device = trace::parse_uuid(STICK).unwrap();
+        tracer.set_tick(device, trace::Kind::Button, 5, true);
+        tracer.set_enabled(true);
+        (r, tracer, device)
+    }
+
+    fn lines_of(tracer: &Tracer, point: &str) -> Vec<(String, String)> {
+        tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == point)
+            .map(|l| (l.control, l.detail))
+            .collect()
+    }
+
+    // test_trace_taps_in.py / trace.output: the OUTPUT and BLOCKED lines follow a ticked input.
+    #[test]
+    fn a_vjoy_write_is_traced_for_a_ticked_input() {
+        let (mut r, tracer, device) = tracing_rig("trace-output");
+        r.module.run_started(r.scope.clone());
+        trace::begin_input(device, trace::Kind::Button, 5);
+        r.module.write_vjoy(1, VJoyWrite::Axis(1, 0.5));
+        r.module.write_vjoy(1, VJoyWrite::Axis(6, 0.5));
+        r.module.write_vjoy(1, VJoyWrite::Button(2, true));
+        r.module.write_vjoy(1, VJoyWrite::Button(7, true));
+        r.module
+            .write_vjoy(1, VJoyWrite::Hat(5, HatDirection::North));
+        trace::end_input();
+        assert_eq!(
+            lines_of(&tracer, trace::OUTPUT),
+            vec![
+                (
+                    "Unknown device Button 5".to_owned(),
+                    "vJoy 1 axis X = +0.500 · written".to_owned()
+                ),
+                (
+                    "Unknown device Button 5".to_owned(),
+                    "vJoy 1 Button 2 = True · written".to_owned()
+                ),
+            ]
+        );
+        assert_eq!(
+            lines_of(&tracer, trace::BLOCKED),
+            vec![
+                (
+                    "Unknown device Button 5".to_owned(),
+                    "vJoy 1 axis Z Rotation = +0.500 · blocked (not claimed by the vJoy 1 module)"
+                        .to_owned()
+                ),
+                (
+                    "Unknown device Button 5".to_owned(),
+                    "vJoy 1 Button 7 = True · blocked (not claimed by the vJoy 1 module)"
+                        .to_owned()
+                ),
+                (
+                    "Unknown device Button 5".to_owned(),
+                    "vJoy 1 Hat 5 = HatDirection.North · missing (vJoy 1 has no hat 5)".to_owned()
+                ),
+            ]
+        );
+        // No input being handled: nothing is traced.
+        let before = tracer.lines().len();
+        r.module.write_vjoy(1, VJoyWrite::Axis(1, 0.25));
+        assert_eq!(tracer.lines().len(), before);
+        // The app's names for the control column.
+        r.module
+            .trace_tap()
+            .set_labeler(Arc::new(|_, kind, n| format!("Stick {} {n}", kind.text())));
+        trace::begin_input(device, trace::Kind::Button, 5);
+        r.module.write_vjoy(1, VJoyWrite::Button(1, false));
+        trace::end_input();
+        assert_eq!(
+            lines_of(&tracer, trace::OUTPUT).last().unwrap().0,
+            "Stick Button 5"
+        );
+    }
+
+    // test_trace_additions.py::test_a_keep_alive_reset_writes_an_output_trace_line.
+    #[test]
+    fn a_keep_alive_reset_is_traced() {
+        let (r, tracer, _) = tracing_rig("trace-keep-alive");
+        r.module.set_keep_alive(true);
+        r.module.run_started(r.scope.clone());
+        let token = lock(&r.module.state).keep_alive[&1].0;
+        r.clock.step(Duration::from_secs(60));
+        r.module.keep_alive_check(1, token);
+        assert_eq!(
+            lines_of(&tracer, trace::OUTPUT),
+            vec![(
+                "vjoy 1".to_owned(),
+                "vJoy 1 keep-alive reset (idle 60 s)".to_owned()
+            )]
+        );
+    }
+
+    // test_trace_rest_on_stop.py::test_stop_rest_is_not_out_of_step: the rest on Stop counts
+    // as written.
+    #[test]
+    fn stop_rests_the_trace_of_released_devices() {
+        let (mut r, tracer, device) = tracing_rig("trace-rested");
+        r.module.run_started(r.scope.clone());
+        trace::begin_input(device, trace::Kind::Button, 5);
+        r.module.write_vjoy(1, VJoyWrite::Axis(1, 0.913));
+        trace::end_input();
+        assert_eq!(
+            tracer.last_written(1, trace::Kind::Axis, 1).unwrap().0,
+            0.913
+        );
+        r.module.run_stopped();
+        assert_eq!(tracer.last_written(1, trace::Kind::Axis, 1).unwrap().0, 0.0);
+    }
+
+    // test_trace_taps_in.py::test_an_unclaimed_ticked_input_is_traced_as_dropped.
+    #[test]
+    fn an_unclaimed_ticked_input_is_traced_as_dropped() {
+        let base = temp_folder("trace-dropped");
+        let modules = InputModules::new();
+        modules.reload(&base, &GateSources::default(), None);
+        let tracer = Tracer::new(
+            Arc::new(VirtualClock::new(
+                SystemTime::UNIX_EPOCH,
+                Duration::from_secs(1000),
+            )),
+            None,
+        );
+        modules.trace_tap().set_tracer(tracer.clone());
+        let device = trace::parse_uuid(STICK).unwrap();
+        tracer.set_tick(device, trace::Kind::Button, 5, true);
+        tracer.set_enabled(true);
+        let button = |n| InputId::Index(n);
+        assert!(!modules.forward_joystick(STICK, InputType::JoystickButton, &button(5)));
+        assert!(!modules.forward_joystick(STICK, InputType::JoystickButton, &button(6)));
+        assert!(modules.forward_joystick(UUID_OSC, InputType::JoystickButton, &button(5)));
+        assert_eq!(
+            lines_of(&tracer, trace::WIRING),
+            vec![(
+                "Unknown device Button 5".to_owned(),
+                "not claimed, dropped".to_owned()
+            )]
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    // test_output_guards.py: test_linear_axis_write_unclaimed_opens_no_device,
+    // test_linear_axis_write_claimed_is_sent.
+    #[test]
+    fn a_linear_axis_write_opens_a_device_only_for_a_claimed_axis() {
+        let r = rig("linear");
+        r.module.run_started(r.scope.clone());
+        let opened = *lock(&r.devices.acquired);
+        assert!(
+            !r.module.write_vjoy_axis_linear(2, 1, 0.5),
+            "vJoy 2 claims nothing"
+        );
+        assert_eq!(*lock(&r.devices.acquired), opened);
+        assert_eq!(r.module.linear_axis_id(2, 1), None);
+        // vJoy 1 claims axis 1 only; its axes are 1, 2, 6.
+        assert_eq!(r.module.linear_axis_id(1, 3), Some(6));
+        assert_eq!(r.module.linear_axis_id(1, 4), None);
+        assert!(r.module.write_vjoy_axis_linear(1, 1, 0.5));
+        assert!(
+            !r.module.write_vjoy_axis_linear(1, 3, 0.5),
+            "axis 6 is not claimed"
+        );
+        assert_eq!(*lock(&r.devices.writes), vec![(1, VJoyWrite::Axis(1, 0.5))]);
+    }
+
+    // test_vjoy_keep_alive_option.py: a device held when the option is turned on arms its
+    // keep-alive at its next write (Python re-arms on every open call).
+    #[test]
+    fn the_option_turned_on_mid_run_arms_at_the_next_write() {
+        let mut r = rig("keep-mid");
+        r.module.run_started(r.scope.clone());
+        r.module.set_keep_alive(true);
+        assert!(r.module.keep_alive_armed().is_empty());
+        r.module.write_vjoy(1, VJoyWrite::Button(1, true));
+        assert_eq!(r.module.keep_alive_armed(), vec![1]);
+        r.module.write_vjoy(1, VJoyWrite::Button(1, false));
+        assert_eq!(lock(&r.host.delays).len(), 1, "one timer per device");
+    }
+
+    // test_output_guards.py: test_script_axis_lookup_unclaimed_opens_no_device,
+    // test_linear_axis_write_claimed_is_sent; ScriptVJoy reads and writes go through the
+    // output module.
+    #[test]
+    fn the_script_vjoy_goes_through_the_output_module() {
+        let r = rig("script-vjoy");
+        let vjoy = ScriptVJoy::new(r.module.clone());
+        // Not running: a write is blocked and a read is neutral.
+        let button = vjoy.device(1).button(1);
+        button.set_pressed(true);
+        assert!(!button.is_pressed());
+        assert!(lock(&r.devices.writes).is_empty());
+        r.module.run_started(r.scope.clone());
+        button.set_pressed(true);
+        assert!(button.is_pressed());
+        // Unclaimed: blocked; the linear lookup of an unclaimed device opens nothing.
+        vjoy.device(1).button(7).set_pressed(true);
+        assert!(!vjoy.device(1).button(7).is_pressed());
+        let opened = *lock(&r.devices.acquired);
+        let axis = vjoy.device(2).axis(None, Some(1));
+        axis.set_value(0.5);
+        assert_eq!(axis.value(), 0.0);
+        assert_eq!(*lock(&r.devices.acquired), opened);
+        // By place in the axis list: the first axis is id 1, claimed.
+        let first = vjoy.device(1).axis(None, Some(1));
+        first.set_value(0.5);
+        assert_eq!(
+            *lock(&r.devices.writes).last().unwrap(),
+            (1, VJoyWrite::Axis(1, 0.5))
+        );
+        // The third place is axis 6, not claimed: blocked.
+        vjoy.device(1).axis(None, Some(3)).set_value(0.5);
+        assert_eq!(lock(&r.devices.writes).len(), 2);
+        vjoy.device(1).hat(1).set_direction(HatDirection::North);
+        assert_eq!(vjoy.device(1).hat(1).direction(), HatDirection::Center);
+    }
+
+    // trace.output: the last value written is kept for buttons too (a bool is a number in
+    // Python), not for hats.
+    #[test]
+    fn the_trace_keeps_the_last_button_written() {
+        let (mut r, tracer, _) = tracing_rig("trace-button-last");
+        r.module.run_started(r.scope.clone());
+        r.module.write_vjoy(1, VJoyWrite::Button(2, true));
+        assert_eq!(
+            tracer.last_written(1, trace::Kind::Button, 2).unwrap().0,
+            1.0
+        );
+        r.module.write_vjoy(1, VJoyWrite::Button(2, false));
+        assert_eq!(
+            tracer.last_written(1, trace::Kind::Button, 2).unwrap().0,
+            0.0
+        );
+        r.module
+            .write_vjoy(1, VJoyWrite::Hat(1, HatDirection::North));
+        assert!(tracer.last_written(1, trace::Kind::Hat, 1).is_none());
+    }
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn read_object_reads_python_only_values() {
+        let dir = std::env::temp_dir().join(format!("gp-json-readers-mod-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("module.json");
+        std::fs::write(
+            &path,
+            r#"{"a": NaN, "b": 123456789012345678901234567890, "c": "\ud800"}"#,
+        )
+        .unwrap();
+        assert!(read_object(&path).is_some());
+        assert!(read_json_quiet(&path).contains_key("a"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

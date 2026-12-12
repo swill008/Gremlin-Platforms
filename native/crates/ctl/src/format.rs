@@ -41,33 +41,7 @@ pub fn g(value: f64) -> String {
 }
 
 /// Python `repr()` of a str, as argparse shows a bad value.
-pub fn py_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::new();
-    out.push(quote);
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                out.push_str(&format!("\\x{:02x}", c as u32));
-            }
-            c => out.push(c),
-        }
-    }
-    out.push(quote);
-    out
-}
+pub use gremlin_core::py_repr::str_repr as py_repr;
 
 /// One value as text: `-` for nothing or empty, yes/no, floats rounded to
 /// two places (19.73366 -> 19.73, 2.0 -> 2).
@@ -93,7 +67,9 @@ pub fn scalar(value: &Value) -> String {
 }
 
 fn json_string(text: &str) -> String {
-    serde_json::to_string(text).unwrap_or_default()
+    let mut out = String::new();
+    gremlin_core::pyjson::write_string_utf8(text, &mut out);
+    out
 }
 
 /// A key=value row's value; text with spaces is quoted so the two-space
@@ -251,5 +227,40 @@ pub fn result_text(call: &str, result: &Value) -> String {
 
 /// Python `json.dumps(value, indent=2, ensure_ascii=False)`.
 pub fn json_pretty(value: &Value) -> String {
-    serde_json::to_string_pretty(value).unwrap_or_default()
+    gremlin_core::pyjson::dumps(value, &gremlin_core::pyjson::Style::indent(2).utf8())
+}
+
+#[cfg(test)]
+mod json_writer_tests {
+    use gremlin_core::pyjson::parse;
+    use serde_json::Value;
+
+    fn cases() -> serde_json::Map<String, Value> {
+        let raw = include_str!("../../core/src/pyjson_writers_testdata/expected.json");
+        let Ok(Value::Object(mut doc)) = parse(raw) else {
+            panic!("expected.json");
+        };
+        let Some(Value::Object(cases)) = doc.remove("cases") else {
+            panic!("cases");
+        };
+        cases
+    }
+
+    #[test]
+    fn json_pretty_and_json_string_write_what_python_writes() {
+        let raw = include_str!("../../core/src/pyjson_writers_testdata/expected.json");
+        let Ok(Value::Object(doc)) = parse(raw) else {
+            panic!("expected.json");
+        };
+        let plain = parse(doc["plain"].as_str().unwrap()).unwrap();
+        let cases = cases();
+        assert_eq!(
+            super::json_pretty(&plain),
+            cases["indent2_utf8"].as_str().unwrap()
+        );
+        assert_eq!(
+            super::json_string("caf\u{e9} \u{7f} \u{1} \"q\" \\ \n\t"),
+            cases["string_utf8"].as_str().unwrap()
+        );
+    }
 }

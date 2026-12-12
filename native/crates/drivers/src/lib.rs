@@ -19,10 +19,12 @@ pub mod fakes;
 pub mod hat;
 pub mod hidhide;
 pub mod source;
+pub mod tester_probe;
 pub mod vigem;
 pub mod vjoy;
 pub mod vjoy_output;
 pub mod xbox_output;
+pub mod xbox_own_pads;
 pub mod xbox_pad;
 
 pub use dll::DllError;

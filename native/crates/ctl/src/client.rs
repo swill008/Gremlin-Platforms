@@ -7,6 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use gremlin_core::library::{os_error_text, OsStyle};
+use gremlin_core::pyjson;
 use gremlin_core::wire::{Frame, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT, WIRE_VERSION};
 use gremlin_os_win::pipe::{self, Connection};
 use gremlin_os_win::process::process_alive;
@@ -139,21 +141,26 @@ pub fn read_endpoint(path: &Path) -> Result<Map<String, Value>, ClientError> {
             return Err(ClientError::Off(off_text("")));
         }
         Err(e) => {
+            // Python: `Path(...).read_text()` raises with the path shown as `str(Path)`.
+            let shown = path.to_string_lossy().replace('/', "\\");
+            let detail = os_error_text(&e, &shown, OsStyle::Errno);
             return Err(ClientError::Off(off_text(&format!(
-                "endpoint file unreadable: {e}"
+                "endpoint file unreadable: {detail}"
             ))));
         }
     };
-    let parsed = std::str::from_utf8(&bytes)
-        .map_err(|e| e.to_string())
-        .and_then(|t| serde_json::from_str::<Value>(t).map_err(|e| e.to_string()));
-    let data = match parsed {
+    let unreadable =
+        |detail: String| ClientError::Off(off_text(&format!("endpoint file unreadable: {detail}")));
+    if let Some(detail) = pyjson::utf8_error_text(&bytes) {
+        return Err(unreadable(detail));
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    if let Some(detail) = pyjson::json_error_text(&text) {
+        return Err(unreadable(detail));
+    }
+    let data = match pyjson::parse(&text) {
         Ok(v) => v,
-        Err(e) => {
-            return Err(ClientError::Off(off_text(&format!(
-                "endpoint file unreadable: {e}"
-            ))));
-        }
+        Err(e) => return Err(unreadable(e)),
     };
     match data {
         Value::Object(map) if truthy(map.get("address")) && truthy(map.get("key")) => Ok(map),
@@ -378,4 +385,26 @@ pub fn connect(timeout_s: f64, endpoint: Option<&Path>) -> Result<Client, Client
         .get("program_version")
         .map_or_else(String::new, |v| py_str(Some(v)));
     Ok(client)
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn endpoint_file_reads_what_json_load_reads() {
+        let dir = std::env::temp_dir().join(format!("gp-ctl-endpoint-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("endpoint.json");
+        std::fs::write(
+            &path,
+            r#"{"address": "a", "key": "k", "pid": 123456789012345678901234567890, "x": NaN, "s": "\ud800"}"#,
+        )
+        .unwrap();
+        assert!(read_endpoint(&path).is_ok());
+        std::fs::write(&path, r#"{"address": "a", "key": "#).unwrap();
+        let err = read_endpoint(&path).unwrap_err().to_string();
+        assert!(err.contains("Expecting value: line 1 column"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

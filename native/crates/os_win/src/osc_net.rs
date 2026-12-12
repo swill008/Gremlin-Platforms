@@ -28,12 +28,15 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::time::{Duration, UNIX_EPOCH};
 
 use gremlin_core::clock::{Clock, SystemClock};
+use gremlin_core::library::{getaddrinfo_text, winerror_strerror, winerror_text};
 use gremlin_core::osc::{self, Message, Value};
 use gremlin_core::output::{OscArg, OscRequest, OscSender, OscType, OscValue};
 use gremlin_core::stores::ModuleFile;
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, ThreadHandle};
 use gremlin_core::trace::{self, OscArea, OscOpts, Tracer};
+
+use crate::osc_traffic::{self, Direction, OscTraffic};
 
 /// How often the listener thread checks for a stop request while idle (`RECEIVE_POLL_S`).
 pub const RECEIVE_POLL: Duration = Duration::from_millis(50);
@@ -112,6 +115,8 @@ fn kind_of(value: &Value) -> Kind {
 pub struct OscShared {
     last_sender: Arc<Mutex<Option<SocketAddr>>>,
     received: Arc<Mutex<HashMap<String, Vec<Kind>>>>,
+    /// The Monitor's traffic log (`osc_traffic`): in, blocked and out.
+    traffic: OscTraffic,
 }
 
 impl OscShared {
@@ -128,6 +133,11 @@ impl OscShared {
         *lock(&self.last_sender)
     }
 
+    /// The Monitor's traffic log, shared by the listener, the manager and the sender.
+    pub fn traffic(&self) -> &OscTraffic {
+        &self.traffic
+    }
+
     fn note_received(&self, address: &str, args: &[Value]) {
         let mut received = lock(&self.received);
         if received.len() >= MAX_KEYS && !received.contains_key(address) {
@@ -140,7 +150,7 @@ impl OscShared {
     /// the end); None when nothing came there.
     fn received_kind(&self, address: &str, index: usize) -> Option<Kind> {
         let received = lock(&self.received);
-        let kinds = received.get(&address.trim().to_lowercase())?;
+        let kinds = received.get(&gremlin_core::pytext::casefold(address.trim()))?;
         kinds.get(index).or_else(|| kinds.last()).copied()
     }
 
@@ -173,30 +183,7 @@ pub fn peer_text(peer: SocketAddr) -> String {
     format!("{}:{}", peer.ip(), peer.port())
 }
 
-/// Python's `repr` of a string.
-fn py_repr(text: &str) -> String {
-    let quote = if text.contains('\'') && !text.contains('"') {
-        '"'
-    } else {
-        '\''
-    };
-    let mut out = String::from(quote);
-    for c in text.chars() {
-        match c {
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if c == quote => {
-                out.push('\\');
-                out.push(c);
-            }
-            c => out.push(c),
-        }
-    }
-    out.push(quote);
-    out
-}
+use gremlin_core::py_repr::str_repr as py_repr;
 
 /// Python's `format(value, "g")`: six significant digits, no trailing zeros.
 fn g_format(value: f64) -> String {
@@ -233,11 +220,25 @@ fn g_format(value: f64) -> String {
 
 /// Python's `str(float)` for a number that was a float.
 fn py_float(number: f64) -> String {
-    if number.is_finite() && number.fract() == 0.0 && number.abs() < 1e16 {
+    if !number.is_finite() {
+        non_finite(number)
+    } else if number.is_finite() && number.fract() == 0.0 && number.abs() < 1e16 {
         format!("{number:.1}")
     } else {
         format!("{number}")
     }
+}
+
+/// `str(float('nan'))`, `str(float('inf'))`, `str(-float('inf'))`.
+fn non_finite(number: f64) -> String {
+    if number.is_nan() {
+        "nan"
+    } else if number < 0.0 {
+        "-inf"
+    } else {
+        "inf"
+    }
+    .to_owned()
 }
 
 fn tag_of(value: &Value) -> char {
@@ -424,7 +425,7 @@ impl OscListener {
             Some(threads::stop_on(&stop)),
         )
         .map_err(|e| io::Error::other(e.to_string()))?;
-        log::info!(target: "system", "OSC listening on {local}");
+        log::info!(target: "system", "OSC listening on {host}:{port}");
         Ok(Self {
             local,
             stop,
@@ -542,7 +543,13 @@ fn receive_loop(socket: &UdpSocket, ctx: &ReceiveContext) {
                 ) => {}
             Err(e) => {
                 if !ctx.stop.is_set() {
-                    log::error!(target: "system", "OSC listener failed; it has stopped: {e}");
+                    // Python's `log.exception`: the message, then the exception line of the traceback.
+                    log::error!(
+                        target: "system",
+                        "OSC listener failed; it has stopped
+                    OSError: {}",
+                        winerror_text(&e)
+                    );
                 }
                 break;
             }
@@ -562,18 +569,27 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
         Ok(messages) => {
             if !lock(&ctx.allow).allows(peer.ip()) {
                 for timed in &messages {
-                    ctx.blocked.fetch_add(1, Ordering::Relaxed);
-                    if timed.message.address.to_lowercase() == "/noop" {
+                    let address = gremlin_core::pytext::casefold(&timed.message.address);
+                    if address == "/noop" {
                         trace_noop(tracer_of(&ctx.tracer), peer);
                     } else {
                         trace_blocked_sender(tracer_of(&ctx.tracer), peer.ip());
+                        // The Monitor still shows it, as blocked (S160).
+                        ctx.shared.traffic().note(
+                            Direction::In,
+                            &address,
+                            &timed.message.args,
+                            &peer_text(peer),
+                            &[osc_traffic::BLOCKED.to_owned()],
+                        );
                     }
+                    // Counted last: a reader that sees the count sees the note too.
+                    ctx.blocked.fetch_add(1, Ordering::Relaxed);
                 }
-                report_blocked(&ctx.log, peer.ip());
                 return;
             }
             for timed in messages {
-                let address = timed.message.address.to_lowercase();
+                let address = gremlin_core::pytext::casefold(&timed.message.address);
                 ctx.shared.note_sender(peer);
                 if address == "/noop" {
                     trace_noop(tracer_of(&ctx.tracer), peer);
@@ -664,19 +680,6 @@ pub fn report_malformed(limiter: &LimitedLog, peer: SocketAddr, reason: &str) ->
     user || system
 }
 
-/// A message from a sender not on the allowed list is dropped before anything sees it; the
-/// line (Python traces it as "blocked") is logged at most [`REPEAT_LIMIT`] times per sender
-/// per Run. True when a line was written.
-pub fn report_blocked(limiter: &LimitedLog, ip: IpAddr) -> bool {
-    let text = format!("OSC: sender {ip} not on Allowed senders");
-    limiter.log(
-        "system",
-        &format!("osc-blocked {ip}"),
-        log::Level::Debug,
-        &text,
-    )
-}
-
 // -- allowed senders (S160) ----------------------------------------------------------
 
 /// One allow-list entry: an address or a CIDR range (`ipaddress.ip_network(strict=False)`).
@@ -688,6 +691,20 @@ pub struct Network {
 
 fn mask_v4(prefix: u8) -> u32 {
     u32::MAX.checked_shl(32 - u32::from(prefix)).unwrap_or(0)
+}
+
+/// The prefix length of a dotted mask: a netmask (`255.255.255.0`), else a hostmask
+/// (`0.0.0.255`), as Python's `ip_network` reads them; None for anything else.
+fn dotted_prefix(text: &str) -> Option<u8> {
+    let bits = u32::from(text.parse::<Ipv4Addr>().ok()?);
+    if bits.leading_ones() + bits.trailing_zeros() == 32 {
+        return u8::try_from(bits.leading_ones()).ok();
+    }
+    let host = !bits;
+    if host.leading_ones() + host.trailing_zeros() == 32 {
+        return u8::try_from(host.leading_ones()).ok();
+    }
+    None
 }
 
 fn mask_v6(prefix: u8) -> u128 {
@@ -707,6 +724,8 @@ impl Network {
         let width = if addr.is_ipv4() { 32 } else { 128 };
         let prefix = match prefix {
             None => width,
+            // "10.0.0.0/255.255.255.0" and "10.0.0.0/0.0.0.255" (IPv4 only).
+            Some(p) if addr.is_ipv4() && p.contains('.') => dotted_prefix(p)?,
             Some(p) if !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) => {
                 p.parse::<u8>().ok().filter(|p| *p <= width)?
             }
@@ -758,6 +777,14 @@ pub fn clean_senders(entries: &[String]) -> Vec<String> {
     out
 }
 
+/// The warning for an entry that is no address or range (Python `%r` shows the text).
+pub fn allow_entry_warning(entry: &str) -> String {
+    format!(
+        "OSC: allow-list entry {} is not an IP or range",
+        py_repr(entry)
+    )
+}
+
 /// Who may send (`osc.sender_allowed`): an empty list lets everyone in; otherwise the
 /// address, or its IPv4 form when it is an IPv4-mapped IPv6 address, must be inside an entry.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -774,9 +801,7 @@ impl AllowList {
         for entry in entries {
             match Network::parse(entry) {
                 Some(net) => nets.push(net),
-                None => {
-                    log::warn!(target: "system", "OSC: allow-list entry {entry:?} is not an IP or range");
-                }
+                None => log::warn!(target: "system", "{}", allow_entry_warning(entry)),
             }
         }
         Self {
@@ -825,7 +850,12 @@ pub fn bind_error_detail(port: u16, error: &io::Error) -> String {
     } else {
         None
     };
-    format_bind_detail(&error.to_string(), is_in_use(error), port, holder.as_ref())
+    format_bind_detail(
+        &winerror_text(error),
+        is_in_use(error),
+        port,
+        holder.as_ref(),
+    )
 }
 
 fn is_in_use(error: &io::Error) -> bool {
@@ -864,7 +894,10 @@ pub fn bind_error_reason(host: &str, port: u16, error: &io::Error) -> String {
     } else if code == Some(ACCESS) {
         format!("Windows refused port {port}")
     } else {
-        error.to_string().trim().trim_end_matches('.').to_owned()
+        winerror_strerror(error)
+            .trim()
+            .trim_end_matches('.')
+            .to_owned()
     }
 }
 
@@ -972,7 +1005,22 @@ pub struct OscServerSettings {
     pub output_enabled: bool,
     pub reply_to_sender: bool,
     pub allow_senders: Vec<String>,
+    /// Feedback's switches (D-09-OSC-FEEDBACK, S102-S106).
+    pub feedback_enabled: bool,
+    pub resend_run: bool,
+    pub resend_mode: bool,
+    pub resend_profile: bool,
+    pub sync_enabled: bool,
+    /// Always starts with "/" (a bad one is the default).
+    pub sync_address: String,
+    /// Most messages a second per address; at least 1.
+    pub feedback_rate: u32,
 }
+
+/// Feedback's sync address by default (`SERVER_DEFAULTS["sync_address"]`).
+pub const DEFAULT_SYNC_ADDRESS: &str = "/gremlin/sync";
+/// Feedback's rate by default (`SERVER_DEFAULTS["feedback_rate"]`).
+pub const DEFAULT_FEEDBACK_RATE: u32 = 50;
 
 /// Default listening port (`osc_device_file.SERVER_DEFAULTS`).
 pub const DEFAULT_PORT: u16 = 8001;
@@ -992,6 +1040,13 @@ impl Default for OscServerSettings {
             output_enabled: true,
             reply_to_sender: true,
             allow_senders: Vec::new(),
+            feedback_enabled: true,
+            resend_run: true,
+            resend_mode: true,
+            resend_profile: true,
+            sync_enabled: true,
+            sync_address: DEFAULT_SYNC_ADDRESS.to_owned(),
+            feedback_rate: DEFAULT_FEEDBACK_RATE,
         }
     }
 }
@@ -1035,6 +1090,16 @@ fn port(value: Option<&Json>, default: u16) -> u16 {
         .unwrap_or(default)
 }
 
+/// `_rate`: a whole number of at least 1 (a decimal is cut, commas dropped); else the default.
+fn rate(value: Option<&Json>, default: u32) -> u32 {
+    let text = py_text(value).replace(',', "");
+    match text.trim().parse::<f64>() {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        Ok(n) if n.is_finite() && n.trunc() >= 1.0 => n.trunc().min(f64::from(u32::MAX)) as u32,
+        _ => default,
+    }
+}
+
 /// `_delay`: milliseconds 0..=10000, a decimal is cut; else the default.
 fn delay(value: Option<&Json>, default: u32) -> u32 {
     let text = py_text(value).replace(',', "");
@@ -1073,6 +1138,20 @@ impl OscServerSettings {
             output_enabled: flag(server.get("output_enabled"), defaults.output_enabled),
             reply_to_sender: flag(server.get("reply_to_sender"), defaults.reply_to_sender),
             allow_senders: clean_senders(&senders),
+            feedback_enabled: flag(server.get("feedback_enabled"), defaults.feedback_enabled),
+            resend_run: flag(server.get("resend_run"), defaults.resend_run),
+            resend_mode: flag(server.get("resend_mode"), defaults.resend_mode),
+            resend_profile: flag(server.get("resend_profile"), defaults.resend_profile),
+            sync_enabled: flag(server.get("sync_enabled"), defaults.sync_enabled),
+            sync_address: {
+                let address = py_text(server.get("sync_address"));
+                if address.starts_with('/') {
+                    address
+                } else {
+                    defaults.sync_address
+                }
+            },
+            feedback_rate: rate(server.get("feedback_rate"), defaults.feedback_rate),
         }
     }
 }
@@ -1226,8 +1305,9 @@ impl UdpOscSender {
         }
     }
 
-    /// Where the target goes: (address, name, host as shown), or why not.
-    fn resolve(&self, target: &str) -> Result<(SocketAddr, String, String), String> {
+    /// Where the target goes: (host as typed, port, name), or why not. The host is looked up
+    /// on the send path, as Python's socket does (`osc_output._resolve`).
+    fn resolve(&self, target: &str) -> Result<(String, u16, String), String> {
         if target == "reply" {
             if !self.routes.reply_to_sender {
                 return Err("Reply to sender is Off".to_owned());
@@ -1235,7 +1315,7 @@ impl UdpOscSender {
             return self
                 .shared
                 .last_sender()
-                .map(|peer| (peer, "reply".to_owned(), peer.ip().to_string()))
+                .map(|peer| (peer.ip().to_string(), peer.port(), "reply".to_owned()))
                 .ok_or_else(|| "no reply address yet".to_owned());
         }
         let Some(found) = self.routes.targets.iter().find(|t| t.id == target) else {
@@ -1250,12 +1330,7 @@ impl UdpOscSender {
         if host.is_empty() || found.port == 0 {
             return Err(format!("target {name} has no host or port"));
         }
-        let address = (host, found.port)
-            .to_socket_addrs()
-            .ok()
-            .and_then(|mut found| found.next())
-            .ok_or_else(|| format!("target {name} has no host or port"))?;
-        Ok((address, name.clone(), host.to_owned()))
+        Ok((host.to_owned(), found.port, name.clone()))
     }
 
     /// The socket for `to`, and whether this call opened it.
@@ -1270,7 +1345,6 @@ impl UdpOscSender {
     }
 
     fn refuse(&mut self, target: &str, address: &str, reason: String) -> bool {
-        log::debug!(target: "system", "OSC send refused: {reason}");
         if self.output_on() {
             // A refusal: never capped, limited per target and address.
             tracer_of(&self.tracer.0).osc(
@@ -1289,6 +1363,10 @@ impl UdpOscSender {
 }
 
 impl OscSender for UdpOscSender {
+    fn refusal(&self) -> Option<String> {
+        self.last_refusal.clone()
+    }
+
     fn send(&mut self, request: OscRequest) -> bool {
         self.last_refusal = None;
         let address = request.address.trim().to_owned();
@@ -1306,20 +1384,37 @@ impl OscSender for UdpOscSender {
         if !self.running.load(Ordering::Relaxed) {
             return self.refuse(&target, &address, "the profile isn't running".to_owned());
         }
-        let (to, name, host) = match self.resolve(&target) {
+        let (host, port, name) = match self.resolve(&target) {
             Ok(found) => found,
             Err(reason) => return self.refuse(&target, &address, reason),
         };
         let traced = self.output_on().then(|| tracer_of(&self.tracer.0).clone());
         let wire = build_datagram(&self.shared, &address, &request.args, traced.as_ref());
         let mut opened = false;
-        let sent = wire.map_err(|e| e.to_string()).and_then(|(bytes, shown)| {
-            let (socket, new) = self.client(to).map_err(|e| e.to_string())?;
+        let sent = wire.map_err(|e| e.to_string()).and_then(|datagram| {
+            let to = (host.as_str(), port)
+                .to_socket_addrs()
+                .map_err(|e| getaddrinfo_text(&e))?
+                .next()
+                .ok_or_else(|| getaddrinfo_text(&io::Error::from_raw_os_error(11001)))?;
+            let (socket, new) = self.client(to).map_err(|e| winerror_text(&e))?;
             opened = new;
-            socket.send_to(&bytes, to).map_err(|e| e.to_string())?;
-            Ok(shown)
+            socket
+                .send_to(&datagram.bytes, to)
+                .map_err(|e| winerror_text(&e))?;
+            Ok(datagram)
         });
-        let port = to.port();
+        let sent = sent.map(|datagram| {
+            // The Monitor shows what went (`_note_out`).
+            self.shared.traffic().note(
+                Direction::Out,
+                &address,
+                &datagram.values,
+                &format!("{host}:{port}"),
+                &[],
+            );
+            datagram.shown
+        });
         if let (true, Some(tracer)) = (opened, &traced) {
             tracer.osc(
                 OscArea::Output,
@@ -1348,11 +1443,10 @@ impl OscSender for UdpOscSender {
                 true
             }
             Err(error) => {
-                let text = format!("OSC: could not send {address} to {to}: {error}");
+                let text = format!("OSC: could not send {address} to {host}:{port}: {error}");
                 let key = format!("osc-send {target}");
                 self.log.log("system", &key, log::Level::Warn, &text);
                 self.log.log("user", &key, log::Level::Warn, &text);
-                log::debug!(target: "system", "OSC send error {name} {to}: {error}");
                 if let Some(tracer) = &traced {
                     tracer.osc(
                         OscArea::Output,
@@ -1370,13 +1464,21 @@ impl OscSender for UdpOscSender {
     }
 }
 
-/// The datagram, and the Python trace words for it: (bytes, (type tags, values shown)).
+/// A message ready to go: its bytes, the Python trace words for it and the values sent.
+struct Datagram {
+    bytes: Vec<u8>,
+    /// (type tags, values shown).
+    shown: (String, String),
+    values: Vec<Value>,
+}
+
+/// The datagram for a request (`osc_output.send`'s conversion).
 fn build_datagram(
     shared: &OscShared,
     address: &str,
     args: &[OscArg],
     tracer: Option<&Tracer>,
-) -> Result<(Vec<u8>, (String, String)), osc::OscError> {
+) -> Result<Datagram, osc::OscError> {
     let mut values = Vec::with_capacity(args.len());
     let mut shown = Vec::with_capacity(args.len());
     for (index, arg) in args.iter().enumerate() {
@@ -1387,14 +1489,20 @@ fn build_datagram(
     let tags = format!(",{}", values.iter().map(tag_of).collect::<String>());
     let bytes = osc::encode_message(&Message {
         address: address.to_owned(),
-        args: values,
+        args: values.clone(),
     })?;
-    Ok((bytes, (tags, shown.join(" "))))
+    Ok(Datagram {
+        bytes,
+        shown: (tags, shown.join(" ")),
+        values,
+    })
 }
 
 /// The text the short way: 1 rather than 1.0 (`osc_output._text`).
 fn short_text(number: f64) -> String {
-    if number.is_finite() && number.fract() == 0.0 {
+    if !number.is_finite() {
+        non_finite(number)
+    } else if number.is_finite() && number.fract() == 0.0 {
         format!("{number:.0}")
     } else {
         format!("{number}")
@@ -1408,13 +1516,32 @@ fn text_of(value: &OscValue) -> String {
     }
 }
 
+/// python-osc's rule (`OscMessageBuilder._get_arg_type`): an int of more than 31 bits goes
+/// as a 64-bit `h`, so -2147483648 does too; past 64 bits the build fails.
+#[allow(clippy::cast_possible_truncation)]
 fn int_value(number: f64) -> Result<Value, osc::OscError> {
     let rounded = number.round_ties_even();
-    if rounded.is_finite() && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&rounded) {
-        #[allow(clippy::cast_possible_truncation)]
+    if rounded.is_nan() {
+        return Err(osc::OscError(
+            "cannot convert float NaN to integer".to_owned(),
+        ));
+    }
+    if rounded.is_infinite() {
+        return Err(osc::OscError(
+            "cannot convert float infinity to integer".to_owned(),
+        ));
+    }
+    let two31 = 2_147_483_648.0_f64;
+    let two63 = 9_223_372_036_854_775_808.0_f64;
+    if rounded > -two31 && rounded < two31 {
         Ok(Value::Int(rounded as i32))
+    } else if rounded >= -two63 && rounded < two63 {
+        Ok(Value::Int64(rounded as i64))
     } else {
-        Err(osc::OscError(format!("{number} does not fit an OSC int")))
+        Err(osc::OscError(
+            "Could not build the message: Wrong argument value passed: 'q' format requires              -9223372036854775808 <= number <= 9223372036854775807"
+                .to_owned(),
+        ))
     }
 }
 
@@ -1455,6 +1582,8 @@ fn convert(
         },
         (OscValue::Text(text), _) => text.trim().parse::<f64>().ok(),
     };
+    // `int(round(nan))` raises ValueError, so NaN as an int is sent as text, like a word.
+    let number = number.filter(|n| !(kind == Kind::Int && n.is_nan()));
     let Some(number) = number else {
         if let Some(tracer) = tracer {
             let name = match kind {
@@ -1554,6 +1683,13 @@ mod tests {
         let decoded = osc::decode_message(&buf[..len]).expect("decode");
         assert_eq!(decoded.address, "/back");
         assert_eq!(decoded.args, vec![Value::Int(2)]);
+        // The Monitor shows what went, to whom (`_note_out`); a refusal isn't noted.
+        let out = l.shared().traffic().recent();
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].direction, crate::osc_traffic::Direction::Out);
+        assert_eq!(out[0].address, "/back");
+        assert_eq!(out[0].args, vec![Value::Int(2)]);
+        assert_eq!(out[0].peer, format!("127.0.0.1:{}", got.peer.port()));
         assert!(l.stop(WAIT));
     }
 
@@ -1738,6 +1874,12 @@ mod tests {
         }
         assert_eq!(l.blocked_count(), 1);
         assert!(l.try_recv().is_none());
+        let noted = l.shared().traffic().recent();
+        assert_eq!(noted.len(), 1, "the Monitor still shows it");
+        assert_eq!(
+            (noted[0].address.as_str(), noted[0].matched.clone()),
+            ("/a", vec!["blocked".to_owned()])
+        );
         assert_eq!(
             l.shared().last_sender(),
             None,
@@ -1753,19 +1895,6 @@ mod tests {
         c.send_to(&message("/c", vec![]), l.local_addr())
             .expect("send");
         assert_eq!(l.recv_timeout(WAIT).expect("everyone").address, "/c");
-    }
-
-    #[test]
-    fn blocked_lines_are_limited_per_sender() {
-        let limiter = LimitedLog::default();
-        let written = (0..15)
-            .filter(|_| report_blocked(&limiter, ip("1.2.3.4")))
-            .count();
-        assert_eq!(written, 11);
-        assert!(
-            report_blocked(&limiter, ip("1.2.3.5")),
-            "another sender has its own count"
-        );
     }
 
     #[test]
@@ -2137,5 +2266,245 @@ mod tests {
         client().send_to(b"junk", l.local_addr()).expect("send");
         SystemClock.sleep(Duration::from_millis(200));
         assert!(osc_lines(&tracer).is_empty());
+    }
+
+    // --- error texts (golden from Python: gremlin/osc.py, gremlin/osc_output.py) ---
+
+    #[test]
+    fn bind_errors_read_as_python_oserror_text() {
+        let held = UdpSocket::bind("127.0.0.1:0").expect("hold");
+        let port = held.local_addr().expect("addr").port();
+        let error = UdpSocket::bind(("127.0.0.1", port)).expect_err("second bind");
+        let detail = bind_error_detail(port, &error);
+        assert!(
+            detail.starts_with(
+                "[WinError 10048] Only one usage of each socket address (protocol/network address/port) is normally permitted. "
+            ),
+            "{detail}"
+        );
+        let error = UdpSocket::bind("192.0.2.1:0").expect_err("not this PC's address");
+        assert_eq!(
+            bind_error_detail(0, &error),
+            "[WinError 10049] The requested address is not valid in its context."
+        );
+        assert_eq!(
+            bind_error_reason("192.0.2.1", 0, &error),
+            "192.0.2.1 is not an address of this PC"
+        );
+        // Any other code: Python's `strerror`, no code, no final period.
+        assert_eq!(
+            bind_error_reason("h", 1, &io::Error::from_raw_os_error(10051)),
+            "A socket operation was attempted to an unreachable network"
+        );
+        assert_eq!(
+            gremlin_core::library::getaddrinfo_text(&io::Error::from_raw_os_error(11001)),
+            "[Errno 11001] getaddrinfo failed"
+        );
+    }
+
+    #[test]
+    fn a_failed_send_reads_as_python_oserror_text() {
+        let tracer = tracer();
+        let sink = UdpSocket::bind("127.0.0.1:0").expect("sink");
+        let port = sink.local_addr().expect("addr").port();
+        let routes = OscRoutes {
+            output_enabled: true,
+            reply_to_sender: false,
+            targets: vec![OscTarget {
+                id: "t1".to_owned(),
+                name: "Sink".to_owned(),
+                host: "127.0.0.1".to_owned(),
+                port,
+            }],
+        };
+        let mut sender = UdpOscSender::new(OscShared::new(), routes).with_tracer(tracer.clone());
+        sender.set_running(true);
+        let big = OscArg {
+            value: OscValue::Text("x".repeat(70_000)),
+            kind: OscType::Text,
+        };
+        assert!(!sender.send(request("t1", "/big", vec![big])));
+        let lines = osc_lines(&tracer);
+        let failed = lines
+            .iter()
+            .find(|l| l.2.starts_with("send error"))
+            .expect("a send error line");
+        assert_eq!(
+            failed.2,
+            format!(
+                "send error Sink 127.0.0.1:{port}: [WinError 10040] A message sent on a datagram socket was larger than the internal message buffer or some other network limit, or the buffer used to receive a datagram into was smaller than the datagram itself"
+            )
+        );
+        assert!(failed.3, "a warning line");
+    }
+
+    #[test]
+    fn netmask_entries_and_the_bad_entry_warning_read_as_python() {
+        // Golden from `ipaddress.ip_network(text, strict=False)`.
+        for (typed, shown) in [
+            ("10.1.2.3/255.255.255.0", Some("10.1.2.0/24")),
+            ("10.0.0.0/0.0.0.255", Some("10.0.0.0/24")),
+            ("10.0.0.0/255.255.255.255", Some("10.0.0.0/32")),
+            ("10.0.0.0/0.0.0.0", Some("0.0.0.0/0")),
+            ("10.0.0.0/255.0.255.0", None),
+            ("10.0.0.0/0.0.255.0", None),
+            ("10.0.0.0/255.255.255.0.0", None),
+            ("10.0.0.0/255.255.255.256", None),
+            ("::1/ffff::", None),
+        ] {
+            assert_eq!(sender_entry(typed).as_deref(), shown, "{typed}");
+        }
+        let list = AllowList::parse(&["10.0.0.0/255.255.255.0".to_owned()]);
+        assert!(list.allows("10.0.0.9".parse().expect("ip")));
+        assert!(!list.allows("10.0.1.9".parse().expect("ip")));
+        assert_eq!(
+            allow_entry_warning("bad host"),
+            "OSC: allow-list entry 'bad host' is not an IP or range"
+        );
+    }
+
+    #[test]
+    fn ints_past_31_bits_go_as_64_bit_h_like_python_osc() {
+        // Bytes from python-osc's builder for `int(round(value))` (venv Python, temporary
+        // USERPROFILE): the tag is `h` once `bit_length() > 31`, so -2**31 is `h` too.
+        let golden: [(f64, &str); 6] = [
+            (2_147_483_647.0, "2f6100002c6900007fffffff"),
+            (2_147_483_648.0, "2f6100002c6800000000000080000000"),
+            (-2_147_483_648.0, "2f6100002c680000ffffffff80000000"),
+            (4_294_967_296.0, "2f6100002c6800000000000100000000"),
+            (
+                4_611_686_018_427_387_904.0,
+                "2f6100002c6800004000000000000000",
+            ),
+            (
+                -9_223_372_036_854_775_808.0,
+                "2f6100002c6800008000000000000000",
+            ),
+        ];
+        let sink = UdpSocket::bind("127.0.0.1:0").expect("sink");
+        sink.set_read_timeout(Some(WAIT)).expect("timeout");
+        let port = sink.local_addr().expect("addr").port();
+        let routes = OscRoutes {
+            output_enabled: true,
+            reply_to_sender: false,
+            targets: vec![OscTarget {
+                id: "t1".to_owned(),
+                name: "Sink".to_owned(),
+                host: "127.0.0.1".to_owned(),
+                port,
+            }],
+        };
+        let mut sender = UdpOscSender::new(OscShared::new(), routes);
+        sender.set_running(true);
+        for (value, hex) in golden {
+            assert!(sender.send(request("t1", "/a", vec![number(value, OscType::Int)])));
+            let mut buf = [0_u8; 64];
+            let (len, _) = sink.recv_from(&mut buf).expect("datagram");
+            let got: String = buf[..len].iter().map(|b| format!("{b:02x}")).collect();
+            assert_eq!(got, hex, "{value}");
+        }
+        // Past 64 bits python-osc's build fails; nothing is sent.
+        assert!(!sender.send(request(
+            "t1",
+            "/a",
+            vec![number(9_223_372_036_854_775_808.0, OscType::Int)]
+        )));
+        sink.set_read_timeout(Some(Duration::from_millis(200)))
+            .expect("timeout");
+        assert!(sink.recv_from(&mut [0_u8; 64]).is_err());
+    }
+
+    #[test]
+    fn nan_and_infinity_go_the_way_python_sends_them() {
+        // Python (`osc_output.convert` then python-osc's builder), venv Python, temporary
+        // USERPROFILE. Float: the IEEE bytes. Int: NaN falls back to text, infinity raises
+        // OverflowError (nothing is sent). Bool: true. Text: `str(value)`.
+        let nan = f64::NAN;
+        let inf = f64::INFINITY;
+        let text = |t: &str| OscArg {
+            value: OscValue::Text(t.to_owned()),
+            kind: OscType::Int,
+        };
+        let with_kind = |mut arg: OscArg, kind: OscType| {
+            arg.kind = kind;
+            arg
+        };
+        let cases: Vec<(OscArg, Option<&str>)> = vec![
+            (
+                number(nan, OscType::Float),
+                Some("2f6100002c6600007fc00000"),
+            ),
+            (
+                number(inf, OscType::Float),
+                Some("2f6100002c6600007f800000"),
+            ),
+            (
+                number(-inf, OscType::Float),
+                Some("2f6100002c660000ff800000"),
+            ),
+            (
+                with_kind(text("Infinity"), OscType::Float),
+                Some("2f6100002c6600007f800000"),
+            ),
+            (number(nan, OscType::Bool), Some("2f6100002c540000")),
+            (number(-inf, OscType::Bool), Some("2f6100002c540000")),
+            (number(nan, OscType::Int), Some("2f6100002c7300006e616e00")),
+            (text("nan"), Some("2f6100002c7300006e616e00")),
+            (number(inf, OscType::Int), None),
+            (number(-inf, OscType::Int), None),
+            (text("Infinity"), None),
+            (number(inf, OscType::Text), Some("2f6100002c730000696e6600")),
+            (
+                number(-inf, OscType::Text),
+                Some("2f6100002c7300002d696e6600000000"),
+            ),
+            (number(nan, OscType::Text), Some("2f6100002c7300006e616e00")),
+        ];
+        let sink = UdpSocket::bind("127.0.0.1:0").expect("sink");
+        sink.set_read_timeout(Some(Duration::from_millis(300)))
+            .expect("timeout");
+        let port = sink.local_addr().expect("addr").port();
+        let routes = OscRoutes {
+            output_enabled: true,
+            reply_to_sender: false,
+            targets: vec![OscTarget {
+                id: "t1".to_owned(),
+                name: "Sink".to_owned(),
+                host: "127.0.0.1".to_owned(),
+                port,
+            }],
+        };
+        let tracer = tracer();
+        let mut sender = UdpOscSender::new(OscShared::new(), routes).with_tracer(tracer.clone());
+        sender.set_running(true);
+        for (index, (arg, hex)) in cases.into_iter().enumerate() {
+            let sent = sender.send(request("t1", "/a", vec![arg]));
+            let mut buf = [0_u8; 64];
+            match hex {
+                Some(hex) => {
+                    assert!(sent, "case {index}");
+                    let (len, _) = sink.recv_from(&mut buf).expect("datagram");
+                    let got: String = buf[..len].iter().map(|b| format!("{b:02x}")).collect();
+                    assert_eq!(got, hex, "case {index}");
+                }
+                None => {
+                    assert!(!sent, "case {index}");
+                    assert!(
+                        sink.recv_from(&mut buf).is_err(),
+                        "case {index}: nothing sent"
+                    );
+                }
+            }
+        }
+        let lines = osc_lines(&tracer);
+        let has = |text: &str| lines.iter().any(|l| l.2 == text);
+        assert!(has("/a value nan is not int: sent as text"), "{lines:?}");
+        // The text 'nan' says the same again at once: rate limited per address, as Python.
+        assert!(
+            has(&format!(
+                "send error Sink 127.0.0.1:{port}: cannot convert float infinity to integer"
+            )),
+            "{lines:?}"
+        );
     }
 }

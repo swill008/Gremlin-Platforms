@@ -15,10 +15,9 @@ from pathlib import Path
 
 import pytest
 from PySide6 import QtCore
+from rust_drivers import DriversModel  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import clock, drivers
-from gremlin.ui import drivers_model
-from gremlin.ui.drivers_model import DriversModel
 
 
 def _status(key: str, installed: str, state: str) -> drivers.DriverStatus:
@@ -80,7 +79,6 @@ def _model(
         status_source=lambda: holder["statuses"],
         app=lambda: app,
         vjoy_reader=lambda: list(current or []),
-        background=_sync,
         temp_dir=tmp_path,
         poll_ms=5,
         **kw,
@@ -532,11 +530,11 @@ def test_nothing_to_do_or_no_program_folder_starts_nothing(
         status_source=lambda: ALL_MISSING,
         app=lambda: None,
         launcher=launcher,
-        background=_sync,
         vjoy_reader=list,
+        temp_dir=tmp_path,
     )
     assert not model.apply()
-    assert model.progress == drivers_model.NO_APP_TEXT
+    assert model.progress == "Drivers can be installed only from the installed program."
     assert launcher.calls == []
 
 
@@ -552,67 +550,35 @@ def test_refused_permission_is_reported(
     assert not model.busy
 
 
-def test_the_wait_gives_up_after_30_minutes(
-    qapp: object, app: Path, tmp_path: Path
-) -> None:
-    ticks = Clock()
-    model = _model(
-        app,
-        tmp_path,
-        ALL_MISSING,
-        monotonic=ticks,
-        results_reader=lambda p: ([], False),
-    )
-    done: list[bool] = []
-    model.finished.connect(lambda: done.append(True))
-    assert model.apply()
-    ticks.t += 29 * 60
-    QtCore.QCoreApplication.processEvents(QtCore.QEventLoop.AllEvents, 50)
-    assert model.busy
-    ticks.t += 2 * 60
-    _pump(qapp, lambda: bool(done))
-    assert model.progress == drivers_model.GAVE_UP_TEXT
-    assert {r["state"] for r in model.results} == {"failed"}
-
-
 def test_helper_that_ends_early_fails_the_run(
     qapp: object, app: Path, tmp_path: Path
 ) -> None:
     launcher = Launcher()
-    model = _model(
-        app,
-        tmp_path,
-        ALL_MISSING,
-        launcher=launcher,
-        results_reader=lambda p: ([drivers.JobResult("running")], False),
-    )
+    model = _model(app, tmp_path, ALL_MISSING, launcher=launcher)
     assert model.apply()
+    drivers.write_results(_job_path(launcher)[1], [drivers.JobResult("running")], False)
     launcher.alive = False
     _pump(qapp, lambda: not model.busy)
-    assert model.progress == drivers_model.ENDED_TEXT
-    assert model.results[0]["message"] == drivers_model.ENDED_TEXT
+    ended = "Gremlin Device Helper ended before it finished."
+    assert model.progress == ended
+    assert model.results[0]["message"] == ended
 
 
 def test_restart_uses_the_hook_and_the_real_calls_are_blocked(
     qapp: object, app: Path, tmp_path: Path
 ) -> None:
+    from gremlin import device_disable
+    from gremlin.ui import rust_install
+
     calls: list[bool] = []
     model = _model(app, tmp_path, ALL_MISSING, restarter=lambda: calls.append(True))
     model.restartNow()
     assert calls == [True]
-    with pytest.raises(drivers_model.RealCallBlocked):
-        drivers_model._real_launcher("helper.exe", "--jobs x")
-    with pytest.raises(drivers_model.RealCallBlocked):
-        drivers_model._real_restart()
-    model = DriversModel(
-        status_source=lambda: ALL_MISSING,
-        app=lambda: app,
-        background=_sync,
-        vjoy_reader=list,
-        temp_dir=tmp_path,
-    )
-    with pytest.raises(drivers_model.RealCallBlocked):
-        model.apply()
+    # The program's own backend never elevates or restarts Windows in a test.
+    with pytest.raises(device_disable.RealCallBlocked):
+        rust_install._DriversBackend.launch("helper.exe", "--jobs x")
+    with pytest.raises(RuntimeError):
+        rust_install._DriversBackend.restart()
 
 
 def test_the_vjoy_layout_is_read_off_the_main_thread(
@@ -633,6 +599,7 @@ def test_the_vjoy_layout_is_read_off_the_main_thread(
         launcher=Launcher(),
         vjoy_reader=reader,
         temp_dir=tmp_path,
+        inline_reads=False,
     )
     _pump(qapp, lambda: bool(model.vjoyCurrent))
     assert where == [False]
@@ -758,6 +725,7 @@ def test_busy_ids_are_read_with_the_layout_off_the_main_thread(
         vjoy_reader=lambda: [drivers.new_device(1)],
         busy_reader=busy,
         temp_dir=tmp_path,
+        inline_reads=False,
     )
     _pump(qapp, lambda: bool(model.vjoyInUse))
     assert where == [False]
@@ -997,24 +965,6 @@ def test_update_and_set_up_run_reporting_none_shows_no_lost_box(
     model._timer.stop()
 
 
-def test_reading_the_current_devices_prunes_the_remembered_lost_ones(
-    app: Path, tmp_path: Path
-) -> None:
-    calls: list[list[drivers.VJoyDevice]] = []
-    remembered = [V2]
-    model = _model(
-        app,
-        tmp_path,
-        [_status("vjoy", "2.2.2.0", "same")],
-        current=[V2],
-        lost_reader=lambda: list(remembered),
-        lost_pruner=lambda cur: (calls.append(cur), remembered.clear()),
-    )
-    assert calls == [[V2]]
-    assert model.vjoyLost == []
-    model._timer.stop()
-
-
 def test_remembered_lost_devices_show_as_rows_with_repair(
     qapp: object, app: Path, tmp_path: Path
 ) -> None:
@@ -1072,3 +1022,38 @@ def test_a_restore_reads_as_putting_back(
     assert model.results == [
         {"driver": "vJoy devices", "state": "done", "message": "1 device put back."}
     ]
+
+
+def _python_error(action: Callable[[], object]) -> str:
+    try:
+        action()
+    except OSError as exc:
+        return str(exc)
+    raise AssertionError("no OSError")
+
+
+def test_job_file_error_text_is_pythons_oserror_text(
+    qapp: object, app: Path, tmp_path: Path
+) -> None:
+    """H8-FIX: the progress line carries str(OSError) of the step that failed,
+    as drivers.write_jobs raised it (WinError for the folder, Errno for the
+    temporary file), never Rust's io::Error words."""
+    import os
+
+    # 1. The jobs folder is a file: Path.mkdir says WinError 183.
+    blocker = tmp_path / "blocker"
+    blocker.write_text("a file", encoding="utf-8")
+    expected = _python_error(lambda: drivers.write_jobs(blocker / "x.json", []))
+    model = _model(app, blocker, ALL_MISSING)
+    assert not model.apply()
+    assert model.progress == f"The job file could not be written: {expected}"
+
+    # 2. The temporary file's name is a folder: open(tmp, "w") says Errno 13.
+    folder = tmp_path / "jobs"
+    folder.mkdir()
+    model = _model(app, folder, ALL_MISSING)
+    tmp = folder / f"gremlin-driver-jobs-{os.getpid()}-1.json.tmp"
+    tmp.mkdir()
+    expected = _python_error(lambda: open(tmp, "w", encoding="utf-8"))
+    assert not model.apply()
+    assert model.progress == f"The job file could not be written: {expected}"

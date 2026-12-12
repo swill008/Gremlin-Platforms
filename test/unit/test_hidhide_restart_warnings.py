@@ -128,12 +128,11 @@ def test_a_change_is_noted_and_written_to_expected_json(
 def test_apply_saved_list_notes_a_change(
     hidhide: _HidHide, monkeypatch: pytest.MonkeyPatch  # noqa: F811
 ) -> None:
-    from gremlin import hidhide_setup
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_driver, hidhide_setup
 
     link._reset_for_tests()
     monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
-    monkeypatch.setattr(hh, "driver_present", lambda: True)
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: True)
     monkeypatch.setattr(hidhide_setup, "driver_present", lambda: True)
     monkeypatch.setattr(hidhide_setup, "load_games", lambda: [])
     monkeypatch.setattr(hidhide_setup, "_gremlin_exe", lambda: "")
@@ -312,7 +311,6 @@ def _main() -> None:  # noqa: C901, PLR0915 - one scripted run
 
     from gremlin import hidhide_driver, hidhide_setup, process_paths
     from gremlin import input_tester_link as link
-    from gremlin.ui import hidhide as hh
 
     work = pathlib.Path(sys.argv[1])
     tester = str(work / "new" / TESTER_NAME)
@@ -348,7 +346,7 @@ def _main() -> None:  # noqa: C901, PLR0915 - one scripted run
         "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
     }
     for name, fake in fakes.items():
-        for mod in (hidhide_driver, hh, hidhide_setup):
+        for mod in (hidhide_driver, hidhide_setup):
             if hasattr(mod, name):
                 setattr(mod, name, fake)
 

@@ -1,0 +1,2374 @@
+{
+ "linesep": "\r\n",
+ "steps": [
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "device": "Stick A",
+     "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}",
+     "claim": {
+      "axes": [
+       1
+      ]
+     }
+    },
+    "who": "t1"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "dirs_changed",
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t1",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "boundGuidLocal",
+       "claim",
+       "device"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\",\n  \"claim\": {\n    \"axes\": [\n      1\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020310d0a202020205d0d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "claim": {
+      "axes": [
+       1,
+       2
+      ]
+     }
+    },
+    "who": "t2"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t2",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "12345678AAAABBBBCCCC1234567890AB",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\",\n  \"claim\": {\n    \"axes\": [\n      1\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "boundGuidLocal": "{99999999-1111-2222-3333-ABCDEFABCDEF}"
+    },
+    "who": "t3"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "dirs_changed",
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t3",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "12345678AAAABBBBCCCC1234567890AB",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "boundGuidLocal"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"{99999999-1111-2222-3333-ABCDEFABCDEF}\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223939393939393939313131313232323233333333414243444546414243444546222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022626f756e64477569644c6f63616c223a20227b39393939393939392d313131312d323232322d333333332d4142434445464142434445467d222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "claim": {
+      "axes": [
+       9
+      ]
+     }
+    },
+    "return_false": true,
+    "who": "t4"
+   },
+   "out": {
+    "result": false,
+    "ran": true
+   },
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223939393939393939313131313232323233333333414243444546414243444546222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022626f756e64477569644c6f63616c223a20227b39393939393939392d313131312d323232322d333333332d4142434445464142434445467d222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "remove": [
+     "boundGuidLocal"
+    ],
+    "who": "t5"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t5",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "99999999111122223333ABCDEFABCDEF",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "boundGuidLocal"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"{99999999-1111-2222-3333-ABCDEFABCDEF}\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223939393939393939313131313232323233333333414243444546414243444546222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "calibration": {
+      "x": 0.1,
+      "y": 1e-07,
+      "z": 1e+22,
+      "w": -0.0,
+      "big": 12345678901234567890
+     }
+    },
+    "who": "t6"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t6",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: calibration",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "99999999111122223333ABCDEFABCDEF",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223939393939393939313131313232323233333333414243444546414243444546222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "remove_file",
+    "path": "Stick A/device.json"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "view": {
+      "a": 1
+     }
+    },
+    "who": "t7"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "dirs_changed",
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t7",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: Output View Appearance",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "view"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a2022222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "put",
+    "path": "Stick A/device.json",
+    "text": "{\"format\": 1, \"id\": \"name:stick_a\", \"name\": \"Stick A\"}"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a737469636b5f61222c20226e616d65223a2022537469636b2041227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d0d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "boundGuidLocal": "{12345678-aaaa-bbbb-cccc-1234567890ab}"
+    },
+    "who": "t8"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "dirs_changed",
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t8",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "name:stick_a",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "boundGuidLocal"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"{12345678-aaaa-bbbb-cccc-1234567890ab}\"\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d616161612d626262622d636363632d3132333435363738393061627d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}"
+    },
+    "who": "t9"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t9",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "12345678AAAABBBBCCCC1234567890AB",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "boundGuidLocal"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"{12345678-aaaa-bbbb-cccc-1234567890ab}\"\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\"\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "put",
+    "path": "Stick A/device.json",
+    "text": "{\"format\": 1, \"id\": \"name:Stick A\", \"name\": \"Named\"}"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020312c0d0a202020202020320d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "claim": {
+      "axes": [
+       3
+      ]
+     },
+     "boundGuidLocal": ""
+    },
+    "who": "t10"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t10",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "name:Stick A",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "boundGuidLocal",
+       "claim"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\"\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      3\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"\"\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2041222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020330d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "device": "caf\u00e9 \u2603 \ud83d\ude00",
+     "claim": {
+      "axes": [
+       4
+      ]
+     }
+    },
+    "who": "t11"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t11",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved caf\u00e9 \u2603 \ud83d\ude00: checked controls and names",
+     "subject": {
+      "device": "caf\u00e9 \u2603 \ud83d\ude00",
+      "deviceId": "name:Stick A",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim",
+       "device"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"claim\": {\n    \"axes\": [\n      3\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"\"\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"caf\\u00e9 \\u2603 \\ud83d\\ude00\",\n  \"claim\": {\n    \"axes\": [\n      4\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"\"\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020340d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "put",
+    "path": "Stick E/device.json",
+    "text": "{}"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020340d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b7d"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick E/module.json",
+    "set": {
+     "device": "Stick E",
+     "boundGuidLocal": 12345
+    },
+    "who": "t12"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "dirs_changed",
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t12",
+     "update",
+     "<MODULES>\\Stick E\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick E",
+     "subject": {
+      "device": "Stick E",
+      "deviceId": "",
+      "folder": "Stick E",
+      "file": "<MODULES>\\Stick E\\module.json",
+      "fileName": "Stick E/module.json",
+      "parts": [
+       "boundGuidLocal",
+       "device"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick E\",\n  \"boundGuidLocal\": 12345\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020340d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick F/module.json",
+    "set": {
+     "device": [
+      "a",
+      "b"
+     ],
+     "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}"
+    },
+    "who": "t13"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "dirs_changed",
+    "saved",
+    [
+     "trace",
+     "SAVE",
+     "t13",
+     "update",
+     "<MODULES>\\Stick F\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of ['a', 'b']",
+     "subject": {
+      "device": "['a', 'b']",
+      "deviceId": "",
+      "folder": "Stick F",
+      "file": "<MODULES>\\Stick F\\module.json",
+      "fileName": "Stick F/module.json",
+      "parts": [
+       "boundGuidLocal",
+       "device"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": [\n    \"a\",\n    \"b\"\n  ],\n  \"boundGuidLocal\": \"{12345678-AAAA-BBBB-CCCC-1234567890AB}\"\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020340d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "held",
+    "value": true
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020340d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick A/module.json",
+    "set": {
+     "claim": {
+      "axes": [
+       5
+      ]
+     }
+    },
+    "who": "t14"
+   },
+   "out": {
+    "result": true,
+    "ran": true
+   },
+   "events": [
+    "saved",
+    [
+     "drop_replaced",
+     [
+      "layout-1",
+      "layout-2"
+     ],
+     "{\n  \"device\": \"caf\\u00e9 \\u2603 \\ud83d\\ude00\",\n  \"claim\": {\n    \"axes\": [\n      5\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"\"\n}\n"
+    ],
+    [
+     "trace",
+     "SAVE",
+     "t14",
+     "update",
+     "<MODULES>\\Stick A\\module.json",
+     "ok"
+    ]
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved caf\u00e9 \u2603 \ud83d\ude00: checked controls and names",
+     "subject": {
+      "device": "caf\u00e9 \u2603 \ud83d\ude00",
+      "deviceId": "name:Stick A",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"caf\\u00e9 \\u2603 \\ud83d\\ude00\",\n  \"claim\": {\n    \"axes\": [\n      4\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"\"\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"caf\\u00e9 \\u2603 \\ud83d\\ude00\",\n  \"claim\": {\n    \"axes\": [\n      5\n    ]\n  },\n  \"calibration\": {\n    \"x\": 0.1,\n    \"y\": 1e-07,\n    \"z\": 1e+22,\n    \"w\": -0.0,\n    \"big\": 12345678901234567890\n  },\n  \"view\": {\n    \"a\": 1\n  },\n  \"boundGuidLocal\": \"\"\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "held",
+    "value": false
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "put",
+    "path": "Stick B/module.json",
+    "text": "{bad json"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "7b626164206a736f6e"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick B/module.json",
+    "set": {
+     "device": "Stick B"
+    },
+    "who": "t15"
+   },
+   "out": {
+    "result": false,
+    "ran": false
+   },
+   "events": [
+    [
+     "trace",
+     "READ",
+     "t15",
+     "update",
+     "<MODULES>\\Stick B\\module.json",
+     "damaged"
+    ],
+    [
+     "report_refused",
+     "<MODULES>\\Stick B\\module.json",
+     "it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))",
+     "Nothing was saved: the module file Stick B\\module.json is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))). Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+    ]
+   ],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "7b626164206a736f6e"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick B/module.json",
+    "set": {
+     "device": "Stick B"
+    },
+    "who": "t16",
+    "report": false
+   },
+   "out": {
+    "result": false,
+    "ran": false
+   },
+   "events": [
+    [
+     "trace",
+     "READ",
+     "t16",
+     "update",
+     "<MODULES>\\Stick B\\module.json",
+     "damaged"
+    ]
+   ],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "7b626164206a736f6e"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "put",
+    "path": "Stick B/module.json",
+    "text": "[1]"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick B/module.json",
+    "set": {
+     "device": "Stick B"
+    },
+    "who": "t17"
+   },
+   "out": {
+    "result": false,
+    "ran": false
+   },
+   "events": [
+    [
+     "trace",
+     "READ",
+     "t17",
+     "update",
+     "<MODULES>\\Stick B\\module.json",
+     "damaged"
+    ],
+    [
+     "report_refused",
+     "<MODULES>\\Stick B\\module.json",
+     "it is not a module file",
+     "Nothing was saved: the module file Stick B\\module.json is damaged (it is not a module file). Its device's inputs are blocked until it is fixed. Restore the file, fix it, or choose Start Fresh on the device's card (the damaged file is kept)."
+    ]
+   ],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "mkdir",
+    "path": "Stick G/module.json"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "update",
+    "path": "Stick G/module.json",
+    "set": {
+     "device": "Stick G"
+    },
+    "who": "t18"
+   },
+   "out": {
+    "error": "[WinError 5] Access is denied: '<MODULES>\\\\Stick G\\\\module.json.deadbeef.tmp' -> '<MODULES>\\\\Stick G\\\\module.json'",
+    "ran": true
+   },
+   "events": [
+    [
+     "trace",
+     "SAVE",
+     "t18",
+     "update",
+     "<MODULES>\\Stick G\\module.json",
+     "error"
+    ]
+   ],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "write_file",
+    "path": "Stick H/module.json",
+    "hex": "efbbbf7b0d0a202022646576696365223a2022537469636b2048222c0d0a202022636c61696d223a207b7d0d0a7d"
+   },
+   "out": {},
+   "events": [
+    "dirs_changed",
+    "saved"
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick H",
+     "subject": {
+      "device": "Stick H",
+      "deviceId": "",
+      "folder": "Stick H",
+      "file": "<MODULES>\\Stick H\\module.json",
+      "fileName": "Stick H/module.json",
+      "parts": [
+       "claim",
+       "device"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick H\",\n  \"claim\": {}\n}",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ],
+    [
+     "Stick H/",
+     ""
+    ],
+    [
+     "Stick H/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a2022222c0a2020226e616d65223a2022537469636b2048220a7d0a"
+    ],
+    [
+     "Stick H/module.json",
+     "efbbbf7b0d0a202022646576696365223a2022537469636b2048222c0d0a202022636c61696d223a207b7d0d0a7d"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "write_file",
+    "path": "Stick H/module.json",
+    "hex": "fffe00206e6f74207574662d38"
+   },
+   "out": {},
+   "events": [
+    "saved"
+   ],
+   "entries": [],
+   "files": [
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ],
+    [
+     "Stick H/",
+     ""
+    ],
+    [
+     "Stick H/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a2022222c0a2020226e616d65223a2022537469636b2048220a7d0a"
+    ],
+    [
+     "Stick H/module.json",
+     "fffe00206e6f74207574662d38"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "write_file",
+    "path": "library/other.json",
+    "hex": "7b7d"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "library/",
+     ""
+    ],
+    [
+     "library/other.json",
+     "7b7d"
+    ],
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ],
+    [
+     "Stick H/",
+     ""
+    ],
+    [
+     "Stick H/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a2022222c0a2020226e616d65223a2022537469636b2048220a7d0a"
+    ],
+    [
+     "Stick H/module.json",
+     "fffe00206e6f74207574662d38"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "write_file",
+    "path": "Stick H/pictures/p.png",
+    "hex": "706e67"
+   },
+   "out": {},
+   "events": [],
+   "entries": [],
+   "files": [
+    [
+     "library/",
+     ""
+    ],
+    [
+     "library/other.json",
+     "7b7d"
+    ],
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ],
+    [
+     "Stick H/",
+     ""
+    ],
+    [
+     "Stick H/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a2022222c0a2020226e616d65223a2022537469636b2048220a7d0a"
+    ],
+    [
+     "Stick H/module.json",
+     "fffe00206e6f74207574662d38"
+    ],
+    [
+     "Stick H/pictures/",
+     ""
+    ],
+    [
+     "Stick H/pictures/p.png",
+     "706e67"
+    ]
+   ]
+  },
+  {
+   "step": {
+    "do": "write_file",
+    "path": "Stick I/module.json",
+    "hex": "7b22646576696365223a2022537469636b2049222c2022626f756e64477569644c6f63616c223a20226e616d653a78227d"
+   },
+   "out": {},
+   "events": [
+    "dirs_changed",
+    "saved"
+   ],
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick I",
+     "subject": {
+      "device": "Stick I",
+      "deviceId": "",
+      "folder": "Stick I",
+      "file": "<MODULES>\\Stick I\\module.json",
+      "fileName": "Stick I/module.json",
+      "parts": [
+       "boundGuidLocal",
+       "device"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\"device\": \"Stick I\", \"boundGuidLocal\": \"name:x\"}",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ],
+   "files": [
+    [
+     "library/",
+     ""
+    ],
+    [
+     "library/other.json",
+     "7b7d"
+    ],
+    [
+     "Stick A/",
+     ""
+    ],
+    [
+     "Stick A/device.json",
+     "7b22666f726d6174223a20312c20226964223a20226e616d653a537469636b2041222c20226e616d65223a20224e616d6564227d"
+    ],
+    [
+     "Stick A/module.json",
+     "7b0d0a202022646576696365223a20226361665c7530306539205c7532363033205c75643833645c7564653030222c0d0a202022636c61696d223a207b0d0a202020202261786573223a205b0d0a202020202020350d0a202020205d0d0a20207d2c0d0a20202263616c6962726174696f6e223a207b0d0a202020202278223a20302e312c0d0a202020202279223a2031652d30372c0d0a20202020227a223a2031652b32322c0d0a202020202277223a202d302e302c0d0a2020202022626967223a2031323334353637383930313233343536373839300d0a20207d2c0d0a20202276696577223a207b0d0a202020202261223a20310d0a20207d2c0d0a202022626f756e64477569644c6f63616c223a2022220d0a7d0d0a"
+    ],
+    [
+     "Stick B/",
+     ""
+    ],
+    [
+     "Stick B/module.json",
+     "5b315d"
+    ],
+    [
+     "Stick E/",
+     ""
+    ],
+    [
+     "Stick E/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435222c0a2020226e616d65223a2022537469636b2045220a7d0a"
+    ],
+    [
+     "Stick E/module.json",
+     "7b0d0a202022646576696365223a2022537469636b2045222c0d0a202022626f756e64477569644c6f63616c223a2031323334350d0a7d0d0a"
+    ],
+    [
+     "Stick F/",
+     ""
+    ],
+    [
+     "Stick F/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20223132333435363738414141414242424243434343313233343536373839304142222c0a2020226e616d65223a20225b2761272c202762275d220a7d0a"
+    ],
+    [
+     "Stick F/module.json",
+     "7b0d0a202022646576696365223a205b0d0a202020202261222c0d0a202020202262220d0a20205d2c0d0a202022626f756e64477569644c6f63616c223a20227b31323334353637382d414141412d424242422d434343432d3132333435363738393041427d220d0a7d0d0a"
+    ],
+    [
+     "Stick G/",
+     ""
+    ],
+    [
+     "Stick G/module.json/",
+     ""
+    ],
+    [
+     "Stick H/",
+     ""
+    ],
+    [
+     "Stick H/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a2022222c0a2020226e616d65223a2022537469636b2048220a7d0a"
+    ],
+    [
+     "Stick H/module.json",
+     "fffe00206e6f74207574662d38"
+    ],
+    [
+     "Stick H/pictures/",
+     ""
+    ],
+    [
+     "Stick H/pictures/p.png",
+     "706e67"
+    ],
+    [
+     "Stick I/",
+     ""
+    ],
+    [
+     "Stick I/device.json",
+     "7b0a202022666f726d6174223a20312c0a2020226964223a20224e414d453a58222c0a2020226e616d65223a2022537469636b2049220a7d0a"
+    ],
+    [
+     "Stick I/module.json",
+     "7b22646576696365223a2022537469636b2049222c2022626f756e64477569644c6f63616c223a20226e616d653a78227d"
+    ]
+   ]
+  }
+ ],
+ "refs": [
+  {
+   "doc": {
+    "device": "Stick A",
+    "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}",
+    "claim": {
+     "axes": [
+      1
+     ]
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "boundGuidLocal": "{99999999-1111-2222-3333-ABCDEFABCDEF}",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    },
+    "view": {
+     "a": 1
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    },
+    "view": {
+     "a": 1
+    },
+    "boundGuidLocal": "{12345678-aaaa-bbbb-cccc-1234567890ab}"
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    },
+    "view": {
+     "a": 1
+    },
+    "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}"
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "claim": {
+     "axes": [
+      3
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    },
+    "view": {
+     "a": 1
+    },
+    "boundGuidLocal": ""
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "caf\u00e9 \u2603 \ud83d\ude00",
+    "claim": {
+     "axes": [
+      4
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    },
+    "view": {
+     "a": 1
+    },
+    "boundGuidLocal": ""
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick E",
+    "boundGuidLocal": 12345
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": [
+     "a",
+     "b"
+    ],
+    "boundGuidLocal": "{12345678-AAAA-BBBB-CCCC-1234567890AB}"
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "caf\u00e9 \u2603 \ud83d\ude00",
+    "claim": {
+     "axes": [
+      5
+     ]
+    },
+    "calibration": {
+     "x": 0.1,
+     "y": 1e-07,
+     "z": 1e+22,
+     "w": -0.0,
+     "big": 12345678901234567890
+    },
+    "view": {
+     "a": 1
+    },
+    "boundGuidLocal": ""
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick H",
+    "claim": {}
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick I",
+    "boundGuidLocal": "name:x"
+   },
+   "refs": []
+  }
+ ]
+}

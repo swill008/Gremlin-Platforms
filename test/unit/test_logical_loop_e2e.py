@@ -28,6 +28,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import threading
 import time
 from typing import Any
 
@@ -246,6 +247,9 @@ class _Child:
         self.profile = Profile()
         self.names: dict[tuple, str] = {}
         self.events: dict[str, int] = {}
+        # _on_event runs on the program's threads (late events), the case
+        # code reads self.events: one lock for the count and the snapshot.
+        self._events_lock = threading.Lock()
         self.timeline: list[tuple[float, str, Any]] = []
         self.warnings: list[str] = []
         self.notices: list[str] = []
@@ -303,7 +307,8 @@ class _Child:
         if event.device_guid != self.ld.device_guid:
             return
         name = self.names.get((event.event_type, event.identifier), "?")
-        self.events[name] = self.events.get(name, 0) + 1
+        with self._events_lock:
+            self.events[name] = self.events.get(name, 0) + 1
         value = event.is_pressed if event.is_pressed is not None else event.value
         self.timeline.append((time.monotonic(), name, value))
 
@@ -371,7 +376,8 @@ class _Child:
         else:
             kw = {"value": float(value), "raw_value": float(value)}
             src.update(float(value))
-        before = dict(self.events)
+        with self._events_lock:
+            before = dict(self.events)
         start = time.monotonic()
         event_handler.EventListener().joystick_event.emit(
             Event(
@@ -384,7 +390,9 @@ class _Child:
         )
         took = time.monotonic() - start
         _settle(wait)
-        diff = {k: v - before.get(k, 0) for k, v in self.events.items()}
+        with self._events_lock:
+            now = dict(self.events)
+        diff = {k: v - before.get(k, 0) for k, v in now.items()}
         return {"value": str(value), "seconds": took, "events": diff}
 
     # --- the cases --------------------------------------------------------
@@ -493,7 +501,8 @@ class _Child:
             }
         out["warnings"] = self.warnings
         out["notices"] = self.notices
-        out["events"] = self.events
+        with self._events_lock:
+            out["events"] = dict(self.events)
         return out
 
     def _relative_from_file(self, axis: Any) -> dict:  # noqa: ANN401

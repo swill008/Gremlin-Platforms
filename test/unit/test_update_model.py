@@ -180,3 +180,18 @@ def test_a_failed_update_is_told_once_with_try_again(
     update2 = rust_update.Update(backend)
     update2.run("updater.startup()")
     assert update2.offers == 0
+
+
+def test_isolation_a_leaves_install_on_exit_set(
+    backend: rust_update.FakeBackend,
+) -> None:
+    """First of a pair: turns install on exit on and leaves it (RACE-F01)."""
+    update = _ready(backend)
+    update.run("updater.setInstallOnExit(true)")
+
+
+def test_isolation_b_finds_no_install_pending() -> None:
+    """Second of the pair: the Rust update state is process-wide, so a test
+    ending with install on exit set must not leave an installer for the next
+    test that calls main() (test/conftest.py resets it after each test)."""
+    assert update_model.start_pending_install() is False

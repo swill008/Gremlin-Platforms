@@ -9,6 +9,7 @@ test_test_api_e2e.py."""
 from __future__ import annotations
 
 import ctypes
+import pathlib
 import threading
 import time
 from collections.abc import Iterator
@@ -112,6 +113,30 @@ def test_a_step_wakes_a_loop_once_per_due_sleep() -> None:
     assert ticks == [0.1, 0.2, 0.3]
     stop.set()
     clock.step(1.0)
+    thread.join(5)
+
+
+def test_a_sleep_timed_from_two_monotonic_readings_wakes_on_its_step() -> None:
+    # The mouse motion loop sleeps (next tick - now), two readings of a clock
+    # that started at the PC's uptime; their float error must not put the
+    # wake after a step of exactly that length (13 S35; parity with the Rust
+    # app's exact clock).
+    clock = test_api.FakeClock(0.0, 1_070_813.6779956)
+    clock.step(0.37)
+    woke = threading.Event()
+
+    def tick() -> None:
+        now = clock.monotonic()
+        clock.sleep((now + 0.01) - now)
+        woke.set()
+
+    thread = threading.Thread(target=tick, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 5
+    while clock.sleeping() == 0 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert clock.step(0.01) == 1
+    assert woke.wait(5)
     thread.join(5)
 
 
@@ -535,3 +560,138 @@ def test_the_fake_vigem_answers_with_the_programs_success_code() -> None:
     assert lib.vigem_target_x360_update(bus, target, report) == xbox.VIGEM_OK
     assert fake.read()["1"]["wButtons"] == 0x1000
     assert lib.vigem_target_remove(bus, target) == xbox.VIGEM_OK
+
+
+# --- sound, speech, OSC and commands are recorded, not performed (13 S32) ----
+
+
+@pytest.fixture
+def host_fakes(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple]:
+    """The recording fakes in place (as test_api.enable installs them) and
+    every real backend rigged to note that it ran; (fake, performed)."""
+    from PySide6 import QtCore
+
+    from action_plugins import run_command
+    from gremlin import audio_player, osc_output, run_scope, tts
+
+    performed: list[str] = []
+    monkeypatch.setattr(
+        audio_player, "AudioSample",
+        lambda *a, **k: performed.append("sound"),
+    )
+    monkeypatch.setattr(
+        QtCore.QProcess, "startDetached",
+        lambda *a, **k: performed.append("command") or (True, 1),
+    )
+    monkeypatch.setattr(
+        tts, "QTextToSpeech", lambda *a, **k: performed.append("speech")
+    )
+    monkeypatch.setattr(
+        tts.threads, "main_call", lambda *a, **k: performed.append("speech")
+    )
+
+    def network(*a: object, **k: object) -> None:
+        performed.append("osc")
+        raise AssertionError("OSC went to the network")
+
+    monkeypatch.setattr(osc_output, "_client_factory", None)
+    monkeypatch.setattr("pythonosc.udp_client.SimpleUDPClient", network)
+    monkeypatch.setattr(run_scope, "running", lambda: True)
+    monkeypatch.setattr(run_scope, "on_stop", lambda *a: None)
+    monkeypatch.setattr(
+        osc_output, "_settings",
+        lambda: ({"output_enabled": True},
+                 [{"id": "t1", "name": "Desk", "host": "127.0.0.1", "port": 9}]),
+    )
+    fake = test_api.FakeHostServices()
+    test_api._install_host_services(fake)
+    osc_output.reset()
+    yield fake, performed
+    audio_player.set_recorder(None)
+    tts.set_recorder(None)
+    osc_output.set_client_factory(None)
+    run_command.set_launcher(None)
+    osc_output.reset()
+
+
+def test_test_mode_records_a_play_sound_and_plays_nothing(
+    host_fakes: tuple, monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
+) -> None:
+    from unittest import mock
+
+    from action_plugins.play_sound import PlaySoundData, PlaySoundFunctor
+    from gremlin.audio_player import AudioPlayer
+    from gremlin.base_classes import Value
+    from gremlin.types import InputType
+
+    fake, performed = host_fakes
+    sound = tmp_path / "beep.wav"
+    sound.write_bytes(b"x")
+    data = PlaySoundData(InputType.JoystickButton)
+    data.sound_filename = str(sound)
+    data.sound_volume = 70
+    player = AudioPlayer()
+    # No Run on: dropped (06 Q8).
+    monkeypatch.setattr(player, "_is_ready", False)
+    PlaySoundFunctor(data)(mock.MagicMock(), Value(True))
+    assert fake.sounds == []
+    monkeypatch.setattr(player, "_is_ready", True)
+    PlaySoundFunctor(data)(mock.MagicMock(), Value(True))
+    assert fake.sounds == [(str(sound), 70)]
+    assert performed == []
+    assert player._play_list == []  # noqa: SLF001
+
+
+def test_test_mode_records_speech_and_speaks_nothing(
+    host_fakes: tuple, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gremlin import tts
+
+    fake, performed = host_fakes
+    manager = tts.TTSManager()
+    request = tts.TTSRequest(text="hello", rate=0, volume=50, pitch=0)
+    monkeypatch.setattr(manager, "_running", False)
+    manager.enqueue(request, tts.TTSQueueMode.QueueBack)
+    assert fake.speech == []  # no Run on: dropped (06 Q8)
+    monkeypatch.setattr(manager, "_running", True)
+    manager.enqueue(request, tts.TTSQueueMode.QueueBack)
+    assert fake.speech == [(request, tts.TTSQueueMode.QueueBack)]
+    assert performed == []
+
+
+def test_test_mode_records_an_osc_send_and_sends_nothing(host_fakes: tuple) -> None:
+    from gremlin import osc_output
+
+    fake, performed = host_fakes
+    assert osc_output.send("t1", "/fader/1", ["0.5"], ["float"])
+    assert fake.osc == [("127.0.0.1", 9, "/fader/1", [0.5])]
+    assert performed == []
+
+
+def test_test_mode_records_a_run_command_and_starts_nothing(host_fakes: tuple) -> None:
+    from unittest import mock
+
+    from action_plugins.run_command import RunCommandData, RunCommandFunctor
+    from gremlin.base_classes import Value
+    from gremlin.types import InputType
+
+    fake, performed = host_fakes
+    data = RunCommandData(InputType.JoystickButton)
+    data.executable = r"C:\Windows\System32\notepad.exe"
+    data.arguments = r'"C:\my notes\todo.txt" --readonly'
+    RunCommandFunctor(data)(mock.MagicMock(), Value(True))
+    assert fake.commands == [
+        (data.executable, [r"C:\my notes\todo.txt", "--readonly"])
+    ]
+    assert performed == []
+
+
+def test_enable_installs_the_recorders_only_in_test_mode() -> None:
+    """Normal mode keeps the real backends: no recorder is set."""
+    from action_plugins import run_command
+    from gremlin import audio_player, osc_output, tts
+
+    assert audio_player._recorder is None  # noqa: SLF001
+    assert tts._recorder is None  # noqa: SLF001
+    assert osc_output._client_factory is None  # noqa: SLF001
+    assert run_command._launcher is None  # noqa: SLF001

@@ -83,8 +83,9 @@ def check_request(req: dict, journal: dict) -> tuple[list[str], dict[str, str]]:
         key = device_id if isinstance(device_id, str) else repr(device_id)
         if key in refused or key in allowed:
             continue
-        if op not in _NEEDED_STATE:
-            if op in OPS:
+        # A non-string op (list, dict: unhashable) is an unknown operation.
+        if not isinstance(op, str) or op not in _NEEDED_STATE:
+            if isinstance(op, str) and op in OPS:
                 refused[key] = f"refused: {op} takes no devices"
             else:
                 refused[key] = "refused: unknown operation"

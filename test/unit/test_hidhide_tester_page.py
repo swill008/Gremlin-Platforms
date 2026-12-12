@@ -176,17 +176,29 @@ def test_a_result_older_than_the_last_hidhide_change_says_so(run: dict) -> None:
     assert run["fresh"] == ["Last Status: ✓ Pass, 06:30"]
 
 
-def test_result_line_suffix_only_when_written_before_the_change() -> None:
-    """02 S112 (HS4) on the line builder itself."""
+def test_result_line_suffix_only_when_written_before_the_change(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """02 S112 (HS4) on the datetime work the backend does for the Rust
+    window; the line's words are tested in native/crates/ui hidhide_window."""
     import datetime
+    from types import SimpleNamespace
 
-    from gremlin.ui import hidhide
+    from gremlin import hidhide_setup
+    from gremlin.ui.rust_install import _HidHideBackend
 
-    res = {"written": "2026-10-10T08:06:00", "verdict": "fail", "summary": "x"}
-    line = "✗ Problem, 08:06 · x"
+    res = {"written": "2026-10-10T08:06:00", "verdict": "fail", "summary": " x "}
     later = datetime.datetime(2026, 10, 10, 8, 30)
     earlier = datetime.datetime(2026, 10, 10, 8, 0)
-    assert hidhide._result_line(res, later) == (line + hidhide.STALE_RESULT, True)
-    assert hidhide._result_line(res, earlier) == (line, True)
-    assert hidhide._result_line(res, None) == (line, True)
-    assert hidhide._result_line(None, later) == ("never run", False)
+
+    def read(result: object, change: object) -> object:
+        link = SimpleNamespace(
+            last_result=lambda: result, last_hidhide_change=lambda: change
+        )
+        monkeypatch.setattr(hidhide_setup, "tester_link", lambda: link)
+        return _HidHideBackend.tester_result()
+
+    assert read(res, (later, "x")) == (("fail", "x"), "08:06", True)
+    assert read(res, (earlier, "x")) == (("fail", "x"), "08:06", False)
+    assert read(res, None) == (("fail", "x"), "08:06", False)
+    assert read(None, (later, "x")) == (None, None, False)

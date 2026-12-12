@@ -51,3 +51,18 @@ def test_stop_rests_vjoy_through_recorded_writes(gremlin: Gremlin) -> None:
     assert kinds == sorted(kinds, key={"button": 0, "hat": 1, "axis": 2}.get)
     assert {c["kind"] for c in changes} == {"button", "hat", "axis"}
     assert all(c["value"] in (False, [0, 0], 0.0) for c in changes)
+
+
+def test_reset_clears_what_the_key_loop_wrote(gremlin: Gremlin) -> None:
+    # test.reset releases stick button 1, which releases key 37, which lets go
+    # of vJoy button 2: that chain is part of the reset's own rest writes, so
+    # it is cleared with them and the next test starts from an empty list
+    # (spec 13 S36).
+    gremlin.load("key_loopback.xml")
+    gremlin.press(1)
+    assert _soon(lambda: gremlin.button(2))
+
+    gremlin.program.call("test.reset")
+    time.sleep(0.3)  # time for a late key to land, were it not waited for
+    assert gremlin.changes() == []
+    assert not gremlin.button(2)

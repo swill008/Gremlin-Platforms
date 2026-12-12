@@ -332,7 +332,7 @@ def parse(
         if regex or word:
             try:
                 pattern = _compile(value, case, word, regex)
-            except re.error as err:
+            except (re.error, OverflowError) as err:  # a repeat of 2**32+ overflows
                 return Query(text, (), case, word, regex, f"Not a valid pattern: {err}")
         if value or prefix:
             terms.append(Term(value, prefix, pattern, value.casefold()))

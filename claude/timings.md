@@ -1957,3 +1957,142 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | LINT-FIX2: four new generators lint-clean, output unchanged | agent fix | 3-8 min | 3 min | 18:04-18:07 |
 | 2026-12-11 | PKG-GUARD: packaging allow-lists + 10 guard tests (worktree) | Rust port agent | 5-10 min | ~3 min | ~18:07-18:10 |
 | 2026-12-11 | Batch 2 build + silent install + live test (state, Calibration, Update, Run start/stop, logs) | build + live test | 1-7 min + ~5 min | 4 min | 18:07-18:11 |
+| 2026-12-11 | Commit 5297a58f (batch 2) + push | lead commit | ~3 min | 1 min | 18:11-18:11 |
+| 2026-12-11 | QT-SCXML: QtQml.StateMachine from the qtscxml add-on (qt_fetch, CI cache key v2, local Qt) | agent fix | 5-10 min | ~1 min | ~18:12 |
+| 2026-12-11 | R-SCRIPTGAPS: selection index, hat value, script macros (+ periodic-only scripts) | Rust port agent | 5-10 min | 5 + 2 min | 18:05-18:15 |
+| 2026-12-11 | R-HEALTH: health check in Rust, Used twice complete (161 rows x 3 vs Python) | Rust port agent | 5-10 min | 11 + ~18 min | 17:56-18:25 |
+| 2026-12-11 | W-MAP29: map script gaps, packaging trial, allow-lists, qtscxml | agent docs | 3-8 min | 2 min | 18:13-18:15 |
+| 2026-12-11 | FIX-SCRIPT-SCHED: scripts get the macro scheduler through ActionFactory::on_build; dummy binding removed | agent fix | 5-10 min | 2 min | 18:15-18:17 |
+| 2026-12-11 | R-TESTER: Input Tester as a Rust program (57/58 tests; worktree) | Stage H screen (program) | 10-25 min | 25 min | 17:55-18:20 |
+| 2026-12-11 | FIX-HEALTH-OSC: macro OSC step reference in Rust Health | agent fix | 5-10 min | ~6 min | ~18:15-18:21 |
+| 2026-12-11 | GAP-SCRIPT: callback registry, sys.path per Run, per-load current host, keys resolved at registration (worktree) | agent fix | 5-10 min | 6 min | 18:17-18:23 |
+| 2026-12-11 | GAP-GMAP: .gmap differences closed (walk order, Xbox labels, wires_problem, shared input writer); action normalisation narrowed (worktree) | agent fix | 5-10 min | 7 min | 18:16-18:23 |
+| 2026-12-11 | FIX-HEALTH-OSC 2: one OSC row loader (core::osc_rows) as Python load_dict | agent fix | 3-8 min | ~4 min | ~18:21-18:24 |
+| 2026-12-11 | GAP-SCRIPT 2: failing script folder on sys.path; script threads reach the running host | agent fix | 5-10 min | ~8 min | ~18:24-18:32 |
+| 2026-12-11 | GAP-PROFILE: 8 profile/settings/id differences matched to Python (worktree) | agent fix | 5-10 min | 7 min | 18:19-18:26 |
+| 2026-12-11 | FIX-HEALTH-OSC 3: non-text uid, data by repr (one py_repr owner), skipped rows kept | agent fix | 5-10 min | ~5 min | ~18:24-18:29 |
+| 2026-12-11 | GAP-MODULES: module layer differences closed in core (app calls listed) | agent fix | 5-10 min | 13 min | 18:16-18:29 |
+| 2026-12-11 | GAP-SCRIPT 3: profile-load pass + Run retry rule as Python | agent fix | 5-10 min | ~6 min | ~18:32-18:38 |
+| 2026-12-11 | GAP-PACK: Undo Import, describe/preview, driver notes, import as new (worktree) | agent fix | 5-10 min | 13 min | 18:16-18:29 |
+| 2026-12-11 | GAP-ACT-A: macro delay/release/scheduler, vJoy read-back and Stop memory, timer properties, UUID input state (worktree) | agent fix | 5-10 min | 10 min | 18:21-18:31 |
+| 2026-12-11 | GAP-MODULES 2: button last values in trace, ScriptVJoy through the output module | agent fix | 5-10 min | ~1 min | ~18:38 |
+| 2026-12-11 | GAP-SCRIPT 4: retried scripts run top-level code twice as Python | agent fix | 3-8 min | ~2 min | ~18:40 |
+| 2026-12-11 | GAP-PACK 2: History who, ElementTree parse-error wording | agent fix | 3-8 min | ~5 min | ~18:33-18:38 |
+| 2026-12-11 | GAP-ACT-B: nine action differences matched to Python (worktree) | agent fix | 5-10 min | 24 min | 18:21-18:45 |
+| 2026-12-11 | H7: Options window list models on Rust (worktree) | Stage H screen (big) | 10-25 min | ~45 min | 17:50-18:35 |
+| 2026-12-11 | GAP-CFG: config/trace/update hookups + data_folder in core (worktree) | agent fix | 5-10 min | 10 min | 18:28-18:38 |
+| 2026-12-11 | APP-MODULES: app wired to the module layer, scripts vJoy via ScriptVJoy; behaviour 181/181 (worktree) | agent fix | 5-10 min | 9 min | 18:32-18:41 |
+| 2026-12-11 | APP-MODULES 2: keyboard through the gate, notice per burst, first read keeps connected | agent fix | 5-10 min | ~2 min | ~18:43-18:45 |
+| 2026-12-11 | LINT-PKG: generators lint-clean (output unchanged), qoffscreen in the package | agent fix | 3-8 min | 3 min | 18:41-18:44 |
+| 2026-12-11 | GAP-LIBHIST: device_references (one owner), export, restore_history, History writer thread + read cache (worktree) | agent fix | 5-10 min | ~22 min | ~18:28-18:50 |
+| 2026-12-11 | GAP-SSM: DeviceDisabler (helper link, job queue, arrival timers), main timer, panic-safe hooks, Windows seams (worktree) | Rust port agent (Opus) | 30-60 min guess | 16 min | 18:34-18:50 |
+| 2026-12-11 | W-MAP30: map everything merged since batch 2 | agent docs | 3-8 min | ~12 min | 18:41-18:53 |
+| 2026-12-11 | APP-INPUT: input-table set_value, device list, keyboard hook drain, wait_sent at Stop, host services (worktree) | agent fix | 5-10 min | 8 min | 18:45-18:53 |
+| 2026-12-11 | GAP-LIBHIST 2: Python OS error texts, UUID axis ids as int(uuid) | agent fix | 5-10 min | ~4 min | ~18:50-18:54 |
+| 2026-12-11 | GAP-EDIT: drafts, rollback, prune/is_valid at save (rules registered by actions), scripts editing, OSC refresh (worktree) | agent fix | 5-10 min | 21 min | 18:34-18:55 |
+| 2026-12-11 | Batch 3 Python quick tests (--changed) + Rust part | quick tests | ~10 min | 10 min | 18:47-18:57 |
+| 2026-12-11 | FIX-Q3: macro_osc fixture moved to Health testdata; final_01 not reproduced alone | agent fix | 5-10 min | 13 min | 18:57-19:10 |
+| 2026-12-11 | CI-REPLUG: journal read retried during a swap (real bug, test first) | agent fix | 5-10 min | ~40 min | ~18:55-19:35 |
+| 2026-12-11 | SWAP-SCRIPTS: Swap warnings list script variables (Python + Rust, golden row) | agent fix | 5-10 min | ~6 min | ~18:56-19:02 |
+| 2026-12-11 | W-MAP31: map pages for merged pieces (14, 12, 10, README) | agent docs | 3-5 min | 3 min | 18:58-19:01 |
+| 2026-12-11 | RACE-F01: final_01 failure = leftover Rust update state from another test, not a race; test stub fixed | agent investigation | 10-20 min | 2 min | 18:59-19:01 |
+| 2026-12-11 | GAP-EDIT follow-up: exact rollback, orphan filter on write, Library.create + 28 templates, builders skip unfinished (worktree) | agent fix | 15-25 min | 7 min (plus earlier work) | 18:56-19:03 |
+| 2026-12-11 | LINT-68 pass 1: pyright 0 new; the 67 are ruff in 4 generator scripts | agent lint | 5 min | <1 min | 19:02-19:02 |
+| 2026-12-11 | LINT-68 pass 2: 67 ruff errors in 4 generator scripts fixed | agent lint | 3-5 min | 3 min | 19:02-19:05 |
+| 2026-12-11 | SSM-WATCH: real device watch in Rust (os_win device_watch_win, 16 tests) | agent port | 15-25 min | 3 min (+cargo waits) | 19:03-19:06 |
+| 2026-12-11 | H8: Drivers window on Rust (worktree; 24 Rust tests, 395 Python) | agent screen port | 25-40 min | 24 min | 18:41-19:05 |
+| 2026-12-11 | UPD-RESET: update_reset_install exported + autouse fixture; isolation pair fail-then-pass | agent fix | 10-15 min | 5 min | 19:02-19:07 |
+| 2026-12-11 | Lead: wire real device watch into RealDisablerSeams, update seam test, os_win tests | lead fix | 5 min | 4 min | 19:06-19:10 |
+| 2026-12-11 | APP-OSC: OSC host in the app, action_state clear, macro delay from Options (worktree; 71 app tests, behaviour suite 182) | agent port | 20-30 min | ~13 min | 18:55-19:08 |
+| 2026-12-11 | CREATE-DEFAULTS: two Create defaults compared with Python, already equal; 2 tests | agent check | 5-10 min | 3 min | 19:05-19:08 |
+| 2026-12-11 | TM-REC: Python test mode records sound/speech/OSC/commands (13 S32); 5 tests | agent fix | 10-15 min | 6 min | 19:04-19:10 |
+| 2026-12-11 | H5-STORE: investigation only, blocked by RUST-HISTORY-WRITER + history_modules/module_file_io ports | agent investigation | 25 min | 3 min | 19:09-19:12 |
+| 2026-12-11 | MAP-H8: map lines for H8 + APP-OSC (pages 06, 01, 14) | agent docs | 3-5 min | 3 min | 19:07-19:10 |
+| 2026-12-11 | LOG-ONCE: Map to vJoy log-once already matches Python; test added, gap closed | agent check | 5-10 min | 3 min | 19:09-19:12 |
+| 2026-12-11 | OSC-ACT: Macro OSC step + Condition osc-uid (OscRuntime seam), 6 tests | agent fix | 10-15 min | 5 min | 19:08-19:13 |
+| 2026-12-11 | LOG-SCOPE: log-once set kept until next Run (RunScope::kept_until_next_run) like Python | agent fix | 5-10 min | 3 min | 19:12-19:15 |
+| 2026-12-11 | XBOX-PADS: own_pads.before_plug ported (drivers xbox_own_pads), fake slot reuse pinned | agent port | 5-10 min | 1 min | 19:14-19:15 |
+| 2026-12-11 | H8-FIX: Drivers job-file OSError text + backend failure logs/guards like Python | agent fix | 10-15 min | 11 min | 19:06-19:17 |
+| 2026-12-11 | SMALL-PARITY: 3 gaps already matched Python (props DAR, vJoy stop memory, vJoy name guard); 2 pin tests | agent check | 10-15 min | 3 min | 19:16-19:19 |
+| 2026-12-11 | TEXT-PARITY: gremlin-ctl JSON/OS error texts (3544 cases vs Python), helper OEM code page + Python log format | agent fix | 10-15 min | 6 min | 19:14-19:20 |
+| 2026-12-11 | CURVE-EARLY: no-width Bezier raises like Python (ends the binding); load/short-curve already matched | agent fix | 10-15 min | 7 min | 19:14-19:21 |
+| 2026-12-11 | GTEMPLATE: .gtemplate import ported (core device_zip/template, 34 golden inputs, 6 tests) | agent port | 15 min | 8 min | 19:14-19:22 |
+| 2026-12-11 | CURVE-EARLY follow-up: symmetric read after the curve is built, like Python | agent fix | 5 min | 2 min | 19:21-19:23 |
+| 2026-12-11 | PROFILE-SECTIONS: unknown sections already dropped like Python; golden + model test | agent check | 15 min | 8 min | 19:16-19:24 |
+| 2026-12-11 | HELPER-OP: non-string op crashed the Python helper (check_request dict lookup); fixed both sides | agent fix | 5-10 min | 3 min | 19:21-19:24 |
+| 2026-12-11 | GTEMPLATE-BUILD: build_gtemplate ported, 25 golden cases | agent port | 15 min | 2 min | 19:22-19:24 |
+| 2026-12-11 | ENTITIES: notes unescape = Python html.unescape (2231 entities, 12544 golden cases) | agent fix | 15 min | 6 min | 19:19-19:25 |
+| 2026-12-11 | HELPER-GUARD: real runner refuses under any cargo test (CARGO_MANIFEST_DIR), integration test added | agent fix | 5-10 min | 1 min | 19:25-19:26 |
+| 2026-12-11 | LINT-2: ruff in make_json_errors.py; 78 left in MODFILE-IO's generators | agent lint | 5 min | 1 min | 19:25-19:26 |
+| 2026-12-11 | INPUTSTATE-UUID: already matched Python; pinning test, gap closed | agent check | 15 min | 2 min | 19:25-19:27 |
+| 2026-12-11 | OSC-FEEDBACK: OSC Feedback + Monitor traffic tap in the Rust app; 3 races tested; 88 app/182 behaviour tests | agent port (Opus) | 30 min | 19 min | 19:09-19:28 |
+| 2026-12-11 | H9: HidHide window on Rust (worktree; 143 ui tests, 259 Python) | agent screen port | 25 min | 23 min | 19:07-19:30 |
+| 2026-12-11 | OSC-ACT follow-up: 10-per-input missing warning limit, e2e macro OSC test, map; hang not reproduced (16 runs) | agent fix | 10 min | ~18 min (waits on others' builds) | 19:13-19:31 |
+| 2026-12-11 | MODFILE-IO: module_file_io, history_modules, module_store ported to core (1442+426 error cases, 27 entries, 32 store steps) | agent port | 30 min | 20 min | 19:11-19:31 |
+| 2026-12-11 | MAP-H9: map lines for the HidHide window (pages 02, 01) | agent docs | 3-5 min | 1 min | 19:31-19:32 |
+| 2026-12-11 | H1-LOG: Rust UI-module log records reach Python logging/system.log (GIL-safe forwarder) | agent fix | 20 min | 7 min | 19:31-19:38 |
+| 2026-12-11 | H14 step 1: Device Library prerequisites all present in core; model port too large for one agent (1,634 lines, 48 slots), split proposed | agent investigation | 5 min | 13 min | 19:37-19:50 |
+| 2026-12-11 | BINDING-EDIT: binding_edit ported to core (31 rows, 99 golden cases); 3 differences sent back | agent port | 35 min | 12 min | 19:30-19:42 |
+| 2026-12-11 | LINT-3: pyright 0 new; 1 ruff fix; found j04 'dictionary changed size during iteration' | agent lint | 10 min | 4 min | 19:38-19:42 |
+| 2026-12-11 | PARITY-JOB: tools/parity_corpus.py + CI step; 182 tests each side, 22 known differences | agent CI | 25 min | 14 min | 19:29-19:43 |
+| 2026-12-11 | H12: History window list model on Rust (worktree; 150 ui tests) | agent screen port | 30 min | 17 min | 19:29-19:46 |
+| 2026-12-11 | SSM-REST: hid_report_scan + power_requests in os_win (17 tests, ssm_scan golden) | agent port | 25 min | 13 min | 19:34-19:47 |
+| 2026-12-11 | JSON-OWNER: core pyjson single owner; NaN/surrogate/bigint/deep nesting like Python; config DEL fix | agent fix | 25 min | 15 min | 19:32-19:47 |
+| 2026-12-11 | HARNESS-AUDIT: 3 more test-fake iteration races fixed; ssm_scan generator ruff | agent audit | 15 min | 4 min | 19:43-19:47 |
+| 2026-12-11 | BINDING-EDIT follow-up: 3 differences closed (127 golden cases) | agent fix | 10 min | 8 min | 19:41-19:49 |
+| 2026-12-11 | SEARCH-QUERY: search_query ported (2616 match cases + tokens/suggestions); 4 regex differences sent back | agent port | 40 min | 20 min | 19:29-19:49 |
+| 2026-12-11 | MAP-H12: History page map lines for the Rust list model | agent docs | 1-5 min | 1 min | 19:49-19:50 |
+| 2026-12-11 | OSC-FB2: S155 mid-run reload hook, read-error logs, LD by label, one repeating poll timer (Clock::call_every) | agent fix (Opus) | 25 min | 20 min | 19:30-19:50 |
+| 2026-12-11 | BINDING-EDIT follow-up 2: stores keyed by object generation | agent fix | 5 min | 2 min | 19:49-19:51 |
+| 2026-12-11 | H14-RULES: Device Library rules module (400+ golden steps) + parts 2-3 contract (worktree) | agent port | 35 min | 11 min | 19:39-19:50 |
+| 2026-12-11 | USAGES: usages + references ported (931 rows, 590 finds vs Python); health uses them | agent port | 35 min | 22 min | 19:30-19:52 |
+| 2026-12-11 | FAKE-RACES: MemoryRegistry.subkeys snapshot, FakeVJoy lock; deterministic fail-then-pass tests | agent fix | 10 min | 3 min | 19:49-19:52 |
+| 2026-12-11 | SSM-REST follow-up: HidError repr like Python, mkdtemp-equivalent protected DACL (SY/BA/OW) | agent fix | 10 min | 4 min | 19:48-19:52 |
+| 2026-12-11 | APP-WIRE: test mode needs no new wiring (unfinished actions already left out, pinned); stage J wiring list on page 14 | agent check | 20 min | ~3 min (clock unsure) | 19:50-19:53 |
+| 2026-12-11 | JSON-READERS: ~25 Python-JSON readers switched to pyjson (core, helper, app); writers next | agent fix | 25 min | 5 min | 19:48-19:53 |
+| 2026-12-11 | SSM-REST follow-up 2: power_requests OS error texts via os_error_text | agent fix | 5 min | 2 min | 19:52-19:54 |
+| 2026-12-11 | LD-LOAD: Logical Device loader refusals/renumbering like Python's load_dict | agent fix | 15 min | 4 min | 19:51-19:55 |
+| 2026-12-11 | H14-RULES 1b: Python str() of any JSON type, pytext upper table for short_id | agent fix | 10 min | 5 min | 19:51-19:56 |
+| 2026-12-11 | OSC-REST: OSC error texts like Python (WinError/getaddrinfo), sockets entry verified, trace reset confirmed | agent fix | 25 min | 6 min | 19:52-19:58 |
+| 2026-12-11 | JSON-READERS follow-up: shared writer pyjson::dumps; ~15 writers switched (separators, sort_keys, newline fixes); deep NaN refused | agent fix | 15 min | 7 min | 19:53-20:00 |
+| 2026-12-11 | OSC-REST follow-up: blocked-sender debug line removed; ints past 31 bits as python-osc 'h' | agent fix | 5 min | 1 min (+waits) | 19:59-20:00 |
+| 2026-12-11 | LD-LOAD follow-up: Python float() number text, damaged-file text; >u32 numbers skipped with warning (widening too wide) | agent fix | 10 min | 6 min | 19:55-20:01 |
+| 2026-12-11 | OSC-REST follow-up 2: NaN/infinity sends like Python (14 byte cases) | agent fix | 5 min | 1 min | 20:00-20:01 |
+| 2026-12-11 | JSON-READERS follow-up 2: ctl readers on pyjson; writer tests use Python-generated text | agent fix | 5 min | 3 min | 20:00-20:03 |
+| 2026-12-11 | OSC-THREADS: OSC message split input/main thread like Python (msg after Stop, press-before-Stop order); 3 deterministic tests; behaviour 185 | agent fix (Opus) | 30 min | 12 min | 19:52-20:04 |
+| 2026-12-11 | SEARCH-INDEX: search_index ported (984 rows + full index vs Python), tickets fix 2 Python races | agent port (Opus) | 40 min | 14 min | 19:51-20:05 |
+| 2026-12-11 | HIDHIDE-VER: two version sources are Python's design (window vs Drivers row); version compare no longer clamps | agent fix | 15 min | 2 min | 20:04-20:06 |
+| 2026-12-11 | H13 part a: Screen Saver Mode window rules (526 function cases, 486 scenarios vs Python) + part b contract (worktree) | agent port | 40 min | 15 min | 19:54-20:09 |
+| 2026-12-11 | PY-INDEX-RACE: Python search index read tickets (2 races fixed, 3 fail-first tests) | agent fix | 15 min | 3 min | 20:06-20:09 |
+| 2026-12-11 | SEARCH-INDEX follow-up: damaged-file and pack-unreadable reasons = Python's text (7 damaged files, 17 packs) | agent fix | 10 min | 7 min | 20:06-20:13 |
+| 2026-12-11 | SMALL-GAPS: LD chain kept through Run timers (loop through a pause now ends), Python notice text; script keys already matched | agent fix | 15 min | 9 min | 20:04-20:13 |
+| 2026-12-11 | HIDHIDE-VER follow-up: Unicode decimal digits (pytext table), winreg_text for non-text registry values | agent fix | 10 min | 10 min | 20:04-20:14 |
+| 2026-12-11 | PARITY-FIX: 0 of 185 differ; Rust axis refresh at Run start/mode change + vJoy rest on open; 3 Python test-mode bugs fixed | agent fix (Opus) | 40 min | 30 min | 19:44-20:14 |
+| 2026-12-11 | SEARCH-QUERY follow-up: pyre.rs port of sre_parse; icase/\w/\b/look-behind/backrefs like Python (2044 + 1152 cases) | agent fix | 30 min | 21 min | 19:53-20:14 |
+| 2026-12-11 | PY-SEARCH-BUGS: corrupt-deflate pack -> 'It is damaged.' (Py+Rust); regex repeat overflow -> bad pattern (Py) | agent fix | 15 min | 3 min | 20:15-20:18 |
+| 2026-12-11 | H13 part a2: core pytime (fromisoformat, 35k fuzz) + pyfloat; minutes/str of floats like Python (worktree) | agent fix | 15 min | 10 min | 20:09-20:19 |
+| 2026-12-11 | SMALL-GAPS follow-up: LD choice_label notice, relative loop via core, loop notification hook, KeyboardError in script host | agent fix | 15 min | 5 min | 20:14-20:19 |
+| 2026-12-11 | PY-SEARCH-BUGS follow-up: EOFError can't occur (zipfile refuses first); truncated case matched in Rust | agent check | 5 min | 1 min | 20:19-20:20 |
+| 2026-12-11 | H13 part a3: core python_int (Python int()), 39 golden cases (worktree) | agent fix | 5 min | 1 min | 20:19-20:20 |
+| 2026-12-11 | SEARCH-QUERY follow-up 2: \N{name} table from unicodedata (260 KB gz), repeat-overflow text matched | agent fix | 10 min | 6 min | 20:15-20:21 |
+| 2026-12-11 | SETTLED: test.send_input settled waits for playing macros like Python; LD loop notice sink wired; parity 0/185 | agent fix | 15 min | 9 min | 20:16-20:25 |
+| 2026-12-11 | RACE-PYSTART: script-host Python start-up waits instead of refusing; deterministic test; 30/30 loop | agent race fix (Opus) | 25 min | 7 min | 20:20-20:27 |
+| 2026-12-11 | H14-MODEL: Device Library model + async ops on Rust (21 race tests, 177 ui tests, ~20 Python files converted) (worktree) | agent screen port (Opus) | 60 min | 33 min | 19:57-20:30 |
+| 2026-12-11 | GMAP-DIFFS: every action writes itself like Python's to_xml (28 hooks, 5 forked agents, 29 golden tests) | agent port | 30 min | 30 min | 20:04-20:34 |
+| 2026-12-11 | Batch 3 Python quick tests (--changed, after rebuild): 16 failed (14 Home cards, 2 golden profile) | quick tests | ~10 min | 18 min | 20:28-20:46 |
+| 2026-12-11 | Lead: lint baseline (pyright 0 new; 8 ruff) and fixed the 8 (error.py stub, make_writers.py; output byte-identical) | lead lint | 5 min | 6 min | 20:48-20:54 |
+| 2026-12-11 | GOLDEN-FIX: sections fixture moved to golden_files/profile_sections/ | agent fix | 5 min | 1 min | 20:46-20:47 |
+| 2026-12-11 | GMAP-DIFFS follow-up: resolvers, key layout, Python digits/strip, CPython list.sort port (4 forks) | agent fix | 30 min | 17 min | 20:34-20:51 |
+| 2026-12-11 | Batch 3 Rust checks: fmt clean, clippy clean, workspace tests all pass, deny ok | rust checks | ~12 min | ~1 min (cached) | 20:51-20:52 |
+| 2026-12-11 | H10: Search window on Rust, parts a+b (330+ golden steps, 99 Search tests) (worktree) | agent screen port | 70 min | 38 min | 20:16-20:54 |
+| 2026-12-11 | MAP-COUNT: batch 3 recount (gaps 729 -> 747), W-MAP32 line | agent docs | 15 min | 3 min | 20:52-20:55 |
+| 2026-12-11 | H13-MODEL: Screen Saver Mode model on Rust (45 props, overloads, 7 race tests, 228 Python tests) (worktree) | agent screen port (Opus) | 60 min | 36 min | 20:21-20:57 |
+| 2026-12-11 | HOME-FAIL: Home harnesses register Gremlin.Backend (test/inert_drivers.py); 28 tests pass | agent fix | 15 min | ~23 min (6 min waiting on another run) | 20:46-21:09 |
+| 2026-12-11 | H14-MODEL follow-up: 7 differences closed, GIL crash found+fixed, old Python model deleted (worktree) | agent fix (Opus) | 30 min | 30 min | 20:31-21:01 |
+| 2026-12-11 | Batch 3 build: pyinstaller + installer (R2-1.1.3 Setup) | local build | 2-3 min | 2 min | 21:00-21:02 |
+| 2026-12-11 | PROG-CLOCK: core clock::program()/set_program() | agent fix | 10 min | 1 min | 21:02-21:03 |
+| 2026-12-11 | GIL-FIX: with_gil shared helper for all 25 backend calls in main; crash test (0xC0000005) fail-then-pass | agent race fix (Opus) | 25 min | 9 min | 21:02-21:11 |
+| 2026-12-11 | H11: Search refusal log like Python; Health window on Rust a+b (17 scenarios, 293 golden steps) (worktree) | agent screen port | 50 min | 21 min | 20:55-21:16 |
+| 2026-12-11 | Batch 3 rebuild + silent install + live test (installed gremlin-ctl: state, Run start/stop, Drivers/HidHide/History + 4 Python windows open/read/close, log clean) | build+install+live | 15 min | 9 min | 21:11-21:20 |
+| 2026-12-11 | H13-FIX: 6 Screen Saver Mode window differences closed, frozen golden model, build_ui honours CARGO_TARGET_DIR (worktree) | agent fix | 30 min | 17 min | 21:02-21:19 |
+| 2026-12-11 | SHRINK: module_file_io golden 57 MB -> 551 KB (hash for huge cases), binding_edit 11 MB -> 338 KB (gzip) | agent fix | 15 min | 2 min | 21:18-21:20 |

@@ -20,11 +20,10 @@
 //! - Zip timestamps and compression bytes are the Rust zip writer's; the entries' contents
 //!   are the same. Pictures are written in sorted order (Python iterates a set, so its
 //!   order is not fixed).
-//! - Actions come from the loaded XML as read (Python writes them again from its action
-//!   objects); the walk of an action's children follows the XML order of `<action-id>`
-//!   (Python follows `get_actions()`).
-//! - `Map to Xbox` short labels use the property text as written (Python normalises it with
-//!   `XboxTarget.from_string`).
+//! - Actions are written as Python's `to_xml()` does through the write hooks the actions
+//!   crate registers with `ActionRules` (`gmap_write/`); a type with no hook is written as
+//!   far as [`normal_action`]'s XML-only fallback goes. The hooks have no environment: a
+//!   Logical Device or OSC reference is kept as saved (see RUST-GMAP-DIFFS on page 14).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -33,14 +32,15 @@ use serde_json::{json, Map, Value};
 use crate::library::{clean, SetupDraft, DAMAGED_PART, HOLDS, PARTS};
 use crate::library_copy::{with_folder, CurrentPack, ProfilePort};
 use crate::profile_model::actions::{child_ids, et_tostring, property};
-use crate::profile_model::{normalize_uuid, ProfileModel};
-use crate::profile_xml::{Element, Input, Node};
+use crate::profile_model::{normalize_uuid, ActionRules, ProfileModel, WriteCtx, Written};
+use crate::profile_xml::{input_element, Element, Input, Node};
 use crate::stores::{python_float_text, DevicePack};
 
 pub const GMAP_JSON: &str = "gmap.json";
 pub const GMAP_FORMAT: &str = "gremlin-device";
 pub const GMAP_VERSION: i64 = 1;
 pub const MODULE_JSON: &str = "module.json";
+pub const TEMPLATE_JSON: &str = "template.json";
 pub const PICTURES: &str = "pictures/";
 pub const WIRES_ENTRY: &str = "bindings/wires.json";
 pub const OUTPUTS: &str = "bindings/outputs/";
@@ -99,6 +99,53 @@ pub trait WireEnv {
     fn osc_resolve(&self, uid: Option<&str>, kind: &str, number: i64) -> OscResolved;
     /// `osc_rows().to_dict()["inputs"]`.
     fn osc_rows(&self) -> Vec<Value>;
+    /// `LogicalDevice().identifier_of_uid(uid)`: the control's current (type word, number).
+    fn logical_identifier_of_uid(&self, _uid: &str) -> Option<(String, i64)> {
+        None
+    }
+    /// The name of the OSC target with this id (`osc_device_file.read_targets()`); None:
+    /// no such target.
+    fn osc_target_name(&self, _id: &str) -> Option<String> {
+        None
+    }
+    /// The keyboard layout (`keyboard`'s Windows calls); None: no key is found, as when
+    /// `key_from_code` raises.
+    fn key_layout(&self) -> Option<&dyn crate::keys::KeyLayout> {
+        None
+    }
+}
+
+/// [`WireEnv`] as the actions' write hooks see it (`WriteEnv`), with the key tables
+/// Python keeps in `keyboard`'s globals (one set for the whole build).
+struct HookEnv<'a> {
+    env: &'a dyn WireEnv,
+    keys: std::cell::RefCell<crate::keys::KeyTables>,
+}
+
+impl crate::profile_model::WriteEnv for HookEnv<'_> {
+    fn logical_identifier_of_uid(&self, uid: &str) -> Option<(String, i64)> {
+        self.env.logical_identifier_of_uid(uid)
+    }
+    fn logical_uid_of(&self, kind: &str, number: i64) -> Option<String> {
+        self.env.logical_uid_of(kind, number)
+    }
+    fn osc_resolve(&self, uid: Option<&str>, kind: &str, number: i64) -> OscResolved {
+        self.env.osc_resolve(uid, kind, number)
+    }
+    fn osc_target_name(&self, id: &str) -> Option<String> {
+        self.env.osc_target_name(id)
+    }
+    fn key_from_code(&self, scan_code: u32, is_extended: bool) -> Option<crate::keys::Key> {
+        let layout = self.env.key_layout()?;
+        self.keys
+            .borrow_mut()
+            .key_from_code(layout, scan_code, is_extended)
+            .ok()
+    }
+    fn key_from_name(&self, name: &str) -> Option<crate::keys::Key> {
+        let layout = self.env.key_layout()?;
+        self.keys.borrow_mut().key_from_name(layout, name).ok()
+    }
 }
 
 /// The module store and the program, for `build_gmap` and the library's `_build`.
@@ -162,85 +209,12 @@ fn str_of(value: Option<&Value>) -> String {
 
 /// Python `json.dumps(value, indent=2)` (`ensure_ascii`, keys in insertion order).
 pub fn dumps_indent2(value: &Value) -> String {
-    let mut out = String::new();
-    dump(value, 0, &mut out);
-    out
+    dumps_indent(value, 2)
 }
 
-fn dump(value: &Value, depth: usize, out: &mut String) {
-    match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        Value::Number(n) => {
-            if let Some(i) = n.as_i64() {
-                out.push_str(&i.to_string());
-            } else if let Some(u) = n.as_u64() {
-                out.push_str(&u.to_string());
-            } else if let Some(f) = n.as_f64() {
-                out.push_str(&python_float_text(f));
-            }
-        }
-        Value::String(s) => dump_string(s, out),
-        Value::Array(items) => {
-            if items.is_empty() {
-                out.push_str("[]");
-                return;
-            }
-            out.push_str("[\n");
-            for (i, item) in items.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(&"  ".repeat(depth + 1));
-                dump(item, depth + 1, out);
-            }
-            out.push('\n');
-            out.push_str(&"  ".repeat(depth));
-            out.push(']');
-        }
-        Value::Object(map) => {
-            if map.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{\n");
-            for (i, (key, item)) in map.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(",\n");
-                }
-                out.push_str(&"  ".repeat(depth + 1));
-                dump_string(key, out);
-                out.push_str(": ");
-                dump(item, depth + 1, out);
-            }
-            out.push('\n');
-            out.push_str(&"  ".repeat(depth));
-            out.push('}');
-        }
-    }
-}
-
-fn dump_string(s: &str, out: &mut String) {
-    out.push('"');
-    for c in s.chars() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            '\u{8}' => out.push_str("\\b"),
-            '\u{c}' => out.push_str("\\f"),
-            c if (' '..='~').contains(&c) => out.push(c),
-            c => {
-                let mut units = [0u16; 2];
-                for unit in c.encode_utf16(&mut units) {
-                    out.push_str(&format!("\\u{unit:04x}"));
-                }
-            }
-        }
-    }
-    out.push('"');
+/// Python `json.dumps(value, indent=step)` (`ensure_ascii`, keys in insertion order).
+pub fn dumps_indent(value: &Value, step: usize) -> String {
+    crate::pyjson::dumps(value, &crate::pyjson::Style::indent(step))
 }
 
 /// `json.dumps(value, indent=2) + "\n"` as bytes: what every JSON entry holds.
@@ -375,6 +349,11 @@ pub fn device_photo_ref(doc: &Value) -> String {
 /// `store.named_refs`: the pictures a module document names, as stored. A sorted set
 /// (Python's is a hash set).
 pub fn named_refs(doc: &Value, env: &dyn GmapEnv) -> BTreeSet<String> {
+    named_refs_with(doc, &|d| env.makes_device_photo(d))
+}
+
+/// [`named_refs`] with `store.makes_device_photo` given as a function.
+pub fn named_refs_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> BTreeSet<String> {
     let mut refs = BTreeSet::new();
     if !doc.is_object() {
         return refs;
@@ -384,7 +363,7 @@ pub fn named_refs(doc: &Value, env: &dyn GmapEnv) -> BTreeSet<String> {
     if !image.is_empty() {
         refs.insert(image);
     }
-    if has_visible_background(doc) && env.makes_device_photo(doc) {
+    if has_visible_background(doc) && makes_photo(doc) {
         refs.insert(picture_ref(DEVICE_PHOTO));
     }
     refs
@@ -412,7 +391,12 @@ pub fn replace_strings(value: &Value, mapping: &HashMap<String, String>) -> Valu
 /// `device_zip._normal_doc`: the doc with every picture it names as `pictures/<file>`, and
 /// those refs (each once).
 pub fn normal_doc(doc: &Value, env: &dyn GmapEnv) -> (Value, Vec<String>) {
-    let mapping: HashMap<String, String> = named_refs(doc, env)
+    normal_doc_with(doc, &|d| env.makes_device_photo(d))
+}
+
+/// [`normal_doc`] with `store.makes_device_photo` given as a function.
+pub fn normal_doc_with(doc: &Value, makes_photo: &dyn Fn(&Value) -> bool) -> (Value, Vec<String>) {
+    let mapping: HashMap<String, String> = named_refs_with(doc, makes_photo)
         .into_iter()
         .map(|r| {
             let n = normal_ref(&r);
@@ -731,40 +715,330 @@ fn xbox_label(action: &Element) -> Option<String> {
     Some(format!("Xbox {pad} {short}"))
 }
 
+// ---- actions as Python writes them ----------------------------------------------------
+
+/// The id lists of a container action in `get_actions()` order (`_valid_selectors`).
+fn container_names(tag: &str) -> Option<&'static [&'static str]> {
+    Some(match tag {
+        "axis-delta" => &["positive-actions", "negative-actions"],
+        "condition" => &["true-actions", "false-actions"],
+        "double-tap" => &["single-actions", "double-actions"],
+        "dual-axis-deadzone" => &["output1-actions", "output2-actions"],
+        "split-axis" => &["lower-actions", "upper-actions"],
+        "tempo" => &["long-actions", "short-actions"],
+        _ => return None,
+    })
+}
+
+/// Hat Buttons' directions in the order Python builds them for 4 or 8 buttons.
+fn hat_directions(count: &str) -> &'static [&'static str] {
+    if count.trim() == "8" {
+        &[
+            "North",
+            "North-East",
+            "East",
+            "South-East",
+            "South",
+            "South-West",
+            "West",
+            "North-West",
+            "Center",
+        ]
+    } else {
+        &["North", "East", "South", "West", "Center"]
+    }
+}
+
+/// The `n` of a `chain-<n>` element name.
+fn chain_number(tag: &str) -> Option<u64> {
+    let rest = tag.strip_prefix("chain-")?;
+    (!rest.is_empty() && rest.chars().all(|c| c.is_ascii_digit()))
+        .then(|| rest.parse().ok())
+        .flatten()
+}
+
+/// Puts the elements picked by `rank` (Some(position)) into rank order, in the slots they
+/// held (stable).
+fn reorder_slots(action: &mut Element, rank: impl Fn(&Element) -> Option<usize>) {
+    let slots: Vec<usize> = action
+        .children
+        .iter()
+        .enumerate()
+        .filter(|(_, n)| matches!(n, Node::Element(e) if rank(e).is_some()))
+        .map(|(i, _)| i)
+        .collect();
+    let mut picked: Vec<Node> = slots.iter().map(|i| action.children[*i].clone()).collect();
+    picked.sort_by_key(|n| match n {
+        Node::Element(e) => rank(e).unwrap_or(usize::MAX),
+        Node::Text(_) => usize::MAX,
+    });
+    for (slot, node) in slots.into_iter().zip(picked) {
+        action.children[slot] = node;
+    }
+}
+
+/// `XboxTarget.from_string(...).value`: the target as Python reads it, None when unknown.
+fn xbox_target_value(text: &str) -> Option<&'static str> {
+    let key = text.trim().to_lowercase().replace('-', "_");
+    const ALL: [&str; 22] = [
+        "left_stick_x",
+        "left_stick_y",
+        "right_stick_x",
+        "right_stick_y",
+        "left_trigger",
+        "right_trigger",
+        "a",
+        "b",
+        "x",
+        "y",
+        "left_shoulder",
+        "right_shoulder",
+        "left_thumb",
+        "right_thumb",
+        "start",
+        "back",
+        "guide",
+        "dpad_up",
+        "dpad_down",
+        "dpad_left",
+        "dpad_right",
+        "dpad",
+    ];
+    ALL.iter().copied().find(|v| *v == key)
+}
+
+/// A typed property's text as Python `read_property` reads it: the first property of that
+/// name, and None (the caller's default) unless it has that type.
+fn typed_property(action: &Element, name: &str, kind: &str) -> Option<String> {
+    let found = action
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))?;
+    if found.attribute("type") != Some(kind) {
+        return None;
+    }
+    found.child("value").and_then(Element::text)
+}
+
+/// `util.parse_bool` as a profile property reads it (a bad value reads as the default).
+fn bool_text(text: &str) -> Option<bool> {
+    if !text.is_empty() && text.chars().all(|c| c.is_ascii_digit()) {
+        return match text.parse::<u64>() {
+            Ok(0) => Some(false),
+            Ok(1) => Some(true),
+            _ => None,
+        };
+    }
+    match text.to_lowercase().as_str() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+/// `MapToXboxData._from_xml` then `_to_xml`: the four properties it writes, the device
+/// number clamped to 1-4 and the target as `XboxTarget.from_string` reads it (an unknown
+/// one becomes A).
+fn xbox_rebuilt(action: &Element) -> Element {
+    let pad: i64 = typed_property(action, "xbox-device-id", "int")
+        .and_then(|t| t.trim().parse().ok())
+        .unwrap_or(1)
+        .clamp(1, 4);
+    // The library builds every action as a button one before any binding gives it its
+    // type, so an unknown target always reads as A.
+    let default = "a";
+    let target = typed_property(action, "xbox-target", "string")
+        .and_then(|t| xbox_target_value(&t))
+        .unwrap_or(default);
+    let inverted = typed_property(action, "button-inverted", "bool")
+        .and_then(|t| bool_text(&t))
+        .unwrap_or(false);
+    let range = match typed_property(action, "trigger-range", "string").as_deref() {
+        Some("upper") => "upper",
+        _ => "full",
+    };
+    let mut node = Element::new("action");
+    node.attributes = action.attributes.clone();
+    for (kind, name, value) in [
+        ("int", "xbox-device-id", pad.to_string()),
+        ("string", "xbox-target", target.to_owned()),
+        (
+            "bool",
+            "button-inverted",
+            crate::profile_xml::py_bool(inverted).to_owned(),
+        ),
+        ("string", "trigger-range", range.to_owned()),
+    ] {
+        node.children
+            .push(Node::Element(property(kind, name, &value)));
+    }
+    node.children.extend(
+        action
+            .children
+            .iter()
+            .filter(|n| matches!(n, Node::Element(e) if is_label_or_mode(e)))
+            .cloned(),
+    );
+    node
+}
+
+/// A pack just built, read back as `device_library._read_pack` does: `Err` is why it
+/// can't be read (Python returns the wires' problem text as it is).
+pub fn read_back(data: &[u8]) -> Result<DevicePack, String> {
+    let pack = DevicePack::read(data).map_err(|e| e.to_string())?;
+    if let Some(wires) = &pack.wires {
+        let problem = crate::device_pack::wires_problem(wires);
+        if !problem.is_empty() {
+            return Err(problem);
+        }
+    }
+    Ok(pack)
+}
+
+fn is_label_or_mode(property: &Element) -> bool {
+    property.tag == "property"
+        && matches!(
+            property.child("name").and_then(Element::text).as_deref(),
+            Some("action-label" | "activation-mode")
+        )
+}
+
+/// Float, int and bool properties as Python writes them back (`str(float)`, `str(int)`,
+/// `True`/`False`); a value Python could not have read stays as it is.
+fn canonical_values(element: &mut Element) {
+    if element.tag == "property" {
+        let kind = element.attribute("type").map(str::to_owned);
+        if let Some(Node::Element(value)) = element
+            .children
+            .iter_mut()
+            .find(|n| matches!(n, Node::Element(e) if e.tag == "value"))
+        {
+            let text = value.text().unwrap_or_default();
+            match kind.as_deref() {
+                Some("float") => {
+                    if let Some(v) = crate::profile_xml::parse_py_float(&text) {
+                        value.set_float(v);
+                    }
+                }
+                Some("int") => {
+                    if let Ok(v) = text.trim().parse::<i64>() {
+                        value.set_text(&v.to_string());
+                    }
+                }
+                Some("bool") => {
+                    if let Some(v) = bool_text(&text) {
+                        value.set_bool(v);
+                    }
+                }
+                _ => {}
+            }
+        }
+        return;
+    }
+    for child in &mut element.children {
+        if let Node::Element(e) = child {
+            canonical_values(e);
+        }
+    }
+}
+
+/// An action as `AbstractActionData.to_xml` writes it, as far as it can be told from the
+/// XML: Map to Xbox rebuilt; the id lists of a container in `get_actions()` order (Chain's
+/// numbered from 0 in number order, Hat Buttons' by direction); the `action-label` then
+/// `activation-mode` property written last, once each; and float, int and bool values in
+/// Python's text.
+pub fn normal_action(
+    action: &Element,
+    rules: Option<&ActionRules>,
+    ctx: &WriteCtx<'_>,
+) -> (Element, bool) {
+    // The action's own write hook (registered by `gremlin_actions`) is Python's
+    // `_from_xml` then `_to_xml`; a type without one is written as far as the XML tells.
+    if let Some(rules) = rules {
+        match rules.write(action, ctx) {
+            Written::Node(node) => return (node, false),
+            Written::Dropped => return (action.clone(), true),
+            Written::Unknown => {}
+        }
+    }
+    (generic_action(action), false)
+}
+
+/// What can be told from the XML alone (no write hook for the type).
+fn generic_action(action: &Element) -> Element {
+    let tag = action.attribute("type").unwrap_or("");
+    let mut node = if tag == "map-to-xbox" {
+        xbox_rebuilt(action)
+    } else {
+        action.clone()
+    };
+    if let Some(names) = container_names(tag) {
+        reorder_slots(&mut node, |e| names.iter().position(|n| *n == e.tag));
+    } else if tag == "chain" {
+        let mut numbers: Vec<u64> = node
+            .elements()
+            .filter_map(|e| chain_number(&e.tag))
+            .collect();
+        numbers.sort_unstable();
+        numbers.dedup();
+        reorder_slots(&mut node, |e| {
+            chain_number(&e.tag).and_then(|n| numbers.iter().position(|x| *x == n))
+        });
+        for child in &mut node.children {
+            if let Node::Element(e) = child {
+                if let Some(n) = chain_number(&e.tag) {
+                    if let Some(at) = numbers.iter().position(|x| *x == n) {
+                        e.tag = format!("chain-{at}");
+                    }
+                }
+            }
+        }
+    } else if tag == "hat-buttons" {
+        let known = hat_directions(&property_text(&node, "button-count").unwrap_or_default());
+        let has_ids = |e: &Element| e.elements().any(|c| c.tag == "action-id");
+        let mut extras: Vec<String> = Vec::new();
+        for e in node.elements().filter(|e| has_ids(e)) {
+            if !known.contains(&e.tag.as_str()) && !extras.contains(&e.tag) {
+                extras.push(e.tag.clone());
+            }
+        }
+        reorder_slots(&mut node, |e| {
+            if !has_ids(e) {
+                return None;
+            }
+            known.iter().position(|n| *n == e.tag).or_else(|| {
+                extras
+                    .iter()
+                    .position(|n| *n == e.tag)
+                    .map(|i| known.len() + i)
+            })
+        });
+    }
+    {
+        // The label and the mode go last, once each (the first of each name).
+        let mut tail: Vec<Node> = Vec::new();
+        for want in ["action-label", "activation-mode"] {
+            let at = node.children.iter().position(|n| {
+                matches!(n, Node::Element(e) if is_label_or_mode(e)
+                    && e.child("name").and_then(Element::text).as_deref() == Some(want))
+            });
+            if let Some(at) = at {
+                tail.push(node.children[at].clone());
+            }
+        }
+        node.children
+            .retain(|n| !matches!(n, Node::Element(e) if is_label_or_mode(e)));
+        node.children.extend(tail);
+    }
+    canonical_values(&mut node);
+    node
+}
+
 /// A mode's collected wires while they are built.
 struct Bucket {
     name: String,
     lines: Vec<String>,
     inputs: Vec<Element>,
-}
-
-/// One binding's input as the file writes it (`InputItem.to_xml`); the same as the
-/// profile writer's, which is private.
-fn input_block(input: &Input) -> Element {
-    let text = |tag: &str, value: &str| Node::Element(Element::with_text(tag, value));
-    let mut node = Element::new("input");
-    node.children.push(text("device-id", &input.device_id));
-    node.children.push(text("input-type", &input.input_type));
-    node.children.push(text("mode", &input.mode));
-    node.children.push(text("input-id", &input.input_id));
-    if let Some(uid) = &input.osc_uid {
-        node.children.push(text("osc-uid", uid));
-    }
-    for binding in &input.bindings {
-        let mut entry = Element::new("action-configuration");
-        entry
-            .children
-            .push(text("root-action", &binding.root_action));
-        entry.children.push(text("behavior", &binding.behavior));
-        if let Some(vb) = &binding.virtual_button {
-            entry.children.push(Node::Element(vb.clone()));
-        }
-        node.children.push(Node::Element(entry));
-    }
-    if !input.action_name.is_empty() {
-        node.children.push(text("action-name", &input.action_name));
-    }
-    node
 }
 
 fn input_word(input: &Input) -> String {
@@ -780,7 +1054,7 @@ fn input_word(input: &Input) -> String {
 /// The action elements below (and including) `root`, depth first, each once; ids in the
 /// XML order. `seen` is shared by the walks that must see an action once.
 fn walk<'a>(
-    library: &HashMap<String, &'a Element>,
+    library: &'a HashMap<String, Element>,
     root: &'a Element,
     seen: &mut HashSet<String>,
     out: &mut Vec<&'a Element>,
@@ -950,10 +1224,35 @@ pub fn collect_wires(
     let Some(want) = guid_hex(text) else {
         return empty;
     };
-    let library: HashMap<String, &Element> = profile
+    // Each action as Python writes it; the walks below read these.
+    let ids: HashSet<String> = profile
         .library()
         .iter()
-        .map(|a| (normalize_uuid(a.attribute("id").unwrap_or("")), a))
+        .map(|a| normalize_uuid(a.attribute("id").unwrap_or("")))
+        .collect();
+    let has_action = |id: &str| ids.contains(&normalize_uuid(id));
+    let hook_env = HookEnv {
+        env,
+        keys: std::cell::RefCell::new(crate::keys::KeyTables::new()),
+    };
+    let write_ctx = WriteCtx {
+        has_action: &has_action,
+        env: &hook_env,
+    };
+    // Python walks every action object but writes only those whose `to_xml()` gives a
+    // node; the others (unfinished, or failing to load) stay in the walk and the labels.
+    let mut dropped: HashSet<String> = HashSet::new();
+    let library: HashMap<String, Element> = profile
+        .library()
+        .iter()
+        .map(|a| {
+            let id = normalize_uuid(a.attribute("id").unwrap_or(""));
+            let (node, gone) = normal_action(a, profile.rules(), &write_ctx);
+            if gone {
+                dropped.insert(id.clone());
+            }
+            (id, node)
+        })
         .collect();
     let mut buckets: Vec<Bucket> = Vec::new();
     let mut actions: Vec<&Element> = Vec::new();
@@ -1010,7 +1309,7 @@ pub fn collect_wires(
             }
         };
         buckets[at].lines.push(line);
-        buckets[at].inputs.push(input_block(input));
+        buckets[at].inputs.push(input_element(input));
         for binding in &input.bindings {
             let Some(root) = library.get(&normalize_uuid(&binding.root_action)) else {
                 continue;
@@ -1046,7 +1345,11 @@ pub fn collect_wires(
             }
         }
     }
-    let mut action_blocks: Vec<Element> = actions.iter().map(|a| (*a).clone()).collect();
+    let mut action_blocks: Vec<Element> = actions
+        .iter()
+        .filter(|a| !dropped.contains(&normalize_uuid(a.attribute("id").unwrap_or(""))))
+        .map(|a| (*a).clone())
+        .collect();
     for action in &mut action_blocks {
         with_logical_uids(action, env);
     }
@@ -1486,7 +1789,7 @@ pub fn keep_drafts(
             profiles.read(path, &mut read)?;
         }
         let built = build_setup(env, device_name, guid, wires.as_ref(), req.keep_damaged)?;
-        let pack = DevicePack::read(&built.data).map_err(|e| e.to_string())?;
+        let pack = read_back(&built.data)?;
         let found = contents(&pack);
         let holds: Vec<String> = found
             .holds
@@ -1567,7 +1870,7 @@ pub fn current_pack(
 ) -> Result<CurrentPack, String> {
     let wires = profile.map(|p| collect_wires(p, guid, None, env));
     let built = build_setup(env, own_name, guid, wires.as_ref(), true)?;
-    let pack = DevicePack::read(&built.data).map_err(|e| e.to_string())?;
+    let pack = read_back(&built.data)?;
     let found = contents(&pack);
     Ok(CurrentPack {
         data: built.data,
@@ -1576,5 +1879,9 @@ pub fn current_pack(
     })
 }
 
+pub mod template;
+
+#[cfg(test)]
+mod template_tests;
 #[cfg(test)]
 mod tests;

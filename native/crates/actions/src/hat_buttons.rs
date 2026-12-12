@@ -47,11 +47,6 @@ impl DirectionalButton {
         if value.mode_type() == ModeType::Foreign && (is_pressed || !self.down) {
             return;
         }
-        // The up/down machine (:73): only a change runs the actions.
-        if self.down == is_pressed {
-            return;
-        }
-        self.down = is_pressed;
         let mut button = Event::new(
             InputType::VirtualButton,
             InputId::Index(self.identifier),
@@ -61,10 +56,18 @@ impl DirectionalButton {
         button.mode = event.mode.clone();
         // Made from the hat, not by the hardware (02 S44).
         button.synthetic = true;
-        let mut button_value = Value::new(InputValue::Button(is_pressed), value.mode_type());
-        for action in &mut self.actions {
-            action.process(&button, &mut button_value, ctx);
+        // The up/down machine (:73): only a change runs the actions.
+        if self.down != is_pressed {
+            self.down = is_pressed;
+            let mut button_value = Value::new(InputValue::Button(is_pressed), value.mode_type());
+            for action in &mut self.actions {
+                action.process(&button, &mut button_value, ctx);
+            }
         }
+        // `virtual_event.emit(virtual_btn_event)` (:116): after every call, a change or
+        // not, the event goes through the event handler like any input, so the Input
+        // Monitor sees it and a binding on this virtual button runs.
+        ctx.send_logical(button);
     }
 }
 
@@ -210,6 +213,43 @@ mod tests {
                 VJoyWrite::Button(2, false)
             ]
         );
+    }
+
+    /// Python emits the direction button's virtual event after every call (:116), a change
+    /// or not: it goes through the event handler, so a binding on that virtual button runs
+    /// (the Input Monitor records the same event). North is the first virtual id (1).
+    #[test]
+    fn each_direction_button_emits_its_virtual_event() {
+        let p = profile(
+            &[
+                (STICK, "hat", "1", "r"),
+                (UUID_VIRTUAL, "virtual-button", "1", "rv"),
+            ],
+            &[
+                probe("n", 1, "both"),
+                probe("seen", 7, "both"),
+                hat_buttons("hb", 4, &[("North", &["n"])]),
+                root("r", &["hb"]),
+                root("rv", &["seen"]),
+            ],
+        );
+        let (mut w, rec) = wiring(&p, &factory(&[register]), LogicalDevice::default());
+        w.process_event(hat(STICK, 1, North));
+        // North's own actions, then its virtual event reaches the binding on it.
+        assert_eq!(
+            writes(&rec),
+            [VJoyWrite::Button(1, true), VJoyWrite::Button(7, true)]
+        );
+        // East: North lets go, and every other button emits too (nothing bound on them).
+        w.process_event(hat(STICK, 1, East));
+        assert_eq!(
+            writes(&rec),
+            [VJoyWrite::Button(1, false), VJoyWrite::Button(7, false)]
+        );
+        // The hat moves on to South: North's button was already up, yet its virtual event
+        // (a release) is emitted again, as Python does.
+        w.process_event(hat(STICK, 1, South));
+        assert_eq!(writes(&rec), [VJoyWrite::Button(7, false)]);
     }
 
     #[test]

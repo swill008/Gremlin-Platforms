@@ -1,0 +1,82 @@
+[
+ {
+  "id": "00000022-1111-4111-8111-000000000022",
+  "loaded": true,
+  "xml": "<action id=\"00000022-1111-4111-8111-000000000022\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000023-1111-4111-8111-000000000023",
+  "loaded": true,
+  "xml": "<action id=\"00000023-1111-4111-8111-000000000023\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Cycle</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000024-1111-4111-8111-000000000024",
+  "loaded": true,
+  "xml": "<action id=\"00000024-1111-4111-8111-000000000024\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Previous</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000025-1111-4111-8111-000000000025",
+  "loaded": true,
+  "xml": "<action id=\"00000025-1111-4111-8111-000000000025\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Unwind</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000026-1111-4111-8111-000000000026",
+  "loaded": true,
+  "xml": "<action id=\"00000026-1111-4111-8111-000000000026\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Temporary</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000027-1111-4111-8111-000000000027",
+  "loaded": true,
+  "xml": "<action id=\"00000027-1111-4111-8111-000000000027\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000028-1111-4111-8111-000000000028",
+  "loaded": true,
+  "xml": "<action id=\"00000028-1111-4111-8111-000000000028\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000029-1111-4111-8111-000000000029",
+  "loaded": true,
+  "xml": "<action id=\"00000029-1111-4111-8111-000000000029\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Switch</value></property><target-mode><property type=\"string\"><name>name</name><value>Default</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Größe 日本 &amp; &lt;</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000002a-1111-4111-8111-00000000002a",
+  "loaded": true,
+  "xml": "<action id=\"0000002a-1111-4111-8111-00000000002a\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Cycle</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000002b-1111-4111-8111-00000000002b",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000002c-1111-4111-8111-00000000002c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000002d-1111-4111-8111-00000000002d",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000002e-1111-4111-8111-00000000002e",
+  "loaded": true,
+  "xml": "<action id=\"0000002e-1111-4111-8111-00000000002e\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Cycle</value></property><target-mode><property type=\"string\"><name>name</name><value /></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>  </value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000002f-1111-4111-8111-00000000002f",
+  "loaded": true,
+  "xml": "<action id=\"0000002f-1111-4111-8111-00000000002f\" type=\"change-mode\"><property type=\"string\"><name>change-type</name><value>Cycle</value></property><target-mode><property type=\"string\"><name>name</name><value>Deep</value></property></target-mode><target-mode><property type=\"string\"><name>name</name><value>Top</value></property></target-mode><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000030-1111-4111-8111-000000000030",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000031-1111-4111-8111-000000000031",
+  "loaded": false,
+  "xml": null
+ }
+]

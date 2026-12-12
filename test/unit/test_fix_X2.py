@@ -21,7 +21,6 @@ import pathlib
 from collections.abc import Iterator
 
 import pytest
-import shiboken6
 from PySide6 import QtCore
 
 import dill
@@ -45,7 +44,7 @@ def scan(
     alias and HidHide settings put back after."""
     from gremlin import device_aliases, hidhide_driver, hidhide_setup
     from gremlin.modules import store
-    from gremlin.ui import device_names, hidhide
+    from gremlin.ui import device_names
 
     monkeypatch.setattr(store, "folder", lambda: tmp_path)
     monkeypatch.setattr(di, "_joystick_devices", collections.OrderedDict())
@@ -61,8 +60,6 @@ def scan(
 
     for name in ("set_active", "set_blacklist", "set_whitelist", "set_inverse"):
         monkeypatch.setattr(hidhide_driver, name, never)
-        if hasattr(hidhide, name):
-            monkeypatch.setattr(hidhide, name, never)
         monkeypatch.setattr(hidhide_setup, name, never)
 
     cfg = Configuration()
@@ -155,22 +152,26 @@ def test_hidhide_photo_and_link_of_a_forgotten_device_go(scan: pathlib.Path) -> 
 def test_gaming_only_list_forgets_no_photos(
     scan: pathlib.Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin import hidhide_setup
-    from gremlin.ui import hidhide
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin import hidhide_driver, hidhide_setup
 
     hidhide_setup.save_links({})
     hidhide_setup.save_photos({r"HID\D": "d.png"})
     monkeypatch.setattr(hidhide_setup, "saved_gaming_only", lambda: True)
-    monkeypatch.setattr(hidhide, "driver_present", lambda: False)
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: False)
     monkeypatch.setattr(
-        hidhide, "list_hid_devices", lambda _g: [{"instanceId": r"HID\B", "name": "x"}]
+        hidhide_driver,
+        "list_hid_devices",
+        lambda _g: [{"instanceId": r"HID\B", "name": "x"}],
     )
-    monkeypatch.setattr(hidhide, "_enrich_devices", lambda rows: rows)
-    model = hidhide.HidHideModel()
+    model = HidHideModel()
     try:
         assert set(hidhide_setup.load_photos()) == {r"HID\D"}
     finally:
-        shiboken6.delete(model)  # off the device change signal
+        model.delete()  # off the device change signal
 
 
 def test_device_information_names_this_programs_xbox_pad() -> None:

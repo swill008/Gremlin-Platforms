@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "test"))
 import rust_models  # noqa: E402
 from PySide6 import QtCore, QtQml  # noqa: E402
 
+import gremlin.ui.model_factory  # noqa: E402,F401  (registers Gremlin.UI, as the app does)
 from gremlin.config import Configuration  # noqa: E402
 from gremlin.signal import signal  # noqa: E402
 from gremlin.ui import (  # noqa: E402

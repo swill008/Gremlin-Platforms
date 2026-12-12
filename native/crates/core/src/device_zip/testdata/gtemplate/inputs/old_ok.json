@@ -1,0 +1,1 @@
+{"kind": "device-map-template", "name": "Old", "nodes": [{"shape": "image", "src": "old_stick/here.png"}, {"shape": "image", "src": "old_stick/gone.png"}]}

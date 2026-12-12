@@ -1,0 +1,1 @@
+{"kind": "device-map-template", "name": "Near", "nodes": [{"shape": "image", "src": "near.png"}, {"shape": "image", "src": "sub/sub2.png"}]}

@@ -186,7 +186,7 @@ works on files and the profile through their owners.
 ### F. Swap with Another Stick
 
 - **S26** Swap should exchange the ticked parts between two sticks plugged in now: each gets the other's settings. Bindings swap with every device reference inside actions and every script variable, as Swap Devices does today (04 S77-S78). [D-10-SWAP]
-- **S27** The dialog should show both sticks, What trades places (as S23), the profiles (as S23), and warnings for both directions (what each stick lacks that the other has; those bindings stay where they were). The warnings also list actions elsewhere that refer to a control of one stick the other lacks (e.g. a Condition checking Left stick Axis 3 when Right stick has no Axis 3): the reference still moves with the swap, and is listed, not changed. [D-10-SWAP, D-10-PROFILES] [changed 2026-10-08 to follow D-10-SWAP-REFS]
+- **S27** The dialog should show both sticks, What trades places (as S23), the profiles (as S23), and warnings for both directions (what each stick lacks that the other has; those bindings stay where they were). The warnings also list actions elsewhere, and script variables, that refer to a control of one stick the other lacks (e.g. a Condition checking Left stick Axis 3 when Right stick has no Axis 3, or a script variable bound to Left stick Button 12): the reference still moves with the swap, and is listed, not changed. [D-10-SWAP, D-10-PROFILES] [changed 2026-10-08 to follow D-10-SWAP-REFS] [changed 2026-12-11 to follow D-10-SWAP-SCRIPT-REFS]
 - **S28** It should keep an autosave of each stick first; Undo puts both back from them (S41). [D-10-AUTOSAVE] [changed 2026-10-08 to follow D-10-STREAMLINE]
 - **S29** It should refuse the Keyboard, Logical Device, OSC and Xbox, and refuse a stick swapped with itself. [carries 04 S79, 04 Q20]
 
@@ -321,11 +321,18 @@ device not on this PC, Copy / Restore by live id). Device classes (03 S90b):
 `::test_stick_named_keyboard_is_a_normal_library_device`,
 `::test_copy_skips_internal_inputs_and_placeholders_only`,
 `::test_swap_refuses_non_sticks_with_the_same_words`), `test_library_no_builtins.py`,
-`test_device_library_LW_swap.py`. Shared pieces
+`test_device_library_LW_swap.py` (from 2026-12-11 also script variables:
+`::test_references_list_script_variables`,
+`::test_plan_lists_a_script_variable_the_other_stick_lacks`, D-10-SWAP-SCRIPT-REFS;
+`swap_devices.device_references` lists them as "Script <name>: <variable>" after the
+action rows). Shared pieces
 (questions, red buttons, SearchBox, MessageLine, UndoBar, EmptyState, Device
 Pack choosers): `test_library_shared_pieces.py` (with
 `library_shared_pieces_smoke.py`), plus `test_device_library_CU_menus.py`,
 `test_library_undo_ui.py`, `test_device_library_LU_window.py`.
+
+W-MAP31 (2026-12-11; GAP-LIBHIST, the Rust side): `native/crates/core/src/library_build/tests.rs` has 11 tests, among them `export_setup_writes_the_pack_where_picked_and_logs_it` and `export_current_builds_the_current_settings_and_keeps_no_saved_setup`. The OS error texts of a failed library save (Python's texts) are the `OS_ERRORS` table in `native/crates/core/src/library.rs`, checked in that module's tests (page 14 section 11 has the counts).
+
 
 ## 12. Review
 
@@ -359,6 +366,7 @@ Approved by the user, 2026-10-08 (wording as drafted; Q1 dropped).
 | D-10-REDO-LABEL | After an Undo the Edit item reads "Redo <change>" |
 | D-10-DAMAGED-KEPT | A damaged module file is autosaved as it is, so delete always works |
 | D-10-SWAP-REFS | Swap warns about references to controls the other stick lacks |
+| D-10-SWAP-SCRIPT-REFS | Swap's warnings also list script variables bound to a control the other stick lacks (user, 2026-12-11, "approved": option a; found by the Rust port, Python's device_references skipped scripts); fixed in Python and Rust |
 | D-10-STREAMLINE | Undo puts the autosave back; autosaves always on; no profile backups (History covers whole files); Shared folded into Not connected; no Edit Description; drag-drop import and double-click to Copy |
 | D-10-NO-DELETED-FOLDER | The deleted devices folder and its setting go; Delete File autosaves into the Library; nothing carried over (beta) |
 | D-04-LD-FILE (2026-10-09) | The Logical Device is a built-in input (Save, Restore, Export, Rename, Edit Description; packs come in by Import Device Pack… then Restore); built-ins without hardware skip the plugged-in check, by class (S6, S6a) |

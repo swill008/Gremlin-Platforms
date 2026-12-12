@@ -18,6 +18,15 @@ from gremlin.log_once import log_once
 from gremlin.types import PropertyType
 from gremlin.util import clamp
 
+# Test mode (gremlin/test_api.py, 13 S32): a recorder takes each sound asked
+# for while a Run is on, in place of playing it.
+_recorder: Callable[[str, int], None] | None = None
+
+
+def set_recorder(recorder: Callable[[str, int], None] | None) -> None:
+    global _recorder
+    _recorder = recorder
+
 
 class AudioSample:
     """Represents a single audiot sample to be played.
@@ -190,6 +199,9 @@ class AudioPlayer(metaclass=SingletonMetaclass):
         # No Run on (a late timer after Stop): nothing plays, now or at the
         # next Run (06 Q8).
         if not self._is_ready:
+            return
+        if _recorder is not None:
+            _recorder(file_name, volume)
             return
         with self._lock:
             self._play_list.append((file_name, volume))

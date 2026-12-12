@@ -34,19 +34,19 @@ struct AxisDelta {
 }
 
 /// `_pulse_event` (base_classes.py:714): a press now, the release on a Run timer that Stop
-/// fires at once. The press value is a plain Native `Value(True)`; the event is the axis
-/// event as a press (Rust events carry one value, so it becomes the button value).
+/// fires at once. The press value is a plain Native `Value(True)`; the event is a clone of
+/// the axis event and keeps its axis value (Python only sets `is_pressed` on it, :65-66;
+/// children that read the pressed state take it from the `Value`).
 fn pulse(list: &List, event: &Event, ctx: &mut ActionContext<'_>) {
-    let mut press_event = event.clone();
-    press_event.value = InputValue::Button(true);
+    let press_event = event.clone();
     let mut press = Value::new(InputValue::Button(true), ModeType::Native);
     lock(list).process(&press_event, &mut press, ctx);
 
-    let mut release_event = press_event;
-    release_event.value = InputValue::Button(false);
+    let release_event = press_event;
     let list = Arc::clone(list);
     // The timer is Stop's to fire (AtStop::Fire); nothing keeps the handle.
-    let _ = ctx.timer("pulse release", PULSE, AtStop::Fire, move |ctx| {
+    // Python pulses with the call's properties (RUST-PROPS-ONLY-DAR).
+    let _ = ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
         let mut release = Value::new(InputValue::Button(false), press.mode_type());
         lock(&list).process(&release_event, &mut release, ctx);
     });
@@ -126,19 +126,28 @@ mod tests {
     /// test_axis_delta.py's profile: threshold 0.3, positive pulses vJoy button 1,
     /// negative button 2, on a started input thread under a virtual clock.
     fn rig() -> (Arc<Mutex<Wiring>>, VirtualClock, Recorder) {
-        let library = [
-            root("r", &["d"]),
-            action(
-                "d",
-                "axis-delta",
-                &(prop("float", "threshold", "0.3")
-                    + "<positive-actions><action-id>p</action-id></positive-actions>"
-                    + "<negative-actions><action-id>n</action-id></negative-actions>"),
-            ),
-            out("p", "button", 1),
-            out("n", "button", 2),
-        ]
-        .concat();
+        rig_with(
+            [
+                root("r", &["d"]),
+                action(
+                    "d",
+                    "axis-delta",
+                    &(prop("float", "threshold", "0.3")
+                        + "<positive-actions><action-id>p</action-id></positive-actions>"
+                        + "<negative-actions><action-id>n</action-id></negative-actions>"),
+                ),
+                out("p", "button", 1),
+                out("n", "button", 2),
+            ]
+            .concat(),
+            |_| {},
+        )
+    }
+
+    fn rig_with(
+        library: String,
+        extra: fn(&mut ActionFactory),
+    ) -> (Arc<Mutex<Wiring>>, VirtualClock, Recorder) {
         let xml = format!(
             "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>\
              <input-type>axis</input-type><mode>Default</mode><input-id>1</input-id>\
@@ -149,6 +158,7 @@ mod tests {
         let mut factory = ActionFactory::new();
         register(&mut factory);
         crate::axis_common::harness::register_out(&mut factory);
+        extra(&mut factory);
         let mut w = Wiring::build(&read(&xml).unwrap(), &factory).unwrap();
         let (outputs, rec) = Outputs::recording();
         w.set_outputs(outputs);
@@ -203,6 +213,52 @@ mod tests {
             real.sleep(Duration::from_millis(1));
         }
         assert_eq!(lock(w).run_scope().pending(), 0);
+    }
+
+    /// A child of Axis Delta sees the axis value in `event.value`, on the press and the
+    /// release (`__call__` :65-66 clones the event and sets only `is_pressed`).
+    #[test]
+    fn children_see_the_axis_value_in_the_event() {
+        static SEEN: Mutex<Vec<(InputValue, InputValue)>> = Mutex::new(Vec::new());
+        struct Probe;
+        impl Action for Probe {
+            fn process(&mut self, e: &Event, v: &mut Value, _: &mut ActionContext<'_>) -> bool {
+                lock(&SEEN).push((e.value, v.current));
+                true
+            }
+        }
+        fn build_probe(_: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+            Ok(Some(Box::new(Probe)))
+        }
+        let library = [
+            root("r", &["d"]),
+            action(
+                "d",
+                "axis-delta",
+                &(prop("float", "threshold", "0.3")
+                    + "<positive-actions><action-id>p</action-id></positive-actions>"
+                    + "<negative-actions><action-id>n</action-id></negative-actions>"),
+            ),
+            action("p", "probe", ""),
+            action("n", "probe", ""),
+        ]
+        .concat();
+        let (w, clock, _rec) = rig_with(library, |f| f.register("probe", build_probe));
+        move_to(&w, 0.35);
+        clock.step(Duration::from_millis(PULSE_MS));
+        let real = SystemClock;
+        let end = real.monotonic() + LONG;
+        while lock(&SEEN).len() < 2 {
+            assert!(real.monotonic() < end, "the release never came");
+            real.sleep(Duration::from_millis(1));
+        }
+        assert_eq!(
+            *lock(&SEEN),
+            [
+                (InputValue::Axis(0.35), InputValue::Button(true)),
+                (InputValue::Axis(0.35), InputValue::Button(false)),
+            ]
+        );
     }
 
     #[test]

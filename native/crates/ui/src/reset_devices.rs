@@ -201,9 +201,9 @@ pub fn failed(devices: &[Device], text: &str) -> Vec<Outcome> {
         .collect()
 }
 
-/// Python's `str.casefold` for the sort (lower case, `ß` as `ss`).
+/// Python's `str.casefold` for the sort (the one owner is `gremlin_core::pytext`).
 fn casefold(s: &str) -> String {
-    s.to_lowercase().replace('ß', "ss")
+    gremlin_core::pytext::casefold(s)
 }
 
 /// One Reset Devices window's state.

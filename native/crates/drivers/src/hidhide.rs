@@ -954,6 +954,19 @@ pub trait VersionSource: Send + Sync {
     fn file_version(&self, path: &str) -> String;
 }
 
+/// `str(value or "")` of what Python's `winreg.QueryValueEx` returns for the installer's
+/// `Version` value: the text of a text value, the number of a DWORD or QWORD (0 and an
+/// empty value read as no version), a list's or bytes' `repr`. Not stripped (see
+/// [`driver_version`]).
+pub fn registry_version_text(kind: u32, data: &[u8]) -> String {
+    let (text, truthy) = gremlin_core::py_repr::winreg_text(kind, data);
+    if truthy {
+        text
+    } else {
+        String::new()
+    }
+}
+
 /// The installer version, then `HidHide.sys`'s file version when the registry has none.
 pub fn driver_version(src: &dyn VersionSource) -> String {
     for key in VERSION_KEYS {
@@ -1019,7 +1032,7 @@ pub mod win {
     use windows::Win32::System::LibraryLoader::GetModuleFileNameW;
     use windows::Win32::System::Registry::{
         RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ,
-        KEY_WOW64_64KEY,
+        KEY_WOW64_64KEY, REG_VALUE_TYPE,
     };
     use windows::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
     use windows::Win32::System::IO::{
@@ -1471,24 +1484,41 @@ pub mod win {
                 return None;
             }
             let key = Key(handle);
-            let mut buf = vec![0u16; 256];
-            let mut bytes = (buf.len() * 2) as u32;
-            // SAFETY: `buf` is `bytes` bytes long; the call writes at most that.
+            let name = wide("Version");
+            let mut kind = REG_VALUE_TYPE(0);
+            let mut bytes = 0u32;
+            // SAFETY: asks for the type and size only; the out pointers are valid.
             let rc = unsafe {
                 RegQueryValueExW(
                     key.0,
-                    PCWSTR(wide("Version").as_ptr()),
+                    PCWSTR(name.as_ptr()),
                     None,
+                    Some(&mut kind),
                     None,
-                    Some(buf.as_mut_ptr().cast::<u8>()),
                     Some(&mut bytes),
                 )
             };
             if rc != ERROR_SUCCESS {
                 return None;
             }
-            buf.truncate(bytes as usize / 2);
-            Some(from_wide(&buf))
+            let mut data = vec![0u8; bytes as usize + 2];
+            let mut got = bytes;
+            // SAFETY: `data` has `bytes` + 2 bytes; `got` says how many may be written.
+            let rc = unsafe {
+                RegQueryValueExW(
+                    key.0,
+                    PCWSTR(name.as_ptr()),
+                    None,
+                    Some(&mut kind),
+                    Some(data.as_mut_ptr()),
+                    Some(&mut got),
+                )
+            };
+            if rc != ERROR_SUCCESS {
+                return None;
+            }
+            data.truncate(got as usize);
+            Some(super::registry_version_text(kind.0, &data))
         }
 
         fn system_root(&self) -> Option<String> {
@@ -2245,6 +2275,56 @@ mod tests {
             files: HashMap::new(),
         };
         assert_eq!(driver_version(&empty), "");
+    }
+
+    fn utf16_bytes(text: &str) -> Vec<u8> {
+        text.encode_utf16().flat_map(u16::to_le_bytes).collect()
+    }
+
+    /// `str(value or "")` of Python's `winreg.QueryValueEx`, for each registry type.
+    #[test]
+    fn registry_version_text_matches_python() {
+        assert_eq!(
+            registry_version_text(1, &utf16_bytes("1.5.230\0")),
+            "1.5.230"
+        );
+        assert_eq!(registry_version_text(1, &utf16_bytes("")), "");
+        assert_eq!(registry_version_text(4, &5u32.to_le_bytes()), "5");
+        // A DWORD of 0 is falsy in Python: no version, so the file version is the answer.
+        assert_eq!(registry_version_text(4, &0u32.to_le_bytes()), "");
+        assert_eq!(registry_version_text(11, &7u64.to_le_bytes()), "7");
+        assert_eq!(
+            registry_version_text(7, &utf16_bytes("1.5\0x\0\0")),
+            "['1.5', 'x']"
+        );
+        assert_eq!(registry_version_text(7, &utf16_bytes("\0")), "");
+        assert_eq!(registry_version_text(3, b"1.5"), "b'1.5'");
+        assert_eq!(registry_version_text(3, b""), "");
+    }
+
+    #[test]
+    fn driver_version_takes_a_non_text_installer_value_like_python() {
+        let reg_dword = registry_version_text(4, &9u32.to_le_bytes());
+        let src = FakeSource {
+            registry: HashMap::from([(VERSION_KEYS[0].to_owned(), reg_dword)]),
+            root: None,
+            files: HashMap::from([(
+                "C:\\Windows\\System32\\drivers\\HidHide.sys".to_owned(),
+                "1.4.181.0".to_owned(),
+            )]),
+        };
+        assert_eq!(driver_version(&src), "9");
+        // A zero DWORD is skipped and the next key, then the file, answers.
+        let zero = registry_version_text(4, &0u32.to_le_bytes());
+        let src = FakeSource {
+            registry: HashMap::from([
+                (VERSION_KEYS[0].to_owned(), zero),
+                (VERSION_KEYS[1].to_owned(), " 2.0 ".to_owned()),
+            ]),
+            root: None,
+            files: HashMap::new(),
+        };
+        assert_eq!(driver_version(&src), "2.0");
     }
 
     #[derive(Default)]

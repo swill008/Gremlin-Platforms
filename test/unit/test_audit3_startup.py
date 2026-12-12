@@ -232,7 +232,7 @@ def test_the_app_built_off_screen_installs_no_hook_hidhide_or_tray(
         from gremlin import windows_event_hook
         windows_event_hook._Hook._listen = lambda self: print("HOOK", flush=True)
         ctypes.windll.user32.MessageBoxW = lambda *a: print("BOX", flush=True) or 2
-        import gremlin.ui.hidhide
+        import gremlin.hidhide_setup
         gremlin.hidhide_setup.apply_on_start = lambda: print("HIDHIDE", flush=True)
         import gremlin.ui.update_model as um
         um.startup = lambda *a, **k: None

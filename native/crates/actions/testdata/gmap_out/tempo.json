@@ -1,0 +1,342 @@
+[
+ {
+  "id": "00000077-0000-4000-8000-000000abc078",
+  "loaded": true,
+  "xml": "<action id=\"00000077-0000-4000-8000-000000abc078\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000079-0000-4000-8000-000000abc07a",
+  "loaded": true,
+  "xml": "<action id=\"00000079-0000-4000-8000-000000abc07a\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000007b-0000-4000-8000-000000abc07c",
+  "loaded": true,
+  "xml": "<action id=\"0000007b-0000-4000-8000-000000abc07c\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000007d-0000-4000-8000-000000abc07e",
+  "loaded": true,
+  "xml": "<action id=\"0000007d-0000-4000-8000-000000abc07e\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>1e+16</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000007f-0000-4000-8000-000000abc080",
+  "loaded": true,
+  "xml": "<action id=\"0000007f-0000-4000-8000-000000abc080\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>-0.0</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000081-0000-4000-8000-000000abc082",
+  "loaded": true,
+  "xml": "<action id=\"00000081-0000-4000-8000-000000abc082\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>nan</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000083-0000-4000-8000-000000abc084",
+  "loaded": true,
+  "xml": "<action id=\"00000083-0000-4000-8000-000000abc084\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>inf</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000085-0000-4000-8000-000000abc086",
+  "loaded": true,
+  "xml": "<action id=\"00000085-0000-4000-8000-000000abc086\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>-inf</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000087-0000-4000-8000-000000abc088",
+  "loaded": true,
+  "xml": "<action id=\"00000087-0000-4000-8000-000000abc088\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>10.5</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000089-0000-4000-8000-000000abc08a",
+  "loaded": true,
+  "xml": "<action id=\"00000089-0000-4000-8000-000000abc08a\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>2.5</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000008b-0000-4000-8000-000000abc08c",
+  "loaded": true,
+  "xml": "<action id=\"0000008b-0000-4000-8000-000000abc08c\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>1e-05</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000008d-0000-4000-8000-000000abc08e",
+  "loaded": true,
+  "xml": "<action id=\"0000008d-0000-4000-8000-000000abc08e\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>1.2345678901234568e+29</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000008f-0000-4000-8000-000000abc090",
+  "loaded": true,
+  "xml": "<action id=\"0000008f-0000-4000-8000-000000abc090\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.30000000000000004</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000091-0000-4000-8000-000000abc092",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000093-0000-4000-8000-000000abc094",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000095-0000-4000-8000-000000abc096",
+  "loaded": true,
+  "xml": "<action id=\"00000095-0000-4000-8000-000000abc096\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>5e-324</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000097-0000-4000-8000-000000abc098",
+  "loaded": true,
+  "xml": "<action id=\"00000097-0000-4000-8000-000000abc098\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>1.7976931348623157e+308</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000099-0000-4000-8000-000000abc09a",
+  "loaded": true,
+  "xml": "<action id=\"00000099-0000-4000-8000-000000abc09a\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>inf</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000009b-0000-4000-8000-000000abc09c",
+  "loaded": true,
+  "xml": "<action id=\"0000009b-0000-4000-8000-000000abc09c\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.5</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000009d-0000-4000-8000-000000abc09e",
+  "loaded": true,
+  "xml": "<action id=\"0000009d-0000-4000-8000-000000abc09e\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>5.0</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000009f-0000-4000-8000-000000abc0a0",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a1-0000-4000-8000-000000abc0a2",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a3-0000-4000-8000-000000abc0a4",
+  "loaded": true,
+  "xml": "<action id=\"000000a3-0000-4000-8000-000000abc0a4\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.3</value></property><property type=\"string\"><name>activate-on</name><value>release</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000a5-0000-4000-8000-000000abc0a6",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a7-0000-4000-8000-000000abc0a8",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a9-0000-4000-8000-000000abc0aa",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ab-0000-4000-8000-000000abc0ac",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ad-0000-4000-8000-000000abc0ae",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000af-0000-4000-8000-000000abc0b0",
+  "loaded": true,
+  "xml": "<action id=\"000000af-0000-4000-8000-000000abc0b0\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>1e+16</value></property><property type=\"string\"><name>activate-on</name><value>release</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000b1-0000-4000-8000-000000abc0b2",
+  "loaded": true,
+  "xml": "<action id=\"000000b1-0000-4000-8000-000000abc0b2\" type=\"tempo\"><short-actions /><long-actions /><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000b3-0000-4000-8000-000000abc0b4",
+  "loaded": true,
+  "xml": "<action id=\"000000b3-0000-4000-8000-000000abc0b4\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id><action-id>00000079-0000-4000-8000-000000abc07a</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000b5-0000-4000-8000-000000abc0b6",
+  "loaded": true,
+  "xml": "<action id=\"000000b5-0000-4000-8000-000000abc0b6\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000b7-0000-4000-8000-000000abc0b8",
+  "loaded": true,
+  "xml": "<action id=\"000000b7-0000-4000-8000-000000abc0b8\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000b9-0000-4000-8000-000000abc0ba",
+  "loaded": true,
+  "xml": "<action id=\"000000b9-0000-4000-8000-000000abc0ba\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000bd-0000-4000-8000-000000abc0be",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000bf-0000-4000-8000-000000abc0c0",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000c1-0000-4000-8000-000000abc0c2",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000c3-0000-4000-8000-000000abc0c4",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000c5-0000-4000-8000-000000abc0c6",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000c7-0000-4000-8000-000000abc0c8",
+  "loaded": true,
+  "xml": "<action id=\"000000c7-0000-4000-8000-000000abc0c8\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000c9-0000-4000-8000-000000abc0ca",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000cb-0000-4000-8000-000000abc0cc",
+  "loaded": true,
+  "xml": "<action id=\"000000cb-0000-4000-8000-000000abc0cc\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions /><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000CD-0000-4000-8000-000000ABC0CE",
+  "loaded": true,
+  "xml": "<action id=\"000000cd-0000-4000-8000-000000abc0ce\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "{000000cf-0000-4000-8000-000000abc0d0}",
+  "loaded": true,
+  "xml": "<action id=\"000000cf-0000-4000-8000-000000abc0d0\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "nonsense",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000d1-0000-4000-8000-000000abc0d2",
+  "loaded": true,
+  "xml": "<action id=\"000000d1-0000-4000-8000-000000abc0d2\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000d3-0000-4000-8000-000000abc0d4",
+  "loaded": true,
+  "xml": "<action id=\"000000d3-0000-4000-8000-000000abc0d4\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value /></property><property type=\"activation-mode\"><name>activation-mode</name><value>release</value></property></action>"
+ },
+ {
+  "id": "000000d5-0000-4000-8000-000000abc0d6",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000d7-0000-4000-8000-000000abc0d8",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000d9-0000-4000-8000-000000abc0da",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000db-0000-4000-8000-000000abc0dc",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000dd-0000-4000-8000-000000abc0de",
+  "loaded": true,
+  "xml": "<action id=\"000000dd-0000-4000-8000-000000abc0de\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>first</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>"
+ },
+ {
+  "id": "000000df-0000-4000-8000-000000abc0e0",
+  "loaded": true,
+  "xml": "<action id=\"000000df-0000-4000-8000-000000abc0e0\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions /><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000e1-0000-4000-8000-000000abc0e2",
+  "loaded": true,
+  "xml": "<action id=\"000000e1-0000-4000-8000-000000abc0e2\" type=\"tempo\"><short-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id></short-actions><long-actions><action-id>00000079-0000-4000-8000-000000abc07a</action-id><action-id>00000077-0000-4000-8000-000000abc078</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000e3-0000-4000-8000-000000abc0e4",
+  "loaded": true,
+  "xml": "<action id=\"000000e3-0000-4000-8000-000000abc0e4\" type=\"tempo\"><short-actions><action-id>000000e1-0000-4000-8000-000000abc0e2</action-id></short-actions><long-actions><action-id>00000077-0000-4000-8000-000000abc078</action-id><action-id>000000e1-0000-4000-8000-000000abc0e2</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.1</value></property><property type=\"string\"><name>activate-on</name><value>press</value></property><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000041",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000041\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>3.5</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000042",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000042\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>1.5</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000043",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000043\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>1.25</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000044",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000044\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>1.5</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000045",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000045\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>2.5</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000046",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000046\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>10.5</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000047",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000048",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000048\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>100.0</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000049",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000049\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>-0.0</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000050",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000050\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>nan</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000051",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000051\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>1e+16</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000052",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000053",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000053\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>1.5</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ }
+]

@@ -397,8 +397,18 @@ impl Profiles {
             .map_err(|e| format!("{name} couldn't be read: {e}"))?;
         let text = String::from_utf8_lossy(&bytes);
         let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-        ProfileModel::load(text, Some(PathBuf::from(path)), &self.ctx)
-            .map_err(|e| format!("{name} couldn't be read: {e}"))
+        ProfileModel::load(text, Some(PathBuf::from(path)), &self.ctx).map_err(|e| {
+            // XML that is not well formed: ElementTree's own words for it.
+            // A `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
+            let reason =
+                crate::device_pack::xml_error::parse_error_text(text).unwrap_or_else(|| match &e {
+                    GremlinError::Profile(m) | GremlinError::Gremlin(m) => {
+                        crate::py_repr::str_repr(m)
+                    }
+                    other => other.to_string(),
+                });
+            format!("{name} couldn't be read: {reason}")
+        })
     }
 
     /// `save_profile`: saves a profile that isn't open, written safely, with a History

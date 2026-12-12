@@ -1,0 +1,290 @@
+{
+ "cases": {
+  "good.gtemplate": {
+   "name": "Desk 2",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Desk 2/pictures/panel.png": "panel again",
+    "Desk 2/pictures/spare.png": "spare",
+    "Desk 2/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Desk 2\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ],\n \"extra\": [\n  1.5,\n  1e-07,\n  10.0,\n  true,\n  null,\n  \"caf\\u00e9 \\u2603\"\n ]\n}"
+   }
+  },
+  "unicode_name.gtemplate": {
+   "name": "Fl\u00fcgel \u2603 Deck",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Fl\u00fcgel \u2603 Deck/pictures/panel.png": "panel",
+    "Fl\u00fcgel \u2603 Deck/pictures/spare.png": "spare",
+    "Fl\u00fcgel \u2603 Deck/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Fl\\u00fcgel \\u2603 Deck\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ]\n}"
+   }
+  },
+  "padded_name.gtemplate": {
+   "name": "Padded",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Padded/pictures/panel.png": "panel",
+    "Padded/pictures/spare.png": "spare",
+    "Padded/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Padded\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ]\n}"
+   }
+  },
+  "number_name.gtemplate": {
+   "name": "7",
+   "files": {
+    "7/pictures/panel.png": "panel",
+    "7/pictures/spare.png": "spare",
+    "7/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"7\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ]\n}",
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "list_name.gtemplate": {
+   "name": "['a', 1]",
+   "files": {
+    "['a', 1]/pictures/panel.png": "panel",
+    "['a', 1]/pictures/spare.png": "spare",
+    "['a', 1]/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"['a', 1]\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ]\n}",
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "no_name.gtemplate": {
+   "name": "no_name",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "no_name/pictures/panel.png": "panel",
+    "no_name/pictures/spare.png": "spare",
+    "no_name/template.json": "{\n \"kind\": \"device-map-template\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ],\n \"name\": \"no_name\"\n}"
+   }
+  },
+  "blank_name.gtemplate": {
+   "name": "Template",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Template/pictures/panel.png": "panel",
+    "Template/pictures/spare.png": "spare",
+    "Template/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Template\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ]\n}"
+   }
+  },
+  "empty_name.gtemplate": {
+   "name": "empty_name",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "empty_name/pictures/panel.png": "panel",
+    "empty_name/pictures/spare.png": "spare",
+    "empty_name/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"empty_name\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ]\n}"
+   }
+  },
+  "old_ref_in_zip.gtemplate": {
+   "name": "Zipped",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Zipped/pictures/here.png": "in the zip",
+    "Zipped/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Zipped\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/here.png\"\n  }\n ]\n}"
+   }
+  },
+  "background.gtemplate": {
+   "name": "Backed",
+   "files": {
+    "Backed/pictures/dev.png": "dev",
+    "Backed/pictures/one.png": "one",
+    "Backed/pictures/panel.png": "panel",
+    "Backed/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Backed\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"plane\": \"background\",\n   \"src\": \"pictures/one.png\"\n  },\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ],\n \"deviceImage\": \"front/dev.png\"\n}",
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "outside_ref.gtemplate": {
+   "name": "Outside",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Outside/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Outside\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"C:\\\\Pics\\\\x.png\"\n  }\n ]\n}"
+   }
+  },
+  "no_json_member.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "bad_json.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "bad_utf8.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "nodes_empty.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "nodes_text.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "no_nodes.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "list_doc.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "too_big.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "empty_zip.gtemplate": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "old_ok.json": {
+   "name": "Old",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Old/pictures/here.png": "here",
+    "Old/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Old\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/here.png\"\n  },\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/gone.png\"\n  }\n ]\n}"
+   }
+  },
+  "old_near.json": {
+   "name": "Near",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Near/pictures/near.png": "near",
+    "Near/pictures/sub2.png": "subnear",
+    "Near/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Near\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/near.png\"\n  },\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/sub2.png\"\n  }\n ]\n}"
+   }
+  },
+  "old_same_file.json": {
+   "name": "Same",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Same/pictures/here.png": "here",
+    "Same/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Same\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/here.png\"\n  },\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/here.png\"\n  }\n ]\n}"
+   }
+  },
+  "old_noname.json": {
+   "name": "old_noname",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "old_noname/pictures/here.png": "here",
+    "old_noname/template.json": "{\n \"kind\": \"device-map-template\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/here.png\"\n  }\n ],\n \"name\": \"old_noname\"\n}"
+   }
+  },
+  "old_dotted.name.json": {
+   "name": "old_dotted.name",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "old_dotted.name/template.json": "{\n \"kind\": \"device-map-template\",\n \"nodes\": [\n  {\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ],\n \"name\": \"old_dotted.name\"\n}"
+   }
+  },
+  "old_taken.json": {
+   "name": "Desk 2",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Desk 2/pictures/here.png": "here",
+    "Desk 2/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Desk 2\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"src\": \"pictures/here.png\"\n  }\n ]\n}"
+   }
+  },
+  "no_picture.json": {
+   "name": "Bare",
+   "files": {
+    "Bare/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Bare\",\n \"nodes\": [\n  {\n   \"shape\": \"rect\"\n  }\n ]\n}",
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "empty_object.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "list.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "garbage.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "empty_file.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "bad_utf8.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "nodes_empty.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "bom.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "missing.json": {
+   "name": "",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}"
+   }
+  },
+  "twice": {
+   "name": "Desk 2|Desk 3",
+   "files": {
+    "Desk/template.json": "{\"kind\": \"device-map-template\", \"name\": \"Desk\", \"nodes\": [{\"shape\": \"image\", \"kind\": \"image\", \"src\": \"pictures/panel.png\"}]}",
+    "Desk 2/pictures/panel.png": "panel again",
+    "Desk 2/pictures/spare.png": "spare",
+    "Desk 2/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Desk 2\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ],\n \"extra\": [\n  1.5,\n  1e-07,\n  10.0,\n  true,\n  null,\n  \"caf\\u00e9 \\u2603\"\n ]\n}",
+    "Desk 3/pictures/panel.png": "panel again",
+    "Desk 3/pictures/spare.png": "spare",
+    "Desk 3/template.json": "{\n \"kind\": \"device-map-template\",\n \"name\": \"Desk 3\",\n \"nodes\": [\n  {\n   \"shape\": \"image\",\n   \"kind\": \"image\",\n   \"src\": \"pictures/panel.png\"\n  }\n ],\n \"extra\": [\n  1.5,\n  1e-07,\n  10.0,\n  true,\n  null,\n  \"caf\\u00e9 \\u2603\"\n ]\n}"
+   }
+  }
+ },
+ "local_path": {
+  "file:///C:/Users/a%20b/x.png": "C:\\Users\\a b\\x.png",
+  "file:C:/x.png": "C:\\x.png",
+  "file:///C|/x.png": "C:\\x.png",
+  "file://server/share/x%20y.png": "\\\\server\\share\\x y.png",
+  "file://localhost/C:/x.png": "C:\\x.png",
+  "FILE:///c:/Dir/y.png": "C:\\Dir\\y.png",
+  "file:///": "\\",
+  "file:": ".",
+  "file://": ".",
+  "plain\\path.png": "plain\\path.png",
+  "  file:///D:/x%C3%A9.png ": "D:\\x\u00e9.png",
+  "file:///C:/a?x#y": "C:\\a",
+  "file:/x/y": "\\x\\y",
+  "file:///C:/bad%zz": "C:\\bad%zz",
+  "file:///C:/short%2": "C:\\short%2",
+  "": ".",
+  "   ": ".",
+  "relative/pic.png": "relative\\pic.png"
+ }
+}

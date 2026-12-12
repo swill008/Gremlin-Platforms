@@ -25,7 +25,6 @@ import pathlib
 import threading
 import uuid
 from collections.abc import Iterator
-from types import SimpleNamespace
 from unittest import mock
 
 import pytest
@@ -310,26 +309,35 @@ def test_device_information_lists_left_out_vjoy_and_own_xbox_pads(
 
 
 def test_a_hidhide_tick_the_driver_refuses_is_not_saved() -> None:
-    from gremlin import hidhide_setup
-    from gremlin.ui import hidhide as hh
-
-    page = SimpleNamespace(
-        _present=True, _devices=[], _last_error="", reload=lambda: None
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
     )
-    saved: list[list[str]] = []
-    with mock.patch.object(hidhide_setup, "hidhide_managed", return_value=True), \
-            mock.patch.object(hidhide_setup, "saved_hidden", return_value=[]), \
-            mock.patch.object(hidhide_setup, "save_hidden", side_effect=saved.append), \
-            mock.patch.object(hh, "set_blacklist", return_value=False):
-        ok = hh.HidHideModel.setDeviceHidden(page, r"HID\VID_1&PID_2\1", True)
-    assert ok is False and saved == []
-    assert page._last_error
 
-    with mock.patch.object(hidhide_setup, "hidhide_managed", return_value=True), \
-            mock.patch.object(hidhide_setup, "saved_hidden", return_value=[]), \
-            mock.patch.object(hidhide_setup, "save_hidden", side_effect=saved.append), \
-            mock.patch.object(hh, "set_blacklist", return_value=True):
-        ok = hh.HidHideModel.setDeviceHidden(page, r"HID\VID_1&PID_2\1", True)
+    from gremlin import hidhide_driver, hidhide_setup
+
+    saved: list[list[str]] = []
+    for accepted in (False, True):
+        with (
+            mock.patch.object(hidhide_driver, "driver_present", return_value=True),
+            mock.patch.object(hidhide_driver, "get_active", return_value=False),
+            mock.patch.object(hidhide_driver, "driver_version", return_value="1.5"),
+            mock.patch.object(hidhide_driver, "get_blacklist", return_value=[]),
+            mock.patch.object(hidhide_driver, "list_hid_devices", return_value=[]),
+            mock.patch.object(hidhide_driver, "set_blacklist", return_value=accepted),
+            mock.patch.object(hidhide_setup, "hidhide_managed", return_value=True),
+            mock.patch.object(hidhide_setup, "saved_hidden", return_value=[]),
+            mock.patch.object(hidhide_setup, "save_hidden", side_effect=saved.append),
+            mock.patch.object(hidhide_setup, "tell_link_hidhide_changed"),
+        ):
+            page = HidHideModel()
+            try:
+                ok = page.setDeviceHidden(r"HID\VID_1&PID_2\1", True)
+                error = page.property("lastError")
+            finally:
+                page.delete()
+        if not accepted:
+            assert ok is False and saved == []
+            assert error
     assert ok is True and saved == [[r"HID\VID_1&PID_2\1"]]
 
 
@@ -337,22 +345,30 @@ def test_a_hidhide_tick_the_driver_refuses_is_not_saved() -> None:
 
 
 def test_hidhide_stops_reloading_when_its_window_is_closed() -> None:
-    import shiboken6
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    from gremlin import event_handler
-    from gremlin.ui import hidhide as hh
+    from gremlin import event_handler, hidhide_driver
 
     scans: list[bool] = []
-    with mock.patch.object(hh, "driver_present", return_value=False), \
-            mock.patch.object(
-                hh, "list_hid_devices", side_effect=lambda g: scans.append(g) or []
-            ):
-        page = hh.HidHideModel()
+    with (
+        mock.patch.object(hidhide_driver, "driver_present", return_value=False),
+        mock.patch.object(
+            hidhide_driver,
+            "list_hid_devices",
+            side_effect=lambda g: scans.append(g) or [],
+        ),
+    ):
+        page = HidHideModel()
         assert len(scans) == 1
         event_handler.EventListener().device_change_event.emit()
+        rust_models.settle(50)
         assert len(scans) == 2  # open: re-reads its list (S34)
-        shiboken6.delete(page)  # the window (and its model) closed
+        page.delete()  # the window (and its model) closed
         event_handler.EventListener().device_change_event.emit()
+        rust_models.settle(50)
         assert len(scans) == 2
 
 

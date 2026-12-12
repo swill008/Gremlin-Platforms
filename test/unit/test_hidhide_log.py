@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 
 def test_messages_reach_the_system_log(caplog):
-    from gremlin.ui import hidhide as hh
+    from gremlin import hidhide_driver as hh
     with caplog.at_level(logging.DEBUG, logger="system"):
         hh._hh_log("detail")
         hh._hh_log("step", logging.INFO)

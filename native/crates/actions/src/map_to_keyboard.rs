@@ -56,6 +56,10 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
         let extended = read_bool(node, "is-extended")?;
         keys.push(ctx.keys().key_from_code(scan_code, extended)?);
     }
+    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    if !crate::validity::map_to_keyboard(element).is_empty() {
+        return Ok(None);
+    }
     Ok(Some(Box::new(MapToKeyboard { keys, activation })))
 }
 

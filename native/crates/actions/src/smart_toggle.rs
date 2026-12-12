@@ -3,7 +3,8 @@
 //! Smart Toggle: a short press toggles the actions on and off, a press held past the delay
 //! holds them while held (action_plugins/smart_toggle/__init__.py).
 
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use gremlin_core::error::Result;
@@ -13,6 +14,7 @@ use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, ActionProperty, BuildContext};
 
+use crate::action_state::{self, StateSource};
 use crate::tempo::{
     read_activation, required_float, run_all, seconds, sequence_value, slot, truthy, Children,
 };
@@ -33,8 +35,20 @@ enum Step {
     Timeout,
 }
 
+/// `SmartToggleFunctor.feedback_state` (09 S157): on while the FSM is not waiting, that
+/// is while the children are held. Read from other threads, so outside the lock.
+#[derive(Default)]
+struct HeldFlag(AtomicBool);
+
+impl StateSource for HeldFlag {
+    fn feedback_state(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
 /// What the timer and the action share (`SmartToggleFunctor`'s fields and its FSM).
 struct Inner {
+    held: Arc<HeldFlag>,
     delay: Duration,
     children: Children,
     state: State,
@@ -80,6 +94,7 @@ impl Inner {
             _ => return false,
         };
         self.state = next;
+        self.held.0.store(next != Wait, Ordering::SeqCst);
         true
     }
 
@@ -159,8 +174,15 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     read_activation(element)?;
     let children = slot(element, "actions", ctx)?;
     let delay = seconds(required_float(element, "delay")?);
+    // Registered for Feedback under the action's id, as `AbstractFunctor.__init__` does.
+    let held = Arc::new(HeldFlag::default());
+    if let Some(id) = element.attribute("id") {
+        let source: Weak<dyn StateSource> = Arc::downgrade(&held) as Weak<HeldFlag>;
+        action_state::register(id, source);
+    }
     Ok(Some(Box::new(SmartToggle {
         shared: Arc::new(Mutex::new(Inner {
+            held,
             delay,
             children,
             state: State::Wait,
@@ -201,6 +223,43 @@ mod tests {
     /// test/behaviour/profiles/smart_toggle.xml: delay 0.2 s, vJoy 1.
     fn smart_toggle_profile() -> Profile {
         smart("0.2", &[], Vec::new(), ONE_MODE)
+    }
+
+    /// test_action_state.py `test_smart_toggle_reports_on_until_its_second_release`
+    /// (09 S157): off before any press, on while pressed, on after the toggling release,
+    /// off after the second release; the text is "on" / "off".
+    #[test]
+    fn it_reports_on_until_its_second_release() {
+        use crate::action_state::{read, read_text};
+        let p = profile(
+            &[(1, "Default", "r-fb")],
+            &[
+                vjoy("v1", 1),
+                action(
+                    "fb-smart",
+                    "smart-toggle",
+                    &[("delay", "5.0")],
+                    &ids("actions", &["v1"]),
+                ),
+                root("r-fb", &["fb-smart"]),
+            ],
+            ONE_MODE,
+        );
+        let mut g = Run::new(&p);
+        assert_eq!(read("fb-smart"), Some(false));
+        g.press(1);
+        assert_eq!(read("fb-smart"), Some(true));
+        g.release(1); // a quick release toggles: stays on
+        assert_eq!(read("fb-smart"), Some(true));
+        assert_eq!(read_text("fb-smart").as_deref(), Some("on"));
+        g.press(1);
+        assert_eq!(read("fb-smart"), Some(true));
+        g.release(1); // the second release: off
+        assert_eq!(read("fb-smart"), Some(false));
+        assert_eq!(read_text("FB-SMART").as_deref(), Some("off"));
+        drop(g);
+        // A dropped action leaves the registry by itself (weak references).
+        assert_eq!(read("fb-smart"), None);
     }
 
     /// test_smart_toggle.py `test_short_press`.

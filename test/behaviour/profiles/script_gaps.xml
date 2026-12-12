@@ -1,0 +1,117 @@
+<?xml version="1.0" ?>
+<profile version="16">
+    <inputs/>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library/>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts>
+        <script id="9c1f2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f">
+            <property type="path">
+                <name>path</name>
+                <value>SCRIPT_PATH</value>
+            </property>
+            <property type="string">
+                <name>name</name>
+                <value>Gaps</value>
+            </property>
+            <variable type="mode">
+                <property type="string">
+                    <name>name</name>
+                    <value>Mode</value>
+                </property>
+                <property type="string">
+                    <name>value</name>
+                    <value>Default</value>
+                </property>
+            </variable>
+            <variable type="selection">
+                <property type="string">
+                    <name>name</name>
+                    <value>Choice</value>
+                </property>
+                <property type="int">
+                    <name>index</name>
+                    <value>2</value>
+                </property>
+            </variable>
+            <variable type="physical-input">
+                <property type="string">
+                    <name>name</name>
+                    <value>Show</value>
+                </property>
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>7e570001-0001-7e57-7e57-000000000001</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>3</value>
+                </property>
+            </variable>
+            <variable type="physical-input">
+                <property type="string">
+                    <name>name</name>
+                    <value>Hat</value>
+                </property>
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>7e570001-0001-7e57-7e57-000000000001</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>hat</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>1</value>
+                </property>
+            </variable>
+            <variable type="physical-input">
+                <property type="string">
+                    <name>name</name>
+                    <value>Run</value>
+                </property>
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>7e570001-0001-7e57-7e57-000000000001</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>4</value>
+                </property>
+            </variable>
+            <variable type="physical-input">
+                <property type="string">
+                    <name>name</name>
+                    <value>Toggle</value>
+                </property>
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>7e570001-0001-7e57-7e57-000000000001</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>5</value>
+                </property>
+            </variable>
+        </script>
+    </scripts>
+    <devices/>
+</profile>

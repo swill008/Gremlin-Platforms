@@ -115,13 +115,21 @@ impl PackStore for FakeStore {
     fn live_devices(&self) -> Vec<LiveDevice> {
         self.live.clone()
     }
-    fn module_file(&self, name: &str, _guid: &str) -> PathBuf {
-        self.root
-            .join(self.folder_name_for(name))
-            .join("module.json")
+    fn module_file(&self, name: &str, guid: &str) -> PathBuf {
+        if guid.trim().is_empty() {
+            return self
+                .root
+                .join(self.folder_name_for(name))
+                .join("module.json");
+        }
+        self.device_dir(name, guid).join("module.json")
     }
-    fn ensure_device_dir(&self, name: &str, _guid: &str) -> io::Result<PathBuf> {
-        let dir = self.root.join(self.folder_name_for(name));
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> io::Result<PathBuf> {
+        let dir = if guid.trim().is_empty() {
+            self.root.join(self.folder_name_for(name))
+        } else {
+            self.device_dir(name, guid)
+        };
         fs::create_dir_all(&dir)?;
         Ok(dir)
     }
@@ -131,7 +139,7 @@ impl PackStore for FakeStore {
             _ => String::new(),
         }
     }
-    fn replace(&self, path: &Path, data: &[u8], force: bool) -> io::Result<()> {
+    fn replace(&self, path: &Path, data: &[u8], who: &str, force: bool) -> io::Result<()> {
         let rel = self.rel(path);
         if lock(&self.fail_replace)
             .iter()
@@ -142,7 +150,7 @@ impl PackStore for FakeStore {
         }
         fs::create_dir_all(path.parent().unwrap())?;
         fs::write(path, data)?;
-        lock(&self.history).push(format!("replace {rel}"));
+        lock(&self.history).push(format!("replace {rel} by {who}"));
         Ok(())
     }
     fn delete_path(&self, path: &Path) -> io::Result<()> {
@@ -178,6 +186,105 @@ impl PackStore for FakeStore {
     fn write_device_photo(&self, _base: &Path, _data: &[u8]) -> io::Result<()> {
         Ok(())
     }
+    fn known_device_names(&self) -> Vec<String> {
+        self.known.iter().map(|k| k.name.clone()).collect()
+    }
+    fn makes_device_photo(&self, doc: &Doc) -> bool {
+        doc.get("direction").and_then(Value::as_str) != Some("dest")
+    }
+    fn stage_images(&self, files: &Pictures) -> HashMap<String, String> {
+        files
+            .keys()
+            .map(|n| (n.clone(), format!("file:///stage/{n}")))
+            .collect()
+    }
+    fn id_key(&self, name: &str, guid: &str) -> String {
+        let plain = guid.to_uppercase().replace(['{', '}', '-'], "");
+        if !plain.is_empty() {
+            return plain;
+        }
+        let mut slug = String::new();
+        for c in name.trim().to_lowercase().chars() {
+            if c.is_alphanumeric() {
+                slug.push(c);
+            } else if !slug.is_empty() && !slug.ends_with('_') {
+                slug.push('_');
+            }
+        }
+        format!("name:{}", slug.trim_matches('_'))
+    }
+    fn dir_of_id(&self, key: &str) -> Option<PathBuf> {
+        let want = key.to_lowercase();
+        fs::read_dir(&self.root).ok()?.flatten().find_map(|e| {
+            let text = fs::read_to_string(e.path().join("device.json")).ok()?;
+            let doc: Value = serde_json::from_str(&text).ok()?;
+            (doc.get("id")?.as_str()?.to_lowercase() == want).then(|| e.path())
+        })
+    }
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf {
+        let key = self.id_key(name, guid);
+        self.dir_of_id(&key)
+            .unwrap_or_else(|| self.root.join(self.folder_name_for(name)))
+    }
+    fn shown_name_of(&self, name: &str, _guid: &str) -> String {
+        collapse(name)
+    }
+    fn existing_device_folder(&self, name: &str, guid: &str, key: &str) -> Option<PathBuf> {
+        if !guid.trim().is_empty() {
+            self.dir_of_id(key)
+        } else {
+            Some(self.device_dir(name, guid))
+        }
+    }
+    fn new_device_folder(
+        &self,
+        name: &str,
+        guid: &str,
+        key: &str,
+        existing: Option<&Path>,
+    ) -> io::Result<(PathBuf, Option<PathBuf>)> {
+        if let Some(found) = existing.filter(|p| p.is_dir()) {
+            return Ok((found.to_path_buf(), None));
+        }
+        let write_id = |base: &Path| -> io::Result<()> {
+            let text = format!(
+                "{{
+  \"format\": 1,
+  \"id\": {},
+  \"name\": {}
+}}
+",
+                Value::from(key),
+                Value::from(name)
+            );
+            fs::write(base.join("device.json"), text)
+        };
+        if guid.trim().is_empty() {
+            let base = existing.map_or_else(
+                || self.root.join(self.folder_name_for(name)),
+                Path::to_path_buf,
+            );
+            fs::create_dir_all(&base)?;
+            write_id(&base)?;
+            return Ok((base.clone(), Some(base)));
+        }
+        let plain = self.folder_name_for(name);
+        let mut found = plain.clone();
+        let mut number = 1;
+        while self.root.join(&found).is_dir() {
+            number += 1;
+            found = format!("{plain} ({number})");
+        }
+        let base = self.root.join(found);
+        fs::create_dir_all(&base)?;
+        write_id(&base)?;
+        Ok((base.clone(), Some(base)))
+    }
+    fn write_file(&self, path: &Path, data: &[u8]) -> io::Result<()> {
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(path, data)
+    }
+    fn dirs_changed(&self) {}
 }
 
 /// A Logical Device with a few inputs, and a log of what was made.
@@ -185,6 +292,10 @@ impl PackStore for FakeStore {
 struct FakeWorld {
     have: Vec<(String, i64)>,
     made: Mutex<Vec<(String, i64, Option<String>)>>,
+    deleted: Mutex<Vec<i64>>,
+    vjoy_problem: (String, String),
+    vjoy_absent: Vec<i64>,
+    xbox_problem: (String, String),
 }
 
 impl PackWorld for FakeWorld {
@@ -222,6 +333,34 @@ impl PackWorld for FakeWorld {
     }
     fn osc_save(&self) -> Result<(), String> {
         Ok(())
+    }
+    fn logical_ident_of_uid(&self, uid: &str) -> Option<(InputType, i64)> {
+        let number: i64 = uid.strip_prefix("uid-")?.parse().ok()?;
+        if lock(&self.deleted).contains(&number) {
+            return None;
+        }
+        let made = lock(&self.made);
+        let (kind, _, _) = made.iter().find(|(_, n, _)| *n == number)?;
+        Some((InputType::from_name(kind).ok()?, number))
+    }
+    fn logical_delete(&self, _kind: InputType, number: i64) {
+        lock(&self.deleted).push(number);
+    }
+    fn osc_row_of_uid(&self, _uid: &str) -> Option<(OscIdent, String)> {
+        None
+    }
+    fn osc_delete(&self, _uid: &str) {}
+    fn vjoy_driver_problem(&self) -> (String, String) {
+        self.vjoy_problem.clone()
+    }
+    fn vjoy_exists(&self, number: i64) -> bool {
+        !self.vjoy_absent.contains(&number)
+    }
+    fn xbox_driver_problem(&self) -> (String, String) {
+        self.xbox_problem.clone()
+    }
+    fn key_label(&self, ident: &str) -> String {
+        format!("Key {ident}")
     }
 }
 
@@ -1372,4 +1511,886 @@ fn a_hwid_that_is_not_a_number_fails_the_import_as_python_raises() {
         RIGHT,
     );
     assert_eq!(out.error, "invalid literal for int() with base 10: '7z'");
+}
+
+// ---- the rest of the import: window rows, warning, drivers, Undo Import, new device ---
+// Mirrors `test_device_pack_import.py` (test_the_warning_says_what_is_replaced,
+// test_the_rows_and_notes, test_opening_a_pack_says_the_vjoy_driver_is_missing,
+// test_the_warning_names_a_vjoy_device_that_is_not_set_up,
+// test_the_xbox_driver_is_checked_when_wires_send_to_xbox, test_undo_import_puts_everything_back,
+// test_a_failed_import_leaves_the_last_one_undoable), `test_batch2_b7.py`
+// (test_undo_import_asks_before_losing_a_later_save, ..._does_not_ask,
+// ..._keeps_a_logical_input_that_has_actions), `test_audit3_modes.py`
+// (test_undo_import_deletes_a_mode_everywhere), `test_audit3_saving.py`
+// (test_an_import_that_wrote_nothing_keeps_undo_import), `test_b2_PACK.py`
+// (test_import_as_new_device_and_undo, ..._refused_when_its_id_has_a_folder,
+// test_peek_says_whether_the_device_has_a_folder) and `test_testlist_packpy.py`
+// (test_the_changed_after_message_names_restore_import); every answer is compared with
+// the one Python gave for the same pack (`testdata/{imp,und,new}*.json`).
+
+/// Picture URLs are temp paths: only the file name is compared.
+fn norm_urls(v: &Value) -> Value {
+    match v {
+        Value::Object(o) => Value::Object(
+            o.iter()
+                .map(|(k, v)| {
+                    let n = match (k.as_str(), v) {
+                        ("url" | "photoUrl", Value::String(s)) => {
+                            Value::String(s.rsplit('/').next().unwrap_or("").to_owned())
+                        }
+                        _ => norm_urls(v),
+                    };
+                    (k.clone(), n)
+                })
+                .collect(),
+        ),
+        Value::Array(a) => Value::Array(a.iter().map(norm_urls).collect()),
+        other => other.clone(),
+    }
+}
+
+fn same_json(name: &str, got: &Value, want: &Value) {
+    if got != want {
+        panic!(
+            "{name}: differs\n got: {}\nwant: {}",
+            serde_json::to_string_pretty(got).unwrap(),
+            serde_json::to_string_pretty(want).unwrap()
+        );
+    }
+}
+
+/// Python's driver words (`output.vjoy_driver_problem` / `xbox_driver_problem`) under a
+/// state the generator set.
+fn world_for(case: &Value) -> FakeWorld {
+    let pair = |v: &Value| {
+        let a = strings(v);
+        (a[0].clone(), a[1].clone())
+    };
+    let present: Vec<i64> = case["devices"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_i64().unwrap())
+        .collect();
+    FakeWorld {
+        vjoy_problem: pair(&case["vjoy_problem"]),
+        xbox_problem: pair(&case["xbox_problem"]),
+        vjoy_absent: (1..=16).filter(|n| !present.contains(n)).collect(),
+        ..FakeWorld::default()
+    }
+}
+
+fn write_pack_file(bytes: &[u8]) -> (Dir, String) {
+    let dir = Dir::new();
+    let path = dir.0.join("pack.gmap");
+    fs::write(&path, bytes).unwrap();
+    let text = path.to_string_lossy().into_owned();
+    (dir, text)
+}
+
+fn selection_for(items: &[&str], outputs: &[(&str, &str)]) -> Selection {
+    Selection {
+        items: items.iter().map(|s| (*s).to_owned()).collect(),
+        outputs: outputs
+            .iter()
+            .map(|(a, b)| ((*a).to_owned(), (*b).to_owned()))
+            .collect(),
+        ..Selection::default()
+    }
+}
+
+/// The window's rows, the warning, the new-device warning and the driver notes of one
+/// scenario against Python's.
+fn run_window(g: &Golden, target: &str, guid: &str, items: &[&str], outputs: &[(&str, &str)]) {
+    let want: Value = serde_json::from_str(g.json).unwrap();
+    let dir = Dir::new();
+    for (rel, bytes) in b64(&want["files_before"]) {
+        let path = dir.0.join(&rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    let store = FakeStore::new(&dir.0);
+    let world = FakeWorld::default();
+    let importer = PackImport::new(&store, &world);
+    let (_pd, pack) = write_pack_file(g.pack);
+    let (_n, next) = counter();
+    let profile = load_profile(g.input, next);
+    let sel = selection_for(items, outputs);
+    let w = &want["window"];
+    let described = importer.describe(&pack).unwrap();
+    same_json(
+        &format!("{} describe", g.name),
+        &norm_urls(&Value::Object(described)),
+        &w["describe"],
+    );
+    let preview = importer
+        .preview_import(&pack, target, &sel, guid, Some(&profile))
+        .unwrap();
+    same_json(
+        &format!("{} preview", g.name),
+        &Value::Object(preview),
+        &w["preview"],
+    );
+    let new = importer
+        .preview_new(&pack, target, &sel, Some(&profile))
+        .unwrap();
+    same_json(
+        &format!("{} preview_new", g.name),
+        &Value::Object(new),
+        &w["preview_new"],
+    );
+    for case in w["drivers"].as_array().unwrap() {
+        let world = world_for(case);
+        let importer = PackImport::new(&store, &world);
+        let described = importer.describe(&pack).unwrap();
+        assert_eq!(
+            strings(&Value::Array(
+                described["drivers"].as_array().unwrap().clone()
+            )),
+            strings(&case["describe"]),
+            "{} drivers (describe) {case}",
+            g.name
+        );
+        let preview = importer
+            .preview_import(&pack, target, &sel, guid, Some(&profile))
+            .unwrap();
+        assert_eq!(
+            strings(&preview["drivers"]),
+            strings(&case["preview"]),
+            "{} drivers (preview) {case}",
+            g.name
+        );
+    }
+}
+
+const ALL_ITEMS: [&str; 13] = [
+    "in.checks",
+    "in.names",
+    "in.calibration",
+    "in.view",
+    "in.groups",
+    "in.layout",
+    "in.mapview",
+    "in.print",
+    "in.image",
+    "pic:map.png",
+    "pic:bg.png",
+    "wire:Default",
+    "wire:Combat",
+];
+
+#[test]
+fn the_window_shows_what_python_shows_for_every_piece() {
+    // test_the_rows_and_notes, test_the_warning_says_what_is_replaced.
+    run_window(&golden!("imp1"), "Right stick", RIGHT, &ALL_ITEMS, &[]);
+}
+
+#[test]
+fn the_window_for_a_fresh_stick_and_a_few_pieces() {
+    run_window(
+        &golden!("imp2"),
+        "Third stick",
+        THIRD,
+        &["in.checks", "in.names", "wire:Default"],
+        &[],
+    );
+}
+
+#[test]
+fn the_window_lists_an_output_module_and_its_move() {
+    run_window(
+        &golden!("imp3"),
+        "Right stick",
+        RIGHT,
+        &["in.checks", "out:vJoy 1.checks", "wire:Default"],
+        &[("vJoy 1", "vJoy 2")],
+    );
+}
+
+/// What a module file changed on disk, as the Device Mapping Editor would save it.
+fn touch(path: &Path) {
+    let mut bytes = fs::read(path).unwrap();
+    bytes.push(b' ');
+    fs::write(path, bytes).unwrap();
+}
+
+/// Applies one recorded import, then Restore Import, and compares each step with Python.
+fn run_undo(
+    g: &Golden,
+    target: &str,
+    guid: &str,
+    items: &[&str],
+    outputs: &[(&str, &str)],
+    asks: bool,
+) {
+    let want: Value = serde_json::from_str(g.json).unwrap();
+    let u = &want["undo"];
+    let dir = Dir::new();
+    for (rel, bytes) in b64(&want["files_before"]) {
+        let path = dir.0.join(&rel);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+    let store = FakeStore::new(&dir.0);
+    let world = FakeWorld::default();
+    let (_n, next) = counter();
+    let mut profile = load_profile(g.input, next.clone());
+    let importer = PackImport {
+        store: &store,
+        world: &world,
+        new_id: &next,
+    };
+    let mut undo = ImportUndo::new();
+    assert!(!undo.can_undo());
+    let sel = selection_for(items, outputs);
+    let (out, can) = importer.apply_recorded(
+        &mut undo,
+        "profile-1",
+        g.pack,
+        target,
+        &sel,
+        Some(&mut profile),
+        false,
+        guid,
+    );
+    assert!(out.ok, "{}: {}", g.name, out.error);
+    assert_eq!(can, want["answer"]["ok"].as_bool().unwrap());
+    assert_eq!(undo.can_undo(), u["can_undo"].as_bool().unwrap());
+    let after_import = tree_files(&dir.0);
+    let wanted = b64(&u["files_after_import"]);
+    assert_eq!(
+        after_import.keys().collect::<Vec<_>>(),
+        wanted.keys().collect::<Vec<_>>(),
+        "{}: files after the import",
+        g.name
+    );
+    let module = store.module_file(target, "");
+    if asks {
+        touch(&module);
+        let shown = shown_path(&module);
+        assert_eq!(undo.changed_since_import(), strings(&u["changed"]));
+        assert_eq!(undo.changed_since_import(), vec![shown]);
+        let asked = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
+        assert!(!asked.ok && asked.ask);
+        assert_eq!(asked.changed, strings(&u["asked"]["changed"]));
+        assert_eq!(asked.error, u["asked"]["error"].as_str().unwrap());
+        assert_eq!(undo.can_undo(), u["still_can_undo"].as_bool().unwrap());
+        let forced = undo.undo_import(true, &store, &world, Some(("profile-1", &mut profile)));
+        assert!(forced.ok);
+        assert_eq!(forced.report, u["forced"]["report"].as_str().unwrap());
+    } else {
+        assert!(undo.changed_since_import().is_empty());
+        let done = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
+        assert!(done.ok);
+        assert_eq!(done.report, u["done"]["report"].as_str().unwrap());
+    }
+    assert_eq!(undo.can_undo(), u["can_undo_after"].as_bool().unwrap());
+    let again = undo.undo_import(false, &store, &world, Some(("profile-1", &mut profile)));
+    assert!(!again.ok && !again.ask);
+    assert_eq!(again.error, u["again"]["error"].as_str().unwrap());
+    let got = tree_files(&dir.0);
+    let wanted = b64(&u["files_after_undo"]);
+    assert_eq!(
+        got.keys().collect::<Vec<_>>(),
+        wanted.keys().collect::<Vec<_>>(),
+        "{}: files after the undo",
+        g.name
+    );
+    for (rel, bytes) in &wanted {
+        same_text(&format!("{} undone {rel}", g.name), &got[rel], bytes);
+    }
+    let undone: &'static [u8] = match g.name {
+        "und1" => include_bytes!("testdata/und1_undone.xml"),
+        _ => include_bytes!("testdata/und2_undone.xml"),
+    };
+    same_text(
+        &format!("{} profile undone", g.name),
+        &saved_bytes(&mut profile),
+        undone,
+    );
+}
+
+#[test]
+fn undo_import_asks_about_a_later_save_then_puts_everything_back() {
+    // test_undo_import_puts_everything_back, test_undo_import_asks_before_losing_a_later_save,
+    // test_undo_import_deletes_a_mode_everywhere: Combat, made by the import, goes again.
+    run_undo(
+        &golden!("und1"),
+        "Right stick",
+        RIGHT,
+        &ALL_ITEMS,
+        &[],
+        true,
+    );
+}
+
+#[test]
+fn undo_import_without_later_saves_does_not_ask() {
+    // test_undo_import_without_later_saves_does_not_ask, with an output module put on
+    // another vJoy.
+    run_undo(
+        &golden!("und2"),
+        "Right stick",
+        RIGHT,
+        &["in.checks", "out:vJoy 1.checks", "wire:Default"],
+        &[("vJoy 1", "vJoy 2")],
+        false,
+    );
+}
+
+#[test]
+fn a_failed_import_leaves_the_last_one_undoable_and_a_new_one_replaces_it() {
+    // test_a_failed_import_leaves_the_last_one_undoable and
+    // test_an_import_that_wrote_nothing_keeps_undo_import.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let pack = simple_pack(SIMPLE_MODULE, &simple_wires());
+    let mut undo = ImportUndo::new();
+    let (first, can) = importer.apply_recorded(
+        &mut undo,
+        "p",
+        &pack,
+        "Right stick",
+        &selection(&["in.checks"]),
+        None,
+        false,
+        "",
+    );
+    assert!(first.ok && can && undo.can_undo());
+    let kept = undo.last().unwrap().files.clone();
+    // The disk now refuses the module file: nothing is written, the last import stays.
+    lock(&store.fail_replace).push("module.json".into());
+    let (second, can) = importer.apply_recorded(
+        &mut undo,
+        "p",
+        &pack,
+        "Right stick",
+        &selection(&["in.checks"]),
+        None,
+        false,
+        "",
+    );
+    assert!(!second.ok && !can);
+    assert_eq!(undo.last().unwrap().files, kept);
+    lock(&store.fail_replace).clear();
+    // A new import that changed something replaces the record.
+    let (third, _) = importer.apply_recorded(
+        &mut undo,
+        "p",
+        &pack,
+        "Right stick",
+        &selection(&["in.names"]),
+        None,
+        false,
+        "",
+    );
+    assert!(third.ok);
+    assert_ne!(undo.last().unwrap().files, kept);
+    // `drop_import_undo` keeps the import and stops offering Restore Import.
+    undo.drop_import_undo();
+    assert!(!undo.can_undo());
+}
+
+#[test]
+fn an_undo_that_cannot_put_a_file_back_says_which() {
+    // test_undo_import_of_a_locked_new_file_isnt_recorded_as_deleted: the file stays and
+    // the answer names it; the rest is put back.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let pack = simple_pack(SIMPLE_MODULE, &simple_wires());
+    let mut undo = ImportUndo::new();
+    let (first, _) = importer.apply_recorded(
+        &mut undo,
+        "p",
+        &pack,
+        "Right stick",
+        &selection(&["in.checks"]),
+        None,
+        false,
+        "",
+    );
+    assert!(first.ok);
+    let module = store.module_file("Right stick", "");
+    // Held open elsewhere: the file is a folder now, so deleting it fails.
+    fs::remove_file(&module).unwrap();
+    fs::create_dir_all(module.join("held")).unwrap();
+    let outcome = undo.undo_import(true, &store, &NoWorld, None);
+    assert!(outcome.ok);
+    assert!(outcome
+        .report
+        .contains(&format!("{} could not be put back.", shown_path(&module))));
+}
+
+#[test]
+fn the_wires_are_not_put_back_into_another_profile() {
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let pack = simple_pack(SIMPLE_MODULE, &simple_wires());
+    let mut profile = empty_profile();
+    let mut undo = ImportUndo::new();
+    let uid = "97b77b40-07d8-11f0-8028-444553540000";
+    let (done, _) = importer.apply_recorded(
+        &mut undo,
+        "mine",
+        &pack,
+        "Right stick",
+        &selection(&["wire:Default"]),
+        Some(&mut profile),
+        false,
+        uid,
+    );
+    assert!(done.ok, "{}", done.error);
+    assert!(profile.inputs().count() > 0);
+    let mut other = empty_profile();
+    let out = undo.undo_import(false, &store, &NoWorld, Some(("theirs", &mut other)));
+    assert!(out.ok);
+    assert_eq!(
+        out.report,
+        "Restored the device as it was before the import.\nAnother profile is open now, so the \
+         wires were not put back."
+    );
+    // The profile that was imported into keeps its wires: nothing was put back there.
+    assert!(profile.inputs().count() > 0);
+}
+
+#[test]
+fn undo_import_keeps_a_logical_input_that_has_actions() {
+    // test_undo_import_keeps_a_logical_input_that_has_actions: a made Logical Device input
+    // that has actions now stays, and the answer says so; one without actions goes and its
+    // file is saved.
+    struct Logical {
+        gone: Mutex<Vec<i64>>,
+        saved: Mutex<u32>,
+    }
+    impl PackWorld for Logical {
+        fn logical_by_uid(&self, _: &str) -> bool {
+            false
+        }
+        fn logical_exists(&self, _: InputType, _: i64) -> bool {
+            false
+        }
+        fn logical_create(
+            &self,
+            _: InputType,
+            _: i64,
+            _: Option<&str>,
+        ) -> Result<(String, i64), String> {
+            Err("no".into())
+        }
+        fn logical_remove(&self, _: &str) {}
+        fn logical_save(&self) -> Result<(), String> {
+            *lock(&self.saved) += 1;
+            Ok(())
+        }
+        fn osc_resolve(
+            &self,
+            _: Option<&str>,
+            _: InputType,
+            _: i64,
+        ) -> (Option<OscIdent>, Option<String>) {
+            (None, None)
+        }
+        fn osc_create(&self, _: &Doc) -> Option<String> {
+            None
+        }
+        fn osc_save(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn logical_ident_of_uid(&self, uid: &str) -> Option<(InputType, i64)> {
+            let n: i64 = uid.strip_prefix("L")?.parse().ok()?;
+            Some((InputType::JoystickButton, n))
+        }
+        fn logical_delete(&self, _: InputType, number: i64) {
+            lock(&self.gone).push(number);
+        }
+        fn osc_row_of_uid(&self, _: &str) -> Option<(OscIdent, String)> {
+            None
+        }
+        fn osc_delete(&self, _: &str) {}
+        fn vjoy_driver_problem(&self) -> (String, String) {
+            (String::new(), String::new())
+        }
+        fn vjoy_exists(&self, _: i64) -> bool {
+            true
+        }
+        fn xbox_driver_problem(&self) -> (String, String) {
+            (String::new(), String::new())
+        }
+        fn key_label(&self, ident: &str) -> String {
+            ident.to_owned()
+        }
+    }
+    let logical_device = "f0af472f-8e17-493b-a1eb-7333ee8543f2";
+    let text = format!(
+        "<profile version=\"16\"><devices/><modes><mode>Default</mode></modes><library>{WIRE_ACTION}{WIRE_CHILD}</library><inputs>{}</inputs></profile>",
+        input_block("button", 7, "Default", logical_device)
+    );
+    let mut profile = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let world = Logical {
+        gone: Mutex::new(Vec::new()),
+        saved: Mutex::new(0),
+    };
+    let mut undo = ImportUndo::new();
+    undo.record(
+        Vec::new(),
+        Some(WiresUndo {
+            uid: "97b77b40-07d8-11f0-8028-444553540000".into(),
+            logical: vec!["L7".into(), "L8".into()],
+            ..WiresUndo::default()
+        }),
+        "p",
+    );
+    // Button 7 has actions now: it stays and is named; Button 8 has none: it goes, and
+    // the Logical Device's file is saved.
+    let out = undo.undo_import(false, &store, &world, Some(("p", &mut profile)));
+    assert!(out.ok && out.logical_changed);
+    assert_eq!(*lock(&world.gone), vec![8]);
+    assert_eq!(*lock(&world.saved), 1);
+    assert_eq!(
+        out.report,
+        "Restored the device as it was before the import.\nKept on the Logical Device, because they have actions now: Button 7."
+    );
+}
+
+#[test]
+fn driver_notes_use_the_output_modules_words() {
+    // test_the_xbox_driver_is_checked_when_wires_send_to_xbox.
+    let world = FakeWorld {
+        xbox_problem: ("ViGEmBus is not installed".into(), "Install it.".into()),
+        ..FakeWorld::default()
+    };
+    let xbox = r#"<action id="a" type="map-to-xbox"></action>"#.to_owned();
+    let vjoy = r#"<action id="b" type="map-to-vjoy"><property type="int"><name>vjoy-device-id</name><value>1</value></property></action>"#.to_owned();
+    let (devices, uses_xbox) = needs(&[xbox, vjoy]).unwrap();
+    assert_eq!(devices, BTreeSet::from([1]));
+    assert!(uses_xbox);
+    assert_eq!(
+        driver_notes(&world, &devices, true),
+        vec!["ViGEmBus is not installed: wires to Xbox won't do anything. Install it."]
+    );
+    assert!(driver_notes(&world, &BTreeSet::new(), false).is_empty());
+    // Several vJoy devices missing: plural verb, names in order.
+    let world = FakeWorld {
+        vjoy_absent: vec![2, 3],
+        ..FakeWorld::default()
+    };
+    assert_eq!(
+        driver_notes(&world, &BTreeSet::from([1, 2, 3]), false),
+        vec![
+            "vJoy 2, vJoy 3 aren't set up in the vJoy driver, so wires to it won't do \
+             anything. Add it in Configure vJoy."
+        ]
+    );
+    // A block that is not XML is an error (Python raises; describe says it can't read it).
+    assert!(needs(&["<oops".to_owned()]).is_err());
+}
+
+#[test]
+fn a_pack_that_cannot_be_described_says_why() {
+    // test_a_newer_pack_is_refused (describe side) and test_old_zip_pack_is_not_read.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let newer = pack_bytes(&[
+        (
+            "gmap.json",
+            &LABEL.replace("\"version\":1", "\"version\":9,\"app\":\"9.0.0\""),
+        ),
+        ("module.json", "{}"),
+    ]);
+    let (_d, path) = write_pack_file(&newer);
+    assert_eq!(
+        importer.describe(&path).unwrap_err(),
+        "This file was made by a newer Gremlin-Platforms (version 9.0.0). Update the program \
+         to import it."
+    );
+    let preview = importer
+        .preview_import(&path, "Right stick", &selection(&["in.checks"]), "", None)
+        .unwrap();
+    assert_eq!(preview["ok"], Value::Bool(false));
+    let (_d2, junk) = write_pack_file(b"not a zip");
+    assert_eq!(importer.describe(&junk).unwrap_err(), "Not a valid zip.");
+    let missing = importer.describe("no/such/file.gmap").unwrap_err();
+    assert!(
+        missing.starts_with("This file can't be read ("),
+        "{missing}"
+    );
+}
+
+/// Imports a pack as a new device and compares everything with Python's.
+fn run_new(name: &'static str, items: &[&str], taken: bool, json: &str, pack: &[u8], input: &[u8]) {
+    let want: Value = serde_json::from_str(json).unwrap();
+    let dir = Dir::new();
+    if taken {
+        let other = dir.0.join("Left stick");
+        fs::create_dir_all(&other).unwrap();
+        fs::write(
+            other.join("device.json"),
+            "{\n  \"format\": 1,\n  \"id\": \"name:other\",\n  \"name\": \"Other\"\n}\n",
+        )
+        .unwrap();
+    }
+    let store = FakeStore::new(&dir.0);
+    let world = FakeWorld::default();
+    let (_n, next) = counter();
+    let mut profile = load_profile(input, next.clone());
+    let importer = PackImport {
+        store: &store,
+        world: &world,
+        new_id: &next,
+    };
+    let (_pd, path) = write_pack_file(pack);
+    let sel = selection_for(items, &[]);
+    let w = &want["window"];
+    same_json(
+        &format!("{name} preview_new"),
+        &Value::Object(
+            importer
+                .preview_new(&path, "", &sel, Some(&profile))
+                .unwrap(),
+        ),
+        &w["preview_new"],
+    );
+    same_json(
+        &format!("{name} describe"),
+        &norm_urls(&Value::Object(importer.describe(&path).unwrap())),
+        &w["describe"],
+    );
+    let mut undo = ImportUndo::new();
+    let (out, folder) = importer.import_as_new(&mut undo, "p", &path, "", &sel, Some(&mut profile));
+    let ans = &want["answer"];
+    assert_eq!(
+        out.ok,
+        ans["ok"].as_bool().unwrap(),
+        "{name}: {}",
+        out.error
+    );
+    assert_eq!(out.report, ans["report"].as_str().unwrap());
+    assert_eq!(out.device, ans["device"].as_str().unwrap());
+    assert_eq!(folder, ans["folder"].as_str().unwrap());
+    let got = tree_files(&dir.0);
+    let wanted = b64(&want["files_after"]);
+    assert_eq!(
+        got.keys().collect::<Vec<_>>(),
+        wanted.keys().collect::<Vec<_>>(),
+        "{name}: files"
+    );
+    for (rel, bytes) in &wanted {
+        same_text(&format!("{name} {rel}"), &got[rel], bytes);
+    }
+    let folders = |root: &Path| -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(root)
+            .unwrap()
+            .flatten()
+            .filter(|e| e.path().is_dir())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    };
+    assert_eq!(folders(&dir.0), strings(&want["folders_after"]));
+    assert_eq!(undo.can_undo(), want["can_undo"].as_bool().unwrap());
+    // Restore Import removes the folder it made, the files and the wires.
+    let undone = undo.undo_import(false, &store, &world, Some(("p", &mut profile)));
+    assert!(undone.ok, "{name}: {}", undone.report);
+    assert_eq!(undone.report, want["undone"]["report"].as_str().unwrap());
+    let after = tree_files(&dir.0);
+    let wanted = b64(&want["files_after_undo"]);
+    assert_eq!(
+        after.keys().collect::<Vec<_>>(),
+        wanted.keys().collect::<Vec<_>>(),
+        "{name}: files after the undo"
+    );
+    assert_eq!(
+        folders(&dir.0),
+        strings(&want["folders_after_undo"]),
+        "{name}: folders after the undo"
+    );
+    // The import again, then once more: the device has a folder by its id now.
+    let (again, _) = importer.import_as_new(&mut undo, "p", &path, "", &sel, Some(&mut profile));
+    assert!(again.ok, "{name}: {}", again.error);
+    let (refused, none) =
+        importer.import_as_new(&mut undo, "p", &path, "", &sel, Some(&mut profile));
+    assert!(!refused.ok && none.is_empty());
+    assert_eq!(refused.error, want["refused"]["error"].as_str().unwrap());
+    assert_eq!(folders(&dir.0), strings(&want["folders_final"]));
+}
+
+#[test]
+fn a_pack_imported_as_a_new_device_and_undone() {
+    // test_import_as_new_device_and_undo, test_import_as_new_device_refused_when_its_id_has_a_folder.
+    run_new(
+        "new1",
+        &["in.checks", "in.names", "in.calibration", "wire:Default"],
+        false,
+        include_str!("testdata/new1.json"),
+        include_bytes!("testdata/new1_pack.gmap"),
+        include_bytes!("testdata/new1_in.xml"),
+    );
+}
+
+#[test]
+fn a_new_device_whose_name_is_taken_gets_a_number() {
+    // 03 S132: another device's folder holds the name, so the new one is "Left stick (2)".
+    run_new(
+        "new2",
+        &["in.checks", "wire:Default"],
+        true,
+        include_str!("testdata/new2.json"),
+        include_bytes!("testdata/new2_pack.gmap"),
+        include_bytes!("testdata/new2_in.xml"),
+    );
+}
+
+#[test]
+fn a_pack_of_only_bindings_makes_no_folder_and_a_nothing_ticked_is_refused() {
+    // device_zip.import_device: no "folder" part means no device folder; import_as_new
+    // refuses an empty selection before it makes one.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let label = LABEL.replace(
+        "\"parts\":[\"folder\",\"bindings\"]",
+        "\"parts\":[\"bindings\"]",
+    );
+    let pack = pack_bytes(&[
+        ("gmap.json", &label),
+        ("bindings/wires.json", &simple_wires()),
+    ]);
+    let made = importer.import_device(
+        &pack,
+        "Left stick",
+        "{97B77B40-07D8-11F0-8028-444553540000}",
+        None,
+    );
+    assert_eq!(made.error, "");
+    assert_eq!(made.key, "97B77B4007D811F08028444553540000");
+    assert!(made.folder.is_none() && made.written.is_empty());
+    assert!(tree_files(&dir.0).is_empty());
+    let (_d, path) = write_pack_file(&simple_pack(SIMPLE_MODULE, &simple_wires()));
+    let mut undo = ImportUndo::new();
+    let (out, folder) = importer.import_as_new(&mut undo, "p", &path, "", &selection(&[]), None);
+    assert_eq!(out.error, "Choose at least one piece to import.");
+    assert!(folder.is_empty() && !undo.can_undo());
+    // No name in the file and none given.
+    let (_d2, unnamed) = write_pack_file(&pack_bytes(&[
+        ("gmap.json", &LABEL.replace("Left stick", "")),
+        ("module.json", "{}"),
+    ]));
+    let (out, _) = importer.import_as_new(
+        &mut undo,
+        "p",
+        &unnamed,
+        "",
+        &selection(&["in.checks"]),
+        None,
+    );
+    assert_eq!(out.error, "This file has no device name.");
+}
+
+#[test]
+fn peek_says_whether_the_device_has_a_folder() {
+    // test_peek_says_whether_the_device_has_a_folder: deviceHasFolder follows the module
+    // file, by the id when the file names one.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let (_d, path) = write_pack_file(&simple_pack(SIMPLE_MODULE, &simple_wires()));
+    let before = importer.describe(&path).unwrap();
+    assert_eq!(before["deviceHasFolder"], Value::Bool(false));
+    let folder = dir.0.join("Left stick");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("module.json"), "{}").unwrap();
+    // The pack names its device by id: a folder without that id is not it.
+    assert_eq!(
+        importer.describe(&path).unwrap()["deviceHasFolder"],
+        Value::Bool(false)
+    );
+    fs::write(
+        folder.join("device.json"),
+        "{\"format\":1,\"id\":\"97B77B4007D811F08028444553540000\",\"name\":\"Left stick\"}",
+    )
+    .unwrap();
+    assert_eq!(
+        importer.describe(&path).unwrap()["deviceHasFolder"],
+        Value::Bool(true)
+    );
+}
+
+#[test]
+fn xml_errors_are_worded_as_elementtree_words_them() {
+    // `_needs` raises ElementTree's ParseError for a wire action that is not XML, and the
+    // window says "This file can't be read (<that text>)."
+    let cases: Vec<Value> = serde_json::from_str(include_str!("testdata/xml_errors.json")).unwrap();
+    for case in cases {
+        let text = case["text"].as_str().unwrap();
+        let got = xml_error::parse_error_text(text);
+        assert_eq!(got.as_deref(), case["error"].as_str(), "{text:?}");
+    }
+    let err = needs(&["<a></b>".to_owned()]).unwrap_err();
+    assert_eq!(err, "mismatched tag: line 1, column 5");
+}
+
+#[test]
+fn the_new_device_files_are_written_as_device_export() {
+    // `device_zip.import_device` names "Device Export" in History (the apply after it
+    // names the Device Pack's own, covered by the golden imports).
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let made = importer.import_device(
+        &simple_pack(SIMPLE_MODULE, &simple_wires()),
+        "Left stick",
+        "{97B77B40-07D8-11F0-8028-444553540000}",
+        None,
+    );
+    assert_eq!(made.error, "");
+    assert!(lock(&store.history)
+        .iter()
+        .any(|h| h.ends_with("module.json by Device Export")));
+}
+
+#[test]
+fn a_later_apply_records_the_device_packs_who() {
+    // `import_as_new` writes the folder as "Device Export" (import_device) and the ticked
+    // pieces as "Export / Import Device" (apply_zip).
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let (_d, path) = write_pack_file(&simple_pack(SIMPLE_MODULE, &simple_wires()));
+    let mut sel = selection(&["in.checks", "in.names"]);
+    sel.target_guid = "{97B77B40-07D8-11F0-8028-444553540000}".into();
+    let mut undo = ImportUndo::new();
+    let (out, folder) = importer.import_as_new(&mut undo, "p", &path, "", &sel, None);
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(folder, "Left stick");
+    let history = lock(&store.history).clone();
+    assert!(
+        history.contains(&"replace Left stick/module.json by Export / Import Device".to_owned()),
+        "{history:?}"
+    );
+}
+
+#[test]
+fn preview_fails_where_python_raises_and_answers_where_python_answers() {
+    // A pack that can't be read is an `{ok: false}` answer; only an exception (an action
+    // block that is not XML, from `_needs`) is an `Err`, with the exception's text.
+    let dir = Dir::new();
+    let store = FakeStore::new(&dir.0);
+    let importer = PackImport::new(&store, &NoWorld);
+    let (_d, junk) = write_pack_file(b"not a zip");
+    let answer = importer
+        .preview_import(&junk, "Right stick", &selection(&["in.checks"]), "", None)
+        .unwrap();
+    assert_eq!(answer["ok"], Value::Bool(false));
+    assert_eq!(answer["error"], Value::from("Not a valid zip."));
+    assert_eq!(
+        needs(&["<a></b>".to_owned()]).unwrap_err(),
+        "mismatched tag: line 1, column 5"
+    );
 }

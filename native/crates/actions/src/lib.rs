@@ -38,9 +38,13 @@ pub mod run_command;
 pub mod send_osc;
 pub mod text_to_speech;
 
+pub mod action_state;
+pub mod gmap_write;
+pub(crate) mod log_once;
 pub(crate) mod props;
 #[cfg(test)]
 mod testkit;
+pub mod validity;
 
 use gremlin_core::wiring::ActionFactory;
 

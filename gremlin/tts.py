@@ -12,6 +12,7 @@ import dataclasses
 import enum
 import logging
 from collections import deque
+from collections.abc import Callable
 
 from PySide6 import QtCore
 from PySide6.QtTextToSpeech import (
@@ -41,6 +42,16 @@ class TTSRequest:
 
 # The Qt speech backend used (Windows speech).
 _ENGINE = "winrt"
+
+
+# Test mode (gremlin/test_api.py, 13 S32): a recorder takes each request made
+# while a Run is on, in place of speaking it.
+_recorder: Callable[[TTSRequest, TTSQueueMode], None] | None = None
+
+
+def set_recorder(recorder: Callable[[TTSRequest, TTSQueueMode], None] | None) -> None:
+    global _recorder
+    _recorder = recorder
 
 
 class TTSManager(metaclass=SingletonMetaclass):
@@ -145,6 +156,9 @@ class TTSManager(metaclass=SingletonMetaclass):
         object of the main thread (09 R10).
         """
         if not self._running:
+            return
+        if _recorder is not None:
+            _recorder(request, mode)
             return
         threads.main_call(self._enqueue_now, request, mode)
 

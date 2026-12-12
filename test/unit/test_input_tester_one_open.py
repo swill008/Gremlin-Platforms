@@ -17,9 +17,9 @@ from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
+from rust_hidhide import HidHideModel  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import input_tester_link as link
-from gremlin.ui import hidhide as hh
 from gremlin.ui import input_tester_model
 
 
@@ -96,17 +96,23 @@ def test_restart_always_starts_a_fresh_one(env: SimpleNamespace) -> None:
     assert len(env.started) == 2 and env.raised == []
 
 
-def test_hidhide_page_buttons(env: SimpleNamespace) -> None:
+def test_hidhide_page_buttons(
+    env: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Input Tester raises the open one; Restart Input Tester starts anew."""
-    page = SimpleNamespace(
-        _tester_message="x", changed=SimpleNamespace(emit=lambda: None)
-    )
-    page._launch_tester = lambda fresh: hh.HidHideModel._launch_tester(page, fresh)
-    assert hh.HidHideModel.openInputTester(page) == ""  # type: ignore[arg-type]
-    assert hh.HidHideModel.openInputTester(page) == ""  # type: ignore[arg-type]
-    assert len(env.started) == 1 and env.raised == [1000]
-    assert hh.HidHideModel.restartInputTester(page) == ""  # type: ignore[arg-type]
-    assert len(env.started) == 2 and env.raised == [1000]
+    from gremlin import hidhide_driver
+
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: False)
+    monkeypatch.setattr(hidhide_driver, "list_hid_devices", lambda g=False: [])
+    page = HidHideModel()
+    try:
+        assert page.openInputTester() == ""
+        assert page.openInputTester() == ""
+        assert len(env.started) == 1 and env.raised == [1000]
+        assert page.restartInputTester() == ""
+        assert len(env.started) == 2 and env.raised == [1000]
+    finally:
+        page.delete()
 
 
 def test_a_raise_failure_is_not_a_message(env: SimpleNamespace) -> None:

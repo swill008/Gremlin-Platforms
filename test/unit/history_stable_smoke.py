@@ -98,9 +98,14 @@ def hv(code: str) -> object:
 
 def row_of(entry_id: str) -> int:
     """The row an entry shows on now (-1: not shown), from the page's model."""
-    model = hv("_model")
-    rows = getattr(model, "_rows", [])
-    return next((r for r, e in enumerate(rows) if e.get("id") == entry_id), -1)
+    # The Rust HistoryModel has no Python rows: ask it through QML, by role.
+    return int(
+        hv(
+            "(function(id) { for (var r = 0; r < _model.rowCount(); r++) "
+            "{ if (_model.data(_model.index(r, 0), Qt.UserRole + 1) === id) "
+            "return r } return -1 })(" + json.dumps(entry_id) + ")"
+        )
+    )
 
 
 def item(name: str) -> QtQuick.QQuickItem | None:

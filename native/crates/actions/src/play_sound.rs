@@ -4,7 +4,6 @@
 //! already playing (Sequential, Interrupt, Overlap) is the player's option, not the
 //! action's (`gremlin/audio_player.py`).
 
-use std::collections::HashSet;
 use std::fs::File;
 use std::path::Path;
 
@@ -14,6 +13,8 @@ use gremlin_core::output::SoundRequest;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
+use crate::log_once::log_once;
+
 use crate::props::{read_int, read_string};
 
 /// `PlaySoundFunctor` (action_plugins/play_sound/__init__.py:37).
@@ -21,16 +22,6 @@ struct PlaySound {
     filename: String,
     volume: i32,
     activation: Activation,
-    /// `log_once` keys already logged (`log_once.py`; per action here, not per program).
-    warned: HashSet<String>,
-}
-
-impl PlaySound {
-    fn warn_once(&mut self, key: &str, message: &str) {
-        if self.warned.insert(key.to_owned()) {
-            log::warn!(target: "user", "{message} (shown once; it may keep happening)");
-        }
-    }
 }
 
 /// `util.file_exists_and_is_accessible` (gremlin/util.py:1057).
@@ -45,7 +36,14 @@ impl Action for PlaySound {
         }
         if !file_exists_and_is_accessible(&self.filename) {
             let message = format!("Play Sound: '{}' not found, nothing played", self.filename);
-            self.warn_once("missing", &message);
+            log_once(
+                ctx,
+                "user",
+                "play-sound-missing",
+                &self.filename,
+                log::Level::Warn,
+                &message,
+            );
             return false;
         }
         let request = SoundRequest {
@@ -54,7 +52,14 @@ impl Action for PlaySound {
         };
         if let Err(error) = ctx.outputs.sound().play(request) {
             let message = format!("Play Sound: could not play '{}': {error}", self.filename);
-            self.warn_once("unreadable", &message);
+            log_once(
+                ctx,
+                "user",
+                "play-sound-unreadable",
+                &self.filename,
+                log::Level::Warn,
+                &message,
+            );
             return false;
         }
         true
@@ -72,11 +77,14 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
     let activation = Activation::from_element(element)?;
     let filename = read_string(element, "filename")?;
     let volume = read_int(element, "volume")?;
+    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    if !crate::validity::play_sound(element).is_empty() {
+        return Ok(None);
+    }
     Ok(Some(Box::new(PlaySound {
         filename,
         volume: i32::try_from(volume).unwrap_or(if volume < 0 { i32::MIN } else { i32::MAX }),
         activation,
-        warned: HashSet::new(),
     })))
 }
 

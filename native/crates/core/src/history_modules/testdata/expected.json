@@ -1,0 +1,2049 @@
+{
+ "linesep": "\r\n",
+ "actions": [
+  {
+   "action": {
+    "do": "is_module_file",
+    "path": "Stick A/module.json"
+   },
+   "out": {
+    "value": true
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file",
+    "path": "library/module.json"
+   },
+   "out": {
+    "value": false
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file",
+    "path": "LIBRARY/module.json"
+   },
+   "out": {
+    "value": false
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file",
+    "path": "Stick A/other.json"
+   },
+   "out": {
+    "value": false
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file",
+    "path": "Stick A/sub/module.json"
+   },
+   "out": {
+    "value": false
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file",
+    "path": "module.json"
+   },
+   "out": {
+    "value": false
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file_outside",
+    "path": "..\\elsewhere\\Stick A\\module.json"
+   },
+   "out": {
+    "value": false
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "is_module_file_cased",
+    "path": "Stick A/module.json"
+   },
+   "out": {
+    "value": true
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick A/device.json",
+    "hex": "7b0a202022666f726d6174223a20312c0a2020226964223a20224141414131313131222c0a2020226e616d65223a2022537469636b2041220a7d0a"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": null\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": null
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": null\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2,\n      3\n    ]\n  },\n  \"layout\": {\n    \"rows\": 3\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": null\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": null\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2,\n      3\n    ]\n  },\n  \"layout\": {\n    \"rows\": 3\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick A/pictures/a.png",
+    "hex": "89504e472d70686f746f2d41"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/missing.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"file:///C:/x.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"old/dir/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"C:\\\\no\\\\such\\\\outside.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2,\n      3\n    ]\n  },\n  \"layout\": {\n    \"rows\": 3\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim",
+       "layout",
+       "nodes"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2,\n      3\n    ]\n  },\n  \"layout\": {\n    \"rows\": 3\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/missing.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"file:///C:/x.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"old/dir/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"C:\\\\no\\\\such\\\\outside.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "C:\\no\\such\\outside.png",
+        "keptFile": ""
+       },
+       {
+        "ref": "old/dir/a.png",
+        "keptFile": "c1a9c0850db8877c1dd6b8c8a160afe618fc4da3.png"
+       },
+       {
+        "ref": "pictures/a.png",
+        "keptFile": "c1a9c0850db8877c1dd6b8c8a160afe618fc4da3.png"
+       },
+       {
+        "ref": "pictures/missing.png",
+        "keptFile": ""
+       }
+      ]
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick A/pictures/a.png",
+    "hex": "89504e472d70686f746f2d412d7265706c61636564"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/missing.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"file:///C:/x.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"old/dir/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"C:\\\\no\\\\such\\\\outside.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: calibration, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "nodes"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/missing.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"file:///C:/x.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"old/dir/a.png\"\n    },\n    {\n      \"shape\": \"image\",\n      \"src\": \"C:\\\\no\\\\such\\\\outside.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "C:\\no\\such\\outside.png",
+        "keptFile": ""
+       },
+       {
+        "ref": "old/dir/a.png",
+        "keptFile": "c1a9c0850db8877c1dd6b8c8a160afe618fc4da3.png"
+       },
+       {
+        "ref": "pictures/a.png",
+        "keptFile": "c1a9c0850db8877c1dd6b8c8a160afe618fc4da3.png"
+       },
+       {
+        "ref": "pictures/missing.png",
+        "keptFile": ""
+       }
+      ]
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/a.png",
+        "keptFile": "e85d6fe5cc565b715e18184833918f70b4da1b22.png"
+       }
+      ]
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 2.5\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 2.5\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 2.5\n  }\n}\n"
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"  EVO   OT\\tL  \",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": []\n  },\n  \"layout\": {\n    \"rows\": 9\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 9\n  },\n  \"view\": {\n    \"scale\": 2\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 2.5\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved EVO OT L: checked controls and names, Device Bindings layout, calibration, Output View Appearance",
+     "subject": {
+      "device": "EVO OT L",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "layout",
+       "ui",
+       "view"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {\n      \"1\": 2\n    }\n  },\n  \"ui\": {\n    \"zoom\": 2.5\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/a.png",
+        "keptFile": "e85d6fe5cc565b715e18184833918f70b4da1b22.png"
+       }
+      ]
+     },
+     "after": {
+      "text": "{\n  \"device\": \"  EVO   OT\\tL  \",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": []\n  },\n  \"layout\": {\n    \"rows\": 9\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 9\n  },\n  \"view\": {\n    \"scale\": 2\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/a.png",
+        "keptFile": "e85d6fe5cc565b715e18184833918f70b4da1b22.png"
+       }
+      ]
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n \"device\": \"Stick A\", \"pageW\": 1, \"pageH\": 2, \"kind\": \"hardware\", \"flag\": 1\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"  EVO   OT\\tL  \",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": []\n  },\n  \"layout\": {\n    \"rows\": 9\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 9\n  },\n  \"view\": {\n    \"scale\": 2\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, calibration, Output View Appearance, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "flag",
+       "layout",
+       "nodes",
+       "pageH",
+       "pageW",
+       "ui",
+       "view"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"  EVO   OT\\tL  \",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/a.png\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": []\n  },\n  \"layout\": {\n    \"rows\": 9\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 9\n  },\n  \"view\": {\n    \"scale\": 2\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/a.png",
+        "keptFile": "e85d6fe5cc565b715e18184833918f70b4da1b22.png"
+       }
+      ]
+     },
+     "after": {
+      "text": "{\n \"device\": \"Stick A\", \"pageW\": 1, \"pageH\": 2, \"kind\": \"hardware\", \"flag\": 1\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n \"flag\": true, \"kind\": \"hardware\", \"pageH\": 2.0, \"pageW\": 1.0, \"device\": \"Stick A\"\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n \"device\": \"Stick A\", \"pageW\": 1, \"pageH\": 2, \"kind\": \"hardware\", \"flag\": 1\n}\n"
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\"device\": \"Stick A\", \"pageW\": 5}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n \"flag\": true, \"kind\": \"hardware\", \"pageH\": 2.0, \"pageW\": 1.0, \"device\": \"Stick A\"\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "flag",
+       "kind",
+       "pageH",
+       "pageW"
+      ]
+     },
+     "before": {
+      "text": "{\n \"flag\": true, \"kind\": \"hardware\", \"pageH\": 2.0, \"pageW\": 1.0, \"device\": \"Stick A\"\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\"device\": \"Stick A\", \"pageW\": 5}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"space\": \"s\", \"page\": 1, \"pageH\": 3}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\"device\": \"Stick A\", \"pageW\": 5}\n"
+   },
+   "entries": [
+    {
+     "area": "device-mapping-editor",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "page",
+       "pageH",
+       "photoWell",
+       "space"
+      ]
+     },
+     "before": {
+      "text": "{\"device\": \"Stick A\", \"pageW\": 5}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"space\": \"s\", \"page\": 1, \"pageH\": 3}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"other\": 1}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"space\": \"s\", \"page\": 1, \"pageH\": 3}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "other",
+       "page",
+       "pageH",
+       "space"
+      ]
+     },
+     "before": {
+      "text": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"space\": \"s\", \"page\": 1, \"pageH\": 3}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"other\": 1}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{this is not json",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"other\": 1}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "device",
+       "other",
+       "pageW",
+       "photoWell"
+      ]
+     },
+     "before": {
+      "text": "{\"device\": \"Stick A\", \"pageW\": 5, \"photoWell\": {\"x\": 1}, \"other\": 1}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{this is not json",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{this is not json"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, calibration, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "{this is not json",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "[1, 2]\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, calibration, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "[1, 2]\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": null,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "[1, 2]\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, calibration, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "[1, 2]\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": null,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": 5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": null,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "device-mapping-editor",
+     "title": "Saved 5",
+     "subject": {
+      "device": "5",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "device"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": null,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": 5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": 2.5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {},\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": 5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved 2.5: checked controls and names",
+     "subject": {
+      "device": "2.5",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim",
+       "device"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": 5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": 2.5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {},\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": \"\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": 2.5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {},\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim",
+       "device"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": 2.5,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {},\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\n  \"device\": true,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 2\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved True: checked controls and names",
+     "subject": {
+      "device": "True",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "claim",
+       "device"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": true,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 2\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick A/module.json",
+    "text": "{\"claim\": {\"a\": 3}}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": true,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 2\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick A: checked controls and names, Device Bindings layout, calibration, Device Map",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": true,\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"a\": 2\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\"claim\": {\"a\": 3}}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "library/module.json",
+    "hex": "7b7d"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "library/module.json",
+    "text": "{\n  \"device\": \"Stick A\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": null
+   },
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick C/device.json",
+    "hex": "7b0a202022666f726d6174223a20312c0a2020226964223a2022206363323220222c0a2020226e616d65223a2022537469636b2043220a7d0a"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick C/pictures/p.jpg",
+    "hex": "ffd86a7067"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick C/module.json",
+    "hex": "7b0a202022646576696365223a2022537469636b2043222c0a2020226b696e64223a20226861726477617265222c0a2020226e6f646573223a205b0a202020207b0a202020202020227368617065223a2022696d616765222c0a20202020202022737263223a202270696374757265732f702e6a7067220a202020207d0a20205d2c0a202022636c61696d223a207b0a202020202261786573223a205b0a202020202020312c0a202020202020320a202020205d0a20207d2c0a2020226c61796f7574223a207b0a2020202022726f7773223a20320a20207d2c0a20202263616c6962726174696f6e223a207b0a202020202261786573223a207b7d0a20207d2c0a2020227569223a207b0a20202020227a6f6f6d223a20312e300a20207d0a7d0a"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "before_change",
+    "path": "Stick C/module.json"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick C/pictures/p.jpg",
+    "hex": "ffd86a70672d6e6577"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick C/module.json",
+    "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"x\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": false
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick C: checked controls and names",
+     "subject": {
+      "device": "Stick C",
+      "deviceId": "cc22",
+      "folder": "Stick C",
+      "file": "<MODULES>\\Stick C\\module.json",
+      "fileName": "Stick C/module.json",
+      "parts": [
+       "claim"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/p.jpg",
+        "keptFile": "d54da8f8ed40071d37273ac90671ac91037f6b37.jpg"
+       }
+      ]
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"x\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/p.jpg",
+        "keptFile": "4f7acddf28f259117a0b499fa2a7aceb13b88b5a.jpg"
+       }
+      ]
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "before_change",
+    "path": "Stick C/module.json"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick B/module.json",
+    "text": "{\n  \"device\": \"Stick B\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": null
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick B",
+     "subject": {
+      "device": "Stick B",
+      "deviceId": "",
+      "folder": "Stick B",
+      "file": "<MODULES>\\Stick B\\module.json",
+      "fileName": "Stick B/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick B\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick D/device.json",
+    "hex": "6e6f74206a736f6e"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick D/module.json",
+    "text": "{\n  \"device\": \"Stick D\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": null
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick D",
+     "subject": {
+      "device": "Stick D",
+      "deviceId": "",
+      "folder": "Stick D",
+      "file": "<MODULES>\\Stick D\\module.json",
+      "fileName": "Stick D/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick D\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "delete",
+    "path": "Stick C/module.json",
+    "how": "keep"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "delete",
+    "path": "Stick C/module.json",
+    "how": "unlink"
+   },
+   "out": {},
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Deleted the module file of Stick C",
+     "subject": {
+      "device": "Stick C",
+      "deviceId": "cc22",
+      "folder": "Stick C",
+      "file": "<MODULES>\\Stick C\\module.json",
+      "fileName": "Stick C/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"x\": 1\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/p.jpg",
+        "keptFile": "4f7acddf28f259117a0b499fa2a7aceb13b88b5a.jpg"
+       }
+      ]
+     },
+     "after": null,
+     "kind": "delete"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "delete",
+    "path": "Stick C/module.json",
+    "how": "unlink"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick C/module.json",
+    "hex": "7b0a202022646576696365223a2022537469636b2043222c0a2020226b696e64223a20226861726477617265222c0a2020226e6f646573223a205b0a202020207b0a202020202020227368617065223a2022696d616765222c0a20202020202022737263223a202270696374757265732f702e6a7067220a202020207d0a20205d2c0a202022636c61696d223a207b0a202020202261786573223a205b0a202020202020312c0a202020202020320a202020205d0a20207d2c0a2020226c61796f7574223a207b0a2020202022726f7773223a20320a20207d2c0a20202263616c6962726174696f6e223a207b0a202020202261786573223a207b7d0a20207d2c0a2020227569223a207b0a20202020227a6f6f6d223a20312e300a20207d0a7d0a"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick C/module.json",
+    "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  },\n  \"view\": {\n    \"v\": 1\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n"
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Saved Stick C: Output View Appearance",
+     "subject": {
+      "device": "Stick C",
+      "deviceId": "cc22",
+      "folder": "Stick C",
+      "file": "<MODULES>\\Stick C\\module.json",
+      "fileName": "Stick C/module.json",
+      "parts": [
+       "view"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  },\n  \"view\": {\n    \"v\": 1\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/p.jpg",
+        "keptFile": "4f7acddf28f259117a0b499fa2a7aceb13b88b5a.jpg"
+       }
+      ]
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "delete",
+    "path": "Stick C/module.json",
+    "how": "move",
+    "moved_to": "Stick C/module.json.bad-2026-12-11"
+   },
+   "out": {},
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Started fresh: the damaged module file of Stick C was kept as module.json.bad-2026-12-11",
+     "subject": {
+      "device": "Stick C",
+      "deviceId": "cc22",
+      "folder": "Stick C",
+      "file": "<MODULES>\\Stick C\\module.json",
+      "fileName": "Stick C/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui",
+       "view"
+      ],
+      "movedTo": "<MODULES>\\Stick C\\module.json.bad-2026-12-11"
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"image\",\n      \"src\": \"pictures/p.jpg\"\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  },\n  \"view\": {\n    \"v\": 1\n  }\n}\n",
+      "pictures": [
+       {
+        "ref": "pictures/p.jpg",
+        "keptFile": "4f7acddf28f259117a0b499fa2a7aceb13b88b5a.jpg"
+       }
+      ]
+     },
+     "after": null,
+     "kind": "delete"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "delete",
+    "path": "library/module.json",
+    "how": "unlink"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "write",
+    "path": "Stick C/module.json",
+    "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+    "before_change": true
+   },
+   "out": {
+    "old": null
+   },
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Created the module file of Stick C",
+     "subject": {
+      "device": "Stick C",
+      "deviceId": "cc22",
+      "folder": "Stick C",
+      "file": "<MODULES>\\Stick C\\module.json",
+      "fileName": "Stick C/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": null,
+     "after": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "kind": "save"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "note_delete_old_way",
+    "path": "Stick C/module.json"
+   },
+   "out": {},
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Deleted the module file of Stick C",
+     "subject": {
+      "device": "Stick C",
+      "deviceId": "cc22",
+      "folder": "Stick C",
+      "file": "<MODULES>\\Stick C\\module.json",
+      "fileName": "Stick C/module.json",
+      "parts": [
+       "calibration",
+       "claim",
+       "device",
+       "kind",
+       "layout",
+       "nodes",
+       "ui"
+      ]
+     },
+     "before": {
+      "text": "{\n  \"device\": \"Stick C\",\n  \"kind\": \"hardware\",\n  \"nodes\": [\n    {\n      \"shape\": \"rect\",\n      \"x\": 1\n    }\n  ],\n  \"claim\": {\n    \"axes\": [\n      1,\n      2\n    ]\n  },\n  \"layout\": {\n    \"rows\": 2\n  },\n  \"calibration\": {\n    \"axes\": {}\n  },\n  \"ui\": {\n    \"zoom\": 1.0\n  }\n}\n",
+      "pictures": []
+     },
+     "after": null,
+     "kind": "delete"
+    }
+   ]
+  },
+  {
+   "action": {
+    "do": "put",
+    "path": "Stick A/module.json",
+    "hex": "fffe206e6f74207574662d38"
+   },
+   "out": {},
+   "entries": []
+  },
+  {
+   "action": {
+    "do": "delete",
+    "path": "Stick A/module.json",
+    "how": "unlink"
+   },
+   "out": {},
+   "entries": [
+    {
+     "area": "modules",
+     "title": "Deleted the module file of Stick A",
+     "subject": {
+      "device": "Stick A",
+      "deviceId": "AAAA1111",
+      "folder": "Stick A",
+      "file": "<MODULES>\\Stick A\\module.json",
+      "fileName": "Stick A/module.json",
+      "parts": []
+     },
+     "before": null,
+     "after": null,
+     "kind": "delete"
+    }
+   ]
+  }
+ ],
+ "refs": [
+  {
+   "doc": {
+    "device": "Stick A",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect"
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": null
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2,
+      3
+     ]
+    },
+    "layout": {
+     "rows": 3
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/a.png"
+     },
+     {
+      "shape": "image",
+      "src": "pictures/missing.png"
+     },
+     {
+      "shape": "image",
+      "src": "file:///C:/x.png"
+     },
+     {
+      "shape": "image",
+      "src": "old/dir/a.png"
+     },
+     {
+      "shape": "image",
+      "src": "C:\\no\\such\\outside.png"
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": [
+    "C:\\no\\such\\outside.png",
+    "file:///C:/x.png",
+    "old/dir/a.png",
+    "pictures/a.png",
+    "pictures/missing.png"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/a.png"
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {
+      "1": 2
+     }
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": [
+    "pictures/a.png"
+   ]
+  },
+  {
+   "doc": {
+    "device": "  EVO   OT\tL  ",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/a.png"
+     }
+    ],
+    "claim": {
+     "axes": []
+    },
+    "layout": {
+     "rows": 9
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 9
+    },
+    "view": {
+     "scale": 2
+    }
+   },
+   "refs": [
+    "pictures/a.png"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "pageW": 1,
+    "pageH": 2,
+    "kind": "hardware",
+    "flag": 1
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "pageW": 5
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "pageW": 5,
+    "photoWell": {
+     "x": 1
+    },
+    "space": "s",
+    "page": 1,
+    "pageH": 3
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "pageW": 5,
+    "photoWell": {
+     "x": 1
+    },
+    "other": 1
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick A",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": null,
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": 5,
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": 2.5,
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {},
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "a": 1
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": true,
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "a": 2
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "claim": {
+     "a": 3
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/p.jpg"
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": [
+    "pictures/p.jpg"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/p.jpg"
+     }
+    ],
+    "claim": {
+     "x": 1
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": [
+    "pictures/p.jpg"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick B",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick D",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/p.jpg"
+     }
+    ],
+    "claim": {
+     "x": 1
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": [
+    "pictures/p.jpg"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/p.jpg"
+     }
+    ],
+    "claim": {
+     "x": 1
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": [
+    "pictures/p.jpg"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/p.jpg"
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    },
+    "view": {
+     "v": 1
+    }
+   },
+   "refs": [
+    "pictures/p.jpg"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "image",
+      "src": "pictures/p.jpg"
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    },
+    "view": {
+     "v": 1
+    }
+   },
+   "refs": [
+    "pictures/p.jpg"
+   ]
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  },
+  {
+   "doc": {
+    "device": "Stick C",
+    "kind": "hardware",
+    "nodes": [
+     {
+      "shape": "rect",
+      "x": 1
+     }
+    ],
+    "claim": {
+     "axes": [
+      1,
+      2
+     ]
+    },
+    "layout": {
+     "rows": 2
+    },
+    "calibration": {
+     "axes": {}
+    },
+    "ui": {
+     "zoom": 1.0
+    }
+   },
+   "refs": []
+  }
+ ]
+}

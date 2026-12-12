@@ -283,8 +283,6 @@ os._exit(0)
 """
 
 _NAMES = [
-    "ConfigGroupModel",
-    "ConfigEntryModel",
     "WindowPlacement",
     "PairLiveThrottle",
     "ModulePairAxisModel",

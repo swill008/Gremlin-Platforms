@@ -44,31 +44,17 @@ def test_no_parent_does_not_merge_whole_vendor():
     assert len(keys) == 5
 
 
-def test_devices_sort_by_name_then_id():
-    from gremlin.ui import hidhide as hh
-    rows = [
-        {"name": "VKBsim Gladiator EVO R", "instanceId": r"HID\B"},
-        {"name": "HID-compliant game controller", "instanceId": r"HID\Z"},
-        {"name": "Elgato Stream Deck", "instanceId": r"HID\C"},
-        {"name": "hid-compliant game controller", "instanceId": r"HID\A"},
-    ]
-    assert [r["instanceId"] for r in hh._sorted_devices(rows)] == [
-        r"HID\C", r"HID\A", r"HID\Z", r"HID\B",
-    ]
-
-
 def test_saved_programs_load_sorted():
     import json
 
-    from gremlin import hidhide_setup
-    from gremlin.ui import hidhide as hh
+    from gremlin import config, hidhide_setup
     saved = json.dumps([
         {"name": "Star Citizen", "path": r"C:\sc.exe"},
         {"name": "DCS", "path": r"C:\dcs.exe"},
         {"name": "elite", "path": r"C:\ed.exe"},
     ])
     with patch.object(hidhide_setup, "ensure_options"), patch.object(
-        hh.config.Configuration, "value", return_value=saved
+        config.Configuration, "value", return_value=saved
     ):
         names = [r["name"] for r in hidhide_setup.load_games()]
     assert names == ["DCS", "elite", "Star Citizen"]

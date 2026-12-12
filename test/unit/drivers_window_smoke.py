@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """Opens qml/WindowDrivers.qml, DialogDriverPrompt, XboxDriverCheck and the
-Home page off-screen with a fake DriversModel (registered as Gremlin.Device
-DriversModel unless the real one is importable), presses the buttons and
-prints what happened as JSON, for test_drivers_window.py."""
+Home page off-screen with the real Rust DriversModel (Gremlin.Backend) over a
+fake Python backend (a world of installed versions, vJoy devices, busy ids and
+a helper that finishes at once), presses the buttons and prints what happened
+as JSON, for test_drivers_window.py."""
 
 from __future__ import annotations
 
@@ -36,260 +37,90 @@ import gremlin.ui.osc_card_status  # noqa: E402, F401  (OscCardStatus)
 import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
 
 calls: list[str] = []
-made: list[object] = []
 
 
 ALL_AXES = ["x", "y", "z", "rx", "ry", "rz", "sl0", "sl1"]
 
 
-def _dev(i: int, axes: list | None = None, buttons: int = 128, hats: int = 4) -> dict:
-    return {"id": i, "axes": list(ALL_AXES if axes is None else axes),
-            "buttons": buttons, "hats": hats}
+class World:
+    """What the fake Windows has: versions, vJoy devices, busy ids, lost
+    devices, and what the helper was asked to do."""
+
+    def __init__(self) -> None:
+        import tempfile
+
+        self.app = Path(tempfile.mkdtemp(prefix="gremlin-drivers-smoke-"))
+        (self.app / "drivers").mkdir()
+        self.versions = {"vjoy": "", "vigembus": "1.21.442.0", "hidhide": "1.5.230"}
+        self.current: list = []
+        self.busy: list[int] = []
+        self.lost_result: list = []  # reported lost by the next vJoy update / set-up
+        self.launches: list[list] = []  # the jobs of each helper start
+        self.restarts = 0
+
+    @property
+    def lost_file(self) -> Path:
+        return self.app / "vjoy_lost.json"
+
+    def ops(self) -> list[str]:
+        return [j.op for jobs in self.launches for j in jobs]
 
 
-class FakeDrivers(QtCore.QObject):
-    changed = QtCore.Signal()
-    finished = QtCore.Signal()
-    inUseRead = QtCore.Signal()
+world = World()
 
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        made.append(self)
-        self._rows = [
-            {"key": "vjoy", "name": "vJoy", "installed": "", "bundled": "2.2.2.0",
-             "state": "missing", "label": "not installed", "ticked": True,
-             "tickable": True},
-            {"key": "vigembus", "name": "ViGEmBus", "installed": "1.21.442.0",
-             "bundled": "1.22.0", "state": "older",
-             "label": "update available: 1.21.442.0 → 1.22.0", "ticked": False,
-             "tickable": True},
-            {"key": "hidhide", "name": "HidHide", "installed": "1.5.230",
-             "bundled": "1.5.230", "state": "same", "label": "1.5.230",
-             "ticked": False, "tickable": False},
-        ]
-        # The vJoy layout is the real model's, so a tick box drives the real
-        # setAxis; everything else here is the fake.
+
+class Process:
+    def running(self) -> bool:
+        return True
+
+    def close(self) -> None:
+        pass
+
+
+class PyDrivers:
+    """The Python side the Rust DriversModel is given."""
+
+    def installed_versions(self):
+        return list(world.versions.items())
+
+    def app_dir(self):
+        return str(world.app)
+
+    def temp_dir(self):
+        return str(world.app)
+
+    def lost_path(self):
+        return str(world.lost_file)
+
+    def vjoy_devices(self):
+        return [(d.id, list(d.axes), d.buttons, d.hats) for d in world.current]
+
+    def busy_ids(self):
+        return list(world.busy)
+
+    def launch(self, file, params):
         from gremlin import drivers
-        from gremlin.ui.drivers_model import DriversModel
 
-        # vJoy installed, so an edited layout plans a vjoy_setup job and the
-        # real alikeWarning() has devices to check.
-        vjoy = drivers.DriverStatus("vjoy", "vJoy", "2.2.2.0", "2.2.2.0", "same")
-        # What vJoy has now and which ids vJoyConfig calls busy; the script
-        # changes these, then calls self._real.reload().
-        self.world: dict[str, list] = {"current": [], "busy": []}
-        self._real = DriversModel(status_source=lambda: [vjoy], app=lambda: None,
-                                  vjoy_reader=lambda: list(self.world["current"]),
-                                  busy_reader=lambda: list(self.world["busy"]),
-                                  background=lambda n, w, d: d(w()))
-        self._real.changed.connect(self.changed)
-        self._real.inUseRead.connect(self.inUseRead)
-        self._busy = False
-        # A vJoy update keeps the devices (06 S185): the info box text, the
-        # lost box text and the lost rows; the script sets them.
-        self.info = ""
-        self.lost = ""
-        self.lost_rows: list[dict] = []
+        parts = params.split('"')
+        jobs = drivers.read_jobs(parts[1])
+        world.launches.append(jobs)
+        results = []
+        for i, job in enumerate(jobs):
+            result = drivers.JobResult(
+                "done",
+                "Installed 2.2.2.0"
+                if (job.op, job.driver) == ("install", "vjoy")
+                else "",
+                restart=(i == 0),
+            )
+            if job.driver == "vjoy" and job.op in ("update", "vjoy_setup"):
+                result.lost = list(world.lost_result)
+            results.append(result)
+        drivers.write_results(parts[3], results, True)
+        return Process()
 
-    @QtCore.Property(list, notify=changed)
-    def rows(self):
-        return self._rows
-
-    @QtCore.Property(list, constant=True)
-    def presets(self):
-        return ["1 device, full", "2 devices, full", "Custom"]
-
-    @QtCore.Property(str, notify=changed)
-    def vjoyPreset(self):
-        return self._real.vjoyPreset
-
-    @QtCore.Property(list, notify=changed)
-    def vjoyDevices(self):
-        return self._real.vjoyDevices
-
-    @QtCore.Property(str, notify=changed)
-    def addPreview(self):
-        return self._real.addPreview
-
-    @QtCore.Property(list, constant=True)
-    def vjoyAxes(self):
-        return self._real.vjoyAxes
-
-    @QtCore.Property(list, notify=changed)
-    def vjoyCurrent(self):
-        return [_dev(1, ["x", "y", "z", "rx", "ry", "rz"], 32, 1),
-                _dev(2, ["x"], 1, 0), _dev(3, ["sl0", "sl1"], 2, 2),
-                _dev(4, ["x", "y", "sl0"], 8, 0)]
-
-    @QtCore.Property(bool, notify=changed)
-    def vjoyEdited(self):
-        return self._real.vjoyEdited
-
-    @QtCore.Slot(list, int, int, result=str)
-    def deviceSummary(self, axes, buttons, hats):
-        return self._real.deviceSummary(axes, buttons, hats)
-
-    @QtCore.Slot(int, str, bool)
-    def setAxis(self, index, name, on):
-        calls.append(f"axis {index} {name} {on}")
-        self._real.setAxis(index, name, on)
-
-    @QtCore.Property(str, notify=changed)
-    def vjoyWarning(self):
-        return ("Running games will lose the vJoy devices until they restart."
-                if self._real.vjoyEdited else "")
-
-    @QtCore.Property(bool, notify=changed)
-    def busy(self):
-        return self._busy
-
-    @QtCore.Property(str, notify=changed)
-    def progress(self):
-        return "Installing vJoy 2.2.2.0…" if self._busy else ""
-
-    @QtCore.Property(list, notify=changed)
-    def results(self):
-        return [{"driver": "vJoy", "state": "done", "message": "Installed 2.2.2.0"}]
-
-    @QtCore.Property(bool, notify=changed)
-    def restartNeeded(self):
-        return True
-
-    @QtCore.Property(bool, notify=changed)
-    def pendingHidHide(self):
-        return True
-
-    @QtCore.Property(str, notify=changed)
-    def pendingVersion(self):
-        return "1.5.231"
-
-    @QtCore.Slot()
-    def reload(self):
-        calls.append("reload")
-
-    @QtCore.Slot(str, bool)
-    def setTicked(self, key, on):
-        calls.append(f"tick {key} {on}")
-
-    @QtCore.Slot(str)
-    def setPreset(self, name):
-        calls.append(f"preset {name}")
-        self._real.setPreset(name)
-
-    @QtCore.Slot(int)
-    def setDeviceCount(self, n):
-        calls.append(f"count {n}")
-        self._real.setDeviceCount(n)
-
-    @QtCore.Slot()
-    def addDevice(self):
-        calls.append("add")
-        self._real.addDevice()
-
-    @QtCore.Slot(int, list, int, int)
-    def setDevice(self, index, axes, buttons, hats):
-        calls.append(f"device {index} {axes} {buttons} {hats}")
-        self._real.setDevice(index, axes, buttons, hats)
-
-    @QtCore.Slot(int)
-    def removeDevice(self, index):
-        calls.append(f"remove {index}")
-        self._real.removeDevice(index)
-
-    @QtCore.Slot(int, int, result=str)
-    def showingText(self, first, count):
-        return self._real.showingText(first, count)
-
-    @QtCore.Slot(result=str)
-    def inUseWarning(self):
-        calls.append("inUseWarning")
-        return self._real.inUseWarning()
-
-    @QtCore.Slot(result=bool)
-    def changesVjoy(self):
-        return self._real.changesVjoy()
-
-    @QtCore.Slot()
-    def refreshInUse(self):
-        calls.append("refreshInUse")
-        self._real.refreshInUse()
-
-    def _get_run(self):
-        return self._real.runActive
-
-    def _set_run(self, on):
-        calls.append(f"runActive {bool(on)}")
-        self._real.runActive = on
-
-    runActive = QtCore.Property(bool, fget=_get_run, fset=_set_run, notify=changed)
-
-    @QtCore.Slot(result=str)
-    def describe(self):
-        return "Install vJoy 2.2.2.0 now."
-
-    @QtCore.Slot(result=str)
-    def alikeWarning(self):
-        calls.append("alikeWarning")
-        return self._real.alikeWarning()
-
-    @QtCore.Slot(result=bool)
-    def apply(self):
-        calls.append("apply")
-        return True
-
-    @QtCore.Slot(result=str)
-    def updateInfo(self):
-        calls.append("updateInfo")
-        return self.info
-
-    @QtCore.Slot(result=str)
-    def lostText(self):
-        return self.lost
-
-    @QtCore.Slot(result=bool)
-    def repairNow(self):
-        calls.append("repairNow")
-        return True
-
-    @QtCore.Slot()
-    def repairLater(self):
-        calls.append("repairLater")
-
-    @QtCore.Slot(int, result=bool)
-    def repairDevice(self, vjoy_id):
-        calls.append(f"repairDevice {vjoy_id}")
-        return True
-
-    @QtCore.Property(list, notify=changed)
-    def vjoyLost(self):
-        return self.lost_rows
-
-    @QtCore.Slot(result=bool)
-    def finishHidHide(self):
-        calls.append("finishHidHide")
-        return True
-
-    @QtCore.Slot()
-    def restartNow(self):
-        calls.append("restartNow")
-
-    @QtCore.Slot()
-    def laterHidHide(self):
-        calls.append("laterHidHide")
-
-
-if importlib.util.find_spec("gremlin.ui.drivers_model") is None:
-    QtQml.qmlRegisterType(FakeDrivers, "Gremlin.Device", 1, 0, "DriversModel")
-else:
-    # Not the real model: the fake is the contract's API with known values.
-    QtQml.qmlRegisterType(FakeDrivers, "Gremlin.Device", 1, 0, "DriversModel")
-
-# The windows make it with ModelFactory.create, which looks the name up in
-# ta.QML_TYPES: the fake goes there.
-import gremlin.ui.model_factory  # noqa: E402, F401  (the singleton)
-from gremlin.ui import type_aliases as ta  # noqa: E402
-
-ta.QML_TYPES["DriversModel"] = FakeDrivers
+    def restart(self):
+        world.restarts += 1
 
 
 class FakeBackend(QtCore.QObject):
@@ -311,6 +142,12 @@ class FakeBackend(QtCore.QObject):
 
 
 app = QtGui.QGuiApplication([sys.argv[0]])
+from gremlin import rust_ui  # noqa: E402
+from gremlin.ui import rust_install  # noqa: E402
+
+rust_install.install_drivers(PyDrivers())
+# Short polls, and the vJoyConfig reads on the Qt thread.
+rust_ui.load().set_drivers_test_hooks(5, True)
 engine = QtQml.QQmlEngine()
 _backend = FakeBackend()
 engine.rootContext().setContextProperty("backend", _backend)
@@ -376,6 +213,55 @@ def click(root: QtCore.QObject, name: str) -> None:
     QtCore.QMetaObject.invokeMethod(item, "clicked")
 
 
+class Model:
+    """The window's DriversModel (the Rust one), driven through QML like the
+    window drives it."""
+
+    def __init__(self, root: QtCore.QObject) -> None:
+        self.root = root
+
+    def run(self, code: str):
+        expression = QtQml.QQmlExpression(
+            QtQml.QQmlEngine.contextForObject(self.root), self.root, code
+        )
+        value, _ = expression.evaluate()
+        assert not expression.hasError(), expression.error().toString()
+        return value
+
+    @property
+    def vjoyDevices(self):
+        return self.run("drivers.vjoyDevices")
+
+    def reload(self):
+        self.run("drivers.reload()")
+
+    def setPreset(self, name):
+        self.run(f"drivers.setPreset({json.dumps(name)})")
+
+    def setDeviceCount(self, n):
+        self.run(f"drivers.setDeviceCount({n})")
+
+    def setDevice(self, index, axes, buttons, hats):
+        names = json.dumps(list(axes))
+        self.run(f"drivers.setDevice({index}, {names}, {buttons}, {hats})")
+
+    def setAxis(self, index, name, on):
+        self.run(f"drivers.setAxis({index}, {json.dumps(name)}, {json.dumps(on)})")
+
+    def setTicked(self, key, on):
+        self.run(f"drivers.setTicked({json.dumps(key)}, {json.dumps(on)})")
+
+
+def apply_through() -> None:
+    """Apply, OK, and Yes on the box that follows."""
+    click(win, "driversApply")
+    settle(300)
+    click(win, "driverPromptOk")
+    settle(300)
+    click(win, "driverPromptOk")
+    settle(500)
+
+
 win = create("WindowDrivers.qml")
 win.show()
 settle(400)
@@ -398,8 +284,6 @@ out["hint"] = prop(win, "vjoyHint", "text")
 out["showingOne"] = prop(win, "vjoyShowing", "text")
 out["warning"] = prop(win, "vjoyWarning", "text")
 out["warningVisible"] = prop(win, "vjoyWarning", "visible")
-out["result0"] = prop(win, "driverResult_0", "text")
-out["restartVisible"] = prop(win, "driversRestart", "visible")
 out["applyText"] = prop(win, "driversApply", "text")
 
 out["rowOrder"] = [c.objectName() for c in child(win, "driverRow_vjoy").parentItem()
@@ -410,8 +294,9 @@ tick = child(win, "driverTick_vigembus")
 assert tick is not None
 QtCore.QMetaObject.invokeMethod(tick, "click")
 settle()
+fake = Model(win)
+out["rowsTicked"] = {r["key"]: r["ticked"] for r in fake.run("drivers.rows")}
 # Preset to Custom through the model, then the editor shows.
-fake = made[0]
 fake.setPreset("Custom")
 settle(300)
 out["customAfter"] = prop(win, "vjoyRow_0", "visible")
@@ -434,15 +319,19 @@ settle(300)
 prompt = child(win, "driverPrompt")
 out["promptOpen"] = bool(prompt.property("opened")) if prompt else False
 out["promptBody"] = prop(win, "driverPromptBody", "text")
-out["applyBeforeOk"] = "apply" in calls
+out["describe"] = fake.run("drivers.describe()")
+out["applyBeforeOk"] = bool(world.launches)
 click(win, "driverPromptOk")
-settle(300)
-out["applyAfterOk"] = "apply" in calls
+settle(500)
+out["applyAfterOk"] = bool(world.launches)
+out["applyOps"] = world.ops()
+out["result0"] = prop(win, "driverResult_0", "text")
+out["restartVisible"] = prop(win, "driversRestart", "visible")
 click(win, "driversRestartNow")
 click(win, "driversRestartLater")
 settle()
 out["restartHidden"] = not prop(win, "driversRestart", "visible", True)
-out["calls"] = list(calls)
+out["restarts"] = world.restarts
 
 # Alike devices (D-01-VJOY-COUNTDOWN): after OK a Yes/No box; No keeps the
 # editor and runs nothing, Yes applies.
@@ -451,6 +340,7 @@ first = fake.vjoyDevices[0]
 fake.setDevice(1, list(first["axes"]), first["buttons"], first["hats"])
 settle(300)
 calls.clear()
+launched0 = len(world.launches)
 click(win, "driversApply")
 settle(300)
 click(win, "driverPromptOk")
@@ -460,11 +350,11 @@ out["alikeTitle"] = prop(win, "driverPromptTitle", "text")
 out["alikeBody"] = prop(win, "driverPromptBody", "text")
 out["alikeOk"] = prop(win, "driverPromptOk", "text")
 out["alikeCancel"] = prop(win, "driverPromptCancel", "text")
-out["alikeApplyBefore"] = "apply" in calls
+out["alikeApplyBefore"] = len(world.launches) > launched0
 click(win, "driverPromptCancel")
 settle(300)
 out["alikeNoClosed"] = not (prompt.property("opened") if prompt else True)
-out["alikeNoApply"] = "apply" in calls
+out["alikeNoApply"] = len(world.launches) > launched0
 out["alikeNoEditor"] = prop(win, "vjoyRow_1", "visible")
 out["alikeNoDevices"] = len(fake.vjoyDevices)
 click(win, "driversApply")
@@ -473,7 +363,7 @@ click(win, "driverPromptOk")
 settle(300)
 click(win, "driverPromptOk")
 settle(300)
-out["alikeYesApply"] = calls.count("apply")
+out["alikeYesApply"] = len(world.launches) - launched0
 
 # Grow, then scroll inside the list: 16 devices don't fit at 720 px; the
 # window doesn't scroll and Apply stays in view.
@@ -532,24 +422,20 @@ p0 = add_row.mapToItem(
 )
 out["addRowScrolledIn"] = 0 <= p0.y() <= win.height()
 out["addPreview15"] = prop(win, "vjoyAddPreview", "text")
-calls.clear()
 from PySide6 import QtTest  # noqa: E402
 
 QtTest.QTest.mouseClick(win, QtCore.Qt.MouseButton.LeftButton,
                         QtCore.Qt.KeyboardModifier.NoModifier,
                         QtCore.QPoint(int(p0.x()), int(p0.y())))
 settle(300)
-out["addCalls"] = list(calls)
 out["addIdsAfter"] = [d["id"] for d in fake.vjoyDevices]
 out["addNewButtons"] = fake.vjoyDevices[-1]["buttons"]
 fake.setDeviceCount(4)
 settle(300)
 
 # The row's ✕ removes that device; lowering Devices removes the highest.
-calls.clear()
 click(win, "vjoyRemove_1")
 settle(300)
-out["removeCalls"] = list(calls)
 out["idsAfterRemove"] = [d["id"] for d in fake.vjoyDevices]
 fake.setDeviceCount(2)
 settle(300)
@@ -567,9 +453,10 @@ settle(300)
 out["lastAxisStill"] = prop(win, "vjoyAxis_0_x", "checked")
 
 # In use by another program: vJoy 2 busy.
-fake.world["current"] = [drivers.new_device(1), drivers.new_device(2)]
-fake.world["busy"] = [2]
-fake._real.reload()
+world.versions["vjoy"] = "2.2.2.0"
+world.current = [drivers.new_device(1), drivers.new_device(2)]
+world.busy = [2]
+fake.reload()
 fake.setPreset("2 devices, full")
 settle(300)
 out["inUseRow"] = [prop(win, f"vjoyName_{i}", "inUse") for i in (0, 1)]
@@ -583,7 +470,7 @@ out["styleDanger"] = _style.property("danger").name() if _style else None
 out["styleFg"] = _style.property("fg").name() if _style else None
 fake.setDevice(1, list(drivers.VJOY_AXES), 100, 2)  # vJoy 2 changed
 settle(300)
-calls.clear()
+launched0 = len(world.launches)
 click(win, "driversApply")
 settle(300)
 click(win, "driverPromptOk")
@@ -594,15 +481,14 @@ out["inUseButtons"] = [prop(win, "driverPromptOk", "text"),
                        prop(win, "driverPromptCancel", "text")]
 click(win, "driverPromptCancel")
 settle(300)
-out["inUseNoCalls"] = list(calls)
-calls.clear()
+out["inUseNoApplied"] = len(world.launches) > launched0
 click(win, "driversApply")
 settle(300)
 click(win, "driverPromptOk")
 settle(300)
 click(win, "driverPromptOk")  # Yes on the in-use box
-settle(300)
-out["inUseYesCalls"] = list(calls)
+settle(500)
+out["inUseYesApplied"] = len(world.launches) - launched0
 
 # Our own Run is on: vJoy 2 isn't marked; Apply asks to stop Run first,
 # Yes stops it, the busy ids are read again, then the in-use box.
@@ -610,6 +496,7 @@ _backend.set_active(True)
 settle(300)
 out["runHidesInUse"] = prop(win, "vjoyName_1", "inUse")
 calls.clear()
+launched0 = len(world.launches)
 click(win, "driversApply")
 settle(300)
 click(win, "driverPromptOk")
@@ -621,6 +508,7 @@ out["runButtons"] = [prop(win, "driverPromptOk", "text"),
 click(win, "driverPromptCancel")  # No: nothing happens
 settle(300)
 out["runNoCalls"] = list(calls)
+out["runNoApplied"] = len(world.launches) > launched0
 calls.clear()
 click(win, "driversApply")
 settle(300)
@@ -629,6 +517,7 @@ settle(300)
 click(win, "driverPromptOk")  # Yes: Run stops
 settle(500)
 out["runYesCalls"] = list(calls)
+out["runYesApplied"] = len(world.launches) > launched0
 out["runYesNext"] = prop(win, "driverPromptTitle", "text")
 out["runYesBackend"] = _backend.active
 click(win, "driverPromptCancel")
@@ -638,8 +527,12 @@ settle(300)
 # comes after the what-will-happen prompt, before the in-use box.
 _v2 = drivers.VJoyDevice(2, ("x", "y", "z"), 32, 0)
 _v4 = drivers.VJoyDevice(4, drivers.VJOY_AXES, 32, 0)
-fake.info = drivers.update_info_text([_v2, _v4])
-calls.clear()
+world.versions["vjoy"] = "2.1.9.1"
+world.current = [_v2, _v4]
+fake.reload()
+fake.setTicked("vjoy", True)
+settle(300)
+launched0 = len(world.launches)
 click(win, "driversApply")
 settle(300)
 click(win, "driverPromptOk")
@@ -649,15 +542,16 @@ out["infoTitle"] = prop(win, "driverPromptTitle", "text")
 out["infoBody"] = prop(win, "driverPromptBody", "text")
 out["infoOk"] = prop(win, "driverPromptOk", "text")
 out["infoCancelVisible"] = prop(win, "driverPromptCancel", "visible")
-out["infoCallsBefore"] = list(calls)
+out["infoLaunchedBefore"] = len(world.launches) > launched0
 click(win, "driverPromptOk")
 settle(300)
 out["infoNext"] = prop(win, "driverPromptTitle", "text")
-out["infoCallsAfter"] = list(calls)
+out["infoLaunchedAfter"] = len(world.launches) > launched0
 click(win, "driverPromptCancel")
 settle(300)
-fake.info = ""
-calls.clear()
+world.versions["vjoy"] = "2.2.2.0"
+fake.reload()
+settle(300)
 click(win, "driversApply")
 settle(300)
 click(win, "driverPromptOk")
@@ -666,37 +560,35 @@ out["noInfoNext"] = prop(win, "driverPromptTitle", "text")
 click(win, "driverPromptCancel")
 settle(300)
 
-# After the results: the update lost a device.
-fake.lost = drivers.lost_text([_v4])
-calls.clear()
-fake.finished.emit()
-settle(300)
+# After the results: the update lost a device (the helper's result names it).
+world.lost_result = [_v4]
+launched0 = len(world.launches)
+apply_through()
 out["lostOpen"] = bool(prompt.property("opened"))
 out["lostTitle"] = prop(win, "driverPromptTitle", "text")
 out["lostBody"] = prop(win, "driverPromptBody", "text")
 out["lostButtons"] = [prop(win, "driverPromptOk", "text"),
                       prop(win, "driverPromptCancel", "text")]
-click(win, "driverPromptOk")
-settle(300)
-out["lostNowCalls"] = list(calls)
-calls.clear()
-fake.finished.emit()
-settle(300)
-click(win, "driverPromptCancel")
-settle(300)
-out["lostLaterCalls"] = list(calls)
-fake.lost = ""
-calls.clear()
-fake.finished.emit()
-settle(300)
+launched1 = len(world.launches)
+click(win, "driverPromptOk")  # Repair Now
+settle(500)
+out["lostNowRuns"] = len(world.launches) - launched1
+out["lostNowOps"] = [j.op for j in world.launches[-1]]
+out["lostNowDevices"] = [d.id for d in world.launches[-1][0].devices]
+apply_through()
+launched1 = len(world.launches)
+click(win, "driverPromptCancel")  # Repair Later
+settle(500)
+out["lostLaterRuns"] = len(world.launches) - launched1
+world.lost_result = []
+apply_through()
 out["nothingLostOpen"] = bool(prompt.property("opened"))
-out["nothingLostCalls"] = list(calls)
 
 # Remembered lost devices: rows marked "lost in the vJoy update", Repair.
 out["lostRowBefore"] = child(win, "vjoyLostRow_0") is not None
-fake.lost_rows = [{"id": 4, "axes": list(_v4.axes), "buttons": 32, "hats": 0,
-                   "summary": "8 axes (X-S2), 32 buttons, 0 hats"}]
-fake.changed.emit()
+world.current = [drivers.new_device(1)]
+drivers.write_lost([_v4], world.lost_file)
+fake.reload()
 settle(300)
 out["lostRowName"] = prop(win, "vjoyLostName_0", "text")
 out["lostRowSummary"] = prop(win, "vjoyLostSummary_0", "text")
@@ -704,28 +596,36 @@ out["lostRowMark"] = prop(win, "vjoyLostMark_0", "text")
 out["lostRowMarkColor"] = prop(win, "vjoyLostMark_0", "color").name()
 out["styleWarn"] = _style.property("warn").name() if _style else None
 out["lostRowRepair"] = prop(win, "vjoyLostRepair_0", "text")
-calls.clear()
+launched1 = len(world.launches)
 click(win, "vjoyLostRepair_0")
-settle(300)
-out["lostRowCalls"] = list(calls)
-fake.lost_rows = []
-fake.changed.emit()
+settle(500)
+ran = world.launches[launched1:]
+out["lostRowOps"] = [j.op for j in ran[-1]] if ran else []
+out["lostRowDevices"] = [d.id for d in ran[-1][0].devices] if ran else []
+world.lost_file.unlink()
+fake.reload()
 settle(300)
 out["lostRowGone"] = not prop(win, "vjoyLostRow_0", "visible", False)
 
-# Step 2 through the window property.
-calls.clear()
+# Step 2 through the window property: install from pending.json, then the
+# restart prompt.
+drivers.write_pending(world.app, {"hidhide": {
+    "version": "1.5.231", "file": str(world.app / "drivers" / "hh.exe"),
+    "kind": "bundled"}})
+launched1 = len(world.launches)
 win2 = create("WindowDrivers.qml", {"finishHidHideOnOpen": True})
 win2.show()
-settle(400)
-out["finishCalls"] = list(calls)
-fake2 = made[1]
-fake2.finished.emit()
-settle(300)
+settle(700)
+ran = world.launches[launched1:]
+out["finishOps"] = [(j.op, j.driver) for j in ran[-1]] if ran else []
 out["restartPromptTitle"] = prop(win2, "driverPromptTitle", "text")
 out["restartPromptBody"] = prop(win2, "driverPromptBody", "text")
 out["restartPromptOk"] = prop(win2, "driverPromptOk", "text")
 out["restartPromptCancel"] = prop(win2, "driverPromptCancel", "text")
+# The update's step 2 put off: pending.json is back for Home's line.
+drivers.write_pending(world.app, {"hidhide": {
+    "version": "1.5.231", "file": str(world.app / "drivers" / "hh.exe"),
+    "kind": "bundled"}})
 
 # Xbox driver check.
 check = create("XboxDriverCheck.qml")

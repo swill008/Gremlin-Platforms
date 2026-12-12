@@ -44,6 +44,10 @@ impl Action for MergeAxis {
 /// `MergeAxisData._from_xml` (:187), with the base `from_xml` activation mode (unused).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     Activation::from_element(element)?;
+    // Python `is_unfinished`: an axis not chosen leaves it out of the Run (05 Q3).
+    if !crate::validity::merge_axis(element).is_empty() {
+        return Ok(None);
+    }
     required(element, "label")?;
     let axis1 = axis_ref(element, "axis1")?;
     let axis2 = axis_ref(element, "axis2")?;

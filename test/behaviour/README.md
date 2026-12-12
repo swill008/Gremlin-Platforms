@@ -115,8 +115,9 @@ stopped, loads the next profile (a copy in a temporary folder), calls
 | `test_load_profile.py` | new | switch during a Run, the new profile runs, a missing file leaves the Run |
 | `test_description_reference.py` | new | Description changes no output; one action on two inputs (what Reference makes) |
 | `test_own_keys_and_stop_rest.py` | new | a key the program sends comes back as keyboard input (`profiles/key_loopback.xml`); Stop rests vJoy through recorded writes, which appear in `changes` |
+| `test_health.py` | new (W-MAP30) | the Health count in `state` (`avjoy_map_to_vjoy.xml`): a profile whose outputs are all there has no problems; a binding to a vJoy that is not there is counted; a button the vJoy lacks is counted; opening a good profile clears the count; 4 tests |
 | `test_state.py` | new | the `state` keys in Python's order, and Screen Saver Mode off; 2 tests |
-| `test_scripts.py` | new (G-APP, 2026-12-11) | a profile's `<script>` callbacks drive vJoy and switch the mode, and a periodic callback runs on the clock (`profiles/script_callbacks.xml`, `scripts/follow_and_tick.py`); 3 tests |
+| `test_scripts.py` | new (G-APP, 2026-12-11) | a profile's `<script>` callbacks drive vJoy and switch the mode, and a periodic callback runs on the clock (`profiles/script_callbacks.xml`, `scripts/follow_and_tick.py`); W-MAP30 adds the selection index, the hat direction, the macros (toggled from a script, and run without an input callback), a vJoy axis written by its place in the axis list, a periodic function registered twice keeping the later one, the script folder on `sys.path` when a script fails, a script still failing at Run leaving its folder off `sys.path`, and a retry at Run (its top-level code runs twice); 12 tests (new profiles `script_gaps.xml`, `script_periodic_macro.xml`, `script_linear_axis.xml`; scripts `script_gaps.py` and the others in `scripts/`) |
 
 ## Not ported
 

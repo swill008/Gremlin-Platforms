@@ -213,8 +213,6 @@ def _say(text: str, mode: str = "queue-back") -> None:
 def test_s58_a_voice_changed_while_running_speaks_the_next_text(
     speech: SimpleNamespace,
 ) -> None:
-    from gremlin.ui import option
-
     speech.saved["voice"] = "Voice A"
     speech.manager.start()  # Run
     _say("one")
@@ -222,10 +220,10 @@ def test_s58_a_voice_changed_while_running_speaks_the_next_text(
     assert engine.said == [("one", "Voice A")]
     engine.stop()  # finished speaking
     # Options -> Actions -> Text to Speech, while the profile runs.
-    model = option.TTSVoiceSelectionModel()
+    model = rust_models.voice_model()
     voices = [model.data(model.index(r, 0), QtCore.Qt.ItemDataRole.UserRole + 1)
               for r in range(model.rowCount())]
-    model.currentIndex = voices.index("Voice B")
+    model.setProperty("currentIndex", voices.index("Voice B"))
     assert speech.saved["voice"] == "Voice B"
     _say("two")
     assert speech.manager._engine.said[-1] == ("two", "Voice B")

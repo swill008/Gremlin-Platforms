@@ -515,3 +515,187 @@ fn a_damaged_list_is_reported_before_a_profile_that_cant_be_read() {
         .error
         .starts_with("The autosave could not be kept: The Device Library list can't be read: "));
 }
+
+// ---- Export (test_device_library_LS_store.py::test_export_*, test_b2_lib.py) ----------
+
+#[test]
+fn export_helpers_answer_as_python_does() {
+    // device_pack.size_text, library._export_name and Path.as_uri, run in Python.
+    for (n, want) in [
+        (0, "0 bytes"),
+        (1, "1 byte"),
+        (2, "2 bytes"),
+        (1023, "1023 bytes"),
+        (1024, "1.0 KB"),
+        (1536, "1.5 KB"),
+        (10239, "10.0 KB"),
+        (10240, "10 KB"),
+        (10752, "10 KB"),
+        (1_048_575, "1024 KB"),
+        (1_048_576, "1.0 MB"),
+        (10 * 1_048_576, "10 MB"),
+        (15 * 1_048_576 + 524_288, "16 MB"),
+    ] {
+        assert_eq!(size_text(n), want, "{n}");
+    }
+    for (given, want) in [
+        ("a", "a.gmap"),
+        ("a.gmap", "a.gmap"),
+        ("a.GMAP", "a.GMAP"),
+        (".gmap", ".gmap.gmap"),
+        ("x.tar", "x.tar.gmap"),
+    ] {
+        assert_eq!(export_name(Path::new(given)), Path::new(want), "{given}");
+    }
+    assert_eq!(
+        as_uri(Path::new("C:\\Users\\Me\\My Docs\\\u{fc}")),
+        "file:///C:/Users/Me/My%20Docs/%C3%BC"
+    );
+    assert_eq!(as_uri(Path::new("C:\\a")), "file:///C:/a");
+}
+
+fn exporter(dir: &Dir) -> DiskExport {
+    std::fs::create_dir_all(dir.0.join("modules")).unwrap();
+    std::fs::create_dir_all(dir.0.join("out")).unwrap();
+    DiskExport {
+        modules: dir.0.join("modules"),
+    }
+}
+
+#[test]
+fn export_setup_writes_the_pack_where_picked_and_logs_it() {
+    let dir = Dir::new("export-setup");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let port = exporter(&dir);
+    let saved = build.save_setup(LEFT, BRACED, &[], true, "", None);
+    assert!(saved.ok, "{}", saved.error);
+    let key = saved.setups[0].key.clone();
+    let want = lib.pack_bytes(&key).unwrap();
+    // ".gmap" is added when missing (S60).
+    let out = build.export_setup(&key, &dir.0.join("out").join("shared"), &port);
+    assert!(out.ok, "{}", out.error);
+    let file = dir.0.join("out").join("shared.gmap");
+    assert_eq!(std::fs::read(&file).unwrap(), want);
+    assert_eq!(out.path, file.display().to_string());
+    assert_eq!(out.device, "Left stick");
+    assert_eq!(out.size_text, size_text(want.len()));
+    assert!(out.folder_url.starts_with("file:///"), "{}", out.folder_url);
+    let row = lib.devices().into_iter().next().unwrap();
+    let log = &row.setups[0].history;
+    assert_eq!(log.last().unwrap()["text"], "Exported to shared.gmap");
+    // Not inside the modules folder (08 S57); and the saved setup must exist.
+    let inside = build.export_setup(&key, &dir.0.join("modules").join("x.gmap"), &port);
+    assert_eq!(
+        (inside.ok, inside.error.as_str()),
+        (
+            false,
+            "A device file can't be saved inside the modules folder."
+        )
+    );
+    assert!(!dir.0.join("modules").join("x.gmap").exists());
+    let gone = build.export_setup("set-nope", &dir.0.join("out").join("y.gmap"), &port);
+    assert_eq!(
+        gone.error,
+        "That saved setup is no longer in the Device Library."
+    );
+}
+
+#[test]
+fn export_says_which_file_which_folder_and_why_when_it_cannot_write() {
+    let dir = Dir::new("export-fail");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let port = exporter(&dir);
+    let saved = build.save_setup(LEFT, BRACED, &[], true, "", None);
+    let key = saved.setups[0].key.clone();
+    // The folder is made when missing, as `module_file.write_bytes` does.
+    let made = dir.0.join("made").join("x.gmap");
+    assert!(build.export_setup(&key, &made, &port).ok);
+    assert!(made.is_file());
+    // A folder with that name.
+    std::fs::create_dir_all(dir.0.join("out").join("taken.gmap")).unwrap();
+    let out = build.export_setup(&key, &dir.0.join("out").join("taken.gmap"), &port);
+    assert!(
+        out.error.ends_with("a folder has that name."),
+        "{}",
+        out.error
+    );
+}
+
+/// A port whose file reads back as something else.
+struct Garbled(DiskExport);
+
+impl ExportPort for Garbled {
+    fn is_inside_modules(&self, dest: &Path) -> bool {
+        self.0.is_inside_modules(dest)
+    }
+    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()> {
+        self.0.write_file(dest, data)
+    }
+    fn read_file(&self, _dest: &Path) -> Option<Vec<u8>> {
+        Some(b"not a zip".to_vec())
+    }
+    fn write_problem(&self, dest: &Path, fallback: &str) -> String {
+        self.0.write_problem(dest, fallback)
+    }
+}
+
+#[test]
+fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
+    let dir = Dir::new("export-current");
+    let lib = library(&dir, true, true);
+    let store = Store;
+    let build = LibraryBuild {
+        lib: &lib,
+        env: &store,
+        profiles: &Profiles,
+    };
+    let port = exporter(&dir);
+    let key = lib.devices().into_iter().next().unwrap().key;
+    let dest = dir.0.join("out").join("now");
+    let out = build.export_current(&key, &dest, Some(&profile()), &port);
+    assert!(out.ok, "{}", out.error);
+    assert_eq!(out.device, "Left stick");
+    let written = std::fs::read(dir.0.join("out").join("now.gmap")).unwrap();
+    let want = build.current_pack(&key, Some(&profile())).unwrap().data;
+    assert_eq!(written, want);
+    assert_eq!(out.size_text, size_text(written.len()));
+    assert!(
+        lib.devices().into_iter().next().unwrap().setups.is_empty(),
+        "no saved setup is kept"
+    );
+    // The device checks come first; the modules folder is refused.
+    let none = build.export_current("dev-nope", &dest, None, &port);
+    assert_eq!(
+        none.error,
+        "That device is no longer in the Device Library."
+    );
+    let inside = build.export_current(&key, &dir.0.join("modules").join("a"), None, &port);
+    assert_eq!(
+        inside.error,
+        "A device file can't be saved inside the modules folder."
+    );
+    // A file that does not read back is said so.
+    let out = build.export_current(&key, &dir.0.join("out").join("bad"), None, &Garbled(port));
+    assert!(!out.ok);
+    assert!(
+        out.error
+            .starts_with("Export failed. bad.gmap could not be written to ")
+            && out
+                .error
+                .ends_with(": it was written but could not be read back."),
+        "{}",
+        out.error
+    );
+}

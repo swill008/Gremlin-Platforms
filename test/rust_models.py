@@ -68,3 +68,76 @@ class Made:
         """`m.name(args)` as a QML expression."""
         self.run(f"m.{code}")
         settle()
+
+
+# ---- H7: the Options window's list models ------------------------------------------
+# ConfigSectionModel, ConfigGroupModel, ConfigEntryModel, ActionSequenceOrdering,
+# ProfileAutoLoadingModel, TTSVoiceSelectionModel and ProcessListModel are Rust models.
+# Their item-model calls (rowCount, data, setData, index, roleNames) work from Python on
+# the wrapped object; a slot (move, newEntry, matchingSections...) goes through QML like
+# the pages call it: `run(model, "m.move(0, 2)")`.
+
+
+def _options_ui() -> object:
+    import gremlin.ui.option  # noqa: F401  (installs the Options window backend)
+    from gremlin import rust_ui
+
+    app()
+    return rust_ui.load()
+
+
+def _wrap(address: int) -> QtCore.QAbstractListModel:
+    import shiboken6
+
+    return shiboken6.wrapInstance(address, QtCore.QAbstractListModel)  # type: ignore[no-any-return]
+
+
+def section_model() -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_config_section_model())  # type: ignore[attr-defined]
+
+
+def group_model(
+    section: str = "", groups: list | None = None
+) -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_config_group_model(section, groups))  # type: ignore[attr-defined]
+
+
+def entry_model(
+    section: str, group: str, keys: list | None = None
+) -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_config_entry_model(section, group, keys))  # type: ignore[attr-defined]
+
+
+def ordering_model() -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_action_sequence_ordering())  # type: ignore[attr-defined]
+
+
+def auto_loading_model() -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_profile_auto_loading_model())  # type: ignore[attr-defined]
+
+
+def voice_model() -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_tts_voice_selection_model())  # type: ignore[attr-defined]
+
+
+def process_model() -> QtCore.QAbstractListModel:
+    return _wrap(_options_ui().new_process_list_model())  # type: ignore[attr-defined]
+
+
+def role_ids(model: QtCore.QAbstractItemModel) -> dict[str, int]:
+    """The model's role names mapped to their ids."""
+    return {bytes(v.data()).decode(): r for r, v in model.roleNames().items()}
+
+
+def run(model: QtCore.QObject, code: str) -> object:
+    """A QML expression with the model bound as `m` (a slot call, a property)."""
+    global _engine
+    app()
+    if _engine is None:
+        _engine = QtQml.QQmlEngine()
+    context = _engine.rootContext()
+    context.setContextProperty("m", model)
+    expression = QtQml.QQmlExpression(context, None, code)
+    value, _ = expression.evaluate()
+    assert not expression.hasError(), expression.error().toString()
+    return value

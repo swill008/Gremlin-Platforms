@@ -5,7 +5,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import Gremlin.Config
 import Gremlin.Style
 
 // One setting in an Options window (main Options and Device Map Options):

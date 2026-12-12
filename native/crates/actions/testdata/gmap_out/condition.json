@@ -1,0 +1,492 @@
+[
+ {
+  "id": "00000205-0000-4000-8000-000000abc206",
+  "loaded": true,
+  "xml": "<action id=\"00000205-0000-4000-8000-000000abc206\" type=\"axis-delta\"><property type=\"float\"><name>threshold</name><value>0.1</value></property><positive-actions /><negative-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000207-0000-4000-8000-000000abc208",
+  "loaded": true,
+  "xml": "<action id=\"00000207-0000-4000-8000-000000abc208\" type=\"split-axis\"><property type=\"float\"><name>split-value</name><value>0.0</value></property><lower-actions /><upper-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000209-0000-4000-8000-000000abc20a",
+  "loaded": true,
+  "xml": "<action id=\"00000209-0000-4000-8000-000000abc20a\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000020b-0000-4000-8000-000000abc20c",
+  "loaded": true,
+  "xml": "<action id=\"0000020b-0000-4000-8000-000000abc20c\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>False</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000020d-0000-4000-8000-000000abc20e",
+  "loaded": true,
+  "xml": "<action id=\"0000020d-0000-4000-8000-000000abc20e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>-0.5</value></property><property type=\"float\"><name>upper-limit</name><value>1e+16</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000020f-0000-4000-8000-000000abc210",
+  "loaded": true,
+  "xml": "<action id=\"0000020f-0000-4000-8000-000000abc210\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property><property type=\"hat_direction\"><name>direction</name><value>north</value></property><property type=\"hat_direction\"><name>direction</name><value>south-west</value></property><property type=\"hat_direction\"><name>direction</name><value>center</value></property><property type=\"hat_direction\"><name>direction</name><value>north</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000211-0000-4000-8000-000000abc212",
+  "loaded": true,
+  "xml": "<action id=\"00000211-0000-4000-8000-000000abc212\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000213-0000-4000-8000-000000abc214",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000215-0000-4000-8000-000000abc216",
+  "loaded": true,
+  "xml": "<action id=\"00000215-0000-4000-8000-000000abc216\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000217-0000-4000-8000-000000abc218",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000219-0000-4000-8000-000000abc21a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000021b-0000-4000-8000-000000abc21c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000021d-0000-4000-8000-000000abc21e",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000021f-0000-4000-8000-000000abc220",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000221-0000-4000-8000-000000abc222",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000223-0000-4000-8000-000000abc224",
+  "loaded": true,
+  "xml": "<action id=\"00000223-0000-4000-8000-000000abc224\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>switched</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>31</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000225-0000-4000-8000-000000abc226",
+  "loaded": true,
+  "xml": "<action id=\"00000225-0000-4000-8000-000000abc226\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000227-0000-4000-8000-000000abc228",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000229-0000-4000-8000-000000abc22a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000022b-0000-4000-8000-000000abc22c",
+  "loaded": true,
+  "xml": "<action id=\"0000022b-0000-4000-8000-000000abc22c\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>False</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000022d-0000-4000-8000-000000abc22e",
+  "loaded": true,
+  "xml": "<action id=\"0000022d-0000-4000-8000-000000abc22e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>False</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000022f-0000-4000-8000-000000abc230",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000231-0000-4000-8000-000000abc232",
+  "loaded": true,
+  "xml": "<action id=\"00000231-0000-4000-8000-000000abc232\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000233-0000-4000-8000-000000abc234",
+  "loaded": true,
+  "xml": "<action id=\"00000233-0000-4000-8000-000000abc234\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>29</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><input><property type=\"int\"><name>scan-code</name><value>35</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000235-0000-4000-8000-000000abc236",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000237-0000-4000-8000-000000abc238",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000239-0000-4000-8000-000000abc23a",
+  "loaded": true,
+  "xml": "<action id=\"00000239-0000-4000-8000-000000abc23a\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000023b-0000-4000-8000-000000abc23c",
+  "loaded": true,
+  "xml": "<action id=\"0000023b-0000-4000-8000-000000abc23c\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000023d-0000-4000-8000-000000abc23e",
+  "loaded": true,
+  "xml": "<action id=\"0000023d-0000-4000-8000-000000abc23e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>-1.0</value></property><property type=\"float\"><name>upper-limit</name><value>1.0</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>1</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000023f-0000-4000-8000-000000abc240",
+  "loaded": true,
+  "xml": "<action id=\"0000023f-0000-4000-8000-000000abc240\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000241-0000-4000-8000-000000abc242",
+  "loaded": true,
+  "xml": "<action id=\"00000241-0000-4000-8000-000000abc242\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property><property type=\"hat_direction\"><name>direction</name><value>north</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>1</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000243-0000-4000-8000-000000abc244",
+  "loaded": true,
+  "xml": "<action id=\"00000243-0000-4000-8000-000000abc244\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>4</value></property><property type=\"string\"><name>osc-uid</name><value>UID-1</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000245-0000-4000-8000-000000abc246",
+  "loaded": true,
+  "xml": "<action id=\"00000245-0000-4000-8000-000000abc246\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>4</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000247-0000-4000-8000-000000abc248",
+  "loaded": true,
+  "xml": "<action id=\"00000247-0000-4000-8000-000000abc248\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>4</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000249-0000-4000-8000-000000abc24a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000024b-0000-4000-8000-000000abc24c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000024d-0000-4000-8000-000000abc24e",
+  "loaded": true,
+  "xml": "<action id=\"0000024d-0000-4000-8000-000000abc24e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>key</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>mouse</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>virtual-button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>invalid</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000024f-0000-4000-8000-000000abc250",
+  "loaded": true,
+  "xml": "<action id=\"0000024f-0000-4000-8000-000000abc250\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>123456789012345678901234567890</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>0</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>7</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>10</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000251-0000-4000-8000-000000abc252",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000253-0000-4000-8000-000000abc254",
+  "loaded": true,
+  "xml": "<action id=\"00000253-0000-4000-8000-000000abc254\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input><input><property type=\"uuid\"><name>device-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000255-0000-4000-8000-000000abc256",
+  "loaded": true,
+  "xml": "<action id=\"00000255-0000-4000-8000-000000abc256\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>vjoy</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>-1.0</value></property><property type=\"float\"><name>upper-limit</name><value>1.0</value></property></comparator><property type=\"int\"><name>vjoy-id</name><value>1</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000257-0000-4000-8000-000000abc258",
+  "loaded": true,
+  "xml": "<action id=\"00000257-0000-4000-8000-000000abc258\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>vjoy</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property><property type=\"hat_direction\"><name>direction</name><value>east</value></property></comparator><property type=\"int\"><name>vjoy-id</name><value>2</value></property><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>1</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000259-0000-4000-8000-000000abc25a",
+  "loaded": true,
+  "xml": "<action id=\"00000259-0000-4000-8000-000000abc25a\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>vjoy</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"int\"><name>vjoy-id</name><value>99999999999999999999</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>-5</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000025b-0000-4000-8000-000000abc25c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000025d-0000-4000-8000-000000abc25e",
+  "loaded": true,
+  "xml": "<action id=\"0000025d-0000-4000-8000-000000abc25e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>1</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000025f-0000-4000-8000-000000abc260",
+  "loaded": true,
+  "xml": "<action id=\"0000025f-0000-4000-8000-000000abc260\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>uid</name><value>u-1</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000261-0000-4000-8000-000000abc262",
+  "loaded": true,
+  "xml": "<action id=\"00000261-0000-4000-8000-000000abc262\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>uid</name><value>lu-h2</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000263-0000-4000-8000-000000abc264",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000265-0000-4000-8000-000000abc266",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000267-0000-4000-8000-000000abc268",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000269-0000-4000-8000-000000abc26a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000026b-0000-4000-8000-000000abc26c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000026d-0000-4000-8000-000000abc26e",
+  "loaded": true,
+  "xml": "<action id=\"0000026d-0000-4000-8000-000000abc26e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>nan</value></property><property type=\"float\"><name>upper-limit</name><value>-0.0</value></property></comparator></condition><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>10.0</value></property><property type=\"float\"><name>upper-limit</name><value>0.1</value></property></comparator></condition><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>0.30000000000000004</value></property><property type=\"float\"><name>upper-limit</name><value>inf</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000026f-0000-4000-8000-000000abc270",
+  "loaded": true,
+  "xml": "<action id=\"0000026f-0000-4000-8000-000000abc270\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>1.0</value></property><property type=\"float\"><name>upper-limit</name><value>-1.0</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000271-0000-4000-8000-000000abc272",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000273-0000-4000-8000-000000abc274",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000275-0000-4000-8000-000000abc276",
+  "loaded": true,
+  "xml": "<action id=\"00000275-0000-4000-8000-000000abc276\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><condition><property type=\"string\"><name>condition-type</name><value>vjoy</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>0.0</value></property><property type=\"float\"><name>upper-limit</name><value>1.0</value></property></comparator><property type=\"int\"><name>vjoy-id</name><value>1</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></condition><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property><property type=\"hat_direction\"><name>direction</name><value>west</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>1</value></property><property type=\"string\"><name>uid</name><value>q</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000277-0000-4000-8000-000000abc278",
+  "loaded": true,
+  "xml": "<action id=\"00000277-0000-4000-8000-000000abc278\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000279-0000-4000-8000-000000abc27a",
+  "loaded": true,
+  "xml": "<action id=\"00000279-0000-4000-8000-000000abc27a\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000027b-0000-4000-8000-000000abc27c",
+  "loaded": true,
+  "xml": "<action id=\"0000027b-0000-4000-8000-000000abc27c\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><condition><property type=\"string\"><name>condition-type</name><value>vjoy</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>0.0</value></property><property type=\"float\"><name>upper-limit</name><value>1.0</value></property></comparator><property type=\"int\"><name>vjoy-id</name><value>1</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></condition><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property><property type=\"hat_direction\"><name>direction</name><value>west</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>1</value></property><property type=\"string\"><name>uid</name><value>q</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000027d-0000-4000-8000-000000abc27e",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000027f-0000-4000-8000-000000abc280",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "not-a-uuid",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000281-0000-4000-8000-000000abc282",
+  "loaded": true,
+  "xml": "<action id=\"00000281-0000-4000-8000-000000abc282\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><condition><property type=\"string\"><name>condition-type</name><value>vjoy</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>range</value></property><property type=\"float\"><name>lower-limit</name><value>0.0</value></property><property type=\"float\"><name>upper-limit</name><value>1.0</value></property></comparator><property type=\"int\"><name>vjoy-id</name><value>1</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></condition><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>direction</value></property><property type=\"hat_direction\"><name>direction</name><value>west</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>1</value></property><property type=\"string\"><name>uid</name><value>q</value></property></condition><true-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id></true-actions><false-actions><action-id>00000207-0000-4000-8000-000000abc208</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000283-0000-4000-8000-000000abc284",
+  "loaded": true,
+  "xml": "<action id=\"00000283-0000-4000-8000-000000abc284\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>all</value></property><condition><property type=\"string\"><name>condition-type</name><value>current_input</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator></condition><true-actions><action-id>00000281-0000-4000-8000-000000abc282</action-id></true-actions><false-actions><action-id>00000205-0000-4000-8000-000000abc206</action-id><action-id>00000281-0000-4000-8000-000000abc282</action-id></false-actions><property type=\"string\"><name>action-label</name><value>x</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000001",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000001\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>16</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000002",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000002\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>16</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000003",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000004",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000004\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>29</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000005",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000006",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000006\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>91</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000007",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000007\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>999</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000008",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000008\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>42</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>54</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>29</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000009",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000009\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>keyboard</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"int\"><name>scan-code</name><value>17</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000000a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000000b",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000000b\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property><property type=\"string\"><name>uid</name><value>lu-b3</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000000c",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000000c\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property><property type=\"string\"><name>uid</name><value>lu-b3</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000000d",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000000d\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>1</value></property><property type=\"string\"><name>uid</name><value>lu-a1</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000000e",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000000e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>uid</name><value>lu-h2</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000000f",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000000f\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>99</value></property><property type=\"string\"><name>uid</name><value>lu-gone</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000010",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000010\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>9</value></property><property type=\"string\"><name>uid</name><value>lu-b9</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000011",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000011\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>4</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000012",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000012\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>1</value></property><property type=\"string\"><name>uid</name><value>lu-a1</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000013",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000013\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property><property type=\"string\"><name>uid</name><value>lu-b3</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000014",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000014\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>uid</name><value>lu-h2</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000015",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000015\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>logical_device</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>9</value></property><property type=\"string\"><name>uid</name><value>lu-b9</value></property></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000016",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000016\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>osc-uid</name><value>ou-b2</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000017",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000017\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>osc-uid</name><value>ou-b2</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000018",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000018\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>7</value></property><property type=\"string\"><name>osc-uid</name><value>ou-b7</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000019",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000019\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>4</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000001a",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000001a\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>5</value></property><property type=\"string\"><name>osc-uid</name><value>ou-a5</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000001b",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000001b\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>hat</value></property><property type=\"int\"><name>input-id</name><value>1</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000001c",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000001c\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>3</value></property><property type=\"string\"><name>osc-uid</name><value>ou-gone</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000001d",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000001d\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>2</value></property><property type=\"string\"><name>osc-uid</name><value>ou-b2</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000001e",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000001e\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>11111111-2222-4333-8444-555555555555</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-00000000001f",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-00000000001f\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>11111111-2222-4333-8444-555555555555</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>2</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000020",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000020\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>button</value></property><property type=\"int\"><name>input-id</name><value>7</value></property><property type=\"string\"><name>osc-uid</name><value>ou-b7</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "cccccccc-0000-4000-8000-000000000021",
+  "loaded": true,
+  "xml": "<action id=\"cccccccc-0000-4000-8000-000000000021\" type=\"condition\"><property type=\"string\"><name>logical-operator</name><value>any</value></property><condition><property type=\"string\"><name>condition-type</name><value>joystick</value></property><comparator><property type=\"string\"><name>comparator-type</name><value>pressed</value></property><property type=\"bool\"><name>is-pressed</name><value>True</value></property><property type=\"string\"><name>test</name><value>pressed</value></property></comparator><input><property type=\"uuid\"><name>device-guid</name><value>a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70</value></property><property type=\"input_type\"><name>input-type</name><value>axis</value></property><property type=\"int\"><name>input-id</name><value>5</value></property><property type=\"string\"><name>osc-uid</name><value>ou-a5</value></property></input></condition><true-actions /><false-actions /><property type=\"string\"><name>action-label</name><value>k</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ }
+]

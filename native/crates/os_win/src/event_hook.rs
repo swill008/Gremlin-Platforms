@@ -100,6 +100,27 @@ pub fn key_event(n_code: i32, w_param: u32, msg: &KBDLLHOOKSTRUCT) -> Option<Key
     })
 }
 
+/// The input side of the keyboard hook's queue (Python `EventHandler._keyboard_handler`):
+/// hands every queued key event to `handle`, oldest first, and returns how many it handed
+/// on. A key the program sent itself is skipped while `run_on` says a Run is on (one
+/// binding's key must not fire another, D-02-Q4); with no Run on it is handed on (the
+/// consumer marks it synthetic from `is_own`). Never waits.
+pub fn drain_key_events(
+    queue: &Receiver<KeyEvent>,
+    run_on: impl Fn() -> bool,
+    mut handle: impl FnMut(KeyEvent),
+) -> usize {
+    let mut handed = 0;
+    while let Ok(event) = queue.try_recv() {
+        if event.is_own && run_on() {
+            continue;
+        }
+        handle(event);
+        handed += 1;
+    }
+    handed
+}
+
 /// `_mouse_event`: the mouse event for a hook call, or `None` for a move or a call that
 /// is not `HC_ACTION`.
 pub fn mouse_event(n_code: i32, w_param: u32, msg: &MSLLHOOKSTRUCT) -> Option<MouseEvent> {
@@ -529,6 +550,43 @@ mod tests {
         assert!(own.is_injected && own.is_own);
         let real = key_event(0, WM_KEYDOWN, &kbd(0x1E, 0, OWN_KEY_MARK)).unwrap();
         assert!(!real.is_own);
+    }
+
+    #[test]
+    fn the_drain_skips_own_keys_while_a_run_is_on() {
+        let shared = Shared::<KeyEvent>::new();
+        let queue = shared.open(8);
+        let key = |scan_code, is_own| KeyEvent {
+            scan_code,
+            is_extended: false,
+            is_pressed: true,
+            is_injected: is_own,
+            is_own,
+        };
+        for event in [key(1, false), key(2, true), key(3, false)] {
+            assert!(shared.push(event));
+        }
+        let mut seen = Vec::new();
+        assert_eq!(
+            drain_key_events(&queue, || true, |e| seen.push(e.scan_code)),
+            2
+        );
+        assert_eq!(seen, [1, 3], "the program's own key is not input in a Run");
+        // No Run on: the own key is handed on, in order (the consumer marks it synthetic).
+        for event in [key(4, true), key(5, false)] {
+            assert!(shared.push(event));
+        }
+        seen.clear();
+        assert_eq!(
+            drain_key_events(&queue, || false, |e| seen.push(e.scan_code)),
+            2
+        );
+        assert_eq!(seen, [4, 5]);
+        assert_eq!(
+            drain_key_events(&queue, || false, |_| ()),
+            0,
+            "empty: no wait"
+        );
     }
 
     #[test]

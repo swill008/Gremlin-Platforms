@@ -96,8 +96,9 @@ def test_many_settings_changes_make_one_write(
 def test_unchanged_auto_load_list_is_not_saved(
     cfg: object, deferred: _FakeScheduler,
 ) -> None:
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.config import Configuration
-    from gremlin.ui.option import ProfileAutoLoadingModel
 
     assert isinstance(cfg, Configuration)
     cfg.register(
@@ -105,9 +106,9 @@ def test_unchanged_auto_load_list_is_not_saved(
         [["a.xml", "a.exe", True]], "", {},
     )
     deferred_write.flush_all()
-    model = ProfileAutoLoadingModel()
+    model = rust_models.auto_loading_model()
     index = model.index(0, 0)
-    role = next(r for r, n in model.roles.items() if bytes(n) == b"profile")
+    role = rust_models.role_ids(model)["profile"]
     model.setData(index, "a.xml", role)  # same value: no save
     assert not deferred_write.pending("configuration")
     model.setData(index, "b.xml", role)

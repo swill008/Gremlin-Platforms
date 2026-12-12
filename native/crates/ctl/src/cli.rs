@@ -419,7 +419,7 @@ struct UsageError(String);
 /// Option set values: JSON when it reads as JSON (true, 5, 0.5, [..]),
 /// otherwise the text as it is.
 fn parse_value(text: &str) -> Value {
-    serde_json::from_str(text).unwrap_or_else(|_| Value::String(text.to_string()))
+    gremlin_core::pyjson::parse(text).unwrap_or_else(|_| Value::String(text.to_string()))
 }
 
 /// Python `str(Path(p).resolve())`: absolute and normalised, symlinks
@@ -561,7 +561,10 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
             let Some(raw) = get(1).filter(|a| !a.is_empty()) else {
                 return Ok((name, Map::new()));
             };
-            match serde_json::from_str::<Value>(raw) {
+            if let Some(e) = gremlin_core::pyjson::json_error_text(raw) {
+                return Err(UsageError(format!("call args must be a JSON object: {e}")));
+            }
+            match gremlin_core::pyjson::parse(raw) {
                 Err(e) => {
                     return Err(UsageError(format!("call args must be a JSON object: {e}")));
                 }
@@ -627,7 +630,11 @@ fn call_line(call: &str, text: &str) -> String {
 /// Python `json.dumps(obj)` of a flat object of strings and ints
 /// (`", "` and `": "` separators, non-ASCII kept).
 fn error_json(fail: &Fail) -> String {
-    let s = |t: &str| serde_json::to_string(t).unwrap_or_default();
+    let s = |t: &str| {
+        let mut out = String::new();
+        gremlin_core::pyjson::write_string_utf8(t, &mut out);
+        out
+    };
     format!(
         "{{\"ok\": false, \"code\": {}, \"error\": {}, \"exit\": {}}}",
         s(&fail.code),
@@ -772,4 +779,22 @@ fn run(
 /// `%(default)g` of the timeout, as the help shows it.
 pub fn default_timeout_text() -> String {
     g(DEFAULT_CALL_TIMEOUT_S)
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn set_values_read_like_json_loads() {
+        // Python reads NaN and a big int as numbers, so they are not the text itself.
+        assert_ne!(parse_value("NaN"), Value::String("NaN".into()));
+        assert_ne!(
+            parse_value("123456789012345678901234567890"),
+            Value::String("123456789012345678901234567890".into())
+        );
+        assert_ne!(parse_value(r#""\ud800""#), Value::Null);
+        assert_eq!(parse_value("hello"), Value::String("hello".into()));
+        assert_eq!(parse_value("true"), Value::Bool(true));
+    }
 }

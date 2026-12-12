@@ -281,10 +281,10 @@ def test_action_priorities_is_called_as_options_calls_it() -> None:
 
 
 def test_an_old_settings_entry_reads_as_a_new_one(store: Path) -> None:
+    import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
     from PySide6 import QtCore
 
     from gremlin import history_restore
-    from gremlin.ui import history_model
 
     history.write_now(
         "settings",

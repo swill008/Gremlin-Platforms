@@ -60,7 +60,7 @@ impl End {
 pub fn load_journal(path: &Path) -> Map<String, Value> {
     let data = match std::fs::read_to_string(path)
         .map_err(|e| e.to_string())
-        .and_then(|text| serde_json::from_str::<Value>(&text).map_err(|e| e.to_string()))
+        .and_then(|text| gremlin_core::pyjson::parse(&text))
     {
         Ok(data) => data,
         Err(error) => {
@@ -101,7 +101,10 @@ pub fn handle(req: Option<&Frame>, journal_path: &Path, runner: &dyn DeviceRunne
         .filter(|op| OPS.contains(op));
     let Some(op) = op else {
         let checked = protocol::check_request(req, &Map::new());
-        log::warn!("Unknown operation {:?}", req.get("op"));
+        log::warn!(
+            "Unknown operation {}",
+            req.get("op").map_or("None".to_owned(), protocol::py_repr)
+        );
         let results = checked
             .refused
             .into_iter()
@@ -169,5 +172,25 @@ pub fn serve(
         {
             return End::Quit;
         }
+    }
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn journal_reads_python_only_values() {
+        let dir =
+            std::env::temp_dir().join(format!("gp-json-readers-journal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("journal.json");
+        std::fs::write(
+            &path,
+            r#"{"x": {"name": "n", "state": "s", "v": NaN, "b": 123456789012345678901234567890}}"#,
+        )
+        .unwrap();
+        assert_eq!(load_journal(&path).len(), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

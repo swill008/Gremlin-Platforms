@@ -11,6 +11,7 @@
 //!
 //! Single-threaded: a [`Wiring`] lives on the input thread (06 S100).
 
+use std::any::{Any, TypeId};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::panic::{self, AssertUnwindSafe};
@@ -25,7 +26,7 @@ use crate::event::{
 };
 use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
-use crate::output::{Key, Outputs};
+use crate::output::{Key, OscRuntime, Outputs, VJoyReader};
 use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
@@ -123,7 +124,35 @@ impl<'a> ActionContext<'a> {
     where
         F: FnOnce(&mut ActionContext<'_>) + Send + 'static,
     {
-        self.dispatch.run_scope.timer(name, delay, at_stop, f)
+        // The chain of the event that set the timer goes on when it fires (`logical_loop`, 06
+        // S94a: a macro step or a delayed send continues its event's chain).
+        let path = self.dispatch.ld_path.clone();
+        self.dispatch
+            .run_scope
+            .timer(name, delay, at_stop, move |ctx| {
+                ctx.dispatch.ld_path = path;
+                f(ctx);
+            })
+    }
+
+    /// Like [`timer`](Self::timer), but `f` runs with the properties the parents pass down
+    /// now: Python's closure keeps `properties` (`_pulse_event`'s release). Other timers
+    /// start with none.
+    pub fn timer_keeping_properties<F>(
+        &self,
+        name: &str,
+        delay: Duration,
+        at_stop: AtStop,
+        f: F,
+    ) -> ActionTimer
+    where
+        F: FnOnce(&mut ActionContext<'_>) + Send + 'static,
+    {
+        let properties = self.properties.clone();
+        self.timer(name, delay, at_stop, move |ctx| {
+            ctx.properties = properties;
+            f(ctx);
+        })
     }
 
     pub fn run_scope(&self) -> &RunScope {
@@ -146,12 +175,34 @@ impl<'a> ActionContext<'a> {
     /// this returns, as Python's emit on the input thread does (`modules/runtime.py`, 06
     /// S100); requests made so far are applied first. Leave `event.mode` empty for the
     /// current mode.
-    pub fn send_logical(&mut self, mut event: Event) {
+    ///
+    /// Returns false when the send was dropped: the loop guard stopped it (a loop between
+    /// controls, told once), or input is cut (Stop). A relative loop ends then (06 S94).
+    pub fn send_logical(&mut self, mut event: Event) -> bool {
         if !self.live {
-            return;
+            return false;
         }
         event.synthetic = true;
-        self.dispatch.send_logical(self.outputs, event);
+        self.dispatch.send_logical(self.outputs, event)
+    }
+
+    /// The Logical Device controls the event under way came through (`logical_loop.chain_of`);
+    /// an action that sends later, from its own timer, keeps this to continue the chain.
+    pub fn logical_chain(&self) -> Vec<(InputType, u32)> {
+        self.dispatch.ld_path.clone()
+    }
+
+    /// [`send_logical`](Self::send_logical) continuing `chain`, or this thread's chain when
+    /// that is longer (`logical_loop.guarded(..., chain)`).
+    pub fn send_logical_in_chain(&mut self, chain: &[(InputType, u32)], event: Event) -> bool {
+        let current = &mut self.dispatch.ld_path;
+        if chain.len() <= current.len() {
+            return self.send_logical(event);
+        }
+        let before = std::mem::replace(current, chain.to_vec());
+        let sent = self.send_logical(event);
+        self.dispatch.ld_path = before;
+        sent
     }
 }
 
@@ -261,6 +312,8 @@ struct StateTable {
     switched: HashSet<InputKey>,
     connected: HashSet<String>,
     vjoy: HashMap<(u32, InputType, u32), InputValue>,
+    /// Inputs named by uid (an OSC input, a Logical Device control): device, type, uid.
+    by_uid: HashMap<(String, InputType, String), InputValue>,
 }
 
 impl InputStateTable {
@@ -273,6 +326,12 @@ impl InputStateTable {
         let mut table = lock(&self.0);
         table.connected.insert(event.device_guid.clone());
         table.inputs.insert(event.key(), event.value);
+    }
+
+    /// Takes the event's value as its input's state and leaves "connected" alone (Python's
+    /// `axis.update(value)` keeps a value; the driver's device list says who is plugged in).
+    pub fn set_value(&self, event: &Event) {
+        lock(&self.0).inputs.insert(event.key(), event.value);
     }
 
     pub fn set_switched(&self, key: InputKey, on: bool) {
@@ -298,15 +357,30 @@ impl InputStateTable {
         lock(&self.0).vjoy.insert((vjoy_id, input_type, id), value);
     }
 
-    /// A numbered input's state; the table holds no UUID ids (read as neutral).
+    /// Sets an input named by its uid (`OscState.set_axis(uid, ...)`): read back through
+    /// a [`ControlId::Uuid`]. The device counts as plugged in.
+    pub fn set_uuid(&self, device_guid: &str, input_type: InputType, uid: &str, value: InputValue) {
+        let guid = normalize_guid(device_guid);
+        let mut table = lock(&self.0);
+        table.connected.insert(guid.clone());
+        table
+            .by_uid
+            .insert((guid, input_type, normalize_guid(uid)), value);
+    }
+
+    /// An input's state, by number or by uid.
     fn read(
         &self,
         device_guid: &str,
         input_type: InputType,
         identifier: &ControlId,
     ) -> Option<InputValue> {
-        let ControlId::Index(index) = identifier else {
-            return None;
+        let index = match identifier {
+            ControlId::Index(index) => index,
+            ControlId::Uuid(uid) => {
+                let key = (normalize_guid(device_guid), input_type, normalize_guid(uid));
+                return lock(&self.0).by_uid.get(&key).copied();
+            }
         };
         let key = InputKey {
             device_guid: normalize_guid(device_guid),
@@ -481,6 +555,221 @@ impl InputState for Inputs {
     }
 }
 
+/// Why a Logical Device file row was not kept.
+enum LoadRefusal {
+    /// A `ValueError` of `_load_entry`: its text as is.
+    Value(&'static str),
+    /// A `GremlinError`: shown in its repr form (`'text'`), and logged when raised.
+    Gremlin(String),
+    /// A `ValueError` with a text made for the row.
+    Text(String),
+}
+
+impl LoadRefusal {
+    fn shown(&self) -> String {
+        match self {
+            Self::Value(t) => (*t).to_owned(),
+            Self::Text(t) => t.clone(),
+            Self::Gremlin(t) => crate::py_repr::str_repr(t),
+        }
+    }
+}
+
+/// One file row as `LogicalRows._load_entry` + `create` read it; `labels` gains the new
+/// control's label only when the row is kept.
+fn load_row(
+    row: &serde_json::Value,
+    kept: &[LogicalControl],
+    labels: &mut HashMap<String, (InputType, u32)>,
+    names: &mut HashMap<(InputType, u32), (String, bool)>,
+) -> std::result::Result<LogicalControl, LoadRefusal> {
+    use serde_json::Value as J;
+    let J::Object(entry) = row else {
+        return Err(LoadRefusal::Value("not a control"));
+    };
+    let input_type = match entry.get("type") {
+        Some(J::String(name)) => {
+            // `to_enum` lower-cases but doesn't trim.
+            let ty = (name.trim() == name)
+                .then(|| InputType::from_name(name).ok())
+                .flatten()
+                .ok_or_else(|| LoadRefusal::Gremlin("Invalid type in lookup".to_owned()))?;
+            if !matches!(
+                ty,
+                InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
+            ) {
+                return Err(LoadRefusal::Value("unknown control type"));
+            }
+            ty
+        }
+        _ => return Err(LoadRefusal::Value("unknown control type")),
+    };
+    let not_number = LoadRefusal::Value("the control number isn't a number");
+    let value: f64 = match entry.get("id") {
+        Some(J::Number(n)) => n.as_f64().unwrap_or(f64::NAN),
+        // Python `float(text)`: surrounding whitespace is allowed.
+        Some(J::String(text)) => python_float(text).ok_or(not_number)?,
+        _ => return Err(LoadRefusal::Value("no control number")),
+    };
+    if !value.is_finite() {
+        return Err(LoadRefusal::Value("the control number isn't a number"));
+    }
+    if value.fract() != 0.0 || value < 1.0 {
+        return Err(LoadRefusal::Value(
+            "the control number isn't a whole number from 1",
+        ));
+    }
+    // Python keeps any size of whole number; control numbers here are u32 (the profile
+    // and event types are too), so a larger one can't be held (RUST-LD-BIGID).
+    if value > f64::from(u32::MAX) {
+        return Err(LoadRefusal::Value(
+            "the control number is too large for this program",
+        ));
+    }
+    let mut texts: [String; 4] = Default::default();
+    for (slot, key) in texts
+        .iter_mut()
+        .zip(["label", "user-label", "group", "uid"])
+    {
+        match entry.get(key) {
+            None | Some(J::Null) => {}
+            Some(J::String(text)) => slot.clone_from(text),
+            Some(_) => return Err(LoadRefusal::Text(format!("{key} isn't text"))),
+        }
+    }
+    let [label, user_label, _, uid] = texts;
+    if !uid.is_empty() && kept.iter().any(|c| c.uid == uid) {
+        return Err(LoadRefusal::Value(
+            "a control with the same uid is already there",
+        ));
+    }
+    if !label.is_empty() && labels.contains_key(&label) {
+        return Err(LoadRefusal::Gremlin(format!(
+            "An input named {label} already exists"
+        )));
+    }
+    // A number already used by this type becomes the lowest free one.
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let mut id = value as u32;
+    let used = |id: u32| {
+        kept.iter()
+            .any(|c| c.input_type == input_type && c.id == id)
+    };
+    if used(id) {
+        id = (1..).find(|n| !used(*n)).unwrap_or(id);
+    }
+    let label = if label.is_empty() {
+        let word = match input_type {
+            InputType::JoystickAxis => "Axis",
+            InputType::JoystickButton => "Button",
+            _ => "Hat",
+        };
+        let base = format!("{word} {id}");
+        let (mut name, mut copy) = (base.clone(), 1);
+        while labels.contains_key(&name) {
+            copy += 1;
+            name = format!("{base} ({copy})");
+        }
+        name
+    } else {
+        label
+    };
+    labels.insert(label, (input_type, id));
+    // `second_name` (the user's name, when it says more than the system name) and
+    // `hide_system` (only with a second name).
+    let user_label = user_label.trim().to_owned();
+    let second = !user_label.is_empty() && user_label != system_name(input_type, id);
+    let hidden = matches!(entry.get("hide-system"), Some(J::Bool(true)));
+    names.insert(
+        (input_type, id),
+        (
+            if second { user_label } else { String::new() },
+            hidden && second,
+        ),
+    );
+    Ok(LogicalControl {
+        input_type,
+        id,
+        uid,
+    })
+}
+
+/// First code points of the Unicode decimal-digit runs above ASCII (`unicodedata.decimal`,
+/// Unicode 15.1); each run is ten digits.
+const DIGIT_ZEROS: [u32; 67] = [
+    0x660, 0x6F0, 0x7C0, 0x966, 0x9E6, 0xA66, 0xAE6, 0xB66, 0xBE6, 0xC66, 0xCE6, 0xD66, 0xDE6,
+    0xE50, 0xED0, 0xF20, 0x1040, 0x1090, 0x17E0, 0x1810, 0x1946, 0x19D0, 0x1A80, 0x1A90, 0x1B50,
+    0x1BB0, 0x1C40, 0x1C50, 0xA620, 0xA8D0, 0xA900, 0xA9D0, 0xA9F0, 0xAA50, 0xABF0, 0xFF10,
+    0x104A0, 0x10D30, 0x11066, 0x110F0, 0x11136, 0x111D0, 0x112F0, 0x11450, 0x114D0, 0x11650,
+    0x116C0, 0x11730, 0x118E0, 0x11950, 0x11C50, 0x11D50, 0x11DA0, 0x11F50, 0x16A60, 0x16AC0,
+    0x16B50, 0x1D7CE, 0x1D7D8, 0x1D7E2, 0x1D7EC, 0x1D7F6, 0x1E140, 0x1E2F0, 0x1E4F0, 0x1E950,
+    0x1FBF0,
+];
+
+/// Python's `float(text)` of a string: Unicode decimal digits and spaces count as ASCII
+/// ones, surrounding ASCII space is dropped, one `_` may sit between two digits, and
+/// `inf`, `infinity` and `nan` (any case, with a sign) are numbers. None when Python raises
+/// `ValueError`.
+fn python_float(text: &str) -> Option<f64> {
+    let mut ascii = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c.is_ascii() {
+            ascii.push(c);
+        } else if c.is_whitespace() {
+            ascii.push(' ');
+        } else {
+            let n = c as u32;
+            let digit = DIGIT_ZEROS.iter().find(|z| (**z..**z + 10).contains(&n))?;
+            ascii.push(char::from_digit(n - digit, 10)?);
+        }
+    }
+    let body = ascii.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0b' | '\x0c' | '\r'));
+    let unsigned = body.strip_prefix(['+', '-']).unwrap_or(body);
+    let lower = unsigned.to_ascii_lowercase();
+    if matches!(lower.as_str(), "inf" | "infinity" | "nan") {
+        return body.to_ascii_lowercase().parse().ok();
+    }
+    // digits, then an optional point and digits, then an optional exponent
+    let bytes = unsigned.as_bytes();
+    let digits = |at: &mut usize| -> bool {
+        let start = *at;
+        while *at < bytes.len() {
+            match bytes[*at] {
+                b'0'..=b'9' => *at += 1,
+                b'_' if *at > start && bytes.get(*at + 1).is_some_and(u8::is_ascii_digit) => {
+                    *at += 1;
+                }
+                _ => break,
+            }
+        }
+        *at > start
+    };
+    let mut at = 0;
+    let whole = digits(&mut at);
+    let mut fraction = false;
+    if bytes.get(at) == Some(&b'.') {
+        at += 1;
+        fraction = digits(&mut at);
+    }
+    if !whole && !fraction {
+        return None;
+    }
+    if matches!(bytes.get(at), Some(b'e' | b'E')) {
+        at += 1;
+        if matches!(bytes.get(at), Some(b'+' | b'-')) {
+            at += 1;
+        }
+        if !digits(&mut at) {
+            return None;
+        }
+    }
+    if at != bytes.len() {
+        return None;
+    }
+    let sign = if body.starts_with('-') { "-" } else { "" };
+    format!("{sign}{}", unsigned.replace('_', "")).parse().ok()
+}
+
 /// One Logical Device control (`LogicalRows.Input`): its type, number and permanent uid.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicalControl {
@@ -497,6 +786,21 @@ pub struct LogicalControl {
 pub struct LogicalDevice {
     controls: Arc<Vec<LogicalControl>>,
     values: Arc<Mutex<HashMap<(InputType, u32), InputValue>>>,
+    /// Label -> control (`_label_lookup`), set by [`LogicalDevice::with_labels`].
+    labels: Arc<HashMap<String, (InputType, u32)>>,
+    /// Per control, the user's name (empty: none) and the hide-system flag, as the module file
+    /// gives them (`second_name`, `hide_system`); only [`LogicalDevice::from_rows`] sets them.
+    names: Arc<HashMap<(InputType, u32), (String, bool)>>,
+}
+
+/// `Input.system_name`: "Button 3".
+fn system_name(input_type: InputType, id: u32) -> String {
+    let word = match input_type {
+        InputType::JoystickAxis => "Axis",
+        InputType::JoystickButton => "Button",
+        _ => "Hat",
+    };
+    format!("{word} {id}")
 }
 
 impl LogicalDevice {
@@ -504,7 +808,105 @@ impl LogicalDevice {
         Self {
             controls: Arc::new(controls),
             values: Arc::default(),
+            labels: Arc::default(),
+            names: Arc::default(),
         }
+    }
+
+    /// `Input.choice_label`: "Button 3 — Fire", the user's name alone when the system name is
+    /// hidden, the system name when there is no user name.
+    pub fn choice_label(&self, input_type: InputType, id: u32) -> String {
+        let system = system_name(input_type, id);
+        match self.names.get(&(input_type, id)) {
+            Some((second, hidden)) if !second.is_empty() => {
+                if *hidden {
+                    second.clone()
+                } else {
+                    format!("{system} — {second}")
+                }
+            }
+            _ => system,
+        }
+    }
+
+    /// The controls' labels from the module file, one per control in order (None or ""
+    /// when the file gives none), as `create` makes them: the given label, else
+    /// "{Type} {number}" with the lowest free " (2)", " (3)"... when that name is taken. A
+    /// given label already taken names nothing (Python refuses that control).
+    #[must_use]
+    pub fn with_labels(mut self, given: &[Option<String>]) -> Self {
+        let mut labels: HashMap<String, (InputType, u32)> = HashMap::new();
+        for (control, label) in self.controls.iter().zip(given) {
+            let key = (control.input_type, control.id);
+            match label.as_deref().filter(|l| !l.is_empty()) {
+                Some(label) => {
+                    labels.entry(label.to_owned()).or_insert(key);
+                }
+                None => {
+                    let word = match control.input_type {
+                        InputType::JoystickAxis => "Axis",
+                        InputType::JoystickButton => "Button",
+                        _ => "Hat",
+                    };
+                    let base = format!("{word} {}", control.id);
+                    let (mut label, mut copy) = (base.clone(), 1);
+                    while labels.contains_key(&label) {
+                        copy += 1;
+                        label = format!("{base} ({copy})");
+                    }
+                    labels.insert(label, key);
+                }
+            }
+        }
+        self.labels = Arc::new(labels);
+        self
+    }
+
+    /// The Logical Device from the module file's control rows, one at a time and in order
+    /// as `LogicalRows.load_dict` does (`_load_entry`, `create`): a row Python can't read, or
+    /// refuses (a label already taken, a uid already there), is skipped and named in the
+    /// returned warnings (also logged, at the `system` target, as Python does); a number
+    /// already used by that type becomes the lowest free one; no label is "Button 3" with
+    /// the lowest free " (2)", " (3)"...
+    pub fn from_rows(rows: &[serde_json::Value]) -> (Self, Vec<String>) {
+        let mut controls: Vec<LogicalControl> = Vec::new();
+        let mut labels: HashMap<String, (InputType, u32)> = HashMap::new();
+        let mut names = HashMap::new();
+        let mut warnings = Vec::new();
+        for (index, row) in rows.iter().enumerate() {
+            match load_row(row, &controls, &mut labels, &mut names) {
+                Ok(control) => controls.push(control),
+                Err(error) => {
+                    // `GremlinError` logs itself where it is raised (`logging.exception`).
+                    if let LoadRefusal::Gremlin(text) = &error {
+                        log::error!(target: "system", "{text}");
+                    }
+                    let mut short = crate::py_repr::value_repr(row);
+                    if short.chars().count() > 80 {
+                        short = short.chars().take(77).collect::<String>() + "...";
+                    }
+                    let warning = format!(
+                        "Logical Device control {} skipped ({short}): {}. It is kept in the file as it is.",
+                        index + 1,
+                        error.shown()
+                    );
+                    log::warn!(target: "system", "{warning}");
+                    warnings.push(warning);
+                }
+            }
+        }
+        let ld = Self {
+            controls: Arc::new(controls),
+            values: Arc::default(),
+            labels: Arc::new(labels),
+            names: Arc::new(names),
+        };
+        (ld, warnings)
+    }
+
+    /// The control with this label (`device[label]`); None when no control has it.
+    pub fn by_label(&self, label: &str) -> Option<(InputType, u32)> {
+        self.labels.get(label).copied()
     }
 
     pub fn controls(&self) -> &[LogicalControl] {
@@ -768,10 +1170,23 @@ fn collect_ids(element: &Element, ids: &mut Vec<String>) {
 /// is left out of the Run with one log line (05 Q3, `base_classes.is_unfinished`).
 pub type ActionBuilder = fn(&Element, &BuildContext<'_>) -> Result<Option<Box<dyn Action>>>;
 
+/// Called once at the start of every [`Wiring`] build, before any binding is built, with a
+/// context of that build (the profile the wiring is built from). For parts of the app that
+/// need what the builders reach (the Run's macro scheduler) without owning a binding.
+pub type BuildHook = fn(&BuildContext<'_>);
+
 /// The action builders by tag (the `type` attribute). `root` is built in.
 pub struct ActionFactory {
     builders: HashMap<String, ActionBuilder>,
+    build_hooks: Vec<BuildHook>,
     keys: KeyService,
+    /// Options > Action > Macro > Default delay, as the app reads it from the settings
+    /// (`profile.options_macro_delay`, the fallback 0.05 when unreadable).
+    options_macro_delay: f64,
+    /// The output module's read-back of vJoy values (`output.vjoy_value`), for actions
+    /// that ask outside an event (`waits_for_end`).
+    vjoy_reader: Option<Arc<dyn VJoyReader>>,
+    osc_runtime: Option<Arc<dyn OscRuntime>>,
 }
 
 /// A keyboard with no keys beyond the built-in table: every other key is refused. The
@@ -829,7 +1244,11 @@ impl Default for ActionFactory {
     fn default() -> Self {
         let mut factory = Self {
             builders: HashMap::new(),
+            build_hooks: Vec::new(),
             keys: KeyService::new(Arc::new(NullKeyLayout)),
+            options_macro_delay: 0.05,
+            vjoy_reader: None,
+            osc_runtime: None,
         };
         factory.register("root", build_root);
         factory
@@ -846,6 +1265,11 @@ impl ActionFactory {
         self.builders.insert(tag.to_owned(), builder);
     }
 
+    /// Adds a hook run at the start of every Wiring build (see [`BuildHook`]).
+    pub fn on_build(&mut self, hook: BuildHook) {
+        self.build_hooks.push(hook);
+    }
+
     pub fn is_registered(&self, tag: &str) -> bool {
         self.builders.contains_key(tag)
     }
@@ -854,6 +1278,23 @@ impl ActionFactory {
     /// a new factory knows only the built-in keys). Starts a fresh key table.
     pub fn set_key_layout(&mut self, layout: Arc<dyn KeyLayout + Send + Sync>) {
         self.keys = KeyService::new(layout);
+    }
+
+    /// Sets the Options default macro delay (Python reads
+    /// `Configuration().value("action", "macro", "default-delay")` when the Run starts).
+    pub fn set_options_macro_delay(&mut self, seconds: f64) {
+        self.options_macro_delay = seconds;
+    }
+
+    /// Sets the read-back of vJoy values the output module gives (`output.vjoy_value`).
+    pub fn set_vjoy_reader(&mut self, reader: Arc<dyn VJoyReader>) {
+        self.vjoy_reader = Some(reader);
+    }
+
+    /// Sets OSC's rows for actions (`osc_persist.osc_rows()`): a Condition resolves its OSC
+    /// input by uid.
+    pub fn set_osc_runtime(&mut self, runtime: Arc<dyn OscRuntime>) {
+        self.osc_runtime = Some(runtime);
     }
 }
 
@@ -880,9 +1321,39 @@ pub struct BuildContext<'a> {
     bound: &'a RefCell<HashMap<String, InputType>>,
     /// The ids already logged for a type clash (once each).
     clash_logged: &'a RefCell<HashSet<String>>,
+    /// One shared value per type for the whole Wiring build (the singletons of a Run).
+    slots: &'a RefCell<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>,
 }
 
 impl BuildContext<'_> {
+    /// The Options default macro delay ([`ActionFactory::set_options_macro_delay`]).
+    pub fn options_macro_delay(&self) -> f64 {
+        self.factory.options_macro_delay
+    }
+
+    /// The vJoy read-back the app set, if any ([`ActionFactory::set_vjoy_reader`]).
+    pub fn vjoy_reader(&self) -> Option<Arc<dyn VJoyReader>> {
+        self.factory.vjoy_reader.clone()
+    }
+
+    /// OSC's rows the app set, if any ([`ActionFactory::set_osc_runtime`]).
+    pub fn osc_runtime(&self) -> Option<Arc<dyn OscRuntime>> {
+        self.factory.osc_runtime.clone()
+    }
+
+    /// The one `T` of this wiring, made on first ask: what Python keeps as a singleton for
+    /// a Run (`MacroManager()`). Builders and build hooks of one wiring see the same one.
+    pub fn slot<T: Default + Send + Sync + 'static>(&self) -> Arc<T> {
+        let mut slots = self.slots.borrow_mut();
+        let any = slots
+            .entry(TypeId::of::<T>())
+            .or_insert_with(|| Arc::new(T::default()) as Arc<dyn Any + Send + Sync>)
+            .clone();
+        drop(slots);
+        any.downcast::<T>()
+            .unwrap_or_else(|_| unreachable!("slot keyed by its own type"))
+    }
+
     pub fn profile(&self) -> &Profile {
         self.profile
     }
@@ -1508,8 +1979,14 @@ struct Reentry {
     event: Event,
     mode_type: ModeType,
     mode: String,
-    depth: usize,
+    path: LdPath,
 }
+
+/// Shows a notice: title, text.
+pub type NoticeFn = Arc<dyn Fn(&str, &str) + Send + Sync>;
+
+/// The Logical Device controls a send has come through, in order (Python `logical_loop.Chain`).
+type LdPath = Vec<(InputType, u32)>;
 
 type Table = HashMap<String, HashMap<InputKey, usize>>;
 
@@ -1534,8 +2011,13 @@ struct Dispatch {
     mode_changes: Vec<String>,
     run_scope: RunScope,
     /// Logical Device sends under way, one inside another (the loop guard's hops).
-    ld_depth: usize,
-    ld_loop_told: bool,
+    ld_path: LdPath,
+    /// The controls whose loop has been reported this Run (`log_once`'s keys).
+    ld_loop_told: HashSet<(InputType, u32)>,
+    /// The loop notice was shown this Run (`logical_loop._told`; reset at Run start and Stop).
+    ld_notified: bool,
+    /// Where the app wants the "Logical Device Loop" notice (title, text).
+    notice: Option<NoticeFn>,
     reentered: Vec<Reentry>,
     inputs: Inputs,
     logical: LogicalDevice,
@@ -1565,6 +2047,25 @@ impl Wiring {
         let next_virtual = Cell::new(1u32);
         let bound = RefCell::new(HashMap::new());
         let clash_logged = RefCell::new(HashSet::new());
+        let slots = RefCell::new(HashMap::new());
+        if !factory.build_hooks.is_empty() {
+            let ctx = BuildContext {
+                profile,
+                factory,
+                requests: requests.clone(),
+                logical: &logical,
+                next_virtual: &next_virtual,
+                place: String::new(),
+                depth: Cell::new(0),
+                behavior: Cell::new(InputType::Keyboard),
+                bound: &bound,
+                clash_logged: &clash_logged,
+                slots: &slots,
+            };
+            for hook in &factory.build_hooks {
+                hook(&ctx);
+            }
+        }
         let mut add = |callbacks: &mut Vec<Callback>, mode: &str, key: InputKey, cb: Callback| {
             callbacks.push(cb);
             let index = callbacks.len() - 1;
@@ -1603,6 +2104,7 @@ impl Wiring {
                     ),
                     bound: &bound,
                     clash_logged: &clash_logged,
+                    slots: &slots,
                 };
                 let root = ctx
                     .build_binding_root(&binding.root_action)?
@@ -1676,8 +2178,10 @@ impl Wiring {
                 requests,
                 mode_changes: Vec::new(),
                 run_scope: RunScope::new(),
-                ld_depth: 0,
-                ld_loop_told: false,
+                ld_path: Vec::new(),
+                ld_loop_told: HashSet::new(),
+                ld_notified: false,
+                notice: None,
                 reentered: Vec::new(),
                 inputs: Inputs {
                     app: Box::new(NoInputState),
@@ -1698,7 +2202,8 @@ impl Wiring {
         d.reentered.clear();
         d.requests.take();
         d.profile_loads.clear();
-        d.ld_loop_told = false;
+        d.ld_loop_told.clear();
+        d.ld_notified = false;
         d.mode_watchers.clear();
         d.run_scope.begin();
         self.outputs.set_running(true);
@@ -1714,6 +2219,7 @@ impl Wiring {
     pub fn stop(&mut self) {
         let d = &mut self.dispatch;
         d.pending.clear();
+        d.ld_notified = false;
         // The listener goes before Stop's own mode change (`ModeChangeActions().reset()`).
         d.mode_watchers.clear();
         for f in d.run_scope.stop() {
@@ -1742,6 +2248,12 @@ impl Wiring {
 
     pub fn outputs(&self) -> &Outputs {
         &self.outputs
+    }
+
+    /// Where the "Logical Device Loop" notice goes (Python `signal.showNotification`: a title
+    /// and a text), once per Run. Without one it is only logged.
+    pub fn set_notice_sink(&mut self, sink: NoticeFn) {
+        self.dispatch.notice = Some(sink);
     }
 
     /// What actions read of other inputs and outputs (the app sets the real one).
@@ -1794,6 +2306,11 @@ impl Wiring {
     }
 
     /// The modes changed to since the last call, in order (Python `mode_changed`).
+    /// How many mode changes wait for `drain_mode_changes`.
+    pub fn pending_mode_changes(&self) -> usize {
+        self.dispatch.mode_changes.len()
+    }
+
     pub fn drain_mode_changes(&mut self) -> Vec<String> {
         std::mem::take(&mut self.dispatch.mode_changes)
     }
@@ -1824,39 +2341,66 @@ impl Wiring {
     }
 }
 
+/// `logical_logical._loop_text` in `logical_loop.py`: the loop's controls, from the dropped
+/// control's earlier hop on, named by `label`.
+fn loop_text(
+    path: &[(InputType, u32)],
+    key: (InputType, u32),
+    label: impl Fn((InputType, u32)) -> String,
+) -> String {
+    let start = path.iter().rposition(|hop| *hop == key).unwrap_or(0);
+    let mut names: Vec<String> = path[start..].iter().map(|hop| label(*hop)).collect();
+    names.push(label(key));
+    names.join(" → ")
+}
+
 impl Dispatch {
     /// Runs one timer function; a panic is logged.
     fn run_timer(&mut self, outputs: &mut Outputs, f: ActionTimerFn, live: bool) {
-        let depth = self.ld_depth;
+        let path = self.ld_path.clone();
         let outcome = {
             let mut ctx = ActionContext::new(outputs, self, live);
             panic::catch_unwind(AssertUnwindSafe(|| f(&mut ctx)))
         };
-        self.ld_depth = depth;
+        self.ld_path = path;
         if let Err(payload) = outcome {
             let text = panic_text(&*payload);
             log::error!(target: "system", "A timer failed: {text}");
         }
     }
 
-    /// One Logical Device send, dispatched at once; past [`MAX_HOPS`] nested sends it is
-    /// dropped, told once per Run (06 S94).
-    fn send_logical(&mut self, outputs: &mut Outputs, event: Event) {
-        if self.ld_depth >= MAX_HOPS {
-            if !self.ld_loop_told {
-                self.ld_loop_told = true;
-                log::warn!(
-                    target: "user",
-                    "Logical Device: a loop between controls was stopped ({event})"
-                );
+    /// One Logical Device send, dispatched at once; once the chain holds [`MAX_HOPS`] sends the
+    /// next is dropped, the loop told once per control and Run (`logical_loop.guarded`, 06
+    /// S94).
+    fn send_logical(&mut self, outputs: &mut Outputs, event: Event) -> bool {
+        let key = match event.identifier {
+            InputId::Index(id) => (event.event_type, id),
+            InputId::Key { .. } => (event.event_type, 0),
+        };
+        if self.ld_path.len() >= MAX_HOPS {
+            let text = format!(
+                "Logical Device: a loop between controls was stopped ({})",
+                loop_text(&self.ld_path, key, |(t, id)| self
+                    .logical
+                    .choice_label(t, id))
+            );
+            if self.ld_loop_told.insert(key) {
+                log::warn!(target: "user", "{text} (shown once; it may keep happening)");
             }
-            return;
+            if !self.ld_notified {
+                self.ld_notified = true;
+                if let Some(notice) = &self.notice {
+                    notice("Logical Device Loop", &text);
+                }
+            }
+            return false;
         }
         // Python's Change Mode and Pause act at once, so they hold for the sent event.
         self.apply_requests();
-        self.ld_depth += 1;
+        self.ld_path.push(key);
         self.process_event(outputs, event);
-        self.ld_depth -= 1;
+        self.ld_path.pop();
+        true
     }
 
     fn apply(&mut self, request: Request) {
@@ -2013,7 +2557,7 @@ impl Dispatch {
                 event: event.clone(),
                 mode_type,
                 mode: mode.to_owned(),
-                depth: self.ld_depth,
+                path: self.ld_path.clone(),
             });
             return Ok(false);
         };
@@ -2022,7 +2566,7 @@ impl Dispatch {
             // The press mode's binding is centred (06 S38c).
             event.value = InputValue::Hat(HatDirection::Center);
         }
-        let depth = self.ld_depth;
+        let path = self.ld_path.clone();
         let outcome = {
             let mut ctx = ActionContext::new(outputs, self, true);
             panic::catch_unwind(AssertUnwindSafe(|| match &mut kind {
@@ -2049,7 +2593,7 @@ impl Dispatch {
                 }
             }))
         };
-        self.ld_depth = depth;
+        self.ld_path = path;
         self.callbacks[cb].kind = Some(kind);
         let result = match outcome {
             Ok(Ok(emitted)) => {
@@ -2070,7 +2614,7 @@ impl Dispatch {
     fn run_reentries(&mut self, outputs: &mut Outputs, cb: usize) {
         while let Some(pos) = self.reentered.iter().position(|r| r.cb == cb) {
             let r = self.reentered.remove(pos);
-            let depth = std::mem::replace(&mut self.ld_depth, r.depth);
+            let path = std::mem::replace(&mut self.ld_path, r.path);
             match self.call(outputs, cb, &r.event, r.mode_type, &r.mode) {
                 Ok(_) => {
                     if self.callbacks[cb].waits_for_end() {
@@ -2084,7 +2628,7 @@ impl Dispatch {
                     log::error!(target: "system", "An action for {} failed: {text}", r.event);
                 }
             }
-            self.ld_depth = depth;
+            self.ld_path = path;
         }
     }
 }
@@ -2803,12 +3347,48 @@ mod tests {
         }
     }
 
+    /// On press, sends button `target` of the stick to the Logical Device after `ms`, from a
+    /// Run timer (a macro's step is one).
+    struct DelayedSend {
+        target: u32,
+        ms: u64,
+    }
+
+    impl Action for DelayedSend {
+        fn process(&mut self, _: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+            if value.current != InputValue::Button(true) {
+                return false;
+            }
+            let target = self.target;
+            ctx.timer(
+                "delayed send",
+                Duration::from_millis(self.ms),
+                AtStop::Cancel,
+                move |ctx| {
+                    ctx.send_logical(Event::new(
+                        InputType::JoystickButton,
+                        InputId::Index(target),
+                        STICK,
+                        InputValue::Button(true),
+                    ));
+                },
+            );
+            true
+        }
+    }
+
     fn context_factory() -> ActionFactory {
         fn vjoy(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
             Ok(Some(Box::new(VJoyButton(number(e, "button")))))
         }
         fn ld(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
             Ok(Some(Box::new(LogicalSend(number(e, "target")))))
+        }
+        fn dsend(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+            Ok(Some(Box::new(DelayedSend {
+                target: number(e, "target"),
+                ms: u64::from(number(e, "ms")),
+            })))
         }
         fn delayed(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
             let at_stop = match property_text(e, "at-stop").as_deref() {
@@ -2825,6 +3405,7 @@ mod tests {
         f.register("vjoy", vjoy);
         f.register("ld", ld);
         f.register("delayed", delayed);
+        f.register("dsend", dsend);
         f
     }
 
@@ -2992,6 +3573,100 @@ mod tests {
         w.process_event(button(1, true));
         let written: Vec<u32> = vjoy_buttons(&r).into_iter().map(|(b, _)| b).collect();
         assert_eq!(written, [1, 2, 1, 2, 1, 2, 1, 2, 1]);
+    }
+
+    #[test]
+    fn the_loop_notice_names_the_controls_from_the_dropped_ones_earlier_hop() {
+        // `logical_loop._loop_text`.
+        let b = |id| (InputType::JoystickButton, id);
+        let path = [b(9), b(1), b(2), b(1), b(2)];
+        let name = |(_, id): (InputType, u32)| format!("Button {id}");
+        assert_eq!(
+            loop_text(&path, b(1), name),
+            "Button 1 → Button 2 → Button 1"
+        );
+        assert_eq!(
+            loop_text(&path, b(7), name),
+            "Button 9 → Button 1 → Button 2 → Button 1 → Button 2 → Button 7"
+        );
+    }
+
+    #[test]
+    fn the_choice_label_is_pythons_with_the_users_name_and_the_hide_flag() {
+        use InputType::JoystickButton as B;
+        let (ld, _) = load_rows(serde_json::json!([
+            {"type": "button", "id": 1},
+            {"type": "button", "id": 2, "user-label": " Fire "},
+            {"type": "button", "id": 3, "user-label": "Jump", "hide-system": true},
+            {"type": "button", "id": 4, "user-label": "Button 4", "hide-system": true},
+            {"type": "axis", "id": 1, "user-label": "Throttle"},
+        ]));
+        assert_eq!(ld.choice_label(B, 1), "Button 1");
+        assert_eq!(ld.choice_label(B, 2), "Button 2 — Fire");
+        assert_eq!(ld.choice_label(B, 3), "Jump");
+        assert_eq!(ld.choice_label(B, 4), "Button 4");
+        assert_eq!(
+            ld.choice_label(InputType::JoystickAxis, 1),
+            "Axis 1 — Throttle"
+        );
+    }
+
+    #[test]
+    fn the_loop_notice_is_shown_once_per_run_and_stop_resets_it() {
+        let p = profile(
+            &[("button", "Default", "5", "r5", "")],
+            &[
+                root("r5", &["send5"]),
+                action("send5", "ld", &[("target", "5")]),
+            ],
+            MODES,
+        );
+        let (mut w, _r) = recorded(&p);
+        let seen: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+        let sink = seen.clone();
+        w.set_notice_sink(Arc::new(move |title, text| {
+            lock(&sink).push((title.to_owned(), text.to_owned()));
+        }));
+        w.process_event(button(5, true));
+        w.process_event(button(5, true));
+        assert_eq!(
+            *lock(&seen),
+            [(
+                "Logical Device Loop".to_owned(),
+                "Logical Device: a loop between controls was stopped (Button 5 → Button 5)"
+                    .to_owned()
+            )]
+        );
+        w.stop();
+        w.start("Default");
+        w.process_event(button(5, true));
+        assert_eq!(lock(&seen).len(), 2);
+    }
+
+    #[test]
+    fn a_loop_through_a_run_timer_keeps_its_chain() {
+        // Python's chain travels with the event, however slowly (06 S94a): a macro step or a
+        // delayed send continues the chain of the event that started it, so a loop that
+        // goes through a pause is stopped too.
+        let p = profile(
+            &[("button", "Default", "5", "r5", "")],
+            &[
+                root("r5", &["v5", "d5"]),
+                action("d5", "dsend", &[("target", "5"), ("ms", "10")]),
+                action("v5", "vjoy", &[("button", "5")]),
+            ],
+            MODES,
+        );
+        let (w, clock, t, r) = on_input_thread(&p);
+        lock(&w).process_event(button(5, true));
+        for _ in 0..40 {
+            assert!(t.wait_idle(LONG));
+            clock.step(Duration::from_millis(10));
+        }
+        assert!(t.wait_idle(LONG));
+        assert_eq!(vjoy_buttons(&r).len(), 1 + MAX_HOPS);
+        lock(&w).stop();
+        assert!(t.stop(LONG).unwrap());
     }
 
     const LONG: Duration = Duration::from_secs(5);
@@ -3166,6 +3841,18 @@ mod tests {
             table.vjoy_value(1, InputType::JoystickHat, 1),
             InputValue::Hat(HatDirection::Center)
         );
+    }
+
+    #[test]
+    fn set_value_keeps_a_value_and_leaves_connected_alone() {
+        let table = InputStateTable::new();
+        table.set_value(&axis(1, 0.25));
+        assert_eq!(table.axis_value(STICK, &ControlId::Index(1)), 0.25);
+        assert!(!table.device_connected(STICK), "a value is not a plug-in");
+        table.set_connected(STICK, true);
+        table.set_value(&axis(1, -0.5));
+        assert!(table.device_connected(STICK), "and does not unplug either");
+        assert_eq!(table.axis_value(STICK, &ControlId::Index(1)), -0.5);
     }
 
     #[test]
@@ -3600,5 +4287,262 @@ mod tests {
             &[root("r", &["t"]), typed("t", &[])],
         );
         assert_eq!(built, ["t:button"]);
+    }
+
+    /// `inputs.axis_value(guid, uid)`: an input named by its uid (OSC, Logical Device) reads
+    /// back what was set; another uid or type reads neutral.
+    #[test]
+    fn the_state_table_holds_inputs_named_by_uid() {
+        let table = InputStateTable::new();
+        let osc = "{AAAAAAAA-0000-0000-0000-000000000001}";
+        let uid = ControlId::Uuid("{11111111-2222-3333-4444-555555555555}".to_owned());
+        assert_eq!(table.axis_value(osc, &uid), 0.0);
+        table.set_uuid(
+            osc,
+            InputType::JoystickAxis,
+            "{11111111-2222-3333-4444-555555555555}",
+            InputValue::Axis(0.4),
+        );
+        table.set_uuid(
+            osc,
+            InputType::JoystickButton,
+            "{11111111-2222-3333-4444-555555555555}",
+            InputValue::Button(true),
+        );
+        assert_eq!(table.axis_value(osc, &uid), 0.4);
+        assert!(table.button_pressed(osc, &uid));
+        assert!(table.device_connected(osc));
+        let other = ControlId::Uuid("{11111111-2222-3333-4444-555555555556}".to_owned());
+        assert_eq!(table.axis_value(osc, &other), 0.0);
+        assert_eq!(table.hat_direction(osc, &uid), HatDirection::Center);
+    }
+
+    /// Python's `OscState` is keyed by uid, the number tables by number: the two never answer
+    /// for each other, a uid matches in any case and with or without braces, and an input read
+    /// by uid has no "Switched on".
+    #[test]
+    fn a_uid_and_a_number_are_separate_and_a_uid_matches_in_any_spelling() {
+        let table = InputStateTable::new();
+        let osc = "{AAAAAAAA-0000-0000-0000-000000000001}";
+        table.set_uuid(
+            osc,
+            InputType::JoystickButton,
+            "{ABCDEF00-2222-3333-4444-555555555555}",
+            InputValue::Button(true),
+        );
+        let spelled = ControlId::Uuid("abcdef00-2222-3333-4444-555555555555".to_owned());
+        assert!(table.button_pressed(osc, &spelled));
+        assert!(!table.button_switched_on(osc, &spelled));
+        // The numbered input 1 of the same device is another input.
+        assert!(!table.button_pressed(osc, &ControlId::Index(1)));
+        table.set_value(&Event::new(
+            InputType::JoystickButton,
+            InputId::Index(1),
+            osc,
+            InputValue::Button(true),
+        ));
+        assert!(table.button_pressed(osc, &ControlId::Index(1)));
+        let other = ControlId::Uuid("{ABCDEF00-2222-3333-4444-555555555556}".to_owned());
+        assert!(!table.button_pressed(osc, &other), "a uid nobody set is up");
+        // A uid set on one device is not on another.
+        assert!(!table.button_pressed(STICK, &spelled));
+        // Unplugging keeps the value, as Python's OSC state does.
+        table.set_connected(osc, false);
+        assert!(table.button_pressed(osc, &spelled));
+    }
+
+    // --- Logical Device file loading (gremlin/logical_device.py load_dict, _load_entry,
+    // create); expected values are what Python prints for the same rows.
+
+    fn load_rows(rows: serde_json::Value) -> (LogicalDevice, Vec<String>) {
+        LogicalDevice::from_rows(rows.as_array().expect("rows"))
+    }
+
+    fn kept(ld: &LogicalDevice) -> Vec<(InputType, u32)> {
+        ld.controls().iter().map(|c| (c.input_type, c.id)).collect()
+    }
+
+    #[test]
+    fn load_refuses_duplicate_labels_and_uids_and_renumbers_used_numbers() {
+        use InputType::JoystickButton as B;
+        let (ld, warnings) = load_rows(serde_json::json!([
+            {"type": "button", "id": 3, "label": "Fire", "uid": "a"},
+            {"type": "button", "id": 3, "label": "Fire"},
+            {"type": "button", "id": 3, "uid": "a"},
+            {"type": "button", "id": 3},
+            {"type": "button", "id": 3},
+            {"type": "button", "id": 1, "label": "Button 3"}
+        ]));
+        assert_eq!(kept(&ld), vec![(B, 3), (B, 1), (B, 2), (B, 4)]);
+        assert_eq!(ld.by_label("Fire"), Some((B, 3)));
+        assert_eq!(ld.by_label("Button 1"), Some((B, 1)));
+        assert_eq!(ld.by_label("Button 2"), Some((B, 2)));
+        assert_eq!(ld.by_label("Button 3"), Some((B, 4)));
+        assert_eq!(
+            warnings,
+            vec![
+                "Logical Device control 2 skipped ({'type': 'button', 'id': 3, 'label': 'Fire'}): 'An input named Fire already exists'. It is kept in the file as it is.",
+                "Logical Device control 3 skipped ({'type': 'button', 'id': 3, 'uid': 'a'}): a control with the same uid is already there. It is kept in the file as it is.",
+            ]
+        );
+    }
+
+    #[test]
+    fn load_skips_unreadable_rows_with_pythons_reasons() {
+        use InputType::{JoystickAxis as A, JoystickHat as H};
+        let (ld, warnings) = load_rows(serde_json::json!([
+            {"type": "Axis", "id": "2"},
+            {"type": "axis", "id": 2.0},
+            {"type": "axis", "id": 2.5},
+            {"type": "axis", "id": 0},
+            {"type": "axis", "id": true},
+            {"type": "key", "id": 1},
+            {"type": "bogus", "id": 1},
+            {"type": "hat"},
+            5,
+            {"type": "hat", "id": 1, "label": 7},
+            {"type": "hat", "id": " 4 ", "label": "it's", "group": "g", "uid": "u1",
+             "extra": null, "z": [1, 2.0, "x"]}
+        ]));
+        assert_eq!(kept(&ld), vec![(A, 2), (A, 1), (H, 4)]);
+        assert_eq!(ld.by_label("Axis 2"), Some((A, 2)));
+        assert_eq!(ld.by_label("Axis 1"), Some((A, 1)));
+        assert_eq!(ld.by_label("it's"), Some((H, 4)));
+        let tail = " It is kept in the file as it is.";
+        let expected = [
+            (
+                "3",
+                "{'type': 'axis', 'id': 2.5}",
+                "the control number isn't a whole number from 1",
+            ),
+            (
+                "4",
+                "{'type': 'axis', 'id': 0}",
+                "the control number isn't a whole number from 1",
+            ),
+            ("5", "{'type': 'axis', 'id': True}", "no control number"),
+            ("6", "{'type': 'key', 'id': 1}", "unknown control type"),
+            (
+                "7",
+                "{'type': 'bogus', 'id': 1}",
+                "'Invalid type in lookup'",
+            ),
+            ("8", "{'type': 'hat'}", "no control number"),
+            ("9", "5", "not a control"),
+            (
+                "10",
+                "{'type': 'hat', 'id': 1, 'label': 7}",
+                "label isn't text",
+            ),
+        ];
+        let want: Vec<String> = expected
+            .iter()
+            .map(|(n, row, why)| {
+                format!("Logical Device control {n} skipped ({row}): {why}.{tail}")
+            })
+            .collect();
+        assert_eq!(warnings, want);
+    }
+
+    #[test]
+    fn load_names_a_control_after_the_lowest_free_copy_and_number() {
+        use InputType::JoystickButton as B;
+        let (ld, warnings) = load_rows(serde_json::json!([
+            {"type": "button", "id": 2, "label": "Button 1"},
+            {"type": "button", "id": 1},
+            {"type": "button", "id": 1, "label": ""}
+        ]));
+        assert!(warnings.is_empty());
+        assert_eq!(kept(&ld), vec![(B, 2), (B, 1), (B, 3)]);
+        assert_eq!(ld.by_label("Button 1"), Some((B, 2)));
+        assert_eq!(ld.by_label("Button 1 (2)"), Some((B, 1)));
+        assert_eq!(ld.by_label("Button 3"), Some((B, 3)));
+    }
+
+    #[test]
+    fn load_cuts_a_long_row_in_the_warning_to_eighty_characters() {
+        let long = "x".repeat(100);
+        let (_, warnings) = load_rows(serde_json::json!([{"type": "hat", "id": 0, "label": long}]));
+        let shown = warnings[0]
+            .strip_prefix("Logical Device control 1 skipped (")
+            .and_then(|r| r.split_once("): "))
+            .map(|(row, _)| row.to_owned())
+            .expect("warning shape");
+        assert_eq!(shown.chars().count(), 80);
+        assert!(shown.ends_with("..."));
+    }
+
+    #[test]
+    fn number_text_reads_as_pythons_float_does() {
+        // Python 3.13 `float(text)`; None is its ValueError.
+        let cases: [(&str, Option<f64>); 46] = [
+            ("1_0", Some(10.0)),
+            (" 7 ", Some(7.0)),
+            ("\t7\n", Some(7.0)),
+            ("\u{a0}7\u{a0}", Some(7.0)),
+            ("\u{2003}7\u{2003}", Some(7.0)),
+            ("+3", Some(3.0)),
+            ("-3", Some(-3.0)),
+            ("3.", Some(3.0)),
+            ("3.0", Some(3.0)),
+            (".5", Some(0.5)),
+            ("1e2", Some(100.0)),
+            ("1E2", Some(100.0)),
+            ("1e+2", Some(100.0)),
+            ("1e-0", Some(1.0)),
+            ("1_0e1_0", Some(1e11)),
+            ("1__0", None),
+            ("_1", None),
+            ("1_", None),
+            ("1_.0", None),
+            ("1._0", None),
+            ("1.0_1", Some(1.01)),
+            ("inf", Some(f64::INFINITY)),
+            ("-inf", Some(f64::NEG_INFINITY)),
+            ("Infinity", Some(f64::INFINITY)),
+            ("0x10", None),
+            ("1,0", None),
+            ("", None),
+            ("  ", None),
+            ("\u{663}", Some(3.0)),
+            ("\u{661}\u{662}", Some(12.0)),
+            ("1\u{a0}", Some(1.0)),
+            ("1 0", None),
+            ("+ 3", None),
+            ("++3", None),
+            ("1e", None),
+            ("e1", None),
+            ("1e2.5", None),
+            ("2e0_1", Some(20.0)),
+            ("1_0.0_0", Some(10.0)),
+            ("\u{1c}7", None),
+            ("\u{180e}7", None),
+            ("\u{200b}7", None),
+            ("\u{feff}7", None),
+            ("1d2", None),
+            ("00012", Some(12.0)),
+            ("4294967296", Some(4_294_967_296.0)),
+        ];
+        for (text, want) in cases {
+            assert_eq!(python_float(text), want, "{text:?}");
+        }
+        assert!(python_float("nan").is_some_and(f64::is_nan));
+        assert_eq!(python_float("1e400"), Some(f64::INFINITY));
+    }
+
+    #[test]
+    fn load_reads_number_text_and_skips_numbers_a_u32_cannot_hold() {
+        use InputType::JoystickAxis as A;
+        let (ld, warnings) = load_rows(serde_json::json!([
+            {"type": "axis", "id": " 1_0 "},
+            {"type": "axis", "id": "4294967296"},
+            {"type": "axis", "id": "1__0"}
+        ]));
+        assert_eq!(kept(&ld), vec![(A, 10)]);
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings[0].ends_with(
+            ": the control number is too large for this program. It is kept in the file as it is."
+        ));
+        assert!(warnings[1].contains(": the control number isn't a number."));
     }
 }

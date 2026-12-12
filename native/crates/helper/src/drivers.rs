@@ -18,6 +18,8 @@ use crate::runner::{CommandError, CommandRunner};
 pub struct DriverInfo {
     pub key: &'static str,
     pub name: &'static str,
+    /// The version the program carries (the Drivers window compares with it).
+    pub bundled_version: &'static str,
     pub bundled_file: &'static str,
     /// Empty: not known, never run.
     pub sha256: &'static str,
@@ -32,6 +34,7 @@ pub const DRIVERS: [DriverInfo; 3] = [
     DriverInfo {
         key: "vjoy",
         name: "vJoy",
+        bundled_version: "2.2.2.0",
         bundled_file: "vJoySetup_v2.2.2.0_Win10_Win11.exe",
         sha256: "ef569a3105cd301b89580f18f60c66b339e95296acf2c0dfcaf4b4bbf8ab68fe",
         signer_prefix: "Brunner Elektronik AG",
@@ -41,6 +44,7 @@ pub const DRIVERS: [DriverInfo; 3] = [
     DriverInfo {
         key: "vigembus",
         name: "ViGEmBus",
+        bundled_version: "1.22.0",
         bundled_file: "ViGEmBus_1.22.0_x64_x86_arm64.exe",
         sha256: "89220a7865076b342892f98865f3499fb7c4cfd673159e89d352c360fd014c6a",
         signer_prefix: "Nefarius Software Solutions",
@@ -50,6 +54,7 @@ pub const DRIVERS: [DriverInfo; 3] = [
     DriverInfo {
         key: "hidhide",
         name: "HidHide",
+        bundled_version: "1.5.230",
         bundled_file: "HidHide_1.5.230_x64.exe",
         sha256: "f4bbbcb82e6258641b887c74bc81c4c5f66e4aa811808dfc304347687b7605f6",
         signer_prefix: "Nefarius Software Solutions",
@@ -308,7 +313,7 @@ impl FileChecks for RealChecks<'_> {
 
 /// vJoyConfig's axis names in order (`gremlin.axis_names.AXES`).
 pub const VJOY_AXES: [&str; 8] = ["x", "y", "z", "rx", "ry", "rz", "sl0", "sl1"];
-const VJOY_AXIS_LABELS: [&str; 8] = ["X", "Y", "Z", "Rx", "Ry", "Rz", "S1", "S2"];
+pub const VJOY_AXIS_LABELS: [&str; 8] = ["X", "Y", "Z", "Rx", "Ry", "Rz", "S1", "S2"];
 pub const VJOY_MAX_DEVICES: i64 = 16;
 
 /// The axis table's short name: "sl0" -> "S1"; an unknown name upper-cased.
@@ -500,8 +505,10 @@ fn is_version_one(value: Option<&Value>) -> bool {
 /// The jobs in a job file; Err(text) for a missing or bad file (the exit-2 case).
 pub fn read_jobs(path: &Path) -> Result<Vec<Job>, String> {
     let text = std::fs::read(path).map_err(|e| format!("job file could not be read: {e}"))?;
-    let data: Value =
-        serde_json::from_slice(&text).map_err(|e| format!("job file could not be read: {e}"))?;
+    let data: Value = String::from_utf8(text.clone())
+        .map_err(|_| gremlin_core::pyjson::utf8_error_text(&text).unwrap_or_default())
+        .and_then(|t| gremlin_core::pyjson::parse(&t))
+        .map_err(|e| format!("job file could not be read: {e}"))?;
     let Some(root) = data
         .as_object()
         .filter(|m| is_version_one(m.get("version")))
@@ -596,19 +603,58 @@ pub fn read_jobs(path: &Path) -> Result<Vec<Job>, String> {
 /// the file open can block the swap for a moment, so a refused swap is retried
 /// (20 tries, 50 ms apart).
 pub fn atomic_write_json(path: &Path, data: &Value) -> std::io::Result<()> {
+    atomic_write_staged(path, data).map_err(|(e, _)| e)
+}
+
+/// Which step of `drivers._atomic_write_json` failed, so the error reads as Python's
+/// `OSError` does (the call and its paths decide the text).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WriteStage {
+    /// `path.parent.mkdir(parents=True, exist_ok=True)`: a Windows call on the folder.
+    Mkdir(PathBuf),
+    /// `open(tmp, "w")`: a C-runtime call on the temporary file.
+    Open(PathBuf),
+    /// Writing, flushing or `os.fsync`: no path in the text.
+    Write,
+    /// `os.replace(tmp, path)`: a Windows call on both.
+    Replace(PathBuf, PathBuf),
+}
+
+impl WriteStage {
+    /// `str(OSError)` as Python's `drivers._atomic_write_json` raises it for `e`.
+    pub fn python_text(&self, e: &std::io::Error) -> String {
+        use gremlin_core::library::{os_error_text_paths, OsStyle};
+        let shown = |p: &Path| p.to_string_lossy().into_owned();
+        match self {
+            Self::Mkdir(dir) => os_error_text_paths(e, &[&shown(dir)], OsStyle::WinError),
+            Self::Open(tmp) => os_error_text_paths(e, &[&shown(tmp)], OsStyle::Errno),
+            Self::Write => os_error_text_paths(e, &[], OsStyle::Errno),
+            Self::Replace(from, to) => {
+                os_error_text_paths(e, &[&shown(from), &shown(to)], OsStyle::WinError)
+            }
+        }
+    }
+}
+
+fn atomic_write_staged(path: &Path, data: &Value) -> Result<(), (std::io::Error, WriteStage)> {
     use std::io::Write;
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
-        std::fs::create_dir_all(parent)?;
+        std::fs::create_dir_all(parent)
+            .map_err(|e| (e, WriteStage::Mkdir(parent.to_path_buf())))?;
     }
     let mut tmp_name = path.file_name().unwrap_or_default().to_os_string();
     tmp_name.push(".tmp");
     let tmp = path.with_file_name(tmp_name);
-    let text = serde_json::to_string_pretty(data).map_err(std::io::Error::other)?;
+    // `json.dump(data, fh, indent=2)`.
+    let text = gremlin_core::device_zip::dumps_indent2(data);
     {
-        let mut file = std::fs::File::create(&tmp)?;
-        file.write_all(text.as_bytes())?;
-        file.flush()?;
-        file.sync_all()?;
+        let mut file =
+            std::fs::File::create(&tmp).map_err(|e| (e, WriteStage::Open(tmp.clone())))?;
+        let wrote = file
+            .write_all(text.as_bytes())
+            .and_then(|()| file.flush())
+            .and_then(|()| file.sync_all());
+        wrote.map_err(|e| (e, WriteStage::Write))?;
     }
     for attempt in 0..20 {
         match std::fs::rename(&tmp, path) {
@@ -616,10 +662,16 @@ pub fn atomic_write_json(path: &Path, data: &Value) -> std::io::Result<()> {
             Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied && attempt < 19 => {
                 SystemClock.sleep(Duration::from_millis(50));
             }
-            Err(e) => return Err(e),
+            Err(e) => return Err((e, WriteStage::Replace(tmp.clone(), path.to_path_buf()))),
         }
     }
     Ok(())
+}
+
+/// Writes the job file the helper reads (`drivers.write_jobs`); the error is Python's
+/// `OSError` text for the step that failed.
+pub fn write_jobs_python_text(path: &Path, jobs: &[Job]) -> Result<(), String> {
+    atomic_write_staged(path, &jobs_value(jobs)).map_err(|(e, stage)| stage.python_text(&e))
 }
 
 pub fn write_results(path: &Path, results: &[JobResult], finished: bool) -> std::io::Result<()> {
@@ -645,7 +697,9 @@ pub fn write_results(path: &Path, results: &[JobResult], finished: bool) -> std:
 /// The results and the finished flag; ([], false) when missing or partial.
 pub fn read_results(path: &Path) -> (Vec<JobResult>, bool) {
     fn parse(path: &Path) -> Option<(Vec<JobResult>, bool)> {
-        let data: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+        let data: Value =
+            gremlin_core::pyjson::parse(&String::from_utf8(std::fs::read(path).ok()?).ok()?)
+                .ok()?;
         let root = data
             .as_object()
             .filter(|m| is_version_one(m.get("version")))?;
@@ -719,7 +773,9 @@ pub fn data_dir() -> PathBuf {
 /// The devices a vJoy update lost and nobody has put back; empty when none.
 pub fn read_lost(path: &Path) -> Vec<VJoyDevice> {
     fn parse(path: &Path) -> Option<Vec<VJoyDevice>> {
-        let data: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+        let data: Value =
+            gremlin_core::pyjson::parse(&String::from_utf8(std::fs::read(path).ok()?).ok()?)
+                .ok()?;
         let root = data
             .as_object()
             .filter(|m| is_version_one(m.get("version")))?;
@@ -810,6 +866,357 @@ pub fn compare_devices(before: &[VJoyDevice], after: &[VJoyDevice]) -> (Vec<VJoy
     (lost, added)
 }
 
+// -- the Drivers window's pieces (H8) ----------------------------------------
+//
+// What Tools > Drivers decides, shared with the helper's facts above: the Rust twin of the
+// rest of `gremlin/drivers.py` that `gremlin/ui/drivers_model.py` used (versions and state,
+// the vJoy presets and checks, the box texts, the job file writer and the HidHide
+// `pending.json`). The window itself is `gremlin_ui::drivers_window`.
+
+/// The digit runs of a version text ("1.5.230" -> [1, 5, 230]); any script's decimal
+/// digits count, as in Python.
+pub fn version_tuple(text: &str) -> Vec<u64> {
+    version_runs(text)
+        .iter()
+        .map(|run| {
+            run.parse::<u64>()
+                .unwrap_or(if run.is_empty() { 0 } else { u64::MAX })
+        })
+        .collect()
+}
+
+/// The digit runs of a version text (any script's decimal digits, as Python's regex digit
+/// class takes them and `int()` reads them) with leading zeros dropped, so any length
+/// compares as the whole number (Python's `int` has no upper limit; a `u64` would clamp).
+fn version_runs(text: &str) -> Vec<String> {
+    let mut runs = Vec::new();
+    let mut run = String::new();
+    for c in text.chars().chain(std::iter::once(' ')) {
+        if let Some(digit) = gremlin_core::pytext::decimal_digit(c) {
+            run.push(char::from_digit(digit, 10).unwrap_or('0'));
+        } else if !run.is_empty() {
+            runs.push(run.trim_start_matches('0').to_owned());
+            run.clear();
+        }
+    }
+    runs
+}
+
+/// -1, 0 or 1: `a` older than, the same as or newer than `b` (missing parts count as 0).
+pub fn compare_versions(a: &str, b: &str) -> i32 {
+    let (mut left, mut right) = (version_runs(a), version_runs(b));
+    let width = left.len().max(right.len());
+    left.resize(width, String::new());
+    right.resize(width, String::new());
+    // A run without its zeros is longer when it is bigger; equal lengths compare as text.
+    let order = left
+        .iter()
+        .zip(&right)
+        .map(|(x, y)| x.len().cmp(&y.len()).then_with(|| x.cmp(y)))
+        .find(|o| o.is_ne())
+        .unwrap_or(std::cmp::Ordering::Equal);
+    match order {
+        std::cmp::Ordering::Less => -1,
+        std::cmp::Ordering::Equal => 0,
+        std::cmp::Ordering::Greater => 1,
+    }
+}
+
+/// One driver as the window lists it (Python `DriverStatus`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DriverStatus {
+    pub key: String,
+    pub name: String,
+    pub installed: String,
+    pub bundled: String,
+    /// "missing" | "older" | "same" | "newer".
+    pub state: &'static str,
+}
+
+/// The status of a driver whose installed version is `installed` ("" = not installed).
+pub fn status_of(info: &DriverInfo, installed: &str) -> DriverStatus {
+    let state = if installed.is_empty() {
+        "missing"
+    } else {
+        match compare_versions(installed, info.bundled_version) {
+            -1 => "older",
+            0 => "same",
+            _ => "newer",
+        }
+    };
+    DriverStatus {
+        key: info.key.to_owned(),
+        name: info.name.to_owned(),
+        installed: installed.to_owned(),
+        bundled: info.bundled_version.to_owned(),
+        state,
+    }
+}
+
+/// The row's version text (01 S187).
+pub fn label_for(status: &DriverStatus) -> String {
+    match status.state {
+        "missing" => "not installed".to_owned(),
+        "older" => format!(
+            "update available: {} \u{2192} {}",
+            status.installed, status.bundled
+        ),
+        _ => status.installed.clone(),
+    }
+}
+
+/// Button count of a new device: vJoy 1 = 128, 2 = 127, ... 0-128.
+pub fn default_buttons(vjoy_id: i64) -> i64 {
+    (129 - vjoy_id).clamp(0, 128)
+}
+
+/// A new device: all axes, the countdown button count, 4 hats.
+pub fn new_device(vjoy_id: i64) -> VJoyDevice {
+    let axes: Vec<String> = VJOY_AXES.iter().map(|a| (*a).to_owned()).collect();
+    VJoyDevice::new(vjoy_id, &axes, default_buttons(vjoy_id), 4)
+}
+
+/// The preset names, in the order the list shows them.
+pub const PRESET_NAMES: [&str; 2] = ["1 device, full", "2 devices, full"];
+
+/// The devices of a preset; `None` for a name that is not one.
+pub fn preset(name: &str) -> Option<Vec<VJoyDevice>> {
+    match name {
+        "1 device, full" => Some(vec![new_device(1)]),
+        "2 devices, full" => Some(vec![new_device(1), new_device(2)]),
+        _ => None,
+    }
+}
+
+impl VJoyDevice {
+    /// The program's own sameness rule: axes, buttons, hats.
+    pub fn layout_key(&self) -> (usize, i64, i64) {
+        (self.axes.len(), self.buttons, self.hats)
+    }
+
+    /// The layout the helper compares: axes, buttons, hats.
+    pub fn same_layout(&self, other: &VJoyDevice) -> bool {
+        self.layout() == other.layout()
+    }
+}
+
+/// Groups of 2+ device ids with the same layout, sorted.
+pub fn alike_devices(devices: &[VJoyDevice]) -> Vec<Vec<i64>> {
+    let mut by_key: Vec<((usize, i64, i64), Vec<i64>)> = Vec::new();
+    for dev in devices {
+        let key = dev.layout_key();
+        match by_key.iter_mut().find(|(k, _)| *k == key) {
+            Some((_, ids)) => ids.push(dev.id),
+            None => by_key.push((key, vec![dev.id])),
+        }
+    }
+    let mut groups: Vec<Vec<i64>> = by_key
+        .into_iter()
+        .filter(|(_, ids)| ids.len() > 1)
+        .map(|(_, mut ids)| {
+            ids.sort_unstable();
+            ids
+        })
+        .collect();
+    groups.sort();
+    groups
+}
+
+/// False when `name` is the device's only ticked axis (vJoyConfig without -a would give
+/// the device every axis).
+pub fn can_untick_axis(device: &VJoyDevice, name: &str) -> bool {
+    !(device.axes.iter().any(|a| a == name) && device.axes.len() <= 1)
+}
+
+fn names_of(ids: &[i64]) -> Vec<String> {
+    ids.iter().map(|i| format!("vJoy {i}")).collect()
+}
+
+/// The Yes/No question before changing devices another program holds.
+pub fn in_use_warning(ids: &[i64]) -> String {
+    let mut ids = ids.to_vec();
+    ids.sort_unstable();
+    if ids.is_empty() {
+        return String::new();
+    }
+    let names = names_of(&ids);
+    let (who, verb, them) = if names.len() == 1 {
+        (names[0].clone(), "is", "it")
+    } else {
+        (
+            format!(
+                "{} and {}",
+                names[..names.len() - 1].join(", "),
+                names[names.len() - 1]
+            ),
+            "are",
+            "them",
+        )
+    };
+    format!(
+        "{who} {verb} in use by another program. Changing {them} can stop that program's \
+         controls working until it restarts. Change {them} anyway?"
+    )
+}
+
+/// One sentence per group of alike devices; "" when there are none.
+pub fn alike_warning(groups: &[Vec<i64>]) -> String {
+    groups
+        .iter()
+        .map(|group| {
+            let names = names_of(group);
+            let who = format!(
+                "{} and {}",
+                names[..names.len() - 1].join(", "),
+                names[names.len() - 1]
+            );
+            format!(
+                "{who} have the same number of axes, buttons and hats, so Gremlin-Platforms \
+                 can't tell them apart and won't use them."
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn counted(n: i64, singular: &str, plural: &str) -> String {
+    format!("{n} {}", if n == 1 { singular } else { plural })
+}
+
+fn joined(parts: &[String]) -> String {
+    match parts.len() {
+        0 => String::new(),
+        1 => parts[0].clone(),
+        n => format!("{} and {}", parts[..n - 1].join(", "), parts[n - 1]),
+    }
+}
+
+/// "vJoy 4 (8 axes, 32 buttons, 0 hats)".
+pub fn device_brief(d: &VJoyDevice) -> String {
+    format!(
+        "vJoy {} ({}, {}, {})",
+        d.id,
+        counted(d.axes.len() as i64, "axis", "axes"),
+        counted(d.buttons, "button", "buttons"),
+        counted(d.hats, "hat", "hats")
+    )
+}
+
+/// The "The vJoy update lost a device" text; "" when none.
+pub fn lost_text(devices: &[VJoyDevice]) -> String {
+    let mut devices = devices.to_vec();
+    devices.sort_by_key(|d| d.id);
+    if devices.is_empty() {
+        return String::new();
+    }
+    let who = joined(&devices.iter().map(device_brief).collect::<Vec<_>>());
+    if devices.len() == 1 {
+        format!(
+            "After updating vJoy, {who} is missing. It was probably set up with an older \
+             vJoy tool that the new vJoy doesn't read. Gremlin-Platforms can put it back \
+             exactly as it was."
+        )
+    } else {
+        format!(
+            "After updating vJoy, {who} are missing. They were probably set up with an older \
+             vJoy tool that the new vJoy doesn't read. Gremlin-Platforms can put them back \
+             exactly as they were."
+        )
+    }
+}
+
+/// "vJoy 1 was added by the vJoy update"; "" when none.
+pub fn added_text(ids: &[i64]) -> String {
+    let mut ids = ids.to_vec();
+    ids.sort_unstable();
+    if ids.is_empty() {
+        return String::new();
+    }
+    let verb = if ids.len() == 1 { "was" } else { "were" };
+    format!(
+        "{} {verb} added by the vJoy update",
+        joined(&names_of(&ids))
+    )
+}
+
+/// The "vJoy update and your devices" text.
+pub fn update_info_text(devices: &[VJoyDevice]) -> String {
+    if devices.is_empty() {
+        return "vJoy's devices couldn't be read before the update, so they can't be checked \
+                afterwards. Check them in Tools \u{203A} Drivers after the update."
+            .to_owned();
+    }
+    let mut ids: Vec<i64> = devices.iter().map(|d| d.id).collect();
+    ids.sort_unstable();
+    let names = names_of(&ids).join(", ");
+    let noted = counted(ids.len() as i64, "vJoy device", "vJoy devices");
+    format!(
+        "Updating vJoy can lose vJoy devices that were set up with older vJoy tools. \
+         Gremlin-Platforms has noted your {noted} ({names}) and checks them after the update. \
+         If one is missing or different, you'll be asked whether to repair it."
+    )
+}
+
+fn jobs_value(jobs: &[Job]) -> Value {
+    let list: Vec<Value> = jobs
+        .iter()
+        .map(|job| {
+            json!({
+                "op": job.op,
+                "driver": job.driver,
+                "files": job
+                    .files
+                    .iter()
+                    .map(|f| json!({"path": f.path, "kind": f.kind}))
+                    .collect::<Vec<_>>(),
+                "devices": job.devices.iter().map(device_value).collect::<Vec<_>>(),
+            })
+        })
+        .collect();
+    json!({"version": 1, "jobs": list})
+}
+
+/// Writes the job file the helper reads (`drivers.write_jobs`).
+pub fn write_jobs(path: &Path, jobs: &[Job]) -> std::io::Result<()> {
+    atomic_write_json(path, &jobs_value(jobs))
+}
+
+/// `<app>\drivers\pending.json`: the HidHide update's second half waits here.
+pub fn pending_path(app: &Path) -> PathBuf {
+    app.join("drivers").join("pending.json")
+}
+
+/// The pending file's object; `None` when missing, bad or empty.
+pub fn read_pending(app: &Path) -> Option<Map<String, Value>> {
+    let text = std::fs::read(pending_path(app)).ok()?;
+    match gremlin_core::pyjson::parse(&String::from_utf8(text).ok()?).ok()? {
+        Value::Object(map) if !map.is_empty() => Some(map),
+        _ => None,
+    }
+}
+
+pub fn write_pending(app: &Path, data: &Value) -> std::io::Result<()> {
+    atomic_write_json(&pending_path(app), data)
+}
+
+pub fn clear_pending(app: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(pending_path(app)) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// `%SystemRoot%\System32\drivers\ViGEmBus.sys` (`drivers.vigembus_sys_path`).
+pub fn vigembus_sys_path() -> String {
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".to_owned());
+    Path::new(&root)
+        .join("System32")
+        .join("drivers")
+        .join("ViGEmBus.sys")
+        .to_string_lossy()
+        .into_owned()
+}
+
 /// A fake registry for tests: values by (lower-case path, name) and file versions.
 #[derive(Default)]
 pub struct MemoryRegistry {
@@ -856,5 +1263,114 @@ impl Registry for MemoryRegistry {
             .find(|(p, _)| p.eq_ignore_ascii_case(path))
             .map(|(_, v)| v.clone())
             .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn pending_and_jobs_read_python_only_values() {
+        let dir =
+            std::env::temp_dir().join(format!("gp-json-readers-helper-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir_all(pending_path(&dir).parent().unwrap()).unwrap();
+        std::fs::write(
+            pending_path(&dir),
+            r#"{"a": NaN, "b": 123456789012345678901234567890, "c": "\ud800"}"#,
+        )
+        .unwrap();
+        assert!(read_pending(&dir).is_some());
+        let jobs = dir.join("jobs.json");
+        std::fs::write(&jobs, "{\"version\": 1, \"jobs\": [").unwrap();
+        let err = read_jobs(&jobs).unwrap_err();
+        assert!(err.contains("Expecting value: line 1 column"), "{err}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod json_writer_tests {
+    use super::*;
+    use gremlin_core::pyjson::parse;
+
+    /// The case texts Python wrote (`core/src/pyjson_writers_testdata/make_writers.py`).
+    fn expected() -> (String, Map<String, Value>) {
+        let raw = include_str!("../../core/src/pyjson_writers_testdata/expected.json");
+        let Ok(Value::Object(mut doc)) = parse(raw) else {
+            panic!("expected.json");
+        };
+        let Some(Value::String(source)) = doc.remove("source") else {
+            panic!("source");
+        };
+        let Some(Value::Object(cases)) = doc.remove("cases") else {
+            panic!("cases");
+        };
+        (source, cases)
+    }
+
+    #[test]
+    fn driver_files_are_written_as_json_dump_indent_2() {
+        let (source, cases) = expected();
+        let dir = std::env::temp_dir().join(format!("gp-json-writers-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("pending.json");
+        // NaN, Infinity, a big int, a lone surrogate, non-ASCII and DEL, as Python wrote them.
+        let data = parse(&source).unwrap();
+        atomic_write_json(&path, &data).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text, cases["indent2"].as_str().unwrap());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::*;
+
+    /// Python `drivers.compare` with `int` parts: a part past u64 still orders.
+    #[test]
+    fn compare_versions_orders_numbers_of_any_length() {
+        let big = "1.99999999999999999999";
+        let bigger = "1.100000000000000000000";
+        assert_eq!(compare_versions(big, bigger), -1);
+        assert_eq!(compare_versions(bigger, big), 1);
+        assert_eq!(compare_versions(big, big), 0);
+        assert_eq!(compare_versions("1.05.230", "1.5.230.0"), 0);
+        assert_eq!(compare_versions("", "0"), 0);
+        assert_eq!(compare_versions("1.5.230", "1.5.231"), -1);
+    }
+
+    /// Python's digit class takes every script's decimal digits and `int()` reads them.
+    #[test]
+    fn compare_versions_reads_unicode_digits() {
+        assert_eq!(compare_versions("1.5.\u{662}\u{663}\u{660}", "1.5.230"), 0);
+        assert_eq!(
+            compare_versions("\u{ff11}.\u{ff15}.\u{ff12}\u{ff13}\u{ff11}", "1.5.230"),
+            1
+        );
+        assert_eq!(version_tuple("\u{9e7}.\u{9eb}"), vec![1, 5]);
+        // Superscripts and Roman numerals are not decimal digits.
+        assert_eq!(version_tuple("1.\u{b2}.\u{2166}"), vec![1]);
+    }
+
+    /// The Tools > Drivers row reads the installer's `Version` value, never the .sys file
+    /// (Python `drivers.installed_version`); the bundled comparison builds on it.
+    #[test]
+    fn hidhide_row_uses_the_registry_value_and_compares_to_the_bundle() {
+        let mut reg = MemoryRegistry::default();
+        reg.files.push((
+            r"C:\Windows\System32\drivers\HidHide.sys".to_owned(),
+            "1.4.181.0".to_owned(),
+        ));
+        assert_eq!(installed_version("hidhide", &reg, ""), "");
+        reg.set(HIDHIDE_KEY, "Version", "1.5.230");
+        let installed = installed_version("hidhide", &reg, "");
+        assert_eq!(installed, "1.5.230");
+        let info = driver("hidhide").unwrap();
+        assert_eq!(status_of(info, &installed).state, "same");
+        assert_eq!(status_of(info, "1.4.181.0").state, "older");
+        assert_eq!(status_of(info, "").state, "missing");
     }
 }

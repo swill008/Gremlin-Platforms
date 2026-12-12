@@ -2,12 +2,17 @@
 
 //! Windows calls (SendInput, hooks, raw input). Unsafe code lives here.
 
+pub mod codepage;
 pub mod console;
+pub mod device_watch_win;
 pub mod event_hook;
+pub mod hid_report_scan;
 pub mod key_layout;
 pub mod osc_manager;
 pub mod osc_net;
+pub mod osc_traffic;
 pub mod pipe;
+pub mod power_requests;
 pub mod process;
 pub mod registry;
 pub mod screen_saver_win;

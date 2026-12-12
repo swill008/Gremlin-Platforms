@@ -17,6 +17,11 @@ use crate::threads::{self, TimerHandle};
 
 /// A function a timer calls.
 pub type TimerFn = Box<dyn FnOnce() + Send>;
+/// A function a repeating timer calls each period.
+pub type RepeatFn = Arc<dyn Fn() + Send + Sync>;
+
+/// The shortest period of [`Clock::call_every`] (a zero period would never let time move).
+pub const MIN_PERIOD: Duration = Duration::from_millis(1);
 
 /// Time, sleeps, waits and timers.
 pub trait Clock: Send + Sync {
@@ -29,6 +34,20 @@ pub trait Clock: Send + Sync {
     fn wait_timeout(&self, event: &Event, duration: Duration) -> bool;
     /// Calls `f` on a named thread after `delay`; `cancel()` on the handle stops it.
     fn call_after(&self, name: &str, delay: Duration, f: TimerFn) -> TimerHandle;
+    /// Calls `f` every `period` (at least [`MIN_PERIOD`]) until the handle is cancelled: one
+    /// timer for its whole life, never a new thread per call. A clock that doesn't override
+    /// it (the real one) runs it on one thread waiting in real time.
+    fn call_every(&self, name: &str, period: Duration, f: RepeatFn) -> TimerHandle {
+        match threads::repeat(name, period.max(MIN_PERIOD), f) {
+            Ok(handle) => handle,
+            Err(error) => {
+                ::log::error!(target: "system", "{error}");
+                let handle = TimerHandle::new(name);
+                handle.cancel();
+                handle
+            }
+        }
+    }
 }
 
 /// Real time.
@@ -84,6 +103,25 @@ impl Clock for SystemClock {
     }
 }
 
+/// The clock swapped in by [`set_program`]; None means the real one.
+static PROGRAM: Mutex<Option<Arc<dyn Clock>>> = Mutex::new(None);
+
+/// The program clock: what timed code reads time and makes timers on, so a test can swap in
+/// a fake one (Python `gremlin.clock` functions, which tests replace). The real clock unless
+/// [`set_program`] swapped another in. Read it each time; don't keep it across a swap.
+pub fn program() -> Arc<dyn Clock> {
+    match &*lock(&PROGRAM) {
+        Some(clock) => Arc::clone(clock),
+        None => Arc::new(SystemClock),
+    }
+}
+
+/// Swaps the program clock for `clock`; `None` restores the real one. Thread-safe. Timers
+/// already made stay on the clock they were made on.
+pub fn set_program(clock: Option<Arc<dyn Clock>>) {
+    *lock(&PROGRAM) = clock;
+}
+
 /// Real-time bounds of a [`VirtualClock`] (Python `SLEEP_LIMIT_S`, `SETTLE_LIMIT_S`).
 #[derive(Clone, Copy, Debug)]
 pub struct Limits {
@@ -114,6 +152,8 @@ struct PendingTimer {
     order: u64,
     handle: TimerHandle,
     f: Option<TimerFn>,
+    /// A repeating timer: its period and function (`f` is None); due again after each call.
+    every: Option<(Duration, RepeatFn)>,
 }
 
 #[derive(Default)]
@@ -319,9 +359,6 @@ impl VirtualClock {
 
     /// Runs a due timer on its own named thread and waits (bounded) for it to finish.
     fn fire(&self, mut timer: PendingTimer) -> bool {
-        let Some(f) = timer.f.take() else {
-            return false;
-        };
         if !timer.handle.is_alive() {
             return false;
         }
@@ -331,10 +368,22 @@ impl VirtualClock {
             .strip_prefix(threads::PREFIX)
             .unwrap_or(handle.name())
             .to_owned();
-        let job = move || {
-            if handle.take() {
-                f();
-            }
+        let job: TimerFn = if let Some((_, every)) = timer.every.take() {
+            // Repeating: alive until cancelled.
+            Box::new(move || {
+                if handle.is_alive() {
+                    every();
+                }
+            })
+        } else {
+            let Some(f) = timer.f.take() else {
+                return false;
+            };
+            Box::new(move || {
+                if handle.take() {
+                    f();
+                }
+            })
         };
         match threads::start(&short, job, None) {
             Ok(thread) => {
@@ -398,8 +447,27 @@ impl VirtualClock {
                 (woken, firing)
             };
             for timer in firing {
+                let again = timer
+                    .every
+                    .as_ref()
+                    .map(|(period, f)| (timer.due + *period, *period, Arc::clone(f)));
+                let handle = timer.handle.clone();
                 if self.fire(timer) {
                     result.fired += 1;
+                }
+                if let Some((due, period, f)) = again {
+                    if handle.is_alive() {
+                        let mut state = self.inner.state();
+                        state.seq += 1;
+                        let order = state.seq;
+                        state.timers.push(PendingTimer {
+                            due,
+                            order,
+                            handle,
+                            f: None,
+                            every: Some((period, f)),
+                        });
+                    }
                 }
             }
             done.extend(woken.iter().map(|(_, seq)| *seq));
@@ -442,6 +510,28 @@ impl Clock for VirtualClock {
             order: state.seq,
             handle: handle.clone(),
             f: Some(f),
+            every: None,
+        };
+        state.timers.retain(|t| t.handle.is_alive());
+        state.timers.push(pending);
+        drop(state);
+        self.inner.cond.notify_all();
+        handle
+    }
+
+    /// One pending timer that is due again `period` after each call, in step order.
+    fn call_every(&self, name: &str, period: Duration, f: RepeatFn) -> TimerHandle {
+        let period = period.max(MIN_PERIOD);
+        let handle = TimerHandle::new(name);
+        threads::global().add_clock_timer(&handle);
+        let mut state = self.inner.state();
+        state.seq += 1;
+        let pending = PendingTimer {
+            due: state.elapsed + period,
+            order: state.seq,
+            handle: handle.clone(),
+            f: None,
+            every: Some((period, f)),
         };
         state.timers.retain(|t| t.handle.is_alive());
         state.timers.push(pending);
@@ -692,5 +782,102 @@ mod tests {
         c.sleep(Duration::from_secs(60));
         assert!(real.monotonic() - began < Duration::from_secs(2));
         assert_eq!(c.sleeping(), 0);
+    }
+
+    /// The program clock is process-wide, so tests that swap it take turns.
+    static PROGRAM_TESTS: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn program_clock_is_real_by_default_and_swaps_and_restores() {
+        let _turn = lock(&PROGRAM_TESTS);
+        set_program(None);
+        let real = program();
+        let a = real.monotonic();
+        real.sleep(ms(2));
+        assert!(program().monotonic() > a, "real time moves on its own");
+
+        let fake = clock();
+        set_program(Some(Arc::new(fake.clone())));
+        assert_eq!(program().monotonic(), Duration::from_secs(100));
+        fake.step(ms(500));
+        assert_eq!(program().monotonic(), ms(100_500));
+        assert_eq!(program().now(), SystemTime::UNIX_EPOCH + ms(500));
+
+        set_program(None);
+        assert!(program().now() > SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000));
+        let b = program().monotonic();
+        program().sleep(ms(2));
+        assert!(program().monotonic() > b);
+    }
+
+    #[test]
+    fn timers_made_through_program_follow_the_swapped_clock() {
+        let _turn = lock(&PROGRAM_TESTS);
+        let fake = clock();
+        set_program(Some(Arc::new(fake.clone())));
+        let log = recorder();
+        program().call_after("prog timer", ms(10), push(&log, "once"));
+        let k = fake.clone();
+        let l = Arc::clone(&log);
+        let every = program().call_every(
+            "prog every",
+            ms(10),
+            Arc::new(move || lock(&l).push(format!("every@{}", k.elapsed().as_millis()))),
+        );
+        assert_eq!(fake.timers(), 2, "both timers are on the fake clock");
+        assert!(lock(&log).is_empty(), "nothing fires without a step");
+        assert_eq!(fake.step(ms(20)).fired, 3);
+        assert_eq!(*lock(&log), ["once", "every@10", "every@20"]);
+        every.cancel();
+        set_program(None);
+    }
+
+    /// A repeating timer on the test clock: due each period within a step, in time order
+    /// with one-shot timers; nothing after cancel; one pending timer throughout.
+    #[test]
+    fn a_repeating_timer_fires_each_period_until_cancelled() {
+        let c = clock();
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let (k, r) = (c.clone(), Arc::clone(&calls));
+        let every = c.call_every(
+            "every",
+            ms(10),
+            Arc::new(move || lock(&r).push(k.elapsed())),
+        );
+        assert_eq!(c.timers(), 1);
+        assert_eq!(c.step(ms(35)).fired, 3);
+        assert_eq!(*lock(&calls), vec![ms(10), ms(20), ms(30)]);
+        assert_eq!(c.timers(), 1, "one pending timer, due again");
+        c.step(ms(5));
+        assert_eq!(lock(&calls).len(), 4, "due at 40");
+        every.cancel();
+        assert_eq!(c.step(ms(100)).fired, 0);
+        assert_eq!(lock(&calls).len(), 4);
+        assert_eq!(c.timers(), 0);
+    }
+
+    /// On the real clock a repeating timer runs every call on one thread (no thread per
+    /// call) and ends at cancel.
+    #[test]
+    fn a_real_repeating_timer_keeps_one_thread() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let s = Arc::clone(&seen);
+        let every = SystemClock.call_every(
+            "real every",
+            ms(2),
+            Arc::new(move || lock(&s).push(thread::current().id())),
+        );
+        let real = SystemClock;
+        let began = real.monotonic();
+        while lock(&seen).len() < 10 && real.monotonic() - began < Duration::from_secs(5) {
+            real.sleep(ms(1));
+        }
+        every.cancel();
+        let ids: HashSet<ThreadId> = lock(&seen).iter().copied().collect();
+        assert!(lock(&seen).len() >= 10);
+        assert_eq!(ids.len(), 1, "every call on the same thread");
+        let after = lock(&seen).len();
+        real.sleep(ms(20));
+        assert!(lock(&seen).len() <= after + 1, "nothing after cancel");
     }
 }

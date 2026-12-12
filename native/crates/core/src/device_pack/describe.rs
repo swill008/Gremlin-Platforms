@@ -1,0 +1,1257 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! What the import window shows before it applies a pack (`gremlin/device_pack.py`:
+//! `describe_zip` / `_describe`, `_module_items` and the line builders, `_zip_pictures`,
+//! `_split_sections`, `_place_pictures`, `preview_import`, `preview_new`, `_titles`,
+//! `driver_notes`, `_needs`, `_pack_drivers`).
+//!
+//! The answers are the Python dicts as JSON ([`Doc`]), so the window and the golden tests
+//! read the same keys.
+
+use super::*;
+
+/// `_KIND_WORD.get(kind, "Control")`.
+fn kind_word(kind: &str) -> &'static str {
+    match kind {
+        "btn" | "button" => "Button",
+        "axis" => "Axis",
+        "hat" => "Hat",
+        _ => "Control",
+    }
+}
+
+/// The labels of the view settings (`_VIEW_WORDS`), in Python's order.
+const VIEW_LABELS: [(&str, &str); 17] = [
+    ("layout", "Layout"),
+    ("showPads", "Show pads"),
+    ("showHats", "Show hats"),
+    ("showMeters", "Show meters"),
+    ("meterStyle", "Meter style"),
+    ("meterWidth", "Meter width"),
+    ("buttonStyle", "Button style"),
+    ("buttonSize", "Button size"),
+    ("buttonColumns", "Button columns"),
+    ("buttonWidth", "Button width"),
+    ("colorLive", "Live color"),
+    ("colorMeter", "Meter color"),
+    ("colorPress", "Press color"),
+    ("padAX", "Pad A horizontal axis"),
+    ("padAY", "Pad A vertical axis"),
+    ("padBX", "Pad B horizontal axis"),
+    ("padBY", "Pad B vertical axis"),
+];
+
+fn friendly(doc: &Doc) -> Doc {
+    dict_of(dict_of(doc.get("claim")).get("friendly"))
+}
+
+/// `str(names.get(key) or "").strip()`.
+fn label_of(names: &Doc, key: &str) -> String {
+    names
+        .get(key)
+        .filter(|v| truthy(v))
+        .map(py_str)
+        .unwrap_or_default()
+        .trim()
+        .to_owned()
+}
+
+/// `_control_name`.
+fn control_name(kind: &str, number: i64, names: &Doc) -> String {
+    let word = kind_word(kind);
+    let fk = friendly_kind(kind);
+    let key = format!("{}:{number}", if fk.is_empty() { kind } else { fk });
+    let label = label_of(names, &key);
+    let base = format!("{word} {number}");
+    if label.is_empty() {
+        base
+    } else {
+        format!("{base} \u{2014} {label}")
+    }
+}
+
+/// `_control_lines`.
+fn control_lines(doc: &Doc) -> Vec<String> {
+    let claim = dict_of(doc.get("claim"));
+    let names = friendly(doc);
+    let mut lines = Vec::new();
+    for (kind, bucket) in [("button", "buttons"), ("axis", "axes"), ("hat", "hats")] {
+        for number in claim_ids(&claim, bucket) {
+            lines.push(control_name(kind, number, &names));
+        }
+    }
+    lines
+}
+
+/// `_name_lines`.
+fn name_lines(doc: &Doc, world: &dyn PackWorld) -> Vec<String> {
+    let names = friendly(doc);
+    let claim = dict_of(doc.get("claim"));
+    let mut lines = Vec::new();
+    for (kind, bucket) in [("button", "buttons"), ("axis", "axes"), ("hat", "hats")] {
+        for number in claim_ids(&claim, bucket) {
+            let label = label_of(&names, &format!("{kind}:{number}"));
+            if !label.is_empty() {
+                lines.push(format!("{} {number} \u{2014} {label}", kind_word(kind)));
+            }
+        }
+    }
+    // OSC's names are kept by each input's permanent id (D-09-OSC-FILE 2).
+    let mut addresses: HashMap<String, String> = HashMap::new();
+    if let Some(rows) = doc.get("inputs").and_then(Value::as_array) {
+        for row in rows.iter().filter_map(Value::as_object) {
+            let uid = row.get("uid").map_or_else(|| "None".to_owned(), py_str);
+            let label = row
+                .get("label")
+                .filter(|v| truthy(v))
+                .map(py_str)
+                .unwrap_or_default();
+            addresses.insert(uid, label);
+        }
+    }
+    for (key, label) in &names {
+        if let Some(uid) = key.strip_prefix(OSC_NAME) {
+            if truthy(label) && !py_str(label).trim().is_empty() {
+                let shown = addresses
+                    .get(uid)
+                    .filter(|a| !a.is_empty())
+                    .map_or(uid, String::as_str);
+                lines.push(format!("{shown} \u{2014} {}", py_str(label).trim()));
+            }
+        }
+    }
+    // The Keyboard's names are kept by key id (S129).
+    for (key, label) in &names {
+        if let Some(ident) = key.strip_prefix(KEY_NAME) {
+            if truthy(label) && !py_str(label).trim().is_empty() {
+                lines.push(format!(
+                    "{} \u{2014} {}",
+                    world.key_label(ident),
+                    py_str(label).trim()
+                ));
+            }
+        }
+    }
+    lines
+}
+
+/// `_calibration_lines`.
+fn calibration_lines(doc: &Doc) -> Vec<String> {
+    let Some(raw) = doc.get("calibration").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let mut keys: Vec<&String> = raw.keys().collect();
+    // sorted(raw, key=int if str.isdigit else 0): stable.
+    keys.sort_by_key(|k| {
+        if !k.is_empty() && k.chars().all(|c| c.is_ascii_digit()) {
+            k.parse::<i64>().unwrap_or(0)
+        } else {
+            0
+        }
+    });
+    let mut lines = Vec::new();
+    for key in keys {
+        let Some(number) = py_int(&Value::String(key.clone())) else {
+            continue;
+        };
+        match &raw[key] {
+            Value::Array(value) if value.len() >= 4 => {
+                let mut text = format!(
+                    "Axis {number}: {} to {}",
+                    py_str(&value[0]),
+                    py_str(&value[3])
+                );
+                if value.len() >= 5 && truthy(&value[4]) {
+                    text.push_str(", inverted");
+                }
+                lines.push(text);
+            }
+            _ => lines.push(format!("Axis {number}")),
+        }
+    }
+    lines
+}
+
+/// `_view_lines`.
+fn view_lines(doc: &Doc) -> Vec<String> {
+    let Some(view) = doc.get("view").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    if view.is_empty() {
+        return Vec::new();
+    }
+    let mut lines = Vec::new();
+    for (key, label) in VIEW_LABELS {
+        let Some(value) = view.get(key) else { continue };
+        match value {
+            Value::Bool(b) => lines.push(format!("{label}: {}", if *b { "Yes" } else { "No" })),
+            other => lines.push(format!("{label}: {}", py_str(other))),
+        }
+    }
+    let extra = view
+        .keys()
+        .filter(|k| !VIEW_WORDS.contains(&k.as_str()) && *k != "meters")
+        .count();
+    if let Some(meters) = view
+        .get("meters")
+        .and_then(Value::as_array)
+        .filter(|m| !m.is_empty())
+    {
+        let shown: Vec<String> = meters.iter().map(py_str).collect();
+        lines.push(format!("Meters: {}", shown.join(", ")));
+    }
+    if extra > 0 {
+        lines.push(format!("Other settings: {extra}"));
+    }
+    lines
+}
+
+/// `_chip_lines`.
+fn chip_lines(doc: &Doc) -> Vec<String> {
+    let mut lines = Vec::new();
+    let Some(nodes) = doc.get("nodes").and_then(Value::as_array) else {
+        return lines;
+    };
+    for node in nodes.iter().filter(|n| n.is_object()) {
+        let kind = node.get("kind").map(py_str).unwrap_or_default();
+        if is_background(node) {
+            // A layer of the background plane (07 S111).
+            let picture = node.get("shape").and_then(Value::as_str) == Some("image");
+            lines.push(
+                if picture {
+                    "Background picture"
+                } else {
+                    "Background layer"
+                }
+                .to_owned(),
+            );
+            continue;
+        }
+        if kind == "image" {
+            lines.push("Picture on the map".into());
+            continue;
+        }
+        if kind == "stack" {
+            let mut parts = Vec::new();
+            if let Some(members) = node.get("members").and_then(Value::as_array) {
+                for member in members.iter().filter(|m| m.is_object()) {
+                    let label = first_text(&[member.get("friendly")]).trim().to_owned();
+                    let number = member.get("hwId").map_or_else(|| "None".to_owned(), py_str);
+                    parts.push(if label.is_empty() { number } else { label });
+                }
+            }
+            if !parts.is_empty() {
+                lines.push(format!("Stack: {}", parts.join(", ")));
+            }
+            continue;
+        }
+        let word = kind_word(&kind);
+        let mut text = match node.get("hwId") {
+            Some(Value::Null) | None => word.to_owned(),
+            Some(number) => format!("{word} {}", py_str(number)),
+        };
+        let label = first_text(&[node.get("friendly")]).trim().to_owned();
+        if !label.is_empty() {
+            text.push_str(&format!(" \u{2014} {label}"));
+        }
+        lines.push(text);
+    }
+    lines
+}
+
+fn ui_of(doc: &Doc) -> Doc {
+    dict_of(doc.get("ui"))
+}
+
+/// `_map_view_lines`.
+fn map_view_lines(doc: &Doc) -> Vec<String> {
+    let ui = ui_of(doc);
+    if !MAP_VIEW_KEYS.iter().any(|k| ui.contains_key(*k)) {
+        return Vec::new();
+    }
+    let mut lines = vec!["Pan, zoom, grid and guides: how the map was last viewed.".to_owned()];
+    if let Some(v) = ui.get("viewPct") {
+        lines.push(format!("Zoom: {}%", py_str(v)));
+    }
+    if let Some(v) = ui.get("gridSize") {
+        lines.push(format!("Grid size: {}", py_str(v)));
+    }
+    lines
+}
+
+/// `_print_lines`.
+fn print_lines(doc: &Doc) -> Vec<String> {
+    let ui = ui_of(doc);
+    if !PRINT_KEYS.iter().any(|k| ui.contains_key(*k)) {
+        return Vec::new();
+    }
+    let mut lines = vec!["The print area and the Print & Export settings.".to_owned()];
+    let area = ui.get("printArea").is_some_and(Value::is_object);
+    lines.push(format!("Print area: {}", if area { "set" } else { "none" }));
+    let setup = dict_of(ui.get("print"));
+    if let Some(paper) = setup.get("paper").filter(|v| truthy(v)) {
+        lines.push(format!("Size: {}", py_str(paper)));
+    }
+    lines
+}
+
+/// `_layout_input`.
+fn layout_input(key: &str, names: &Doc) -> String {
+    let (kind, raw) = match key.split_once(':') {
+        Some((k, r)) => (k, r),
+        None => (key, ""),
+    };
+    match py_int(&Value::String(raw.to_owned())) {
+        Some(n) => {
+            let fk = friendly_kind(kind);
+            control_name(if fk.is_empty() { kind } else { fk }, n, names)
+        }
+        None => key.to_owned(),
+    }
+}
+
+/// `_groups_lines`: the Device Bindings layout (CF-Q1): its groups and their inputs.
+fn groups_lines(doc: &Doc) -> Vec<String> {
+    let Some(raw) = doc.get(LAYOUT_KEY).filter(|v| v.is_object()) else {
+        return Vec::new();
+    };
+    let layout = normalize_layout(raw);
+    if layout_is_empty(&layout) {
+        return Vec::new();
+    }
+    let names = friendly(doc);
+    let strings = |v: Option<&Value>| -> Vec<String> {
+        v.and_then(Value::as_array)
+            .map(|a| a.iter().map(py_str).collect())
+            .unwrap_or_default()
+    };
+    let groups = strings(layout.get("groups"));
+    let order = strings(layout.get("order"));
+    let group_of = dict_of(layout.get("group_of"));
+    let mut sorted_keys: Vec<&String> = group_of.keys().collect();
+    sorted_keys.sort();
+    let mut lines =
+        vec!["The Device Bindings page's groups and the order of its inputs.".to_owned()];
+    for group in &groups {
+        let mut members: Vec<String> = Vec::new();
+        let walk = order.iter().chain(sorted_keys.iter().copied());
+        for key in walk {
+            if group_of.get(key).map(py_str).as_deref() == Some(group.as_str()) {
+                let shown = layout_input(key, &names);
+                if !members.contains(&shown) {
+                    members.push(shown);
+                }
+            }
+        }
+        lines.push(format!(
+            "{group}: {}",
+            if members.is_empty() {
+                "empty".to_owned()
+            } else {
+                members.join(", ")
+            }
+        ));
+    }
+    if !order.is_empty() {
+        lines.push(format!("Inputs in order: {}", order.len()));
+    }
+    lines
+}
+
+/// `_logical_lines`.
+fn logical_lines(doc: &Doc) -> Vec<String> {
+    let Some(layout) = doc.get(LOGICAL_KEY).and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    let mut lines = vec!["The Logical Device's controls and groups.".to_owned()];
+    if let Some(controls) = layout.get("controls").and_then(Value::as_array) {
+        for row in controls.iter().filter_map(Value::as_object) {
+            let kind = capitalize(&first_text(&[row.get("type")]));
+            let label = first_text(&[row.get("label")]).trim().to_owned();
+            let id = row.get("id").map_or_else(|| "None".to_owned(), py_str);
+            let text = format!("{kind} {id}");
+            lines.push(if label.is_empty() {
+                text
+            } else {
+                format!("{text} \u{2014} {label}")
+            });
+        }
+    }
+    if let Some(groups) = layout.get("groups").and_then(Value::as_array) {
+        if !groups.is_empty() {
+            let shown: Vec<String> = groups.iter().map(py_str).collect();
+            lines.push(format!("Groups: {}", shown.join(", ")));
+        }
+    }
+    lines
+}
+
+/// `_osc_lines`.
+fn osc_lines(doc: &Doc) -> Vec<String> {
+    let inputs = doc.get("inputs").and_then(Value::as_array);
+    let server = doc.get("server").and_then(Value::as_object);
+    if inputs.is_none() && server.is_none() {
+        return Vec::new();
+    }
+    let mut lines = vec!["OSC's addresses and server settings.".to_owned()];
+    for row in inputs.into_iter().flatten().filter_map(Value::as_object) {
+        let kind = capitalize(&first_text(&[row.get("type")]));
+        let id = row.get("id").map_or_else(|| "None".to_owned(), py_str);
+        lines.push(format!(
+            "{kind} {id} \u{2014} {}",
+            first_text(&[row.get("label")])
+        ));
+    }
+    if let Some(server) = server {
+        lines.push(format!(
+            "Server: port {}",
+            server.get("port").map(py_str).unwrap_or_default()
+        ));
+    }
+    lines
+}
+
+/// `_clip`: at most 40 lines, then "And N more.".
+fn clip(lines: &[String]) -> String {
+    const LIMIT: usize = 40;
+    if lines.len() <= LIMIT {
+        return lines.join("\n");
+    }
+    let hidden = lines.len() - LIMIT;
+    let mut shown: Vec<String> = lines[..LIMIT].to_vec();
+    shown.push(format!("And {hidden} more."));
+    shown.join("\n")
+}
+
+/// `_item`.
+fn item(id: &str, title: &str, body: &str, checked: bool, kind: &str) -> Doc {
+    let mut row = Doc::new();
+    row.insert("id".into(), id.into());
+    row.insert("title".into(), title.into());
+    row.insert("body".into(), body.into());
+    row.insert("checked".into(), checked.into());
+    row.insert("kind".into(), kind.into());
+    row.insert("needs".into(), Value::Array(Vec::new()));
+    row
+}
+
+/// A picture row of a pack document (`_zip_pictures`'s dicts).
+#[derive(Debug, Clone)]
+struct PictureRow {
+    arc: String,
+    on_map: bool,
+    item: Doc,
+}
+
+/// `_picture_item`.
+fn picture_item(arc: &str, title: &str, url: &str, on_map: bool) -> Doc {
+    let mut row = item(&format!("pic:{arc}"), title, title, true, "image");
+    row.insert("url".into(), url.into());
+    row.insert("onMap".into(), on_map.into());
+    row
+}
+
+/// `_zip_pictures`: map pictures the Map row needs (08 S113), the bottom background
+/// picture too (it goes with the background, 08 S75).
+fn zip_pictures(doc: &Doc, urls: &HashMap<String, String>) -> Vec<PictureRow> {
+    let mut pictures: Vec<PictureRow> = Vec::new();
+    let mut map_count = 0;
+    for node in doc
+        .get("nodes")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        if !is_picture(node) {
+            continue;
+        }
+        let arc = path_name(&node.get("src").map(py_str).unwrap_or_default());
+        // The device's background picture is made, never a map picture (07 S157).
+        if arc.is_empty() || !urls.contains_key(&arc) || arc == DEVICE_PHOTO {
+            continue;
+        }
+        if let Some(row) = pictures.iter_mut().find(|r| r.arc == arc) {
+            row.on_map = true;
+            row.item.insert("onMap".into(), true.into());
+            continue;
+        }
+        map_count += 1;
+        pictures.push(PictureRow {
+            item: picture_item(
+                &arc,
+                &format!("Map picture {map_count}"),
+                urls.get(&arc).map_or("", String::as_str),
+                true,
+            ),
+            arc,
+            on_map: true,
+        });
+    }
+    pictures
+}
+
+/// `_image_item`: the "Device image" row (08 S75, 03 S52).
+fn image_item(prefix: &str, doc: &Doc, urls: Option<&HashMap<String, String>>) -> Option<Doc> {
+    let reference = device_image_ref(doc);
+    let arc = if reference.is_empty() {
+        String::new()
+    } else {
+        path_name(&reference)
+    };
+    if arc.is_empty() || urls.is_some_and(|u| !u.contains_key(&arc)) {
+        return None;
+    }
+    let mut row = item(
+        &format!("{prefix}image"),
+        "Device image",
+        "Device image",
+        true,
+        "image",
+    );
+    row.insert(
+        "url".into(),
+        urls.and_then(|u| u.get(&arc))
+            .cloned()
+            .unwrap_or_default()
+            .into(),
+    );
+    Some(row)
+}
+
+/// `_module_items`.
+fn module_items(
+    prefix: &str,
+    doc: &Doc,
+    pictures: &[PictureRow],
+    urls: Option<&HashMap<String, String>>,
+    world: &dyn PackWorld,
+) -> Vec<Doc> {
+    let mut items: Vec<Doc> = Vec::new();
+    let mut add = |id: &str, title: &str, lines: Vec<String>, checked: bool| {
+        if !lines.is_empty() {
+            items.push(item(
+                &format!("{prefix}{id}"),
+                title,
+                &clip(&lines),
+                checked,
+                "text",
+            ));
+        }
+    };
+    add("checks", "Checked controls", control_lines(doc), true);
+    add("names", "Friendly names", name_lines(doc, world), true);
+    add("calibration", "Calibration", calibration_lines(doc), true);
+    add("view", "Output View Appearance", view_lines(doc), true);
+    add("groups", "Device Bindings layout", groups_lines(doc), true);
+    if let Some(image) = image_item(prefix, doc, urls) {
+        items.push(image);
+    }
+    let mut add = |id: &str, title: &str, lines: Vec<String>, checked: bool| {
+        if !lines.is_empty() {
+            items.push(item(
+                &format!("{prefix}{id}"),
+                title,
+                &clip(&lines),
+                checked,
+                "text",
+            ));
+        }
+    };
+    add("logical", "Logical Device layout", logical_lines(doc), true);
+    add("osc", "OSC addresses and server", osc_lines(doc), true);
+    let chips = chip_lines(doc);
+    if !chips.is_empty() {
+        let mut row = item(
+            &format!("{prefix}layout"),
+            "Map",
+            &clip(&chips),
+            true,
+            "text",
+        );
+        let needs: Vec<Value> = pictures
+            .iter()
+            .filter(|r| r.on_map)
+            .map(|r| r.item.get("id").cloned().unwrap_or(Value::Null))
+            .collect();
+        row.insert("needs".into(), Value::Array(needs));
+        items.push(row);
+    }
+    for picture in pictures {
+        items.push(picture.item.clone());
+    }
+    let mut add = |id: &str, title: &str, lines: Vec<String>, checked: bool| {
+        if !lines.is_empty() {
+            items.push(item(
+                &format!("{prefix}{id}"),
+                title,
+                &clip(&lines),
+                checked,
+                "text",
+            ));
+        }
+    };
+    add("mapview", "Map view", map_view_lines(doc), false);
+    add(
+        "print",
+        "Print area and print settings",
+        print_lines(doc),
+        false,
+    );
+    items
+}
+
+/// `_place_pictures`.
+fn place_pictures(
+    doc: &Doc,
+    pictures: &[PictureRow],
+    prefix: &str,
+    urls: Option<&HashMap<String, String>>,
+    world: &dyn PackWorld,
+) -> Vec<Doc> {
+    let items = module_items(prefix, doc, pictures, urls, world);
+    let maps: Vec<Doc> = pictures.iter().map(|r| r.item.clone()).collect();
+    let mut placed: Vec<Doc> = Vec::new();
+    let mut inserted = false;
+    for it in items {
+        let id = it.get("id").map(py_str).unwrap_or_default();
+        if id.starts_with("pic:") {
+            continue;
+        }
+        placed.push(it);
+        if id.ends_with("layout") {
+            placed.extend(maps.iter().cloned());
+            inserted = true;
+        }
+    }
+    if !inserted {
+        placed.extend(maps);
+    }
+    placed
+}
+
+/// `_split_sections`: the module rows, the Device Mapping Editor rows and the Map
+/// settings rows.
+fn split_sections(
+    doc: &Doc,
+    pictures: &[PictureRow],
+    prefix: &str,
+    urls: Option<&HashMap<String, String>>,
+    world: &dyn PackWorld,
+) -> (Vec<Doc>, Vec<Doc>, Vec<Doc>) {
+    let placed = place_pictures(doc, pictures, prefix, urls, world);
+    let module_ids: Vec<String> = ["checks", "names", "calibration", "view", "groups", "image"]
+        .iter()
+        .map(|k| format!("{prefix}{k}"))
+        .collect();
+    let setting_ids: Vec<String> = ["mapview", "print"]
+        .iter()
+        .map(|k| format!("{prefix}{k}"))
+        .collect();
+    let id_of = |row: &Doc| row.get("id").map(py_str).unwrap_or_default();
+    let pick = |wanted: &dyn Fn(&str) -> bool| -> Vec<Doc> {
+        placed
+            .iter()
+            .filter(|r| wanted(&id_of(r)))
+            .cloned()
+            .collect()
+    };
+    (
+        pick(&|id| module_ids.iter().any(|m| m == id)),
+        pick(&|id| !module_ids.iter().any(|m| m == id) && !setting_ids.iter().any(|m| m == id)),
+        pick(&|id| setting_ids.iter().any(|m| m == id)),
+    )
+}
+
+fn is_checks(item_id: &str) -> bool {
+    item_id == "in.checks" || (item_id.starts_with("out:") && item_id.ends_with(".checks"))
+}
+
+fn section(id: &str, title: &str, items: Vec<Doc>) -> Doc {
+    let mut s = Doc::new();
+    s.insert("id".into(), id.into());
+    s.insert("title".into(), title.into());
+    s.insert(
+        "items".into(),
+        Value::Array(items.into_iter().map(Value::Object).collect()),
+    );
+    s
+}
+
+/// `_needs`: the vJoy devices these actions send to, and whether one sends to Xbox.
+/// `Err`: an action block that is not XML (Python raises).
+pub fn needs(action_xml: &[String]) -> Result<(BTreeSet<i64>, bool), String> {
+    let mut vjoys = BTreeSet::new();
+    let mut xbox = false;
+    for block in action_xml {
+        let node = parse_element(block).map_err(|e| {
+            super::xml_error::parse_error_text(block).unwrap_or_else(|| e.to_string())
+        })?;
+        match node.attribute("type") {
+            Some("map-to-xbox") => xbox = true,
+            Some("map-to-vjoy") => {
+                for prop in node.elements().filter(|p| p.tag == "property") {
+                    if find_text(prop, "name").as_deref() == Some("vjoy-device-id") {
+                        let text = find_text(prop, "value").unwrap_or_default();
+                        if let Ok(n) = text.trim().parse::<i64>() {
+                            vjoys.insert(n);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok((vjoys, xbox))
+}
+
+/// `driver_notes`: what is missing for these outputs to work: the vJoy driver, a vJoy
+/// device it doesn't have, the Xbox driver (ViGEmBus).
+pub fn driver_notes(world: &dyn PackWorld, vjoys: &BTreeSet<i64>, xbox: bool) -> Vec<String> {
+    let mut notes = Vec::new();
+    if !vjoys.is_empty() {
+        let (problem, hint) = world.vjoy_driver_problem();
+        if !problem.is_empty() {
+            notes.push(format!(
+                "{problem}: wires to vJoy won't do anything. {hint}"
+            ));
+        } else {
+            let absent: Vec<i64> = vjoys
+                .iter()
+                .copied()
+                .filter(|n| !world.vjoy_exists(*n))
+                .collect();
+            if !absent.is_empty() {
+                let names: Vec<String> = absent.iter().map(|n| format!("vJoy {n}")).collect();
+                let verb = if absent.len() == 1 { "isn't" } else { "aren't" };
+                notes.push(format!(
+                    "{} {verb} set up in the vJoy driver, so wires to it won't do anything. \
+                     Add it in Configure vJoy.",
+                    names.join(", ")
+                ));
+            }
+        }
+    }
+    let (problem, hint) = if xbox {
+        world.xbox_driver_problem()
+    } else {
+        (String::new(), String::new())
+    };
+    if !problem.is_empty() {
+        notes.push(format!(
+            "{problem}: wires to Xbox won't do anything. {hint}"
+        ));
+    }
+    notes
+}
+
+fn strings_value(items: &[String]) -> Value {
+    Value::Array(items.iter().cloned().map(Value::String).collect())
+}
+
+/// `shown_photo_ref`'s bottom background picture: `device_photo_ref`.
+fn bottom_photo_ref(doc: &Doc) -> String {
+    doc.get("nodes")
+        .and_then(Value::as_array)
+        .and_then(|nodes| {
+            nodes.iter().find(|n| {
+                is_background(n) && n.get("shape").and_then(Value::as_str) == Some("image")
+            })
+        })
+        .map(|n| normal_ref(&n.get("src").map(py_str).unwrap_or_default()))
+        .unwrap_or_default()
+}
+
+/// `visible_background(doc)` is not empty: a background node that is not hidden.
+fn has_visible_background(doc: &Doc) -> bool {
+    doc.get("nodes")
+        .and_then(Value::as_array)
+        .is_some_and(|nodes| {
+            nodes
+                .iter()
+                .any(|n| is_background(n) && !n.get("hidden").is_some_and(truthy))
+        })
+}
+
+impl<'a> PackImport<'a> {
+    /// `store.shown_photo_ref(doc, exists)`.
+    fn shown_photo_ref(&self, doc: &Doc, exists: &dyn Fn(&str) -> bool) -> String {
+        if self.store.makes_device_photo(doc) {
+            let image = device_image_ref(doc);
+            if !image.is_empty() && exists(&image) {
+                return image;
+            }
+            let reference = picture_ref(DEVICE_PHOTO);
+            if has_visible_background(doc) && exists(&reference) {
+                return reference;
+            }
+        }
+        bottom_photo_ref(doc)
+    }
+
+    /// `store.suggest_device_name(exported)`: the one known device of this name, or "".
+    fn suggest_name(&self, exported: &str) -> String {
+        let want = collapse(exported).to_lowercase();
+        if want.is_empty() {
+            return String::new();
+        }
+        let hits: Vec<String> = self
+            .store
+            .known_device_names()
+            .into_iter()
+            .filter(|n| collapse(n).to_lowercase() == want)
+            .collect();
+        if hits.len() == 1 {
+            hits[0].clone()
+        } else {
+            String::new()
+        }
+    }
+
+    /// `_has_module_file`: the device has a module file here: by its id when it has one
+    /// (a twin of the same name with another id has none), else by its name.
+    pub(super) fn has_module_file(&self, name: &str, guid: &str) -> bool {
+        if !guid.is_empty() {
+            let key = self.store.id_key(name, guid);
+            return self
+                .store
+                .dir_of_id(&key)
+                .is_some_and(|dir| dir.join("module.json").is_file());
+        }
+        self.store.module_file(name, "").is_file()
+    }
+
+    /// `_pack_drivers`: the drivers the whole pack needs (its wires and output modules).
+    fn pack_drivers(&self, loaded: &Loaded) -> Result<Vec<String>, String> {
+        let actions: Vec<String> = loaded
+            .wires
+            .get("actions")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().map(py_str).collect())
+            .unwrap_or_default();
+        let (mut vjoys, mut xbox) = needs(&retarget_vjoy(&actions, &BTreeMap::new()))?;
+        for output in &loaded.outputs {
+            let label = pack_label(output);
+            let name = first_text(&[label.get("exportedName"), output.get("device")]);
+            let number = vjoy_number(&name);
+            if number != 0 {
+                vjoys.insert(number);
+            } else if name.to_lowercase().contains("xbox") {
+                xbox = true;
+            }
+        }
+        Ok(driver_notes(self.world, &vjoys, xbox))
+    }
+
+    /// `describe_zip(path)`: what the Device Pack window lists for the pack, or why it
+    /// can't be read (`Err`). Read only, so anything unexpected in the pack is a refusal.
+    pub fn describe(&self, pack: &str) -> Result<Doc, String> {
+        let loaded = self.load(pack)?;
+        let doc = &loaded.doc;
+        let newer = too_new(doc);
+        if !newer.is_empty() {
+            return Err(newer);
+        }
+        let label = pack_label(doc);
+        let exported = first_text(&[label.get("exportedName"), doc.get("device")])
+            .trim()
+            .to_owned();
+        if exported.is_empty() {
+            return Err("This file has no device name.".into());
+        }
+        let urls = self.store.stage_images(&loaded.files);
+        let pictures = zip_pictures(doc, &urls);
+        // The preview: the device's background picture (07 S157), the bottom background
+        // picture when the file has none (07 S127).
+        let photo_arc =
+            path_name(&self.shown_photo_ref(doc, &|r| urls.contains_key(&path_name(r))));
+        let mut sections: Vec<Doc> = Vec::new();
+        let (module_rows, map_rows, setting_rows) =
+            split_sections(doc, &pictures, "in.", Some(&urls), self.world);
+        if !module_rows.is_empty() {
+            sections.push(section("input", "Input module", module_rows));
+        }
+        if !map_rows.is_empty() {
+            sections.push(section("map", "Device map", map_rows));
+        }
+        if !setting_rows.is_empty() {
+            sections.push(section("mapset", "Map settings", setting_rows));
+        }
+        let tree = dict_of(loaded.wires.get("tree"));
+        let mut wire_items: Vec<Doc> = Vec::new();
+        for mode in loaded
+            .wires
+            .get("modes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object)
+        {
+            let name = {
+                let n = first_text(&[mode.get("name")]);
+                if n.is_empty() {
+                    "Default".to_owned()
+                } else {
+                    n
+                }
+            };
+            let lines: Vec<String> = mode
+                .get("lines")
+                .and_then(Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .map(py_str)
+                        .filter(|l| !l.trim().is_empty())
+                        .collect()
+                })
+                .unwrap_or_default();
+            if lines.is_empty() {
+                continue;
+            }
+            let parent = first_text(&[tree.get(&name)]);
+            let title = if parent.is_empty() {
+                name.clone()
+            } else {
+                format!("{name} (under {parent})")
+            };
+            wire_items.push(item(
+                &format!("wire:{name}"),
+                &title,
+                &clip(&lines),
+                true,
+                "text",
+            ));
+        }
+        if !wire_items.is_empty() {
+            sections.push(section("wires", "Wires", wire_items));
+        }
+        for output in &loaded.outputs {
+            let out_label = pack_label(output);
+            let out_name = {
+                let n = first_text(&[out_label.get("exportedName"), output.get("device")])
+                    .trim()
+                    .to_owned();
+                if n.is_empty() {
+                    "Output".to_owned()
+                } else {
+                    n
+                }
+            };
+            let slug = {
+                let s = first_text(&[out_label.get("slug")]);
+                if s.is_empty() {
+                    self.store
+                        .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
+                } else {
+                    s
+                }
+            };
+            let out_pictures = zip_pictures(output, &urls);
+            let (a, b, c) = split_sections(
+                output,
+                &out_pictures,
+                &format!("out:{slug}."),
+                Some(&urls),
+                self.world,
+            );
+            let rows: Vec<Doc> = a.into_iter().chain(b).chain(c).collect();
+            let suggested = self.suggest_name(&out_name);
+            let mut s = section(&format!("out:{slug}"), &out_name, rows);
+            s.insert("kind".into(), "output".into());
+            s.insert(
+                "target".into(),
+                if suggested.is_empty() {
+                    out_name.clone()
+                } else {
+                    suggested
+                }
+                .into(),
+            );
+            sections.push(s);
+        }
+        let photo_url = if photo_arc.is_empty() {
+            String::new()
+        } else {
+            urls.get(&photo_arc).cloned().unwrap_or_default()
+        };
+        let exported_guid = first_text(&[label.get("exportedGuid")]);
+        let modes: Vec<Value> = loaded
+            .wires
+            .get("modes")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object)
+            .map(|m| {
+                let n = first_text(&[m.get("name")]);
+                Value::String(if n.is_empty() {
+                    "Default".to_owned()
+                } else {
+                    n
+                })
+            })
+            .collect();
+        let drivers = self
+            .pack_drivers(&loaded)
+            .map_err(|e| format!("This file can't be read ({e})."))?;
+        let mut out = Doc::new();
+        out.insert("ok".into(), true.into());
+        out.insert("exportedName".into(), exported.clone().into());
+        out.insert("exportedGuid".into(), exported_guid.clone().into());
+        out.insert("suggestedName".into(), self.suggest_name(&exported).into());
+        out.insert("photoUrl".into(), photo_url.into());
+        out.insert("direction".into(), doc_direction(doc, &exported).into());
+        out.insert(
+            "sections".into(),
+            Value::Array(
+                sections
+                    .into_iter()
+                    .filter(|s| s.get("items").is_some_and(truthy))
+                    .map(Value::Object)
+                    .collect(),
+            ),
+        );
+        out.insert("drivers".into(), strings_value(&drivers));
+        // Import's default target: "existing" when the file's device has a module file
+        // here, else "new" (D-FIXLIST-B2 3a).
+        out.insert(
+            "deviceHasFolder".into(),
+            self.has_module_file(&exported, &exported_guid).into(),
+        );
+        out.insert("madeBy".into(), first_text(&[label.get("author")]).into());
+        out.insert("note".into(), first_text(&[label.get("note")]).into());
+        out.insert("modes".into(), Value::Array(modes));
+        let mut notes = Doc::new();
+        for key in ["author", "note", "exportedOn", "program"] {
+            notes.insert(key.into(), first_text(&[label.get(key)]).into());
+        }
+        out.insert("notes".into(), Value::Object(notes));
+        Ok(out)
+    }
+
+    /// `_titles`: the pieces' names for the warning, per section.
+    fn titles(&self, pack: &str, chosen: &HashSet<String>) -> Vec<String> {
+        let Ok(described) = self.describe(pack) else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        for section in described
+            .get("sections")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_object)
+        {
+            // Wires are listed per mode, with their counts, by the warning.
+            if section.get("id").and_then(Value::as_str) == Some("wires") {
+                continue;
+            }
+            // Checked controls are added, not replaced: said on their own line (addsChecks).
+            let names: Vec<String> = section
+                .get("items")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_object)
+                .filter(|it| {
+                    let id = it.get("id").map(py_str).unwrap_or_default();
+                    chosen.contains(&id) && !is_checks(&id)
+                })
+                .map(|it| it.get("title").map(py_str).unwrap_or_default())
+                .collect();
+            if !names.is_empty() {
+                out.push(format!(
+                    "{}: {}",
+                    section.get("title").map(py_str).unwrap_or_default(),
+                    names.join(", ")
+                ));
+            }
+        }
+        out
+    }
+
+    /// `preview_import`: what Import would replace, for the warning before it. `target_guid`
+    /// (or the selection's): the chosen row's id, which decides the device when twins share
+    /// a name (08 S106a). `profile`: the open profile (None: none is open).
+    pub fn preview_import(
+        &self,
+        pack: &str,
+        target_name: &str,
+        selection: &Selection,
+        target_guid: &str,
+        profile: Option<&ProfileModel>,
+    ) -> Result<Doc, String> {
+        let fail = |error: String| {
+            let mut d = Doc::new();
+            d.insert("ok".into(), false.into());
+            d.insert("error".into(), error.into());
+            d
+        };
+        let mut target = collapse(target_name);
+        let target_guid = {
+            let given = target_guid.trim();
+            if given.is_empty() {
+                selection.target_guid.trim().to_owned()
+            } else {
+                given.to_owned()
+            }
+        };
+        let loaded = match self.load(pack) {
+            Ok(l) => l,
+            Err(e) => return Ok(fail(e)),
+        };
+        let newer = too_new(&loaded.doc);
+        if !newer.is_empty() {
+            return Ok(fail(newer));
+        }
+        let chosen: HashSet<String> = selection.items.iter().cloned().collect();
+        let found = if target_guid.is_empty() {
+            self.store.match_known_device(&target, "")
+        } else {
+            let m = self
+                .store
+                .match_known_device(&target, &target_guid)
+                .unwrap_or(KnownDevice {
+                    name: target.clone(),
+                    guid: target_guid.clone(),
+                    connected: false,
+                });
+            if !m.name.is_empty() {
+                target = m.name.clone();
+            }
+            Some(m)
+        };
+        let guid = found.map(|m| m.guid).unwrap_or_default();
+        let limits = device_limits(&self.store.live_devices(), &guid);
+        let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+        let mut here: HashMap<String, i64> = HashMap::new();
+        let profile_open = profile.is_some();
+        if let (Some(profile), Some(uid)) = (profile, parse_guid(&guid)) {
+            for input in profile.inputs().filter(|i| i.device_id == uid) {
+                let mode = mode_or_default(input);
+                if plan.modes.iter().any(|m| m == mode) && !input.bindings.is_empty() {
+                    *here.entry(mode.to_owned()).or_insert(0) += 1;
+                }
+            }
+        }
+        let mut left_out = plan.left_out.clone();
+        if let Some(limits) = limits.as_ref().filter(|_| chosen.contains("in.checks")) {
+            let (buttons, axes, hats) = checked_ids(&loaded.doc);
+            for (word, ids) in [("Button", &buttons), ("Axis", &axes), ("Hat", &hats)] {
+                let have = limits.get(&word.to_lowercase());
+                for number in ids.iter().filter(|n| !have.is_some_and(|h| h.contains(n))) {
+                    let label = format!("{word} {number}");
+                    if !left_out.contains(&label) {
+                        left_out.push(label);
+                    }
+                }
+            }
+        }
+        let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
+            self.store.folder_name_for(n)
+        });
+        let driver_text = (|| -> Result<Vec<String>, String> {
+            let (mut vjoys, mut xbox) = needs(&retarget_vjoy(&plan.actions, &moves))?;
+            for output in &loaded.outputs {
+                let label = pack_label(output);
+                let slug = {
+                    let s = first_text(&[label.get("slug")]);
+                    if s.is_empty() {
+                        self.store
+                            .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
+                    } else {
+                        s
+                    }
+                };
+                if !chosen
+                    .iter()
+                    .any(|i| i.starts_with(&format!("out:{slug}.")))
+                {
+                    continue;
+                }
+                let name = {
+                    let t = selection.outputs.get(&slug).cloned().unwrap_or_default();
+                    if t.is_empty() {
+                        first_text(&[label.get("exportedName")])
+                    } else {
+                        t
+                    }
+                };
+                let number = vjoy_number(&name);
+                if number != 0 {
+                    vjoys.insert(number);
+                } else if name.to_lowercase().contains("xbox") {
+                    xbox = true;
+                }
+            }
+            Ok(driver_notes(self.world, &vjoys, xbox))
+        })();
+        let drivers = driver_text?;
+        let mut out = Doc::new();
+        out.insert("drivers".into(), strings_value(&drivers));
+        out.insert("ok".into(), true.into());
+        out.insert("device".into(), target.clone().into());
+        out.insert("pieces".into(), strings_value(&self.titles(pack, &chosen)));
+        // Checked controls are added to the ones checked here (08 Q3).
+        out.insert(
+            "addsChecks".into(),
+            chosen.iter().any(|i| is_checks(i)).into(),
+        );
+        out.insert(
+            "modes".into(),
+            Value::Array(
+                plan.modes
+                    .iter()
+                    .map(|name| {
+                        let mut m = Doc::new();
+                        m.insert("name".into(), name.clone().into());
+                        m.insert("here".into(), here.get(name).copied().unwrap_or(0).into());
+                        m.insert("pack".into(), plan.count(name).into());
+                        Value::Object(m)
+                    })
+                    .collect(),
+            ),
+        );
+        let has_file = if target.is_empty() {
+            false
+        } else {
+            let arg = if target_guid.is_empty() {
+                ""
+            } else {
+                guid.as_str()
+            };
+            self.store
+                .module_file(&target, &self.guid_by_name(&target, arg))
+                .is_file()
+        };
+        out.insert("hasModuleFile".into(), has_file.into());
+        out.insert("profileOpen".into(), profile_open.into());
+        out.insert(
+            "missingLogical".into(),
+            Value::Array(
+                plan.missing_logical
+                    .iter()
+                    .map(|(kind, number, _)| {
+                        Value::String(format!("{} {number}", capitalize(kind)))
+                    })
+                    .collect(),
+            ),
+        );
+        out.insert("leftOut".into(), strings_value(&left_out));
+        out.insert(
+            "moves".into(),
+            Value::Array(
+                moves
+                    .iter()
+                    .map(|(a, b)| {
+                        let mut m = Doc::new();
+                        m.insert("from".into(), format!("vJoy {a}").into());
+                        m.insert("to".into(), format!("vJoy {b}").into());
+                        Value::Object(m)
+                    })
+                    .collect(),
+            ),
+        );
+        out.insert("deviceKnown".into(), limits.is_some().into());
+        Ok(out)
+    }
+}

@@ -170,6 +170,12 @@ def test_s3_s78_s81_restart_after_the_usual_quit_order_with_the_launch_scaling(
     monkeypatch.setattr(jg, "_check_second_copy", lambda: (_Lock(), True))
     monkeypatch.setattr(jg.gremlin.qt_log, "install", lambda folder: None)
     monkeypatch.setattr(jg, "JoystickGremlinApp", lambda argv: app)
+    # No installer waiting: the Rust update state is per process, and an
+    # earlier update test can leave "install on exit" set, which skips the
+    # restart.
+    monkeypatch.setattr(
+        jg.gremlin.ui.update_model, "start_pending_install", lambda: False
+    )
     monkeypatch.setattr(jg, "shutdown_cleanup", lambda: order.append("cleanup"))
     # No real OSC port in a test (D-09-OSC-ALWAYS-LISTEN opens it at start-up).
     monkeypatch.setattr(jg, "_osc_open_always", lambda: order.append("osc"))
@@ -284,9 +290,7 @@ def test_s24_settings_stay_in_the_profile_folder_when_the_data_folder_moves(
 
 
 def test_s40_options_sidebar_sections() -> None:
-    from gremlin.ui.option import ConfigSectionModel
-
-    model = ConfigSectionModel()
+    model = rust_models.section_model()
     role = QtCore.Qt.ItemDataRole.UserRole + 1
     names = [model.data(model.index(row), role) for row in range(model.rowCount())]
     assert names == [
@@ -300,13 +304,11 @@ def test_s40_options_sidebar_sections() -> None:
 def test_s44_a_switch_is_saved_and_announced_when_changed(
     cfg: gremlin.config.Configuration,
 ) -> None:
-    from gremlin.ui.option import ConfigEntryModel
-
     key = ("ui", "general", "dark-mode")
     # The program's settings, as at start: the session's app (the qapp
     # fixture) answers configChanged and reads them (Log When Not Responding).
     jg.register_config_options()
-    model = ConfigEntryModel("ui", "general", keys=[key])
+    model = rust_models.entry_model("ui", "general", [key])
     told: list[bool] = []
 
     def note() -> None:
@@ -328,15 +330,11 @@ def test_s44_a_switch_is_saved_and_announced_when_changed(
 
 def test_s45_rows_have_real_names_and_groups_us_spelling() -> None:
     from gremlin.settings_layout import entry_title, group_title
-    from gremlin.ui.option import ConfigEntryModel
-
     assert entry_title("ui-scale") == "UI scale"
     assert entry_title("debug") == "Diagnostic logs"
     assert group_title("colours") == "Colors"
     # The row's name is what the model hands the window.
-    model = ConfigEntryModel(
-        "ui", "general", keys=[("ui", "general", "ui-scale")]
-    )
+    model = rust_models.entry_model("ui", "general", [("ui", "general", "ui-scale")])
     name_role = QtCore.Qt.ItemDataRole.UserRole + 5
     assert model.data(model.index(0), name_role) == "UI scale"
 

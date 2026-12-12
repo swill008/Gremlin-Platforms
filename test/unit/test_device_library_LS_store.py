@@ -580,3 +580,21 @@ def test_the_open_profiles_bindings_are_read_in_memory(lib: dict) -> None:
     assert out["ok"], out
     assert out["setups"][0]["vjoys"] == {"4": 2}
     assert shared_state.current_profile is opened
+
+
+def test_a_pack_with_a_corrupt_deflate_member_says_it_is_damaged() -> None:
+    """A member whose deflate stream is corrupt raised zlib.error out of
+    _read_pack; it gives the same reason as any other damaged member."""
+    import io
+    import json
+    import zipfile
+
+    head = json.dumps({"format": "gremlin-device", "version": 1, "device": "Stick"})
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("gmap.json", head + " " * 200)
+    data = bytearray(out.getvalue())
+    # The first member's compressed bytes start after its 30-byte header + name.
+    start = 30 + len("gmap.json")
+    data[start] = 0xFF  # block type 3 is not valid deflate
+    assert library._read_pack(bytes(data)) == "It is damaged."

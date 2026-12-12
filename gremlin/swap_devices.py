@@ -99,15 +99,27 @@ def device_references(
         (str(getattr(a, "name", "") or type(a).__name__), a)
         for a in profile.library.actions_by_predicate(lambda _: True)
     ]
-    holders += [
-        (f"Script {getattr(s, 'name', '') or ''}".strip(), s)
-        for s in getattr(profile.scripts, "scripts", [])
-    ]
     for label, holder in holders:
         refs: list[tuple[uuid.UUID, str, int]] = []
         _refs_in(holder, refs, set(), 0)
         for ref in dict.fromkeys(refs):
             found.append((label, *ref))
+    # Script variables keep their device in private fields the walk above
+    # doesn't read (D-10-SWAP-SCRIPT-REFS): after the action rows, one per
+    # variable bound to a stick control.
+    for script in getattr(profile.scripts, "scripts", []):
+        for name, variable in script.variables.items():
+            device = getattr(variable, "device_guid", None)
+            kind = kind_of(getattr(variable, "input_type", None))
+            number = getattr(variable, "input_id", 0)
+            if (
+                isinstance(device, uuid.UUID)
+                and kind in ("button", "axis", "hat")
+                and isinstance(number, int)
+                and number > 0
+            ):
+                label = f"Script {getattr(script, 'name', '') or ''}".strip()
+                found.append((f"{label}: {name}", device, kind, number))
     return found
 
 

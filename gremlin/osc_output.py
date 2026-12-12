@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections.abc import Callable
 from typing import Any
 
 from gremlin import run_scope, trace
@@ -43,7 +44,19 @@ _cache_run: int | None = None
 _hooked = False
 
 
+# Test mode (gremlin/test_api.py, 13 S32): makes a recording client in place
+# of the UDP one, so nothing goes on the network.
+_client_factory: Callable[[str, int], Any] | None = None
+
+
+def set_client_factory(factory: Callable[[str, int], Any] | None) -> None:
+    global _client_factory
+    _client_factory = factory
+
+
 def _make_client(host: str, port: int) -> Any:  # noqa: ANN401
+    if _client_factory is not None:
+        return _client_factory(host, port)
     from pythonosc.udp_client import SimpleUDPClient
 
     return SimpleUDPClient(host, port)

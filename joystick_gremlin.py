@@ -165,7 +165,6 @@ if _startup_failure is None:
         import gremlin.ui.osc_companion_model  # noqa: F401
         import gremlin.ui.device_names  # noqa: F401
         import gremlin.ui.highlight_option  # loaded by device_names
-        import gremlin.ui.hidhide  # noqa: F401
         import gremlin.ui.screen_saver_mode_model  # Screen Saver Mode (12)
         import gremlin.ui.live_debug  # noqa: F401
         import gremlin.ui.window_placement
@@ -182,7 +181,6 @@ if _startup_failure is None:
         import gremlin.ui.diagnostics  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
-        import gremlin.ui.history_model  # noqa: F401
         import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
@@ -1301,6 +1299,12 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_calibration()
         # Reset Devices (02): the Rust model lists and resets devices through Python.
         rust_install.install_reset_devices()
+        # Tools > Drivers (06): the Rust DriversModel works through Python.
+        rust_install.install_drivers()
+        # Tools > Device Setup > HidHide (02): the Rust HidHideModel, through Python.
+        rust_install.install_hidhide()
+        # Tools > History (08): the Rust HistoryModel works through Python's History.
+        rust_install.install_history()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

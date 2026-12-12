@@ -135,7 +135,7 @@ pub trait PackStore {
     /// `store.damage_of(path)`: why the file is damaged ("" when it isn't).
     fn damage_of(&self, path: &Path) -> String;
     /// `store.replace(path, data, who, force=force)`; a damaged module file is an `Err`.
-    fn replace(&self, path: &Path, data: &[u8], force: bool) -> io::Result<()>;
+    fn replace(&self, path: &Path, data: &[u8], who: &str, force: bool) -> io::Result<()>;
     /// `store.delete_path(path, who)`.
     fn delete_path(&self, path: &Path) -> io::Result<()>;
     /// `store.put_picture_at(dest, data)`: atomic.
@@ -152,6 +152,37 @@ pub trait PackStore {
     fn photo_key_matches(&self, data: &[u8], doc: &Doc, base: &Path) -> bool;
     /// `store.write_device_photo(base, data)`.
     fn write_device_photo(&self, base: &Path, data: &[u8]) -> io::Result<()>;
+    /// `store.suggest_device_name`'s list: the names of `store.known_devices()`.
+    fn known_device_names(&self) -> Vec<String>;
+    /// `store.makes_device_photo(doc)`: input modules only.
+    fn makes_device_photo(&self, doc: &Doc) -> bool;
+    /// `_stage_images`: writes the pack's pictures where the window can show them and
+    /// returns the picture URLs by file name (the folder is dropped by the caller later).
+    fn stage_images(&self, files: &Pictures) -> HashMap<String, String>;
+    /// `store.id_key(name, guid)`.
+    fn id_key(&self, name: &str, guid: &str) -> String;
+    /// `store.dir_of_id(key)`: the device folder with this id (None: it has none).
+    fn dir_of_id(&self, key: &str) -> Option<PathBuf>;
+    /// `store.device_dir(name, guid)`: the device's folder (it may not exist yet).
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf;
+    /// `store.shown_name_of(name, guid)`.
+    fn shown_name_of(&self, name: &str, guid: &str) -> String;
+    /// `device_zip._folder_of(name, guid, key)`: the folder the device already has, by its
+    /// id alone.
+    fn existing_device_folder(&self, name: &str, guid: &str, key: &str) -> Option<PathBuf>;
+    /// `device_zip._new_folder(name, guid, key, existing)`: (the folder to unpack into, the
+    /// folder this call made: None when it was there).
+    fn new_device_folder(
+        &self,
+        name: &str,
+        guid: &str,
+        key: &str,
+        existing: Option<&Path>,
+    ) -> io::Result<(PathBuf, Option<PathBuf>)>;
+    /// `store.write_file(path, data)`: the bytes as they are.
+    fn write_file(&self, path: &Path, data: &[u8]) -> io::Result<()>;
+    /// `store._dirs_changed()`: the folder index is built again at the next lookup.
+    fn dirs_changed(&self);
 }
 
 /// An OSC input a reference resolved to: (type name, number).
@@ -186,6 +217,22 @@ pub trait PackWorld {
     fn osc_create(&self, row: &Doc) -> Option<String>;
     /// `osc_device_file.save(who=WHO)`.
     fn osc_save(&self) -> Result<(), String>;
+    /// `LogicalDevice().identifier_of_uid(uid)`: the input it is now (None: not found).
+    fn logical_ident_of_uid(&self, uid: &str) -> Option<(InputType, i64)>;
+    /// `LogicalDevice().delete(ident)`.
+    fn logical_delete(&self, kind: InputType, number: i64);
+    /// `osc_rows().by_uid(uid)`: the input and its label (None: not found).
+    fn osc_row_of_uid(&self, uid: &str) -> Option<(OscIdent, String)>;
+    /// `osc_rows().delete(uid)`.
+    fn osc_delete(&self, uid: &str);
+    /// `output.vjoy_driver_problem()`: (problem, hint), "" when the driver is fine.
+    fn vjoy_driver_problem(&self) -> (String, String);
+    /// `output.vjoy_exists(n)`.
+    fn vjoy_exists(&self, number: i64) -> bool;
+    /// `output.xbox_driver_problem()`: (problem, hint), "" when the driver is fine.
+    fn xbox_driver_problem(&self) -> (String, String);
+    /// `_key_label(ident)`: a Keyboard key's name from its key id.
+    fn key_label(&self, ident: &str) -> String;
 }
 
 /// No Logical Device and no OSC file: nothing is found, nothing can be made.
@@ -223,6 +270,29 @@ impl PackWorld for NoWorld {
     }
     fn osc_save(&self) -> Result<(), String> {
         Ok(())
+    }
+    fn logical_ident_of_uid(&self, _uid: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn logical_delete(&self, _kind: InputType, _number: i64) {}
+    fn osc_row_of_uid(&self, _uid: &str) -> Option<(OscIdent, String)> {
+        None
+    }
+    fn osc_delete(&self, _uid: &str) {}
+    fn vjoy_driver_problem(&self) -> (String, String) {
+        (String::new(), String::new())
+    }
+    fn vjoy_exists(&self, _number: i64) -> bool {
+        true
+    }
+    fn xbox_driver_problem(&self) -> (String, String) {
+        (String::new(), String::new())
+    }
+    fn key_label(&self, ident: &str) -> String {
+        match ident.trim().parse::<i64>() {
+            Ok(n) => format!("Key {}", n & 0xFFFF),
+            Err(_) => format!("Key {ident}"),
+        }
     }
 }
 
@@ -329,18 +399,7 @@ fn stem_of(name: &str) -> &str {
 
 /// `json.dumps(doc, indent=2) + "\n"` (non-ASCII as `\uXXXX`, as Python writes it).
 pub fn module_text(doc: &Doc) -> String {
-    let text = serde_json::to_string_pretty(doc).unwrap_or_else(|_| "{}".to_owned());
-    let mut out = String::with_capacity(text.len() + 1);
-    for ch in text.chars() {
-        if ch.is_ascii() {
-            out.push(ch);
-        } else {
-            let mut units = [0u16; 2];
-            for unit in ch.encode_utf16(&mut units) {
-                out.push_str(&format!("\\u{unit:04x}"));
-            }
-        }
-    }
+    let mut out = crate::device_zip::dumps_indent2(&Value::Object(doc.clone()));
     out.push('\n');
     out
 }
@@ -1335,9 +1394,9 @@ fn mode_here(profile: &ProfileModel, name: &str) -> String {
     if profile.mode_exists(name) {
         return name.to_owned();
     }
-    let text = collapse(name).to_lowercase();
+    let text = crate::pytext::casefold(&collapse(name));
     for existing in profile.mode_names() {
-        if !text.is_empty() && collapse(&existing).to_lowercase() == text {
+        if !text.is_empty() && crate::pytext::casefold(&collapse(&existing)) == text {
             return existing;
         }
     }
@@ -1447,33 +1506,9 @@ fn mode_or_default(input: &Input) -> &str {
     }
 }
 
-/// `Python InputItem.to_xml` as text (the model's own writer is private).
+/// `Python InputItem.to_xml` as text.
 fn input_xml(input: &Input) -> String {
-    let mut node = Element::new("input");
-    let push = |n: &mut Element, tag: &str, text: &str| {
-        n.children
-            .push(Node::Element(Element::with_text(tag, text)));
-    };
-    push(&mut node, "device-id", &input.device_id);
-    push(&mut node, "input-type", &input.input_type);
-    push(&mut node, "mode", &input.mode);
-    push(&mut node, "input-id", &input.input_id);
-    if let Some(uid) = &input.osc_uid {
-        push(&mut node, "osc-uid", uid);
-    }
-    for binding in &input.bindings {
-        let mut entry = Element::new("action-configuration");
-        push(&mut entry, "root-action", &binding.root_action);
-        push(&mut entry, "behavior", &binding.behavior);
-        if let Some(vb) = &binding.virtual_button {
-            entry.children.push(Node::Element(vb.clone()));
-        }
-        node.children.push(Node::Element(entry));
-    }
-    if !input.action_name.is_empty() {
-        push(&mut node, "action-name", &input.action_name);
-    }
-    et_tostring(&node)
+    et_tostring(&crate::profile_xml::input_element(input))
 }
 
 /// `Profile.roots_of`.
@@ -1643,7 +1678,7 @@ impl<'a> PackImport<'a> {
         let path = self.store.module_file(name, "");
         let doc = std::fs::read_to_string(&path)
             .ok()
-            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|t| crate::pyjson::parse(&t).ok())
             .and_then(|v| v.as_object().cloned())
             .unwrap_or_default();
         if doc
@@ -1665,7 +1700,7 @@ impl<'a> PackImport<'a> {
             return None;
         }
         let text = std::fs::read_to_string(path).ok()?;
-        match serde_json::from_str::<Value>(&text).ok()? {
+        match crate::pyjson::parse(&text).ok()? {
             Value::Object(map) if !map.is_empty() => Some(map),
             _ => None,
         }
@@ -2740,7 +2775,7 @@ impl<'a> PackImport<'a> {
         if let Some(previous) = &previous {
             let folder = dest.parent().unwrap_or_else(|| Path::new(""));
             let backup = self.unique_archive(folder, "module");
-            self.store.replace(&backup, previous, false)?;
+            self.store.replace(&backup, previous, WHO, false)?;
             backup_name = backup
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
@@ -2748,7 +2783,7 @@ impl<'a> PackImport<'a> {
         }
         record.push((dest.to_path_buf(), previous));
         self.store
-            .replace(dest, module_text(merged).as_bytes(), false)?;
+            .replace(dest, module_text(merged).as_bytes(), WHO, false)?;
         Ok(backup_name)
     }
 
@@ -2807,7 +2842,7 @@ impl<'a> PackImport<'a> {
             record.push((dest.clone(), previous.clone()));
             if let Some(previous) = &previous {
                 self.store
-                    .replace(&self.archive_picture(base, &dest), previous, false)?;
+                    .replace(&self.archive_picture(base, &dest), previous, WHO, false)?;
             }
             self.store.put_picture_at(&dest, data)?;
             written.insert(
@@ -2866,7 +2901,7 @@ impl<'a> PackImport<'a> {
         for (path, previous) in files.iter().rev() {
             let _ = match previous {
                 None => self.store.delete_path(path),
-                Some(bytes) => self.store.replace(path, bytes, true),
+                Some(bytes) => self.store.replace(path, bytes, WHO, true),
             };
         }
     }
@@ -3283,6 +3318,15 @@ impl PackPort for PackImport<'_> {
         }
     }
 }
+
+mod describe;
+mod new_device;
+mod undo;
+pub(crate) mod xml_error;
+
+pub use describe::{driver_notes, needs};
+pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
+pub use undo::{ImportUndo, LastImport, UndoOutcome};
 
 #[cfg(test)]
 mod tests;

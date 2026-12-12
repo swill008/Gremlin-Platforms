@@ -11,11 +11,23 @@ use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, Bui
 use crate::axis_common::{bool_property, float_property, required};
 use crate::math::{try_response_value, Curve};
 
+/// What a Response Curve's curve is. Python builds a Piecewise Linear or Cubic Spline of
+/// any number of points without complaint (`spline.py` :154, :238) and only raises when a
+/// value goes through it, so a curve too short to evaluate is kept and raises then.
+enum Shape {
+    Curve(Curve),
+    /// A Piecewise Linear curve of one point: that point's y for every x (`__call__` :204).
+    Constant(f64),
+    /// No point (Piecewise Linear), fewer than two (Cubic Spline): `points[0]` /
+    /// `points[i + 1]` is an IndexError at the first value.
+    TooShort,
+}
+
 /// `ResponseCurveFunctor` (action_plugins/response_curve/__init__.py:51).
 struct ResponseCurve {
     /// `ResponseCurveData.deadzone`: low, center-low, center-high, high.
     deadzone: [f64; 4],
-    curve: Curve,
+    shape: Shape,
 }
 
 impl Action for ResponseCurve {
@@ -24,18 +36,36 @@ impl Action for ResponseCurve {
         let InputValue::Axis(current) = value.current else {
             return false;
         };
-        match try_response_value(&self.deadzone, &self.curve, current) {
-            Some(shaped) => {
+        let curve = match &self.shape {
+            Shape::Curve(curve) => curve,
+            Shape::Constant(y) => {
+                value.current = InputValue::Axis(*y);
+                return true;
+            }
+            // Python raises: the call ends and the value stays as it was.
+            Shape::TooShort => panic!("list index out of range"),
+        };
+        match evaluate(&self.deadzone, curve, current) {
+            Ok(shaped) => {
                 value.current = InputValue::Axis(shaped);
                 true
             }
-            None => {
-                // Python raises here (ZeroDivisionError in the Bezier lookup).
-                log::error!(target: "system", "Response Curve: the curve has no width at {current}");
-                false
-            }
+            // Python raises: the call ends, the value stays as it was, and the binding
+            // logs `An action for ... failed`.
+            Err(text) => panic!("{text}"),
         }
     }
+}
+
+/// The deadzone, then the curve, as Python's `response_value`; the error is the text of
+/// the exception Python raises there.
+fn evaluate(
+    deadzone: &[f64; 4],
+    curve: &Curve,
+    value: f64,
+) -> std::result::Result<f64, &'static str> {
+    // ZeroDivisionError in the Bezier lookup (`spline.py` :585).
+    try_response_value(deadzone, curve, value).ok_or("float division by zero")
 }
 
 /// A `point` property value, `Point2D.from_string` (:`gremlin/types.py` 640).
@@ -81,9 +111,56 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
         }
     }
     let kind = required(element, "curve-type")?;
-    let symmetric = bool_property(element, "symmetric", false)?;
-    let curve = Curve::from_profile(&kind, &points, symmetric).map_err(GremlinError::Profile)?;
-    Ok(Some(Box::new(ResponseCurve { deadzone, curve })))
+    // Python builds the curve first (`lookup[curve-type](points)`), then reads `symmetric`
+    // and applies it: what the plain curve raises comes before a malformed `symmetric`.
+    let plain = shape_of(&kind, &points, false)?;
+    let shape = if bool_property(element, "symmetric", false)? {
+        shape_of(&kind, &points, true)?
+    } else {
+        plain
+    };
+    Ok(Some(Box::new(ResponseCurve { deadzone, shape })))
+}
+
+/// The curve as `_from_xml` (:175) builds it: it fails here only where Python's load does;
+/// a curve that Python builds but cannot evaluate is kept ([`Shape`]).
+fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape> {
+    let fail = |text: &str| GremlinError::Profile(text.to_owned());
+    match kind {
+        "PiecewiseLinear" | "CubicSpline" => {
+            // Symmetric makes at most one point out of none or one: (0, 0), the middle
+            // (`_enforce_symmetry`: odd count sets it, even count inserts it).
+            let count = if symmetric && points.len() < 2 {
+                1
+            } else {
+                points.len()
+            };
+            if count >= 2 {
+                return Curve::from_profile(kind, points, symmetric)
+                    .map(Shape::Curve)
+                    .map_err(GremlinError::Profile);
+            }
+            Ok(if kind == "PiecewiseLinear" && count == 1 {
+                Shape::Constant(if symmetric { 0.0 } else { points[0].1 })
+            } else {
+                Shape::TooShort
+            })
+        }
+        // `_process_points` reads `points[0]` and `points[1]`: an IndexError at load.
+        "CubicBezierSpline" if points.len() < 2 => Err(fail("list index out of range")),
+        "CubicBezierSpline" => Curve::from_profile(kind, points, symmetric)
+            .map(Shape::Curve)
+            .map_err(|text| {
+                // `_enforce_symmetry` of a middle knot without a handle (spline.py:437).
+                if text == "Cubic Bezier Spline: the middle point has no handles" {
+                    fail("'NoneType' object has no attribute 'x'")
+                } else {
+                    GremlinError::Profile(text)
+                }
+            }),
+        // `lookup[curve-type]` is a KeyError, whose text is the key's repr.
+        other => Err(fail(&format!("'{other}'"))),
+    }
 }
 
 pub fn register(factory: &mut ActionFactory) {
@@ -244,6 +321,119 @@ mod tests {
         let (mut w, rec) = rig(curve_xml("PiecewiseLinear", &sym, DEFAULT_DZ, true));
         near(through(&mut w, &rec, -0.3), -0.1);
         near(through(&mut w, &rec, 0.3), 0.1);
+    }
+
+    /// `spline.py` :154, :238: a Piecewise Linear or Cubic Spline of too few points builds
+    /// and raises only when a value goes through it; a one-point Piecewise Linear is that
+    /// point's y everywhere; symmetric makes the one point (0, 0).
+    #[test]
+    fn a_short_curve_builds_and_raises_at_the_first_value() {
+        let one = [(0.25, 0.5)];
+        let (mut w, rec) = rig(curve_xml("PiecewiseLinear", &one, DEFAULT_DZ, false));
+        near(through(&mut w, &rec, -0.8), 0.5);
+        near(through(&mut w, &rec, 0.9), 0.5);
+        let (mut w, rec) = rig(curve_xml("PiecewiseLinear", &one, DEFAULT_DZ, true));
+        near(through(&mut w, &rec, 0.9), 0.0);
+        let (mut w, rec) = rig(curve_xml("PiecewiseLinear", &[], DEFAULT_DZ, true));
+        near(through(&mut w, &rec, 0.9), 0.0);
+        // No point at all (Piecewise Linear), fewer than two (Cubic Spline): the call raises,
+        // nothing reaches the output; the binding still answers the next value.
+        for (kind, points, symmetric) in [
+            ("PiecewiseLinear", &[][..], false),
+            ("CubicSpline", &[][..], false),
+            ("CubicSpline", &one[..], false),
+            ("CubicSpline", &one[..], true),
+        ] {
+            let (mut w, rec) = rig(curve_xml(kind, points, DEFAULT_DZ, symmetric));
+            assert!(move_axis(&mut w, &rec, 1, 0.5).is_empty(), "{kind}");
+            assert!(move_axis(&mut w, &rec, 1, -0.5).is_empty(), "{kind}");
+        }
+    }
+
+    /// `spline.py` :585: a Bezier segment whose lookup has no width raises ZeroDivisionError
+    /// (`float division by zero`) at the value, which ends the call as a failure of the whole
+    /// action (`An action for ... failed`), like every other exception of the functor: no
+    /// output, and the binding answers the next value (which here raises again).
+    #[test]
+    fn a_curve_with_no_width_raises_like_python() {
+        let upright = [(0.0, -1.0), (0.0, -0.5), (0.0, 0.5), (0.0, 1.0)];
+        let (mut w, rec) = rig(curve_xml("CubicBezierSpline", &upright, DEFAULT_DZ, false));
+        let got = move_axis(&mut w, &rec, 1, 0.3);
+        assert!(got.is_empty(), "{got:?}");
+        let got = move_axis(&mut w, &rec, 1, -0.3);
+        assert!(got.is_empty(), "{got:?}");
+        let curve = Curve::from_profile("CubicBezierSpline", &upright, false).unwrap();
+        let error = evaluate(&[-1.0, 0.0, 0.0, 1.0], &curve, 0.3).expect_err("raises");
+        assert_eq!(error, "float division by zero");
+    }
+
+    /// `_from_xml` builds the curve before it reads `symmetric`: a too-short Bezier with a
+    /// malformed `symmetric` fails with the IndexError, not the bool text.
+    #[test]
+    fn the_curve_is_built_before_symmetric_is_read() {
+        let body = format!(
+            "<deadzone>{}{}{}{}</deadzone><control-points>{}</control-points>{}{}",
+            prop("float", "low", "-1"),
+            prop("float", "center-low", "0"),
+            prop("float", "center-high", "0"),
+            prop("float", "high", "1"),
+            prop("point2d", "point", "0,0"),
+            prop("string", "curve-type", "CubicBezierSpline"),
+            prop("bool", "symmetric", "maybe"),
+        );
+        let library = [
+            root("r", &["c", "o"]),
+            action("c", "response-curve", &body),
+            out("o", "axis", 1),
+        ];
+        let error = crate::axis_common::harness::try_wiring(register, &["r"], &library)
+            .err()
+            .expect("the build fails");
+        assert!(
+            error.to_string().contains("list index out of range"),
+            "{error}"
+        );
+        // With a good curve the malformed value is still the failure.
+        let body = body.replace("CubicBezierSpline", "PiecewiseLinear");
+        let library = [
+            root("r", &["c", "o"]),
+            action("c", "response-curve", &body),
+            out("o", "axis", 1),
+        ];
+        let error = crate::axis_common::harness::try_wiring(register, &["r"], &library)
+            .err()
+            .expect("the build fails");
+        assert!(
+            error
+                .to_string()
+                .contains("Invalid bool type/value used: maybe"),
+            "{error}"
+        );
+    }
+
+    /// Where Python's load raises, the build does with Python's text: an unknown curve type
+    /// is a KeyError (`'Foo'`), a Bezier of fewer than two points an IndexError.
+    #[test]
+    fn what_fails_at_load_fails_with_pythons_text() {
+        for (kind, points, text) in [
+            ("Foo", &[(-1.0, -1.0), (1.0, 1.0)][..], "'Foo'"),
+            (
+                "CubicBezierSpline",
+                &[(0.0, 0.0)][..],
+                "list index out of range",
+            ),
+            ("CubicBezierSpline", &[][..], "list index out of range"),
+        ] {
+            let library = [
+                root("r", &["c", "o"]),
+                curve_xml(kind, points, DEFAULT_DZ, false),
+                out("o", "axis", 1),
+            ];
+            let error = crate::axis_common::harness::try_wiring(register, &["r"], &library)
+                .err()
+                .expect("the build fails");
+            assert!(error.to_string().contains(text), "{kind}: {error}");
+        }
     }
 
     /// A missing deadzone node fails the build (Python raises ProfileError).

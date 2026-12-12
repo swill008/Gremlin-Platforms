@@ -3131,3 +3131,157 @@ fn test_input_devices_never_raises() {
     api.s().raw_parts_error = Some("no list".into());
     assert_eq!(api.input_devices(), Vec::<InputDevice>::new());
 }
+
+// RUST-SSM-REST: the main timer, the hooks' and the record's failures (GAP-SSM).
+
+#[derive(Default)]
+struct FakeMainTimer {
+    armed: Mutex<Vec<f64>>,
+    cancelled: Mutex<usize>,
+}
+
+impl MainTimer for FakeMainTimer {
+    fn arm(&self, delay_s: f64) {
+        lock(&self.armed).push(delay_s);
+    }
+    fn cancel(&self) {
+        *lock(&self.cancelled) += 1;
+    }
+}
+
+#[test]
+fn test_timer_rearms_while_on_and_stops_when_off() {
+    let e = Env::new();
+    let timers = Arc::new(FakeMainTimer::default());
+    e.mode.set_main_timer(Some(timers.clone()));
+    e.mode.apply(&both());
+    assert_eq!(*lock(&timers.armed), vec![TICK_S]);
+    e.adv(1.0);
+    e.mode.on_timer();
+    assert_eq!(lock(&timers.armed).len(), 2);
+    e.mode.apply(&Settings::default());
+    assert_eq!(*lock(&timers.cancelled), 1);
+    e.mode.on_timer();
+    assert_eq!(lock(&timers.armed).len(), 2);
+}
+
+#[test]
+fn test_hold_program_unknown_is_empty() {
+    // Rust's `foreground_program` answers "" where Python's raises.
+    let e = Env::new();
+    e.mode.apply(&both());
+    e.api.s().busy = true;
+    e.api.s().foreground = String::new();
+    e.run(2);
+    let st = e.st();
+    assert_eq!(
+        (st.hold.as_str(), st.hold_program.as_str()),
+        (HOLD_FULLSCREEN, "")
+    );
+}
+
+#[test]
+fn test_keep_off_stops_when_switched_off() {
+    let e = Env::new();
+    keep_off(&e);
+    e.mode.apply(&Settings::default());
+    e.adv(5.0);
+    e.mode.on_display_state(true);
+    assert_eq!(e.api.off(), 1);
+    assert!(!e.st().keeping_off);
+}
+
+#[test]
+fn test_keep_off_stops_when_power_off_row_switched_off() {
+    let e = Env::new();
+    keep_off(&e);
+    e.mode.apply(&on(true, 0, false, 0));
+    e.adv(5.0);
+    e.mode.on_display_state(true);
+    assert_eq!(e.api.off(), 1);
+    assert!(!e.st().keeping_off);
+}
+
+#[test]
+fn test_a_failing_screen_saver_check_falls_back_to_the_window_in_front() {
+    // Rust's `screen_saver_running` answers false where Python's raises.
+    let e = Env::new();
+    e.api.s().saver_running = false;
+    e.mode.apply(&enabled());
+    {
+        let mut s = e.api.s();
+        s.busy = true;
+        s.foreground = "StarCitizen.exe".into();
+    }
+    e.run(200);
+    assert_eq!(e.api.off(), 0);
+    assert_eq!(e.st().hold, HOLD_FULLSCREEN);
+}
+
+#[test]
+fn test_hook_exceptions_are_logged_and_the_power_off_still_sent() {
+    // Rust hooks can't raise: a panicking hook is the same outcome (logged, power-off sent).
+    let e = Env::new();
+    let before: BeforePowerOff = Box::new(|| panic!("helper gone (before power off)"));
+    let after: AfterInput = Box::new(|| panic!("helper gone (after input)"));
+    e.mode.set_device_hooks(Some(before), Some(after));
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert!(e.api.off() == 1 && e.st().keeping_off);
+    e.device(0x1001, "keyboard");
+    e.run(1);
+    assert!(!e.st().keeping_off);
+    assert!(logged(
+        "Screen Saver Mode: device hook before power off failed"
+    ));
+    assert!(logged("Screen Saver Mode: device hook after input failed"));
+    assert!(e.has("device hook before power off failed (see the log)"));
+    assert!(e.has("device hook after input failed (see the log)"));
+}
+
+struct Raising {
+    busy_panics: Mutex<bool>,
+    counts_panics: Mutex<bool>,
+}
+
+impl PowerOffWait for Raising {
+    fn asked(&self) -> usize {
+        2
+    }
+    fn busy(&self) -> bool {
+        if *lock(&self.busy_panics) {
+            panic!("no disabler");
+        }
+        true
+    }
+    fn counts(&self) -> (usize, usize) {
+        if *lock(&self.counts_panics) {
+            panic!("no counts");
+        }
+        (2, 0)
+    }
+}
+
+#[test]
+fn test_s38_a_raising_record_is_logged() {
+    let e = Env::new();
+    let record = Arc::new(Raising {
+        busy_panics: Mutex::new(false),
+        counts_panics: Mutex::new(false),
+    });
+    let r = record.clone();
+    let hook: BeforePowerOff = Box::new(move || Some(r.clone() as Arc<dyn PowerOffWait>));
+    e.mode.set_device_hooks(Some(hook), None);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert_eq!(e.api.off(), 0); // busy
+    *lock(&record.busy_panics) = true;
+    e.run(1);
+    assert_eq!(e.api.off(), 1); // a panicking busy() is not busy
+    e.device(0x1001, "mouse");
+    e.run(1);
+    *lock(&record.counts_panics) = true;
+    assert_eq!(device_counts(&e), (0, 0));
+    assert!(logged("Screen Saver Mode: device wait probe failed"));
+    assert!(logged("Screen Saver Mode: device counts could not be read"));
+}

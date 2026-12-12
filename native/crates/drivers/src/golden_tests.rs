@@ -336,6 +336,31 @@ fn loaders_name_the_dll_when_the_file_is_absent() {
     }
 }
 
+/// RUST-DRV-VJOY-NAME: Python's guard (test/vjoy_guard.py `_is_vjoy_dll`) decides by the
+/// lower-cased base name alone, in any folder, so Rust does the same: a copy under another
+/// name is not "the real DLL" to either (a renamed copy cannot be told apart by name).
+#[test]
+fn vjoy_refusal_is_by_base_name_only_as_in_python() {
+    for refused in [
+        r"vJoyInterface.dll",
+        r"VJOYINTERFACE.DLL",
+        r"C:\anywhere\vjoyinterface.dll",
+        "sub/dir/vJoyInterface.dll",
+    ] {
+        assert!(vjoy::is_real_vjoy(Path::new(refused)), "{refused}");
+        assert!(!vjoy::load_allowed(Path::new(refused), None), "{refused}");
+    }
+    for allowed in [
+        "vJoyInterface2.dll",
+        "my-vjoy.dll",
+        "vJoyInterface.dll.bak",
+        r"C:\vJoyInterface.dll\fake.dll",
+    ] {
+        assert!(!vjoy::is_real_vjoy(Path::new(allowed)), "{allowed}");
+        assert!(vjoy::load_allowed(Path::new(allowed), None), "{allowed}");
+    }
+}
+
 #[test]
 fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
     let real = Path::new(r"C:\Program Files\vJoy\x64\vJoyInterface.dll");

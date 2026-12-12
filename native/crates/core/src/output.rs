@@ -12,7 +12,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use crate::event::HatDirection;
+use std::collections::HashMap;
+
+use crate::event::{HatDirection, InputType, InputValue};
 use crate::sync::lock;
 
 /// One vJoy write: axis -1..1, button pressed, hat direction (Python `write_vjoy` kinds).
@@ -112,6 +114,17 @@ pub enum MouseButton {
 /// vJoy through the output module (claims, keep-alive, trace). False when not written.
 pub trait VJoyWriter: Send {
     fn write_vjoy(&mut self, vjoy_id: u32, write: VJoyWrite) -> bool;
+}
+
+/// What the output module reads back from a vJoy device (`output.vjoy_value`): neutral
+/// when unclaimed, missing or not held. Shared, so an action can ask at any time (for
+/// `waits_for_end`, which has no context).
+pub trait VJoyReader: Send + Sync {
+    fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue;
+    /// The program opened this device and no longer owns it (`output.vjoy_lost`).
+    fn vjoy_lost(&self, _vjoy_id: u32) -> bool {
+        false
+    }
 }
 
 /// Xbox pads through the output module (a pass-through to ViGEm). False when not sent.
@@ -284,6 +297,29 @@ pub struct OscRequest {
 /// The OSC output. False when the message did not go (Output off, no Run, no such target).
 pub trait OscSender: Send {
     fn send(&mut self, request: OscRequest) -> bool;
+
+    /// Why the last `send` was refused, in the trace's words (`osc_output.refusal`); None
+    /// when it went, failed on the wire, or the sender doesn't say.
+    fn refusal(&self) -> Option<String> {
+        None
+    }
+}
+
+/// The OSC runtime's rows and macro playback, which actions reach (Python
+/// `osc_persist.osc_rows()` and `OscRuntime().play`): the macro OSC step plays an input,
+/// a Condition resolves its OSC input by the input's permanent id (09 S159).
+pub trait OscRuntime: Send + Sync {
+    /// `osc_rows().identifier_of_uid(uid)`: the input's current type and number; None when
+    /// OSC's file no longer has it.
+    fn identifier_of_uid(&self, uid: &str) -> Option<(InputType, u32)>;
+    /// `osc_rows().by_number(type, id)`: the uid of the input with that number.
+    fn uid_of_number(&self, input_type: InputType, id: u32) -> Option<String>;
+    /// `OscAction.__call__` (gremlin/macro.py:1010): plays input `uid` as if it had received
+    /// a message (an axis step as -1..1, a button step pressed when `value` is not 0). A
+    /// missing input (or none chosen) is traced and not played. False when not played.
+    fn play_step(&self, uid: Option<&str>, value: f64) -> bool;
+    /// A Condition's OSC input is gone: the trace line (`trace.osc`, key `condition <uid>`).
+    fn condition_missing(&self, uid: Option<&str>);
 }
 
 /// Starts programs (Python `QProcess.startDetached`).
@@ -420,10 +456,17 @@ pub enum Write {
     MouseMotion(i32, i32),
 }
 
+/// The vJoy values the recorder read back, by device, type and input.
+type VJoyValues = HashMap<(u32, InputType, u32), InputValue>;
+
 /// The fake for every output: one shared, ordered log. Clones share it.
 #[derive(Clone, Debug, Default)]
 pub struct Recorder {
     log: Arc<Mutex<Vec<Write>>>,
+    /// The vJoy values written, as `output.vjoy_value` reads them back.
+    vjoy: Arc<Mutex<VJoyValues>>,
+    /// vJoy devices reported lost (tests).
+    lost: Arc<Mutex<Vec<u32>>>,
 }
 
 impl Recorder {
@@ -444,10 +487,48 @@ impl Recorder {
     fn push(&self, write: Write) {
         lock(&self.log).push(write);
     }
+
+    /// Marks a vJoy device as taken by another program (tests).
+    pub fn set_vjoy_lost(&self, vjoy_id: u32, lost: bool) {
+        let mut all = lock(&self.lost);
+        all.retain(|id| *id != vjoy_id);
+        if lost {
+            all.push(vjoy_id);
+        }
+    }
+
+    /// Sets a vJoy output without a write, as if the driver took the value back or
+    /// another program set it (tests).
+    pub fn set_vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32, v: InputValue) {
+        lock(&self.vjoy).insert((vjoy_id, input_type, id), v);
+    }
+}
+
+impl VJoyReader for Recorder {
+    fn vjoy_lost(&self, vjoy_id: u32) -> bool {
+        lock(&self.lost).contains(&vjoy_id)
+    }
+
+    fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
+        lock(&self.vjoy)
+            .get(&(vjoy_id, input_type, id))
+            .copied()
+            .unwrap_or(match input_type {
+                InputType::JoystickAxis => InputValue::Axis(0.0),
+                InputType::JoystickHat => InputValue::Hat(HatDirection::Center),
+                _ => InputValue::Button(false),
+            })
+    }
 }
 
 impl VJoyWriter for Recorder {
     fn write_vjoy(&mut self, vjoy_id: u32, write: VJoyWrite) -> bool {
+        let (input_type, id, value) = match write {
+            VJoyWrite::Axis(i, v) => (InputType::JoystickAxis, i, InputValue::Axis(v)),
+            VJoyWrite::Button(i, b) => (InputType::JoystickButton, i, InputValue::Button(b)),
+            VJoyWrite::Hat(i, d) => (InputType::JoystickHat, i, InputValue::Hat(d)),
+        };
+        self.set_vjoy_value(vjoy_id, input_type, id, value);
         self.push(Write::VJoy(vjoy_id, write));
         true
     }
@@ -553,9 +634,13 @@ pub struct Outputs {
     sound: Box<dyn SoundPlayer>,
     speech: Box<dyn SpeechService>,
     osc: Box<dyn OscSender>,
+    osc_runtime: Option<Arc<dyn OscRuntime>>,
     launcher: Box<dyn CommandLauncher>,
     /// Pressed during the Run and not up again, in press order (`run_scope._held`).
-    held: Vec<Held>,
+    held: Vec<(Held, Option<u64>)>,
+    /// Who holds what the current step presses (`run_scope.owning`); None: no one in
+    /// particular.
+    owner: Option<u64>,
     running: bool,
 }
 
@@ -585,8 +670,10 @@ impl Outputs {
             sound: Box::new(NoOutput),
             speech: Box::new(NoOutput),
             osc: Box::new(NoOutput),
+            osc_runtime: None,
             launcher: Box::new(NoOutput),
             held: Vec::new(),
+            owner: None,
             running: false,
         }
     }
@@ -616,6 +703,11 @@ impl Outputs {
         self.osc = osc;
     }
 
+    /// The OSC runtime the macro OSC step plays through (none: the step is not played).
+    pub fn set_osc_runtime(&mut self, runtime: Arc<dyn OscRuntime>) {
+        self.osc_runtime = Some(runtime);
+    }
+
     pub fn set_command_launcher(&mut self, launcher: Box<dyn CommandLauncher>) {
         self.launcher = launcher;
     }
@@ -643,6 +735,10 @@ impl Outputs {
         &mut *self.osc
     }
 
+    pub fn osc_runtime(&self) -> Option<Arc<dyn OscRuntime>> {
+        self.osc_runtime.clone()
+    }
+
     pub fn launcher(&mut self) -> &mut dyn CommandLauncher {
         &mut *self.launcher
     }
@@ -668,8 +764,8 @@ impl Outputs {
 
     /// `sendinput.mouse_press`: held until released or Stop releases it.
     pub fn mouse_press(&mut self, button: MouseButton) {
-        self.hold(Held::Mouse(button));
         self.mouse.button(button, true);
+        self.hold(Held::Mouse(button));
     }
 
     pub fn mouse_release(&mut self, button: MouseButton) {
@@ -698,7 +794,7 @@ impl Outputs {
     pub fn held_keys(&self) -> Vec<Key> {
         self.held
             .iter()
-            .filter_map(|h| match h {
+            .filter_map(|(h, _)| match h {
                 Held::Key(k) => Some(*k),
                 Held::Mouse(_) => None,
             })
@@ -708,7 +804,7 @@ impl Outputs {
     pub fn held_mouse(&self) -> Vec<MouseButton> {
         self.held
             .iter()
-            .filter_map(|h| match h {
+            .filter_map(|(h, _)| match h {
                 Held::Mouse(b) => Some(*b),
                 Held::Key(_) => None,
             })
@@ -717,25 +813,56 @@ impl Outputs {
 
     /// Releases what is still down, last pressed first (`run_scope.release_held`).
     pub fn release_held(&mut self) {
-        for held in std::mem::take(&mut self.held).into_iter().rev() {
-            match held {
-                Held::Key(key) => self.keys.send_key(key, false),
-                Held::Mouse(button) => self.mouse.button(button, false),
-            }
+        for (held, _) in std::mem::take(&mut self.held).into_iter().rev() {
+            self.send_release(held);
+        }
+    }
+
+    /// Output the current step presses belongs to `owner` meanwhile (`run_scope.owning`);
+    /// None ends it. Set around a macro's step; returns the one before, to put back
+    /// (`owning` nests).
+    pub fn set_owner(&mut self, owner: Option<u64>) -> Option<u64> {
+        std::mem::replace(&mut self.owner, owner)
+    }
+
+    /// Lets go of what `owner` still holds, last pressed first (`run_scope.release_owner`:
+    /// a macro that ended early while its Run goes on).
+    pub fn release_owner(&mut self, owner: u64) {
+        let mine: Vec<Held> = self
+            .held
+            .iter()
+            .filter(|(_, o)| *o == Some(owner))
+            .map(|(h, _)| *h)
+            .collect();
+        self.held.retain(|(_, o)| *o != Some(owner));
+        for held in mine.into_iter().rev() {
+            self.send_release(held);
+        }
+    }
+
+    fn send_release(&mut self, held: Held) {
+        match held {
+            Held::Key(key) => self.keys.send_key(key, false),
+            Held::Mouse(button) => self.mouse.button(button, false),
         }
     }
 
     fn hold(&mut self, held: Held) {
         if !self.running {
+            // An owner's press after the Run stopped (a step stuck through Stop) is let go
+            // of at once instead of staying down (`run_scope.hold`).
+            if self.owner.is_some() {
+                self.send_release(held);
+            }
             return;
         }
         // Pressed again: moved to the end, so it is released first.
-        self.held.retain(|h| !h.same(held));
-        self.held.push(held);
+        self.held.retain(|(h, _)| !h.same(held));
+        self.held.push((held, self.owner));
     }
 
     fn let_go(&mut self, held: Held) {
-        self.held.retain(|h| !h.same(held));
+        self.held.retain(|(h, _)| !h.same(held));
     }
 }
 
@@ -924,5 +1051,46 @@ mod tests {
         ] {
             assert_eq!(SpeechQueueMode::from_name(mode.name()), Some(mode));
         }
+    }
+
+    /// `test_audit3_run_stop.py::test_a_macro_ending_early_lets_go_of_its_own_keys`: what
+    /// one owner holds goes up, last pressed first; the rest stays down.
+    #[test]
+    fn release_owner_lets_go_of_what_that_owner_holds() {
+        let (mut o, r) = Outputs::recording();
+        o.set_running(true);
+        o.set_owner(Some(1));
+        o.key_down(key(30));
+        o.set_owner(Some(2));
+        o.key_down(key(31));
+        o.set_owner(Some(1));
+        o.mouse_press(MouseButton::Left);
+        o.set_owner(None);
+        r.take();
+        o.release_owner(1);
+        assert_eq!(
+            r.take(),
+            [
+                Write::MouseButton(MouseButton::Left, false),
+                Write::Key(key(30), false)
+            ]
+        );
+        assert_eq!(o.held_keys(), [key(31)]);
+        assert!(o.held_mouse().is_empty());
+    }
+
+    /// `run_scope.hold`: an owner's press after the Run stopped is let go of at once.
+    #[test]
+    fn an_owners_press_after_stop_is_let_go_at_once() {
+        let (mut o, r) = Outputs::recording();
+        o.set_owner(Some(7));
+        o.key_down(key(30));
+        assert_eq!(
+            r.take(),
+            [Write::Key(key(30), true), Write::Key(key(30), false)]
+        );
+        o.set_owner(None);
+        o.key_down(key(31));
+        assert_eq!(r.take(), [Write::Key(key(31), true)]);
     }
 }

@@ -344,6 +344,11 @@ class SearchIndex:
         self._total = 0
         self._unreadable: list[tuple[str, str]] = []
         self._generation = 0
+        # Read order: each read of a part takes a ticket when it starts; an
+        # older read never replaces a newer one (01 S157, 2026-12-11).
+        self._tickets = 0
+        self._open_ticket = 0
+        self._file_tickets: dict[str, int] = {}
         self._idle = threading.Event()
         self._idle.set()
         self._stop = threading.Event()
@@ -418,7 +423,8 @@ class SearchIndex:
             self._total = 0
             self._unreadable = []
             sources = dict(self._sources)
-            self._parts = {}
+            # The open part stays: the newest open rows win by ticket.
+            self._parts = {k: v for k, v in self._parts.items() if k == "open"}
         self._stop = threading.Event()
         self._idle.clear()
         self.rebuild_open(open_profile)
@@ -438,6 +444,7 @@ class SearchIndex:
     def rebuild_open(self, profile: Any) -> None:  # noqa: ANN401
         """The open profile's rows again (call on the thread that owns it,
         debounced by the caller); None: no open profile."""
+        ticket = self._ticket()  # taken while the caller holds the profile
         rows: list[SearchRow] = []
         key = ""
         if profile is not None:
@@ -449,10 +456,33 @@ class SearchIndex:
             except Exception:  # noqa: BLE001 - one bad piece hides nothing else
                 syslog.exception("Search: the open profile could not be indexed")
         with self._lock:
+            if ticket < self._open_ticket:
+                return
+            self._open_ticket = ticket
             self._open_key = key
             self._parts["open"] = rows
             self._assemble()
         self._notify()
+
+    def _ticket(self) -> int:
+        with self._lock:
+            self._tickets += 1
+            return self._tickets
+
+    def _take_file(self, path: Path, ticket: int, rows: list[SearchRow]) -> bool:
+        """Sets a file's part unless a newer read of it is shown (lock held)."""
+        key = refs.path_key(path)
+        if self._file_tickets.get(key, 0) > ticket:
+            return False
+        self._file_tickets[key] = ticket
+        self._parts[f"file:{key}"] = rows
+        return True
+
+    def _note_problem(self, shown: str, problem: tuple[str, str] | None) -> None:
+        """A part's problem is recorded once (lock held)."""
+        self._unreadable = [u for u in self._unreadable if u[0] != shown]
+        if problem is not None:
+            self._unreadable.append(problem)
 
     def file_saved(self, path: Path | str) -> threading.Thread | None:
         """A profile file in the folder was written: its rows are read again
@@ -465,13 +495,12 @@ class SearchIndex:
         return threads.start("Search index re-read", self._reread, path)
 
     def _reread(self, path: Path) -> None:
+        ticket = self._ticket()
         rows, problem = self._file(path) if path.is_file() else ([], None)
-        shown = str(path)
         with self._lock:
-            self._parts[f"file:{refs.path_key(path)}"] = rows
-            self._unreadable = [u for u in self._unreadable if u[0] != shown]
-            if problem is not None:
-                self._unreadable.append(problem)
+            if not self._take_file(path, ticket, rows):
+                return
+            self._note_problem(str(path), problem)
             self._assemble()
         self._notify()
 
@@ -517,7 +546,8 @@ class SearchIndex:
             for path in files:
                 if stop.is_set():
                     return
-                self._add(generation, f"file:{refs.path_key(path)}", *self._file(path))
+                ticket = self._ticket()
+                self._add(generation, path, ticket, *self._file(path))
                 if clock.monotonic() - last >= _NOTIFY_EVERY_S:
                     last = clock.monotonic()
                     self._notify()
@@ -530,7 +560,7 @@ class SearchIndex:
                 except Exception as exc:  # noqa: BLE001 - one source hides nothing else
                     syslog.exception(f"Search: source {name} failed")
                     rows, problem = [], (name, str(exc) or type(exc).__name__)
-                self._add(generation, f"source:{name}", rows, problem)
+                self._add(generation, name, 0, rows, problem)
         finally:
             with self._lock:
                 if generation == self._generation:
@@ -552,16 +582,22 @@ class SearchIndex:
     def _add(
         self,
         generation: int,
-        part: str,
+        part: Path | str,
+        ticket: int,
         rows: list[SearchRow],
         problem: tuple[str, str] | None,
     ) -> None:
+        """A build's part: a file (Path, with its read ticket) or a source
+        (its name)."""
         with self._lock:
             if generation != self._generation:
                 return
-            self._parts[part] = rows
-            if problem is not None:
-                self._unreadable.append(problem)
+            if isinstance(part, Path):
+                if self._take_file(part, ticket, rows):
+                    self._note_problem(str(part), problem)
+            else:
+                self._parts[f"source:{part}"] = rows
+                self._note_problem(part, problem)
             self._done += 1
             self._assemble()
 

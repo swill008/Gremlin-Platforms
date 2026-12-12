@@ -30,7 +30,10 @@ qt = [
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
 # Core: the calibration curve maths (modules.rs) and the update decisions (updater.rs).
 gremlin_core = { path = "../core" }
+# H8: the Drivers window shares the driver job rules with Gremlin Device Helper.
+gremlin_helper = { path = "../helper" }
 thiserror.workspace = true
+serde_json.workspace = true
 fancy-regex.workspace = true
 log.workspace = true
 cxx = { workspace = true, optional = true }
@@ -42,5 +45,4 @@ pyo3 = { workspace = true, optional = true }
 cxx-qt-build = { workspace = true, optional = true }
 
 [dev-dependencies]
-serde_json.workspace = true
 sha2.workspace = true

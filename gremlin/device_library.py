@@ -44,6 +44,7 @@ import shutil
 import threading
 import uuid
 import zipfile
+import zlib
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -1374,6 +1375,9 @@ def _read_pack(data: bytes | Path) -> dict | str:
             if not isinstance(got, str) and zf.testzip() is not None:
                 return "It is damaged."
             return got
+    except zlib.error:
+        # A member's deflate stream is corrupt: a damaged member (S60).
+        return "It is damaged."
     except (OSError, ValueError, RecursionError, zipfile.BadZipFile, KeyError) as exc:
         return f"It could not be read ({exc})."
 

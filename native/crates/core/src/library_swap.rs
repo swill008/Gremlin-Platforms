@@ -44,15 +44,7 @@ fn bucket(kind: &str) -> &'static str {
     }
 }
 
-/// One control an action or a script variable refers to (`swap_devices.device_references`).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DeviceRef {
-    /// What holds it: an action's name, or "Script <name>".
-    pub label: String,
-    pub device: String,
-    pub kind: String,
-    pub number: i64,
-}
+pub use crate::health::DeviceRef;
 
 /// What a swap puts back on a failure: a module file as it was (None: it had none), or a
 /// picture the swap added.
@@ -101,10 +93,10 @@ pub trait SwapStore {
     ) -> io::Result<BTreeMap<String, String>>;
     /// Removes a picture the swap added.
     fn remove_picture(&self, name: &str, guid: &str, rel: &str) -> io::Result<()>;
-    /// `swap_devices.device_references(profile)`. The default knows none: the app, which
-    /// has the action objects, answers (RUST-LIBRARY-PROFILE-OPS).
-    fn device_references(&self, _profile: &ProfileModel) -> Vec<DeviceRef> {
-        Vec::new()
+    /// `swap_devices.device_references(profile)`: [`crate::health::device_references`],
+    /// the one owner of which controls an action points at.
+    fn device_references(&self, profile: &ProfileModel) -> Vec<DeviceRef> {
+        crate::health::device_references(profile)
     }
 }
 
@@ -433,7 +425,8 @@ impl Swapper<'_> {
     fn module_doc(&self, name: &str, guid: &str) -> Map<String, Value> {
         self.store
             .read_module(name, guid)
-            .and_then(|b| serde_json::from_slice::<Value>(strip_bom(&b)).ok())
+            .and_then(|b| String::from_utf8(strip_bom(&b).to_vec()).ok())
+            .and_then(|t| crate::pyjson::parse(&t).ok())
             .and_then(|v| v.as_object().cloned())
             .unwrap_or_default()
     }
@@ -460,8 +453,10 @@ impl Swapper<'_> {
             else {
                 continue;
             };
-            if has_of(there).is_some_and(|c| c.get(&r.kind).is_some_and(|s| s.contains(&r.number)))
-            {
+            if has_of(there).is_some_and(|c| {
+                c.get(&r.kind)
+                    .is_some_and(|s| i64::try_from(r.number).is_ok_and(|n| s.contains(&n)))
+            }) {
                 continue;
             }
             let word = kind_word(&r.kind);

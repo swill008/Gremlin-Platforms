@@ -14,20 +14,25 @@
 //! the plug-in names, Options limits, the local time zone) goes through
 //! [`HistoryHost`]; the app implements it, tests use a recording fake.
 //!
-//! Differences from Python (reported on page 14): the writer here is
-//! synchronous (`record` queues, `flush` writes on the calling thread; the
-//! app runs `flush` on its own bounded History thread and at quit via
-//! `close`); the incremental read cache of `_lines` is not ported (a file is
-//! read whole); the window's row/word diff (`text_diff`) is a UI matter and
-//! is not part of `describe`.
+//! The writer is Python's: a History store made with [`History::shared`]
+//! starts a bounded program thread ([`crate::threads`]) when something is
+//! queued, which writes the queue and ends after [`IDLE`] with nothing to
+//! do; `flush` writes on the calling thread, a read waits (bounded) for the
+//! writer, `close` stops it at quit. A store made with [`History::new`] has no
+//! writer thread: `flush` and the reads write what is queued. Reads use the
+//! incremental cache of `_lines` (only what was appended since is parsed).
+//!
+//! Differences from Python (reported on page 14): the window's row/word diff
+//! (`text_diff`) is a UI matter and is not part of `describe`.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, Weak};
 use std::thread::ThreadId;
+use std::time::Duration;
 
 use serde_json::{Map, Value};
 use sha1::{Digest, Sha1};
@@ -35,6 +40,8 @@ use sha1::{Digest, Sha1};
 use crate::clock::Clock;
 use crate::fingerprint::history_picture_name;
 use crate::stores::{history_line, history_parse, history_unpack_text};
+use crate::sync::Event;
+use crate::threads::{self, ThreadHandle};
 
 /// One History entry (a JSON object; unknown fields stay).
 pub type Entry = Map<String, Value>;
@@ -54,6 +61,15 @@ pub const KEEP_DAYS: i64 = 90;
 pub const MAX_MEGABYTES: i64 = 20;
 /// Whole-profile copies kept per profile (the newest saves).
 pub const SNAPSHOTS: usize = 20;
+/// The writer ends after this long with nothing queued (`_IDLE`).
+pub const IDLE: Duration = Duration::from_secs(1);
+/// The longest a read or a flush waits for the writer (`_SETTLE`).
+pub const SETTLE: Duration = Duration::from_secs(2);
+/// The longest Clear History waits for the writer (Python waits as long as it takes).
+const CLEAR_WAIT: Duration = Duration::from_secs(30);
+const BUSY: &str = "History is busy writing; try again in a moment.";
+/// How much of the end of the read text is kept to tell a rewritten file (`_TAIL`).
+const TAIL: usize = 64;
 pub const REFUSED_RUNNING: &str = "Stop the running profile before clearing History.";
 pub const LIBRARY_AREA: &str = "Device Library";
 pub const LIBRARY_NOTE: &str =
@@ -109,6 +125,16 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 pub trait HistoryFiles: Send + Sync {
     /// The area file's bytes; `None` when it is not there.
     fn read_area(&self, area: &str) -> Option<Vec<u8>>;
+    /// Its change time (ns) and size; `None` when it is not there (the read cache's
+    /// stat, `_lines`). The default knows none: the file is read whole each time.
+    fn area_stat(&self, _area: &str) -> Option<(u128, u64)> {
+        None
+    }
+    /// The area file's bytes from `offset` on; `None` when it is not there.
+    fn read_area_from(&self, area: &str, offset: usize) -> Option<Vec<u8>> {
+        let data = self.read_area(area)?;
+        Some(data.get(offset..).unwrap_or_default().to_vec())
+    }
     /// True when the file is not empty and does not end with a line end.
     fn ends_cut(&self, area: &str) -> bool;
     /// Appends text (making the folder when needed).
@@ -173,6 +199,25 @@ impl FolderFiles {
 impl HistoryFiles for FolderFiles {
     fn read_area(&self, area: &str) -> Option<Vec<u8>> {
         std::fs::read(self.area_path(area)).ok()
+    }
+
+    fn area_stat(&self, area: &str) -> Option<(u128, u64)> {
+        let meta = std::fs::metadata(self.area_path(area)).ok()?;
+        let ns = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map_or(0, |d| d.as_nanos());
+        Some((ns, meta.len()))
+    }
+
+    fn read_area_from(&self, area: &str, offset: usize) -> Option<Vec<u8>> {
+        use std::io::{Read, Seek, SeekFrom};
+        let mut f = std::fs::File::open(self.area_path(area)).ok()?;
+        f.seek(SeekFrom::Start(offset as u64)).ok()?;
+        let mut data = Vec::new();
+        f.read_to_end(&mut data).ok()?;
+        Some(data)
     }
 
     fn ends_cut(&self, area: &str) -> bool {
@@ -315,30 +360,11 @@ fn truthy(v: &Value) -> bool {
     }
 }
 
-fn py_repr(v: &Value) -> String {
-    match v {
-        Value::Null => "None".into(),
-        Value::Bool(true) => "True".into(),
-        Value::Bool(false) => "False".into(),
-        Value::Number(n) => n.to_string(),
-        Value::String(s) => format!("'{s}'"),
-        Value::Array(a) => format!("[{}]", a.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
-        Value::Object(o) => format!(
-            "{{{}}}",
-            o.iter()
-                .map(|(k, v)| format!("'{k}': {}", py_repr(v)))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-    }
-}
+use crate::py_repr::value_str as py_str_owner;
 
 /// `str(v)`.
 fn py_str(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        other => py_repr(other),
-    }
+    py_str_owner(v)
 }
 
 /// `str(v or "")`.
@@ -468,6 +494,22 @@ enum Item {
     Work(Box<dyn FnOnce(&History) + Send>),
 }
 
+/// What is waiting to be written, and how many items are not finished (queued or
+/// being written: Python's `unfinished_tasks`).
+#[derive(Default)]
+struct Queue {
+    items: VecDeque<Item>,
+    unfinished: usize,
+}
+
+/// What `_lines` knows of one area's file: the entries read, up to `offset`.
+struct Read {
+    stat: (u128, u64),
+    offset: usize,
+    tail: Vec<u8>,
+    entries: Vec<Entry>,
+}
+
 struct Group {
     token: String,
     title: String,
@@ -482,8 +524,19 @@ pub struct History {
     files: Box<dyn HistoryFiles>,
     host: Arc<dyn HistoryHost>,
     clock: Arc<dyn Clock>,
-    queue: Mutex<VecDeque<Item>>,
-    handle: Mutex<()>,
+    queue: Mutex<Queue>,
+    not_empty: Condvar,
+    all_done: Condvar,
+    /// Who is writing an item (`_handle_lock`, an `RLock`): the thread that holds it asks
+    /// again without waiting.
+    handle: Mutex<Option<ThreadId>>,
+    handle_free: Condvar,
+    writer_thread: Mutex<Option<ThreadId>>,
+    /// This store as an `Arc`, for the writer thread (set by [`History::shared`]).
+    me: Weak<History>,
+    writer: Mutex<Option<ThreadHandle>>,
+    stop: Arc<Event>,
+    reads: Mutex<HashMap<String, Read>>,
     write: Mutex<()>,
     group: Mutex<Option<Group>>,
     closing: AtomicBool,
@@ -556,12 +609,39 @@ impl History {
         host: Arc<dyn HistoryHost>,
         clock: Arc<dyn Clock>,
     ) -> History {
+        History::build(files, host, clock, Weak::new())
+    }
+
+    /// A store with a writer thread (started when something is queued, ended when
+    /// idle, stopped by [`History::close`]).
+    pub fn shared(
+        files: Box<dyn HistoryFiles>,
+        host: Arc<dyn HistoryHost>,
+        clock: Arc<dyn Clock>,
+    ) -> Arc<History> {
+        Arc::new_cyclic(|me| History::build(files, host, clock, me.clone()))
+    }
+
+    fn build(
+        files: Box<dyn HistoryFiles>,
+        host: Arc<dyn HistoryHost>,
+        clock: Arc<dyn Clock>,
+        me: Weak<History>,
+    ) -> History {
         History {
             files,
             host,
             clock,
-            queue: Mutex::new(VecDeque::new()),
-            handle: Mutex::new(()),
+            queue: Mutex::new(Queue::default()),
+            not_empty: Condvar::new(),
+            all_done: Condvar::new(),
+            me,
+            writer: Mutex::new(None),
+            stop: Arc::new(Event::new()),
+            reads: Mutex::new(HashMap::new()),
+            handle: Mutex::new(None),
+            handle_free: Condvar::new(),
+            writer_thread: Mutex::new(None),
             write: Mutex::new(()),
             group: Mutex::new(None),
             closing: AtomicBool::new(false),
@@ -647,11 +727,7 @@ impl History {
         let Some(item) = self.held(Item::Entry(entry)) else {
             return id;
         };
-        if self.closing.load(Ordering::SeqCst) {
-            self.handle_item(item);
-        } else {
-            lock(&self.queue).push_back(item);
-        }
+        self.enqueue(item);
         id
     }
 
@@ -690,11 +766,22 @@ impl History {
         let Some(item) = self.held(Item::Work(work)) else {
             return;
         };
+        self.enqueue(item);
+    }
+
+    /// Queues `item` and wakes the writer; at quit it is written at once.
+    fn enqueue(&self, item: Item) {
         if self.closing.load(Ordering::SeqCst) {
             self.handle_item(item);
-        } else {
-            lock(&self.queue).push_back(item);
+            return;
         }
+        {
+            let mut q = lock(&self.queue);
+            q.items.push_back(item);
+            q.unfinished += 1;
+        }
+        self.not_empty.notify_all();
+        self.wake_writer();
     }
 
     // ---- one action, one entry (10 S51, 08 S12a) ------------------------------------
@@ -878,28 +965,191 @@ impl History {
 
     // ---- writing -----------------------------------------------------------------
 
+    /// One item, written; a work item that panics is a log line (`_handle`).
     fn handle_item(&self, item: Item) {
         match item {
-            Item::Work(work) => work(self),
+            Item::Work(work) => {
+                let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(self)));
+                if run.is_err() {
+                    log::error!("History: could not record a change");
+                }
+            }
             Item::Entry(e) => self.append(&e),
         }
     }
 
-    /// Writes every queued entry now, on this thread (at quit, in tests).
-    pub fn flush(&self) {
-        self.prune_once();
-        loop {
-            let _guard = lock(&self.handle);
-            let Some(item) = lock(&self.queue).pop_front() else {
-                return;
-            };
-            self.handle_item(item);
+    /// The handle lock, waiting up to `timeout`; `Some(true)` when taken now,
+    /// `Some(false)` when this thread held it already (a re-entry), `None` on timeout.
+    fn take_handle(&self, timeout: Duration) -> Option<bool> {
+        let me = std::thread::current().id();
+        let state = lock(&self.handle);
+        if *state == Some(me) {
+            return Some(false);
+        }
+        let (mut state, timed_out) = self
+            .handle_free
+            .wait_timeout_while(state, timeout, |owner| owner.is_some())
+            .unwrap_or_else(PoisonError::into_inner);
+        if timed_out.timed_out() && state.is_some() {
+            return None;
+        }
+        *state = Some(me);
+        Some(true)
+    }
+
+    fn release_handle(&self, taken: bool) {
+        if taken {
+            *lock(&self.handle) = None;
+            self.handle_free.notify_one();
         }
     }
 
-    /// At quit: writes what is queued, and anything recorded from now on at once.
+    /// Writes one queued item, if there is one; false when the queue was empty.
+    fn write_next(&self) -> bool {
+        let item = {
+            let mut q = lock(&self.queue);
+            match q.items.pop_front() {
+                Some(i) => i,
+                None => return false,
+            }
+        };
+        self.handle_item(item);
+        let mut q = lock(&self.queue);
+        q.unfinished = q.unfinished.saturating_sub(1);
+        if q.unfinished == 0 {
+            self.all_done.notify_all();
+        }
+        true
+    }
+
+    /// Writes every queued entry now, on this thread (at quit, in tests). Bounded:
+    /// a writer stuck on one item never holds up quit (S24).
+    pub fn flush(&self) {
+        self.prune_once();
+        loop {
+            let Some(guard) = self.take_handle(SETTLE) else {
+                log::warn!("History: the writer is still busy; not waiting for it");
+                return;
+            };
+            let more = self.write_next();
+            self.release_handle(guard);
+            if !more {
+                return;
+            }
+        }
+    }
+
+    /// Before reading: what is queued gets written. While the writer runs it does
+    /// that and this waits for it (bounded); with no writer it is written here.
+    fn settle(&self) {
+        let writer = lock(&self.writer).clone();
+        let own = *lock(&self.writer_thread) == Some(std::thread::current().id());
+        match writer {
+            Some(w) if w.is_alive() && !own => {
+                let q = lock(&self.queue);
+                let (_q, timed_out) = self
+                    .all_done
+                    .wait_timeout_while(q, SETTLE, |q| q.unfinished > 0)
+                    .unwrap_or_else(PoisonError::into_inner);
+                if timed_out.timed_out() {
+                    log::warn!("History: the writer is busy; listing what is written");
+                }
+            }
+            _ => self.flush(),
+        }
+    }
+
+    /// Starts the writer thread when there is none (`_wake_writer`). A store made by
+    /// [`History::new`] has none: its queue is written by `flush` and the reads.
+    fn wake_writer(&self) {
+        let Some(me) = self.me.upgrade() else {
+            return;
+        };
+        let mut writer = lock(&self.writer);
+        if writer.as_ref().is_some_and(ThreadHandle::is_alive) {
+            return;
+        }
+        self.stop.clear();
+        let stop = threads::stop_on(&self.stop);
+        let wake = {
+            let this = Arc::clone(&me);
+            Box::new(move || {
+                let _g = lock(&this.queue);
+                this.not_empty.notify_all();
+            })
+        };
+        let stop_and_wake: threads::StopFn = Box::new(move || {
+            stop();
+            wake();
+        });
+        match threads::start("History", move || me.run_writer(), Some(stop_and_wake)) {
+            Ok(handle) => *writer = Some(handle),
+            Err(e) => log::warn!("History: could not start the writer: {e}"),
+        }
+    }
+
+    /// The writer thread's loop (`_run`): the limits once, then the queue until
+    /// nothing more comes.
+    fn run_writer(&self) {
+        *lock(&self.writer_thread) = Some(std::thread::current().id());
+        self.prune_once();
+        loop {
+            let wait = if self.stop.is_set() {
+                Duration::from_millis(50)
+            } else {
+                IDLE
+            };
+            if !self.wait_for_item(wait) {
+                // Nothing more came: end. Decided under the lock a new writer is
+                // started with, so an entry queued now is not left behind.
+                let mut writer = lock(&self.writer);
+                if lock(&self.queue).items.is_empty() {
+                    *lock(&self.writer_thread) = None;
+                    *writer = None;
+                    return;
+                }
+                continue;
+            }
+            // Taken only under the handle lock, as flush() does: an item is never
+            // held here while flush() writes later ones first (AUD-THREADS-06).
+            let Some(guard) = self.take_handle(SETTLE) else {
+                continue;
+            };
+            self.write_next();
+            self.release_handle(guard);
+        }
+    }
+
+    /// True once something is queued (left there), false after `timeout`.
+    fn wait_for_item(&self, timeout: Duration) -> bool {
+        let q = lock(&self.queue);
+        if !q.items.is_empty() {
+            return true;
+        }
+        let (q, _) = self
+            .not_empty
+            .wait_timeout(q, timeout)
+            .unwrap_or_else(PoisonError::into_inner);
+        !q.items.is_empty()
+    }
+
+    /// At quit: writes what is queued, and anything recorded from now on at once;
+    /// waits (bounded) for a writer still writing. Never fails: quit goes on.
     pub fn close(&self) {
         self.closing.store(true, Ordering::SeqCst);
+        self.flush();
+        let writer = lock(&self.writer).clone();
+        let own = *lock(&self.writer_thread) == Some(std::thread::current().id());
+        if let Some(w) = writer.filter(|_| !own) {
+            self.stop.set();
+            {
+                let _g = lock(&self.queue);
+                self.not_empty.notify_all();
+            }
+            if !w.wait(SETTLE) {
+                log::warn!("History: the writer did not end in time");
+            }
+        }
         self.flush();
     }
 
@@ -942,7 +1192,86 @@ impl History {
 
     // ---- reading -----------------------------------------------------------------
 
+    /// The file's entries, oldest first, from the read cache: only what was appended
+    /// since is read and parsed; a file rewritten (clean-up) or replaced is read again
+    /// (`_lines`, GL-041). A file system with no `area_stat` is read whole.
     fn lines(&self, area: &str) -> Vec<Entry> {
+        let Some(now) = self.files.area_stat(area) else {
+            return self.lines_fresh(area);
+        };
+        let mut reads = lock(&self.reads);
+        let known = reads.get(area).map(|k| (k.stat, k.offset, k.tail.clone()));
+        if let Some((stat, ..)) = &known {
+            if *stat == now {
+                return reads
+                    .get(area)
+                    .map(|k| k.entries.clone())
+                    .unwrap_or_default();
+            }
+        }
+        let (mut start, mut found) = (0usize, Vec::new());
+        if let Some((_, offset, _)) = &known {
+            if now.1 as usize >= *offset {
+                start = *offset;
+                found = reads
+                    .get(area)
+                    .map(|k| k.entries.clone())
+                    .unwrap_or_default();
+            }
+        }
+        let from = start.saturating_sub(TAIL);
+        let Some(mut data) = self.files.read_area_from(area, from) else {
+            reads.remove(area);
+            return Vec::new();
+        };
+        if start > 0 {
+            // Still the same text up to where it was read last time?
+            let head = start - from;
+            let same = known
+                .as_ref()
+                .is_some_and(|(_, _, tail)| data.len() >= head && data[..head] == tail[..]);
+            if same {
+                data.drain(..head);
+            } else {
+                start = 0;
+                found = Vec::new();
+                let Some(all) = self.files.read_area_from(area, 0) else {
+                    reads.remove(area);
+                    return Vec::new();
+                };
+                data = all;
+            }
+        }
+        // Whole lines only: a line still being written (or cut by a crash) is read
+        // again, with what comes after it, next time.
+        let whole = data.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+        found.extend(history_parse(&String::from_utf8_lossy(&data[..whole])));
+        let offset = start + whole;
+        let mut tail = data[whole.saturating_sub(TAIL)..whole].to_vec();
+        if start > 0 && tail.len() < TAIL {
+            if let Some((_, _, old)) = &known {
+                let mut joined = old.clone();
+                joined.extend_from_slice(&tail);
+                tail = joined;
+            }
+        }
+        let keep_from = tail.len().saturating_sub(TAIL);
+        let tail = tail[keep_from..].to_vec();
+        let entries = found.clone();
+        reads.insert(
+            area.to_string(),
+            Read {
+                stat: now,
+                offset,
+                tail,
+                entries,
+            },
+        );
+        found
+    }
+
+    /// The file read whole, into new objects the caller may change (`fresh`).
+    fn lines_fresh(&self, area: &str) -> Vec<Entry> {
         match self.files.read_area(area) {
             Some(data) => history_parse(&String::from_utf8_lossy(&data)),
             None => Vec::new(),
@@ -951,7 +1280,7 @@ impl History {
 
     /// Every entry (of one area, or all), newest first.
     pub fn entries(&self, area: Option<&str>) -> Vec<Entry> {
-        self.flush();
+        self.settle();
         let mut found: Vec<Entry> = Vec::new();
         match area {
             Some(a) => found.extend(self.lines(a)),
@@ -1055,7 +1384,7 @@ impl History {
 
     /// What Clear History would delete: (entries, bytes).
     pub fn summary(&self) -> (u64, u64) {
-        self.flush();
+        self.settle();
         let mut count = 0;
         let mut size = 0;
         for (area, _) in AREAS {
@@ -1084,14 +1413,20 @@ impl History {
         let (entries, bytes) = self.summary();
         let mut errors: Vec<String> = Vec::new();
         {
-            let _h = lock(&self.handle);
+            let Some(taken) = self.take_handle(CLEAR_WAIT) else {
+                return (false, BUSY.to_string(), 0, 0);
+            };
             let _w = lock(&self.write);
             for (area, _) in AREAS {
                 if self.files.read_area(area).is_none() {
                     continue;
                 }
                 // The earlier "History cleared" entries stay (S12b).
-                let keep: Vec<Entry> = self.lines(area).into_iter().filter(is_cleared).collect();
+                let keep: Vec<Entry> = self
+                    .lines_fresh(area)
+                    .into_iter()
+                    .filter(is_cleared)
+                    .collect();
                 let result = if keep.is_empty() {
                     self.files.remove_area(area)
                 } else {
@@ -1110,7 +1445,9 @@ impl History {
                 }
             }
             lock(&self.kept_now).clear();
+            self.release_handle(taken);
         }
+        lock(&self.reads).clear();
         if !errors.is_empty() {
             log::warn!("History: not all of it could be cleared: {errors:?}");
         }
@@ -1255,7 +1592,7 @@ impl History {
         let Some(text) = side.get("text").filter(|t| !t.is_null()) else {
             return "No file.".into();
         };
-        let Ok(Value::Object(doc)) = serde_json::from_str::<Value>(&py_str(text)) else {
+        let Ok(Value::Object(doc)) = crate::pyjson::parse(&py_str(text)) else {
             return "Can't be read.".into();
         };
         let shown: Option<Vec<String>> = if parts.is_empty() {
@@ -2866,6 +3203,266 @@ mod tests {
         assert_eq!(h.day(now - 86_400.0), "Yesterday");
         assert_eq!(h.day(now - 3.0 * 86_400.0), "2026-05-27");
         assert_eq!(h.when(f64::NAN), "");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // ---- the writer thread and the read cache (RUST-HISTORY-WRITER) ----------------
+
+    fn shared(host: FakeHost) -> (Arc<History>, PathBuf) {
+        let dir = temp_folder();
+        let clock = Arc::new(VirtualClock::new(
+            std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_780_100_000),
+            std::time::Duration::ZERO,
+        ));
+        let h = History::shared(Box::new(FolderFiles::new(&dir)), Arc::new(host), clock);
+        // The limits are not what these tests are about.
+        h.pruned.store(true, Ordering::SeqCst);
+        (h, dir)
+    }
+
+    fn wait_until(what: &str, done: impl Fn() -> bool) {
+        let real = crate::clock::SystemClock;
+        let end = real.monotonic() + Duration::from_secs(5);
+        while !done() && real.monotonic() < end {
+            real.sleep(Duration::from_millis(10));
+        }
+        assert!(done(), "{what}");
+    }
+
+    fn writer_gone(h: &History) -> bool {
+        lock(&h.writer).as_ref().is_none_or(|w| !w.is_alive())
+    }
+
+    #[test]
+    fn the_writer_writes_what_is_queued_and_ends_by_itself() {
+        // test_history_store.py::test_an_entry_is_appended_and_read_back,
+        // ::test_the_writer_ends_by_itself
+        let (h, dir) = shared(FakeHost::default());
+        let first = h.record(
+            "profile",
+            "Saved profile",
+            json!({}),
+            json!("x"),
+            json!("y"),
+            "save",
+        );
+        let second = h.record(
+            "modules",
+            "Saved Stick",
+            json!({}),
+            json!({}),
+            json!({"a": 1}),
+            "save",
+        );
+        // A read waits for the writer, then lists what it wrote.
+        let ids: Vec<String> = h
+            .entries(None)
+            .iter()
+            .map(|e| str_of(e, "id").to_string())
+            .collect();
+        assert_eq!(ids.len(), 2);
+        assert!(ids.contains(&first) && ids.contains(&second));
+        assert!(dir.join("profile.jsonl").is_file());
+        assert!(dir.join("modules.jsonl").is_file());
+        wait_until("the writer ends when idle", || writer_gone(&h));
+        // Later work starts a new writer.
+        h.record(
+            "settings",
+            "again",
+            json!({}),
+            Value::Null,
+            Value::Null,
+            "save",
+        );
+        assert_eq!(h.entries(Some("settings")).len(), 1);
+        h.close();
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_flush_beside_the_writer_keeps_the_order() {
+        // test_history_quit_order.py::test_flush_beside_the_writer_keeps_the_order
+        let (h, dir) = shared(FakeHost::default());
+        let order = Arc::new(Mutex::new(Vec::<&'static str>::new()));
+        // flush() is mid-item (holding the handle lock) when two more are queued and
+        // the writer wakes for them.
+        let held = h.take_handle(SETTLE).expect("taken");
+        for name in ["first", "second"] {
+            let order = Arc::clone(&order);
+            h.later(move |_| lock(&order).push(name));
+        }
+        crate::clock::SystemClock.sleep(Duration::from_millis(100));
+        h.flush();
+        h.release_handle(held);
+        wait_until("both written", || lock(&order).len() == 2);
+        assert_eq!(*lock(&order), ["first", "second"]);
+        h.close();
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn close_stops_the_writer_and_later_entries_are_written_at_once() {
+        // test_audit_saving.py::test_history_close_writes_at_once, with the writer
+        let (h, dir) = shared(FakeHost::default());
+        h.record(
+            "settings",
+            "queued",
+            json!({}),
+            Value::Null,
+            Value::Null,
+            "save",
+        );
+        h.close();
+        assert!(dir.join("settings.jsonl").is_file());
+        assert!(writer_gone(&h));
+        h.record(
+            "settings",
+            "after quit",
+            json!({}),
+            Value::Null,
+            Value::Null,
+            "save",
+        );
+        assert!(writer_gone(&h), "no writer is started after close");
+        assert_eq!(h.entries(None).len(), 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn work_that_panics_is_a_log_line_and_the_writer_goes_on() {
+        // history._handle: "History: could not record a change"
+        let (h, dir) = shared(FakeHost::default());
+        h.later(|_| panic!("boom"));
+        h.record(
+            "settings",
+            "after",
+            json!({}),
+            Value::Null,
+            Value::Null,
+            "save",
+        );
+        assert_eq!(h.entries(None).len(), 1);
+        h.close();
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Files that note where each read of an area file starts.
+    struct Counting {
+        inner: FolderFiles,
+        reads: Arc<Mutex<Vec<usize>>>,
+    }
+
+    impl HistoryFiles for Counting {
+        fn read_area(&self, area: &str) -> Option<Vec<u8>> {
+            lock(&self.reads).push(0);
+            self.inner.read_area(area)
+        }
+        fn area_stat(&self, area: &str) -> Option<(u128, u64)> {
+            self.inner.area_stat(area)
+        }
+        fn read_area_from(&self, area: &str, offset: usize) -> Option<Vec<u8>> {
+            lock(&self.reads).push(offset);
+            self.inner.read_area_from(area, offset)
+        }
+        fn ends_cut(&self, area: &str) -> bool {
+            self.inner.ends_cut(area)
+        }
+        fn append_area(&self, area: &str, text: &str) -> io::Result<()> {
+            self.inner.append_area(area, text)
+        }
+        fn write_area(&self, area: &str, text: &str) -> io::Result<()> {
+            self.inner.write_area(area, text)
+        }
+        fn remove_area(&self, area: &str) -> io::Result<()> {
+            self.inner.remove_area(area)
+        }
+        fn area_size(&self, area: &str) -> u64 {
+            self.inner.area_size(area)
+        }
+        fn kept_read(&self, name: &str) -> Option<Vec<u8>> {
+            self.inner.kept_read(name)
+        }
+        fn kept_write(&self, name: &str, data: &[u8]) -> io::Result<()> {
+            self.inner.kept_write(name, data)
+        }
+        fn kept_list(&self) -> Vec<(String, u64)> {
+            self.inner.kept_list()
+        }
+        fn kept_remove(&self, name: &str) -> io::Result<()> {
+            self.inner.kept_remove(name)
+        }
+    }
+
+    fn line(id: &str, at: f64, pad: &str) -> String {
+        format!(
+            "{{\"id\": \"{id}\", \"at\": {at}, \"area\": \"profile\", \"pad\": \"{pad}\"}}
+"
+        )
+    }
+
+    #[test]
+    fn the_read_cache_parses_only_what_was_appended() {
+        // history._lines (GL-041)
+        let dir = temp_folder();
+        std::fs::create_dir_all(&dir).unwrap();
+        let reads = Arc::new(Mutex::new(Vec::new()));
+        let h = History::new(
+            Box::new(Counting {
+                inner: FolderFiles::new(&dir),
+                reads: Arc::clone(&reads),
+            }),
+            Arc::new(FakeHost::default()),
+            Arc::new(VirtualClock::new(
+                std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_780_100_000),
+                std::time::Duration::ZERO,
+            )),
+        );
+        let ids = |h: &History| -> Vec<String> {
+            h.lines("profile")
+                .iter()
+                .map(|e| str_of(e, "id").to_string())
+                .collect()
+        };
+        let path = dir.join("profile.jsonl");
+        assert!(ids(&h).is_empty(), "no file, no entries");
+        lock(&reads).clear();
+        let first = line("a", 1.0, &"p".repeat(100)) + &line("b", 2.0, "q");
+        std::fs::write(&path, &first).unwrap();
+        assert_eq!(ids(&h), ["a", "b"]);
+        assert_eq!(*lock(&reads), [0]);
+        // Unchanged: nothing is read.
+        assert_eq!(ids(&h), ["a", "b"]);
+        assert_eq!(lock(&reads).len(), 1);
+        // Appended, the last line cut short: only whole lines are read, from just
+        // before the old end (to check the text is the same up to there).
+        let c = line("c", 3.0, "r");
+        let d = line("d", 4.0, "s");
+        let (d_head, d_tail) = d.split_at(10);
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap();
+        io::Write::write_all(&mut f, format!("{c}{d_head}").as_bytes()).unwrap();
+        drop(f);
+        assert_eq!(ids(&h), ["a", "b", "c"]);
+        assert_eq!(*lock(&reads), [0, first.len() - TAIL]);
+        // The cut line is finished: it is read again with what came after it.
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap();
+        io::Write::write_all(&mut f, d_tail.as_bytes()).unwrap();
+        drop(f);
+        assert_eq!(ids(&h), ["a", "b", "c", "d"]);
+        assert_eq!(lock(&reads)[2], first.len() + c.len() - TAIL);
+        // A file replaced by another with other text before the old end: read again.
+        let other = line("x", 5.0, &"z".repeat(300));
+        std::fs::write(&path, &other).unwrap();
+        assert_eq!(ids(&h), ["x"]);
+        assert_eq!(lock(&reads).last(), Some(&0));
+        // A shorter file: read again.
+        std::fs::write(&path, line("y", 6.0, "")).unwrap();
+        assert_eq!(ids(&h), ["y"]);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

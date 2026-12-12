@@ -1,7 +1,22 @@
 # Expected outputs compared byte for byte: keep them exactly as written.
 native/crates/core/src/profile_model/testdata/** -text
+test/golden_files/profile_sections/** -text
 native/crates/ctl/tests/fixtures/** -text
 native/crates/core/src/library_copy/testdata/** -text
 native/crates/core/src/device_zip/testdata/** -text
 native/crates/core/src/library_profiles/testdata/** -text
 native/crates/core/src/device_pack/testdata/** -text
+native/crates/core/src/health/testdata/** -text
+native/crates/core/src/fingerprint/*.txt -text
+native/crates/core/src/osc_rows/** -text
+native/crates/core/src/pytext/*.txt -text
+native/crates/ui/src/notes_testdata/** -text
+native/crates/core/src/device_pack/testdata/xml_errors.json -text
+native/crates/core/src/module_file_io/testdata/** -text
+native/crates/core/src/history_modules/testdata/** -text
+native/crates/core/src/module_store/testdata/** -text
+native/crates/core/src/usages/testdata/** -text
+native/crates/core/src/binding_edit/testdata/** -text
+native/crates/core/src/search_query/testdata/** -text
+native/crates/core/src/search_index/testdata/** -text
+*.gz binary

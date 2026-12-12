@@ -385,6 +385,21 @@ impl<E: Send + 'static> InputThread<E> {
         sent
     }
 
+    /// [`deliver`](Self::deliver), except that on the input thread, outside the handler, the
+    /// handler runs at once, before anything still queued (Python: a signal emitted on the
+    /// input thread reaches the profile before the emit returns, `osc.release_held`). Inside
+    /// the handler (it is busy) the event is queued as `deliver` does.
+    pub fn deliver_now(&self, event: E) -> Result<()> {
+        if self.is_input_thread() && !self.is_inline() {
+            let free = lock(&self.shared.handler).handler.is_some();
+            if free {
+                self.shared.handle_event(event);
+                return Ok(());
+            }
+        }
+        self.deliver(event)
+    }
+
     /// The handler for events from now on; `None` drops them (a Run's Stop). From a call on
     /// the input thread it applies before the events still queued.
     pub fn set_handler(&self, handler: Option<EventHandler<E>>) {
@@ -431,6 +446,50 @@ impl<E: Send + 'static> InputThread<E> {
             }
         };
         let clock_timer = self.shared.clock.call_after(name, delay, Box::new(fire));
+        InputTimer { clock_timer, live }
+    }
+
+    /// Calls `f` on the input thread every `period` on the clock until the timer is
+    /// cancelled (Python: a `QTimer` living on the input thread). One clock timer for its
+    /// whole life ([`Clock::call_every`]): the real clock waits on one thread, never a new
+    /// thread per call. Each call waits (within [`TIMER_LIMIT`]) for `f` to have run here
+    /// before the next period starts, so calls never pile up in the queue.
+    pub fn repeat<F>(&self, name: &str, period: Duration, f: F) -> InputTimer
+    where
+        F: Fn() + Send + Sync + 'static,
+    {
+        let live = Arc::new(AtomicBool::new(true));
+        let f = Arc::new(f);
+        let (job_live, me, timer_name) = (Arc::clone(&live), self.clone(), name.to_owned());
+        let fire = move || {
+            if !job_live.load(Ordering::SeqCst) {
+                return;
+            }
+            let done = Arc::new(Event::new());
+            let guard = SetOnDrop(Arc::clone(&done));
+            let (live, f) = (Arc::clone(&job_live), Arc::clone(&f));
+            let job = move || {
+                let _guard = guard;
+                if live.load(Ordering::SeqCst) {
+                    f();
+                }
+            };
+            match me.call(job) {
+                Ok(()) => {
+                    if !done.wait_timeout(TIMER_LIMIT) {
+                        ::log::warn!(
+                            target: "system",
+                            "Timer {timer_name} had not run on the input thread after {:.1} s",
+                            TIMER_LIMIT.as_secs_f64()
+                        );
+                    }
+                }
+                Err(error) => {
+                    ::log::warn!(target: "system", "Timer {timer_name} did not run: {error}");
+                }
+            }
+        };
+        let clock_timer = self.shared.clock.call_every(name, period, Arc::new(fire));
         InputTimer { clock_timer, live }
     }
 

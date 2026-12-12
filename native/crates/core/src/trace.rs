@@ -18,7 +18,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -26,6 +26,8 @@ use serde_json::{json, Value as Json};
 use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::{Clock, SystemClock};
+use crate::config::{Config, PropertyType, Value as Setting};
+use crate::fingerprint::python_json_dumps_sorted;
 use crate::sync::lock;
 use crate::threads::TimerHandle;
 
@@ -342,6 +344,8 @@ struct State {
 
     max_bytes: u64,
     file: Option<FileState>,
+    /// The settings the ticks, sizes and rates are saved in (see [`Tracer::attach_config`]).
+    config: Option<Arc<Config>>,
 
     hooks: Vec<Hook>,
     closing_hooks: Vec<Hook>,
@@ -665,6 +669,97 @@ impl State {
     }
 }
 
+const CFG_SECTION: &str = "debug";
+const CFG_GROUP: &str = "trace";
+const CFG_TICKS: &str = "ticks";
+const CFG_OOS: &str = "out-of-step";
+const CFG_HIDHIDE: &str = "hidhide";
+const CFG_SCREEN_SAVER: &str = "screen-saver-mode";
+const CFG_OSC: &str = "osc";
+const CFG_WINDOW: &str = "window";
+const CFG_TIMING: &str = "timing";
+const CFG_MAX_MB: &str = "max-mb";
+const CFG_AXIS_RATE: &str = "axis-rate";
+const CFG_KEEP_ON: &str = "keep-on";
+
+/// Clears [`Tracer::run_hint`] when the snapshot is done (Python's `finally`).
+struct RunHintReset<'a>(&'a AtomicU8);
+
+impl Drop for RunHintReset<'_> {
+    fn drop(&mut self) {
+        self.0.store(0, Ordering::SeqCst);
+    }
+}
+
+fn register_keep_on(config: &Config) -> crate::Result<()> {
+    config.register(
+        "global",
+        "trace",
+        CFG_KEEP_ON,
+        PropertyType::Bool,
+        Setting::Bool(false),
+        "Keep tracing on after a restart.",
+        serde_json::Map::new(),
+        false,
+    )
+}
+
+/// Registers every trace setting (Python `register_options`, at start, before `purge_unused`):
+/// always, a saved value too, as `purge_unused` drops what isn't registered.
+pub fn register_options(config: &Config) -> crate::Result<()> {
+    let none = serde_json::Map::new;
+    let range = |low: Json, high: Json| {
+        let mut map = serde_json::Map::new();
+        map.insert("min".to_owned(), low);
+        map.insert("max".to_owned(), high);
+        map
+    };
+    let text = |name: &str, initial: &str, description: &str| {
+        config.register(
+            CFG_SECTION,
+            CFG_GROUP,
+            name,
+            PropertyType::String,
+            Setting::Text(initial.to_owned()),
+            description,
+            none(),
+            false,
+        )
+    };
+    text(CFG_TICKS, "{}", "Trace: ticked controls per device.")?;
+    text(CFG_OOS, "[]", "Trace: devices with the out-of-step check.")?;
+    text(CFG_HIDHIDE, "", "Trace: HidHide row ticked (on or empty).")?;
+    text(
+        CFG_SCREEN_SAVER,
+        "",
+        "Trace: Screen Saver Mode row ticked (on or empty).",
+    )?;
+    text(CFG_OSC, "[]", "Trace: ticked OSC areas.")?;
+    text(CFG_WINDOW, "", "Trace: Window row ticked (on or empty).")?;
+    text(CFG_TIMING, "", "Trace: Timing row ticked (on or empty).")?;
+    config.register(
+        CFG_SECTION,
+        CFG_GROUP,
+        CFG_MAX_MB,
+        PropertyType::Int,
+        Setting::Int(i64::from(MAX_MB_CHOICES[0])),
+        "Trace: trace.log max size in MB.",
+        range(json!(MAX_MB_RANGE.0), json!(MAX_MB_RANGE.1)),
+        false,
+    )?;
+    config.register(
+        CFG_SECTION,
+        CFG_GROUP,
+        CFG_AXIS_RATE,
+        PropertyType::Float,
+        Setting::Float(AXIS_RATE_DEFAULT),
+        "Trace: axis lines per second.",
+        range(json!(AXIS_RATE_RANGE.0), json!(AXIS_RATE_RANGE.1)),
+        false,
+    )?;
+    register_keep_on(config)
+}
+
 fn older_path(path: &Path) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(".1");
@@ -679,6 +774,10 @@ fn open_append(path: &Path) -> std::io::Result<(File, u64)> {
 
 struct Inner {
     enabled: AtomicBool,
+    /// Python `run_hint`: 0 none, 1 stopped, 2 started; set while the Program section of the
+    /// snapshot is written after a Profile started/stopped line. Outside the state lock: a
+    /// section provider reads it.
+    run_hint: AtomicU8,
     state: Mutex<State>,
 }
 
@@ -710,6 +809,7 @@ impl Tracer {
     pub fn new(clock: Arc<dyn Clock>, dir: Option<PathBuf>) -> Self {
         let inner = Arc::new_cyclic(|me| Inner {
             enabled: AtomicBool::new(false),
+            run_hint: AtomicU8::new(0),
             state: Mutex::new(State {
                 clock,
                 offset: None,
@@ -742,6 +842,7 @@ impl Tracer {
                 last_written: HashMap::new(),
                 max_bytes: u64::from(MAX_MB_CHOICES[0]) * 1024 * 1024,
                 file: None,
+                config: None,
                 hooks: Vec::new(),
                 closing_hooks: Vec::new(),
                 providers: Vec::new(),
@@ -885,24 +986,30 @@ impl Tracer {
     }
 
     pub fn set_tick(&self, device: DeviceKey, kind: Kind, index: u32, on: bool) {
-        let mut s = self.state();
-        let row = s.ticks.entry(device).or_default();
-        if on {
-            row.set_mut(kind).insert(index);
-        } else {
-            row.set_mut(kind).remove(&index);
-            row.all = false;
+        {
+            let mut s = self.state();
+            let row = s.ticks.entry(device).or_default();
+            if on {
+                row.set_mut(kind).insert(index);
+            } else {
+                row.set_mut(kind).remove(&index);
+                row.all = false;
+            }
         }
+        self.persist();
     }
 
     /// A device tick: all its controls on, or every tick of it off.
     pub fn set_device(&self, device: DeviceKey, on: bool) {
-        let mut s = self.state();
-        if on {
-            s.ticks.entry(device).or_default().all = true;
-        } else {
-            s.ticks.remove(&device);
+        {
+            let mut s = self.state();
+            if on {
+                s.ticks.entry(device).or_default().all = true;
+            } else {
+                s.ticks.remove(&device);
+            }
         }
+        self.persist();
     }
 
     pub fn ticked_devices(&self) -> Vec<DeviceKey> {
@@ -922,12 +1029,15 @@ impl Tracer {
     }
 
     pub fn set_oos(&self, device: DeviceKey, on: bool) {
-        let mut s = self.state();
-        if on {
-            s.oos.insert(device);
-        } else {
-            s.oos.remove(&device);
+        {
+            let mut s = self.state();
+            if on {
+                s.oos.insert(device);
+            } else {
+                s.oos.remove(&device);
+            }
         }
+        self.persist();
     }
 
     /// The ticks as the saved JSON (`debug/trace/ticks`): device UUID to
@@ -948,7 +1058,7 @@ impl Tracer {
                 );
             }
         }
-        Json::Object(map).to_string()
+        python_json_dumps_sorted(&Json::Object(map))
     }
 
     /// The out-of-step devices as the saved JSON (`debug/trace/out-of-step`).
@@ -956,13 +1066,15 @@ impl Tracer {
         let s = self.state();
         let mut ids: Vec<&DeviceKey> = s.oos.iter().collect();
         ids.sort_unstable();
-        Json::Array(ids.into_iter().map(|id| json!(uuid_text(*id))).collect()).to_string()
+        python_json_dumps_sorted(&Json::Array(
+            ids.into_iter().map(|id| json!(uuid_text(*id))).collect(),
+        ))
     }
 
     /// Reads the saved ticks (bad entries are skipped, like Python).
     pub fn load_ticks_json(&self, text: &str) {
         let mut ticks = HashMap::new();
-        if let Ok(Json::Object(data)) = serde_json::from_str::<Json>(text) {
+        if let Ok(Json::Object(data)) = crate::pyjson::parse(text) {
             for (dev, row) in data {
                 let (Some(id), Some(row)) = (parse_uuid(&dev), row.as_object()) else {
                     continue;
@@ -988,7 +1100,7 @@ impl Tracer {
     /// Reads the saved out-of-step devices.
     pub fn load_oos_json(&self, text: &str) {
         let mut oos = HashSet::new();
-        if let Ok(Json::Array(rows)) = serde_json::from_str::<Json>(text) {
+        if let Ok(Json::Array(rows)) = crate::pyjson::parse(text) {
             oos.extend(rows.iter().filter_map(Json::as_str).filter_map(parse_uuid));
         }
         self.state().oos = oos;
@@ -1002,6 +1114,7 @@ impl Tracer {
 
     pub fn set_hidhide(&self, on: bool) {
         self.state().hidhide_on = on;
+        self.persist();
     }
 
     pub fn screen_saver_ticked(&self) -> bool {
@@ -1010,6 +1123,7 @@ impl Tracer {
 
     pub fn set_screen_saver(&self, on: bool) {
         self.state().screen_saver_on = on;
+        self.persist();
     }
 
     pub fn window_ticked(&self) -> bool {
@@ -1019,6 +1133,7 @@ impl Tracer {
     /// Ticks or unticks the Window row; on_change hooks run.
     pub fn set_window(&self, on: bool) {
         self.state().window_on = on;
+        self.persist();
         self.run_hooks();
     }
 
@@ -1029,6 +1144,7 @@ impl Tracer {
     /// Ticks or unticks the Timing row; on_change hooks run.
     pub fn set_timing(&self, on: bool) {
         self.state().timing_on = on;
+        self.persist();
         self.run_hooks();
     }
 
@@ -1038,12 +1154,15 @@ impl Tracer {
     }
 
     pub fn set_osc(&self, area: OscArea, on: bool) {
-        let mut s = self.state();
-        if on {
-            s.osc_areas.insert(area);
-        } else {
-            s.osc_areas.remove(&area);
+        {
+            let mut s = self.state();
+            if on {
+                s.osc_areas.insert(area);
+            } else {
+                s.osc_areas.remove(&area);
+            }
         }
+        self.persist();
     }
 
     /// The OSC row's tick: every area on, or all off.
@@ -1053,6 +1172,7 @@ impl Tracer {
         } else {
             BTreeSet::new()
         };
+        self.persist();
     }
 
     /// Tracing is on and the OSC area is ticked.
@@ -1135,12 +1255,29 @@ impl Tracer {
             return;
         }
         self.state().event(text);
-        // Run state is part of the Program section (profile running or not).
         if text == "Profile stopped"
             || text.starts_with("Profile started")
             || text.starts_with("Profile restarted")
         {
+            // Run state is part of the Program section; the hint says which while the line is
+            // followed by the snapshot (the Stop line is written before the Run has let go).
+            self.inner.run_hint.store(
+                if text == "Profile stopped" { 1 } else { 2 },
+                Ordering::SeqCst,
+            );
+            let _reset = RunHintReset(&self.inner.run_hint);
             self.snapshot_changed("Program");
+        }
+    }
+
+    /// Python `run_hint[0]`: `Some(true)` while a Profile started/restarted line is followed by
+    /// the snapshot, `Some(false)` after Profile stopped, else none. For the Program section's
+    /// provider (the Run has not let go yet when the Stop line is written).
+    pub fn run_hint(&self) -> Option<bool> {
+        match self.inner.run_hint.load(Ordering::SeqCst) {
+            1 => Some(false),
+            2 => Some(true),
+            _ => None,
         }
     }
 
@@ -1225,9 +1362,16 @@ impl Tracer {
         }
         let mut s = self.state();
         if result == "written" {
-            if let Value::Axis(v) = value {
+            // Python records any int or float, a button's bool included; a hat's
+            // direction is neither.
+            let number = match value {
+                Value::Axis(v) => Some(*v),
+                Value::Button(on) => Some(f64::from(u8::from(*on))),
+                Value::Text(_) => None,
+            };
+            if let Some(v) = number {
                 let t = s.clock.now();
-                s.last_written.insert((vjoy_id, kind, index), (*v, t));
+                s.last_written.insert((vjoy_id, kind, index), (v, t));
             }
         }
         let Some(cur) = current_input() else { return };
@@ -1525,6 +1669,8 @@ impl Tracer {
         }
         #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
         let bytes = mb as u64 * 1024 * 1024;
+        #[allow(clippy::cast_possible_truncation)]
+        self.save_value(CFG_MAX_MB, Setting::Int(mb as i64));
         self.state().max_bytes = bytes;
         ""
     }
@@ -1542,10 +1688,169 @@ impl Tracer {
             return AXIS_RATE_TEXT;
         }
         let rate = (rate * 1000.0).round() / 1000.0;
+        self.save_value(CFG_AXIS_RATE, Setting::Float(rate));
         let mut s = self.state();
         s.axis_rate = rate;
         s.axis_interval = Duration::from_secs_f64(1.0 / rate);
         ""
+    }
+
+    // --- the settings (Python `register_options`, `_load`, `_save`, `keep_on`) ---
+
+    /// Hands the tracer the settings it keeps its ticks in: registers the `debug/trace/*`
+    /// options (and `global/trace/keep-on`), then reads the saved ticks, out-of-step devices,
+    /// rows, max size and axis rate (Python `_load`, `max_mb`, `axis_rate`). From now on every
+    /// tick, row, size and rate change is saved (Python `_save`). Call it after the settings are
+    /// loaded and before `purge_unused`.
+    pub fn attach_config(&self, config: Arc<Config>) {
+        if let Err(e) = register_options(&config) {
+            log::error!(target: "system", "Could not read the trace ticks: {e}");
+        }
+        let text = |name: &str| match config.value(CFG_SECTION, CFG_GROUP, name) {
+            Ok(Setting::Text(t)) => t,
+            _ => String::new(),
+        };
+        let or = |t: String, empty: &str| if t.is_empty() { empty.to_owned() } else { t };
+        let valid = |t: &str| serde_json::from_str::<Json>(t).is_ok();
+        // A saved text that is not JSON stops the read there; what came before stays (Python
+        // `_load` gives up at the first exception and keeps what it had gathered).
+        'read: {
+            let ticks = or(text(CFG_TICKS), "{}");
+            if !valid(&ticks) {
+                log::error!(target: "system", "Could not read the trace ticks");
+                break 'read;
+            }
+            self.load_ticks_json(&ticks);
+            let oos = or(text(CFG_OOS), "[]");
+            if !valid(&oos) {
+                log::error!(target: "system", "Could not read the trace ticks");
+                break 'read;
+            }
+            self.load_oos_json(&oos);
+            {
+                let mut s = self.state();
+                s.hidhide_on = text(CFG_HIDHIDE) == "on";
+                s.screen_saver_on = text(CFG_SCREEN_SAVER) == "on";
+                s.window_on = text(CFG_WINDOW) == "on";
+                s.timing_on = text(CFG_TIMING) == "on";
+            }
+            let osc = or(text(CFG_OSC), "[]");
+            match serde_json::from_str::<Json>(&osc) {
+                Ok(Json::Array(rows)) => {
+                    self.state().osc_areas = rows
+                        .iter()
+                        .filter_map(Json::as_str)
+                        .filter_map(OscArea::from_key)
+                        .collect();
+                }
+                Ok(_) => self.state().osc_areas = BTreeSet::new(),
+                Err(_) => log::error!(target: "system", "Could not read the trace ticks"),
+            }
+        }
+        // The max size and the axis rate: a saved value out of range is the first choice.
+        let number = |name: &str| match config.value(CFG_SECTION, CFG_GROUP, name) {
+            Ok(Setting::Int(i)) => Some(i as f64),
+            Ok(Setting::Float(f)) if f.is_finite() => Some(f),
+            _ => None,
+        };
+        {
+            let mut s = self.state();
+            let (low, high) = MAX_MB_RANGE;
+            let mb = number(CFG_MAX_MB)
+                .filter(|v| v.fract() == 0.0 && *v >= f64::from(low) && *v <= f64::from(high))
+                .map_or(MAX_MB_CHOICES[0], |v| v as u32);
+            s.max_bytes = u64::from(mb) * 1024 * 1024;
+            let (low, high) = AXIS_RATE_RANGE;
+            let rate = number(CFG_AXIS_RATE)
+                .filter(|v| *v >= low && *v <= high)
+                .unwrap_or(AXIS_RATE_DEFAULT);
+            s.axis_rate = rate;
+            s.axis_interval = Duration::from_secs_f64(1.0 / rate);
+            s.config = Some(config);
+        }
+    }
+
+    /// Python `_save`: the ticks, the out-of-step devices and the rows go to the settings.
+    fn persist(&self) {
+        let Some(config) = self.state().config.clone() else {
+            return;
+        };
+        let (hidhide, saver, window, timing, osc) = {
+            let s = self.state();
+            let on = |b: bool| if b { "on" } else { "" }.to_owned();
+            (
+                on(s.hidhide_on),
+                on(s.screen_saver_on),
+                on(s.window_on),
+                on(s.timing_on),
+                python_json_dumps_sorted(&Json::Array(
+                    OscArea::ALL
+                        .iter()
+                        .filter(|a| s.osc_areas.contains(a))
+                        .map(|a| json!(a.key()))
+                        .collect(),
+                )),
+            )
+        };
+        let result = [
+            (CFG_TICKS, self.ticks_json()),
+            (CFG_OOS, self.oos_json()),
+            (CFG_HIDHIDE, hidhide),
+            (CFG_SCREEN_SAVER, saver),
+            (CFG_WINDOW, window),
+            (CFG_TIMING, timing),
+            (CFG_OSC, osc),
+        ]
+        .into_iter()
+        .try_for_each(|(name, text)| config.set(CFG_SECTION, CFG_GROUP, name, Setting::Text(text)));
+        if let Err(e) = result {
+            log::error!(target: "system", "Could not save the trace ticks: {e}");
+        }
+    }
+
+    /// Python `_save_value`: one setting, a failure is logged.
+    fn save_value(&self, name: &str, value: Setting) {
+        let Some(config) = self.state().config.clone() else {
+            return;
+        };
+        if let Err(e) = config.set(CFG_SECTION, CFG_GROUP, name, value) {
+            log::error!(target: "system", "Could not save the trace {name}: {e}");
+        }
+    }
+
+    /// Keep tracing on after a restart (`global/trace/keep-on`, off at first; Python `keep_on`).
+    pub fn keep_on(&self) -> bool {
+        let Some(config) = self.state().config.clone() else {
+            return false;
+        };
+        register_keep_on(&config).is_ok()
+            && matches!(
+                config.value("global", "trace", CFG_KEEP_ON),
+                Ok(Setting::Bool(true))
+            )
+    }
+
+    /// Saves Keep tracing on and writes the Program section again (Python `set_keep_on`).
+    pub fn set_keep_on(&self, on: bool) {
+        if let Some(config) = self.state().config.clone() {
+            let result = register_keep_on(&config)
+                .and_then(|()| config.set("global", "trace", CFG_KEEP_ON, Setting::Bool(on)));
+            if let Err(e) = result {
+                log::error!(target: "system", "Could not save Keep tracing on: {e}");
+            }
+        }
+        self.snapshot_changed("Program");
+    }
+
+    /// At start: with Keep tracing on, tracing and the ticked rows come back (the rows are
+    /// saved); tracing turning on writes the snapshot. With tracing already on, the snapshot is
+    /// written (reason "start") (Python `restore_at_start`).
+    pub fn restore_at_start(&self) {
+        if self.enabled() {
+            self.write_snapshot("start");
+        } else if self.keep_on() {
+            self.set_enabled(true);
+        }
     }
 
     /// Empties trace.log, deletes trace.log.1 and clears the view. Works while tracing is
@@ -2227,5 +2532,242 @@ Broken: not available\n"
         assert!(!is_date_line("--- 2026-1-23 ---"));
         assert!(!is_date_line("22:13:20.123  -  EVENT  x"));
         assert_eq!(date_line("2026-11-23"), "--- 2026-11-23 ---");
+    }
+
+    // --- the settings (gremlin/trace.py register_options, _load, _save, keep_on) ---
+
+    fn config_in(dir: &Path, clock: &VirtualClock) -> Arc<Config> {
+        std::fs::create_dir_all(dir).unwrap();
+        Arc::new(Config::open(
+            dir.join("configuration.json"),
+            Arc::new(clock.clone()),
+        ))
+    }
+
+    fn saved(config: &Config, name: &str) -> Setting {
+        config.value("debug", "trace", name).unwrap()
+    }
+
+    fn text(config: &Config, name: &str) -> String {
+        match saved(config, name) {
+            Setting::Text(t) => t,
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// `register_options`: every trace setting, with Python's types, initial values and ranges.
+    #[test]
+    fn every_trace_setting_is_registered_as_python_does() {
+        let (t, clock, dir) = make("opts");
+        let config = config_in(&dir, &clock);
+        t.attach_config(Arc::clone(&config));
+        for (name, initial) in [
+            ("ticks", "{}"),
+            ("out-of-step", "[]"),
+            ("hidhide", ""),
+            ("screen-saver-mode", ""),
+            ("osc", "[]"),
+            ("window", ""),
+            ("timing", ""),
+        ] {
+            assert_eq!(
+                config.data_type("debug", "trace", name).unwrap(),
+                PropertyType::String
+            );
+            assert_eq!(
+                saved(&config, name),
+                Setting::Text(initial.into()),
+                "{name}"
+            );
+            assert!(!config.expose("debug", "trace", name).unwrap());
+        }
+        assert_eq!(saved(&config, "max-mb"), Setting::Int(5));
+        assert_eq!(
+            config.properties("debug", "trace", "max-mb").unwrap(),
+            json!({"min": 1, "max": 1000}).as_object().cloned().unwrap()
+        );
+        assert_eq!(saved(&config, "axis-rate"), Setting::Float(10.0));
+        let props = config.properties("debug", "trace", "axis-rate").unwrap();
+        assert_eq!(
+            (props["min"].as_f64(), props["max"].as_f64()),
+            (Some(0.1), Some(50.0))
+        );
+        assert_eq!(
+            config.value("global", "trace", "keep-on").unwrap(),
+            Setting::Bool(false)
+        );
+        assert_eq!(
+            config.description("debug", "trace", "ticks").unwrap(),
+            "Trace: ticked controls per device."
+        );
+        assert_eq!(
+            config.description("global", "trace", "keep-on").unwrap(),
+            "Keep tracing on after a restart."
+        );
+    }
+
+    /// test_trace_core.py `test_ticks_persist_in_config`: every change is saved, in Python's
+    /// `json.dumps(sort_keys=True)` text, and a fresh start reads it back.
+    #[test]
+    fn ticks_persist_in_config() {
+        let (t, clock, dir) = make("persist");
+        let config = config_in(&dir, &clock);
+        t.attach_config(Arc::clone(&config));
+        let other: DeviceKey = 0xa7c3_e91b_4d2f_4e18_9b06_2f8c_1d5a_6e70;
+        t.set_tick(DEV, Kind::Axis, 3, true);
+        t.set_device(other, true);
+        t.set_oos(DEV, true);
+        t.set_hidhide(true);
+        t.set_screen_saver(true);
+        t.set_window(true);
+        t.set_timing(true);
+        t.set_osc(OscArea::Output, true);
+        t.set_osc(OscArea::Receive, true);
+        assert_eq!(
+            text(&config, "ticks"),
+            "{\"00000000-0000-0000-0000-000000000007\": {\"all\": false, \"axis\": [3], \
+             \"button\": [], \"hat\": []}, \"a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70\": \
+             {\"all\": true, \"axis\": [], \"button\": [], \"hat\": []}}"
+        );
+        assert_eq!(
+            text(&config, "out-of-step"),
+            "[\"00000000-0000-0000-0000-000000000007\"]"
+        );
+        assert_eq!(text(&config, "hidhide"), "on");
+        assert_eq!(text(&config, "osc"), "[\"receive\", \"output\"]");
+        // A fresh start reads them back.
+        let (u, _c, _d) = make("persist2");
+        u.attach_config(Arc::clone(&config));
+        assert!(u.ticked(DEV, Kind::Axis, 3));
+        assert!(!u.ticked(DEV, Kind::Axis, 4));
+        assert!(u.ticked(other, Kind::Hat, 1));
+        assert!(u.oos_ticked(DEV));
+        assert!(
+            u.hidhide_ticked() && u.screen_saver_ticked() && u.window_ticked() && u.timing_ticked()
+        );
+        assert_eq!(u.osc_ticked(), vec![OscArea::Receive, OscArea::Output]);
+        assert_eq!(u.device_ticks(DEV).axis, BTreeSet::from([3]));
+        u.set_device(other, false);
+        assert!(!u.ticked(other, Kind::Hat, 1));
+        assert!(!u.enabled(), "never saved on");
+        assert!(!text(&config, "ticks").contains("a7c3e91b"));
+        // The rows by name, and OSC all-on / all-off.
+        u.set_category("osc", true);
+        assert_eq!(
+            text(&config, "osc"),
+            "[\"receive\", \"inputs\", \"output\", \"feedback\", \"setup\"]"
+        );
+        u.set_category("osc/inputs", false);
+        u.set_category("hidhide", false);
+        assert_eq!(text(&config, "hidhide"), "");
+    }
+
+    /// A saved text that is not JSON stops the read there (Python `_load` gives up at the first
+    /// exception); a saved size or rate out of range is the first choice.
+    #[test]
+    fn a_bad_saved_text_stops_the_read_and_a_bad_number_is_the_default() {
+        let (t, clock, dir) = make("bad");
+        let config = config_in(&dir, &clock);
+        register_options(&config).unwrap();
+        let set = |name: &str, v: Setting| config.set("debug", "trace", name, v).unwrap();
+        set(
+            "ticks",
+            Setting::Text(r#"{"00000000-0000-0000-0000-000000000009": {"axis": [1]}}"#.into()),
+        );
+        set("out-of-step", Setting::Text("not json".into()));
+        set("hidhide", Setting::Text("on".into()));
+        set("max-mb", Setting::Int(5000));
+        set("axis-rate", Setting::Float(75.0));
+        t.attach_config(Arc::clone(&config));
+        assert!(t.ticked(9, Kind::Axis, 1), "read before the bad text");
+        assert!(!t.hidhide_ticked(), "not read after it");
+        assert_eq!(t.max_mb(), 5);
+        assert!((t.axis_rate() - 10.0).abs() < f64::EPSILON);
+        // Good values are used.
+        set("max-mb", Setting::Int(50));
+        set("axis-rate", Setting::Float(2.5));
+        let (u, _c, _d) = make("bad2");
+        u.attach_config(config);
+        assert_eq!(u.max_mb(), 50);
+        assert!((u.axis_rate() - 2.5).abs() < f64::EPSILON);
+    }
+
+    /// `set_max_mb` / `set_axis_rate`: saved and applied; a refusal changes nothing.
+    #[test]
+    fn the_max_size_and_the_axis_rate_are_saved() {
+        let (t, clock, dir) = make("sizes");
+        let config = config_in(&dir, &clock);
+        t.attach_config(Arc::clone(&config));
+        assert_eq!(t.set_max_mb(25.0), "");
+        assert_eq!(saved(&config, "max-mb"), Setting::Int(25));
+        assert_eq!(t.max_mb(), 25);
+        assert_eq!(t.set_max_mb(5000.0), MAX_MB_TEXT);
+        assert_eq!(t.set_max_mb(2.5), MAX_MB_TEXT);
+        assert_eq!(saved(&config, "max-mb"), Setting::Int(25));
+        assert_eq!(t.set_axis_rate(0.12345), "");
+        assert_eq!(saved(&config, "axis-rate"), Setting::Float(0.123));
+        assert!((t.axis_rate() - 0.123).abs() < f64::EPSILON);
+        assert_eq!(t.set_axis_rate(60.0), AXIS_RATE_TEXT);
+        assert_eq!(saved(&config, "axis-rate"), Setting::Float(0.123));
+    }
+
+    /// test_trace_snapshot.py `test_keep_on_restores_tracing_at_start`, and the keep-on setting
+    /// is never recorded in History (`test_keep_on_is_not_in_history`).
+    #[test]
+    fn keep_on_restores_tracing_at_start() {
+        let (t, clock, dir) = make("keep");
+        let config = config_in(&dir, &clock);
+        t.attach_config(Arc::clone(&config));
+        t.register_snapshot("Demo", || vec!["Demo: a".to_owned()]);
+        t.restore_at_start();
+        assert!(!t.enabled());
+        t.set_keep_on(true);
+        assert!(t.keep_on());
+        assert_eq!(
+            config.value("global", "trace", "keep-on").unwrap(),
+            Setting::Bool(true)
+        );
+        t.restore_at_start();
+        assert!(t.enabled());
+        assert!(t.lines().iter().any(|l| l.detail == "State (tracing on)"));
+        // Already on: the snapshot is written again, reason "start".
+        t.restore_at_start();
+        assert!(t.lines().iter().any(|l| l.detail == "State (start)"));
+        // A tracer without settings has no Keep tracing on.
+        let (u, _c, _d) = make("keep2");
+        assert!(!u.keep_on());
+        // Not in History: the setting is exposed nowhere and `keep-on` is on its blocklist, so
+        // a change of it is no History entry (config.rs `history_leaves_out_...`).
+        assert!(!config.expose("global", "trace", "keep-on").unwrap());
+    }
+
+    /// test_trace_snapshot.py (Program section) and trace_model.py: while a Profile started or
+    /// stopped line is followed by the snapshot, `run_hint` says which; after it, none.
+    #[test]
+    fn run_hint_is_set_while_the_program_section_is_written() {
+        let (t, _clock, _dir) = make("hint");
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let (probe, log) = (t.clone(), Arc::clone(&seen));
+        t.register_snapshot("Program", move || {
+            lock(&log).push(probe.run_hint());
+            vec![format!("Program: {:?}", probe.run_hint())]
+        });
+        assert_eq!(t.run_hint(), None);
+        t.set_enabled(true); // the snapshot at turning on: no hint
+        t.event("Profile started (mode Default)");
+        t.event("Profile stopped");
+        t.event("Profile restarted");
+        t.event("Some other line");
+        assert_eq!(
+            *lock(&seen),
+            vec![None, Some(true), Some(false), Some(true)]
+        );
+        assert_eq!(t.run_hint(), None);
+        let details: Vec<String> = t.lines().iter().map(|l| l.detail.clone()).collect();
+        assert!(details.contains(&"Program: Some(false)".to_owned()));
+        // Off: nothing is written and no hint is left behind.
+        t.set_enabled(false);
+        t.event("Profile started");
+        assert_eq!(t.run_hint(), None);
     }
 }

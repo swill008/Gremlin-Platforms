@@ -736,6 +736,20 @@ def _stop_history_writer(deadline: float) -> None:
 
 
 @pytest.fixture(autouse=True)
+def _no_pending_install_left() -> Iterator[None]:
+    """Rust's update state (a verified installer, "install on exit") is
+    process-wide. A test that turned install on exit on may not leave it for a
+    later test calling main(), which would start the installer and skip its
+    restart (RACE-F01)."""
+    yield
+    module = sys.modules.get("gremlin.rust_ui")
+    loaded = module.loaded() if module is not None else None
+    reset = getattr(loaded, "update_reset_install", None)
+    if reset is not None:
+        reset()
+
+
+@pytest.fixture(autouse=True)
 def _no_threads_left_running() -> Iterator[None]:
     """A test may not leave threads running (a program thread left behind
     keeps the process from ending, see test/hang_trace/sitecustomize.py)."""

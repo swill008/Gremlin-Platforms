@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
@@ -65,9 +66,8 @@ ApplicationWindow {
         { key: "settings", label: "Settings" }
     ]
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property HistoryModel _model: ModelFactory.create("HistoryModel", _root)
+    // The Rust HistoryModel (Gremlin.Backend); it lives as long as this window.
+    readonly property HistoryModel _model: HistoryModel {}
 
     function wanted() {
         try {

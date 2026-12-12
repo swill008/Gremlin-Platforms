@@ -771,4 +771,33 @@ mod tests {
         assert_eq!(xbox.user_index(3), Some(0), "the freed slot is reused");
         assert_eq!(xbox.read().len(), 2);
     }
+
+    #[test]
+    fn xbox_slot_reuse_matches_python_fake_vigem() {
+        // Python `FakeViGEm.add`: the lowest slot not taken, so a gap left by an unplug
+        // is filled first, then the next number.
+        let xbox = FakeXbox::new();
+        for pad in 1..=3 {
+            xbox.add_pad(pad).unwrap();
+        }
+        xbox.remove_pad(2);
+        xbox.add_pad(4).unwrap();
+        assert_eq!(xbox.user_index(4), Some(1), "pad 4 takes the freed slot 2");
+        xbox.remove_pad(1);
+        xbox.remove_pad(3);
+        xbox.add_pad(1).unwrap();
+        xbox.add_pad(3).unwrap();
+        assert_eq!(xbox.user_index(1), Some(0));
+        assert_eq!(xbox.user_index(3), Some(2));
+        assert_eq!(xbox.read().keys().copied().collect::<Vec<_>>(), [1, 2, 3]);
+        // A removed pad's old report does not come back with a reused slot.
+        let report = XusbReport {
+            w_buttons: 1,
+            ..XusbReport::default()
+        };
+        xbox.update(3, report).unwrap();
+        xbox.remove_pad(3);
+        xbox.add_pad(3).unwrap();
+        assert_eq!(xbox.report(3), Some(XusbReport::default()));
+    }
 }

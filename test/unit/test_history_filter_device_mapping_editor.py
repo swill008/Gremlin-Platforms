@@ -22,9 +22,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import history
-from gremlin.ui import history_model
 
 _QML = Path(__file__).resolve().parents[2] / "qml" / "DialogDeviceMappingEditor.qml"
 

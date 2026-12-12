@@ -24,10 +24,10 @@ from pathlib import Path
 
 import pytest
 from PySide6 import QtCore
+from rust_drivers import DriversModel  # pyright: ignore[reportMissingImports]  (test/)
 
 import gremlin_device_helper
 from gremlin import clock, driver_jobs, drivers
-from gremlin.ui.drivers_model import DriversModel
 
 HIDHIDE_CODE = "{11111111-2222-3333-4444-555555555555}"
 HIDHIDE_ENTRY = drivers.UNINSTALL + "\\" + HIDHIDE_CODE
@@ -161,11 +161,12 @@ class World:
         return 0, ""
 
     def vjoy_devices(self) -> list[drivers.VJoyDevice]:
-        return [dataclasses.replace(d) for d in self.devices.values()]
+        # The helper thread edits devices (vJoyConfig -f / -d) while this reads.
+        return [dataclasses.replace(d) for d in list(self.devices.values())]
 
     def ran_installer(self, key: str) -> bool:
         wanted = drivers.DRIVERS[key].bundled_file.lower()
-        return any(Path(c[0]).name.lower() == wanted for c in self.calls)
+        return any(Path(c[0]).name.lower() == wanted for c in list(self.calls))
 
 
 class HelperLauncher:
@@ -208,12 +209,6 @@ class HelperLauncher:
     def close(self) -> None:
         if self.thread is not None:
             self.thread.join(5)
-
-
-def _sync(
-    name: str, work: Callable[[], object], done: Callable[[object], None]
-) -> None:
-    done(work())
 
 
 class Restarter:
@@ -273,7 +268,6 @@ def _model(
         app=lambda: app,
         launcher=launcher,
         vjoy_reader=world.vjoy_devices,
-        background=_sync,
         restarter=Restarter(),
         temp_dir=tmp_path,
         poll_ms=5,
@@ -390,7 +384,7 @@ def test_vjoy_installer_exit_8_needs_a_restart(
     assert "restart needed" in results["vJoy"]["message"]
     assert model.restartNeeded
     model.restartNow()
-    assert model._restarter.count == 1  # type: ignore[attr-defined]
+    assert model.backend._restarter.count == 1  # type: ignore[attr-defined]
 
 
 def test_hidhide_update_in_two_halves(
@@ -1072,7 +1066,6 @@ def _update_then_edit(
         world,
         launcher,
         lost_reader=drivers.read_lost,
-        lost_pruner=drivers.prune_lost,
     )
     model.setTicked("vjoy", True)
     model.setDeviceCount(devices)
@@ -1171,7 +1164,6 @@ def test_remembered_lost_device_present_again_is_pruned_when_model_reads(
         world,
         HelperLauncher(world),
         lost_reader=drivers.read_lost,
-        lost_pruner=drivers.prune_lost,
     )
 
     assert _ids(drivers.read_lost()) == [3]

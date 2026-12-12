@@ -1,0 +1,67 @@
+[
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000001",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000001\" type=\"root\"><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000002",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000002\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000001</action-id></actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000003",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000003\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000001</action-id><action-id>aaaaaaaa-0000-4000-8000-000000000002</action-id></actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000004",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000005",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000006",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000007",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000008",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000008\" type=\"root\"><actions><action-id>aaaaaaaa-0000-4000-8000-000000000001</action-id></actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000009",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000010",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000011",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "not-an-id",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa-0000-4000-8000-000000000012",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4000-8000-000000000012\" type=\"root\"><actions /><property type=\"string\"><name>action-label</name><value /></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ }
+]

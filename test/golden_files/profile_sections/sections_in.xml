@@ -1,0 +1,21 @@
+<?xml version="1.0" ?>
+<!-- a comment before the root -->
+<profile version="16" xmlns:x="urn:a" extra="1">
+    <!-- a comment inside -->
+    <future-section kind="a" x:flag="1">
+        some text
+        <item id="1">one</item>
+        <item id="2"/>
+    </future-section>
+    <x:namespaced y="2"><x:inner>t</x:inner></x:namespaced>
+    <inputs/>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+        <note>unknown child of settings</note>
+    </settings>
+    <library/>
+    <modes><mode>Default</mode></modes>
+    <trailing-section>last</trailing-section>
+</profile>

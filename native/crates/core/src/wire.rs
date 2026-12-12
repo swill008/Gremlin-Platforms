@@ -201,11 +201,13 @@ pub fn pipe_path(name: &str) -> String {
 /// The frame body: compact JSON, non-ASCII kept as UTF-8, keys in order
 /// (Python `json.dumps(obj, separators=(",", ":"), ensure_ascii=False)`).
 pub fn encode_body(obj: &Frame) -> Vec<u8> {
-    match serde_json::to_vec(obj) {
-        Ok(v) => v,
-        // A Map of Values has only string keys and finite numbers.
-        Err(_) => unreachable!("a JSON object always serialises"),
-    }
+    // `allow_nan=False` can't trip: a frame read here refuses NaN and Infinity, and a held
+    // big int or lone surrogate is written as Python writes it.
+    crate::pyjson::dumps(
+        &serde_json::Value::Object(obj.clone()),
+        &crate::pyjson::Style::COMPACT.utf8(),
+    )
+    .into_bytes()
 }
 
 /// The 4-byte big-endian length followed by the body.
@@ -226,10 +228,11 @@ pub fn frame_len(header: [u8; 4]) -> usize {
 
 /// A received body as an object, or `BadFrame`.
 pub fn decode_body(body: &[u8]) -> Result<Frame, PipeError> {
+    let not_json =
+        |e: String| PipeError::new(PipeErrorCode::BadFrame, format!("frame is not JSON: {e}"));
     let text = std::str::from_utf8(body)
-        .map_err(|e| PipeError::new(PipeErrorCode::BadFrame, format!("frame is not JSON: {e}")))?;
-    let value: Value = serde_json::from_str(text)
-        .map_err(|e| PipeError::new(PipeErrorCode::BadFrame, format!("frame is not JSON: {e}")))?;
+        .map_err(|_| not_json(crate::pyjson::utf8_error_text(body).unwrap_or_default()))?;
+    let value: Value = crate::pyjson::parse_refusing_constants(text).map_err(not_json)?;
     match value {
         Value::Object(map) => Ok(map),
         _ => Err(PipeError::new(
@@ -697,5 +700,22 @@ mod tests {
         }
         let e = PipeError::new(PipeErrorCode::Closed, "the pipe is closed");
         assert_eq!(e.to_string(), "the pipe is closed (code: closed)");
+    }
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn frame_with_python_only_values_reads_like_python() {
+        // A big int and a lone surrogate are fine for Python's json.loads.
+        let ok = br#"{"n": 123456789012345678901234567890, "s": "\ud800"}"#;
+        assert!(decode_body(ok).is_ok());
+        // parse_constant refuses NaN / Infinity with Python's text.
+        let err = decode_body(br#"{"a": 1, "b": NaN}"#).unwrap_err();
+        assert!(err.to_string().contains("NaN is not valid JSON"), "{err}");
+        let err = decode_body(br#"[-Infinity]"#);
+        assert!(err.is_err());
     }
 }

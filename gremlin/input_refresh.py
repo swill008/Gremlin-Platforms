@@ -29,7 +29,10 @@ class RefreshPhysicalInputs:
 
         listener = EventListener()
         devices = device_initialization.input_devices()
-        macro_manager = macro.MacroManager()
+        # One macro, played in order: a macro each would play on threads of
+        # their own and could reach the bindings in any order. The pauses of
+        # 0 s keep the default delay out from between the steps.
+        refresh = macro.Macro()
         for dev in devices:
             guid = dev.device_guid.uuid
             for index in range(dev.axis_count):
@@ -46,10 +49,12 @@ class RefreshPhysicalInputs:
                         f"skipped: {e}",
                     )
                     continue
-                action = macro.Macro()
-                action.add_action(
+                if refresh.sequence:
+                    refresh.add_action(macro.PauseAction(0.0))
+                refresh.add_action(
                     macro.JoystickAction(
                         guid, InputType.JoystickAxis, axis_id, value
                     )
                 )
-                macro_manager.run_macro(action)
+        if refresh.sequence:
+            macro.MacroManager().run_macro(refresh)

@@ -196,3 +196,71 @@ pub fn hat(device: &str, id: u32, d: gremlin_core::event::HatDirection) -> Event
         InputValue::Hat(d),
     )
 }
+
+/// OSC's rows and playback for tests (`osc_persist.osc_rows()`, `OscRuntime().play`): rows
+/// are `(uid, type, number)`; every call is kept in `calls`.
+#[derive(Default)]
+pub struct FakeOsc {
+    pub rows: std::sync::Mutex<Vec<(String, InputType, u32)>>,
+    pub calls: std::sync::Mutex<Vec<String>>,
+}
+
+impl FakeOsc {
+    pub fn with_rows(rows: &[(&str, InputType, u32)]) -> std::sync::Arc<Self> {
+        let fake = Self::default();
+        *fake.rows.lock().unwrap() = rows
+            .iter()
+            .map(|(uid, kind, id)| ((*uid).to_owned(), *kind, *id))
+            .collect();
+        std::sync::Arc::new(fake)
+    }
+
+    pub fn calls(&self) -> Vec<String> {
+        std::mem::take(&mut *self.calls.lock().unwrap())
+    }
+
+    /// Renumbers an input (OSC's file changed under a saved reference).
+    pub fn renumber(&self, uid: &str, id: u32) {
+        for row in self.rows.lock().unwrap().iter_mut() {
+            if row.0 == uid {
+                row.2 = id;
+            }
+        }
+    }
+
+    pub fn remove(&self, uid: &str) {
+        self.rows.lock().unwrap().retain(|r| r.0 != uid);
+    }
+}
+
+impl gremlin_core::output::OscRuntime for FakeOsc {
+    fn identifier_of_uid(&self, uid: &str) -> Option<(InputType, u32)> {
+        let rows = self.rows.lock().unwrap();
+        rows.iter().find(|r| r.0 == uid).map(|r| (r.1, r.2))
+    }
+
+    fn uid_of_number(&self, input_type: InputType, id: u32) -> Option<String> {
+        let rows = self.rows.lock().unwrap();
+        rows.iter()
+            .find(|r| r.1 == input_type && r.2 == id)
+            .map(|r| r.0.clone())
+    }
+
+    fn play_step(&self, uid: Option<&str>, value: f64) -> bool {
+        let row = uid.and_then(|u| self.identifier_of_uid(u).map(|i| (u, i)));
+        let line = match row {
+            None => format!("missing {}", uid.unwrap_or("(none chosen)")),
+            Some((u, (InputType::JoystickAxis, _))) => format!("axis {u} {value}"),
+            Some((u, _)) => format!("button {u} {}", value != 0.0),
+        };
+        self.calls.lock().unwrap().push(line);
+        row.is_some()
+    }
+
+    fn condition_missing(&self, uid: Option<&str>) {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(format!("condition-missing {}", uid.unwrap_or("None")));
+    }
+}

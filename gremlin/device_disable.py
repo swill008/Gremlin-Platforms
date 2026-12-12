@@ -129,10 +129,22 @@ class Journal:
         self.path = path or journal_path()
         self.entries: dict[str, dict[str, str]] = {}
 
+    def _read(self) -> object:
+        """The file's JSON; a PermissionError (Windows refuses a read while
+        another thread swaps the file in) is retried for a bounded time."""
+        gone = threading.Event()
+        for _ in range(SWAP_TRIES - 1):
+            try:
+                with open(self.path, encoding="utf-8") as fh:
+                    return json.load(fh)
+            except PermissionError:
+                clock.wait(gone, SWAP_RETRY_S)
+        with open(self.path, encoding="utf-8") as fh:
+            return json.load(fh)
+
     def load(self) -> Journal:
         try:
-            with open(self.path, encoding="utf-8") as fh:
-                data = json.load(fh)
+            data = self._read()
         except FileNotFoundError:
             data = {}
         except (OSError, ValueError) as error:
@@ -200,6 +212,12 @@ class Journal:
 StatusReader = Callable[[str], str]
 
 
+# The ConfigFlags device property (cfgmgr32.h CM_DRP_CONFIGFLAGS, 0x0B): 12 S34 counts
+# a device as disabled while its ConfigFlags disabled bit is set. 0x0A (read here until
+# 2026-12-11) is CM_DRP_DRIVER, so a disable waiting for a restart was never seen.
+CM_DRP_CONFIGFLAGS = 0x0B
+
+
 def device_status(device_id: str) -> str:
     """ "enabled" | "disabled" | "not present", read from Windows'
     configuration manager (CM_Locate_DevNodeW, CM_Get_DevNode_Status and
@@ -213,7 +231,6 @@ def device_status(device_id: str) -> str:
     CR_SUCCESS = 0
     DN_HAS_PROBLEM = 0x00000400
     CM_PROB_DISABLED = 22
-    CM_DRP_CONFIGFLAGS = 0x0A
     CONFIGFLAG_DISABLED = 0x00000001
     cfg = ctypes.WinDLL("cfgmgr32")
     cfg.CM_Locate_DevNodeW.argtypes = [

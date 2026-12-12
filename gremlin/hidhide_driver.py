@@ -4,8 +4,8 @@
 
 HidHide is a driver of its own (D-02-Q10): the control device calls
 (IOCTLs), the HID device list (SetupAPI, cfgmgr32, hid.dll) and the program
-image paths live here; gremlin.ui.hidhide is the screen. Does not ship or
-install the driver.
+image paths live here; the Rust HidHideModel (native/crates/ui,
+hidhide_window.rs) is the screen. Does not ship or install the driver.
 """
 
 from __future__ import annotations

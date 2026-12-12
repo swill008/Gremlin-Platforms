@@ -10,11 +10,12 @@ import sys
 from pathlib import Path
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from PySide6 import QtCore
 
 import joystick_gremlin as jg
 from gremlin import config, error, settings_layout, startup_entry
 from gremlin.types import PropertyType
-from gremlin.ui import option
 
 _KEY = ("global", "general", "start-with-windows")
 
@@ -190,14 +191,14 @@ def test_the_real_registry_is_refused_under_pytest() -> None:
 # --- The Options switch -----------------------------------------------------
 
 
-def _model() -> tuple[option.ConfigEntryModel, dict[str, int]]:
+def _model() -> tuple[QtCore.QAbstractListModel, dict[str, int]]:
     cfg = config.Configuration()
     try:
         cfg.description(*_KEY)
     except (KeyError, error.GremlinError):
         jg.register_config_options()
-    model = option.ConfigEntryModel("global", "general", keys=[_KEY])
-    roles = {bytes(v.data()).decode(): k for k, v in model.roles.items()}
+    model = rust_models.entry_model("global", "general", [_KEY])
+    roles = rust_models.role_ids(model)
     return model, roles
 
 

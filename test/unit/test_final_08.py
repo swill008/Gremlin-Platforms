@@ -19,6 +19,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import (
     clock,
@@ -34,7 +35,7 @@ from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import auto_mapping_tool
 from gremlin.profile import Profile
 from gremlin.types import PropertyType
-from gremlin.ui import hardware_profile, history_model
+from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import module_path, picture_file, put_picture
 from test.unit._gmap_files import write_gmap

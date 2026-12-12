@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Python's text rules, exactly: the one owner of `str.casefold`, `str.lower`,
+//! `str.isalnum` and `str.isprintable` (what `repr` escapes). Rust's own
+//! `to_lowercase`, `is_alphanumeric` and friends follow a newer Unicode and differ in
+//! places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
+//! combining marks count as alphanumeric, ...), so every place that mirrors a Python text
+//! rule calls this module instead. The tables in `pytext/*.txt` come from Python 3.13
+//! itself, written by `test/golden_files/make_pytext_tables.py`.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+const LOWER: &str = include_str!("pytext/python_lower.txt");
+const CASEFOLD: &str = include_str!("pytext/python_casefold.txt");
+const ALNUM: &str = include_str!("pytext/python_alnum.txt");
+const UNPRINTABLE: &str = include_str!("pytext/python_unprintable.txt");
+const DECIMAL: &str = include_str!("pytext/python_decimal.txt");
+
+fn hex_char(text: &str) -> char {
+    u32::from_str_radix(text, 16)
+        .ok()
+        .and_then(char::from_u32)
+        .unwrap_or('\u{fffd}')
+}
+
+fn map_table(source: &'static str) -> HashMap<char, String> {
+    source
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .map(|(from, to)| (hex_char(from), to.split(' ').map(hex_char).collect()))
+        .collect()
+}
+
+fn range_table(source: &'static str) -> Vec<(u32, u32)> {
+    source
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .map(|(a, b)| (hex_char(a) as u32, hex_char(b) as u32))
+        .collect()
+}
+
+fn in_ranges(ranges: &[(u32, u32)], c: char) -> bool {
+    let c = c as u32;
+    ranges
+        .binary_search_by(|&(first, last)| {
+            if c < first {
+                std::cmp::Ordering::Greater
+            } else if c > last {
+                std::cmp::Ordering::Less
+            } else {
+                std::cmp::Ordering::Equal
+            }
+        })
+        .is_ok()
+}
+
+/// Python `str.casefold`: full case folding, one character to one or more (`ß` to `ss`,
+/// `ﬁ` to `fi`, `İ` to `i̇`). No neighbour rules (a capital sigma always folds to `σ`).
+pub fn casefold(text: &str) -> String {
+    static TABLE: OnceLock<HashMap<char, String>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| map_table(CASEFOLD));
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        match table.get(&c) {
+            Some(folded) => out.push_str(folded),
+            None => out.push(c),
+        }
+    }
+    out
+}
+
+/// Python `str.lower`. Each character goes through Python's own table (the Unicode
+/// version of Python 3.13; Rust's newer one lower-cases letters of scripts Python does not
+/// know yet). A capital sigma takes its form (`σ` or final `ς`) from Rust's `to_lowercase`,
+/// which applies the same final-sigma rule.
+pub fn lower(text: &str) -> String {
+    static TABLE: OnceLock<HashMap<char, String>> = OnceLock::new();
+    let table = TABLE.get_or_init(|| map_table(LOWER));
+    let mut rust = text.to_lowercase().chars().collect::<Vec<_>>().into_iter();
+    let mut out = String::with_capacity(text.len());
+    for c in text.chars() {
+        if c == '\u{3a3}' {
+            out.extend(rust.next());
+            continue;
+        }
+        // Skip what Rust made of this character.
+        rust.by_ref().take(c.to_lowercase().count()).for_each(drop);
+        match table.get(&c) {
+            Some(lowered) => out.push_str(lowered),
+            None => out.push(c),
+        }
+    }
+    out
+}
+
+/// Python `str.isalnum` for one character: letters, decimal digits and every other kind
+/// of number, not the combining marks Rust's `is_alphanumeric` also takes.
+pub fn is_alnum(c: char) -> bool {
+    static RANGES: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
+    in_ranges(RANGES.get_or_init(|| range_table(ALNUM)), c)
+}
+
+/// Python `str.isprintable` for one character: false for controls, unassigned code points,
+/// separators other than the plain space, and format characters; `repr` writes those as
+/// `\x..`, `\u....` or `\U........`.
+pub fn is_printable(c: char) -> bool {
+    static RANGES: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
+    !in_ranges(RANGES.get_or_init(|| range_table(UNPRINTABLE)), c)
+}
+
+/// Python's decimal digit value of one character (what the regex digit class matches and
+/// `int()` reads): 0-9 for the ASCII digits and every other script's, `None` otherwise.
+pub fn decimal_digit(c: char) -> Option<u32> {
+    static ZEROS: OnceLock<Vec<u32>> = OnceLock::new();
+    let zeros = ZEROS.get_or_init(|| {
+        DECIMAL
+            .lines()
+            .filter_map(|line| u32::from_str_radix(line.trim(), 16).ok())
+            .collect()
+    });
+    let c = c as u32;
+    let at = zeros.partition_point(|&zero| zero <= c);
+    let zero = *zeros.get(at.checked_sub(1)?)?;
+    (c - zero < 10).then_some(c - zero)
+}
+
+/// Python `str.isspace` for one character: ASCII white space, the separators `\x1c`-`\x1f`,
+/// `\x85`, and the Unicode space separators.
+pub fn is_space(c: char) -> bool {
+    matches!(
+        c,
+        '\t' | '\n'
+            | '\u{0B}'
+            | '\u{0C}'
+            | '\r'
+            | '\u{1C}'..='\u{1F}'
+            | ' '
+            | '\u{85}'
+            | '\u{A0}'
+            | '\u{1680}'
+            | '\u{2000}'..='\u{200A}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202F}'
+            | '\u{205F}'
+            | '\u{3000}'
+    )
+}
+
+/// Python `str.strip()` with no argument.
+pub fn strip(text: &str) -> &str {
+    text.trim_matches(is_space)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn casefold_matches_python() {
+        // Expected texts printed by `str.casefold` of Python 3.13.
+        for (text, folded) in [
+            ("Straße", "strasse"),
+            ("\u{fb01}x", "fix"),
+            ("\u{130}", "i\u{307}"),
+            ("\u{3a3}\u{391}\u{3a3}", "\u{3c3}\u{3b1}\u{3c3}"),
+            ("\u{3c2}", "\u{3c3}"),
+            ("\u{13a0}\u{13f8}", "\u{13a0}\u{13f0}"),
+            ("\u{10a0}\u{1c90}", "\u{2d00}\u{10d0}"),
+            ("\u{1e9e}", "ss"),
+            ("ABC xyz 12", "abc xyz 12"),
+        ] {
+            assert_eq!(casefold(text), folded, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn lower_matches_python() {
+        for (text, lowered) in [
+            ("Straße", "straße"),
+            ("\u{130}X", "i\u{307}x"),
+            ("\u{391}\u{3a3}", "\u{3b1}\u{3c2}"),
+            ("\u{3a3}\u{391}", "\u{3c3}\u{3b1}"),
+            ("\u{13a0}", "\u{ab70}"),
+            ("\u{10a0}", "\u{2d00}"),
+            ("\u{1c5}", "\u{1c6}"),
+        ] {
+            assert_eq!(lower(text), lowered, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn lower_follows_python_not_newer_unicode() {
+        // Letters Python 3.13 does not lower, which Rust's newer table does.
+        for cp in [0x10d50u32, 0x1c89, 0xa7cb, 0x16ea0] {
+            let c = char::from_u32(cp).unwrap();
+            assert_eq!(lower(&c.to_string()), c.to_string(), "{cp:x}");
+            assert_ne!(c.to_lowercase().to_string(), c.to_string(), "{cp:x}");
+        }
+    }
+
+    #[test]
+    fn alnum_matches_python() {
+        for c in [
+            'a', 'Z', '7', '\u{b2}', '\u{bd}', '\u{e9}', '\u{4e2d}', '\u{13a0}',
+        ] {
+            assert!(is_alnum(c), "{c:?}");
+        }
+        // Combining marks and punctuation are not alphanumeric for Python; Rust's
+        // `is_alphanumeric` takes some marks (U+0345).
+        for c in ['_', '-', ' ', '\u{301}', '\u{345}', '\u{200d}', '\u{20ac}'] {
+            assert!(!is_alnum(c), "{c:?}");
+        }
+        assert!('\u{345}'.is_alphanumeric());
+    }
+
+    #[test]
+    fn printable_matches_python() {
+        for c in ['a', ' ', '~', '\u{a1}', '\u{e9}', '\u{4e2d}', '\u{1f600}'] {
+            assert!(is_printable(c), "{c:?}");
+        }
+        for c in [
+            '\0',
+            '\n',
+            '\u{7f}',
+            '\u{a0}',
+            '\u{ad}',
+            '\u{85}',
+            '\u{200b}',
+            '\u{2028}',
+            '\u{3000}',
+            '\u{feff}',
+            '\u{e000}',
+            '\u{378}',
+            '\u{10ffff}',
+            '\u{fff9}',
+        ] {
+            assert!(!is_printable(c), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn tables_cover_python_counts() {
+        // Counts printed by make_pytext_tables.py for Python 3.13.15.
+        assert_eq!(CASEFOLD.lines().count(), 1530);
+        assert_eq!(LOWER.lines().count(), 1432);
+    }
+    #[test]
+    fn decimal_digit_matches_python() {
+        // `unicodedata.decimal` of Python 3.13.
+        assert_eq!(decimal_digit('7'), Some(7));
+        assert_eq!(decimal_digit('\u{663}'), Some(3)); // Arabic-Indic three
+        assert_eq!(decimal_digit('\u{9ef}'), Some(9)); // Bengali nine
+        assert_eq!(decimal_digit('\u{ff15}'), Some(5)); // fullwidth five
+        assert_eq!(decimal_digit('\u{1d7ff}'), Some(9)); // mathematical monospace nine
+        assert_eq!(decimal_digit('\u{b2}'), None); // superscript two is not decimal
+        assert_eq!(decimal_digit('\u{2166}'), None); // Roman numeral seven
+        assert_eq!(decimal_digit('a'), None);
+        assert_eq!(decimal_digit('\0'), None);
+    }
+
+    #[test]
+    fn strip_removes_what_python_strip_removes() {
+        assert_eq!(strip("\u{1c}\u{1f} a b\u{85}\u{a0}\u{3000}"), "a b");
+        assert_eq!(strip("\u{200b}x"), "\u{200b}x");
+        assert!(is_space('\u{2028}') && !is_space('\u{200b}'));
+    }
+}

@@ -254,6 +254,109 @@ for case, (name, guid, prof, keep) in {
         "exact": info["exact"][0] if "exact" in info else None,
     }
 (OUT / "setups.json").write_text(json.dumps(cases, indent=1), encoding="utf-8")
+
+# ---- RUST-GMAP-DIFFS: actions as Python writes them ----
+# profile_norm.xml is hand-edited (not Python-saved): the Condition's lists and its
+# label and mode properties out of order, a Map to Xbox with a non-canonical target,
+# an out-of-range pad and a text bool, and a Chain whose lists are numbered 1 and 5
+# under the Root. Rust loads it as written; wires_norm.json is what Python's
+# collect_wires makes of it.
+from xml.etree import ElementTree as ET  # noqa: E402
+
+COND = "a5a0d95b-6e48-4d12-83ea-a67bb72b67cd"
+XB1 = "e522fe6a-09e7-4b90-b823-42da47753502"
+ROOT2 = "48fdc668-ed52-4a2b-871f-8891eec77705"
+CHAIN = "cccccccc-0000-4000-8000-000000000001"
+XB2 = "cccccccc-0000-4000-8000-000000000002"
+VJ = "6f0eca22-7a39-4eff-a349-8202c1c6182c"
+
+
+def prop(kind: object, name: object, value: object) -> ET.Element:
+    p = ET.Element("property", {"type": kind})
+    ET.SubElement(p, "name").text = name
+    ET.SubElement(p, "value").text = value
+    return p
+
+
+def ids(tag: object, *values: object) -> ET.Element:
+    e = ET.Element(tag)
+    for v in values:
+        ET.SubElement(e, "action-id").text = v
+    return e
+
+
+tree = ET.parse(saved)
+lib = tree.getroot().find("library")
+by_id = {a.get("id"): a for a in lib}
+cond = by_id[COND]
+kids = list(cond)
+true_a = next(k for k in kids if k.tag == "true-actions")
+false_a = next(k for k in kids if k.tag == "false-actions")
+lm = [
+    k
+    for k in kids
+    if k.tag == "property" and k.findtext("name") in ("action-label", "activation-mode")
+]
+for k in (true_a, false_a, *lm):
+    cond.remove(k)
+cond.insert(0, lm[1])  # the mode, then the label, first
+cond.insert(1, lm[0])
+cond.append(false_a)
+cond.append(true_a)
+old = by_id[XB1]
+idx = list(lib).index(old)
+lib.remove(old)
+xb1 = ET.Element("action", {"id": XB1, "type": "map-to-xbox"})
+for e in (
+    prop("string", "xbox-target", " Left-Stick-X "),
+    prop("int", "xbox-device-id", "9"),
+    prop("bool", "button-inverted", "1"),
+    prop("activation-mode", "activation-mode", "both"),
+    prop("string", "action-label", "Left stick out"),
+):
+    xb1.append(e)
+lib.insert(idx, xb1)
+xb2 = ET.Element("action", {"id": XB2, "type": "map-to-xbox"})
+for e in (
+    prop("string", "xbox-target", "nonsense"),
+    prop("int", "xbox-device-id", "2"),
+    prop("string", "action-label", ""),
+    prop("activation-mode", "activation-mode", "both"),
+):
+    xb2.append(e)
+chain = ET.Element("action", {"id": CHAIN, "type": "chain"})
+chain.append(ids("chain-5", XB2))
+chain.append(ids("chain-1", VJ))
+for e in (
+    prop("float", "timeout", "1"),
+    prop("string", "action-label", ""),
+    prop("activation-mode", "activation-mode", "both"),
+):
+    chain.append(e)
+lib.append(xb2)
+lib.append(chain)
+by_id[ROOT2].find("actions").append(ET.Element("action-id"))
+by_id[ROOT2].find("actions")[-1].text = CHAIN
+tree.write(OUT / "profile_norm.xml", encoding="utf-8", xml_declaration=True)
+norm = gremlin.profile.Profile(bind=False)
+norm.from_xml(OUT / "profile_norm.xml")
+(OUT / "wires_norm.json").write_text(
+    json.dumps(device_pack._collect_wires(LEFT_ID, None, norm), indent=1),
+    encoding="utf-8",
+)
+
+# a bad wires.json travels through build_gmap and is refused on read-back
+bad = {
+    "modes": [{"name": "Default", "lines": "nope", "inputs": []}],
+    "actions": [],
+    "outputs": [],
+    "tree": {},
+}
+bad_zip = device_zip.build_gmap(LEFT, BRACED, bad)
+(OUT / "read_back_bad.json").write_text(
+    json.dumps({"wires": bad, "problem": library._read_pack(bytes(bad_zip))}, indent=1),
+    encoding="utf-8",
+)
 print("ok", OUT)
 sys.stdout.flush()
 os._exit(0)

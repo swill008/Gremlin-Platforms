@@ -33,6 +33,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import (
@@ -49,7 +50,7 @@ from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import module_file, store
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType, PropertyType
-from gremlin.ui import hardware_profile, history_model, module_model
+from gremlin.ui import hardware_profile, module_model
 from test.unit import test_stage1_modules, test_twin_devices
 from test.unit._device_folders import (
     ensure_dir,

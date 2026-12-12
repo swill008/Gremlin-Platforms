@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -52,9 +53,8 @@ ApplicationWindow {
 
     EscapeCloses { host: _win }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property DriversModel _drv: ModelFactory.create("DriversModel", _win)
+    // The Rust DriversModel (Gremlin.Backend); it lives as long as this window.
+    readonly property DriversModel _drv: DriversModel {}
 
     // Our own Run holds vJoy devices: they aren't "in use by another
     // program" (S185); the model reads the busy ids again after Stop.

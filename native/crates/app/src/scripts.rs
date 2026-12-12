@@ -11,35 +11,41 @@
 //! of the type [`ACTION_TAG`]. That action asks the Run's [`ScriptRun`] (set before the wiring
 //! is built, as builders are plain functions) to call the callback on the input thread.
 //!
-//! Scripts load one at a time (`services::CURRENT` in the scripting crate is one value per
-//! process, RUST-SCRIPT-CURRENT-HOST).
+//! Scripts load one at a time, as Python's Run does; each load has its own current host
+//! (thread-local in the scripting crate), so a parallel load would be safe too.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_actions::macro_action::{
+    macro_handle, AxisMode, MacroHandle, RepeatMode, ScriptMacro, Step, StepValue as ActionValue,
+};
 use gremlin_core::clock::Clock;
 use gremlin_core::event::{
     Event, HatDirection, InputId, InputType, InputValue, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE,
 };
 use gremlin_core::keys::{KeyLayout, KeyTables};
-use gremlin_core::modules::{Kind, OutputModule, VJoyDevices};
-use gremlin_core::output::{VJoyWrite, VJoyWriter};
+use gremlin_core::modules::{OutputModule, ScriptVJoy, UUID_OSC};
+use gremlin_core::output::{Key, MouseButton};
 use gremlin_core::profile_xml::{Binding, Element, Input, Profile};
 use gremlin_core::run_scope::AtStop;
 use gremlin_core::sync::lock;
+use gremlin_core::threads;
 use gremlin_core::wiring::{
     property_text, Action, ActionContext, ActionFactory, BuildContext, ControlId, InputState,
     LogicalDevice, Request,
 };
 use gremlin_core::Result;
 use gremlin_scripting::{
-    CallbackInfo, Control, ControlValue, InputKind, NullOsc, ScriptApp, ScriptEvent, ScriptHost,
-    ScriptIo, ScriptServices, ScriptValue, SHORTEST_INTERVAL,
+    CallbackInfo, Control, ControlValue, InputKind, MacroDescription, MacroRepeat, MacroStep,
+    NullOsc, ScriptApp, ScriptEvent, ScriptHost, ScriptIo, ScriptServices, ScriptValue, StepValue,
+    SHORTEST_INTERVAL,
 };
 
-use crate::outputs::{AppInputs, VJoyOut};
+use crate::outputs::AppInputs;
 
 /// The library action type of a script callback's binding.
 pub const ACTION_TAG: &str = "script-callback";
@@ -58,6 +64,36 @@ pub struct ScriptRun {
     scripts: Vec<Loaded>,
     /// Mode changes a callback asked for, handed to the wiring after the callback returns.
     requests: Arc<Mutex<Vec<Request>>>,
+    /// Macros a callback asked for, started after it returns.
+    macro_ops: Arc<Mutex<Vec<MacroOp>>>,
+    /// The wiring's macro scheduler, set by the build hook when the wiring is built.
+    macros: Mutex<Option<MacroHandle>>,
+    /// This Run put its script folders on `sys.path`; its end puts the old one back
+    /// (`CodeRunner._end_scripts`).
+    paths_set: bool,
+    /// The first script's host was made the running one (for threads scripts start).
+    running_set: bool,
+}
+
+impl Drop for ScriptRun {
+    fn drop(&mut self) {
+        if self.running_set {
+            ScriptHost::clear_running();
+        }
+        if self.paths_set {
+            if let Err(error) = gremlin_scripting::end_run_paths() {
+                log::warn!(target: "system", "Script folders left on sys.path: {error}");
+            }
+        }
+    }
+}
+
+/// What a script asked of the macro scheduler (`MacroManager`).
+enum MacroOp {
+    Run(ScriptMacro),
+    Toggle(ScriptMacro),
+    Stop(u64),
+    StopAll,
 }
 
 /// The Run's scripts, read by the builder of [`ACTION_TAG`] while the wiring is built.
@@ -71,6 +107,89 @@ pub fn set_active(run: Option<Arc<ScriptRun>>) {
 /// Registers the callback action with the factory.
 pub fn register(factory: &mut ActionFactory) {
     factory.register(ACTION_TAG, build_action);
+    factory.on_build(take_macro_scheduler);
+}
+
+/// Build hook: hands the Run's scripts the wiring's macro scheduler (Python's one
+/// `MacroManager`), whether or not a callback is bound (a periodic-only script).
+fn take_macro_scheduler(ctx: &BuildContext<'_>) {
+    if let Some(run) = lock(&ACTIVE).clone() {
+        *lock(&run.macros) = Some(macro_handle(ctx));
+    }
+}
+
+// ---- The profile-load pass ---------------------------------------------------------------
+
+/// Whether a script of the open profile failed to load (the profile open, or the last Run).
+enum LoadState {
+    /// Its load at profile load is still going; `true` arrives when it failed.
+    Starting(mpsc::Receiver<bool>),
+    Failed(bool),
+}
+
+/// The scripts of the open profile by id (Python's `Script.load_error`).
+static LOAD_STATES: Mutex<BTreeMap<String, LoadState>> = Mutex::new(BTreeMap::new());
+
+/// How long a Run waits for a script still loading from the profile load: its top-level
+/// limit plus a margin (Python's `load_error` waits up to the time limit).
+const PROFILE_LOAD_WAIT: Duration = Duration::from_secs(7);
+
+fn spec_key(spec: &Spec<'_>) -> String {
+    spec.node
+        .attribute("id")
+        .map_or_else(|| spec.path.to_string_lossy().into_owned(), str::to_owned)
+}
+
+/// Profile load (`Script.from_xml` -> `_begin_start`, `user_script.py:807-825`): every script
+/// of the profile starts loading without the program waiting for it; whether it failed is
+/// remembered for the next Run (`CodeRunner._setup_user_scripts`, `code_runner.py:822-824`).
+pub fn begin_profile_load(
+    profile: &Profile,
+    user_folder: &Path,
+    layout: &Arc<dyn KeyLayout + Send + Sync>,
+) {
+    let mut states = BTreeMap::new();
+    for spec in script_specs(profile, user_folder) {
+        let (sender, receiver) = mpsc::channel();
+        let path = spec.path.clone();
+        let services = ScriptServices {
+            key_layout: Arc::clone(layout),
+            ..ScriptServices::default()
+        };
+        let started = threads::start(
+            &format!("script start {}", spec.name),
+            move || {
+                let failed = ScriptHost::load_services(&path, &[], services).is_err();
+                let _ = sender.send(failed);
+            },
+            None,
+        );
+        if started.is_ok() {
+            states.insert(spec_key(&spec), LoadState::Starting(receiver));
+        }
+    }
+    *lock(&LOAD_STATES) = states;
+}
+
+/// `Script.load_error` is set (it waits for a load still going).
+fn failed_before(key: &str) -> bool {
+    let mut states = lock(&LOAD_STATES);
+    match states.remove(key) {
+        None => false,
+        Some(LoadState::Failed(failed)) => {
+            states.insert(key.to_owned(), LoadState::Failed(failed));
+            failed
+        }
+        Some(LoadState::Starting(receiver)) => {
+            let failed = receiver.recv_timeout(PROFILE_LOAD_WAIT).unwrap_or(true);
+            states.insert(key.to_owned(), LoadState::Failed(failed));
+            failed
+        }
+    }
+}
+
+fn remember_failed(key: &str, failed: bool) {
+    lock(&LOAD_STATES).insert(key.to_owned(), LoadState::Failed(failed));
 }
 
 /// One periodic callback to schedule at Run start.
@@ -97,7 +216,6 @@ pub struct LoadWith {
     pub layout: Arc<dyn KeyLayout + Send + Sync>,
     pub inputs: AppInputs,
     pub output: OutputModule,
-    pub vjoy: VJoyOut,
 }
 
 /// Loads every script of `profile` one after the other (`_setup_user_scripts`): one that
@@ -110,23 +228,27 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             table: with.inputs.table.clone(),
             modules: with.inputs.modules.clone(),
             output: with.inputs.output.clone(),
+            devices: Arc::clone(&with.inputs.devices),
+            osc: with.inputs.osc.clone(),
         }),
+        vjoy: ScriptVJoy::new(with.output.clone()),
         output: with.output.clone(),
-        vjoy: with.vjoy.clone(),
         layout: Arc::clone(&with.layout),
         tables: Arc::clone(&tables),
     });
+    let macro_ops: Arc<Mutex<Vec<MacroOp>>> = Arc::default();
     let app: Arc<dyn ScriptApp> = Arc::new(AppRequests {
         requests: Arc::clone(&requests),
+        macro_ops: Arc::clone(&macro_ops),
+        layout: Arc::clone(&with.layout),
+        tables: Arc::clone(&tables),
+        logical: with.logical.clone(),
     });
 
     let specs = script_specs(profile, &with.user_folder);
-    // The first load starts Python with these folders on `sys.path` (later loads can't add
-    // theirs: RUST-SCRIPT-SYS-PATH).
-    let folders: Vec<PathBuf> = specs
-        .iter()
-        .filter_map(|s| s.path.parent().map(Path::to_path_buf))
-        .collect();
+    // The folders of the scripts, loaded or not, put on `sys.path` for this Run once all are
+    // loaded (`code_runner.py:828-835`).
+    let mut folders: Vec<PathBuf> = Vec::new();
 
     let mut scripts: Vec<Loaded> = Vec::new();
     let mut out = profile.clone();
@@ -148,13 +270,39 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             saved_values: values,
             ..ScriptServices::default()
         };
-        let host = match ScriptHost::load_services(&spec.path, &folders, services) {
-            Ok(host) => host,
-            Err(error) => {
-                log::warn!(target: "system", "Script '{}' not run: {error}", spec.name);
-                continue;
+        // A script that failed at profile load is tried again; one that fails again is
+        // skipped before its folder is added (`code_runner.py:822-824`). Any other has its
+        // folder added even when its load then fails (`code_runner.py:828-833`).
+        let key = spec_key(spec);
+        let retried = failed_before(&key);
+        let folder = spec.path.parent().map(Path::to_path_buf);
+        if !retried {
+            folders.extend(folder.clone());
+        }
+        // `script.retry()` (the load) and then `script.reload()` (the top-level code again,
+        // `code_runner.py:822-833`): a script retried at Run runs its top-level code twice;
+        // any other, once (the load here is its `reload`).
+        let loads = if retried { 2 } else { 1 };
+        let mut loaded = None;
+        for load_number in 1..=loads {
+            if load_number == 2 {
+                remember_failed(&key, false);
+                folders.extend(folder.clone());
             }
+            match ScriptHost::load_services(&spec.path, &[], services.clone()) {
+                Ok(host) => loaded = Some(host),
+                Err(error) => {
+                    log::warn!(target: "system", "Script '{}' not run: {error}", spec.name);
+                    remember_failed(&key, true);
+                    loaded = None;
+                    break;
+                }
+            }
+        }
+        let Some(host) = loaded else {
+            continue;
         };
+        remember_failed(&key, false);
         let index = scripts.len();
         bind_callbacks(&mut out, &host, index, spec, with, &tables, &mut periodics);
         scripts.push(Loaded {
@@ -162,8 +310,23 @@ pub fn load(profile: &Profile, with: &LoadWith) -> Loading {
             host,
         });
     }
+    let running_set = scripts.first().is_some_and(|first| {
+        first.host.set_running();
+        true
+    });
+    let paths_set = !folders.is_empty()
+        && gremlin_scripting::begin_run_paths(&folders)
+            .map_err(|e| log::warn!(target: "system", "Script folders not on sys.path: {e}"))
+            .is_ok();
     Loading {
-        run: Arc::new(ScriptRun { scripts, requests }),
+        run: Arc::new(ScriptRun {
+            scripts,
+            requests,
+            macro_ops,
+            macros: Mutex::new(None),
+            paths_set,
+            running_set,
+        }),
         profile: out,
         periodics,
     }
@@ -289,8 +452,9 @@ fn saved_value(
             ScriptValue::Uid(uid)
         }
         "osc-input" => ScriptValue::Uid(node.attribute("uid").unwrap_or_default().to_owned()),
-        // A selection is saved as an index; the host takes the option's text and the options
-        // are known only to the script (RUST-SCRIPT-SELECTION-INDEX).
+        // A selection is saved as an index into the script's own options; the variable
+        // applies it when the script builds it (`SelectionVariable._from_xml`).
+        "selection" => ScriptValue::Selection(int("index")?),
         _ => {
             log::warn!(
                 target: "system",
@@ -447,8 +611,18 @@ fn resolve_input(info: &CallbackInfo, with: &LoadWith) -> Option<(String, InputT
             )?;
             Some((UUID_LOGICAL_DEVICE.to_owned(), input_type, id))
         }
-        // OSC inputs come from OSC files, which test mode doesn't have: never bound.
-        InputKind::Osc => None,
+        // An OSC variable names its input by uid; the number comes from OSC's file now
+        // (`OscInputVariable.decorator`: a missing or wrong-typed input binds nothing).
+        InputKind::Osc => {
+            let row = with
+                .inputs
+                .osc
+                .as_ref()?
+                .rows()
+                .by_uid(info.uid.as_deref()?)
+                .cloned()?;
+            Some((UUID_OSC.to_owned(), row.input_type, row.id))
+        }
     }
 }
 
@@ -475,8 +649,7 @@ fn build_action(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dy
     })
 }
 
-/// The event as the script sees it (`gremlin.types.Event`); a hat's direction has no field
-/// yet (RUST-SCRIPT-HAT-VALUE).
+/// The event as the script sees it (`gremlin.types.Event`); a hat's value is its direction.
 fn script_event(event: &Event) -> ScriptEvent {
     let (input_type, identifier) = match (event.event_type, event.identifier) {
         (InputType::JoystickAxis, InputId::Index(n)) => ("JoystickAxis", i64::from(n)),
@@ -494,25 +667,44 @@ fn script_event(event: &Event) -> ScriptEvent {
         ),
         (_, InputId::Index(n)) => ("JoystickButton", i64::from(n)),
     };
-    let (value, is_pressed) = match event.value {
-        InputValue::Axis(v) => (Some(v), None),
-        InputValue::Button(b) => (None, Some(b)),
-        InputValue::Hat(_) => (None, None),
+    let (value, hat, is_pressed) = match event.value {
+        InputValue::Axis(v) => (Some(v), None, None),
+        InputValue::Button(b) => (None, None, Some(b)),
+        InputValue::Hat(d) => {
+            let (x, y) = d.xy();
+            (None, Some((i32::from(x), i32::from(y))), None)
+        }
     };
     ScriptEvent {
         input_type: input_type.to_owned(),
         identifier,
         mode: event.mode.clone(),
         value,
+        hat,
         is_pressed,
     }
 }
 
 impl ScriptRun {
     /// Hands what the callbacks asked for to the wiring.
-    fn flush(&self, ctx: &ActionContext<'_>) {
+    fn flush(&self, ctx: &mut ActionContext<'_>) {
         for request in std::mem::take(&mut *lock(&self.requests)) {
             ctx.request(request);
+        }
+        let ops = std::mem::take(&mut *lock(&self.macro_ops));
+        if ops.is_empty() {
+            return;
+        }
+        let Some(handle) = lock(&self.macros).clone() else {
+            return;
+        };
+        for op in ops {
+            match op {
+                MacroOp::Run(m) => handle.run(&m, ctx),
+                MacroOp::Toggle(m) => handle.toggle(&m, ctx),
+                MacroOp::Stop(id) => handle.stop(id, ctx),
+                MacroOp::StopAll => handle.stop_all(),
+            }
         }
     }
 
@@ -610,6 +802,10 @@ fn fire(
 /// and the wiring applies them once the callback returns.
 struct AppRequests {
     requests: Arc<Mutex<Vec<Request>>>,
+    macro_ops: Arc<Mutex<Vec<MacroOp>>>,
+    layout: Arc<dyn KeyLayout + Send + Sync>,
+    tables: Arc<Mutex<KeyTables>>,
+    logical: LogicalDevice,
 }
 
 impl AppRequests {
@@ -628,15 +824,170 @@ impl ScriptApp for AppRequests {
     fn cycle_modes(&self, names: &[String]) {
         self.push(Request::CycleModes(names.to_vec()));
     }
-    // Macro runs from scripts: not built (RUST-SCRIPT-MACRO-RUN); the trait's defaults drop
-    // them.
+    fn run_macro(&self, description: MacroDescription, _default_delay: f64) {
+        self.queue(&description, MacroOp::Run);
+    }
+    fn toggle_macro(&self, description: MacroDescription, _default_delay: f64) {
+        self.queue(&description, MacroOp::Toggle);
+    }
+    fn stop_macro(&self, id: i64) {
+        lock(&self.macro_ops).push(MacroOp::Stop(script_macro_id(id)));
+    }
+    // `MacroManager.start()` is a new Run: the scheduler notices that by itself.
+    fn stop_all_macros(&self) {
+        lock(&self.macro_ops).push(MacroOp::StopAll);
+    }
+}
+
+/// Script macro ids are kept apart from the Macro actions' (both count up from 1).
+fn script_macro_id(id: i64) -> u64 {
+    (1 << 62) | u64::try_from(id).unwrap_or(0)
+}
+
+impl AppRequests {
+    fn queue(&self, description: &MacroDescription, op: fn(ScriptMacro) -> MacroOp) {
+        let steps = description
+            .steps
+            .iter()
+            .filter_map(|step| self.step(step))
+            .collect();
+        let (repeat, count, delay) = match description.repeat {
+            None => (RepeatMode::Single, 0, 0.0),
+            Some(MacroRepeat::Count { count, delay }) => (RepeatMode::Count, count, delay),
+            Some(MacroRepeat::Toggle { delay }) => (RepeatMode::Toggle, 0, delay),
+            Some(MacroRepeat::Hold { delay }) => (RepeatMode::Hold, 0, delay),
+        };
+        lock(&self.macro_ops).push(op(ScriptMacro::new(
+            script_macro_id(description.id),
+            steps,
+            repeat,
+            count,
+            delay,
+            description.is_exclusive,
+            description.is_preempting,
+            self.logical.clone(),
+        )));
+    }
+
+    /// One step as the Macro action plays it; a step that can't be read is logged and
+    /// left out (as a profile's unreadable step is).
+    fn step(&self, step: &MacroStep) -> Option<Step> {
+        let read = || -> std::result::Result<Step, String> {
+            Ok(match step {
+                MacroStep::Key { key, is_pressed } => {
+                    let key = lock(&self.tables)
+                        .key_from_name(&*self.layout, key)
+                        .map_err(|e| e.to_string())?;
+                    Step::Key {
+                        key: Key {
+                            scan_code: key.scan_code(),
+                            extended: key.is_extended(),
+                            virtual_code: key.virtual_code(),
+                        },
+                        pressed: *is_pressed,
+                    }
+                }
+                MacroStep::Pause { seconds } => Step::Pause(*seconds),
+                MacroStep::Joystick {
+                    device_guid,
+                    input_type,
+                    input_id,
+                    value,
+                } => {
+                    let input_type = macro_input_type(input_type)?;
+                    Step::Joystick {
+                        device_guid: gremlin_core::event::normalize_guid(device_guid),
+                        input_type,
+                        input_id: macro_id(*input_id)?,
+                        value: macro_value(value, "Absolute"),
+                    }
+                }
+                MacroStep::VJoy {
+                    vjoy_id,
+                    input_type,
+                    input_id,
+                    value,
+                    axis_mode,
+                } => Step::VJoy {
+                    vjoy_id: macro_id(*vjoy_id)?,
+                    input_type: macro_input_type(input_type)?,
+                    input_id: macro_id(*input_id)?,
+                    value: macro_value(value, axis_mode),
+                },
+                MacroStep::MouseMotion { dx, dy } => Step::MouseMotion {
+                    dx: i32::try_from(*dx).map_err(|e| e.to_string())?,
+                    dy: i32::try_from(*dy).map_err(|e| e.to_string())?,
+                },
+                MacroStep::MouseButton { button, is_pressed } => Step::MouseButton {
+                    button: match button.replace(' ', "").as_str() {
+                        "Left" => MouseButton::Left,
+                        "Right" => MouseButton::Right,
+                        "Middle" => MouseButton::Middle,
+                        "Forward" => MouseButton::Forward,
+                        "Back" => MouseButton::Back,
+                        "WheelUp" => MouseButton::WheelUp,
+                        "WheelDown" => MouseButton::WheelDown,
+                        other => return Err(format!("unknown mouse button '{other}'")),
+                    },
+                    pressed: *is_pressed,
+                },
+                MacroStep::LogicalDevice {
+                    uid,
+                    input_type,
+                    input_id,
+                    value,
+                    axis_mode,
+                } => Step::LogicalDevice {
+                    uid: uid.clone().filter(|u| !u.is_empty()),
+                    input_type: macro_input_type(input_type)?,
+                    input_id: macro_id(input_id.ok_or("no control chosen")?)?,
+                    value: macro_value(value, axis_mode),
+                },
+                MacroStep::Osc {
+                    uid,
+                    input_type,
+                    value,
+                } => Step::Osc {
+                    uid: uid.clone().filter(|u| !u.is_empty()),
+                    input_type: macro_input_type(input_type)?,
+                    value: macro_value(value, "Absolute"),
+                },
+            })
+        };
+        read()
+            .map_err(|error| log::warn!(target: "system", "Script macro step left out: {error}"))
+            .ok()
+    }
+}
+
+fn macro_id(id: i64) -> std::result::Result<u32, String> {
+    u32::try_from(id).map_err(|_| format!("{id} is not a valid number"))
+}
+
+fn macro_input_type(name: &str) -> std::result::Result<InputType, String> {
+    input_type_of_member(name).ok_or_else(|| format!("input type '{name}' is not usable"))
+}
+
+fn macro_value(value: &StepValue, axis_mode: &str) -> ActionValue {
+    match value {
+        StepValue::Button(b) => ActionValue::Button(*b),
+        StepValue::Axis(v) => ActionValue::Axis(
+            *v,
+            if axis_mode == "Relative" {
+                AxisMode::Relative
+            } else {
+                AxisMode::Absolute
+            },
+        ),
+        StepValue::Hat(x, y) => ActionValue::Hat(hat_of(*x, *y)),
+    }
 }
 
 /// vJoy writes through the output module, device reads from the input table.
 struct AppIo {
     inputs: Mutex<AppInputs>,
     output: OutputModule,
-    vjoy: VJoyOut,
+    vjoy: ScriptVJoy,
     layout: Arc<dyn KeyLayout + Send + Sync>,
     tables: Arc<Mutex<KeyTables>>,
 }
@@ -649,18 +1000,10 @@ fn hat_of(x: i32, y: i32) -> HatDirection {
         .unwrap_or(HatDirection::Center)
 }
 
-fn control_value(value: InputValue) -> ControlValue {
-    match value {
-        InputValue::Axis(v) => ControlValue::Axis(v),
-        InputValue::Button(b) => ControlValue::Button(b),
-        InputValue::Hat(d) => {
-            let (x, y) = d.xy();
-            ControlValue::Hat(i32::from(x), i32::from(y))
-        }
-    }
-}
-
 impl ScriptIo for AppIo {
+    /// `output._ScriptAxis.value = v` and the like: every write goes through the output
+    /// module, which blocks what no module claims; a blocked write is not an error in the
+    /// script (`write_vjoy`'s result is not looked at).
     fn vjoy_write(
         &self,
         vjoy_id: i64,
@@ -671,39 +1014,39 @@ impl ScriptIo for AppIo {
         let (Ok(device), Ok(index)) = (u32::try_from(vjoy_id), u32::try_from(index)) else {
             return Err(format!("vJoy {vjoy_id} control {index} is not valid"));
         };
-        let write = match (control, value) {
-            (Control::Axis, ControlValue::Axis(v)) => VJoyWrite::Axis(index, v),
-            (Control::Button, ControlValue::Button(b)) => VJoyWrite::Button(index, b),
-            (Control::Hat, ControlValue::Hat(x, y)) => VJoyWrite::Hat(index, hat_of(x, y)),
+        let device = self.vjoy.device(device);
+        match (control, value) {
+            (Control::Axis, ControlValue::Axis(v)) => device.axis(Some(index), None).set_value(v),
+            (Control::Button, ControlValue::Button(b)) => device.button(index).set_pressed(b),
+            (Control::Hat, ControlValue::Hat(x, y)) => {
+                device.hat(index).set_direction(hat_of(x, y))
+            }
             _ => return Err("the value does not fit the control".to_owned()),
-        };
-        if self.output.clone().write_vjoy(device, write) {
-            Ok(())
-        } else {
-            Err(format!("vJoy {vjoy_id} could not be written"))
         }
+        Ok(())
     }
 
     fn vjoy_read(&self, vjoy_id: i64, control: Control, index: i64) -> ControlValue {
         let (Ok(device), Ok(index)) = (u32::try_from(vjoy_id), u32::try_from(index)) else {
             return ControlValue::rest(control);
         };
-        let input_type = match control {
-            Control::Axis => InputType::JoystickAxis,
-            Control::Button => InputType::JoystickButton,
-            Control::Hat => InputType::JoystickHat,
-        };
-        control_value(self.output.vjoy_value(device, input_type, index))
+        let device = self.vjoy.device(device);
+        match control {
+            Control::Axis => ControlValue::Axis(device.axis(Some(index), None).value()),
+            Control::Button => ControlValue::Button(device.button(index).is_pressed()),
+            Control::Hat => {
+                let (x, y) = device.hat(index).direction().xy();
+                ControlValue::Hat(i32::from(x), i32::from(y))
+            }
+        }
     }
 
+    /// `output._linear_axis_id`: the axis at this place in the device's axis list; the device
+    /// is opened only for a claimed axis.
     fn vjoy_linear_axis(&self, vjoy_id: i64, linear_index: i64) -> Option<i64> {
         let device = u32::try_from(vjoy_id).ok()?;
-        let wanted = usize::try_from(linear_index).ok()?.checked_sub(1)?;
-        // The vJoy driver's axes in order (the fake offers the same eight).
-        (1..=8u32)
-            .filter(|&axis| self.output_has(device, axis))
-            .nth(wanted)
-            .map(i64::from)
+        let place = u32::try_from(linear_index).ok()?;
+        self.output.linear_axis_id(device, place).map(i64::from)
     }
 
     fn joy_read(&self, guid: &str, control: Control, index: i64) -> ControlValue {
@@ -727,12 +1070,6 @@ impl ScriptIo for AppIo {
             return false;
         };
         lock(&self.inputs).key_pressed(key.scan_code(), key.is_extended())
-    }
-}
-
-impl AppIo {
-    fn output_has(&self, vjoy_id: u32, axis: u32) -> bool {
-        self.vjoy.has(vjoy_id, Kind::Axis, axis)
     }
 }
 
@@ -789,5 +1126,158 @@ mod tests {
             InputValue::Button(false),
         );
         assert_eq!(script_event(&event).identifier, 0x11D);
+    }
+
+    #[test]
+    fn stopping_a_script_macro_queues_its_own_id() {
+        let (app, ops) = requests();
+        app.stop_macro(7);
+        app.stop_macro(8);
+        let ops = lock(&ops);
+        assert!(matches!(ops[0], MacroOp::Stop(id) if id == script_macro_id(7)));
+        assert!(matches!(ops[1], MacroOp::Stop(id) if id == script_macro_id(8)));
+    }
+
+    #[test]
+    fn a_hat_event_reaches_the_script_as_its_direction() {
+        let event = Event::new(
+            InputType::JoystickHat,
+            InputId::Index(1),
+            "7e570001-0001-7e57-7e57-000000000001",
+            InputValue::Hat(HatDirection::NorthEast),
+        );
+        let seen = script_event(&event);
+        assert_eq!(seen.input_type, "JoystickHat");
+        assert_eq!(seen.hat, Some((1, 1)));
+        assert_eq!(seen.value, None);
+        assert_eq!(seen.is_pressed, None);
+    }
+
+    fn requests() -> (AppRequests, Arc<Mutex<Vec<MacroOp>>>) {
+        let ops: Arc<Mutex<Vec<MacroOp>>> = Arc::default();
+        let app = AppRequests {
+            requests: Arc::default(),
+            macro_ops: Arc::clone(&ops),
+            layout: ScriptServices::default().key_layout,
+            tables: Arc::new(Mutex::new(KeyTables::new())),
+            logical: LogicalDevice::default(),
+        };
+        (app, ops)
+    }
+
+    fn description(repeat: Option<MacroRepeat>, steps: Vec<MacroStep>) -> MacroDescription {
+        MacroDescription {
+            id: 5,
+            is_exclusive: true,
+            is_preempting: false,
+            repeat,
+            steps,
+        }
+    }
+
+    #[test]
+    fn a_script_macro_is_queued_for_the_scheduler() {
+        let (app, ops) = requests();
+        app.run_macro(
+            description(
+                Some(MacroRepeat::Count {
+                    count: 3,
+                    delay: 0.2,
+                }),
+                vec![
+                    MacroStep::VJoy {
+                        vjoy_id: 1,
+                        input_type: "JoystickAxis".into(),
+                        input_id: 2,
+                        value: StepValue::Axis(0.5),
+                        axis_mode: "Relative".into(),
+                    },
+                    MacroStep::Pause { seconds: 0.1 },
+                    MacroStep::MouseButton {
+                        button: "WheelUp".into(),
+                        is_pressed: true,
+                    },
+                    // An unusable step is left out, the rest stays.
+                    MacroStep::Joystick {
+                        device_guid: "x".into(),
+                        input_type: "Nonsense".into(),
+                        input_id: 1,
+                        value: StepValue::Button(true),
+                    },
+                ],
+            ),
+            0.1,
+        );
+        app.toggle_macro(description(None, Vec::new()), 0.1);
+        app.stop_macro(5);
+        app.stop_all_macros();
+        assert_eq!(lock(&ops).len(), 4);
+        let ops = lock(&ops);
+        assert!(matches!(ops[0], MacroOp::Run(_)));
+        assert!(matches!(ops[1], MacroOp::Toggle(_)));
+        assert!(matches!(ops[2], MacroOp::Stop(id) if id == script_macro_id(5)));
+        assert!(matches!(ops[3], MacroOp::StopAll));
+        assert_ne!(
+            script_macro_id(5),
+            5,
+            "kept apart from the Macro actions' ids"
+        );
+    }
+
+    #[test]
+    fn script_macro_steps_become_the_actions_steps() {
+        let (app, _) = requests();
+        let step = |s| app.step(&s);
+        assert_eq!(
+            step(MacroStep::VJoy {
+                vjoy_id: 1,
+                input_type: "JoystickAxis".into(),
+                input_id: 2,
+                value: StepValue::Axis(0.5),
+                axis_mode: "Relative".into(),
+            }),
+            Some(Step::VJoy {
+                vjoy_id: 1,
+                input_type: InputType::JoystickAxis,
+                input_id: 2,
+                value: ActionValue::Axis(0.5, AxisMode::Relative),
+            })
+        );
+        assert_eq!(
+            step(MacroStep::VJoy {
+                vjoy_id: 1,
+                input_type: "JoystickHat".into(),
+                input_id: 1,
+                value: StepValue::Hat(0, 1),
+                axis_mode: "Absolute".into(),
+            }),
+            Some(Step::VJoy {
+                vjoy_id: 1,
+                input_type: InputType::JoystickHat,
+                input_id: 1,
+                value: ActionValue::Hat(HatDirection::North),
+            })
+        );
+        assert_eq!(
+            step(MacroStep::MouseButton {
+                button: "WheelUp".into(),
+                is_pressed: true
+            }),
+            Some(Step::MouseButton {
+                button: MouseButton::WheelUp,
+                pressed: true
+            })
+        );
+        assert_eq!(
+            step(MacroStep::Pause { seconds: 0.25 }),
+            Some(Step::Pause(0.25))
+        );
+        assert_eq!(
+            step(MacroStep::MouseButton {
+                button: "Nope".into(),
+                is_pressed: true
+            }),
+            None
+        );
     }
 }

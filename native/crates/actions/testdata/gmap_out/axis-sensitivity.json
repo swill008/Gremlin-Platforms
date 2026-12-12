@@ -1,0 +1,157 @@
+[
+ {
+  "id": "00000001-aaaa-4bbb-8ccc-000000000002",
+  "loaded": true,
+  "xml": "<action id=\"00000001-aaaa-4bbb-8ccc-000000000002\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>0</value></property><property type=\"int\"><name>output-range</name><value>100</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000003-aaaa-4bbb-8ccc-000000000004",
+  "loaded": true,
+  "xml": "<action id=\"00000003-aaaa-4bbb-8ccc-000000000004\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>-100</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000005-aaaa-4bbb-8ccc-000000000006",
+  "loaded": true,
+  "xml": "<action id=\"00000005-aaaa-4bbb-8ccc-000000000006\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>100</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000007-aaaa-4bbb-8ccc-000000000008",
+  "loaded": true,
+  "xml": "<action id=\"00000007-aaaa-4bbb-8ccc-000000000008\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>10</value></property><property type=\"int\"><name>output-range</name><value>55</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000009-aaaa-4bbb-8ccc-00000000000a",
+  "loaded": true,
+  "xml": "<action id=\"00000009-aaaa-4bbb-8ccc-00000000000a\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>100</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000000b-aaaa-4bbb-8ccc-00000000000c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000000d-aaaa-4bbb-8ccc-00000000000e",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000000f-aaaa-4bbb-8ccc-000000000010",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000011-aaaa-4bbb-8ccc-000000000012",
+  "loaded": true,
+  "xml": "<action id=\"00000011-aaaa-4bbb-8ccc-000000000012\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>0</value></property><property type=\"int\"><name>output-range</name><value>100</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000013-aaaa-4bbb-8ccc-000000000014",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000015-aaaa-4bbb-8ccc-000000000016",
+  "loaded": true,
+  "xml": "<action id=\"00000015-aaaa-4bbb-8ccc-000000000016\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>0</value></property><property type=\"int\"><name>output-range</name><value>100</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000017-aaaa-4bbb-8ccc-000000000018",
+  "loaded": true,
+  "xml": "<action id=\"00000017-aaaa-4bbb-8ccc-000000000018\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>7</value></property><property type=\"int\"><name>output-range</name><value>100</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000019-aaaa-4bbb-8ccc-00000000001a",
+  "loaded": true,
+  "xml": "<action id=\"00000019-aaaa-4bbb-8ccc-00000000001a\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>center</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>0</value></property><property type=\"int\"><name>output-range</name><value>100</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000001b-aaaa-4bbb-8ccc-00000000001c",
+  "loaded": true,
+  "xml": "<action id=\"0000001b-aaaa-4bbb-8ccc-00000000001c\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>start</value></property><property type=\"int\"><name>curvature</name><value>3</value></property><property type=\"int\"><name>output-range</name><value>100</value></property><property type=\"string\"><name>action-label</name><value /></property><property type=\"activation-mode\"><name>activation-mode</name><value>deactivated</value></property></action>"
+ },
+ {
+  "id": "not-a-uuid",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000001d-aaaa-4bbb-8ccc-00000000001e",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000001f-aaaa-4bbb-8ccc-000000000020",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000262",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000262\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>3</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000263",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000263\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>12</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000264",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000264\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>100</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000265",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000265\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>5</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000266",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000266\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>7</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000267",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000267\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>9</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000268",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000268\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>100</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000269",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000270",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000271",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000271\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>100</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000272",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000272\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>7</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000273",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000273\" type=\"axis-sensitivity\"><property type=\"string\"><name>shape</name><value>one-end</value></property><property type=\"string\"><name>gentle-end</name><value>end</value></property><property type=\"int\"><name>curvature</name><value>5</value></property><property type=\"int\"><name>output-range</name><value>10</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000274",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000275",
+  "loaded": false,
+  "xml": null
+ }
+]

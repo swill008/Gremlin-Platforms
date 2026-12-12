@@ -307,7 +307,8 @@ def _options(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from PySide6 import QtCore
 
     app, engine, warnings = s._engine(out)  # noqa: F841
-    from gremlin.ui import option
+    sys.path.insert(0, str(_ROOT / "test"))
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
     setting = out / "my logs"
     setting.mkdir(parents=True, exist_ok=True)
@@ -317,8 +318,8 @@ def _options(s, out: pathlib.Path) -> None:  # noqa: ANN001
 
     cfg = gremlin.config.Configuration()
     cfg.set("global", "files", "logs-folder", setting)
-    model = option.ConfigEntryModel(
-        "global", "files", keys=[("global", "files", "logs-folder")]
+    model = rust_models.entry_model(
+        "global", "files", [("global", "files", "logs-folder")]
     )
     engine.rootContext().setContextProperty("logsModel", model)
     backend = s._fakes()[0]()

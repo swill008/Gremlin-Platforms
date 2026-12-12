@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" ?>
+<profile version="16">
+    <inputs/>
+    <settings>
+        <startup-mode>Last Active</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+        <macro-delay-source>options</macro-delay-source>
+    </settings>
+    <library/>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts/>
+    <devices/>
+</profile>

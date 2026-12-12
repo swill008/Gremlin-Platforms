@@ -25,6 +25,7 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SCRIPT = r"""
 import json, os, sys, time
 sys.path.insert(0, '.')
+sys.path.insert(0, os.path.abspath('test'))
 import importlib.util
 spec = importlib.util.spec_from_file_location('fake_hardware', 'test/fake_hardware.py')
 fake_hardware = importlib.util.module_from_spec(spec)
@@ -34,7 +35,7 @@ import gremlin.ui.update_model as um
 um.startup = lambda *a, **k: None
 import joystick_gremlin
 from PySide6 import QtCore, QtQml
-from gremlin.ui.option import ConfigSectionModel
+import rust_models
 
 def pump(check, limit=10.0):
     end = time.monotonic() + limit
@@ -60,7 +61,8 @@ def run(code):
 OPT = 'Helpers.windowOf("DialogOptions.qml")'
 out = {}
 # Labels without any window (what Help's link check uses).
-out['modelLabels'] = list(ConfigSectionModel().settingLabels())
+labels = rust_models.run(rust_models.section_model(), 'm.settingLabels()')
+out['modelLabels'] = list(labels)
 
 run('_optionsButton.clicked()')
 pump(lambda: run(OPT + ' !== null'))

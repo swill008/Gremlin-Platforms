@@ -1,0 +1,40 @@
+# Qt pieces kept in the packaged folder (plan decision 5a). tools/package_native.py runs
+# windeployqt, then deletes every qt/plugins/<folder> and qt/qml/<Module> not named here.
+# Lines: "plugin <folder>" (a folder under qt/plugins) or "qml <Module.Name>" (a folder under
+# qt/qml, dots for slashes). Text after "#" is why the line is there.
+# Start: what windeployqt put out for gremlin_ui.dll (I-SPIKE.md), minus the trim candidates:
+# the Quick Controls styles the program never loads (Fusion, Imagine, Material, FluentWinUI3,
+# Windows, NativeStyle), Widgets' "styles" plugin, tls, networkinformation, qmltooling.
+# test/unit/test_package_lists.py: every import in qml/**/*.qml must have a "qml" line here.
+
+# Plugins
+plugin platforms  # the Windows window system (qwindows)
+plugin imageformats  # PNG/JPEG/SVG loading for gfx/
+plugin iconengines  # SVG icons
+plugin generic  # touch and pointer input
+
+# QML modules the program imports itself (qml/**/*.qml)
+qml QtQuick  # 179 files
+qml QtQuick.Controls  # 141 files
+qml QtQuick.Controls.Universal  # imported as U (56 files); the program's control style
+qml QtQuick.Dialogs  # 7 files
+qml QtQuick.Layouts  # 134 files
+qml QtQuick.Shapes  # 3 files
+qml QtQuick.Templates  # 2 files
+qml QtQuick.Window  # 47 files
+qml QtQml  # 13 files
+qml QtQml.Models  # 1 file
+qml QtQml.StateMachine  # InputListener.qml; from the qtscxml add-on (qt_fetch.py)
+qml QtCore  # 1 file
+qml QtCharts  # 1 file
+qml Qt.labs.qmlmodels  # 2 files
+
+# Pulled in by the modules above (their qmldir imports or QML files)
+qml QtQuick.Controls.impl  # shared by every style
+qml QtQuick.Controls.Universal.impl  # Universal's own parts
+qml QtQuick.Controls.Basic  # QtQuick.Controls' default import (fallback style)
+qml QtQuick.Controls.Basic.impl  # Basic's own parts
+qml QtQuick.Dialogs.quickimpl  # QML fallback dialogs behind QtQuick.Dialogs
+qml Qt.labs.folderlistmodel  # the QML file dialog's folder list
+qml QtQml.WorkerScript  # Qt's own QtQml dependency
+qml QML  # Qt's base types

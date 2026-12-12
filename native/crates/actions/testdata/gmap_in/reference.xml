@@ -1,0 +1,4 @@
+<cases>
+<action id="aaaaaaaa-0000-4000-8000-000000000013" type="reference"><property type="string"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+<action id="aaaaaaaa-0000-4000-8000-000000000014" type="reference"><property type="string"><name>target</name><value>x</value></property><property type="string"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type="activation-mode"><name>activation-mode</name><value>both</value></property></action>
+</cases>

@@ -1,0 +1,277 @@
+[
+ {
+  "id": "00000000-0000-4000-8000-000000000216",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000217",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000217\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000218",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000218\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>1</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>29</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000219",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000219\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>28</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><input><property type=\"int\"><name>scan-code</name><value>29</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><input><property type=\"int\"><name>scan-code</name><value>56</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000220",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000221",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000221\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000222",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000222\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000223",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000223\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000224",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000224\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>-1</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000225",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000225\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>99999999999999999999</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000226",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000227",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000228",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000228\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000229",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000230",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000231",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000231\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000232",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000233",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000234",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000234\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000235",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000236",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000236\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>2</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000237",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000237\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>3</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000238",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000238\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>4</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000239",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000239\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>5</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000240",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000240\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>16</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000241",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000241\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>17</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000242",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000242\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>42</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000243",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000243\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>54</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000244",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000244\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>57</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000245",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000245\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>58</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000246",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000246\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>59</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000201",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000201\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>3</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000202",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000202\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>12</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000203",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000203\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>123</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000204",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000204\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>5</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000205",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000205\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>7</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000206",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000206\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>9</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000207",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000207\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>1000</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000208",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000209",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000210",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000210\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>123</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000211",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000211\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>7</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000212",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000212\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>5</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000213",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000214",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000215",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000215\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000216",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000216\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000217",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000218",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000219",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000219\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>False</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000220",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000220\" type=\"map-to-keyboard\"><input><property type=\"int\"><name>scan-code</name><value>30</value></property><property type=\"bool\"><name>is-extended</name><value>True</value></property></input><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000221",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000222",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000223",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000224",
+  "loaded": false,
+  "xml": null
+ }
+]

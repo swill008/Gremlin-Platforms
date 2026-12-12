@@ -1,0 +1,497 @@
+[
+ {
+  "id": "00000000-0000-4000-8000-000000000001",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000001\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000002",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000002\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>b</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000003",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000003\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>left_trigger</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000004",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000004\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>left_stick_x</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000005",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000005\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>dpad_up</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000006",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000006\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>dpad</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000007",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000007\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>guide</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000008",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000008\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000009",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000009\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000010",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000010\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>right_shoulder</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000011",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000011\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>left_thumb</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000012",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000012\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>x</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000013",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000013\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>y</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000014",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000014\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>start</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000015",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000015\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>back</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000016",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000016\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>right_trigger</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000017",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000017\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>left_shoulder</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000018",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000018\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>right_thumb</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000019",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000019\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>dpad_down</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000020",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000020\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>dpad_left</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000021",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000021\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>dpad_right</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000022",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000022\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>left_stick_y</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000023",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000023\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>right_stick_x</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000024",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000024\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>right_stick_y</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000025",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000025\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000026",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000026\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000027",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000027\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000028",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000028\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>2</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000029",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000029\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>3</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000030",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000030\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000031",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000031\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000032",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000032\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000033",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000033\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000034",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000034\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000035",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000035\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>3</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000036",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000036\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000037",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000037\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>2</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000038",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000038\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000039",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000039\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000040",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000040\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000041",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000041\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>3</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000042",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000042\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000043",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000043\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000044",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000044\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000045",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000045\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000046",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000046\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000047",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000047\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000048",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000048\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000049",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000049\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000050",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000050\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000051",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000051\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000052",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000052\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000053",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000053\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000054",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000054\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>upper</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000055",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000055\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000056",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000056\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000057",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000057\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000058",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000058\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000059",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000059\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000060",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000060\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>y</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000061",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000061\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>2</value></property><property type=\"string\"><name>xbox-target</name><value>b</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000062",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000063",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000064",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000065",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000065\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>2</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &lt;&amp;&gt;\"'\n\t</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000066",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000066\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>deactivated</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000067",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000067\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000068",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000068\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>release</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000069",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000069\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000070",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000070\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000071",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000071\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "{AAAAAAAA-0000-4111-8222-333344445555}",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4111-8222-333344445555\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "not-a-uuid",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "URN:uuid:1",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "aaaaaaaa00004111822233334444555a",
+  "loaded": true,
+  "xml": "<action id=\"aaaaaaaa-0000-4111-8222-33334444555a\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000317",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000317\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>3</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000318",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000318\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000319",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000319\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000320",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000320\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000321",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000321\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000322",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000322\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000323",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000323\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000324",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000324\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000325",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000325\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000326",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000326\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000327",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000327\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000328",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000328\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>4</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000329",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000329\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000330",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000330\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000331",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000331\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000332",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000332\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000333",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000333\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000334",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000334\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000335",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000335\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000336",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000336\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000337",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000337\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000338",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000338\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000339",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000339\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000340",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000340\" type=\"map-to-xbox\"><property type=\"int\"><name>xbox-device-id</name><value>1</value></property><property type=\"string\"><name>xbox-target</name><value>a</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>trigger-range</name><value>full</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ }
+]

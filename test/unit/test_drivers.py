@@ -783,3 +783,47 @@ def test_update_info_text_both_versions() -> None:
         "vJoy's devices couldn't be read before the update, so they can't be "
         "checked afterwards. Check them in Tools › Drivers after the update."
     )
+
+
+def test_memory_registry_subkeys_survive_paths_edited_mid_walk() -> None:
+    """The helper thread edits `paths` while subkeys walks them: walking a
+    copy means no entry is skipped (a removal mid-walk used to skip the next)."""
+    reg = drivers.MemoryRegistry()
+
+    class Key(str):
+        """Removes a later key the moment subkeys looks at this one."""
+
+        def lower(self) -> str:
+            if "K\\a" in self and "K\\b" in reg.paths:
+                reg.paths.remove("K\\b")
+            return str.lower(self)
+
+    reg.paths.extend([Key("K\\a"), "K\\b", "K\\c"])
+    assert reg.subkeys("K") == ["a", "b", "c"]
+
+
+def test_memory_registry_subkeys_stress_with_editing_thread() -> None:
+    import threading
+
+    reg = drivers.MemoryRegistry()
+    reg.paths.extend(f"K\\keep{i}" for i in range(50))
+    stop = threading.Event()
+    errors: list[BaseException] = []
+
+    def edit() -> None:
+        while not stop.is_set():
+            reg.paths.append("K\\tmp")
+            reg.paths.remove("K\\tmp")
+
+    thread = threading.Thread(target=edit)
+    thread.start()
+    try:
+        for _ in range(2000):
+            names = reg.subkeys("K")
+            if not {f"keep{i}" for i in range(50)} <= set(names):
+                errors.append(AssertionError(names))
+                break
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+    assert not errors

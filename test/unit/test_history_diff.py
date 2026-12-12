@@ -16,10 +16,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import history, text_diff, util
 from gremlin.modules import module_file
-from gremlin.ui import history_model
 from test.unit._device_folders import ensure_dir
 
 

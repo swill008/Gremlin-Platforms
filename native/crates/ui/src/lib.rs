@@ -35,8 +35,13 @@
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
 pub mod calibration; // H5: Calibration window rules
+pub mod drivers_window; // H8: Drivers window rules
+pub mod hidhide_window; // H9: HidHide window rules
+pub mod history_window; // H12: History window list rules
 pub mod notes;
 pub mod option_models;
+pub mod options_window; // H7: Options window list-model rules
+pub mod py_log; // Rust log records into Python's logging
 pub mod qt_guard;
 pub mod reset_devices; // H6: Reset Devices window rules
 pub mod update;
@@ -65,6 +70,21 @@ pub mod module_calibration_model;
 // H6 (Reset Devices window)
 #[cfg(feature = "qt")]
 pub mod reset_devices_model;
+
+// H7 (Options window list models)
+#[cfg(feature = "qt")]
+pub mod options_window_model;
+
+// H8 (Drivers window)
+#[cfg(feature = "qt")]
+pub mod drivers_model;
+
+// H9 (HidHide window)
+#[cfg(feature = "qt")]
+pub mod hidhide_model;
+// H12 (History window)
+#[cfg(feature = "qt")]
+pub mod history_model;
 
 #[cfg(feature = "qt")]
 mod python;

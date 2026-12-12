@@ -279,7 +279,6 @@ def _main() -> None:  # noqa: C901, PLR0915
         trace,
     )
     from gremlin import input_tester_link as link
-    from gremlin.ui import hidhide as hh
 
     work = pathlib.Path(sys.argv[1])
     left = QtCore.Qt.MouseButton.LeftButton
@@ -349,7 +348,7 @@ def _main() -> None:  # noqa: C901, PLR0915
         "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
     }
     for name, fake in fakes.items():
-        for mod in (hidhide_driver, hh, hidhide_setup):
+        for mod in (hidhide_driver, hidhide_setup):
             if hasattr(mod, name):
                 setattr(mod, name, fake)
 

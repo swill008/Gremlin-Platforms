@@ -10,8 +10,7 @@ use windows::Win32::Storage::FileSystem::{
 };
 use windows::Win32::System::Registry::{
     RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE,
-    KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_DWORD, REG_EXPAND_SZ, REG_QWORD, REG_SZ,
-    REG_VALUE_TYPE,
+    KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_VALUE_TYPE,
 };
 
 const VIEWS: [windows::Win32::System::Registry::REG_SAM_FLAGS; 2] =
@@ -43,13 +42,6 @@ impl Drop for Key {
     }
 }
 
-fn utf16_text(bytes: &[u8]) -> String {
-    let (pairs, _rest) = bytes.as_chunks::<2>();
-    let units: Vec<u16> = pairs.iter().map(|b| u16::from_le_bytes(*b)).collect();
-    let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
-    String::from_utf16_lossy(&units[..end])
-}
-
 fn value_in(key: &Key, name: &str) -> Option<String> {
     let wname = HSTRING::from(name);
     let mut kind = REG_VALUE_TYPE(0);
@@ -77,22 +69,11 @@ fn value_in(key: &Key, name: &str) -> Option<String> {
         return None;
     }
     data.truncate(got as usize);
-    match kind {
-        REG_SZ | REG_EXPAND_SZ => Some(utf16_text(&data)),
-        REG_DWORD if data.len() >= 4 => {
-            Some(u32::from_le_bytes([data[0], data[1], data[2], data[3]]).to_string())
-        }
-        REG_QWORD if data.len() >= 8 => {
-            let mut b = [0u8; 8];
-            b.copy_from_slice(&data[..8]);
-            Some(u64::from_le_bytes(b).to_string())
-        }
-        _ => None,
-    }
+    // Python's `str(winreg.QueryValueEx(...)[0])`, whatever the type.
+    Some(gremlin_core::py_repr::winreg_text(kind.0, &data).0)
 }
 
-/// The value `name` under HKLM\`path`, the 64-bit view first; None when missing or when
-/// its type is not text or a number.
+/// The value `name` under HKLM\`path`, the 64-bit view first; None when missing; the text is Python's `str` of what `winreg` returns.
 pub fn value(path: &str, name: &str) -> Option<String> {
     VIEWS
         .iter()

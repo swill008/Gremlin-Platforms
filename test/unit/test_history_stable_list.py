@@ -22,12 +22,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import history, history_restore, shared_state, util
 from gremlin.modules import module_file
 from gremlin.profile import Profile
-from gremlin.ui import history_model
 from test.unit._device_folders import ensure_dir
 
 

@@ -7,9 +7,9 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::event::{HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD};
+use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue, UUID_KEYBOARD};
 use gremlin_core::modules::{
-    guid_key, InputModules, Kind, OpenError, OutputModule, VJoyDevices, XboxPads,
+    guid_key, InputModules, Kind, OpenError, OutputModule, VJoyDevices, XboxPads, UUID_OSC,
 };
 use gremlin_core::output::{
     Key, KeySender, MouseButton, MouseSender, VJoyWrite, XboxTarget, XboxValue,
@@ -22,8 +22,13 @@ use gremlin_drivers::hat::HatDirection as DriverHat;
 use gremlin_drivers::vjoy_output::VJoyOutput;
 use gremlin_drivers::xbox_output::{XboxOutput, MAX_PADS};
 use gremlin_drivers::xbox_pad;
+use gremlin_os_win::event_hook::KeyEvent;
+use gremlin_os_win::sendinput::{
+    Input, SendFn, WinKeySender, KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP,
+};
 use serde_json::{json, Value};
 
+use crate::osc_host::AppOscHost;
 use crate::test_mode::guid_text;
 
 /// A core hat direction as the driver's.
@@ -127,8 +132,32 @@ impl VJoyDevices for VJoyOut {
 
     fn acquire(&self, vjoy_id: u32) -> Result<(), OpenError> {
         match self.fake.acquire(vjoy_id) {
+            // Acquired: the device reset, then every control written with the value the
+            // program last left on it, which is rest (`VJoy.__init__` -> `VJoy.reset`; the
+            // state cache is forgotten at each release at rest, 06 S17).
+            Ok(()) => {
+                let state = self.fake.state(vjoy_id);
+                let axes = state
+                    .iter()
+                    .flat_map(|s| s.axes.keys().copied().collect::<Vec<_>>());
+                let buttons =
+                    (1..=self.fake.button_count(vjoy_id)).map(|b| VJoyWrite::Button(b, false));
+                let hats = state
+                    .iter()
+                    .flat_map(|s| s.hats.keys().copied().collect::<Vec<_>>());
+                let writes: Vec<VJoyWrite> = axes
+                    .map(|a| VJoyWrite::Axis(a, 0.0))
+                    .chain(buttons)
+                    .chain(hats.map(|h| VJoyWrite::Hat(h, HatDirection::Center)))
+                    .collect();
+                for write in writes {
+                    // A control that can't be written is skipped, as Python goes on.
+                    let _ = VJoyDevices::write(self, vjoy_id, write);
+                }
+                Ok(())
+            }
             // Already this program's: held.
-            Ok(()) | Err(GremlinError::VJoyConcurrency(_)) => Ok(()),
+            Err(GremlinError::VJoyConcurrency(_)) => Ok(()),
             Err(GremlinError::VJoyBusy(text)) => Err(OpenError::Busy(text)),
             Err(other) => Err(OpenError::Failed(other.to_string())),
         }
@@ -197,6 +226,18 @@ impl VJoyDevices for VJoyOut {
         }
     }
 
+    fn owned(&self, vjoy_id: u32) -> bool {
+        self.fake.state(vjoy_id).is_some_and(|s| s.owned)
+    }
+
+    /// `dev.is_axis_valid(linear_index=)` / `dev.axis_id(linear_index)`: the axes the device
+    /// has in order of their ids (the fake has them all, so place n is axis n).
+    fn axis_at(&self, vjoy_id: u32, linear_index: u32) -> Option<u32> {
+        let state = self.fake.state(vjoy_id)?;
+        let place = usize::try_from(linear_index.checked_sub(1)?).ok()?;
+        state.axes.keys().nth(place).copied()
+    }
+
     /// The keep-alive (`VJoy.reset`): what the device holds, sent again (not a change).
     fn refresh(&self, vjoy_id: u32) -> Result<(), String> {
         let state = self
@@ -221,6 +262,9 @@ impl VJoyDevices for VJoyOut {
     }
 }
 
+/// What the fake joystick driver reads for an axis (Python `FakeDill.get_axis`).
+const FAKE_DRIVER_AXIS: i64 = 0;
+
 /// What actions read of other inputs and outputs: the input table through the input
 /// modules (an unclaimed input reads neutral, `gremlin/modules/inputs.py`), and vJoy
 /// outputs through the output module (`output.vjoy_value`).
@@ -228,9 +272,24 @@ pub struct AppInputs {
     pub table: InputStateTable,
     pub modules: InputModules,
     pub output: OutputModule,
+    /// Whether the driver lists a device now (`hardware.device_connected`, dill's
+    /// `device_exists`): the device list, not the input table.
+    pub devices: DeviceList,
+    /// OSC's last values (`input_cache.OscState`): a Condition, script or macro reading an
+    /// OSC input by its number gets them, not the input table's.
+    pub osc: Option<Arc<AppOscHost>>,
 }
 
+/// Asks the driver's device list whether a device (by GUID text) is plugged in.
+pub type DeviceList = Arc<dyn Fn(&str) -> bool + Send + Sync>;
+
 impl AppInputs {
+    /// The OSC host when `device_guid` is OSC's (`Joystick()[OSC]` is `OscState`).
+    fn osc_for(&self, device_guid: &str) -> Option<&AppOscHost> {
+        let osc = self.osc.as_deref()?;
+        (guid_key(device_guid) == guid_key(UUID_OSC)).then_some(osc)
+    }
+
     fn allows(&self, device_guid: &str, input_type: InputType, id: &ControlId) -> bool {
         // A uid names a Logical Device control: its device needs no claim; index 0 is never
         // claimed, so only a device that passes unfiltered passes it.
@@ -256,20 +315,54 @@ impl AppInputs {
 
 impl InputState for AppInputs {
     fn axis_value(&self, device_guid: &str, axis: &ControlId) -> f64 {
+        if let Some(osc) = self.osc_for(device_guid) {
+            return match axis {
+                ControlId::Index(n) => osc.axis_by_number(*n),
+                ControlId::Uuid(_) => 0.0,
+            };
+        }
         if !self.allows(device_guid, InputType::JoystickAxis, axis) {
             return 0.0;
+        }
+        // An axis that has not moved since the program started is read from the driver once
+        // and kept (`EventListener.axis_value`, D-02-Q7).
+        if let ControlId::Index(index) = axis {
+            if let Some(value) = self
+                .modules
+                .first_axis_read(device_guid, *index, || FAKE_DRIVER_AXIS)
+            {
+                // `axis.update(value)` only keeps the value: whether a device is connected
+                // is the driver's device list (`hardware.device_connected`), not an input.
+                self.table.set_value(&Event::new(
+                    InputType::JoystickAxis,
+                    InputId::Index(*index),
+                    device_guid,
+                    InputValue::Axis(value),
+                ));
+            }
         }
         self.table.axis_value(device_guid, axis)
     }
     fn button_pressed(&self, device_guid: &str, button: &ControlId) -> bool {
+        if let Some(osc) = self.osc_for(device_guid) {
+            return matches!(button, ControlId::Index(n) if osc.button_by_number(*n));
+        }
         self.allows(device_guid, InputType::JoystickButton, button)
             && self.table.button_pressed(device_guid, button)
     }
     fn button_switched_on(&self, device_guid: &str, button: &ControlId) -> bool {
+        // An OSC input has no "Switched on" (`JoystickCondition.State.get_switched`).
+        if self.osc_for(device_guid).is_some() {
+            return false;
+        }
         self.allows(device_guid, InputType::JoystickButton, button)
             && self.table.button_switched_on(device_guid, button)
     }
     fn hat_direction(&self, device_guid: &str, hat: &ControlId) -> HatDirection {
+        // OSC has no hats (`OscState.hat` raises).
+        if self.osc_for(device_guid).is_some() {
+            return HatDirection::Center;
+        }
         if !self.allows(device_guid, InputType::JoystickHat, hat) {
             return HatDirection::Center;
         }
@@ -282,7 +375,11 @@ impl InputState for AppInputs {
         self.key_allowed(scan_code, extended) && self.table.key_switched_on(scan_code, extended)
     }
     fn device_connected(&self, device_guid: &str) -> bool {
-        self.table.device_connected(device_guid)
+        // An OSC input always counts as there (its own missing case is E8).
+        if self.osc_for(device_guid).is_some() {
+            return true;
+        }
+        (self.devices)(device_guid)
     }
     fn vjoy_value(&self, vjoy_id: u32, input_type: InputType, id: u32) -> InputValue {
         self.output.vjoy_value(vjoy_id, input_type, id)
@@ -346,14 +443,10 @@ impl XboxPads for XboxOut {
     }
 }
 
-/// What the hook hears of each key sent (scan code, extended, pressed).
-pub type KeyHook = Arc<dyn Fn(Key, bool) + Send + Sync>;
-
 #[derive(Default)]
 struct SentLists {
     keys: Vec<Value>,
     mouse: Vec<Value>,
-    hook: Option<KeyHook>,
 }
 
 /// Keys and mouse input the program sent, in order (Python `SentInput`); nothing reaches
@@ -372,10 +465,13 @@ impl Sent {
         Value::Array(lock(&self.0).keys.clone())
     }
 
-    /// Hands every key sent from now on to `hook` as well, as the keyboard hook would
-    /// hear it (`test_api.keybd_event` calls `g_keyboard_callbacks`).
-    pub fn set_hook(&self, hook: Option<KeyHook>) {
-        lock(&self.0).hook = hook;
+    /// Remembers one key (`SentInput.key`).
+    pub fn record_key(&self, key: Key, down: bool) {
+        lock(&self.0).keys.push(json!({
+            "scan_code": key.scan_code,
+            "extended": key.extended,
+            "pressed": down,
+        }));
     }
 
     pub fn mouse(&self) -> Value {
@@ -391,19 +487,50 @@ impl Sent {
 
 impl KeySender for Sent {
     fn send_key(&mut self, key: Key, down: bool) {
-        let hook = {
-            let mut lists = lock(&self.0);
-            lists.keys.push(json!({
-                "scan_code": key.scan_code,
-                "extended": key.extended,
-                "pressed": down,
-            }));
-            lists.hook.clone()
-        };
-        // Outside the lock: the hook may send or read.
-        if let Some(hook) = hook {
-            hook(key, down);
+        self.record_key(key, down);
+    }
+}
+
+/// The program's key sender in test mode (Python's fake `win32api.keybd_event`, called by
+/// `keyboard._sender_loop`): the key is remembered, then heard by the keyboard hook's queue as
+/// an injected key that is not marked own (`test_api._install_input`: `KeyEvent(.., True)`).
+pub fn fake_key_send(sent: Sent, heard: Arc<dyn Fn(KeyEvent) + Send + Sync>) -> SendFn {
+    Arc::new(move |inputs: &[Input]| {
+        for input in inputs {
+            let Some(key) = input.as_keyboard() else {
+                continue;
+            };
+            let extended = key.flags & KEYEVENTF_EXTENDEDKEY != 0;
+            let down = key.flags & KEYEVENTF_KEYUP == 0;
+            let scan_code = u32::from(key.scan);
+            sent.record_key(
+                Key {
+                    scan_code,
+                    extended,
+                    virtual_code: u32::from(key.vk),
+                },
+                down,
+            );
+            heard(KeyEvent {
+                scan_code: scan_code & 0xFF,
+                is_extended: extended,
+                is_pressed: down,
+                is_injected: true,
+                is_own: false,
+            });
         }
+        u32::try_from(inputs.len()).unwrap_or(u32::MAX)
+    })
+}
+
+/// The key sender the actions write to: `WinKeySender`'s queue and sender thread over the
+/// fake send function, shared so Stop can wait for it (`keyboard.wait_sent`).
+#[derive(Clone)]
+pub struct SharedKeys(pub Arc<WinKeySender>);
+
+impl KeySender for SharedKeys {
+    fn send_key(&mut self, key: Key, down: bool) {
+        self.0.send_key_shared(key, down);
     }
 }
 
@@ -494,6 +621,12 @@ mod tests {
             "not running"
         );
         assert_eq!(module.run_started(RunScope::new()), vec![1]);
+        // Opened: every control written at rest first (`VJoy.__init__` -> `reset`).
+        assert_eq!(
+            out.read()["1"]["changes"].as_array().unwrap().len(),
+            8 + 64 + 2
+        );
+        out.clear();
         assert!(module.write_vjoy(1, VJoyWrite::Button(3, true)));
         assert!(module.write_vjoy(1, VJoyWrite::Axis(1, 0.5)));
         assert!(module.write_vjoy(1, VJoyWrite::Hat(1, HatDirection::NorthWest)));
@@ -542,6 +675,8 @@ mod tests {
             None,
         );
         let table = InputStateTable::new();
+        // The axis has moved (had a value), so it is not read from the driver.
+        modules.calibrate(&stick, 1, 0);
         for (t, n, v) in [
             (InputType::JoystickButton, 1, InputValue::Button(true)),
             (InputType::JoystickButton, 2, InputValue::Button(true)),
@@ -558,6 +693,8 @@ mod tests {
             table,
             modules,
             output: module.clone(),
+            devices: Arc::new(|_| false),
+            osc: None,
         };
         assert!(inputs.button_pressed(&stick, &ControlId::Index(1)));
         assert!(
@@ -582,6 +719,111 @@ mod tests {
             InputValue::Button(false),
             "not held"
         );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_axis_by_its_place_in_the_axis_list_is_found_on_the_held_device() {
+        let dir = folder("axis-at");
+        let fake = Arc::new(FakeVJoy::new(&[1]));
+        let (module, out) = module(&dir, &fake, &Arc::new(FakeXbox::new()));
+        assert_eq!(out.axis_at(1, 1), Some(1));
+        assert_eq!(out.axis_at(1, 8), Some(8));
+        assert_eq!(out.axis_at(1, 9), None, "the fake has eight axes");
+        assert_eq!(out.axis_at(1, 0), None, "places count from 1");
+        assert_eq!(out.axis_at(2, 1), None, "no such device");
+        // The module opens the device only for a claimed axis (vJoy 1 claims axis 1).
+        module.run_started(RunScope::new());
+        assert_eq!(module.linear_axis_id(1, 1), Some(1));
+        assert_eq!(module.linear_axis_id(1, 9), None);
+        module.run_stopped();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_axis_that_has_not_moved_is_read_from_the_driver_once() {
+        let dir = folder("first-read");
+        let (module, _) = module(
+            &dir,
+            &Arc::new(FakeVJoy::new(&[1])),
+            &Arc::new(FakeXbox::new()),
+        );
+        let modules = InputModules::new();
+        let stick = guid_text(&gremlin_drivers::fakes::stick_guid());
+        let sources = GateSources {
+            sticks: vec![gremlin_core::modules::ConnectedDevice {
+                guid: stick.clone(),
+                name: "Test Stick".into(),
+            }],
+            ..GateSources::default()
+        };
+        modules.reload(&dir, &sources, None);
+        let table = InputStateTable::new();
+        let inputs = AppInputs {
+            table: table.clone(),
+            modules: modules.clone(),
+            output: module,
+            devices: Arc::new(|_| false),
+            osc: None,
+        };
+        // Axis 1 is claimed; it has not moved, so the driver's 0 is read once (centre).
+        assert!(!modules.axis_seen(&stick, 1));
+        assert_eq!(inputs.axis_value(&stick, &ControlId::Index(1)), 0.0);
+        assert!(modules.axis_seen(&stick, 1));
+        assert!(
+            !table.device_connected(&stick),
+            "reading the driver does not make a device connected"
+        );
+        // A later value is kept: the driver is not read again.
+        table.set(&gremlin_core::event::Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(1),
+            &stick,
+            InputValue::Axis(0.75),
+        ));
+        assert_eq!(inputs.axis_value(&stick, &ControlId::Index(1)), 0.75);
+        // An axis nothing claims is neutral and not read.
+        assert_eq!(inputs.axis_value(&stick, &ControlId::Index(2)), 0.0);
+        assert!(!modules.axis_seen(&stick, 2));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_device_is_connected_when_the_device_list_has_it_not_when_the_table_does() {
+        let dir = folder("connected");
+        let (module, _) = module(
+            &dir,
+            &Arc::new(FakeVJoy::new(&[1])),
+            &Arc::new(FakeXbox::new()),
+        );
+        let stick = guid_text(&gremlin_drivers::fakes::stick_guid());
+        let table = InputStateTable::new();
+        let listed = Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let on_list = Arc::clone(&listed);
+        let wanted = stick.clone();
+        let inputs = AppInputs {
+            table: table.clone(),
+            modules: InputModules::new(),
+            output: module,
+            devices: Arc::new(move |guid| {
+                guid == wanted && on_list.load(std::sync::atomic::Ordering::SeqCst)
+            }),
+            osc: None,
+        };
+        // Listed, though no input of it was ever seen (`dill.device_exists`).
+        assert!(!table.device_connected(&stick));
+        assert!(inputs.device_connected(&stick));
+        assert!(!inputs.device_connected("some-other-device"));
+        // Unplugged: gone from the list, though the table still saw its inputs.
+        table.set(&gremlin_core::event::Event::new(
+            InputType::JoystickButton,
+            InputId::Index(1),
+            &stick,
+            InputValue::Button(true),
+        ));
+        listed.store(false, std::sync::atomic::Ordering::SeqCst);
+        assert!(table.device_connected(&stick));
+        assert!(!inputs.device_connected(&stick));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -643,13 +885,38 @@ mod tests {
     }
 
     #[test]
-    fn keys_and_mouse_are_remembered() {
-        let mut sent = Sent::default();
+    fn the_fake_send_function_remembers_keys_and_the_hook_queue_hears_them() {
+        use gremlin_os_win::sendinput::key_input;
+        let sent = Sent::default();
         let heard = Arc::new(Mutex::new(Vec::new()));
         let hear = Arc::clone(&heard);
-        sent.set_hook(Some(Arc::new(move |key: Key, down| {
-            lock(&hear).push((key.scan_code, down));
-        })));
+        let send = fake_key_send(sent.clone(), Arc::new(move |event| lock(&hear).push(event)));
+        let key = Key {
+            scan_code: 0x1DE,
+            extended: true,
+            virtual_code: 0x41,
+        };
+        assert_eq!(send(&[key_input(key, true), key_input(key, false)]), 2);
+        assert_eq!(
+            sent.keys(),
+            json!([
+                {"scan_code": 0x1DE, "extended": true, "pressed": true},
+                {"scan_code": 0x1DE, "extended": true, "pressed": false},
+            ]),
+            "remembered as sent"
+        );
+        // As the hook hears it: the scan code cut to a byte, injected, and not marked own
+        // (`test_api._install_input`).
+        let events = lock(&heard).clone();
+        assert_eq!(events.len(), 2);
+        assert_eq!(events[0].scan_code, 0xDE);
+        assert!(events[0].is_extended && events[0].is_pressed && events[0].is_injected);
+        assert!(!events[0].is_own && !events[1].is_pressed);
+    }
+
+    #[test]
+    fn keys_and_mouse_are_remembered() {
+        let mut sent = Sent::default();
         sent.send_key(
             Key {
                 scan_code: 30,
@@ -658,7 +925,6 @@ mod tests {
             },
             true,
         );
-        assert_eq!(*lock(&heard), vec![(30, true)], "the hook hears the key");
         sent.button(MouseButton::Forward, true);
         sent.wheel(1);
         assert_eq!(

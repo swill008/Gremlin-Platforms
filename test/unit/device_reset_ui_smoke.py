@@ -123,7 +123,6 @@ def _set(name: str, value: object) -> bool:
 
 
 from gremlin import hidhide_setup  # noqa: E402
-from gremlin.ui import hidhide as hh  # noqa: E402
 
 _FAKES = {
     "driver_present": lambda: True,
@@ -141,7 +140,7 @@ _FAKES = {
     "_gremlin_exe": lambda: r"C:\Gremlin\joystick_gremlin.exe",
 }
 for _name, _fake in _FAKES.items():
-    for _mod in (hidhide_driver, hh, hidhide_setup):
+    for _mod in (hidhide_driver, hidhide_setup):
         if hasattr(_mod, _name):
             setattr(_mod, _name, _fake)
 

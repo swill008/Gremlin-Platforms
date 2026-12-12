@@ -198,6 +198,7 @@ def main() -> None:
     import gremlin.ui.device  # noqa: F401  (Gremlin.Device)
     import gremlin.ui.folder_memory  # noqa: F401  (FilePicker)
     import gremlin.ui.osc_card_status  # noqa: F401  (OscCardStatus)
+    import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
 
     def result(name: str, value: object) -> None:
         print(f"RESULT {name} {json.dumps(value)}", flush=True)
@@ -208,6 +209,7 @@ def main() -> None:
         gremlinActive = QtCore.Property(bool, fget=lambda self: False, notify=changed)
 
     app = QtGui.QGuiApplication(sys.argv[:1])
+    inert_drivers.install()  # Gremlin.Backend, for the page's DriversModel
     QtQml.qmlRegisterSingletonType(
         QtCore.QUrl.fromLocalFile(str(qml_dir / "Style.qml")),
         "Gremlin.Style",

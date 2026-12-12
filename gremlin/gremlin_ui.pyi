@@ -69,6 +69,8 @@ def update_start_pending_install() -> bool:
     """Starts the verified installer after the program shut down; False when
     none is to start."""
 
+def update_reset_install() -> None: ...
+
 def set_xbox_backend(
     pad_count: Callable[[], int],
     set_pad_count: Callable[[int], None],
@@ -171,3 +173,157 @@ def set_reset_devices_backend(backend: ResetDevicesBackend) -> None:
 def reset_devices_changed() -> None:
     """The signal hub's device change: every open Reset Devices window lists
     the devices again."""
+
+# ---- H7: Options window list models -----------------------------------------
+
+class OptionsWindowBackend:
+    """The object set_options_window_backend takes
+    (gremlin.ui.option.OptionsWindowBackend). A key is (section, group, name)."""
+
+    def sections(
+        self,
+    ) -> list[tuple[str, list[tuple[str, list[tuple[str, str, str]]]] | None]]:
+        """(section name, display groups (title, keys) or None) per section."""
+    def group_rows(
+        self, section: str, groups: list[tuple[str, list[tuple[str, str, str]]]] | None
+    ) -> list[tuple[str, list[tuple[str, str, str]] | None, str]]:
+        """(heading, keys or None, stored group name) per group."""
+    def entry_keys(
+        self, section: str, group: str, keys: list[tuple[str, str, str]] | None
+    ) -> list[tuple[str, str, str]]: ...
+    def entry_value(self, key: tuple[str, str, str], role: str) -> object:
+        """One role ("data_type", "value", "description", "properties", "name",
+        "enabled") of one setting."""
+    def entry_description(self, key: tuple[str, str, str]) -> str: ...
+    def full_title(self, key: tuple[str, str, str]) -> str: ...
+    def search_text(self, text: str) -> str: ...
+    def set_entry(self, key: tuple[str, str, str], value: object) -> bool: ...
+    def depends_on(
+        self, key: tuple[str, str, str], changed: tuple[str, str, str]
+    ) -> bool: ...
+    def action_priorities(self) -> list[tuple[str, bool]]: ...
+    def set_action_priorities(self, rows: list[tuple[str, bool]]) -> None: ...
+    def auto_loading(self) -> list[tuple[str, str, bool]]: ...
+    def set_auto_loading(self, rows: list[tuple[str, str, bool]]) -> None: ...
+    def voices(self) -> list[str]: ...
+    def saved_voice(self) -> str: ...
+    def set_voice(self, name: str) -> None: ...
+    def processes(self) -> list[str]: ...
+
+def set_options_window_backend(backend: OptionsWindowBackend) -> None:
+    """Installs the Python side of the Options window's list models (01);
+    replaces an earlier one. A method that raises is logged and reads as
+    nothing there."""
+
+def new_config_section_model() -> int:
+    """A new parentless ConfigSectionModel; its QObject* address."""
+
+def new_config_group_model(
+    section: str, groups: list[tuple[str, list[tuple[str, str, str]]]] | None = None
+) -> int:
+    """A new parentless ConfigGroupModel; its QObject* address."""
+
+def new_config_entry_model(
+    section: str, group: str, keys: list[tuple[str, str, str]] | None = None
+) -> int:
+    """A new parentless ConfigEntryModel; its QObject* address."""
+
+def new_action_sequence_ordering() -> int:
+    """A new parentless ActionSequenceOrdering; its QObject* address."""
+
+def new_profile_auto_loading_model() -> int:
+    """A new parentless ProfileAutoLoadingModel; its QObject* address."""
+
+def new_tts_voice_selection_model() -> int:
+    """A new parentless TTSVoiceSelectionModel; its QObject* address."""
+
+def new_process_list_model() -> int:
+    """A new parentless ProcessListModel; its QObject* address."""
+
+# ---- H8: Tools > Drivers ----------------------------------------------------------
+
+class DriversBackend:
+    """The object set_drivers_backend takes
+    (gremlin.ui.rust_install._DriversBackend)."""
+
+    def installed_versions(self) -> list[tuple[str, str]]:
+        """(key, installed version or "") per driver the window lists."""
+    def app_dir(self) -> str | None: ...
+    def temp_dir(self) -> str: ...
+    def lost_path(self) -> str: ...
+    def vjoy_devices(self) -> list[tuple[int, list[str], int, int]]:
+        """(id, axes, buttons, hats) per device; raises when vJoyConfig cannot
+        be read. Called on a worker."""
+    def busy_ids(self) -> list[int]: ...
+    def launch(self, file: str, params: str) -> object:
+        """Starts the helper elevated; raises a class named Refused when the
+        administrator prompt is declined. The process may have running() and
+        close()."""
+    def restart(self) -> None: ...
+
+def set_drivers_backend(backend: DriversBackend) -> None:
+    """Installs the Python side of the Drivers window (06 S185); replaces an
+    earlier one. A reader that raises is logged and reads as nothing there."""
+
+def driver_installed_version(key: str) -> str:
+    """The installed version of "vjoy", "vigembus" or "hidhide" ("" when not
+    installed), read by gremlin_helper::drivers."""
+
+def emit_log(target: str, level: str, message: str, from_thread: bool) -> None:
+    """Test seam: one record through the Rust log macros (level: error, warn,
+    info, debug, trace), optionally from another thread joined under the GIL."""
+
+def set_drivers_test_hooks(poll_ms: int, inline_reads: bool) -> None:
+    """Test hook: the Drivers window's poll interval (ms) and whether its
+    vJoyConfig reads run on the Qt thread instead of a worker."""
+
+# ---- H9: Tools > Device Setup > HidHide -------------------------------------------
+
+class HidHideBackend:
+    """The object set_hidhide_backend takes (gremlin.ui.rust_install._HidHideBackend):
+    one Python call per method of HidHideBackend in native/crates/ui hidhide_window.rs
+    (the saved setup, the driver client, devices and pictures, programs, the Input
+    Tester, the window layout, the OS). Each keeps the try/except and log line the
+    old model had around the call."""
+
+def set_hidhide_backend(backend: HidHideBackend) -> None:
+    """Installs the Python side of the HidHide window; replaces an earlier one."""
+
+def hidhide_devices_changed() -> None:
+    """Python's device_change_event: every HidHide window lists the devices again."""
+
+def hidhide_result_changed() -> None:
+    """The Input Tester's result watcher fired: the HidHide windows that watch it
+    read the result again."""
+# ---- H12: Tools > History ---------------------------------------------------------
+
+class HistoryBackend:
+    """The object set_history_backend takes
+    (gremlin.ui.rust_install._HistoryBackend)."""
+
+    def read(self, replace: bool) -> None:
+        """Reads History again; `replace` forgets the entries read before."""
+    def tags(self) -> list[tuple[str, str]]:
+        """(entry id, tag) of each restored entry."""
+    def visible(self, filter: str, search: str) -> list[tuple[str, bool]]:
+        """(id, is a "History cleared" entry) of the entries that show, newest
+        first, restores left out."""
+    def grouping(self, ids: list[str]) -> list[tuple[str, str]]:
+        """(thing, day) of each id."""
+    def text(self, id: str, name: str) -> str:
+        """"when", "areaName", "title", "day", "time" or "effect" of an entry."""
+    def normalise_filter(self, text: str) -> str: ...
+    def detail(self, id: str, tag: str | None) -> tuple[str, str, str]:
+        """(details JSON, diffRows JSON, diffBlocks JSON)."""
+    def restore(self, id: str, which: str, outside: bool) -> tuple[str, bool]:
+        """(result JSON, ok)."""
+    def summary(self) -> str: ...
+    def clear_all(self) -> str: ...
+
+def set_history_backend(backend: HistoryBackend) -> None:
+    """Installs the Python side of the History window (08 S12); replaces an
+    earlier one. A call that raises is logged and reads as nothing."""
+
+def history_written() -> None:
+    """The History writer wrote an entry (any thread): every live HistoryModel
+    reads again once 300 ms pass without another write."""

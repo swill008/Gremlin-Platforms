@@ -729,10 +729,9 @@ def test_the_hint_sits_under_the_box_above_the_bottom_line() -> None:
 
 
 def test_the_vjoy_choice_has_the_presets_and_custom() -> None:
-    from gremlin.ui import drivers_model
-
     assert [_const("VJoyPresetOne"), _const("VJoyPresetTwo")] == list(drivers.PRESETS)
-    assert _const("VJoyCustom") == drivers_model.CUSTOM
+    # drivers_window.rs CUSTOM (the Rust Drivers window keeps the word).
+    assert _const("VJoyCustom") == "Custom"
     create = _routine(_code(), "procedure CreateDriverPages;")
     assert "VJoyPresetBox := TNewComboBox.Create(DriversPage);" in create
     assert "VJoyPresetBox.Style := csDropDownList;" in create
@@ -908,9 +907,7 @@ def _axes_from_report(value: str) -> tuple[str, ...]:
 
 
 def test_existing_devices_change_only_when_edited_with_the_warning() -> None:
-    from gremlin.ui import drivers_model
-
-    assert _const("VJoyWarning") == drivers_model.VJOY_WARNING
+    # drivers_window.rs VJOY_WARNING is the same sentence.
     assert _const("VJoyWarning") == (
         "Running games will lose the vJoy devices until they restart."
     )

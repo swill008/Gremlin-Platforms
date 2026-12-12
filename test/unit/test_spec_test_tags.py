@@ -92,7 +92,8 @@ def _bad_refs(
     current = ""
     for part in re.split(r"[,;]\s*", tag):
         if part.strip().strip("`").startswith("rs:"):
-            bad += _bad_rust_ref(part.strip(), _rust_tests() if rust is None else rust)
+            ref = part.strip().strip("`")
+            bad += _bad_rust_ref(ref, _rust_tests() if rust is None else rust)
             continue
         text = re.sub(r"\[.*$", "", part).strip().strip("`")
         text = text.rpartition("/")[2]
@@ -151,6 +152,7 @@ def test_a_rust_tag_is_checked() -> None:
     ]
     both = "test_a.py::x, rs:core::tests::crate_name"
     assert _bad_refs(both, {"test_a": {"x"}}, rust) == []
+    assert _bad_refs("`rs:core::wiring::merge_two_axes`", {}, rust) == []
 
 
 def test_the_rust_scan_finds_cargo_test_paths() -> None:

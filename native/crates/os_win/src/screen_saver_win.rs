@@ -16,8 +16,13 @@
 //!   controller usages. The window procedure only calls [`InputClock::note_input`] and the
 //!   handlers set with [`RawListener::set_handlers`].
 //!
-//! Everything here only reads, except [`WinApi::start_screen_saver`] and
-//! [`WinApi::power_off_displays`]; tests never call those.
+//! * [`RealDisablerSeams`]: the Device Helper's elevated start (ShellExecuteExW "runas"),
+//!   its pipe ([`crate::pipe`], link "helper"), the key file and Windows' device status
+//!   (cfgmgr32) for `gremlin_core::screen_saver::disabler` (Python `gremlin/device_disable.py`
+//!   `_real_launcher`, `_pipe_listener`, `_write_key`, `device_status`).
+//!
+//! Everything here only reads, except [`WinApi::start_screen_saver`],
+//! [`WinApi::power_off_displays`] and [`RealDisablerSeams`]'s launch; tests never call those.
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -27,14 +32,21 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::screen_saver::device_disable::{DISABLED, ENABLED, NOT_PRESENT};
+use gremlin_core::screen_saver::disabler::{
+    helper_command, ArrivalFn, DeviceWatch, DisablerSeams, HelperConnection, HelperListener,
+    HelperProcess, HelperProgram, LaunchError, ERROR_CANCELLED,
+};
 use gremlin_core::screen_saver::{InputClock, Listener, WindowsApi};
 use gremlin_core::screen_saver::{RESET_KEYBOARD, RESET_MOUSE};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, StopFn, ThreadHandle};
+use gremlin_core::wire::{Frame, PipeError, FRAME_HARD_CAP, IO_TIMEOUT};
 use windows::core::{GUID, PCWSTR, PWSTR};
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
-    CM_Get_DevNode_PropertyW, CM_Get_DevNode_Registry_PropertyW, CM_Get_Device_IDW, CM_Get_Parent,
-    CM_Locate_DevNodeW, CM_LOCATE_DEVNODE_NORMAL,
+    CM_Get_DevNode_PropertyW, CM_Get_DevNode_Registry_PropertyW, CM_Get_DevNode_Status,
+    CM_Get_Device_IDW, CM_Get_Parent, CM_Locate_DevNodeW, CM_DEVNODE_STATUS_FLAGS,
+    CM_LOCATE_DEVNODE_NORMAL, CM_PROB,
 };
 use windows::Win32::Devices::HumanInterfaceDevice::{
     HidD_GetProductString, HidP_GetButtonCaps, HidP_GetCaps, HidP_GetValueCaps, HidP_Input,
@@ -64,8 +76,8 @@ use windows::Win32::System::StationsAndDesktops::{
 };
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::System::Threading::{
-    GetCurrentThreadId, OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_FORMAT,
-    PROCESS_QUERY_LIMITED_INFORMATION,
+    GetCurrentThreadId, GetProcessId, OpenProcess, QueryFullProcessImageNameW, WaitForSingleObject,
+    PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::Input::{
@@ -74,7 +86,10 @@ use windows::Win32::UI::Input::{
     RIDEV_INPUTSINK, RIDEV_REMOVE, RIDI_DEVICENAME, RIDI_PREPARSEDDATA, RID_HEADER, RID_INPUT,
     RIM_TYPEHID, RIM_TYPEKEYBOARD, RIM_TYPEMOUSE,
 };
-use windows::Win32::UI::Shell::SHQueryUserNotificationState;
+use windows::Win32::UI::Shell::{
+    SHQueryUserNotificationState, ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SEE_MASK_NO_CONSOLE,
+    SHELLEXECUTEINFOW,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetForegroundWindow,
     GetMessageW, GetWindowThreadProcessId, KillTimer, PeekMessageW, PostMessageW,
@@ -83,6 +98,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WINDOW_EX_STYLE, WINDOW_STYLE, WNDCLASSEXW,
 };
 
+use crate::pipe;
 use crate::sendinput::OWN_KEY_MARK;
 
 const WM_INPUT: u32 = 0x00FF;
@@ -301,6 +317,160 @@ pub fn raw_input_press(dw_type: u32, key_flags: u16, mouse_button_flags: u16) ->
 /// A mouse wheel turn (vertical or horizontal).
 pub fn raw_input_wheel(dw_type: u32, mouse_button_flags: u16) -> bool {
     dw_type == RIM_TYPEMOUSE.0 && mouse_button_flags & RI_MOUSE_WHEELS != 0
+}
+
+/// What one WM_INPUT frame hands on (the window procedure's hand-off, Python `_window_proc`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RawNote {
+    /// Not counted, not remembered (a HID report with game controllers off, another type).
+    Nothing,
+    /// A game controller report: only remembered.
+    Controller(u64),
+    /// Keyboard or mouse input for [`InputClock::note_input`].
+    Input {
+        own: bool,
+        source: Option<u64>,
+        kind: &'static str,
+        press: bool,
+        wheel: bool,
+    },
+}
+
+/// The hand-off of one raw input record (`controllers`: the game controller usages are on).
+pub fn raw_input_note(raw: &RAWINPUT, controllers: bool) -> RawNote {
+    let dw_type = raw.header.dwType;
+    let source = raw.header.hDevice.0 as usize as u64;
+    if dw_type == RIM_TYPEHID.0 {
+        return if controllers {
+            RawNote::Controller(source)
+        } else {
+            RawNote::Nothing
+        };
+    }
+    // SAFETY: the type says which union member the system filled; both are plain integers.
+    let (extra, key_flags, button_flags) = unsafe {
+        if dw_type == RIM_TYPEMOUSE.0 {
+            (
+                raw.data.mouse.ulExtraInformation,
+                0,
+                raw.data.mouse.Anonymous.Anonymous.usButtonFlags,
+            )
+        } else {
+            (
+                raw.data.keyboard.ExtraInformation,
+                raw.data.keyboard.Flags,
+                0,
+            )
+        }
+    };
+    let kind = raw_input_kind(dw_type, extra);
+    if kind.is_empty() {
+        return RawNote::Nothing;
+    }
+    RawNote::Input {
+        own: kind == "own",
+        source: (source != 0).then_some(source),
+        kind: if dw_type == RIM_TYPEMOUSE.0 {
+            RESET_MOUSE
+        } else {
+            RESET_KEYBOARD
+        },
+        press: raw_input_press(dw_type, key_flags, button_flags),
+        wheel: raw_input_wheel(dw_type, button_flags),
+    }
+}
+
+/// The display state a WM_POWERBROADCAST carries: only PBT_POWERSETTINGCHANGE of the console
+/// display state; dimmed counts as on.
+pub fn power_broadcast_display(w_param: usize, setting: &POWERBROADCAST_SETTING) -> Option<bool> {
+    if w_param != PBT_POWERSETTINGCHANGE {
+        return None;
+    }
+    let data: &[u8] = if setting.DataLength == 0 {
+        &[]
+    } else {
+        &setting.Data[..1]
+    };
+    display_state_on(&setting.PowerSetting, data)
+}
+
+/// The one power-off message: (window, message, wParam, lParam) to the listener's window;
+/// Err when there is none (nothing is sent).
+pub fn power_off_message(hwnd: usize) -> Result<(usize, u32, usize, isize), String> {
+    if hwnd == 0 {
+        return Err("no listener window to send the power-off to".into());
+    }
+    Ok((hwnd, WM_SYSCOMMAND, SC_MONITORPOWER, MONITOR_OFF))
+}
+
+/// SSM2: the window in front is the program's own (by process id; 0 = none in front).
+pub fn foreground_is_own_pid(foreground_pid: u32, own_pid: u32) -> bool {
+    foreground_pid != 0 && foreground_pid == own_pid
+}
+
+/// The screen saver runs: the one this program started still runs (Windows' flag stayed 0
+/// while it ran), else Windows' flag.
+pub fn screen_saver_runs(started_running: bool, windows_flag: impl FnOnce() -> bool) -> bool {
+    started_running || windows_flag()
+}
+
+/// The physical device of a raw input device's path ("" when it has no path).
+pub fn physical_id_of_path(path: &str, physical: impl FnOnce(&str) -> String) -> String {
+    if path.is_empty() {
+        return String::new();
+    }
+    physical(&instance_id_from_path(path))
+}
+
+/// The ConfigFlags device property (12 S34: a device counts as disabled while its
+/// ConfigFlags disabled bit is set): the Windows SDK's CM_DRP_CONFIGFLAGS, 0x0B. Python
+/// read 0x0A (CM_DRP_DRIVER) by mistake until 2026-12-11; both now read 0x0B.
+pub const STATUS_FLAGS_PROPERTY: u32 = 0x0B;
+const DN_HAS_PROBLEM: u32 = 0x0000_0400;
+const CM_PROB_DISABLED: u32 = 22;
+const CONFIGFLAG_DISABLED: u32 = 0x0000_0001;
+
+/// Python `device_status`'s decision: not located or no status = "not present"; the
+/// disabled problem or the disabled config flag (read: Some) = "disabled"; else "enabled".
+pub fn status_of_devnode(status: Option<(u32, u32)>, config_flags: Option<u32>) -> &'static str {
+    let Some((status, problem)) = status else {
+        return NOT_PRESENT;
+    };
+    if status & DN_HAS_PROBLEM != 0 && problem == CM_PROB_DISABLED {
+        return DISABLED;
+    }
+    if config_flags.is_some_and(|f| f & CONFIGFLAG_DISABLED != 0) {
+        return DISABLED;
+    }
+    ENABLED
+}
+
+/// "enabled" | "disabled" | "not present" from Windows' configuration manager (no admin).
+pub fn device_status(device_id: &str) -> String {
+    let Some(node) = locate_devnode(device_id) else {
+        return NOT_PRESENT.into();
+    };
+    let mut status = CM_DEVNODE_STATUS_FLAGS(0);
+    let mut problem = CM_PROB(0);
+    // SAFETY: both are valid out pointers; `node` came from CM_Locate_DevNodeW.
+    let rc = unsafe { CM_Get_DevNode_Status(&mut status, &mut problem, node, 0) };
+    if rc.0 != 0 {
+        return NOT_PRESENT.into();
+    }
+    let mut flags = 0u32;
+    let mut size = std::mem::size_of::<u32>() as u32;
+    // SAFETY: `flags` holds `size` bytes, which the call is told.
+    let rc = unsafe {
+        CM_Get_DevNode_Registry_PropertyW(
+            node,
+            STATUS_FLAGS_PROPERTY,
+            None,
+            Some((&mut flags as *mut u32).cast::<c_void>()),
+            &mut size,
+            0,
+        )
+    };
+    status_of_devnode(Some((status.0, problem.0)), (rc.0 == 0).then_some(flags)).into()
 }
 
 /// Python `os.path.expandvars` on Windows (`ntpath.expandvars`): `%NAME%`, `$NAME`,
@@ -893,6 +1063,20 @@ fn foreground_program_name() -> String {
     full.rsplit(['\\', '/']).next().unwrap_or("").to_owned()
 }
 
+fn spi_screen_saver_running() -> bool {
+    let mut running = 0i32;
+    // SAFETY: SPI_GETSCREENSAVERRUNNING writes one BOOL to `running`.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETSCREENSAVERRUNNING,
+            0,
+            Some((&mut running as *mut i32).cast::<c_void>()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    ok.is_ok() && running != 0
+}
+
 // ------------------------------------------------------------------ WindowsApi
 
 /// The real [`WindowsApi`].
@@ -991,31 +1175,19 @@ impl WindowsApi for WinApi {
     }
 
     fn screen_saver_running(&self) -> bool {
-        {
+        let started = {
             let mut saver = lock(&self.saver);
-            if let Some(child) = saver.as_mut() {
-                match child.try_wait() {
-                    Ok(None) => return true,
-                    _ => *saver = None,
-                }
+            let runs = matches!(saver.as_mut().map(Child::try_wait), Some(Ok(None)));
+            if !runs {
+                *saver = None;
             }
-        }
-        let mut running = 0i32;
-        // SAFETY: SPI_GETSCREENSAVERRUNNING writes one BOOL to `running`.
-        let ok = unsafe {
-            SystemParametersInfoW(
-                SPI_GETSCREENSAVERRUNNING,
-                0,
-                Some((&mut running as *mut i32).cast::<c_void>()),
-                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-            )
+            runs
         };
-        ok.is_ok() && running != 0
+        screen_saver_runs(started, spi_screen_saver_running)
     }
 
     fn foreground_is_own(&self) -> bool {
-        let pid = foreground_pid();
-        pid != 0 && pid == std::process::id()
+        foreground_is_own_pid(foreground_pid(), std::process::id())
     }
 
     fn fullscreen_busy(&self) -> bool {
@@ -1067,20 +1239,10 @@ impl WindowsApi for WinApi {
     /// Windows. Not a broadcast: that reaches every window of every program (found on the
     /// user's PC 2026-11-15).
     fn power_off_displays(&self) -> Result<(), String> {
-        let hwnd = POWER_WINDOW.load(Ordering::SeqCst);
-        if hwnd == 0 {
-            return Err("no listener window to send the power-off to".into());
-        }
+        let (hwnd, msg, w, l) = power_off_message(POWER_WINDOW.load(Ordering::SeqCst))?;
         // SAFETY: posting to a window that may be gone only makes the call fail.
-        unsafe {
-            PostMessageW(
-                Some(HWND(hwnd as *mut c_void)),
-                WM_SYSCOMMAND,
-                WPARAM(SC_MONITORPOWER),
-                LPARAM(MONITOR_OFF),
-            )
-        }
-        .map_err(|e| e.to_string())
+        unsafe { PostMessageW(Some(HWND(hwnd as *mut c_void)), msg, WPARAM(w), LPARAM(l)) }
+            .map_err(|e| e.to_string())
     }
 
     fn foreground_program(&self) -> String {
@@ -1108,7 +1270,7 @@ impl WindowsApi for WinApi {
     }
 
     fn device_physical_id(&self, handle: u64) -> String {
-        physical_device(&instance_id_from_path(&raw_device_path(handle)))
+        physical_id_of_path(&raw_device_path(handle), physical_device)
     }
 
     fn raw_input_parts(&self) -> Result<Vec<(u64, String)>, String> {
@@ -1253,46 +1415,18 @@ fn raw_input(shared: &Shared, l_param: LPARAM) {
     if got == u32::MAX || got == 0 {
         return;
     }
-    let dw_type = raw.header.dwType;
-    let source = raw.header.hDevice.0 as usize as u64;
-    if dw_type == RIM_TYPEHID.0 {
+    match raw_input_note(&raw, shared.controllers.load(Ordering::SeqCst)) {
+        RawNote::Nothing => {}
         // Only remembered, never counted (no per-report trace).
-        if shared.controllers.load(Ordering::SeqCst) {
-            shared.input.note_controller(source);
-        }
-        return;
+        RawNote::Controller(source) => shared.input.note_controller(source),
+        RawNote::Input {
+            own,
+            source,
+            kind,
+            press,
+            wheel,
+        } => shared.input.note_input(own, source, kind, press, wheel),
     }
-    // SAFETY: the type says which union member the system filled.
-    let (extra, key_flags, button_flags) = unsafe {
-        if dw_type == RIM_TYPEMOUSE.0 {
-            (
-                raw.data.mouse.ulExtraInformation,
-                0,
-                raw.data.mouse.Anonymous.Anonymous.usButtonFlags,
-            )
-        } else {
-            (
-                raw.data.keyboard.ExtraInformation,
-                raw.data.keyboard.Flags,
-                0,
-            )
-        }
-    };
-    let kind = raw_input_kind(dw_type, extra);
-    if kind.is_empty() {
-        return;
-    }
-    shared.input.note_input(
-        kind == "own",
-        (source != 0).then_some(source),
-        if dw_type == RIM_TYPEMOUSE.0 {
-            RESET_MOUSE
-        } else {
-            RESET_KEYBOARD
-        },
-        raw_input_press(dw_type, key_flags, button_flags),
-        raw_input_wheel(dw_type, button_flags),
-    );
 }
 
 fn run_timer(shared: &Shared, hwnd: HWND, id: usize, which: fn(&Handlers) -> Option<TimerHandler>) {
@@ -1347,13 +1481,10 @@ fn dispatch(
                 // SAFETY: for PBT_POWERSETTINGCHANGE Windows passes a POWERBROADCAST_SETTING
                 // that stays valid during the message; its data is read within DataLength.
                 let on = unsafe {
-                    let setting = &*(l_param.0 as *const POWERBROADCAST_SETTING);
-                    let data: &[u8] = if setting.DataLength == 0 {
-                        &[]
-                    } else {
-                        std::slice::from_raw_parts(setting.Data.as_ptr(), 1)
-                    };
-                    display_state_on(&setting.PowerSetting, data)
+                    power_broadcast_display(
+                        w_param.0,
+                        &*(l_param.0 as *const POWERBROADCAST_SETTING),
+                    )
                 };
                 let handler = lock(&shared.handlers).display_state.clone();
                 if let (Some(on), Some(handler)) = (on, handler) {
@@ -1734,6 +1865,190 @@ impl RawListener {
     }
 }
 
+// ------------------------------------------------------------------ the Device Helper seams
+
+/// The launched helper (Python `_ElevatedProcess`); the handle is closed once.
+struct ElevatedProcess {
+    handle: Mutex<Option<isize>>,
+    pid: Option<u32>,
+}
+
+impl HelperProcess for ElevatedProcess {
+    fn pid(&self) -> Option<u32> {
+        self.pid
+    }
+
+    fn running(&self) -> bool {
+        let Some(h) = *lock(&self.handle) else {
+            return true; // Windows gave no handle; rely on the connection wait
+        };
+        // SAFETY: a zero wait on the process handle this object owns.
+        unsafe { WaitForSingleObject(HANDLE(h as *mut c_void), 0) }.0 != 0
+    }
+
+    fn close(&self) {
+        if let Some(h) = lock(&self.handle).take() {
+            // SAFETY: the handle came from ShellExecuteExW and is closed once (taken).
+            let _ = unsafe { CloseHandle(HANDLE(h as *mut c_void)) };
+        }
+    }
+}
+
+impl Drop for ElevatedProcess {
+    fn drop(&mut self) {
+        HelperProcess::close(self);
+    }
+}
+
+struct PipeConnection(pipe::Connection);
+
+impl HelperConnection for PipeConnection {
+    fn send(&self, request: &Frame) -> Result<(), PipeError> {
+        self.0.send(request, IO_TIMEOUT)
+    }
+
+    fn recv(&self, timeout: Duration) -> Result<Frame, PipeError> {
+        self.0.recv(Some(timeout), FRAME_HARD_CAP)
+    }
+
+    fn close(&self) {
+        self.0.close();
+    }
+}
+
+struct PipeListener(pipe::Listener);
+
+impl HelperListener for PipeListener {
+    fn accept(
+        &self,
+        stop: &AtomicBool,
+        timeout: Duration,
+        expect_pid: Option<u32>,
+    ) -> Result<Option<Arc<dyn HelperConnection>>, PipeError> {
+        Ok(self
+            .0
+            .accept(stop, Some(timeout), expect_pid)?
+            .map(|c| Arc::new(PipeConnection(c)) as Arc<dyn HelperConnection>))
+    }
+
+    fn close(&self) {
+        self.0.close();
+    }
+}
+
+/// The real [`DisablerSeams`]: elevation, the helper pipe, the key file and the device
+/// status, and the real device watch (`device_watch_win::real_watch`, one
+/// `CM_Register_Notification` per device id, as `gremlin/device_watch.py`).
+pub struct RealDisablerSeams {
+    program: HelperProgram,
+}
+
+impl RealDisablerSeams {
+    /// The helper exe next to the program's own exe.
+    pub fn new() -> Self {
+        let dir = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(std::path::Path::to_path_buf))
+            .unwrap_or_default();
+        Self::with_program(HelperProgram::Exe(dir))
+    }
+
+    pub fn with_program(program: HelperProgram) -> Self {
+        Self { program }
+    }
+}
+
+impl Default for RealDisablerSeams {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl DisablerSeams for RealDisablerSeams {
+    fn helper_command(
+        &self,
+        pipe: &str,
+        journal: &std::path::Path,
+        key: &std::path::Path,
+    ) -> (String, String) {
+        helper_command(&self.program, pipe, journal, key, std::process::id())
+    }
+
+    /// ShellExecuteExW "runas" of the helper, hidden; does not wait.
+    fn launch(&self, file: &str, parameters: &str) -> Result<Arc<dyn HelperProcess>, LaunchError> {
+        let verb = wide("runas");
+        let wfile = wide(file);
+        let wparams = wide(parameters);
+        let dir = std::path::Path::new(file)
+            .parent()
+            .map(|d| d.display().to_string())
+            .unwrap_or_default();
+        let wdir = wide(&dir);
+        let mut info = SHELLEXECUTEINFOW {
+            cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+            fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NO_CONSOLE,
+            lpVerb: PCWSTR(verb.as_ptr()),
+            lpFile: PCWSTR(wfile.as_ptr()),
+            lpParameters: PCWSTR(wparams.as_ptr()),
+            lpDirectory: if dir.is_empty() {
+                PCWSTR::null()
+            } else {
+                PCWSTR(wdir.as_ptr())
+            },
+            nShow: 0, // SW_HIDE
+            ..Default::default()
+        };
+        // SAFETY: `info` is a valid SHELLEXECUTEINFOW whose strings outlive the call.
+        if let Err(e) = unsafe { ShellExecuteExW(&mut info) } {
+            if e.code() == windows::core::HRESULT::from_win32(ERROR_CANCELLED) {
+                return Err(LaunchError::Refused);
+            }
+            return Err(LaunchError::Failed(format!("ShellExecuteExW failed: {e}")));
+        }
+        let handle = (!info.hProcess.0.is_null()).then_some(info.hProcess.0 as isize);
+        // The helper exe is the process that connects (Python `_connects_itself`).
+        let own = matches!(self.program, HelperProgram::Exe(_));
+        let pid = match handle {
+            // SAFETY: a live process handle from ShellExecuteExW.
+            Some(h) if own => {
+                Some(unsafe { GetProcessId(HANDLE(h as *mut c_void)) }).filter(|p| *p != 0)
+            }
+            _ => None,
+        };
+        Ok(Arc::new(ElevatedProcess {
+            handle: Mutex::new(handle),
+            pid,
+        }))
+    }
+
+    /// The helper pipe: the current user and elevated administrators may open it.
+    fn listen(&self, address: &str, authkey: &[u8]) -> Result<Arc<dyn HelperListener>, String> {
+        pipe::Listener::new(address, authkey, "helper", true)
+            .map(|l| Arc::new(PipeListener(l)) as Arc<dyn HelperListener>)
+            .map_err(|e| e.to_string())
+    }
+
+    fn write_key(&self, path: &std::path::Path, key: &[u8]) -> Result<(), String> {
+        pipe::write_private_file(path, key).map_err(|e| e.to_string())
+    }
+
+    fn status(&self, device_id: &str) -> Result<String, String> {
+        Ok(device_status(device_id))
+    }
+
+    fn watch(&self, on_arrival: ArrivalFn) -> Result<Arc<dyn DeviceWatch>, String> {
+        Ok(crate::device_watch_win::real_watch(on_arrival))
+    }
+
+    fn random_bytes(&self, n: usize) -> Vec<u8> {
+        let mut out = vec![0u8; n];
+        if getrandom::fill(&mut out).is_err() {
+            log::error!(target: "system", "Screen Saver Mode: no random bytes for the helper key");
+        }
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1979,5 +2294,455 @@ mod tests {
         assert!(!l.listening());
         assert!(threads::running().iter().all(|n| !n.contains(THREAD_NAME)));
         assert_eq!(POWER_WINDOW.load(Ordering::SeqCst), 0);
+    }
+
+    // RUST-SSM-REST (GAP-SSM): Python's names from test_ssm_core.py and test_ssm_disable.py.
+
+    use gremlin_core::screen_saver::disabler::DeviceDisabler;
+    use windows::Win32::UI::Input::{RAWKEYBOARD, RAWMOUSE};
+
+    const KB_HANDLE: usize = 0x1001;
+
+    /// Python `_raw(dw_type, extra)`: a key down or a mouse move.
+    fn raw(dw_type: u32, extra: u32) -> RAWINPUT {
+        // SAFETY: an all-zero RAWINPUT is a valid record.
+        let mut r: RAWINPUT = unsafe { std::mem::zeroed() };
+        r.header.dwType = dw_type;
+        if dw_type == RIM_TYPEMOUSE.0 {
+            r.data.mouse.ulExtraInformation = extra;
+        } else if dw_type == RIM_TYPEKEYBOARD.0 {
+            r.data.keyboard.ExtraInformation = extra;
+        }
+        r
+    }
+
+    fn set_buttons(r: &mut RAWINPUT, flags: u16) {
+        r.data.mouse.Anonymous.Anonymous.usButtonFlags = flags;
+    }
+
+    fn set_key_flags(r: &mut RAWINPUT, flags: u16) {
+        r.data.keyboard.Flags = flags;
+    }
+
+    fn press(r: &RAWINPUT) -> bool {
+        // SAFETY: the record was built by the test; both members are plain integers.
+        let (k, b) = unsafe {
+            (
+                r.data.keyboard.Flags,
+                r.data.mouse.Anonymous.Anonymous.usButtonFlags,
+            )
+        };
+        let k = if r.header.dwType == RIM_TYPEKEYBOARD.0 {
+            k
+        } else {
+            0
+        };
+        let b = if r.header.dwType == RIM_TYPEMOUSE.0 {
+            b
+        } else {
+            0
+        };
+        raw_input_press(r.header.dwType, k, b)
+    }
+
+    #[test]
+    fn test_raw_input_kind() {
+        let own = OWN_KEY_MARK as u32;
+        let kind = |r: RAWINPUT| match raw_input_note(&r, false) {
+            RawNote::Input { own: true, .. } => "own",
+            RawNote::Input { .. } => "input",
+            _ => "",
+        };
+        assert_eq!(kind(raw(0, 0)), "input");
+        assert_eq!(kind(raw(1, 0)), "input");
+        assert_eq!(kind(raw(1, 12345)), "input");
+        assert_eq!(kind(raw(0, own)), "own");
+        assert_eq!(kind(raw(1, own)), "own");
+        assert_eq!(kind(raw(2, 0)), ""); // HID: never counts
+    }
+
+    #[test]
+    fn test_raw_structs_match_windows_layout() {
+        // x64 sizes from the Windows SDK (winuser.h).
+        if std::mem::size_of::<usize>() == 8 {
+            assert_eq!(std::mem::size_of::<RAWINPUTHEADER>(), 24);
+        }
+        assert_eq!(std::mem::size_of::<RAWMOUSE>(), 24);
+        assert_eq!(std::mem::size_of::<RAWKEYBOARD>(), 16);
+        assert_eq!(std::mem::offset_of!(RAWMOUSE, ulExtraInformation), 20);
+    }
+
+    #[test]
+    fn test_input_clock_never_registers_in_tests() {
+        let l = RawListener::new(Arc::new(InputClock::new(Arc::new(SystemClock))), false);
+        assert!(l.start().is_err());
+        assert!(!l.listening());
+    }
+
+    #[test]
+    fn test_input_clock_never_registers_power_notifications_in_tests() {
+        // The power notification is registered on the listener's thread only: with the
+        // hooks off no thread starts, so nothing is registered.
+        let l = RawListener::new(Arc::new(InputClock::new(Arc::new(SystemClock))), false);
+        assert_eq!(l.start(), Err("input hooks are off".into()));
+        assert!(!l.listening());
+        assert_eq!(l.notify_error(), "");
+    }
+
+    #[test]
+    fn test_own_mouse_input_is_marked() {
+        let inp = crate::sendinput::button_input(gremlin_core::output::MouseButton::Left, true)
+            .and_then(|i| i.as_mouse())
+            .expect("a mouse record");
+        assert_eq!(inp.extra_info, OWN_KEY_MARK);
+    }
+
+    #[test]
+    fn test_window_proc_passes_device_and_kind() {
+        let mut frames = [raw(1, 0), raw(0, 0), raw(0, OWN_KEY_MARK as u32)];
+        frames[0].header.hDevice = HANDLE(KB_HANDLE as *mut c_void);
+        frames[1].header.hDevice = HANDLE(std::ptr::null_mut()); // sent by a program
+        let got: Vec<RawNote> = frames.iter().map(|f| raw_input_note(f, false)).collect();
+        // The keyboard frame is a key down; the mouse frames only move.
+        assert_eq!(
+            got,
+            vec![
+                RawNote::Input {
+                    own: false,
+                    source: Some(KB_HANDLE as u64),
+                    kind: RESET_KEYBOARD,
+                    press: true,
+                    wheel: false
+                },
+                RawNote::Input {
+                    own: false,
+                    source: None,
+                    kind: RESET_MOUSE,
+                    press: false,
+                    wheel: false
+                },
+                RawNote::Input {
+                    own: true,
+                    source: None,
+                    kind: RESET_MOUSE,
+                    press: false,
+                    wheel: false
+                },
+            ]
+        );
+        // A game controller report is only remembered, and only while watched.
+        let mut hid = raw(2, 0);
+        hid.header.hDevice = HANDLE(7 as *mut c_void);
+        assert_eq!(raw_input_note(&hid, true), RawNote::Controller(7));
+        assert_eq!(raw_input_note(&hid, false), RawNote::Nothing);
+    }
+
+    fn setting(guid: GUID, value: u8) -> POWERBROADCAST_SETTING {
+        POWERBROADCAST_SETTING {
+            PowerSetting: guid,
+            DataLength: 4,
+            Data: [value],
+        }
+    }
+
+    #[test]
+    fn test_window_proc_hands_the_display_state_on() {
+        let mut got = Vec::new();
+        for value in [1u8, 0, 2] {
+            got.extend(power_broadcast_display(
+                PBT_POWERSETTINGCHANGE,
+                &setting(GUID_CONSOLE_DISPLAY_STATE, value),
+            ));
+        }
+        got.extend(power_broadcast_display(
+            PBT_POWERSETTINGCHANGE,
+            &setting(GUID_VIDEO_SUBGROUP, 1),
+        ));
+        got.extend(power_broadcast_display(
+            0x000A,
+            &setting(GUID_CONSOLE_DISPLAY_STATE, 1),
+        ));
+        assert_eq!(got, vec![true, false, true]); // dimmed counts as on
+    }
+
+    #[test]
+    fn test_device_path_helpers() {
+        let path = r"\\?\HID#VID_046d&PID_C08B&MI_00#d&24e7354&0&0000#{378de44c}";
+        assert_eq!(
+            instance_id_from_path(path),
+            r"HID\VID_046d&PID_C08B&MI_00\d&24e7354&0&0000"
+        );
+        assert_eq!(vid_pid_text(path), "VID_046D PID_C08B");
+        assert_eq!(vid_pid_text("ROOT#RDP_KBD#0000"), "");
+    }
+
+    #[test]
+    fn test_power_off_goes_to_the_listener_window_not_every_window() {
+        let message = power_off_message(4242).expect("one message");
+        assert_eq!(message, (4242, 0x0112, 0xF170, 2));
+        assert_ne!(message.0, 0xFFFF); // HWND_BROADCAST
+    }
+
+    #[test]
+    fn test_power_off_with_no_listener_window_sends_nothing() {
+        assert!(power_off_message(0).is_err());
+    }
+
+    #[test]
+    fn test_raw_input_press_flags() {
+        let mut key = raw(1, 0);
+        assert!(press(&key));
+        set_key_flags(&mut key, 0x01); // RI_KEY_BREAK: key up
+        assert!(!press(&key));
+        set_key_flags(&mut key, 0x02); // RI_KEY_E0, down
+        assert!(press(&key));
+        let mut mouse = raw(0, 0);
+        assert!(!press(&mouse)); // movement
+        for down in [0x0001, 0x0004, 0x0010, 0x0040, 0x0100] {
+            set_buttons(&mut mouse, down);
+            assert!(press(&mouse));
+        }
+        for other in [0x0002, 0x0008, 0x0020, 0x0080, 0x0200, 0x0400, 0x0800] {
+            set_buttons(&mut mouse, other); // ups, wheels
+            assert!(!press(&mouse));
+        }
+        assert!(!press(&raw(2, 0)));
+    }
+
+    #[test]
+    fn test_raw_input_wheel_flags() {
+        let mut r = raw(0, 0);
+        for (flags, want) in [(0x0400, true), (0x0800, true), (0x0001, false), (0, false)] {
+            set_buttons(&mut r, flags);
+            let RawNote::Input { press, wheel, .. } = raw_input_note(&r, false) else {
+                panic!("mouse input")
+            };
+            assert_eq!(wheel, want);
+            assert_eq!(press, flags == 0x0001);
+        }
+        let k = raw(1, 0);
+        assert!(matches!(
+            raw_input_note(&k, false),
+            RawNote::Input { wheel: false, .. }
+        ));
+    }
+
+    #[test]
+    fn test_device_physical_id_from_the_path() {
+        let mut seen = Vec::new();
+        let got = physical_id_of_path(r"\\?\HID#A&Col01#1#{g}", |id| {
+            seen.push(id.to_owned());
+            r"USB\A".to_owned()
+        });
+        assert_eq!(got, r"USB\A");
+        assert_eq!(seen, vec![r"HID\A&Col01\1".to_owned()]);
+        // No path (Windows could not read it): "" and no lookup.
+        assert_eq!(physical_id_of_path("", |_| unreachable!()), "");
+    }
+
+    #[test]
+    fn test_started_screen_saver_counts_as_running_while_windows_says_no() {
+        assert!(!screen_saver_runs(false, || false));
+        assert!(screen_saver_runs(true, || false));
+    }
+
+    #[test]
+    fn test_windows_flag_still_counts_without_a_started_screen_saver() {
+        assert!(screen_saver_runs(false, || true));
+    }
+
+    #[test]
+    fn test_ssm2_foreground_is_own_compares_the_process_id() {
+        let me = std::process::id();
+        assert!(foreground_is_own_pid(me, me));
+        assert!(!foreground_is_own_pid(me + 1, me));
+        assert!(!foreground_is_own_pid(0, me));
+    }
+
+    #[test]
+    fn test_device_status_reads_the_disabled_flag() {
+        // A present device, running with no problem (DN_DRIVER_LOADED | DN_STARTED).
+        let running = Some((0x0000_000A, 0));
+        for (flags, expected) in [
+            (Some(0x1), DISABLED),
+            (Some(0x401), DISABLED),
+            (Some(0x400), ENABLED),
+            (None, ENABLED),
+        ] {
+            assert_eq!(status_of_devnode(running, flags), expected);
+        }
+        assert_eq!(status_of_devnode(Some((0x400, 22)), None), DISABLED);
+        assert_eq!(status_of_devnode(None, None), NOT_PRESENT);
+        assert_eq!(
+            STATUS_FLAGS_PROPERTY,
+            windows::Win32::Devices::DeviceAndDriverInstallation::CM_DRP_CONFIGFLAGS,
+            "the ConfigFlags property (12 S34)"
+        );
+    }
+
+    #[test]
+    fn device_status_of_an_absent_device_is_not_present() {
+        // Read-only configuration manager lookups.
+        assert_eq!(
+            device_status(r"HID\VID_FFFF&PID_FFFE\9&9999&0&0000"),
+            NOT_PRESENT
+        );
+    }
+
+    #[test]
+    fn real_seams_command_is_the_helper_exe() {
+        let seams = RealDisablerSeams::with_program(HelperProgram::Exe(r"C:\Program".into()));
+        let (file, params) =
+            seams.helper_command("ab", std::path::Path::new("J"), std::path::Path::new("K"));
+        assert_eq!(file, r"C:\Program\Gremlin Device Helper.exe");
+        assert_eq!(
+            params,
+            format!(
+                r#"--pipe "ab" --journal "J" --key "K" --parent {}"#,
+                std::process::id()
+            )
+        );
+        assert_eq!(seams.random_bytes(32).len(), 32);
+        assert!(seams.watch(Arc::new(|_: &str| {})).is_ok());
+    }
+
+    /// The real seams, except that "launch" starts an in-process helper that connects over
+    /// the real (loopback) pipe and answers every request with ok.
+    struct LoopSeams {
+        real: RealDisablerSeams,
+        quits: Arc<AtomicUsize>,
+        pings: Arc<AtomicUsize>,
+    }
+
+    struct InProcess(Arc<AtomicBool>);
+
+    impl HelperProcess for InProcess {
+        fn pid(&self) -> Option<u32> {
+            Some(std::process::id())
+        }
+        fn running(&self) -> bool {
+            !self.0.load(Ordering::SeqCst)
+        }
+        fn close(&self) {}
+    }
+
+    fn arg(params: &str, name: &str) -> String {
+        params
+            .split(&format!("--{name} \""))
+            .nth(1)
+            .and_then(|t| t.split('"').next())
+            .unwrap_or("")
+            .to_owned()
+    }
+
+    impl DisablerSeams for LoopSeams {
+        fn helper_command(
+            &self,
+            p: &str,
+            j: &std::path::Path,
+            k: &std::path::Path,
+        ) -> (String, String) {
+            self.real.helper_command(p, j, k)
+        }
+        fn launch(&self, _f: &str, params: &str) -> Result<Arc<dyn HelperProcess>, LaunchError> {
+            let pipe_name = format!(
+                "{}{}",
+                gremlin_core::device_helper_protocol::PIPE_PREFIX,
+                arg(params, "pipe")
+            );
+            let key = std::fs::read(arg(params, "key"))
+                .map_err(|e| LaunchError::Failed(e.to_string()))?;
+            let ended = Arc::new(AtomicBool::new(false));
+            let (done, quits, pings) = (ended.clone(), self.quits.clone(), self.pings.clone());
+            threads::start(
+                "test device helper",
+                move || {
+                    let conn = pipe::connect(
+                        &pipe_name,
+                        &key,
+                        "helper",
+                        Duration::from_secs(5),
+                        Some(std::process::id()),
+                    );
+                    if let Ok(conn) = conn {
+                        while let Ok(req) = conn.recv(Some(Duration::from_secs(5)), 1 << 20) {
+                            let op = req.get("op").and_then(|v| v.as_str()).unwrap_or("");
+                            if op == "quit" {
+                                quits.fetch_add(1, Ordering::SeqCst);
+                                break;
+                            }
+                            if op == "ping" {
+                                pings.fetch_add(1, Ordering::SeqCst);
+                            }
+                            let answer = serde_json::json!({"ok": true, "results": {}});
+                            if let Some(frame) = answer.as_object() {
+                                let _ = conn.send(frame, Duration::from_secs(5));
+                            }
+                        }
+                        conn.close();
+                    }
+                    done.store(true, Ordering::SeqCst);
+                },
+                None,
+            )
+            .map_err(|e| LaunchError::Failed(e.to_string()))?;
+            Ok(Arc::new(InProcess(ended)))
+        }
+        fn listen(&self, a: &str, k: &[u8]) -> Result<Arc<dyn HelperListener>, String> {
+            self.real.listen(a, k)
+        }
+        fn write_key(&self, p: &std::path::Path, k: &[u8]) -> Result<(), String> {
+            self.real.write_key(p, k)
+        }
+        fn status(&self, _id: &str) -> Result<String, String> {
+            Ok(NOT_PRESENT.into())
+        }
+        fn watch(&self, a: ArrivalFn) -> Result<Arc<dyn DeviceWatch>, String> {
+            self.real.watch(a)
+        }
+        fn random_bytes(&self, n: usize) -> Vec<u8> {
+            self.real.random_bytes(n)
+        }
+    }
+
+    #[test]
+    fn helper_starts_pings_and_quits_over_a_real_loopback_pipe() {
+        let dir = std::env::temp_dir().join(format!("gremlin_ssm_pipe_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let seams = Arc::new(LoopSeams {
+            real: RealDisablerSeams::with_program(HelperProgram::Exe(dir.clone())),
+            quits: Arc::default(),
+            pings: Arc::default(),
+        });
+        let d = DeviceDisabler::new(
+            gremlin_core::screen_saver::disabler::journal_path(&dir),
+            gremlin_core::screen_saver::disabler::key_path(&dir),
+            seams.clone(),
+            Arc::new(SystemClock),
+            10.0,
+            Arc::new(|_| {}),
+        );
+        let got: Arc<Mutex<Option<(bool, String)>>> = Arc::default();
+        let done = Arc::new(Event::new());
+        let (g, dn) = (got.clone(), done.clone());
+        d.start_helper(Box::new(move |ok, e| {
+            *lock(&g) = Some((ok, e.to_owned()));
+            dn.set();
+        }));
+        assert!(done.wait_timeout(Duration::from_secs(15)), "start finished");
+        assert_eq!(lock(&got).clone(), Some((true, String::new())));
+        assert!(d.helper_running());
+        assert_eq!(seams.pings.load(Ordering::SeqCst), 1);
+        d.stop_helper();
+        assert!(!d.helper_running());
+        let quit = Event::new();
+        for _ in 0..200 {
+            if seams.quits.load(Ordering::SeqCst) == 1 {
+                break;
+            }
+            quit.wait_timeout(Duration::from_millis(10));
+        }
+        assert_eq!(seams.quits.load(Ordering::SeqCst), 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

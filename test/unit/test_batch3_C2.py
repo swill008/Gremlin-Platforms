@@ -200,9 +200,11 @@ def test_device_change_behavior_shows_stop_and_stores_disable() -> None:
     cfg = config.Configuration()
     _ensure_registered(cfg, _DEVICE_CHANGE)
     before = cfg.value(*_DEVICE_CHANGE)
-    model = option.ConfigEntryModel("global", "general", keys=[_DEVICE_CHANGE])
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    model = rust_models.entry_model("global", "general", [_DEVICE_CHANGE])
     index = model.index(0, 0)
-    roles = {bytes(v.data()).decode(): k for k, v in model.roles.items()}
+    roles = rust_models.role_ids(model)
     try:
         choices = model.data(index, roles["properties"])["valid_options"]
         assert "Stop" in choices and "Disable" not in choices

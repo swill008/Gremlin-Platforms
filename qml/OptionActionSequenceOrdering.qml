@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import Gremlin.Config
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 import "action_kinds.js" as ActionKinds
@@ -20,10 +20,8 @@ Item {
     implicitHeight: _content.implicitHeight
     implicitWidth: _content.implicitWidth
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this row.
-    readonly property ActionSequenceOrdering _data:
-        ModelFactory.create("ActionSequenceOrdering", _root)
+    // The Rust ActionSequenceOrdering (Gremlin.Backend); it lives as long as this row.
+    readonly property ActionSequenceOrdering _data: ActionSequenceOrdering {}
 
     // Bumped whenever the stored list changes, so the groups re-read it.
     property int _rev: 0

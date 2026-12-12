@@ -179,6 +179,10 @@ fn float_or(element: &Element, name: &str, default: f64) -> Result<f64> {
 /// "input-max" (1) may be absent. "target-name" only helps the editor.
 fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
+    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    if !crate::validity::send_osc(element).is_empty() {
+        return Ok(None);
+    }
     Ok(Some(Box::new(SendOsc {
         target: string_or(element, "target", REPLY)?,
         address: string_or(element, "address", "")?,

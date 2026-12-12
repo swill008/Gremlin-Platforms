@@ -45,6 +45,9 @@ struct Relative {
     last_update: Option<SystemTime>,
     /// This loop's own token: a newer loop replaces it (`_loop_token`).
     token: u64,
+    /// `_relative_chain`: the Logical Device controls the event that last moved the loop came
+    /// through; its sends continue it, however slowly (06 S94a).
+    chain: Vec<(InputType, u32)>,
 }
 
 /// `MapToLogicalDeviceFunctor`.
@@ -95,6 +98,7 @@ impl MapToLogicalDevice {
         };
         let deflection = as_axis(event_value).unwrap_or(0.0);
         let mut state = lock(&self.relative);
+        state.chain = ctx.logical_chain();
         state.should_stop = deflection.abs() < 0.05;
         state.delta = as_axis(current).unwrap_or(0.0) * (self.axis_scaling * SCALING_MULTIPLIER);
         state.last_update = Some(ctx.now());
@@ -165,8 +169,16 @@ impl LoopStep {
         let position = InputValue::Axis(self.value);
         self.logical
             .update(InputType::JoystickAxis, self.id, position);
-        // Not under the lock: the send may run this action's own binding.
-        ctx.send_logical(logical_event(InputType::JoystickAxis, self.id, position));
+        // Not under the lock: the send may run this action's own binding. The guard follows
+        // the chain of the event that moved the loop; a send it stops ends the loop too
+        // (`_relative_write`, 06 S94).
+        let chain = lock(&self.relative).chain.clone();
+        let event = logical_event(InputType::JoystickAxis, self.id, position);
+        // The core words the notice and tells it once, as for every other send.
+        if !ctx.send_logical_in_chain(&chain, event) {
+            lock(&self.relative).running = false;
+            return;
+        }
         let mut state = lock(&self.relative);
         if state.token != self.token || !state.running {
             return;
@@ -229,6 +241,8 @@ impl Action for MapToLogicalDevice {
             _ => return false,
         };
         self.logical.update(input_type, id, sent);
+        // The send continues the chain the event is in (06 S94a); the core drops one past
+        // `MAX_HOPS` sends.
         ctx.send_logical(logical_event(input_type, id, sent));
         true
     }
@@ -604,6 +618,58 @@ mod tests {
         clock.step(Duration::from_millis(100));
         assert!(writes(&rec).is_empty());
         assert!(lock(&w).run_scope().pending() == 0);
+        lock(&w).stop();
+        assert!(t.stop(Duration::from_secs(5)).unwrap());
+    }
+
+    /// A relative loop between controls is ended by the loop guard (06 S94, S94a;
+    /// `logical_loop.guarded`): axis 1's binding moves axis 2 relatively and axis 2's moves
+    /// axis 1 back. Each step's send continues the chain of the event that moved the loop,
+    /// so after `MAX_HOPS` sends the next is dropped and its loop ends (and the other
+    /// with it), the loop reported once.
+    #[test]
+    fn a_relative_loop_between_controls_is_ended_by_the_guard() {
+        use gremlin_core::input_thread::InputThread;
+        use std::time::SystemTime;
+
+        let p = profile(
+            &[(LD, "axis", "1", "l1"), (LD, "axis", "2", "l2")],
+            &[
+                to_ld("to2", "axis", 2, &axis_props("relative", "10.0")),
+                to_ld("to1", "axis", 1, &axis_props("relative", "10.0")),
+                root("l1", &["to2"]),
+                root("l2", &["to1"]),
+            ],
+        );
+        let (w, _rec) = wiring(&p, &factory(&[register]), logical());
+        let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::from_secs(100));
+        let t: InputThread<u32> = InputThread::new(Arc::new(clock.clone()));
+        t.start().unwrap();
+        let scope = w.run_scope().clone();
+        let w = Arc::new(Mutex::new(w));
+        scope.set_host(Arc::new(t.clone()));
+        let weak = Arc::downgrade(&w);
+        scope.set_runner(Arc::new(move || {
+            if let Some(w) = weak.upgrade() {
+                lock(&w).run_due_timers();
+            }
+        }));
+        lock(&w).process_event(Event::new(
+            InputType::JoystickAxis,
+            InputId::Index(1),
+            LD,
+            InputValue::Axis(1.0),
+        ));
+        for _ in 0..160 {
+            assert!(t.wait_idle(Duration::from_secs(5)));
+            clock.step(Duration::from_millis(10));
+        }
+        assert!(t.wait_idle(Duration::from_secs(5)));
+        assert_eq!(
+            lock(&w).run_scope().pending(),
+            0,
+            "the loop between the two controls is still running"
+        );
         lock(&w).stop();
         assert!(t.stop(Duration::from_secs(5)).unwrap());
     }

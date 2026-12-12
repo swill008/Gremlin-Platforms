@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import copy
 import logging
 from typing import (
     Any,
@@ -14,8 +13,7 @@ from typing import (
 from PySide6 import QtCore
 
 import gremlin.config
-import gremlin.ui.type_aliases as ta
-from gremlin import settings_layout
+from gremlin import process_monitor, settings_layout
 from gremlin.common import SingletonMetaclass
 from gremlin.error import (
     GremlinError,
@@ -45,262 +43,70 @@ QML_IMPORT_NAME = "Gremlin.Config"
 QML_IMPORT_MAJOR_VERSION = 1
 
 
-@ta.QmlElement
-class ConfigSectionModel(QtCore.QAbstractListModel):
-    """The sections the Options window lists (main_layout()), each with its
-    groups."""
+class OptionsWindowBackend:
+    """The Options window's data for the Rust list models (ConfigSectionModel,
+    ConfigGroupModel, ConfigEntryModel, ActionSequenceOrdering,
+    ProfileAutoLoadingModel, TTSVoiceSelectionModel, ProcessListModel;
+    native/crates/ui options_window.rs). The models hold the rules; the
+    settings stay in Configuration and the option registry, the voices in
+    TTSManager and the processes in process_monitor, so this one object reads
+    and writes them. Installed by gremlin.ui.rust_install."""
 
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"name"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"groupModel"),
-    }
+    ACTION_KEY = ("action", "general", "action-priorities")
+    AUTO_LOADING_KEY = ("profile", "automation", "entries-auto-loading")
+    VOICE_KEY = ("action", "text-to-speech", "voice")
 
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        self._main_sections: list[tuple[str, list | None]] | None = None
-        self._group_models: dict[int, ConfigGroupModel] = {}
+    # The live singletons, asked each time: a test (or a restore) may replace
+    # them while this one object stays installed.
+    @property
+    def _config(self) -> gremlin.config.Configuration:
+        return gremlin.config.Configuration()
 
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._sections())
+    @property
+    def _option(self) -> MetaConfigOption:
+        return MetaConfigOption()
 
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> ConfigGroupModel | str | None:
-        if role not in self.roles:
-            return None
-        sections = self._sections()
-        if index.row() >= len(sections):
-            return None
-        title, groups = sections[index.row()]
-        match cast(str, self.roles[role]):
-            case "name":
-                return title
-            case "groupModel":
-                # One per row, owned by this model: Qt asks again and again,
-                # and a parentless model handed to QML is never freed.
-                model = self._group_models.get(index.row())
-                if model is None:
-                    model = ConfigGroupModel("", self, groups=groups)
-                    self._group_models[index.row()] = model
-                return model
-        return None
+    # The sections, groups and settings.
 
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
+    def sections(self) -> list[tuple[str, list | None]]:
+        """The sections the Options window lists (main_layout()), each with its
+        display groups; the Rust model asks once per model (a new model is made
+        each time an Options window opens)."""
+        return [(title, groups) for title, groups in main_layout()]
 
-    @QtCore.Slot(str, result=list)
-    def matchingSections(self, text: str) -> list[int]:  # noqa: N802 (QML)
-        """Rows of the sections with a setting the search text finds, matched
-        as ConfigGroup.matches does, from the models alone (no QML built)."""
-        needle = js_trim(text).lower()
-        if not needle:
-            return []
-        return [
-            row
-            for row, (_title, groups) in enumerate(self._sections())
-            if ConfigGroupModel("", groups=groups).matches(needle)
-        ]
-
-    def _settings(self) -> list[tuple[int, str, str, str]]:
-        """(section row, group title, on-screen label, History-style label)
-        of every setting, in page order."""
-        name_role = QtCore.Qt.ItemDataRole.UserRole + 5
-        out = []
-        for row, (_title, groups) in enumerate(self._sections()):
-            group_model = ConfigGroupModel("", groups=groups)
-            for title, keys, stored in group_model._combined_groups():
-                entries = ConfigEntryModel("", stored, keys=keys)
-                for index, key in enumerate(entries._keys):
-                    label = str(entries.data(entries.index(index), name_role) or "")
-                    if label:
-                        full = entry_title(key[2], "/".join(key))
-                        out.append((row, title, label, full))
-        return out
-
-    @QtCore.Slot(result=list)
-    def settingLabels(self) -> list[str]:  # noqa: N802 (QML)
-        """Every setting's on-screen label, once each, in page order (Help's
-        show:option/<label> links)."""
-        labels: list[str] = []
-        for _row, _group, label, _full in self._settings():
-            if label not in labels:
-                labels.append(label)
-        return labels
-
-    @QtCore.Slot(str, result=list)
-    def findSetting(self, label: str) -> list:  # noqa: N802 (QML)
-        """[section row, group title, on-screen label] of the setting with
-        this label (any case; a repeated label such as "Duration" also by its
-        group's name, "Tempo duration"), else []."""
-        needle = js_trim(label).lower()
-        if not needle:
-            return []
-        settings = self._settings()
-        for row, group, shown, _full in settings:
-            if shown.lower() == needle:
-                return [row, group, shown]
-        for row, group, shown, full in settings:
-            if full.lower() == needle:
-                return [row, group, shown]
-        return []
-
-    def _sections(self) -> list[tuple[str, list | None]]:
-        # main_layout() walks the whole registry; Qt asks for the sections
-        # many times while the window opens, so build it once per model. A
-        # new model is made each time an Options window opens.
-        if self._main_sections is None:
-            self._main_sections = [
-                (title, groups) for title, groups in main_layout()
-            ]
-        return self._main_sections
-
-
-@ta.QmlElement
-class ConfigGroupModel(QtCore.QAbstractListModel):
-    """The groups of one Options page. With groups given, they are display
-    groups of (title, keys); otherwise the stored groups of the section."""
-
-    changed = QtCore.Signal()
-
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"groupName"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"entryModel"),
-    }
-
-    def __init__(
-        self,
-        section: str,
-        parent: ta.OQO = None,
-        groups: list[tuple[str, list[tuple[str, str, str]]]] | None = None,
-    ) -> None:
-        super().__init__(parent)
-
-        self._config = gremlin.config.Configuration()
-        self._option = MetaConfigOption()
-        self._section_name = section
-        self._groups = groups
-        self._entry_models: dict[tuple, ConfigEntryModel] = {}
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._combined_groups())
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> ConfigEntryModel | str | None:
-        groups = self._combined_groups()
-        if index.row() >= len(groups):
-            return None
-
-        title, keys, stored = groups[index.row()]
-        match cast(str, self.roles[role]):
-            case "entryModel":
-                # One per group, owned by this model (see groupModel).
-                # Untitled groups (Folders) differ only by their keys.
-                cache_key = (title, stored, tuple(keys) if keys else None)
-                model = self._entry_models.get(cache_key)
-                if model is None:
-                    model = ConfigEntryModel(
-                        self._section_name, stored, self, keys=keys
-                    )
-                    self._entry_models[cache_key] = model
-                return model
-            case "groupName":
-                return title
-            case _:
-                return None
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
-
-    def matches(self, needle: str) -> bool:
-        """Some row of some group contains needle (trimmed, lower case)."""
-        name_role = QtCore.Qt.ItemDataRole.UserRole + 5
-        text_role = QtCore.Qt.ItemDataRole.UserRole + 3
-        for title, keys, stored in self._combined_groups():
-            # As ConfigGroup.qml: "Other" only gathers, so its title never counts.
-            heading = "" if title == "Other" else title
-            entries = ConfigEntryModel(self._section_name, stored, keys=keys)
-            for row in range(entries.rowCount()):
-                ix = entries.index(row)
-                name = entries.data(ix, name_role) or ""
-                try:
-                    text = entries.data(ix, text_role) or ""
-                except KeyError:
-                    # A stored setting without a description: the page
-                    # shows none either.
-                    text = ""
-                if needle in f"{heading} {name} {text}".lower():
-                    return True
-        return False
-
-    def _combined_groups(
-        self,
-    ) -> list[tuple[str, list[tuple[str, str, str]] | None, str]]:
-        """(heading, keys or None, stored group name) for each group."""
-        if self._groups is not None:
-            return [(title, keys, title) for title, keys in self._groups]
-        names = set(
-            self._config.groups(self._section_name)
-            + self._option.groups(self._section_name)
-        )
+    def group_rows(
+        self, section: str, groups: list[tuple[str, list[tuple[str, str, str]]]] | None
+    ) -> list[tuple[str, list | None, str]]:
+        """(heading, keys or None, stored group name) for each group. With
+        groups given, they are display groups of (title, keys); otherwise the
+        stored groups of the section."""
+        if groups is not None:
+            return [(title, keys, title) for title, keys in groups]
+        names = set(self._config.groups(section) + self._option.groups(section))
         ordered = sorted(names, key=lambda name: (GROUP_ORDER.get(name, 50), name))
         # Shown as the group's heading; the stored key itself never changes.
         return [
             (str(GROUP_TITLES.get(name, name)), None, str(name)) for name in ordered
         ]
 
-
-@ta.QmlElement
-class ConfigEntryModel(QtCore.QAbstractListModel):
-    """The settings of one Options group. With keys given, exactly those
-    (section, group, name) settings in that order; otherwise every setting
-    stored in the section's group."""
-
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"data_type"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"value"),
-        QtCore.Qt.ItemDataRole.UserRole + 3: QtCore.QByteArray(b"description"),
-        QtCore.Qt.ItemDataRole.UserRole + 4: QtCore.QByteArray(b"properties"),
-        QtCore.Qt.ItemDataRole.UserRole + 5: QtCore.QByteArray(b"name"),
-        # False while the setting has no effect (ENABLED_WHEN).
-        QtCore.Qt.ItemDataRole.UserRole + 6: QtCore.QByteArray(b"enabled"),
-    }
-
-    def __init__(
-        self,
-        section: str,
-        group: str,
-        parent: ta.OQO = None,
-        keys: list[tuple[str, str, str]] | None = None,
-    ) -> None:
-        super().__init__(parent)
-
-        self._config = gremlin.config.Configuration()
-        self._option = MetaConfigOption()
-        self._section_name = section
-        self._group_name = group
+    def entry_keys(
+        self, section: str, group: str, keys: list[tuple[str, str, str]] | None
+    ) -> list[tuple[str, str, str]]:
+        """The settings of one group: exactly keys given, in that order;
+        otherwise every setting stored in the section's group. Hidden ones are
+        left out."""
         if keys is None:
             stored = set(
                 self._config.entries(section, group)
                 + self._option.entries(section, group)
             )
             keys = [(section, group, name) for name in sorted(stored)]
-        self._keys = [key for key in keys if key not in HIDDEN]
+        shown = [(k[0], k[1], k[2]) for k in keys]
+        return [key for key in shown if key not in HIDDEN]
 
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._keys)
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> Any:  # noqa: ANN401  (a value, its text or its properties)
-        if (
-            not index.isValid()
-            or index.row() >= len(self._keys)
-            or role not in self.roles
-        ):
-            return None
-        section, group, name = self._keys[index.row()]
-        role_name = bytes(self.roles[role].data()).decode()
+    def entry_value(self, key: tuple[str, str, str], role_name: str) -> Any:  # noqa: ANN401
+        """One role of one setting (a value, its text or its properties)."""
+        section, group, name = key
         if role_name == "name":
             return entry_title(name)
         if role_name == "enabled":
@@ -338,37 +144,85 @@ class ConfigEntryModel(QtCore.QAbstractListModel):
                 value = PropertyType.to_string(value)
         return value
 
-    def setData(
-        self,
-        index: ta.ModelIndex,
-        value: Any,  # noqa: ANN401  (a switch's bool, a field's text)
-        role: int = QtCore.Qt.ItemDataRole.EditRole,
-    ) -> bool:
-        if not index.isValid() or index.row() >= len(self._keys):
-            return False
-        section, group, name = self._keys[index.row()]
+    def entry_description(self, key: tuple[str, str, str]) -> str:
+        """A setting's description as the search reads it: "" for a stored
+        setting without one (the page shows none either)."""
+        try:
+            return self.entry_value(key, "description") or ""
+        except KeyError:
+            return ""
+
+    def full_title(self, key: tuple[str, str, str]) -> str:
+        """The History-style title: a name Options shows in more than one
+        group gets its group's title first."""
+        return entry_title(key[2], "/".join(key))
+
+    def search_text(self, text: str) -> str:
+        """Search text as the Options search compares it."""
+        return js_trim(text).lower()
+
+    def set_entry(self, key: tuple[str, str, str], value: Any) -> bool:  # noqa: ANN401
+        """Changes a stored setting (a switch's bool, a field's text); raises
+        for a setting that is not stored."""
+        section, group, name = key
         if not self._config.exists(section, group, name):
             raise GremlinError(
                 f"Cannot set data for non-config entry {section}.{group}.{name}"
             )
-        if self.roles[role] == "value":
-            done = change_setting((section, group, name), value)
-            self.dataChanged.emit(index, index, [role])
-            # Rows that depend on this one turn usable or greyed out.
-            enabled_role = QtCore.Qt.ItemDataRole.UserRole + 6
-            for row, key in enumerate(self._keys):
-                rule = ENABLED_WHEN.get(key)
-                if rule is not None and rule[0] == (section, group, name):
-                    dependent = self.index(row, 0)
-                    self.dataChanged.emit(dependent, dependent, [enabled_role])
-            return done
-        return False
+        return change_setting((section, group, name), value)
 
-    def flags(self, index: ta.ModelIndex) -> QtCore.Qt.ItemFlag:
-        return super().flags(index) | QtCore.Qt.ItemFlag.ItemIsEditable
+    def depends_on(
+        self, key: tuple[str, str, str], changed: tuple[str, str, str]
+    ) -> bool:
+        """key has a rule (ENABLED_WHEN) that names changed as the setting it
+        depends on."""
+        rule = ENABLED_WHEN.get((key[0], key[1], key[2]))
+        return rule is not None and rule[0] == (changed[0], changed[1], changed[2])
 
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
+    # The Add Action menu (ActionSequenceOrdering).
+
+    def action_priorities(self) -> list[tuple[str, bool]]:
+        rows = self._config.value(*self.ACTION_KEY)
+        return [(name, bool(shown)) for name, shown in rows]
+
+    def set_action_priorities(self, rows: list[tuple[str, bool]]) -> None:
+        # Lists, as stored: set() compares with ==, and a list is not a tuple.
+        self._config.set(*self.ACTION_KEY, [[name, shown] for name, shown in rows])
+
+    # Profile auto-loading (ProfileAutoLoadingModel).
+
+    def auto_loading(self) -> list[tuple[str, str, bool]]:
+        return [
+            (profile, executable, bool(enabled))
+            for profile, executable, enabled in self._config.value(
+                *self.AUTO_LOADING_KEY
+            )
+        ]
+
+    def set_auto_loading(self, rows: list[tuple[str, str, bool]]) -> None:
+        self._config.set(
+            *self.AUTO_LOADING_KEY,
+            [[profile, executable, enabled] for profile, executable, enabled in rows],
+        )
+
+    # Text-to-speech voices (TTSVoiceSelectionModel).
+
+    def voices(self) -> list[str]:
+        """Starts the speech engine and lists the installed voices' names."""
+        TTSManager().prepare_engine()
+        return [voice.name() for voice in TTSManager().available_voices()]
+
+    def saved_voice(self) -> str:
+        return self._config.value(*self.VOICE_KEY) or ""
+
+    def set_voice(self, name: str) -> None:
+        self._config.set(*self.VOICE_KEY, name)
+        TTSManager().update_voice(name)
+
+    # Running processes (ProcessListModel).
+
+    def processes(self) -> list[str]:
+        return list(process_monitor.list_current_processes())
 
 
 class BaseMetaConfigOptionWidget:
@@ -383,120 +237,9 @@ class BaseMetaConfigOptionWidget:
         )
 
 
-@ta.QmlElement
-class ActionSequenceOrdering(QtCore.QAbstractListModel, BaseMetaConfigOptionWidget):
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"name"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"visible"),
-        QtCore.Qt.ItemDataRole.UserRole + 3: QtCore.QByteArray(b"index"),
-    }
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        QtCore.QAbstractListModel.__init__(self, parent)
-        BaseMetaConfigOptionWidget.__init__(self)
-
-        self._config = gremlin.config.Configuration()
-        self._cfg_key = ["action", "general", "action-priorities"]
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._config.value(*self._cfg_key))
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> bool | int | str:
-        if role not in self.roles:
-            raise GremlinError("Invalid role encountered")
-
-        data = self._config.value(*self._cfg_key)[index.row()]
-        match cast(str, self.roles[role]):
-            case "name":
-                return data[0]
-            case "visible":
-                return data[1]
-            case "index":
-                return index.row()
-            case _:
-                raise GremlinError(f"Unknown role name {role}")
-
-    def setData(
-        self,
-        index: ta.ModelIndex,
-        value: bool,
-        role: int = QtCore.Qt.ItemDataRole.EditRole,
-    ) -> bool:
-        # A copy: editing the stored list in place would defeat set()'s
-        # "changed?" check and save every time.
-        data = copy.deepcopy(self._config.value(*self._cfg_key))
-        match cast(str, self.roles[role]):
-            case "visible":
-                data[index.row()][1] = value
-                self._config.set(*self._cfg_key, data)
-                self.dataChanged.emit(index, index, [role])
-                return True
-            case "index":
-                return False
-            case _:
-                return False
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
-
-    @QtCore.Slot(int, int)
-    def move(self, source_index: int, target_index: int) -> None:
-        """Moves the row to sit just before target_index (as shown before the move)."""
-        if source_index < target_index:
-            # The rows below the source shift up once it is taken out.
-            target_index -= 1
-        if source_index == target_index:
-            return
-        self.layoutAboutToBeChanged.emit()
-        # A copy: editing the stored list in place would defeat set()'s
-        # "changed?" check and save every time.
-        data = copy.deepcopy(self._config.value(*self._cfg_key))
-        item = data.pop(source_index)
-        data.insert(target_index, item)
-        self._config.set(*self._cfg_key, data)
-        self.layoutChanged.emit()
-
-    @QtCore.Slot(int, bool)
-    def setShown(self, row: int, shown: bool) -> None:
-        """Offers the action in the Add Action menu, or not."""
-        self.setData(self.index(row, 0), shown, QtCore.Qt.ItemDataRole.UserRole + 2)
-
-    @QtCore.Slot("QVariantList", int, int)
-    def moveAmong(self, rows: list, source: int, before: int) -> None:
-        """Reorders one kind of action among its own rows: source goes just
-        before the row before (-1: after the last). Every other action keeps
-        its place, so the order across kinds (the first three are the quick
-        adds in an action's menu) stays as it was."""
-        rows = [int(r) for r in rows]
-        if source not in rows or source == before:
-            return
-        order = [r for r in rows if r != source]
-        order.insert(order.index(before) if before in order else len(order), source)
-        if order == rows:
-            return
-        self.layoutAboutToBeChanged.emit()
-        # A copy: editing the stored list in place would defeat set()'s
-        # "changed?" check and save every time.
-        data = copy.deepcopy(self._config.value(*self._cfg_key))
-        items = [data[r] for r in order]
-        for slot, item in zip(rows, items):
-            data[slot] = item
-        self._config.set(*self._cfg_key, data)
-        self.layoutChanged.emit()
-
-    @QtCore.Slot()
-    def resetDefaults(self) -> None:
-        """The order and choice a new install starts with: Map to vJoy, Macro
-        and Response Curve first, the rest by name, every one offered."""
-        first = ["Map to vJoy", "Macro", "Response Curve"]
-        names = [name for name, _shown in self._config.value(*self._cfg_key)]
-        rest = sorted(n for n in names if n not in first)
-        ordered = [n for n in first if n in names] + rest
-        self.beginResetModel()
-        self._config.set(*self._cfg_key, [[name, True] for name in ordered])
-        self.endResetModel()
+class ActionSequenceOrdering(BaseMetaConfigOptionWidget):
+    """The Options row's page; its model is the Rust ActionSequenceOrdering
+    (Gremlin.Backend)."""
 
     def _qml_path(self) -> str:
         return (
@@ -504,151 +247,20 @@ class ActionSequenceOrdering(QtCore.QAbstractListModel, BaseMetaConfigOptionWidg
         )
 
 
-@ta.QmlElement
-class ProfileAutoLoadingModel(QtCore.QAbstractListModel, BaseMetaConfigOptionWidget):
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"profile"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"executable"),
-        QtCore.Qt.ItemDataRole.UserRole + 3: QtCore.QByteArray(b"isEnabled"),
-    }
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        QtCore.QAbstractListModel.__init__(self, parent)
-        BaseMetaConfigOptionWidget.__init__(self)
-
-        self._config = gremlin.config.Configuration()
-        self._cfg_key = ["profile", "automation", "entries-auto-loading"]
-
-    @QtCore.Slot()
-    def newEntry(self) -> None:
-        """Creates a new empty auto-load entry."""
-        self.beginInsertRows(QtCore.QModelIndex(), self.rowCount(), self.rowCount())
-        # A copy: editing the stored list in place would defeat set()'s
-        # "changed?" check and save every time.
-        data = copy.deepcopy(self._config.value(*self._cfg_key))
-        data.append(["", "", False])
-        self._config.set(*self._cfg_key, data)
-        self.endInsertRows()
-
-    @QtCore.Slot(int)
-    def removeEntry(self, index: int) -> None:
-        self.beginRemoveRows(QtCore.QModelIndex(), index, index)
-        # A copy: editing the stored list in place would defeat set()'s
-        # "changed?" check and save every time.
-        data = copy.deepcopy(self._config.value(*self._cfg_key))
-        del data[index]
-        self._config.set(*self._cfg_key, data)
-        self.endRemoveRows()
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._config.value(*self._cfg_key))
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> bool | str:
-        data = self._config.value(*self._cfg_key)[index.row()]
-        match cast(str, self.roles[role]):
-            case "profile":
-                return data[0]
-            case "executable":
-                return data[1]
-            case "isEnabled":
-                return data[2]
-            case _:
-                raise GremlinError(f"Unknown role name {role}")
-
-    def setData(
-        self,
-        index: ta.ModelIndex,
-        value: bool | str,
-        role: int = QtCore.Qt.ItemDataRole.EditRole,
-    ) -> bool:
-        # A copy: editing the stored list in place would defeat set()'s
-        # "changed?" check and save every time.
-        data = copy.deepcopy(self._config.value(*self._cfg_key))
-        match cast(str, self.roles[role]):
-            case "profile":
-                data[index.row()][0] = value
-                self._config.set(*self._cfg_key, data)
-                return True
-            case "executable":
-                data[index.row()][1] = value
-                self._config.set(*self._cfg_key, data)
-                return True
-            case "isEnabled":
-                data[index.row()][2] = value
-                self._config.set(*self._cfg_key, data)
-                return True
-            case _:
-                return False
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
+class ProfileAutoLoadingModel(BaseMetaConfigOptionWidget):
+    """The Options row's page; its model is the Rust ProfileAutoLoadingModel
+    (Gremlin.Backend)."""
 
     def _qml_path(self) -> str:
         return "file:///" + QtCore.QFile("qml:OptionProfileAutoLoading.qml").fileName()
 
 
-_DEFAULT_VOICE = "(default)"
-
-
-@ta.QmlElement
-class TTSVoiceSelectionModel(QtCore.QAbstractListModel, BaseMetaConfigOptionWidget):
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"name"),
-    }
-
-    currentIndexChanged = QtCore.Signal()
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        QtCore.QAbstractListModel.__init__(self, parent)
-        BaseMetaConfigOptionWidget.__init__(self)
-
-        TTSManager().prepare_engine()
-        # Row 0 is the system's default voice: shown when none is saved or
-        # the saved one is no longer installed (09 Q12, S59).
-        self._voices = [_DEFAULT_VOICE] + [
-            voice.name() for voice in TTSManager().available_voices()
-        ]
-        self._config = gremlin.config.Configuration()
-        self._cfg_key = ["action", "text-to-speech", "voice"]
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._voices)
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> str | None:
-        if role == QtCore.Qt.ItemDataRole.UserRole + 1:
-            return self._voices[index.row()]
-        return None
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
+class TTSVoiceSelectionModel(BaseMetaConfigOptionWidget):
+    """The Options row's page; its model is the Rust TTSVoiceSelectionModel
+    (Gremlin.Backend)."""
 
     def _qml_path(self) -> str:
         return "file:///" + QtCore.QFile("qml:OptionTTSVoiceSelection.qml").fileName()
-
-    def _get_current_index(self) -> int:
-        saved = self._config.value(*self._cfg_key)
-        if saved and saved in self._voices[1:]:
-            return self._voices.index(saved, 1)
-        return 0
-
-    def _set_current_index(self, index: int) -> None:
-        if not (0 <= index < len(self._voices)):
-            return
-        name = self._voices[index] if index > 0 else ""
-        self._config.set(*self._cfg_key, name)
-        TTSManager().update_voice(name)
-        self.currentIndexChanged.emit()
-
-    currentIndex = QtCore.Property(
-        int,
-        fget=_get_current_index,
-        fset=_set_current_index,
-        notify=currentIndexChanged,
-    )
 
 
 class OptionPointer(BaseMetaConfigOptionWidget):

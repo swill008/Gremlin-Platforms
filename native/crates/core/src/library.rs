@@ -36,6 +36,7 @@ use time::{Duration as TimeDuration, OffsetDateTime, PrimitiveDateTime, UtcOffse
 
 use crate::clock::Clock;
 use crate::fingerprint::{library_device_key, stored_guid_key};
+use crate::history::KeptFiles;
 use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
 
@@ -132,7 +133,7 @@ pub fn file_name(text: &str) -> String {
 /// A few characters of a device id, to tell twins apart (`short_id`).
 pub fn short_id(guid: &str) -> String {
     guid.chars()
-        .filter(|c| c.is_alphanumeric())
+        .filter(|c| crate::pytext::is_alnum(*c))
         .take(8)
         .collect::<String>()
         .to_uppercase()
@@ -2107,6 +2108,125 @@ impl Library {
         }
     }
 
+    /// `restore_history(entry, side)` (S41, D-TESTLIST-1 item 14): only that entry's
+    /// change is put back (`which` "before") or done again ("after"): each pack it
+    /// touched as it was on that side (the kept copy from History, `keptFile`), and its
+    /// change of the list undone in the list as it is now. Later changes stay.
+    /// Returns what Python does: (ok, the text History shows). The module writes no
+    /// History entry; the host records it with `History::restore_title`.
+    pub fn restore_history(
+        &self,
+        entry: &Map<String, Value>,
+        which: &str,
+        kept: &dyn KeptFiles,
+    ) -> (bool, String) {
+        let which = if which == "before" { "before" } else { "after" };
+        let side = match entry.get(which) {
+            Some(Value::Object(o)) if !o.is_empty() => o,
+            _ => return (false, "There is nothing to put back.".to_owned()),
+        };
+        let other_key = if which == "before" { "after" } else { "before" };
+        let other = match entry.get(other_key) {
+            Some(Value::Object(o)) => o.clone(),
+            _ => Map::new(),
+        };
+        let mut missing: Vec<String> = Vec::new();
+        {
+            let _guard = lock(&self.lock);
+            let files = side.get("files").and_then(Value::as_array);
+            for item in files.into_iter().flatten() {
+                let rel = st(item, "file");
+                if rel.is_empty() || rel == LIST_NAME || !inside(&rel) {
+                    continue;
+                }
+                let name = rel.rsplit(['/', '\\']).next().unwrap_or(&rel).to_owned();
+                if truthy(item.get("exists")) {
+                    let kept_name = st(item, "keptFile");
+                    let Some(bytes) = kept.kept_file(&kept_name) else {
+                        missing.push(rel);
+                        continue;
+                    };
+                    if let Err(e) = self.fs.write(&rel, &bytes) {
+                        let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::Errno);
+                        return (false, format!("{name} could not be put back. {why}"));
+                    }
+                } else if self.fs.exists(&rel) {
+                    if let Err(e) = self.fs.remove_file(&rel) {
+                        let why = os_error_text(&e, &self.fs.display(&rel), OsStyle::WinError);
+                        return (false, format!("{name} could not be put back. {why}"));
+                    }
+                }
+            }
+            if side.contains_key("text") {
+                let mut text: Option<String> = match side.get("text") {
+                    None | Some(Value::Null) => None,
+                    Some(Value::String(s)) => Some(s.clone()),
+                    Some(other) => Some(other.to_string()),
+                };
+                if other.contains_key("text") {
+                    let now = self
+                        .fs
+                        .read(LIST_NAME)
+                        .ok()
+                        .flatten()
+                        .and_then(|b| String::from_utf8(b).ok());
+                    let was = match other.get("text") {
+                        None | Some(Value::Null) => None,
+                        Some(Value::String(s)) => Some(s.clone()),
+                        Some(v) => Some(v.to_string()),
+                    };
+                    match merged_list(now.as_deref(), was.as_deref(), text.as_deref()) {
+                        Ok(merged) => text = merged,
+                        // Nothing to merge into: that version as it was.
+                        Err(e) => log::warn!("Device Library: whole list put back ({e})"),
+                    }
+                }
+                let done = match &text {
+                    None => {
+                        if self.fs.exists(LIST_NAME) {
+                            self.fs
+                                .remove_file(LIST_NAME)
+                                .map_err(|e| (e, OsStyle::WinError))
+                        } else {
+                            Ok(())
+                        }
+                    }
+                    Some(t) => self
+                        .fs
+                        .write(LIST_NAME, t.as_bytes())
+                        .map_err(|e| (e, OsStyle::Errno)),
+                };
+                if let Err((e, style)) = done {
+                    let why = os_error_text(&e, &self.fs.display(LIST_NAME), style);
+                    return (
+                        false,
+                        format!("The Device Library list could not be put back. {why}"),
+                    );
+                }
+            }
+        }
+        self.drop_empty_folders(&HashSet::new());
+        let done = if which == "before" {
+            "Restored"
+        } else {
+            "Reapplied"
+        };
+        if !missing.is_empty() {
+            return (
+                true,
+                format!(
+                    "{done} that Device Library change, without these saved setups \
+                     (no copy was kept): {}.",
+                    missing.join(", ")
+                ),
+            );
+        }
+        (
+            true,
+            format!("{done} that Device Library change; later changes stay."),
+        )
+    }
+
     /// `size_bytes` (S4): the library folder's size on disk, its own files
     /// only.
     pub fn size_bytes(&self) -> u64 {
@@ -2181,6 +2301,19 @@ impl Library {
         self.fs.read(&file).ok().flatten()
     }
 
+    /// A saved setup's pack as `export_setup` reads it: `None` when the setup is gone,
+    /// `Err` the `strerror` Python's `read_bytes` gives when the file can't be read.
+    pub fn pack_read(&self, setup_key: &str) -> Option<Result<Vec<u8>, String>> {
+        let doc = self.read();
+        let (d, s) = find_setup(&doc, setup_key)?;
+        let file = st(&setups_of(&devices_of(&doc)[d])[s], "file");
+        Some(match self.fs.read(&file) {
+            Ok(Some(bytes)) => Ok(bytes),
+            Ok(None) => Err("No such file or directory".to_owned()),
+            Err(e) => Err(os_strerror(&e, OsStyle::Errno)),
+        })
+    }
+
     /// `pack_path`: a saved setup's file, `None` when it is gone.
     pub fn pack_path(&self, setup_key: &str) -> Option<String> {
         let doc = self.read();
@@ -2240,6 +2373,141 @@ pub fn part_label(part: &str) -> &'static str {
         "bindings" => "Bindings",
         _ => "",
     }
+}
+
+/// Python's `OSError` texts for the Windows error codes the Library's file work can hit
+/// (made by `tests/testdata/make_os_errors.py`): (code, `strerror` of a Windows call,
+/// the errno Python maps it to, that errno's `strerror`).
+const OS_ERRORS: [(i32, &str, i32, &str); 28] = [
+    (2, "The system cannot find the file specified", 2, "No such file or directory"),
+    (3, "The system cannot find the path specified", 2, "No such file or directory"),
+    (4, "The system cannot open the file", 24, "Too many open files"),
+    (5, "Access is denied", 13, "Permission denied"),
+    (6, "The handle is invalid", 9, "Bad file descriptor"),
+    (15, "The system cannot find the drive specified", 2, "No such file or directory"),
+    (19, "The media is write protected", 13, "Permission denied"),
+    (21, "The device is not ready", 13, "Permission denied"),
+    (29, "The system cannot write to the specified device", 13, "Permission denied"),
+    (30, "The system cannot read from the specified device", 13, "Permission denied"),
+    (32, "The process cannot access the file because it is being used by another process", 13, "Permission denied"),
+    (33, "The process cannot access the file because another process has locked a portion of the file", 13, "Permission denied"),
+    (39, "The disk is full", 22, "Invalid argument"),
+    (53, "The network path was not found", 2, "No such file or directory"),
+    (64, "The specified network name is no longer available", 22, "Invalid argument"),
+    (67, "The network name cannot be found", 2, "No such file or directory"),
+    (80, "The file exists", 17, "File exists"),
+    (82, "The directory or file cannot be created", 13, "Permission denied"),
+    (87, "The parameter is incorrect", 22, "Invalid argument"),
+    (112, "There is not enough space on the disk", 28, "No space left on device"),
+    (121, "The semaphore timeout period has expired", 22, "Invalid argument"),
+    (123, "The filename, directory name, or volume label syntax is incorrect", 22, "Invalid argument"),
+    (161, "The specified path is invalid", 2, "No such file or directory"),
+    (183, "Cannot create a file when that file already exists", 17, "File exists"),
+    (206, "The filename or extension is too long", 2, "No such file or directory"),
+    (225, "Operation did not complete successfully because the file contains a virus or potentially unwanted software", 22, "Invalid argument"),
+    (267, "The directory name is invalid", 20, "Not a directory"),
+    (1224, "The requested operation cannot be performed on a file with a user-mapped section open", 22, "Invalid argument"),
+];
+
+/// Which way Python raised the error: a C-runtime call such as `open()` (`[Errno 13]
+/// Permission denied: 'p'`) or a Windows call such as `os.unlink` (`[WinError 5] Access
+/// is denied: 'p'`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OsStyle {
+    Errno,
+    WinError,
+}
+
+/// An error's `strerror` as Python gives it (no path).
+pub fn os_strerror(e: &io::Error, style: OsStyle) -> String {
+    let Some(code) = e.raw_os_error() else {
+        return e.to_string();
+    };
+    match OS_ERRORS.iter().find(|r| r.0 == code) {
+        Some(r) if style == OsStyle::WinError => r.1.to_owned(),
+        Some(r) => r.3.to_owned(),
+        None => e.to_string(),
+    }
+}
+
+/// The Windows text of a socket error without its code or final period: Python's
+/// `OSError.strerror` for a `WinError` (`Only one usage of each socket address ...`). Rust's
+/// own text is `<text>. (os error N)`; an error without an OS code keeps its own text.
+pub fn winerror_strerror(e: &io::Error) -> String {
+    let Some(code) = e.raw_os_error() else {
+        return e.to_string();
+    };
+    let shown = e.to_string();
+    let text = shown
+        .strip_suffix(&format!("(os error {code})"))
+        .unwrap_or(&shown);
+    text.trim_end_matches(|c: char| c.is_whitespace() || c == '.')
+        .to_owned()
+}
+
+/// `str(OSError)` for a socket error: `[WinError 10048] Only one usage ...` (no path).
+pub fn winerror_text(e: &io::Error) -> String {
+    match e.raw_os_error() {
+        Some(code) => format!("[WinError {code}] {}", winerror_strerror(e)),
+        None => e.to_string(),
+    }
+}
+
+/// `str(socket.gaierror)` for a name that did not resolve: `[Errno 11001] getaddrinfo failed`.
+pub fn getaddrinfo_text(e: &io::Error) -> String {
+    format!(
+        "[Errno {}] getaddrinfo failed",
+        e.raw_os_error().unwrap_or(11001)
+    )
+}
+
+/// `str(OSError)` for an error on `path`.
+pub fn os_error_text(e: &io::Error, path: &str, style: OsStyle) -> String {
+    os_error_text_paths(e, &[path], style)
+}
+
+/// `str(OSError)` for an error on no path (`[Errno 13] Permission denied`, as `os.fsync`
+/// raises it), one path, or two (`os.replace`: `'a' -> 'b'`).
+pub fn os_error_text_paths(e: &io::Error, paths: &[&str], style: OsStyle) -> String {
+    let Some(code) = e.raw_os_error() else {
+        return e.to_string();
+    };
+    let Some(r) = OS_ERRORS.iter().find(|r| r.0 == code) else {
+        return e.to_string();
+    };
+    let shown: Vec<String> = paths
+        .iter()
+        .map(|path| {
+            let mut one = String::from("'");
+            for c in path.chars() {
+                match c {
+                    '\\' => one.push_str("\\\\"),
+                    '\'' => one.push_str("\\'"),
+                    c => one.push(c),
+                }
+            }
+            one.push('\'');
+            one
+        })
+        .collect();
+    let head = match style {
+        OsStyle::WinError => format!("[WinError {}] {}", r.0, r.1),
+        OsStyle::Errno => format!("[Errno {}] {}", r.2, r.3),
+    };
+    if shown.is_empty() {
+        head
+    } else {
+        format!("{head}: {}", shown.join(" -> "))
+    }
+}
+
+/// `util.is_inside(path, library folder)` for a relative name: not absolute, no `..`.
+fn inside(rel: &str) -> bool {
+    let bytes = rel.as_bytes();
+    if rel.starts_with(['/', '\\']) || bytes.get(1) == Some(&b':') {
+        return false;
+    }
+    !rel.split(['/', '\\']).any(|p| p == "..")
 }
 
 /// `_own_dirs`: the device folders the Library made, lower case.
@@ -2422,7 +2690,7 @@ pub fn merged_list(
     let doc_of = |t: Option<&str>| -> Option<Map<String, Value>> {
         match t {
             None => Some(empty_doc()),
-            Some(text) => match serde_json::from_str::<Value>(text) {
+            Some(text) => match crate::pyjson::parse(text) {
                 Ok(Value::Object(o)) => Some(o),
                 _ => None,
             },
@@ -2433,7 +2701,7 @@ pub fn merged_list(
     };
     let now = match now_text {
         None => empty_doc(),
-        Some(t) => match serde_json::from_str::<Value>(t) {
+        Some(t) => match crate::pyjson::parse(t) {
             Ok(Value::Object(o)) if o.get("devices").is_none_or(Value::is_array) => {
                 let mut base = empty_doc();
                 for (k, v) in o {
@@ -3980,5 +4248,226 @@ mod tests {
         assert!(empty.undo().ok);
         assert_eq!(empty.redo_text(), "Redo x");
         assert_eq!(empty.redo().error, "That change can't be put back.");
+    }
+
+    // ---- restore_history (test_library_restore_one_change.py) ----
+
+    struct KeptMap(HashMap<String, Vec<u8>>);
+
+    impl KeptFiles for KeptMap {
+        fn kept_file(&self, name: &str) -> Option<Vec<u8>> {
+            self.0.get(name).cloned()
+        }
+    }
+
+    fn list_text(f: &Fx) -> String {
+        String::from_utf8(f.lib.fs.read(LIST_NAME).unwrap().unwrap()).unwrap()
+    }
+
+    fn setup_keys(f: &Fx) -> Vec<String> {
+        f.first().setups.iter().map(|s| s.key.clone()).collect()
+    }
+
+    /// The History entry `_finish` makes for deleting setup `rel`.
+    fn delete_entry(before: &str, after: &str, rel: &str, kept: &str) -> Map<String, Value> {
+        let mut e = Map::new();
+        e.insert(
+            "before".into(),
+            json!({"text": before, "files": [{"file": rel, "exists": true, "keptFile": kept}]}),
+        );
+        e.insert(
+            "after".into(),
+            json!({"text": after, "files": [{"file": rel, "exists": false, "keptFile": ""}]}),
+        );
+        e
+    }
+
+    /// The pack's file name in the list (`setups[].file`), as History notes it.
+    fn rel_of(f: &Fx, key: &str) -> String {
+        let doc: Value = serde_json::from_str(&list_text(f)).unwrap();
+        doc["devices"][0]["setups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| key_of(s) == key)
+            .map(|s| s["file"].as_str().unwrap().to_owned())
+            .unwrap()
+    }
+
+    fn two_setups(f: &Fx) -> (String, String, String, String) {
+        let one = save(f, "test1");
+        let key1 = one.keys[0].clone();
+        let two = save(f, "test2");
+        let key2 = two.keys[0].clone();
+        let rel1 = rel_of(f, &key1);
+        let rel2 = rel_of(f, &key2);
+        (key1, key2, rel1, rel2)
+    }
+
+    #[test]
+    fn files_and_list_restoring_an_older_delete_brings_back_only_that_setup() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let (key1, key2, rel1, rel2) = two_setups(&f);
+        let both = list_text(&f);
+        assert!(f.lib.delete(&key1).ok);
+        let after_first = list_text(&f);
+        let entry = delete_entry(&both, &after_first, &rel1, "k1");
+        assert!(f.lib.delete(&key2).ok);
+        assert!(!f.lib.fs.exists(&rel1) && !f.lib.fs.exists(&rel2));
+        let kept = KeptMap(HashMap::from([("k1".to_owned(), GMAP.to_vec())]));
+        let (ok, text) = f.lib.restore_history(&entry, "before", &kept);
+        assert!(ok, "{text}");
+        assert_eq!(
+            text,
+            "Restored that Device Library change; later changes stay."
+        );
+        assert_eq!(
+            setup_keys(&f),
+            [key1],
+            "test2 stays deleted (a later change)"
+        );
+        assert_eq!(f.lib.fs.read(&rel1).unwrap().unwrap(), GMAP);
+        assert!(!f.lib.fs.exists(&rel2));
+        // Done again: only that setup goes again.
+        let (ok, text) = f.lib.restore_history(&entry, "after", &kept);
+        assert!(
+            ok && text.starts_with("Reapplied that Device Library change"),
+            "{text}"
+        );
+        assert!(setup_keys(&f).is_empty());
+        assert!(!f.lib.fs.exists(&rel1));
+    }
+
+    #[test]
+    fn files_and_list_a_later_save_stays_when_an_older_delete_is_restored() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let one = save(&f, "test1");
+        let key1 = one.keys[0].clone();
+        let rel1 = rel_of(&f, &key1);
+        let before = list_text(&f);
+        assert!(f.lib.delete(&key1).ok);
+        let entry = delete_entry(&before, &list_text(&f), &rel1, "k1");
+        let three = save(&f, "test3");
+        let key3 = three.keys[0].clone();
+        let kept = KeptMap(HashMap::from([("k1".to_owned(), GMAP.to_vec())]));
+        assert!(f.lib.restore_history(&entry, "before", &kept).0);
+        let mut keys = setup_keys(&f);
+        keys.sort();
+        let mut want = vec![key1, key3];
+        want.sort();
+        assert_eq!(keys, want);
+    }
+
+    #[test]
+    fn a_pack_with_no_kept_copy_is_named_and_the_rest_goes_on() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let one = save(&f, "test1");
+        let key1 = one.keys[0].clone();
+        let rel1 = rel_of(&f, &key1);
+        let before = list_text(&f);
+        assert!(f.lib.delete(&key1).ok);
+        let entry = delete_entry(&before, &list_text(&f), &rel1, "gone");
+        let (ok, text) = f
+            .lib
+            .restore_history(&entry, "before", &KeptMap(HashMap::new()));
+        assert!(ok);
+        assert_eq!(
+            text,
+            format!(
+                "Restored that Device Library change, without these saved setups (no copy was kept): {rel1}."
+            )
+        );
+        // The list is back, the pack file is not.
+        assert_eq!(setup_keys(&f), [key1]);
+        assert!(!f.lib.fs.exists(&rel1));
+    }
+
+    #[test]
+    fn nothing_to_put_back_and_paths_outside_the_library_are_left_alone() {
+        let f = fx();
+        let mut entry = Map::new();
+        entry.insert("before".into(), json!({}));
+        entry.insert(
+            "after".into(),
+            json!({"files": [
+                {"file": "../escape.gmap", "exists": true, "keptFile": "k"},
+                {"file": "library.json", "exists": true, "keptFile": "k"},
+                {"file": "", "exists": true, "keptFile": "k"},
+            ]}),
+        );
+        let kept = KeptMap(HashMap::from([("k".to_owned(), b"x".to_vec())]));
+        assert_eq!(
+            f.lib.restore_history(&entry, "before", &kept),
+            (false, "There is nothing to put back.".to_owned())
+        );
+        let (ok, _) = f.lib.restore_history(&entry, "after", &kept);
+        assert!(ok);
+        assert!(!f.lib.fs.exists("../escape.gmap"));
+        assert!(
+            !f.lib.fs.exists(LIST_NAME),
+            "library.json is only put back as the list"
+        );
+    }
+
+    #[test]
+    fn a_list_the_entry_made_goes_when_the_entry_is_restored_and_nothing_changed_since() {
+        let f = fx();
+        f.module(NAME, GUID);
+        let one = save(&f, "test1");
+        let _ = one;
+        let made = list_text(&f);
+        let mut entry = Map::new();
+        entry.insert("before".into(), json!({"text": null, "files": []}));
+        entry.insert("after".into(), json!({"text": made, "files": []}));
+        let (ok, _) = f
+            .lib
+            .restore_history(&entry, "before", &KeptMap(HashMap::new()));
+        assert!(ok);
+        assert!(!f.lib.fs.exists(LIST_NAME));
+    }
+
+    // ---- OS error texts as Python's OSError gives them ----
+
+    #[test]
+    fn os_errors_read_as_python_words_them() {
+        // str(OSError) from open() / os.unlink on Windows, run in Python (make_os_errors.py).
+        let path = r"C:\x\a.gmap";
+        let err = |code| io::Error::from_raw_os_error(code);
+        assert_eq!(
+            os_error_text(&err(5), path, OsStyle::Errno),
+            r"[Errno 13] Permission denied: 'C:\\x\\a.gmap'"
+        );
+        assert_eq!(
+            os_error_text(&err(5), path, OsStyle::WinError),
+            r"[WinError 5] Access is denied: 'C:\\x\\a.gmap'"
+        );
+        assert_eq!(
+            os_strerror(&err(2), OsStyle::Errno),
+            "No such file or directory"
+        );
+        assert_eq!(
+            os_strerror(&err(2), OsStyle::WinError),
+            "The system cannot find the file specified"
+        );
+        assert_eq!(
+            os_strerror(&err(112), OsStyle::Errno),
+            "No space left on device"
+        );
+        assert_eq!(
+            os_strerror(&err(32), OsStyle::WinError),
+            "The process cannot access the file because it is being used by another process"
+        );
+        assert_eq!(
+            os_strerror(&err(206), OsStyle::Errno),
+            "No such file or directory"
+        );
+        // A code the table lacks keeps Rust's text.
+        assert_eq!(
+            os_error_text(&err(9999), path, OsStyle::Errno),
+            err(9999).to_string()
+        );
     }
 }

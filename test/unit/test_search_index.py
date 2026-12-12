@@ -416,3 +416,90 @@ def test_refresh_sources_reads_a_source_again(folder: pathlib.Path) -> None:
     assert thread is not None
     thread.join(5)
     assert len([r for r in index.rows() if r.source_name == "Plug"]) == 2
+
+
+# --- read order: an older read never replaces a newer one (01 S157, 2026-12-11) ---
+
+
+def _hold_calls(
+    index: SearchIndex,
+    plan: dict[tuple[str, int], tuple[threading.Event, threading.Event]],
+) -> dict[str, int]:
+    """Replaces index._file: the n-th read of a file named in `plan` says it
+    has started (first event), waits until released (second), then answers
+    with rows whose input id is the call's number and, for bad.xml, a
+    problem."""
+    calls: dict[str, int] = {}
+    guard = threading.Lock()
+
+    def fake(path: pathlib.Path) -> tuple[list[SearchRow], tuple[str, str] | None]:
+        with guard:
+            calls[path.name] = number = calls.get(path.name, 0) + 1
+        held = plan.get((path.name, number))
+        if held is not None:
+            held[0].set()
+            assert held[1].wait(_WAIT_S)
+        problem = (str(path), "broken") if path.name == "bad.xml" else None
+        return [] if problem else [_row(number, source_name=path.stem)], problem
+
+    index._file = fake  # type: ignore[method-assign]
+    return calls
+
+
+def test_two_quick_saves_keep_the_second_saves_rows(folder: pathlib.Path) -> None:
+    index = _index(folder)
+    started, release = threading.Event(), threading.Event()
+    _hold_calls(index, {("a.xml", 1): (started, release)})
+    first = index.file_saved(folder / "a.xml")
+    assert first is not None
+    assert started.wait(_WAIT_S)
+    second = index.file_saved(folder / "a.xml")
+    assert second is not None
+    second.join(_WAIT_S)
+    assert not second.is_alive()
+    release.set()  # the first read ends last
+    first.join(_WAIT_S)
+    assert not first.is_alive()
+    assert [r.input_id for r in index.rows() if r.source_name == "a"] == [2]
+
+
+def test_a_build_reading_a_file_loses_to_a_newer_save(folder: pathlib.Path) -> None:
+    index = _index(folder)
+    started, release = threading.Event(), threading.Event()
+    _hold_calls(index, {("a.xml", 1): (started, release)})
+    index.build(open_profile=None)  # its read of a.xml waits
+    assert started.wait(_WAIT_S)
+    saved = index.file_saved(folder / "a.xml")
+    assert saved is not None
+    saved.join(_WAIT_S)
+    release.set()
+    assert index.wait(_WAIT_S)
+    assert [r.input_id for r in index.rows() if r.source_name == "a"] == [2]
+
+
+def test_reread_running_when_a_build_starts_lists_the_problem_once(
+    folder: pathlib.Path,
+) -> None:
+    index = _index(folder)
+    re_started, re_release = threading.Event(), threading.Event()
+    build_started, build_release = threading.Event(), threading.Event()
+    _hold_calls(
+        index,
+        {
+            ("bad.xml", 1): (re_started, re_release),
+            ("bad.xml", 2): (build_started, build_release),
+        },
+    )
+    reread = index.file_saved(folder / "bad.xml")
+    assert reread is not None
+    assert re_started.wait(_WAIT_S)
+    index.build(open_profile=None)
+    assert build_started.wait(_WAIT_S)
+    re_release.set()  # the re-read writes after the build's reset...
+    reread.join(_WAIT_S)
+    assert not reread.is_alive()
+    build_release.set()  # ...and the build then reports the same file
+    assert index.wait(_WAIT_S)
+    bad = str(folder / "bad.xml")
+    assert [p for p, _ in index.status()["unreadable"]].count(bad) == 1
+

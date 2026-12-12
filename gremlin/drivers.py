@@ -229,7 +229,8 @@ class MemoryRegistry:
     def subkeys(self, path: str) -> list[str]:
         prefix = path.lower().rstrip("\\") + "\\"
         names: list[str] = []
-        for key in self.paths:
+        # One atomic copy: a test's helper thread adds/removes paths meanwhile.
+        for key in list(self.paths):
             if key.lower().startswith(prefix):
                 name = key[len(prefix) :].split("\\", 1)[0]
                 if name not in names:

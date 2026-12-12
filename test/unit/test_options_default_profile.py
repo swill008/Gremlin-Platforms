@@ -10,10 +10,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from PySide6 import QtCore
 
 from gremlin import config, settings_layout
 from gremlin.types import PropertyType
-from gremlin.ui import option
 
 _CHOICE = ("profile", "automation", "no-profile-action")
 _FILE = ("profile", "automation", "default-profile")
@@ -21,7 +22,7 @@ _OLD = ("profile", "automation", "remain-active-on-focus-loss")
 
 
 @pytest.fixture
-def model() -> Iterator[tuple[option.ConfigEntryModel, dict[str, int]]]:
+def model() -> Iterator[tuple[QtCore.QAbstractListModel, dict[str, int]]]:
     cfg = config.Configuration()
     # Registered by joystick_gremlin's setup; registered here as that
     # setup does when a test runs without it.
@@ -35,8 +36,8 @@ def model() -> Iterator[tuple[option.ConfigEntryModel, dict[str, int]]]:
             *_FILE, PropertyType.Path, "", "", {"is_folder": False}, True,
         )
     before = (cfg.value(*_CHOICE), cfg.value(*_FILE))
-    entries = option.ConfigEntryModel("profile", "automation", keys=[_CHOICE, _FILE])
-    roles = {bytes(v.data()).decode(): k for k, v in entries.roles.items()}
+    entries = rust_models.entry_model("profile", "automation", [_CHOICE, _FILE])
+    roles = rust_models.role_ids(entries)
     try:
         yield entries, roles
     finally:
@@ -59,7 +60,7 @@ def test_the_rows_replace_the_keep_running_switch() -> None:
 
 
 def test_the_choice_shows_its_three_words(
-    model: tuple[option.ConfigEntryModel, dict[str, int]],
+    model: tuple[QtCore.QAbstractListModel, dict[str, int]],
 ) -> None:
     entries, roles = model
     ix = entries.index(0, 0)
@@ -70,7 +71,7 @@ def test_the_choice_shows_its_three_words(
 
 
 def test_choosing_writes_the_setting_and_only_default_enables_the_file(
-    model: tuple[option.ConfigEntryModel, dict[str, int]],
+    model: tuple[QtCore.QAbstractListModel, dict[str, int]],
 ) -> None:
     entries, roles = model
     cfg = config.Configuration()
@@ -96,7 +97,7 @@ def test_choosing_writes_the_setting_and_only_default_enables_the_file(
 
 
 def test_the_file_row_is_a_profile_file_picker(
-    model: tuple[option.ConfigEntryModel, dict[str, int]],
+    model: tuple[QtCore.QAbstractListModel, dict[str, int]],
 ) -> None:
     entries, roles = model
     file_row = entries.index(1, 0)

@@ -1,0 +1,4 @@
+Default: 1/button/12,1/button/12,1/axis/3,1/button/12,1/hat/2,1/key/5
+Combat: 
+Landing: 
+Nope: 

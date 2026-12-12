@@ -219,6 +219,36 @@ impl Registry {
         Ok(handle)
     }
 
+    /// Calls `f` every `period` of real time on one long-lived thread until `cancel()`: one
+    /// thread for the timer's whole life, never one per call. Each wait starts when the
+    /// previous call has returned, so calls never pile up.
+    pub fn repeat(
+        &'static self,
+        name: &str,
+        period: Duration,
+        f: Arc<dyn Fn() + Send + Sync>,
+    ) -> Result<TimerHandle> {
+        let handle = TimerHandle::new(name);
+        let waiting = handle.clone();
+        let canceller = handle.clone();
+        self.start(
+            name,
+            move || {
+                while !waiting.wait_cancelled(period) && waiting.is_alive() {
+                    f();
+                }
+            },
+            Some(Box::new(move || canceller.cancel())),
+        )?;
+        Ok(handle)
+    }
+
+    /// How many threads this list has started so far (tests: a timer that should not make a
+    /// thread per call).
+    pub fn started(&self) -> u64 {
+        self.next_id.load(Ordering::Relaxed)
+    }
+
     /// Lists a test clock timer while it waits (running() names it, shutdown() cancels it).
     pub(crate) fn add_clock_timer(&self, timer: &TimerHandle) {
         let mut timers = lock(&self.clock_timers);
@@ -307,6 +337,16 @@ where
     F: FnOnce() + Send + 'static,
 {
     GLOBAL.timer(name, delay, f)
+}
+
+/// [`Registry::repeat`] on the program's list.
+pub fn repeat(name: &str, period: Duration, f: Arc<dyn Fn() + Send + Sync>) -> Result<TimerHandle> {
+    GLOBAL.repeat(name, period, f)
+}
+
+/// [`Registry::started`] on the program's list.
+pub fn started() -> u64 {
+    GLOBAL.started()
 }
 
 /// [`Registry::running`] on the program's list.

@@ -11,8 +11,11 @@
 //! Python reads the list (`_load`) before it reads the profiles, so a damaged list is
 //! reported before a profile that can't be read; `keep` checks it first the same way.
 
+use std::io;
+use std::path::{Path, PathBuf};
+
 use crate::device_zip::{self, GmapEnv, KeepRequest};
-use crate::library::{LibResult, Library};
+use crate::library::{LibResult, Library, GMAP_EXT};
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
 use crate::profile_model::ProfileModel;
 
@@ -161,6 +164,317 @@ impl BuildPort for LibraryBuild<'_> {
             row.own_name.as_str()
         };
         device_zip::current_pack(self.env, own, &row.guid, profile)
+    }
+}
+
+// ---- Export (S14, S44; 08 S57) ------------------------------------------------------
+
+/// What Export Saved Setup and Export Current Setup touch outside the Library: the
+/// modules folder's boundary and the file the user picked.
+pub trait ExportPort {
+    /// `store.is_inside(dest)`: `dest` is in the modules folder (or below it).
+    fn is_inside_modules(&self, dest: &Path) -> bool;
+    /// `store.write_file(dest, data)`: written whole through a temporary file.
+    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()>;
+    /// What is at `dest` now (None: nothing, or it can't be read).
+    fn read_file(&self, dest: &Path) -> Option<Vec<u8>>;
+    /// `write_failure._write_problem(dest, fallback)`: why a file can't be written
+    /// there, in a few words (probes the folder; `fallback` when nothing is wrong).
+    fn write_problem(&self, dest: &Path, fallback: &str) -> String;
+}
+
+/// `export_*`'s answer: `_result(ok, error)` plus what `save_pack` adds.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Exported {
+    pub ok: bool,
+    pub error: String,
+    /// The file written (with ".gmap" added when it was missing).
+    pub path: String,
+    /// `dest.parent.as_uri()`.
+    pub folder_url: String,
+    /// The device the file is of.
+    pub device: String,
+    /// "12 KB".
+    pub size_text: String,
+}
+
+/// `_export_name` (S60): `dest` ending in ".gmap"; added when it has another extension.
+pub fn export_name(dest: &Path) -> PathBuf {
+    let name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let has = Path::new(&name)
+        .extension()
+        .is_some_and(|e| e.to_string_lossy().eq_ignore_ascii_case("gmap"))
+        && name.len() > ".gmap".len();
+    if has {
+        dest.to_path_buf()
+    } else {
+        dest.with_file_name(format!("{name}{GMAP_EXT}"))
+    }
+}
+
+/// `device_pack.size_text`: "1 byte", "12 bytes", "3.4 KB", "56 KB", "1.2 MB".
+pub fn size_text(count: usize) -> String {
+    let shown = |value: f64| {
+        if value < 10.0 {
+            format!("{value:.1}")
+        } else {
+            format!("{}", value.round_ties_even() as i64)
+        }
+    };
+    if count < 1024 {
+        if count == 1 {
+            "1 byte".to_owned()
+        } else {
+            format!("{count} bytes")
+        }
+    } else if count < 1024 * 1024 {
+        format!("{} KB", shown(count as f64 / 1024.0))
+    } else {
+        format!("{} MB", shown(count as f64 / (1024.0 * 1024.0)))
+    }
+}
+
+/// `write_failure.export_failure`: which file, which folder and why (07 Q19).
+fn export_failure(port: &dyn ExportPort, dest: &Path, reason: &str, fallback: &str) -> String {
+    let why = if reason.is_empty() {
+        port.write_problem(dest, fallback)
+    } else {
+        reason.to_owned()
+    };
+    let name = dest
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let folder = dest.parent().map(|p| p.display().to_string());
+    format!(
+        "Export failed. {name} could not be written to {}: {why}.",
+        folder.unwrap_or_default()
+    )
+}
+
+/// `Path.as_uri()` of an absolute path ("" for a relative one, where Python raises).
+fn as_uri(path: &Path) -> String {
+    let text = path.display().to_string().replace('\\', "/");
+    let bytes = text.as_bytes();
+    let quote = |s: &str| {
+        let mut out = String::new();
+        for b in s.bytes() {
+            if b.is_ascii_alphanumeric() || b"_.-~/".contains(&b) {
+                out.push(char::from(b));
+            } else {
+                out.push_str(&format!("%{b:02X}"));
+            }
+        }
+        out
+    };
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        format!("file:///{}:{}", &text[..1], quote(&text[2..]))
+    } else if text.starts_with("//") {
+        format!("file:{}", quote(&text))
+    } else if text.starts_with('/') {
+        format!("file://{}", quote(&text))
+    } else {
+        String::new()
+    }
+}
+
+/// `device_pack.save_pack`: writes a built `.gmap` to `dest` through the port, then
+/// reads it back (the Device Pack's checks).
+fn save_pack(
+    port: &dyn ExportPort,
+    data: &[u8],
+    device: &str,
+    size: &str,
+    dest: &Path,
+) -> Exported {
+    if port.write_file(dest, data).is_err() {
+        return Exported {
+            error: export_failure(port, dest, "", "the file could not be written there"),
+            ..Exported::default()
+        };
+    }
+    let readable = port
+        .read_file(dest)
+        .is_some_and(|bytes| crate::device_pack::read_zip(&bytes).is_ok());
+    if !readable {
+        return Exported {
+            error: export_failure(port, dest, "it was written but could not be read back", ""),
+            ..Exported::default()
+        };
+    }
+    Exported {
+        ok: true,
+        path: dest.display().to_string(),
+        folder_url: dest.parent().map(as_uri).unwrap_or_default(),
+        device: device.to_owned(),
+        size_text: size.to_owned(),
+        ..Exported::default()
+    }
+}
+
+impl LibraryBuild<'_> {
+    /// `export_setup` (S14): the saved setup's device file, written where the user
+    /// picked (08 S57: not inside the modules folder; ".gmap" added when missing),
+    /// then read back. A line in the setup's own log says where it went.
+    pub fn export_setup(&self, key: &str, dest: &Path, port: &dyn ExportPort) -> Exported {
+        let fail = |error: &str| Exported {
+            error: error.to_owned(),
+            ..Exported::default()
+        };
+        let data = match self.lib.pack_read(key) {
+            None => return fail("That saved setup is no longer in the Device Library."),
+            Some(Err(why)) => {
+                return fail(&format!(
+                    "The saved setup's pack could not be read ({why})."
+                ))
+            }
+            Some(Ok(data)) => data,
+        };
+        let dest = export_name(dest);
+        if port.is_inside_modules(&dest) {
+            return fail("A device file can't be saved inside the modules folder.");
+        }
+        let name = self
+            .lib
+            .devices()
+            .iter()
+            .flat_map(|d| d.setups.iter())
+            .find(|s| s.key == key)
+            .map(|s| s.name.clone())
+            .unwrap_or_default();
+        let out = save_pack(port, &data, &name, &size_text(data.len()), &dest);
+        if out.ok {
+            let file = dest
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            self.lib.add_history(key, &format!("Exported to {file}"));
+        }
+        out
+    }
+
+    /// `export_current` (S44): a device file of the device's current settings (its
+    /// module file and its bindings in `profile`, the open profile), written where the
+    /// user picked, as Export Saved Setup is. No saved setup is kept.
+    pub fn export_current(
+        &self,
+        device_key: &str,
+        dest: &Path,
+        profile: Option<&ProfileModel>,
+        port: &dyn ExportPort,
+    ) -> Exported {
+        let built = match self.current_pack(device_key, profile) {
+            Ok(b) => b,
+            Err(error) => {
+                return Exported {
+                    error,
+                    ..Exported::default()
+                }
+            }
+        };
+        let dest = export_name(dest);
+        if port.is_inside_modules(&dest) {
+            return Exported {
+                error: "A device file can't be saved inside the modules folder.".to_owned(),
+                ..Exported::default()
+            };
+        }
+        let name = self
+            .lib
+            .device(device_key)
+            .map(|r| r.name)
+            .unwrap_or_default();
+        save_pack(
+            port,
+            &built.data,
+            &name,
+            &size_text(built.data.len()),
+            &dest,
+        )
+    }
+}
+
+/// [`ExportPort`] over the disk: `modules` is the modules folder (what Export must not
+/// write into).
+#[derive(Debug, Clone)]
+pub struct DiskExport {
+    pub modules: PathBuf,
+}
+
+/// `Path.resolve()`, as far as the path exists: the folder resolved, the name kept.
+fn resolved(path: &Path) -> PathBuf {
+    if let Ok(full) = path.canonicalize() {
+        return full;
+    }
+    match (
+        path.parent().and_then(|p| p.canonicalize().ok()),
+        path.file_name(),
+    ) {
+        (Some(folder), Some(name)) => folder.join(name),
+        _ => path.to_path_buf(),
+    }
+}
+
+impl ExportPort for DiskExport {
+    fn is_inside_modules(&self, dest: &Path) -> bool {
+        resolved(dest).starts_with(resolved(&self.modules))
+    }
+
+    fn write_file(&self, dest: &Path, data: &[u8]) -> io::Result<()> {
+        if let Some(folder) = dest.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        let mut tmp = dest.as_os_str().to_os_string();
+        tmp.push(format!(".{}.tmp", std::process::id()));
+        let tmp = PathBuf::from(tmp);
+        let done = std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, dest));
+        if done.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        done
+    }
+
+    fn read_file(&self, dest: &Path) -> Option<Vec<u8>> {
+        std::fs::read(dest).ok()
+    }
+
+    /// `_write_problem`.
+    fn write_problem(&self, dest: &Path, fallback: &str) -> String {
+        let folder = dest.parent().unwrap_or(Path::new(""));
+        if dest.as_os_str().is_empty() || !folder.is_dir() {
+            return "the folder does not exist".to_owned();
+        }
+        if dest.is_dir() {
+            return "a folder has that name".to_owned();
+        }
+        if dest.exists() {
+            let open = std::fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(dest);
+            match open {
+                Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
+                    return "the file is read-only or open in another program".to_owned();
+                }
+                Err(e) => return e.to_string(),
+                Ok(_) => {}
+            }
+        } else {
+            let probe = folder.join(format!(".gremlin-probe-{}.tmp", std::process::id()));
+            let made = std::fs::File::create(&probe);
+            let _ = std::fs::remove_file(&probe);
+            match made {
+                Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
+                    return "the folder is read-only".to_owned();
+                }
+                Err(e) => return e.to_string(),
+                Ok(_) => {}
+            }
+        }
+        fallback.to_owned()
     }
 }
 

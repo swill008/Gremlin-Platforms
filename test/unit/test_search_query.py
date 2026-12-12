@@ -74,6 +74,14 @@ def test_bad_regex_gives_error_not_crash() -> None:
     assert sq.match(row(), q) is None
 
 
+def test_huge_repeat_count_is_a_bad_pattern_not_a_crash() -> None:
+    """A repeat count of 2**32 or more made re.compile raise OverflowError."""
+    q = sq.parse("a{4294967296}", regex=True)
+    assert q.error.startswith("Not a valid pattern: ")
+    assert q.terms == ()
+    assert sq.match(row(), q) is None
+
+
 def test_exact_beats_word_start_beats_contiguous_beats_scattered() -> None:
     q = sq.parse("button")
     exact = sq.match(row(input_label="Button"), q)

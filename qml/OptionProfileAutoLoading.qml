@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import Gremlin.Config
+import Gremlin.Backend
 import Gremlin.Util
 import Gremlin.Style
 import Gremlin.UI
@@ -39,10 +39,8 @@ Item {
         })
     }
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this row.
-    readonly property ProfileAutoLoadingModel _model:
-        ModelFactory.create("ProfileAutoLoadingModel", _root)
+    // The Rust ProfileAutoLoadingModel (Gremlin.Backend); it lives as long as this row.
+    readonly property ProfileAutoLoadingModel _model: ProfileAutoLoadingModel {}
 
     // The choosers open in the last folder used (01 S143): profiles in the
     // profiles folder at first, programs anywhere.
@@ -108,9 +106,8 @@ Item {
 
                 spacing: Style.dp(5)
 
-                // Made by ModelFactory (PYSIDE-1407).
-                readonly property ProcessListModel _processes:
-                    ModelFactory.create("ProcessListModel", _processListViee)
+                // The Rust ProcessListModel (Gremlin.Backend).
+                readonly property ProcessListModel _processes: ProcessListModel {}
                 model: _processes
 
                 delegate: Button {

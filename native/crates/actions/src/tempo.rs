@@ -4,9 +4,11 @@
 //! ones (action_plugins/tempo/__init__.py). Also the helpers the timed containers share
 //! (Double Tap, Smart Toggle, Chain): pulses, sequence values, slot reading.
 
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
+use crate::action_state::{self, StateSource};
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputValue, ModeType, Value};
 use gremlin_core::profile_xml::{parse_py_float, Element};
@@ -56,7 +58,8 @@ pub(crate) fn pulse<S: Send + 'static>(
     let mut event_release = event_press.clone();
     event_release.value = InputValue::Button(false);
     let shared = Arc::clone(shared);
-    ctx.timer("pulse release", PULSE, AtStop::Fire, move |ctx| {
+    // The release keeps the properties of the press (`_pulse_event`'s closure).
+    ctx.timer_keeping_properties("pulse release", PULSE, AtStop::Fire, move |ctx| {
         let mut state = lock(&shared);
         run_all(select(&mut state), &event_release, &mut value_release, ctx);
     });
@@ -135,8 +138,40 @@ enum ActivateOn {
     OnRelease,
 }
 
+/// `TempoFunctor.last_press`: "short" or "long", "" before any press, for Feedback
+/// (09 S157). Read from other threads, so outside the lock.
+#[derive(Default)]
+struct LastPress(AtomicU8);
+
+impl LastPress {
+    fn set(&self, long: bool) {
+        self.0.store(if long { 2 } else { 1 }, Ordering::SeqCst);
+    }
+
+    fn text(&self) -> &'static str {
+        match self.0.load(Ordering::SeqCst) {
+            1 => "short",
+            2 => "long",
+            _ => "",
+        }
+    }
+}
+
+impl StateSource for LastPress {
+    /// `feedback_state`: on when the last press was long.
+    fn feedback_state(&self) -> bool {
+        self.text() == "long"
+    }
+
+    /// `feedback_text`.
+    fn feedback_text(&self) -> Option<String> {
+        Some(self.text().to_owned())
+    }
+}
+
 /// What the timer and the action share (`TempoFunctor`'s fields and its FSM).
 struct Inner {
+    last_press: Arc<LastPress>,
     activate_on: ActivateOn,
     threshold: Duration,
     short: Children,
@@ -181,16 +216,22 @@ impl Inner {
                 State::Wait
             }
             (OnPress, State::Short, Step::Release) => {
+                // `short_release` (:126): the state is still "short" here.
+                self.last_press.set(false);
                 if let Some((event, value)) = input {
                     run_all(&mut self.short, event, value, ctx);
                 }
                 State::Wait
             }
             (_, State::Short, Step::Timeout) => {
+                // `long_press` (:131) notes it before the long actions run.
+                self.last_press.set(true);
                 self.press_slot(true, ctx);
                 State::Long
             }
             (_, State::Long, Step::Release) => {
+                // `short_release` after `long_release` (:124) finds the state "long": no
+                // note, the last press stays long.
                 if let Some((event, value)) = input {
                     run_all(&mut self.long, event, value, ctx);
                     if self.activate_on == OnPress {
@@ -235,6 +276,7 @@ impl Inner {
 
     /// `_short_pulse` (:172).
     fn short_pulse(&mut self, me: &Arc<Mutex<Inner>>, ctx: &mut ActionContext<'_>) {
+        self.last_press.set(false);
         if let Some(timer) = &self.timer {
             timer.cancel();
         }
@@ -334,8 +376,15 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             )));
         }
     };
+    // Registered for Feedback under the action's id, as `AbstractFunctor.__init__` does.
+    let last_press = Arc::new(LastPress::default());
+    if let Some(id) = element.attribute("id") {
+        let source: Weak<dyn StateSource> = Arc::downgrade(&last_press) as Weak<LastPress>;
+        action_state::register(id, source);
+    }
     Ok(Some(Box::new(Tempo {
         shared: Arc::new(Mutex::new(Inner {
+            last_press,
             activate_on,
             threshold,
             short,
@@ -718,6 +767,49 @@ mod tests {
             ],
             "<mode>Default</mode><mode>Second</mode>",
         )
+    }
+
+    /// test_action_state.py `test_tempo_reports_its_last_press_long_on_short_off`
+    /// (09 S157), on press and on release: "" and off before any press, "long" and on
+    /// after a long one (also after its release), "short" and off after a short one.
+    #[test]
+    fn it_reports_its_last_press() {
+        use crate::action_state::{read, read_text};
+        for (on, id) in [("press", "fb-tempo-press"), ("release", "fb-tempo-release")] {
+            let p = profile(
+                &[(1, "Default", "r-fb")],
+                &[
+                    vjoy("v1", 1),
+                    vjoy("v2", 2),
+                    action(
+                        id,
+                        "tempo",
+                        &[("threshold", "0.2"), ("activate-on", on)],
+                        &format!(
+                            "{}{}",
+                            ids("short-actions", &["v1"]),
+                            ids("long-actions", &["v2"])
+                        ),
+                    ),
+                    root("r-fb", &[id]),
+                ],
+                ONE_MODE,
+            );
+            let mut g = Run::new(&p);
+            assert_eq!(read(id), Some(false), "{on}");
+            assert_eq!(read_text(id).as_deref(), Some(""), "{on}");
+            g.press(1);
+            g.step(250);
+            g.step(10);
+            assert_eq!(read(id), Some(true), "{on}");
+            g.release(1);
+            assert_eq!(read(id), Some(true), "{on}: the last press was long");
+            assert_eq!(read_text(id).as_deref(), Some("long"), "{on}");
+            g.press(1);
+            g.release(1);
+            assert_eq!(read(id), Some(false), "{on}");
+            assert_eq!(read_text(id).as_deref(), Some("short"), "{on}");
+        }
     }
 
     const THRESHOLD_MS: u64 = 200;

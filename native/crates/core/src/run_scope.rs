@@ -103,6 +103,26 @@ struct Inner {
     due: VecDeque<u64>,
     /// One value per type for the Run, dropped at Run start and Stop.
     shared: HashMap<TypeId, Arc<dyn Any + Send + Sync>>,
+    /// One value per type that Stop keeps: dropped at Run start only (Python's
+    /// `log_once`, reset when a Run starts).
+    kept: HashMap<TypeId, Arc<dyn Any + Send + Sync>>,
+}
+
+fn slot_value<T: Default + Send + 'static>(
+    map: &mut HashMap<TypeId, Arc<dyn Any + Send + Sync>>,
+) -> Arc<Mutex<T>> {
+    let slot = map
+        .entry(TypeId::of::<T>())
+        .or_insert_with(|| Arc::new(Mutex::new(T::default())));
+    match Arc::clone(slot).downcast::<Mutex<T>>() {
+        Ok(value) => value,
+        Err(_) => {
+            // Unreachable: the slot is keyed by its own type.
+            let fresh = Arc::new(Mutex::new(T::default()));
+            *slot = fresh.clone();
+            fresh
+        }
+    }
 }
 
 /// One Run's timers. Clones share it.
@@ -166,20 +186,14 @@ impl RunScope {
     /// Stop drop it: a later Run gets a fresh one. Take it again rather than keep it past
     /// the Run.
     pub fn shared<T: Default + Send + 'static>(&self) -> Arc<Mutex<T>> {
-        let mut inner = lock(&self.inner);
-        let slot = inner
-            .shared
-            .entry(TypeId::of::<T>())
-            .or_insert_with(|| Arc::new(Mutex::new(T::default())));
-        match Arc::clone(slot).downcast::<Mutex<T>>() {
-            Ok(value) => value,
-            Err(_) => {
-                // Unreachable: the slot is keyed by its own type.
-                let fresh = Arc::new(Mutex::new(T::default()));
-                *slot = fresh.clone();
-                fresh
-            }
-        }
+        slot_value(&mut lock(&self.inner).shared)
+    }
+
+    /// Like [`RunScope::shared`], but Stop keeps it: only the next Run start drops it
+    /// (Python `log_once.reset()` runs at Run start, so a problem logged before Stop
+    /// stays quiet until the next Run).
+    pub fn kept_until_next_run<T: Default + Send + 'static>(&self) -> Arc<Mutex<T>> {
+        slot_value(&mut lock(&self.inner).kept)
     }
 
     /// Run start: a new Run number.
@@ -188,6 +202,7 @@ impl RunScope {
         inner.number += 1;
         inner.running = true;
         inner.shared.clear();
+        inner.kept.clear();
         inner.number
     }
 
@@ -326,6 +341,18 @@ mod tests {
         lock(&scope.shared::<Vec<u32>>()).push(2);
         scope.begin();
         assert!(lock(&scope.shared::<Vec<u32>>()).is_empty());
+    }
+
+    /// Python's `log_once` set: cleared at Run start only, so Stop keeps it.
+    #[test]
+    fn kept_values_survive_stop_and_drop_at_run_start() {
+        let scope = RunScope::new();
+        scope.begin();
+        lock(&scope.kept_until_next_run::<Vec<u32>>()).push(1);
+        scope.stop();
+        assert_eq!(*lock(&scope.kept_until_next_run::<Vec<u32>>()), vec![1]);
+        scope.begin();
+        assert!(lock(&scope.kept_until_next_run::<Vec<u32>>()).is_empty());
     }
 
     /// The Run's clock is the host's (the input thread's); without a host, the system's.

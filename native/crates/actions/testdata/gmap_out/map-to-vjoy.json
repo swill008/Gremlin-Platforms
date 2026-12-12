@@ -1,0 +1,502 @@
+[
+ {
+  "id": "00000000-0000-4000-8000-000000000076",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000076\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000077",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000077\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000078",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000078\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000079",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000079\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>key</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000080",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000080\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>mouse</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000081",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000081\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>virtual-button</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000082",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000082\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>invalid</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000083",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000083\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000084",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000084\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000085",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000086",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000087",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000087\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000088",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000088\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>0.1</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000089",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000089\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>-0.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000090",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000090\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1e+16</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000091",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000091\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1e-05</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000092",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000092\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>nan</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000093",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000093\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>inf</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000094",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000094\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>-inf</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000095",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000095\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>2.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000096",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000096\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1000.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000097",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000098",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000099",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000100",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000100\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>inf</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000101",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000101\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1.2345678901234568e+17</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000102",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000102\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>0.30000000000000004</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000103",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000103\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>5e-324</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000104",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000104\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>0.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000105",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000105\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>5.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000106",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000106\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>3.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000107",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000107\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>inf</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000108",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000108\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>nan</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000109",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000109\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000110",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000110\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000111",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000111\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000112",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000113",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000114",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000114\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>1</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000115",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000115\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>16</value></property><property type=\"int\"><name>vjoy-input-id</name><value>16</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000116",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000116\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>0</value></property><property type=\"int\"><name>vjoy-input-id</name><value>0</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000117",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000117\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>-1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>-1</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000118",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000118\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>99999999999999999999</value></property><property type=\"int\"><name>vjoy-input-id</name><value>99999999999999999999</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000119",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000119\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>10</value></property><property type=\"int\"><name>vjoy-input-id</name><value>10</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000120",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000120\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>7</value></property><property type=\"int\"><name>vjoy-input-id</name><value>7</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>hat</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000121",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000122",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000123",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000124",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000124\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000125",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000125\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000126",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000127",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000127\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>True</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000128",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000129",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000130",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000131",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000132",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000133",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000133\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000134",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000134\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000135",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000136",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000000137",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000000137\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value /></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000000-0000-4000-8000-000000009001",
+  "loaded": true,
+  "xml": "<action id=\"00000000-0000-4000-8000-000000009001\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>button</value></property><property type=\"bool\"><name>button-inverted</name><value>False</value></property><property type=\"string\"><name>action-label</name><value /></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000225",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000225\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>3</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000226",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000226\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>12</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000227",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000227\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>123</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000228",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000228\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>5</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000229",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000229\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>7</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000230",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000230\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>9</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000231",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000231\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1000</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000232",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000233",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000234",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000234\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>123</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000235",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000235\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>7</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000236",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000236\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>5</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000237",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000238",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000239",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000239\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000240",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000240\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000241",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000241\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000242",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000242\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000243",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000243\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000244",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000244\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000245",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000245\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000246",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000246\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000247",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000247\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000248",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000248\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000249",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000249\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>3.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000250",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000250\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>1.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000251",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000251\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>1.25</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000252",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000252\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>1.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000253",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000253\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>2.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000254",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000254\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>10.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000255",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000256",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000256\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>100.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000257",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000257\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>-0.0</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000258",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000258\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>nan</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000259",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000259\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>1e+16</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000260",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000261",
+  "loaded": true,
+  "xml": "<action id=\"000000ee-aaaa-4bbb-8ccc-000000000261\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>2</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>relative</value></property><property type=\"float\"><name>axis-scaling</name><value>1.5</value></property><property type=\"string\"><name>action-label</name><value>L</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ }
+]

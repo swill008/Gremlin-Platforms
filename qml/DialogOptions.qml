@@ -7,7 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
-import Gremlin.Config
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 import "helpers.js" as Helpers
@@ -40,9 +40,8 @@ ApplicationWindow {
         backend.emitConfigChanged()
     }
 
-    // Made by ModelFactory (PYSIDE-1407); lives as long as this window.
-    readonly property ConfigSectionModel _sectionModel:
-        ModelFactory.create("ConfigSectionModel", _options)
+    // The Rust ConfigSectionModel (Gremlin.Backend); lives as long as this window.
+    readonly property ConfigSectionModel _sectionModel: ConfigSectionModel {}
 
     property int currentSection: 0
     onCurrentSectionChanged: profilePage = ""

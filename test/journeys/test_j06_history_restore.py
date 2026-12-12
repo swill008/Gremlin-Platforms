@@ -47,10 +47,11 @@ def _rows(model: Any) -> list[dict]:  # noqa: ANN401
 def story(j: Journey) -> None:
     import json
 
+    from PySide6 import QtCore
+
     from gremlin import deferred_write, history
     from gremlin.config import Configuration
     from gremlin.types import InputType
-    from gremlin.ui.history_model import HistoryModel
     from gremlin.ui.module_model import DriverInputModel
 
     out = j.out
@@ -121,7 +122,10 @@ def story(j: Journey) -> None:
     # Tools > History, on every change.
     j.ev('Helpers.createComponent("DialogHistory.qml")')
     window = j.window("History")
-    model = j.wait_until(lambda: window.findChild(HistoryModel), "the History list")
+    # The Rust HistoryModel the window made, as an item model.
+    model = j.wait_until(
+        lambda: window.findChild(QtCore.QAbstractListModel), "the History list"
+    )
     j.ev("_model.reload()", window)
     shown = _rows(model)
     out["titles"] = [row["title"] for row in shown]

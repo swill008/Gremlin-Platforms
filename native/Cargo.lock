@@ -448,6 +448,7 @@ name = "gremlin_core"
 version = "0.0.0"
 dependencies = [
  "base64",
+ "fancy-regex",
  "flate2",
  "hex",
  "hmac",
@@ -496,6 +497,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "gremlin_input_tester"
+version = "0.0.0"
+dependencies = [
+ "cxx",
+ "cxx-qt",
+ "cxx-qt-build",
+ "cxx-qt-lib",
+ "gremlin_core",
+ "gremlin_drivers",
+ "log",
+ "serde_json",
+ "time",
+]
+
+[[package]]
 name = "gremlin_os_win"
 version = "0.0.0"
 dependencies = [
@@ -526,6 +542,7 @@ dependencies = [
  "cxx-qt-lib",
  "fancy-regex",
  "gremlin_core",
+ "gremlin_helper",
  "gremlin_ui_shim",
  "log",
  "pyo3",

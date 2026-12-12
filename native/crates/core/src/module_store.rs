@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The module store's write path (`gremlin/modules/store.py`: `_write`, `write_file`,
+//! `_sync_id_file`, `_write_id`, `update_path`): the one place a module file is written,
+//! with History hooked here only.
+//!
+//! A write is atomic ([`module_file_io::write_bytes`]); for a module file History keeps the
+//! old and the new text and the pictures ([`ModuleHistory`]) after the write went through;
+//! `device.json` follows the module file. What belongs to the app (the output claims
+//! refresh, the "module files changed" notice, the error dialog, the live trace line, the
+//! pending layout changes the Device Mapping Editor holds) is reached through
+//! [`ModuleStoreHooks`]: every method has a do-nothing default.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use serde_json::{json, Map, Value};
+
+use crate::clock::Clock;
+use crate::device_zip::dumps_indent2;
+use crate::history::History;
+use crate::history_modules::{truthy, ModuleHistory};
+use crate::module_file_io::{self, Encoding, ModuleFileDamaged, Newline, WriteError};
+use crate::modules::{guid_key, plain_slug, stored_guid_key, ID_FILE};
+use crate::py_repr::value_str;
+
+/// The pending layout changes of one module file (`_held_parts_of`): each held change's key
+/// and the file's layout and claim now (`_parts`), as Python's `json.dumps(sort_keys=True)`
+/// texts. The app owns them; the store only hands them back after the write.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct HeldParts(pub Vec<(String, (String, String))>);
+
+impl HeldParts {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+/// What a write reaches into the app for.
+pub trait ModuleStoreHooks: Send + Sync {
+    /// `registry.trace(action, window, function, path, result)`: a line in the live debug
+    /// log.
+    fn trace(&self, _action: &str, _who: &str, _function: &str, _path: &Path, _result: &str) {}
+
+    /// `module_file.report_refused`: shows the refused-save message in the error dialog
+    /// (`module_file_io::refused_report` has its two texts).
+    fn report_refused(&self, _error: &ModuleFileDamaged) {}
+
+    /// `_held_parts_of(path)`: the held layout changes of the device that uses this file
+    /// (none while a pending save runs).
+    fn held_parts_of(&self, _path: &Path) -> HeldParts {
+        HeldParts::default()
+    }
+
+    /// `_drop_replaced(held, parts_of_text(text))`: drops each held change whose file
+    /// changed under it, tells the pages and says so (`text` None: the file is gone or
+    /// unreadable).
+    fn drop_replaced(&self, _held: &HeldParts, _text: Option<&str>) {}
+
+    /// `_saved()`: Run's output claims take effect at once (`output.refresh()`) and
+    /// `notify_module_files()` goes out.
+    fn saved(&self) {}
+
+    /// `_dirs_changed()`: a `device.json` changed; the folder index is built again at the
+    /// next lookup.
+    fn dirs_changed(&self) {}
+
+    /// A log line the store writes (`syslog.warning`).
+    fn warn(&self, _message: &str) {}
+}
+
+/// Hooks that do nothing.
+pub struct NoHooks;
+
+impl ModuleStoreHooks for NoHooks {}
+
+/// `_text_of(data)`: the bytes as the text a module file holds (a byte-order mark dropped,
+/// line ends `\n`); `None` when they are not UTF-8.
+pub fn text_of(data: &[u8]) -> Option<String> {
+    let data = data.strip_prefix(&[0xEF, 0xBB, 0xBF][..]).unwrap_or(data);
+    Some(std::str::from_utf8(data).ok()?.replace("\r\n", "\n"))
+}
+
+/// `_norm(key)`: an id key compared: `name:` keys as they are, ids by `guid_key`.
+pub fn norm_key(key: &str) -> String {
+    let text = key.trim();
+    if text.is_empty() {
+        return String::new();
+    }
+    if text.to_lowercase().starts_with("name:") {
+        let rest: String = text.chars().skip(5).collect();
+        return format!("name:{}", plain_slug(&rest));
+    }
+    guid_key(&stored_guid_key(text))
+}
+
+/// `_read_json(path)`: the file's object, `{}` when it can't be read.
+fn read_json(path: &Path) -> Map<String, Value> {
+    let Ok(bytes) = std::fs::read(path) else {
+        return Map::new();
+    };
+    let Ok(text) = String::from_utf8(bytes) else {
+        return Map::new();
+    };
+    match crate::pyjson::parse(&text) {
+        Ok(Value::Object(doc)) => doc,
+        _ => Map::new(),
+    }
+}
+
+/// `str(value or "")`.
+fn text_or_empty(value: Option<&Value>) -> String {
+    match value {
+        Some(v) if truthy(Some(v)) => value_str(v),
+        _ => String::new(),
+    }
+}
+
+/// The module store's writer.
+pub struct ModuleStore {
+    history: Arc<History>,
+    module_history: ModuleHistory,
+    clock: Arc<dyn Clock>,
+    hooks: Arc<dyn ModuleStoreHooks>,
+}
+
+impl ModuleStore {
+    pub fn new(
+        history: Arc<History>,
+        module_history: ModuleHistory,
+        clock: Arc<dyn Clock>,
+        hooks: Arc<dyn ModuleStoreHooks>,
+    ) -> Self {
+        ModuleStore {
+            history,
+            module_history,
+            clock,
+            hooks,
+        }
+    }
+
+    pub fn module_history(&self) -> &ModuleHistory {
+        &self.module_history
+    }
+
+    /// `_write`: the one writer: atomic, with History for a module file (other files, such
+    /// as the backups in `imported`, are not kept). An `Err` is a write that failed: no
+    /// History entry (08 S13).
+    pub fn write(&self, path: &Path, data: &[u8], text: Option<&str>) -> Result<(), WriteError> {
+        let is_module = self.module_history.is_module_file(path);
+        let old = if is_module {
+            self.module_history.text_before(path)
+        } else {
+            None
+        };
+        if is_module {
+            // The pictures it names now, before anything replaces them (GL-082).
+            self.module_history.before_change(&self.history, path);
+        }
+        let held = if is_module {
+            self.hooks.held_parts_of(path)
+        } else {
+            HeldParts::default()
+        };
+        module_file_io::write_bytes(path, data, self.clock.as_ref())?;
+        if !is_module {
+            return Ok(());
+        }
+        let text = text.map(str::to_owned).or_else(|| text_of(data));
+        if let Some(text) = &text {
+            self.module_history
+                .note_write(&self.history, path, text, old.as_deref());
+            self.sync_id_file(path, text);
+        }
+        self.hooks.saved();
+        if !held.is_empty() {
+            self.hooks.drop_replaced(&held, text.as_deref());
+        }
+        Ok(())
+    }
+
+    /// `write_file`: writes any file atomically (History keeps a module file).
+    pub fn write_file(&self, path: &Path, data: &[u8]) -> Result<(), WriteError> {
+        self.write(path, data, None)
+    }
+
+    /// `_sync_id_file`: `device.json` follows the module file: made when missing, and its id
+    /// set to a non-empty `boundGuidLocal` that differs (the lookup authority).
+    fn sync_id_file(&self, path: &Path, text: &str) {
+        let doc = match crate::pyjson::parse(text) {
+            Ok(Value::Object(doc)) => doc,
+            _ => Map::new(),
+        };
+        let bound = stored_guid_key(&text_or_empty(doc.get("boundGuidLocal")));
+        let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
+        let id_path = folder.join(ID_FILE);
+        let held = read_json(&id_path);
+        let held_id = text_or_empty(held.get("id"));
+        if !held.is_empty() && (bound.is_empty() || norm_key(&held_id) == norm_key(&bound)) {
+            return;
+        }
+        let shown = [held.get("name"), doc.get("device")]
+            .into_iter()
+            .map(text_or_empty)
+            .find(|t| !t.is_empty())
+            .unwrap_or_else(|| {
+                folder
+                    .file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            });
+        let key = if bound.is_empty() { held_id } else { bound };
+        if self.write_id(&folder, &key, &shown).is_err() {
+            self.hooks.warn(&format!(
+                "{} could not be written",
+                module_file_io::py_path_text(&id_path)
+            ));
+        }
+    }
+
+    /// `_write_id`: a device folder's `device.json`.
+    pub fn write_id(&self, folder: &Path, key: &str, shown: &str) -> Result<(), WriteError> {
+        let doc = json!({"format": 1, "id": key, "name": shown});
+        let mut text = dumps_indent2(&doc);
+        text.push('\n');
+        module_file_io::write_bytes(&folder.join(ID_FILE), text.as_bytes(), self.clock.as_ref())?;
+        self.hooks.dirs_changed();
+        Ok(())
+    }
+
+    /// `update_path`: reads the module file at `path` fresh, lets `change(doc)` edit it in
+    /// place and writes it back. A damaged file is refused before `change` runs (so no
+    /// picture is touched, 07 S12), said in the error dialog unless `report` is false, and
+    /// left untouched (`Ok(false)`). `change` returning false writes nothing (`Ok(false)`).
+    /// `Ok(true)` when written; `Err` when the write failed.
+    pub fn update_path(
+        &self,
+        path: &Path,
+        change: impl FnOnce(&mut Map<String, Value>) -> bool,
+        who: &str,
+        report: bool,
+    ) -> Result<bool, WriteError> {
+        let mut doc = match module_file_io::load_for_update(path) {
+            Ok(doc) => doc,
+            Err(damaged) => {
+                self.hooks.trace("READ", who, "update", path, "damaged");
+                if report {
+                    self.hooks.report_refused(&damaged);
+                }
+                return Ok(false);
+            }
+        };
+        if !change(&mut doc) {
+            return Ok(false);
+        }
+        let (data, text) = doc_bytes(&doc);
+        match self.write(path, &data, Some(&text)) {
+            Ok(()) => {
+                self.hooks.trace("SAVE", who, "update", path, "ok");
+                Ok(true)
+            }
+            Err(error) => {
+                self.hooks.trace("SAVE", who, "update", path, "error");
+                Err(error)
+            }
+        }
+    }
+}
+
+/// `_doc_bytes`: the file's bytes (the system's line ends) and its text.
+pub fn doc_bytes(doc: &Map<String, Value>) -> (Vec<u8>, String) {
+    let mut text = dumps_indent2(&Value::Object(doc.clone()));
+    text.push('\n');
+    (
+        module_file_io::encode(&text, Encoding::Utf8, Newline::System),
+        text,
+    )
+}
+
+#[cfg(test)]
+mod tests;
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn read_json_reads_python_only_values() {
+        let dir =
+            std::env::temp_dir().join(format!("gp-json-readers-store-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("device.json");
+        std::fs::write(
+            &path,
+            r#"{"id": "x", "a": NaN, "b": 123456789012345678901234567890}"#,
+        )
+        .unwrap();
+        assert!(read_json(&path).contains_key("a"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

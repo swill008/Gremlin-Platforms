@@ -16,6 +16,8 @@ was built or run. Plan under study: `claude/plans/rust-port.md` ("Scope decided"
 | `RP-BUILD.md` | Packaging, installer, CI and tools |
 | `RP-TESTS.md` | The test suite: what survives, and a test strategy |
 | `RP-PROCESS.md` | Change control, docs, licences, upstream |
+| `LIVE-CHECK.md` | Live checks on the real PC with no button press (D-RUST-LIVE-SELF): real dill/vJoy/ViGEm DLLs, HidHide hide/unhide, Device Helper elevated, Screen Saver Mode Windows layer, qt.conf; findings and what still needs a press |
+| `I-SPIKE.md` | Stage I packaging spike: embedded Python `._pth` answer, stdlib allow-list, sizes, start time, Qt deploy, `tools/package_native.py` draft |
 
 ## Verdict
 Nothing makes the port impossible. But the plan as written was missing three decisions

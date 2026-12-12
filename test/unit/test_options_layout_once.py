@@ -9,9 +9,11 @@ registered since show the next time Options opens."""
 
 from __future__ import annotations
 
+import json
 import sys
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 sys.path.append(".")
@@ -35,7 +37,7 @@ def counted(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     return calls
 
 
-def _drive(model: option.ConfigSectionModel) -> list[tuple[str, list]]:
+def _drive(model: QtCore.QAbstractListModel) -> list[tuple[str, list]]:
     """What QML asks of the model: rows, every role per row, searches."""
     shown = []
     for _ in range(3):
@@ -53,16 +55,16 @@ def _drive(model: option.ConfigSectionModel) -> list[tuple[str, list]]:
             for g in range(groups.rowCount())
         ]))
     for word in _WORDS:
-        model.matchingSections(word)
+        rust_models.run(model, f"m.matchingSections({json.dumps(word)})")
     return shown
 
 
 def test_layout_worked_out_once_per_instance(counted: list[int]) -> None:
-    model = option.ConfigSectionModel()
+    model = rust_models.section_model()
     _drive(model)
     assert counted[0] <= 1, f"main_layout() ran {counted[0]} times for one model"
 
-    second = option.ConfigSectionModel()
+    second = rust_models.section_model()
     _drive(second)
     _drive(model)
     assert counted[0] == 2, f"a new model should work it out again: {counted[0]}"
@@ -70,7 +72,7 @@ def test_layout_worked_out_once_per_instance(counted: list[int]) -> None:
 
 def test_answers_equal_a_fresh_layout() -> None:
     fresh = settings_layout.main_layout()
-    model = option.ConfigSectionModel()
+    model = rust_models.section_model()
     shown = _drive(model)
     assert shown == [(title, [g for g, _keys in groups]) for title, groups in fresh]
     for title, groups in fresh:
@@ -80,6 +82,10 @@ def test_answers_equal_a_fresh_layout() -> None:
         needle = word.strip().lower()
         expected = [] if not needle else [
             row for row, (_t, groups) in enumerate(settings_layout.main_layout())
-            if option.ConfigGroupModel("", groups=groups).matches(needle)
+            if rust_models.run(
+                rust_models.group_model("", groups), f"m.matches({json.dumps(needle)})"
+            )
         ]
-        assert model.matchingSections(word) == expected, word
+        assert rust_models.run(
+            model, f"m.matchingSections({json.dumps(word)})"
+        ) == expected, word

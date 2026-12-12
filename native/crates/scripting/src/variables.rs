@@ -370,8 +370,19 @@ impl SelectionVariable {
                     option_list.len()
                 ))
             })?;
-        if let Some(ScriptValue::Selection(v)) = saved(&name) {
-            index = option_list.iter().position(|o| *o == v).unwrap_or(index);
+        // Saved as an index (`_from_xml`, user_script.py:1642); one out of range is ignored
+        // with a warning (`_set_current_index`).
+        if let Some(ScriptValue::Selection(saved_index)) = saved(&name) {
+            match usize::try_from(saved_index)
+                .ok()
+                .filter(|i| *i < option_list.len())
+            {
+                Some(i) => index = i,
+                None => log::warn!(
+                    target: "system",
+                    "Ignoring invalid index {saved_index} for selection variable '{name}'"
+                ),
+            }
         }
         Ok(sub(
             Self {
@@ -405,6 +416,22 @@ impl SelectionVariable {
     #[classattr]
     fn xml_tag() -> &'static str {
         "selection"
+    }
+}
+
+impl SelectionVariable {
+    /// `_set_current_index`: an index out of range is ignored with a warning.
+    fn set_index(&mut self, index: i64) {
+        match usize::try_from(index)
+            .ok()
+            .filter(|i| *i < self.options.len())
+        {
+            Some(i) => self.index = i,
+            None => log::warn!(
+                target: "system",
+                "Ignoring invalid index {index} for selection variable"
+            ),
+        }
     }
 }
 
@@ -827,8 +854,8 @@ pub enum ScriptValue {
     Float(f64),
     /// `StringVariable`.
     Text(String),
-    /// `SelectionVariable`.
-    Selection(String),
+    /// `SelectionVariable`: the saved index into the script's own option list.
+    Selection(i64),
     /// `ModeVariable`.
     Mode(String),
     /// `PhysicalInputVariable`: the device's GUID text, an `InputType` member name, the id.
@@ -997,7 +1024,7 @@ pub fn apply(var: &Bound<'_, PyAny>, value: &ScriptValue) -> PyResult<()> {
             var.cast::<SelectionVariable>()
                 .map_err(|_| mismatch())?
                 .borrow_mut()
-                .set_value(v)?;
+                .set_index(*v);
         }
         ScriptValue::Mode(v) => {
             var.cast::<ModeVariable>()

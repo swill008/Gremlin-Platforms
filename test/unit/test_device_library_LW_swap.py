@@ -68,8 +68,15 @@ def sticks(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> dict:
         "calibration": {"1": [0, 500, 1000], "3": [10, 20, 30]},
         "view": {"layout": "left view"},
         # The device's photo: the bottom background picture (07 S127).
-        "nodes": [{"id": "bg", "kind": "draw", "shape": "image",
-                   "plane": "background", "src": photo}],
+        "nodes": [
+            {
+                "id": "bg",
+                "kind": "draw",
+                "shape": "image",
+                "plane": "background",
+                "src": photo,
+            }
+        ],
     }
     right = {
         "kind": "control.hardware",
@@ -410,3 +417,61 @@ def test_other_sticks_keep_the_real_module_file_lookup(sticks: dict) -> None:
     KeyError in module_model._refresh_inplace failed this file's swap test)."""
     other = "{00000001-0000-0000-0000-000000000000}"
     assert store.module_file("Some other stick", other).name == "module.json"
+
+
+# --- script variables (S27, D-10-SWAP-SCRIPT-REFS) ---------------------------------
+
+_SCRIPT_PROFILE = (
+    pathlib.Path(__file__).resolve().parents[2]
+    / "native/crates/core/tests/testdata/profile_script_variable.xml"
+)
+_SCRIPT_FILE = (
+    pathlib.Path(__file__).resolve().parents[1] / "behaviour/scripts/follow_and_tick.py"
+)
+
+
+def _script_profile(tmp_path: pathlib.Path) -> pathlib.Path:
+    """A profile whose script has Follow on Left stick Button 12 and Switch on
+    Right stick Button 2 (Right has no Button 12)."""
+    path = tmp_path / "script_profile.xml"
+    text = _SCRIPT_PROFILE.read_text(encoding="utf-8")
+    path.write_text(text.replace("SCRIPT_PATH", str(_SCRIPT_FILE)), encoding="utf-8")
+    return path
+
+
+def _open_script_profile(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> gremlin.profile.Profile:
+    """Opened as the current profile: the script's Mode variable reads it."""
+    profile = gremlin.profile.Profile()
+    monkeypatch.setattr(shared_state, "current_profile", profile)
+    profile.from_xml(_script_profile(tmp_path))
+    return profile
+
+
+def test_references_list_script_variables(
+    tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = _open_script_profile(tmp_path, monkeypatch)
+    refs = swap_devices.device_references(profile)
+    rows = [(label, str(device).upper(), kind, n) for label, device, kind, n in refs]
+    assert rows == [
+        ("Script Instance 1: Follow", LEFT_ID.upper(), "button", 12),
+        ("Script Instance 1: Switch", RIGHT_ID.upper(), "button", 2),
+    ]
+
+
+def test_plan_lists_a_script_variable_the_other_stick_lacks(
+    sticks: dict, tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = _open_script_profile(tmp_path, monkeypatch)
+    plan = library_swap.plan_swap(
+        LEFT, RIGHT, ["bindings"], [pathlib.Path(profile.fpath)]
+    )
+    text = "\n".join(plan["warnings"])
+    assert (
+        "Script Instance 1: Follow in script_profile refers to Left stick Button 12"
+        in text
+    )
+    assert "Right stick has no Button 12" in text
+    assert "Switch" not in text

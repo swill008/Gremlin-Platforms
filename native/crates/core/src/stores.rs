@@ -27,7 +27,7 @@ fn bad(what: &str, why: &str) -> GremlinError {
 
 fn parse(text: &str, what: &str) -> Result<Value> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    serde_json::from_str(text).map_err(|e| bad(what, &e.to_string()))
+    crate::pyjson::parse(text).map_err(|e| bad(what, &e))
 }
 
 fn parse_object(text: &str, what: &str) -> Result<Map<String, Value>> {
@@ -40,9 +40,14 @@ fn parse_object(text: &str, what: &str) -> Result<Map<String, Value>> {
 /// An object written with 2-space indent and a final newline (module files,
 /// library list, driver files).
 fn pretty(map: &Map<String, Value>) -> String {
-    let mut text = serde_json::to_string_pretty(map).unwrap_or_else(|_| "{}".to_string());
+    let mut text = crate::device_zip::dumps_indent2(&Value::Object(map.clone()));
     text.push('\n');
     text
+}
+
+/// `json.dump(data, fh, indent=2)`: driver files, no final line end (`drivers._atomic_write_json`).
+fn driver_text(map: &Map<String, Value>) -> String {
+    crate::device_zip::dumps_indent2(&Value::Object(map.clone()))
 }
 
 // ---- same_json (port of test/golden_files/compare.py) ----------------------
@@ -251,7 +256,11 @@ impl ConfigFile {
 
     /// The file text (4-space indent, keys as held).
     pub fn write(&self) -> String {
-        let mut text = serde_json::to_string_pretty(&self.root).unwrap_or_default();
+        // `json.JSONEncoder(sort_keys=True, indent=4).encode(...)`.
+        let mut text = crate::pyjson::dumps(
+            &Value::Object(self.root.clone()),
+            &crate::pyjson::Style::indent(4).sorted(),
+        );
         text.push('\n');
         text
     }
@@ -402,7 +411,7 @@ fn history_sound(entry: &Value) -> bool {
 pub fn history_parse(text: &str) -> Vec<Map<String, Value>> {
     text.split('\n')
         .filter(|raw| !raw.trim().is_empty())
-        .filter_map(|raw| serde_json::from_str::<Value>(raw).ok())
+        .filter_map(|raw| crate::pyjson::parse(raw).ok())
         .filter(history_sound)
         .filter_map(|v| match v {
             Value::Object(map) => Some(map),
@@ -414,7 +423,11 @@ pub fn history_parse(text: &str) -> Vec<Map<String, Value>> {
 /// One History line: the entry as compact JSON (no escaping of non-ASCII)
 /// and a line end.
 pub fn history_line(entry: &Map<String, Value>) -> String {
-    let mut line = serde_json::to_string(entry).unwrap_or_default();
+    // `json.dumps(entry, ensure_ascii=False)`.
+    let mut line = crate::pyjson::dumps(
+        &Value::Object(entry.clone()),
+        &crate::pyjson::Style::DEFAULT.utf8(),
+    );
     line.push('\n');
     line
 }
@@ -521,7 +534,7 @@ impl RecoveryCopy {
         map.insert("path".into(), self.path.clone().into());
         map.insert("savedAt".into(), self.saved_at.clone().into());
         map.insert("xml".into(), self.xml.clone().into());
-        serde_json::to_string(&map).unwrap_or_default()
+        crate::pyjson::dumps(&Value::Object(map), &crate::pyjson::Style::DEFAULT)
     }
 }
 
@@ -571,7 +584,7 @@ impl Endpoint {
         map.insert("key".into(), self.key.clone().into());
         map.insert("version".into(), self.version.into());
         map.insert("pid".into(), self.pid.into());
-        serde_json::to_string(&map).unwrap_or_default()
+        crate::pyjson::dumps(&Value::Object(map), &crate::pyjson::Style::DEFAULT)
     }
 }
 
@@ -750,7 +763,7 @@ pub fn jobs_write(jobs: &[Job]) -> String {
     let mut doc = Map::new();
     doc.insert("version".into(), DRIVER_FILE_VERSION.into());
     doc.insert("jobs".into(), list.into());
-    pretty(&doc)
+    driver_text(&doc)
 }
 
 /// The outcome of one job in `jobs-results.json`.
@@ -844,7 +857,7 @@ pub fn results_write(results: &[JobResult], finished: bool) -> String {
     doc.insert("version".into(), DRIVER_FILE_VERSION.into());
     doc.insert("finished".into(), finished.into());
     doc.insert("jobs".into(), list.into());
-    pretty(&doc)
+    driver_text(&doc)
 }
 
 /// Reads `vjoy_lost.json`: the devices a vJoy update lost, sorted by id;
@@ -867,7 +880,7 @@ pub fn lost_write(devices: &[DriverDevice]) -> String {
     let mut doc = Map::new();
     doc.insert("version".into(), DRIVER_FILE_VERSION.into());
     doc.insert("devices".into(), list.into());
-    pretty(&doc)
+    driver_text(&doc)
 }
 
 /// Reads `drivers/pending.json`: a non-empty object, else `None`.
@@ -879,7 +892,7 @@ pub fn pending_read(text: &str) -> Option<Map<String, Value>> {
 
 /// Writes `drivers/pending.json`.
 pub fn pending_write(data: &Map<String, Value>) -> String {
-    pretty(data)
+    driver_text(data)
 }
 
 // ---- Device journal (devices.json) ---------------------------------------------------
@@ -954,7 +967,7 @@ impl DeviceJournal {
             }
             map.insert(id.clone(), Value::Object(m));
         }
-        serde_json::to_string_pretty(&map).unwrap_or_default()
+        crate::pyjson::dumps(&Value::Object(map), &crate::pyjson::Style::indent(2).utf8())
     }
 }
 
@@ -1060,7 +1073,7 @@ impl PackMembers {
         let raw = self.get(name).unwrap_or_default();
         let text = std::str::from_utf8(raw)
             .map_err(|e| bad("pack", &format!("Its {name} could not be read ({e}).")))?;
-        serde_json::from_str(text)
+        crate::pyjson::parse(text)
             .map_err(|e| bad("pack", &format!("Its {name} could not be read ({e}).")))
     }
 }
@@ -1866,5 +1879,29 @@ mod tests {
         assert_eq!(history_unpack_text("").unwrap(), None);
         assert!(history_unpack_text("!!!").is_err());
         assert!(history_unpack_text("AAAA").is_err());
+    }
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    use super::*;
+
+    #[test]
+    fn readers_hold_python_values_and_use_python_error_text() {
+        let doc = parse(
+            r#"{"a": NaN, "b": 123456789012345678901234567890, "c": "\ud800"}"#,
+            "x",
+        )
+        .unwrap();
+        assert!(doc.get("a").is_some());
+        let err = parse("{\"a\": ", "file").unwrap_err().to_string();
+        assert!(
+            err.contains("Expecting value: line 1 column 7 (char 6)"),
+            "{err}"
+        );
+        // A history line holding NaN is a sound entry for Python.
+        let lines = format!("{}\n", r#"{"id": "x", "v": NaN}"#);
+        let _ = history_parse(&lines);
+        assert!(crate::pyjson::parse(r#"{"v": NaN}"#).is_ok());
     }
 }

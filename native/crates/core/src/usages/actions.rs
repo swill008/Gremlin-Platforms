@@ -1,0 +1,729 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! What each action type says about itself, read from its XML as Python's loaded action
+//! data would answer: `references()` (the action plugins, the macro steps, the
+//! conditions), `search_texts()`, and the Bindings text of `binding_summary.py`
+//! (`summarize_action`, `collect_leaves`).
+
+use super::UsageFacts;
+use crate::event::InputType;
+use crate::health::{action_name, osc_cant_send, vjoy_cant_send, xbox_cant_send, Facts};
+use crate::modules::{guid_key, kind_of, Kind, UUID_OSC};
+use crate::profile_xml::Element;
+use crate::references::{
+    self as refs, axis_long_name, basename, device_name, in_condition, in_step, input_label,
+    input_to_ui_string, IdKey, Reference,
+};
+
+/// A property's value text exactly as stored (`util.read_property`); None when the
+/// action has no such property.
+pub(crate) fn prop(element: &Element, name: &str) -> Option<String> {
+    element
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
+}
+
+fn prop_int(element: &Element, name: &str) -> Option<i64> {
+    prop(element, name)?.trim().parse().ok()
+}
+
+fn prop_type(element: &Element, name: &str) -> Option<InputType> {
+    InputType::from_name(&prop(element, name)?).ok()
+}
+
+fn prop_bool(element: &Element, name: &str) -> bool {
+    prop(element, name).is_some_and(|t| matches!(t.trim().to_lowercase().as_str(), "true" | "1"))
+}
+
+/// `AbstractActionData.action_label`: what the user (or the program) named the action.
+pub(super) fn action_label(action: &Element) -> String {
+    prop(action, "action-label").unwrap_or_default()
+}
+
+fn tag_of(action: &Element) -> &str {
+    action.attribute("type").unwrap_or("")
+}
+
+/// The action's name as `getattr(action, "name") or tag or "Action"`.
+fn label_of(action: &Element) -> String {
+    let tag = tag_of(action);
+    if tag.is_empty() {
+        "Action".to_owned()
+    } else {
+        action_name(tag)
+    }
+}
+
+fn collect<'a>(element: &'a Element, tag: &str, out: &mut Vec<&'a Element>) {
+    for child in element.elements() {
+        if child.tag == tag {
+            out.push(child);
+        }
+        collect(child, tag, out);
+    }
+}
+
+/// An id read as `int(...)`: an integer, or the 128-bit number of a UUID.
+fn wide_id(text: &str) -> Option<IdKey> {
+    let trimmed = text.trim();
+    if let Ok(n) = trimmed.parse::<i64>() {
+        return Some(IdKey::Num(n));
+    }
+    let id = crate::profile_model::normalize_uuid(trimmed);
+    (id.len() == 36 && id.chars().all(|c| c == '-' || c.is_ascii_hexdigit()))
+        .then(|| u128::from_str_radix(&id.replace('-', ""), 16).ok())
+        .flatten()
+        .map(IdKey::Wide)
+}
+
+fn why_reference(role: &'static str, target: refs::Target, why: Option<String>) -> Reference {
+    let mut found = Reference::new(role, target);
+    found.not_found = why.is_some();
+    found.why = why.unwrap_or_default();
+    found
+}
+
+fn logical_label(input_type: InputType, id: i64) -> String {
+    format!("{} {id}", {
+        let name = input_type.name();
+        let mut chars = name.chars();
+        chars.next().map_or_else(String::new, |c| {
+            c.to_uppercase()
+                .chain(chars.flat_map(char::to_lowercase))
+                .collect()
+        })
+    })
+}
+
+fn logical_ref(
+    facts: &dyn Facts,
+    uid: &str,
+    saved_type: InputType,
+    saved_id: i64,
+) -> (Option<(InputType, u32)>, Option<String>) {
+    let resolved = u32::try_from(saved_id)
+        .ok()
+        .and_then(|id| facts.logical().resolve(uid, saved_type, id));
+    let why = resolved.is_none().then(|| {
+        format!(
+            "Logical Device {} is not Found.",
+            logical_label(saved_type, saved_id)
+        )
+    });
+    (resolved, why)
+}
+
+// ---- references() --------------------------------------------------------------------------
+
+/// What one action declares it uses (`action.references()`; its child actions are
+/// walked by the finder).
+pub(crate) fn references(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    match tag_of(action) {
+        "change-mode" => change_mode(action),
+        "condition" => conditions(facts, action),
+        "dual-axis-deadzone" | "merge-axis" => axis_pair(facts, action),
+        "load-profile" => load_profile(facts, action),
+        "macro" => macro_steps(facts, action),
+        "map-to-keyboard" => map_to_keyboard(action),
+        "map-to-logical-device" => map_to_logical(facts, action),
+        "map-to-mouse" => map_to_mouse(action),
+        "map-to-vjoy" => map_to_vjoy(facts, action),
+        "map-to-xbox" => map_to_xbox(facts, action),
+        "send-osc" => send_osc(facts, action),
+        _ => Vec::new(),
+    }
+}
+
+fn change_mode(action: &Element) -> Vec<Reference> {
+    let kind = match prop(action, "change-type").as_deref() {
+        Some("Cycle") => "Cycle",
+        Some("Previous") => "Previous",
+        Some("Unwind") => "Unwind",
+        Some("Temporary") => "Temporary",
+        _ => "Switch",
+    };
+    let mut entries = Vec::new();
+    collect(action, "target-mode", &mut entries);
+    entries
+        .into_iter()
+        .map(|entry| {
+            let name = prop(entry, "name").unwrap_or_default();
+            Reference::new("switches-mode", refs::mode(&name))
+                .with_text(format!("Change Mode ({kind}): {name}"))
+        })
+        .collect()
+}
+
+fn load_profile(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let file = prop(action, "load-profile").unwrap_or_default();
+    if file.is_empty() {
+        return Vec::new();
+    }
+    let mut found = Reference::new("loads-profile", refs::profile(&file));
+    found.not_found = !facts.file_accessible(&file);
+    vec![found]
+}
+
+fn map_to_keyboard(action: &Element) -> Vec<Reference> {
+    action
+        .elements()
+        .filter(|e| e.tag == "input")
+        .filter_map(|key| {
+            let scan = prop_int(key, "scan-code")?;
+            Some(Reference::new(
+                "sends-output",
+                refs::keyboard(scan, prop_bool(key, "is-extended")),
+            ))
+        })
+        .collect()
+}
+
+fn map_to_mouse(action: &Element) -> Vec<Reference> {
+    let target = if prop(action, "mode").as_deref() == Some("Button") {
+        match prop(action, "button") {
+            Some(button) => refs::mouse(&button),
+            None => return Vec::new(),
+        }
+    } else {
+        refs::mouse("Motion")
+    };
+    vec![Reference::new("sends-output", target)]
+}
+
+fn map_to_vjoy(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let (Some(device), Some(control), Some(input_type)) = (
+        prop_int(action, "vjoy-device-id"),
+        prop_int(action, "vjoy-input-id"),
+        prop_type(action, "vjoy-input-type"),
+    ) else {
+        return Vec::new();
+    };
+    let Some(kind) = kind_of(input_type) else {
+        return Vec::new();
+    };
+    let why = vjoy_cant_send(facts, device, kind, control);
+    vec![why_reference(
+        "sends-output",
+        refs::vjoy(device, input_type, control),
+        why,
+    )]
+}
+
+/// The Map to Xbox pad (clamped to 1..4 as it is read) and control value.
+fn xbox_parts(action: &Element) -> (i64, String) {
+    let pad = prop_int(action, "xbox-device-id").unwrap_or(1).clamp(1, 4);
+    let control = prop(action, "xbox-target")
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase()
+        .replace('-', "_");
+    (pad, control)
+}
+
+fn map_to_xbox(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let (pad, control) = xbox_parts(action);
+    vec![why_reference(
+        "sends-output",
+        refs::xbox(pad, &control),
+        xbox_cant_send(facts, pad),
+    )]
+}
+
+fn map_to_logical(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let (Some(id), Some(saved_type)) = (
+        prop_int(action, "logical-input-id"),
+        prop_type(action, "logical-input-type"),
+    ) else {
+        return Vec::new();
+    };
+    let uid = prop(action, "logical-input-uid").unwrap_or_default();
+    let (resolved, why) = logical_ref(facts, &uid, saved_type, id);
+    let (input_type, id) = resolved.map_or((saved_type, id), |(t, i)| (t, i64::from(i)));
+    vec![why_reference(
+        "sends-output",
+        refs::logical(input_type, id),
+        why,
+    )]
+}
+
+fn send_osc(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let target = prop(action, "target").unwrap_or_else(|| "reply".to_owned());
+    let name = prop(action, "target-name").unwrap_or_default();
+    let address = prop(action, "address").unwrap_or_default();
+    let why = osc_cant_send(facts, &target, &name);
+    vec![why_reference(
+        "sends-output",
+        refs::osc_out(&target, &address),
+        why,
+    )]
+}
+
+/// `axis_pair.axis_references`: the two axes Merge Axis / Dual Axis Deadzone read.
+fn axis_pair(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let name = label_of(action);
+    let mut found = Vec::new();
+    for number in ["axis1", "axis2"] {
+        let (Some(guid), Some(axis)) = (
+            prop(action, &format!("{number}-guid")),
+            prop(action, &format!("{number}-axis")).and_then(|t| wide_id(&t)),
+        ) else {
+            continue;
+        };
+        let text = format!(
+            "{name}: {} {}",
+            device_name(facts, &guid),
+            input_label(facts, InputType::JoystickAxis, &axis)
+        );
+        found.push(
+            Reference::new(
+                "reads-input",
+                refs::input_ref(&guid, InputType::JoystickAxis, axis),
+            )
+            .with_text(text),
+        );
+    }
+    found
+}
+
+/// A macro's steps (`MacroData.references`: each step's, numbered over all steps).
+fn macro_steps(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let mut steps = Vec::new();
+    collect(action, "macro-action", &mut steps);
+    let mut found = Vec::new();
+    for (index, step) in steps.into_iter().enumerate() {
+        for reference in step_references(facts, step) {
+            found.push(in_step(index + 1, reference));
+        }
+    }
+    found
+}
+
+fn step_references(facts: &dyn Facts, step: &Element) -> Vec<Reference> {
+    match step.attribute("type").unwrap_or("") {
+        "vjoy" => {
+            let (Some(device), Some(control), Some(input_type)) = (
+                prop_int(step, "vjoy-id"),
+                prop_int(step, "input-id"),
+                prop_type(step, "input-type"),
+            ) else {
+                return Vec::new();
+            };
+            let Some(kind) = kind_of(input_type) else {
+                return Vec::new();
+            };
+            let why = vjoy_cant_send(facts, device, kind, control);
+            let text = format!(
+                "vJoy {device} {}",
+                input_label(facts, input_type, &IdKey::Num(control))
+            );
+            vec![
+                why_reference("sends-output", refs::vjoy(device, input_type, control), why)
+                    .with_text(text),
+            ]
+        }
+        "joystick" => {
+            let (Some(guid), Some(input_type), Some(id)) = (
+                prop(step, "device-guid"),
+                prop_type(step, "input-type"),
+                prop_int(step, "input-id"),
+            ) else {
+                return Vec::new();
+            };
+            let id = IdKey::Num(id);
+            let text = format!(
+                "{} {}",
+                device_name(facts, &guid),
+                input_label(facts, input_type, &id)
+            );
+            vec![
+                Reference::new("sends-output", refs::input_ref(&guid, input_type, id))
+                    .with_text(text),
+            ]
+        }
+        "key" => {
+            let Some(scan) = prop_int(step, "scan-code") else {
+                return Vec::new();
+            };
+            let extended = prop_bool(step, "is-extended");
+            let name = facts.key_name(u32::try_from(scan).unwrap_or(0), extended);
+            vec![Reference::new("sends-output", refs::keyboard(scan, extended)).with_text(name)]
+        }
+        "mouse-button" => {
+            let Some(button) = prop(step, "button") else {
+                return Vec::new();
+            };
+            vec![Reference::new("sends-output", refs::mouse(&button))
+                .with_text(format!("Mouse {button}"))]
+        }
+        "mouse-motion" => {
+            vec![Reference::new("sends-output", refs::mouse("Motion")).with_text("Mouse motion")]
+        }
+        "logical-device" => {
+            let (Some(id), Some(saved_type)) =
+                (prop_int(step, "input-id"), prop_type(step, "input-type"))
+            else {
+                return Vec::new();
+            };
+            let uid = step.attribute("uid").unwrap_or("");
+            let (resolved, why) = logical_ref(facts, uid, saved_type, id);
+            let (input_type, id) = resolved.map_or((saved_type, id), |(t, i)| (t, i64::from(i)));
+            let text = format!(
+                "Logical Device {}",
+                input_label(facts, input_type, &IdKey::Num(id))
+            );
+            vec![why_reference("sends-output", refs::logical(input_type, id), why).with_text(text)]
+        }
+        "osc" => {
+            let Some((input_type, id)) = step
+                .attribute("uid")
+                .filter(|u| !u.is_empty())
+                .and_then(|uid| facts.osc_input(uid))
+            else {
+                return Vec::new();
+            };
+            let text = format!("OSC {}", input_label(facts, input_type, &IdKey::Num(id)));
+            vec![Reference::new("sends-output", refs::osc_input(input_type, id)).with_text(text)]
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The conditions of a Condition, numbered over all of them (`ConditionData.references`).
+fn conditions(facts: &dyn Facts, action: &Element) -> Vec<Reference> {
+    let mut entries = Vec::new();
+    collect(action, "condition", &mut entries);
+    let mut found = Vec::new();
+    let mut number = 0;
+    for entry in entries {
+        let own = match prop(entry, "condition-type").as_deref() {
+            Some("current_input") => Vec::new(),
+            Some("joystick") => joystick_condition(facts, entry),
+            Some("keyboard") => keyboard_condition(facts, entry),
+            Some("vjoy") => vjoy_condition(facts, entry),
+            Some("logical_device") => logical_condition(facts, entry),
+            // An unknown condition type is logged and not kept.
+            _ => continue,
+        };
+        number += 1;
+        for reference in own {
+            found.push(in_condition(number, reference));
+        }
+    }
+    found
+}
+
+fn joystick_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {
+    let mut found = Vec::new();
+    for state in entry.elements().filter(|e| e.tag == "input") {
+        let (Some(guid), Some(mut input_type), Some(mut id)) = (
+            prop(state, "device-guid"),
+            prop_type(state, "input-type"),
+            prop_int(state, "input-id"),
+        ) else {
+            continue;
+        };
+        // An OSC input is kept by its permanent id; type and number are its current ones.
+        if guid_key(&guid) == guid_key(UUID_OSC) {
+            if let Some((t, i)) = prop(state, "osc-uid")
+                .filter(|u| !u.is_empty())
+                .and_then(|uid| facts.osc_input(&uid))
+            {
+                (input_type, id) = (t, i);
+            }
+        }
+        let id = IdKey::Num(id);
+        let text = format!(
+            "{} {}",
+            device_name(facts, &guid),
+            input_label(facts, input_type, &id)
+        );
+        found.push(
+            Reference::new("checks-input", refs::input_ref(&guid, input_type, id)).with_text(text),
+        );
+    }
+    found
+}
+
+fn keyboard_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {
+    entry
+        .elements()
+        .filter(|e| e.tag == "input")
+        .filter_map(|state| {
+            let scan = prop_int(state, "scan-code")?;
+            let extended = prop_bool(state, "is-extended");
+            let name = facts.key_name(u32::try_from(scan).unwrap_or(0), extended);
+            Some(Reference::new("checks-input", refs::keyboard(scan, extended)).with_text(name))
+        })
+        .collect()
+}
+
+fn vjoy_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {
+    let (Some(device), Some(input_type), Some(id)) = (
+        prop_int(entry, "vjoy-id"),
+        prop_type(entry, "input-type"),
+        prop_int(entry, "input-id"),
+    ) else {
+        return Vec::new();
+    };
+    let text = format!(
+        "vJoy {device} {}",
+        input_label(facts, input_type, &IdKey::Num(id))
+    );
+    vec![Reference::new("checks-output", refs::vjoy(device, input_type, id)).with_text(text)]
+}
+
+fn logical_condition(facts: &dyn Facts, entry: &Element) -> Vec<Reference> {
+    let (Some(id), Some(saved_type)) =
+        (prop_int(entry, "input-id"), prop_type(entry, "input-type"))
+    else {
+        return Vec::new();
+    };
+    let uid = prop(entry, "uid").unwrap_or_default();
+    let (resolved, why) = logical_ref(facts, &uid, saved_type, id);
+    let (input_type, id) = resolved.map_or((saved_type, id), |(t, i)| (t, i64::from(i)));
+    let text = format!(
+        "Logical Device {}",
+        input_label(facts, input_type, &IdKey::Num(id))
+    );
+    vec![why_reference("checks-input", refs::logical(input_type, id), why).with_text(text)]
+}
+
+// ---- search_texts() ------------------------------------------------------------------------
+
+/// The action's user-entered text for Search (`search_texts()`), empty ones left out.
+pub(super) fn search_texts(action: &Element) -> Vec<String> {
+    let names: &[&str] = match tag_of(action) {
+        "description" => &["description"],
+        "dual-axis-deadzone" | "merge-axis" => &["label"],
+        "play-sound" => &["filename"],
+        "run-command" => &["executable", "arguments"],
+        "text-to-speech" => &["text"],
+        _ => &[],
+    };
+    names
+        .iter()
+        .filter_map(|name| prop(action, name))
+        .filter(|t| !t.is_empty())
+        .collect()
+}
+
+// ---- Bindings text (binding_summary.py) ----------------------------------------------------
+
+/// `wiring.vjoy_dest` (long form).
+fn vjoy_dest(facts: &dyn UsageFacts, device: i64, input_type: InputType, id: i64) -> String {
+    let input_type = if input_type == InputType::Keyboard {
+        InputType::JoystickButton
+    } else {
+        input_type
+    };
+    let Some(kind) = kind_of(input_type) else {
+        return String::new();
+    };
+    let Ok(device_id) = u32::try_from(device) else {
+        return String::new();
+    };
+    let claim = facts.vjoy_claim(device_id);
+    if crate::health::vjoy_cant_send(facts, device, kind, id).is_some() {
+        return format!("\u{26a0} vJoy {device} {}", control_label(&claim, kind, id));
+    }
+    let name = facts.vjoy_module_name(device_id);
+    let name = if name.is_empty() {
+        format!("vJoy {device}")
+    } else {
+        name
+    };
+    let long =
+        input_to_ui_string(facts, input_type, &IdKey::Num(id)).unwrap_or_else(|| id.to_string());
+    let text = format!("{name} \u{b7} {long}");
+    let named = u32::try_from(id)
+        .map(|n| claim.friendly(kind, n))
+        .unwrap_or_default();
+    if named.is_empty() {
+        text
+    } else {
+        format!("{text} ({named})")
+    }
+}
+
+/// `output.control_label`: a vJoy control as the Map to vJoy drop-down names it.
+fn control_label(claim: &crate::modules::Claim, kind: Kind, control: i64) -> String {
+    let custom = u32::try_from(control)
+        .map(|id| claim.friendly(kind, id))
+        .unwrap_or_default();
+    if !custom.is_empty() {
+        return custom;
+    }
+    match kind {
+        Kind::Axis => axis_long_name(&IdKey::Num(control)),
+        Kind::Hat => format!("Hat {control}"),
+        _ => format!("Button {control}"),
+    }
+}
+
+/// The label an Xbox target has (`XboxTarget.label`), or None for an unknown one.
+fn xbox_label(value: &str) -> Option<&'static str> {
+    Some(match value {
+        "left_stick_x" => "Left Stick X",
+        "left_stick_y" => "Left Stick Y",
+        "right_stick_x" => "Right Stick X",
+        "right_stick_y" => "Right Stick Y",
+        "left_trigger" => "Left Trigger",
+        "right_trigger" => "Right Trigger",
+        "a" => "A",
+        "b" => "B",
+        "x" => "X",
+        "y" => "Y",
+        "left_shoulder" => "LB",
+        "right_shoulder" => "RB",
+        "left_thumb" => "LS",
+        "right_thumb" => "RS",
+        "start" => "Start",
+        "back" => "Back",
+        "guide" => "Guide",
+        "dpad_up" => "DPad Up",
+        "dpad_down" => "DPad Down",
+        "dpad_left" => "DPad Left",
+        "dpad_right" => "DPad Right",
+        "dpad" => "DPad",
+        _ => return None,
+    })
+}
+
+/// `wiring.xbox_dest` (long form).
+fn xbox_dest(facts: &dyn UsageFacts, pad: i64, target: &str) -> String {
+    let value = target.to_lowercase();
+    let label = xbox_label(value.trim().replace('-', "_").as_str())
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            let shown = value.replace('_', " ");
+            if shown.is_empty() {
+                "Xbox".to_owned()
+            } else {
+                shown
+            }
+        });
+    format!(
+        "{} \u{b7} {label}",
+        facts.xbox_pad_label(u32::try_from(pad).unwrap_or(0))
+    )
+}
+
+/// `summarize_action`: (type label, destination) of an action.
+pub(super) fn summarize(facts: &dyn UsageFacts, action: &Element) -> (String, String) {
+    let tag = tag_of(action);
+    let label = label_of(action);
+    let own = action_label(action);
+    let dest = match tag {
+        "map-to-vjoy" => match (
+            prop_int(action, "vjoy-device-id"),
+            prop_type(action, "vjoy-input-type"),
+            prop_int(action, "vjoy-input-id"),
+        ) {
+            (Some(device), Some(input_type), Some(id)) => vjoy_dest(facts, device, input_type, id),
+            _ => String::new(),
+        },
+        "map-to-xbox" => {
+            let (pad, _) = xbox_parts(action);
+            xbox_dest(facts, pad, &prop(action, "xbox-target").unwrap_or_default())
+        }
+        "map-to-keyboard" => {
+            let names: Vec<String> = action
+                .elements()
+                .filter(|e| e.tag == "input")
+                .filter_map(|key| {
+                    let scan = prop_int(key, "scan-code")?;
+                    let name = facts.key_name(
+                        u32::try_from(scan).unwrap_or(0),
+                        prop_bool(key, "is-extended"),
+                    );
+                    Some(name)
+                })
+                .collect();
+            if names.is_empty() {
+                "Keyboard".to_owned()
+            } else {
+                names.join(" + ")
+            }
+        }
+        "map-to-mouse" => {
+            if prop(action, "mode").as_deref() == Some("Button") {
+                prop(action, "button")
+                    .map(|b| b.replace(' ', ""))
+                    .filter(|b| !b.is_empty())
+                    .unwrap_or_else(|| "Mouse".to_owned())
+            } else {
+                "Motion".to_owned()
+            }
+        }
+        "map-to-logical-device" => {
+            if own.is_empty() {
+                "Logical device".to_owned()
+            } else {
+                own
+            }
+        }
+        "macro" => {
+            if !own.is_empty() && own != "Macro" {
+                own
+            } else {
+                "Macro".to_owned()
+            }
+        }
+        "change-mode" => {
+            let mut entries = Vec::new();
+            collect(action, "target-mode", &mut entries);
+            let names: Vec<String> = entries
+                .into_iter()
+                .map(|e| prop(e, "name").unwrap_or_default())
+                .collect();
+            if names.is_empty() {
+                "Mode".to_owned()
+            } else {
+                names.join(", ")
+            }
+        }
+        "load-profile" => {
+            let path = prop(action, "load-profile").unwrap_or_default();
+            if path.is_empty() {
+                "Profile".to_owned()
+            } else {
+                basename(&path)
+            }
+        }
+        "text-to-speech" => {
+            let text = prop(action, "text").unwrap_or_default();
+            let text = if text.is_empty() {
+                "Speech".to_owned()
+            } else {
+                text
+            };
+            text.chars().take(40).collect()
+        }
+        "run-command" => {
+            let exe = prop(action, "executable").unwrap_or_default();
+            if exe.is_empty() {
+                "Command".to_owned()
+            } else {
+                basename(&exe)
+            }
+        }
+        "play-sound" => {
+            let sound = prop(action, "filename").unwrap_or_default();
+            if sound.is_empty() {
+                "Sound".to_owned()
+            } else {
+                basename(&sound)
+            }
+        }
+        _ => {
+            if own.is_empty() {
+                label.clone()
+            } else {
+                own
+            }
+        }
+    };
+    (label, dest)
+}

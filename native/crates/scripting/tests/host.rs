@@ -39,6 +39,7 @@ fn load_registers_and_calls_the_callback() {
         identifier: 1,
         mode: "Default".into(),
         value: None,
+        hat: None,
         is_pressed: Some(true),
     };
     host.call(0, &press).unwrap();
@@ -64,6 +65,7 @@ fn each_load_is_a_fresh_module() {
         identifier: 1,
         mode: "Default".into(),
         value: None,
+        hat: None,
         is_pressed: Some(true),
     };
     first.call(0, &press).unwrap();
@@ -155,6 +157,7 @@ fn press(is_pressed: bool) -> ScriptEvent {
         identifier: 1,
         mode: "Default".into(),
         value: None,
+        hat: None,
         is_pressed: Some(is_pressed),
     }
 }
@@ -277,4 +280,24 @@ fn variable_classes_carry_their_script_members() {
     for class in classes {
         assert!(names.contains(&class.to_string()), "{class} missing");
     }
+}
+
+#[test]
+fn a_hat_callback_gets_a_hat_direction() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    let host = ScriptHost::load(&fixture("hat_callback.py"), &[]).unwrap();
+    let hat = |xy| ScriptEvent {
+        input_type: "JoystickHat".into(),
+        identifier: 1,
+        mode: "Default".into(),
+        value: None,
+        hat: Some(xy),
+        is_pressed: None,
+    };
+    host.call(0, &hat((1, 1))).unwrap();
+    host.call(0, &hat((0, 0))).unwrap();
+    assert_eq!(
+        host.global_repr("seen").unwrap(),
+        "[('HatDirection', 'NorthEast', (1, 1)), ('HatDirection', 'Center', (0, 0))]"
+    );
 }

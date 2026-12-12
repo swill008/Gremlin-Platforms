@@ -1,0 +1,107 @@
+[
+ {
+  "id": "00000021-aaaa-4bbb-8ccc-000000000022",
+  "loaded": true,
+  "xml": "<action id=\"00000021-aaaa-4bbb-8ccc-000000000022\" type=\"description\"><property type=\"string\"><name>description</name><value>c</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000023-aaaa-4bbb-8ccc-000000000024",
+  "loaded": true,
+  "xml": "<action id=\"00000023-aaaa-4bbb-8ccc-000000000024\" type=\"description\"><property type=\"string\"><name>description</name><value>c</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000025-aaaa-4bbb-8ccc-000000000026",
+  "loaded": true,
+  "xml": "<action id=\"00000025-aaaa-4bbb-8ccc-000000000026\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000027-aaaa-4bbb-8ccc-000000000028",
+  "loaded": true,
+  "xml": "<action id=\"00000027-aaaa-4bbb-8ccc-000000000028\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>Größe 日本 😀</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>closest-to-center</value></property><actions><action-id>00000021-aaaa-4bbb-8ccc-000000000022</action-id><action-id>00000023-aaaa-4bbb-8ccc-000000000024</action-id></actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000029-aaaa-4bbb-8ccc-00000000002a",
+  "loaded": true,
+  "xml": "<action id=\"00000029-aaaa-4bbb-8ccc-00000000002a\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value /></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>maximum-deflection</value></property><actions><action-id>00000023-aaaa-4bbb-8ccc-000000000024</action-id><action-id>00000021-aaaa-4bbb-8ccc-000000000022</action-id></actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000002b-aaaa-4bbb-8ccc-00000000002c",
+  "loaded": true,
+  "xml": "<action id=\"0000002b-aaaa-4bbb-8ccc-00000000002c\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>7</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"uuid\"><name>axis2-axis</name><value>97b77b40-07d8-11f0-8028-444553540001</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000002d-aaaa-4bbb-8ccc-00000000002e",
+  "loaded": true,
+  "xml": "<action id=\"0000002d-aaaa-4bbb-8ccc-00000000002e\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>99999999999999999999999</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000002f-aaaa-4bbb-8ccc-000000000030",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000031-aaaa-4bbb-8ccc-000000000032",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000033-aaaa-4bbb-8ccc-000000000034",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000035-aaaa-4bbb-8ccc-000000000036",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000037-aaaa-4bbb-8ccc-000000000038",
+  "loaded": true,
+  "xml": "<action id=\"00000037-aaaa-4bbb-8ccc-000000000038\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000039-aaaa-4bbb-8ccc-00000000003a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000003b-aaaa-4bbb-8ccc-00000000003c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000003d-aaaa-4bbb-8ccc-00000000003e",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000003f-aaaa-4bbb-8ccc-000000000040",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000041-aaaa-4bbb-8ccc-000000000042",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000043-aaaa-4bbb-8ccc-000000000044",
+  "loaded": true,
+  "xml": "<action id=\"00000043-aaaa-4bbb-8ccc-000000000044\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value /></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000045-aaaa-4bbb-8ccc-000000000046",
+  "loaded": true,
+  "xml": "<action id=\"00000045-aaaa-4bbb-8ccc-000000000046\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions><action-id>00000021-aaaa-4bbb-8ccc-000000000022</action-id><action-id>00000021-aaaa-4bbb-8ccc-000000000022</action-id></actions><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000047-aaaa-4bbb-8ccc-000000000048",
+  "loaded": true,
+  "xml": "<action id=\"00000047-aaaa-4bbb-8ccc-000000000048\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000049-aaaa-4bbb-8ccc-00000000004a",
+  "loaded": true,
+  "xml": "<action id=\"00000049-aaaa-4bbb-8ccc-00000000004a\" type=\"merge-axis\"><property type=\"string\"><name>label</name><value>L</value></property><property type=\"uuid\"><name>axis1-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis1-axis</name><value>3</value></property><property type=\"uuid\"><name>axis2-guid</name><value>97b77b40-07d8-11f0-8028-444553540000</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>operation</name><value>average</value></property><actions /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ }
+]

@@ -18,9 +18,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import history
-from gremlin.ui import history_model
 
 _STICK = "44444444-5555-6666-7777-888888888888"
 

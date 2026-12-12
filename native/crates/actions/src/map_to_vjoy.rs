@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime};
 
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{Event, HatDirection, InputType, InputValue, Value};
-use gremlin_core::output::VJoyWrite;
+use gremlin_core::output::{VJoyReader, VJoyWrite};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
@@ -59,23 +59,49 @@ struct Loop {
     timer: Option<ActionTimer>,
 }
 
-/// What the action knows of its output; Python reads it back with `output.vjoy_value`
-/// (not in the output traits yet), so the action keeps what it wrote.
+/// What the action keeps of its own; the output's values are read back from the output
+/// module (`output.vjoy_value`), as Python does, never remembered.
 #[derive(Default)]
 struct State {
-    /// `_release_on_end` and the output is on (`waits_for_end`, :66-79).
+    /// `_release_on_end`: the last button write turned the output on (`waits_for_end`,
+    /// :66-79). Python leaves it alone at Stop.
     button_held: bool,
-    hat_off_centre: bool,
-    /// The axis as last written by this action (`_relative_read`).
-    axis: f64,
     relative: Loop,
 }
 
-/// Where the loop writes.
-#[derive(Clone, Copy)]
+/// Where the loop writes, and where it reads the output back from.
+#[derive(Clone)]
 struct Target {
     vjoy_id: u32,
     input_id: u32,
+    /// The output module's read-back; none (a bare factory) reads the context's input
+    /// state, which is the same module in the app.
+    reader: Option<Arc<dyn VJoyReader>>,
+}
+
+impl Target {
+    /// `output.vjoy_value(vjoy_id, kind, input_id)`.
+    fn read(&self, kind: InputType, ctx: &ActionContext<'_>) -> InputValue {
+        match &self.reader {
+            Some(reader) => reader.vjoy_value(self.vjoy_id, kind, self.input_id),
+            None => ctx.inputs().vjoy_value(self.vjoy_id, kind, self.input_id),
+        }
+    }
+
+    /// `_relative_ok` is false: `output.vjoy_lost` (Gremlin held the device and lost it).
+    fn lost(&self) -> bool {
+        self.reader
+            .as_ref()
+            .is_some_and(|reader| reader.vjoy_lost(self.vjoy_id))
+    }
+
+    /// `_relative_read`.
+    fn read_axis(&self, ctx: &ActionContext<'_>) -> f64 {
+        match self.read(InputType::JoystickAxis, ctx) {
+            InputValue::Axis(v) => v,
+            _ => 0.0,
+        }
+    }
 }
 
 /// `MapToVjoyFunctor`.
@@ -119,11 +145,13 @@ impl MapToVjoy {
             } else {
                 rel.running = true;
                 rel.generation += 1;
-                Some((rel.generation, st.axis))
+                Some(rel.generation)
             }
         };
-        if let Some((generation, axis)) = start {
-            step(&self.state, self.target, generation, axis, ctx);
+        if let Some(generation) = start {
+            // The loop starts from the output's value now (`relative_axis_thread`, :119).
+            let axis = self.target.read_axis(ctx);
+            step(&self.state, &self.target, generation, axis, ctx);
         }
     }
 }
@@ -131,18 +159,31 @@ impl MapToVjoy {
 /// One step of `relative_axis_thread` (common.py:124-160), then the next one in 10 ms.
 fn step(
     state: &Arc<Mutex<State>>,
-    target: Target,
+    target: &Target,
     generation: u64,
     value: f64,
     ctx: &mut ActionContext<'_>,
 ) {
+    // `_relative_ok`: a device Gremlin held and lost ends the loop (common.py:131-133).
+    if target.lost() {
+        let mut st = lock(state);
+        if st.relative.running && st.relative.generation == generation {
+            st.relative.running = false;
+        }
+        return;
+    }
+    // The axis was changed by something else since the last step (:140-142): the loop ends.
+    let now = target.read_axis(ctx);
     let value = {
-        let st = lock(state);
+        let mut st = lock(state);
         if !(st.relative.running && st.relative.generation == generation) {
             return;
         }
-        // The axis was changed by something else (:140-142): the loop cannot see that
-        // yet, see the report (`read_vjoy` is not an output trait).
+        if (now - value).abs() > 0.0001 {
+            st.relative.running = false;
+            st.relative.should_stop = true;
+            return;
+        }
         clamp(value + st.relative.delta, -1.0, 1.0)
     };
     let sent = ctx
@@ -154,7 +195,6 @@ fn step(
         st.relative.running = false;
         return;
     }
-    st.axis = value;
     let rested = st
         .relative
         .last_update
@@ -165,8 +205,9 @@ fn step(
     }
     drop(st);
     let next = Arc::clone(state);
+    let target = target.clone();
     let timer = ctx.timer("vJoy relative axis", STEP, AtStop::Cancel, move |ctx| {
-        step(&next, target, generation, value, ctx);
+        step(&next, &target, generation, value, ctx);
     });
     let mut st = lock(state);
     if st.relative.generation == generation {
@@ -185,17 +226,13 @@ impl Action for MapToVjoy {
         {
             return false;
         }
-        let Target { vjoy_id, input_id } = self.target;
+        let (vjoy_id, input_id) = (self.target.vjoy_id, self.target.input_id);
         match self.kind {
             InputType::JoystickAxis => {
                 if self.axis_mode == AxisMode::Absolute {
                     if let InputValue::Axis(v) = value.current {
-                        if ctx
-                            .outputs
-                            .write_vjoy(vjoy_id, VJoyWrite::Axis(input_id, v))
-                        {
-                            lock(&self.state).axis = v;
-                        }
+                        ctx.outputs
+                            .write_vjoy(vjoy_id, VJoyWrite::Axis(input_id, v));
                     }
                 } else {
                     self.relative_input(event, value, ctx);
@@ -217,12 +254,8 @@ impl Action for MapToVjoy {
             }
             InputType::JoystickHat => {
                 if let InputValue::Hat(direction) = value.current {
-                    if ctx
-                        .outputs
-                        .write_vjoy(vjoy_id, VJoyWrite::Hat(input_id, direction))
-                    {
-                        lock(&self.state).hat_off_centre = direction != HatDirection::Center;
-                    }
+                    ctx.outputs
+                        .write_vjoy(vjoy_id, VJoyWrite::Hat(input_id, direction));
                 }
             }
             _ => {}
@@ -230,28 +263,37 @@ impl Action for MapToVjoy {
         true
     }
 
-    /// True while the output is held: a button on or a hat off centre (:66-79). Python does
-    /// not add the activation's own wait here.
+    /// True while the output is held: a button on (the last write turned it on and the
+    /// output module still reads it on) or a hat off centre, read back (:66-79).
     fn waits_for_end(&self) -> bool {
-        let st = lock(&self.state);
         if self.is_button() {
-            st.button_held
-        } else {
-            self.kind == InputType::JoystickHat && st.hat_off_centre
+            let held = lock(&self.state).button_held;
+            return held && self.read_now(InputType::JoystickButton) == InputValue::Button(true);
         }
+        self.kind == InputType::JoystickHat
+            && self.read_now(InputType::JoystickHat) != InputValue::Hat(HatDirection::Center)
     }
 
-    /// `RelativeAxisLoop.reset`: the loop stops. Also at Stop, when the outputs are let go,
-    /// so what was written is forgotten.
+    /// `RelativeAxisLoop.reset`: the loop stops (`_ask_to_stop`, common.py:88). Nothing
+    /// else is cleared: Python remembers no output, it reads the module, and Stop lets
+    /// the vJoy device go there.
     fn reset(&mut self) {
         let mut st = lock(&self.state);
         st.relative.running = false;
         if let Some(timer) = st.relative.timer.take() {
             timer.cancel();
         }
-        st.button_held = false;
-        st.hat_off_centre = false;
-        st.axis = 0.0;
+    }
+}
+
+impl MapToVjoy {
+    /// A read with no context: only through the output module's reader (`waits_for_end`
+    /// has none). Neutral without one.
+    fn read_now(&self, kind: InputType) -> InputValue {
+        match &self.target.reader {
+            Some(reader) => reader.vjoy_value(self.target.vjoy_id, kind, self.target.input_id),
+            None => gremlin_core::wiring::neutral(kind),
+        }
     }
 }
 
@@ -260,7 +302,7 @@ fn to_id(value: i64) -> u32 {
 }
 
 /// `MapToVjoyData._from_xml` (:246-265).
-fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let vjoy_id = read_int(element, "vjoy-device-id")?;
     let input_id = read_int(element, "vjoy-input-id")?;
@@ -282,6 +324,7 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
         target: Target {
             vjoy_id: to_id(vjoy_id),
             input_id: to_id(input_id),
+            reader: ctx.vjoy_reader(),
         },
         kind,
         axis_mode,
@@ -609,5 +652,158 @@ mod tests {
         w.apply(Request::SwitchMode("Other".into()));
         w.process_event(button(1, false));
         assert_eq!(rec.take(), [Write::VJoy(1, VJoyWrite::Button(5, true))]);
+    }
+
+    /// `_relative_ok` (`output.vjoy_lost`): a device the program lost ends the loop, with
+    /// no more writes.
+    #[test]
+    fn a_relative_loop_ends_when_the_vjoy_device_is_lost() {
+        let live = Live::new(&single("axis", "2", "map-to-vjoy", AXIS_REL), register);
+        live.send(axis(2, 1.0));
+        live.advance(100);
+        live.rec.take();
+        live.rec.set_vjoy_lost(1, true);
+        live.advance(200);
+        assert!(live.rec.take().is_empty());
+        assert_eq!(live.wiring.lock().unwrap().run_scope().pending(), 0);
+    }
+
+    /// RUST-VJOY-READBACK, `relative_axis_thread` (common.py:140-142): the axis was changed
+    /// by something else since the last step, so the loop ends.
+    #[test]
+    fn a_relative_loop_ends_when_the_axis_was_changed_by_something_else() {
+        let live = Live::new(&single("axis", "2", "map-to-vjoy", AXIS_REL), register);
+        live.send(axis(2, 1.0));
+        live.advance(100);
+        live.rec.take();
+        live.rec
+            .set_vjoy_value(1, InputType::JoystickAxis, 2, InputValue::Axis(-0.9));
+        live.advance(200);
+        assert!(live.rec.take().is_empty());
+        assert_eq!(live.wiring.lock().unwrap().run_scope().pending(), 0);
+    }
+
+    /// The loop starts from the output's value now (`_relative_read`), not from what this
+    /// action wrote before: another writer's value is the start.
+    #[test]
+    fn a_relative_loop_starts_from_the_value_the_output_has() {
+        let live = Live::new(&single("axis", "2", "map-to-vjoy", AXIS_REL), register);
+        live.rec
+            .set_vjoy_value(1, InputType::JoystickAxis, 2, InputValue::Axis(0.5));
+        live.send(axis(2, 1.0));
+        let first = axes(&live.rec)[0];
+        assert!((first - 0.51).abs() < 1e-9, "{first}");
+    }
+
+    fn action_on(kind: InputType, held: bool, rec: &gremlin_core::output::Recorder) -> MapToVjoy {
+        MapToVjoy {
+            target: Target {
+                vjoy_id: 1,
+                input_id: 5,
+                reader: Some(std::sync::Arc::new(rec.clone())),
+            },
+            kind,
+            axis_mode: AxisMode::Absolute,
+            scaling: 1.0,
+            inverted: false,
+            activation: Activation::new(gremlin_core::wiring::ActivationMode::Both),
+            state: Arc::new(Mutex::new(State {
+                button_held: held,
+                ..State::default()
+            })),
+        }
+    }
+
+    /// RUST-VJOY-READBACK, `waits_for_end` (:66-79): a button is held while the last
+    /// write turned it on AND the output module still reads it on; one the driver took
+    /// back is not held, and a button never turned on by this action is not either.
+    #[test]
+    fn a_button_waits_while_the_output_reads_it_on() {
+        let rec = gremlin_core::output::Recorder::new();
+        let action = action_on(InputType::JoystickButton, true, &rec);
+        assert!(!action.waits_for_end());
+        rec.set_vjoy_value(1, InputType::JoystickButton, 5, InputValue::Button(true));
+        assert!(action.waits_for_end());
+        rec.set_vjoy_value(1, InputType::JoystickButton, 5, InputValue::Button(false));
+        assert!(!action.waits_for_end());
+        rec.set_vjoy_value(1, InputType::JoystickButton, 5, InputValue::Button(true));
+        let not_ours = action_on(InputType::JoystickButton, false, &rec);
+        assert!(!not_ours.waits_for_end());
+    }
+
+    /// The same for a hat: held while it reads off centre.
+    #[test]
+    fn a_hat_waits_while_the_output_reads_off_centre() {
+        let rec = gremlin_core::output::Recorder::new();
+        let action = action_on(InputType::JoystickHat, false, &rec);
+        assert!(!action.waits_for_end());
+        rec.set_vjoy_value(
+            1,
+            InputType::JoystickHat,
+            5,
+            InputValue::Hat(HatDirection::East),
+        );
+        assert!(action.waits_for_end());
+        rec.set_vjoy_value(
+            1,
+            InputType::JoystickHat,
+            5,
+            InputValue::Hat(HatDirection::Center),
+        );
+        assert!(!action.waits_for_end());
+    }
+
+    /// RUST-VJOY-STOP-MEMORY: Python keeps no copy of the output and `reset` only stops the
+    /// loop, so a Condition branch change (`reset`) leaves `_release_on_end` alone: the
+    /// held button still keeps the binding waiting.
+    #[test]
+    fn reset_leaves_a_held_button_waiting() {
+        let rec = gremlin_core::output::Recorder::new();
+        let mut action = action_on(InputType::JoystickButton, true, &rec);
+        rec.set_vjoy_value(1, InputType::JoystickButton, 5, InputValue::Button(true));
+        action.reset();
+        assert!(action.waits_for_end());
+    }
+    /// A vJoy writer that refuses every write and counts the tries (`output.write_vjoy`
+    /// answering False).
+    struct Refusing(Arc<Mutex<u32>>);
+
+    impl gremlin_core::output::VJoyWriter for Refusing {
+        fn write_vjoy(&mut self, _: u32, _: VJoyWrite) -> bool {
+            *lock(&self.0) += 1;
+            false
+        }
+    }
+
+    /// RUST-LOG-ONCE-VJOY. Python's `except VJoyError` + `log_once("event", ("map-to-vjoy",
+    /// id, error))` (map_to_vjoy:121-131) never fires from `output.write_vjoy`, which catches
+    /// every driver error itself and answers False. The once-per-Run lines ("vJoy write
+    /// failed", "vJoy N has no axis M", "not claimed", "unavailable") belong to the output
+    /// module (modules.rs `log_once`, cleared at Run start, keys as Python's). So the action
+    /// logs nothing itself: a refused write is tried again on every input, and a button
+    /// that was never sent is not held.
+    #[test]
+    fn a_refused_write_is_the_output_modules_to_log_not_the_actions() {
+        let tries = Arc::new(Mutex::new(0));
+        let rec = gremlin_core::output::Recorder::new();
+        let outputs = gremlin_core::output::Outputs::new(
+            Box::new(Refusing(Arc::clone(&tries))),
+            Box::new(rec.clone()),
+            Box::new(rec.clone()),
+            Box::new(rec.clone()),
+        );
+        let mut f = crate::props::testkit::factory(register);
+        f.set_vjoy_reader(Arc::new(rec.clone()));
+        let mut w = gremlin_core::wiring::Wiring::build(&button_profile("5", "false"), &f).unwrap();
+        w.set_outputs(outputs);
+        w.start("Default");
+        for _ in 0..20 {
+            w.process_event(button(1, true));
+            w.process_event(button(1, false));
+        }
+        assert_eq!(*lock(&tries), 40);
+        assert!(rec.take().is_empty());
+        let action = action_on(InputType::JoystickButton, false, &rec);
+        assert!(!action.waits_for_end());
     }
 }

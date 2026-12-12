@@ -217,6 +217,34 @@ pub(crate) mod testkit {
         )))))
     }
 
+    /// What each `test-probe` saw: (its id, the event was a press, DisableAutoRelease passed
+    /// down). Shared by every test; filter by id.
+    pub static PROBED: Mutex<Vec<(String, bool, bool)>> = Mutex::new(Vec::new());
+
+    struct Probe(String);
+
+    impl Action for Probe {
+        fn process(&mut self, _: &Event, value: &mut Value, ctx: &mut ActionContext<'_>) -> bool {
+            lock(&PROBED).push((
+                self.0.clone(),
+                super::truthy(value.current),
+                ctx.has_property(ActionProperty::DisableAutoRelease),
+            ));
+            true
+        }
+    }
+
+    fn build_probe(e: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+        Ok(Some(Box::new(Probe(
+            e.attribute("id").unwrap_or("").to_owned(),
+        ))))
+    }
+
+    /// Registers `test-probe` (records what it is called with in [`PROBED`]).
+    pub fn register_probe(factory: &mut ActionFactory) {
+        factory.register("test-probe", build_probe);
+    }
+
     /// Registers `test-holder`.
     pub fn register_holder(factory: &mut ActionFactory) {
         factory.register("test-holder", build_holder);
@@ -239,8 +267,11 @@ pub(crate) mod testkit {
 
     /// A started wiring writing to a recorder (no Run timers).
     pub fn recorded(p: &Profile, register: fn(&mut ActionFactory)) -> (Wiring, Recorder) {
-        let mut w = Wiring::build(p, &factory(register)).unwrap();
         let (outputs, rec) = Outputs::recording();
+        // The output module's read-back is the recorder's (`output.vjoy_value`).
+        let mut f = factory(register);
+        f.set_vjoy_reader(std::sync::Arc::new(rec.clone()));
+        let mut w = Wiring::build(p, &f).unwrap();
         w.set_outputs(outputs);
         w.start("Default");
         (w, rec)
@@ -333,5 +364,88 @@ pub(crate) mod testkit {
         fn drop(&mut self) {
             let _ = self.thread.stop(LONG);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::testkit::*;
+    use gremlin_core::wiring::ActionFactory;
+
+    fn register_all(factory: &mut ActionFactory) {
+        crate::tempo::register(factory);
+        crate::double_tap::register(factory);
+        register_holder(factory);
+        register_probe(factory);
+    }
+
+    /// RUST-PROPS-ONLY-DAR, `_pulse_event` (base_classes.py:752): the release closure keeps
+    /// the `properties` of the call that made it. A Tempo's short pulse under a parent that
+    /// passes DisableAutoRelease releases with it still passed down.
+    #[test]
+    fn a_pulse_release_keeps_the_properties_of_its_press() {
+        let tempo = format!(
+            "<action id=\"t\" type=\"tempo\">{}{}{}{}<short-actions><action-id>pr_pulse</action-id>             </short-actions><long-actions></long-actions></action>",
+            prop("threshold", "float", "0.5"),
+            prop("activate-on", "string", "release"),
+            prop("activation-mode", "activation-mode", "both"),
+            ""
+        );
+        let p = profile(
+            &[("button", "1", "r")],
+            &[
+                root("r", "h"),
+                holder("h", &["t"]),
+                tempo,
+                action("pr_pulse", "test-probe", &[]),
+            ],
+        );
+        let live = Live::new(&p, register_all);
+        live.send(button(1, true));
+        live.send(button(1, false));
+        live.advance(200);
+        let seen: Vec<(bool, bool)> = super::testkit::PROBED
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(id, _, _)| id == "pr_pulse")
+            .map(|(_, press, dar)| (*press, *dar))
+            .collect();
+        // The press and its release, both under DisableAutoRelease.
+        assert_eq!(seen, [(true, true), (false, true)]);
+    }
+
+    /// RUST-PROPS-ONLY-DAR, Double Tap: its single pulse comes from the timeout, which Python
+    /// runs with `try_perform("timeout", ..., [])` (double_tap:168), so the pulse and its
+    /// release carry no properties even under a parent that passes DisableAutoRelease.
+    #[test]
+    fn a_double_tap_pulse_carries_no_properties_from_its_timeout() {
+        let tap = format!(
+            "<action id=\"d\" type=\"double-tap\">{}{}{}<single-actions><action-id>dt_pulse</action-id></single-actions><double-actions></double-actions></action>",
+            prop("threshold", "float", "0.2"),
+            prop("activate-on", "string", "exclusive"),
+            prop("activation-mode", "activation-mode", "both"),
+        );
+        let p = profile(
+            &[("button", "1", "r")],
+            &[
+                root("r", "h"),
+                holder("h", &["d"]),
+                tap,
+                action("dt_pulse", "test-probe", &[]),
+            ],
+        );
+        let live = Live::new(&p, register_all);
+        live.send(button(1, true));
+        live.send(button(1, false));
+        live.advance(400);
+        let seen: Vec<(bool, bool)> = super::testkit::PROBED
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(id, _, _)| id == "dt_pulse")
+            .map(|(_, press, dar)| (*press, *dar))
+            .collect();
+        assert_eq!(seen, [(true, false), (false, false)]);
     }
 }

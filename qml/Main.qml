@@ -8,8 +8,8 @@ import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Base
-import Gremlin.Config
 import Gremlin.Device
 import Gremlin.Profile
 import Gremlin.Style
@@ -302,8 +302,7 @@ ApplicationWindow {
 
     // Options' settings by label, without opening Options (findSetting
     // ignores case; a repeated label also matches with its group).
-    readonly property ConfigSectionModel _helpOptionLabels:
-        ModelFactory.create("ConfigSectionModel", _root, {})
+    readonly property ConfigSectionModel _helpOptionLabels: ConfigSectionModel {}
 
     function _helpLinkCheck(link) {
         var parsed = HelpLinks.parse(link)
@@ -1033,8 +1032,8 @@ ApplicationWindow {
     }
 
     // At start: a HidHide update waiting for its second half (06 S186).
-    readonly property DriversModel _driversAtStart:
-        ModelFactory.create("DriversModel", _root, {})
+    // The Rust DriversModel (Gremlin.Backend); it lives as long as this window.
+    readonly property DriversModel _driversAtStart: DriversModel {}
 
     function offerHidHideFinish() {
         if (!_driversAtStart.pendingHidHide)

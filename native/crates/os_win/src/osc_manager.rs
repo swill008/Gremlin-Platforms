@@ -12,13 +12,17 @@
 //! value into a button or axis event; that is the app's side). Every host call is made with no
 //! manager lock held, so a host may call back into the manager.
 //!
-//! Differences from Python: there is no main-thread / input-thread split. One pump thread
-//! ([`OscManager::start_pump`], started through `gremlin_core::threads`) or the caller's
-//! [`OscManager::poll`] drains the listener's queue and dispatches in order, so Trace reads
-//! receive, match, event. The sender allow-list is applied by the listener itself. Python's
+//! Threads, as Python's: one pump thread ([`OscManager::start_pump`], started through
+//! `gremlin_core::threads`) or the caller's [`OscManager::poll`] drains the listener's queue
+//! in order and plays Python's main thread (sync answer, Listen, live values, the Monitor).
+//! While a Run started on the input thread ([`OscHost::on_input_thread`]), each message's
+//! inputs part is queued there first ([`OscHost::post_inputs`], `_on_input`), so it is
+//! serialized with the Run's start and stop and Trace reads receive, match, event. Python's
+//! main thread is a Qt thread; here it is the pump. The sender allow-list is applied by the listener itself. Python's
 //! `_note_live`, recorders and `osc_traffic` taps are the host's, through [`OscHost`].
 
 use std::collections::BTreeSet;
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -32,6 +36,7 @@ use crate::osc_net::{
     trace_settings_read, LimitedLog, OscListener, OscRoutes, OscServerSettings, OscShared,
     Received,
 };
+use crate::osc_traffic::{self, Direction};
 
 /// The hold token recorders keep the port open with (`RECORDER_TOKEN`).
 pub const RECORDER_TOKEN: &str = "osc-recorder";
@@ -84,8 +89,9 @@ pub trait OscHost: Send + Sync {
     fn apply(&self, row: &OscRow, args: &[Value], mode: &str, address: &str);
     /// A row was matched by `address`: live value and last address (`_note_live`).
     fn note_matched(&self, _row: &OscRow, _args: &[Value], _address: &str) {}
-    /// Feedback's sync address: answered there, true when it was one (`osc_feedback`).
-    fn handle_sync(&self, _address: &str, _args: &[Value], _peer: &str, _running: bool) -> bool {
+    /// Feedback's sync address: answered there, true when it was one
+    /// (`osc_feedback.handle_incoming`); `peer` is who sent it.
+    fn handle_sync(&self, _address: &str, _args: &[Value], _peer: SocketAddr) -> bool {
         false
     }
     /// A macro recording or similar wants every event even with no Run.
@@ -108,6 +114,21 @@ pub trait OscHost: Send + Sync {
     fn port_changed(&self, _info: &ListenInfo) {}
     /// An error to show (`showError`).
     fn show_error(&self, _title: &str, _detail: &str) {}
+    /// True when called on the Run's thread (the input thread, not inline): `start` asks it
+    /// (`input_thread.is_input_thread()`), and a Run started there gets each message's inputs
+    /// on that thread ([`post_inputs`](Self::post_inputs)).
+    fn on_input_thread(&self) -> bool {
+        false
+    }
+    /// Runs a message's inputs part on the Run's thread, after what is queued there; dropped
+    /// when that thread has ended (`input_thread.call(self._on_input, ...)`).
+    fn post_inputs(&self, job: Box<dyn FnOnce() + Send>) {
+        job();
+    }
+    /// Feedback's sync address, with no side effects (`osc_feedback.is_sync_address`).
+    fn is_sync_address(&self, _address: &str) -> bool {
+        false
+    }
 }
 
 /// The port's state for the Home OSC card (`listenInfo`).
@@ -154,6 +175,8 @@ struct State {
     info_sent: Option<ListenInfo>,
     holders: BTreeSet<String>,
     notes: Vec<Note>,
+    /// The Run runs on the input thread: each message's inputs go there (`_input_here`).
+    input_here: bool,
 }
 
 struct Inner {
@@ -644,10 +667,12 @@ impl OscManager {
     /// (`start` and `_start_here`).
     pub fn start(&self) {
         let uses = self.inner.host.profile_uses_osc();
+        let here = self.inner.host.on_input_thread();
         self.inner.limiter.reset();
         {
             let mut s = lock(&self.inner.state);
             s.running = true;
+            s.input_here = here;
             s.uses_osc = uses;
             if let Some(b) = &s.bound {
                 b.listener.new_run();
@@ -704,6 +729,7 @@ impl OscManager {
         {
             let mut s = lock(&self.inner.state);
             s.running = false;
+            s.input_here = false;
         }
         self.inner.host.run_stopped();
         {
@@ -778,43 +804,70 @@ impl OscManager {
     }
 
     /// One received message to its rows (`_on_main`, `_handle` and `_on_input`, in that order
-    /// of checks). The sender allow-list was applied by the listener.
+    /// of checks). The sender allow-list was applied by the listener. Every message is noted
+    /// in the Monitor's traffic log with what it matched (`osc_traffic.note`).
     pub fn dispatch(&self, received: &Received) {
+        let traffic = self.inner.shared.traffic();
+        let peer = crate::osc_net::peer_text(received.peer);
+        match self.handle(received) {
+            // The Monitor still shows it (all incoming messages, D-09-OSC-MONITOR).
+            None => traffic.note(
+                Direction::In,
+                &received.address,
+                &received.args,
+                &peer,
+                &[osc_traffic::SYNC.to_owned()],
+            ),
+            Some(rows) => {
+                let matched: Vec<String> = rows.iter().map(OscRow::match_name).collect();
+                traffic.note(
+                    Direction::In,
+                    &received.address,
+                    &received.args,
+                    &peer,
+                    &matched,
+                );
+            }
+        }
+    }
+
+    /// `dispatch` without the traffic note: the rows matched, None for a sync message.
+    ///
+    /// While a Run runs on the input thread (`_route`, read once per message), the message is
+    /// split as Python splits it (`_from_thread`): its inputs part is queued to that thread
+    /// first ([`inputs_part`](Self::inputs_part), `_on_input`), so it is serialized with the
+    /// Run's start and stop there; the window's part (sync answer, Listen, live values, the
+    /// Monitor) runs here ([`window_part`](Self::window_part), `_on_main` when routed).
+    /// Otherwise the whole message is handled here (`_on_main`, `_handle`).
+    fn handle(&self, received: &Received) -> Option<Vec<OscRow>> {
+        let (running, routed) = {
+            let s = lock(&self.inner.state);
+            (s.running, s.running && s.input_here)
+        };
+        if routed {
+            let me = self.clone();
+            let message = received.clone();
+            self.inner
+                .host
+                .post_inputs(Box::new(move || me.inputs_part(&message)));
+            return self.window_part(received);
+        }
         let host = &self.inner.host;
         let address = received.address.as_str();
         let args = received.args.as_slice();
         let peer = peer_host(received);
         trace_received(&self.inner.tracer, received);
-        let (running, pad_args) = {
-            let s = lock(&self.inner.state);
-            (s.running, s.settings.pad_args)
-        };
         // Feedback's sync address is answered there and reaches no input.
-        if host.handle_sync(address, args, &peer, running) {
-            if self.on(OscArea::Receive) {
-                let text = if running {
-                    format!("sync {address} \u{2192} resend")
-                } else {
-                    format!("sync {address} (not running: no resend)")
-                };
-                self.osc(
-                    OscArea::Receive,
-                    &text,
-                    OscOpts {
-                        rate: true,
-                        key: Some(&format!("sync {address}")),
-                        ..OscOpts::default()
-                    },
-                );
-            }
-            return;
+        if host.handle_sync(address, args, received.peer) {
+            self.sync_line(address, running);
+            return None;
         }
         self.listen_capture(address, args);
         if osc::is_pattern(address) {
             let why = osc::check(address, true);
             if !why.is_empty() {
                 self.bad_pattern(address, &why, &peer);
-                return;
+                return Some(Vec::new());
             }
         }
         let rows = host.matches(address, args);
@@ -823,18 +876,8 @@ impl OscManager {
         }
         let mut refused = false;
         if rows.is_empty() && osc::is_pattern(address) && self.on(OscArea::Receive) {
-            // A good incoming pattern reaches exact inputs only (S148).
             refused = true;
-            self.osc(
-                OscArea::Receive,
-                &format!("wildcard address {address} from {peer} (inputs need exact addresses)"),
-                OscOpts {
-                    blocked: true,
-                    warning: true,
-                    key: Some(&format!("wildcard {peer}")),
-                    ..OscOpts::default()
-                },
-            );
+            self.wildcard_refused(address, &peer);
         }
         if !refused && self.on(OscArea::Inputs) {
             self.trace_match(address, &rows);
@@ -843,11 +886,110 @@ impl OscManager {
             for row in &rows {
                 self.refused_inputs(&format!("{}: not running (no event)", row.name), &row.uid);
             }
+            return Some(rows);
+        }
+        if rows.is_empty() {
+            return Some(rows);
+        }
+        self.apply_rows(&rows, address, args);
+        Some(rows)
+    }
+
+    /// A routed message's window part (`_on_main` and `_handle` with `to_input` true): the
+    /// sync answer, Listen, then the rows matched with their live values, for the Monitor.
+    /// Its Receive and match lines are the inputs part's.
+    fn window_part(&self, received: &Received) -> Option<Vec<OscRow>> {
+        let host = &self.inner.host;
+        let address = received.address.as_str();
+        let args = received.args.as_slice();
+        if host.handle_sync(address, args, received.peer) {
+            return None;
+        }
+        self.listen_capture(address, args);
+        if osc::is_pattern(address) && !osc::check(address, true).is_empty() {
+            // Written on the input thread (the inputs part).
+            return Some(Vec::new());
+        }
+        let rows = host.matches(address, args);
+        for row in &rows {
+            host.note_matched(row, args, address);
+        }
+        Some(rows)
+    }
+
+    /// A routed message's inputs part, on the Run's thread (`_on_input`): the same checks as
+    /// the window part in the same order (sync, bad pattern), its Receive and match lines
+    /// before the event, so Trace reads receive, match, event, output. No running check: the
+    /// host refuses a button when the Run stopped meanwhile.
+    fn inputs_part(&self, received: &Received) {
+        let host = &self.inner.host;
+        let address = received.address.as_str();
+        let args = received.args.as_slice();
+        let peer = peer_host(received);
+        trace_received(&self.inner.tracer, received);
+        if host.is_sync_address(address) {
+            self.sync_line(address, true);
             return;
+        }
+        if osc::is_pattern(address) {
+            let why = osc::check(address, true);
+            if !why.is_empty() {
+                self.bad_pattern(address, &why, &peer);
+                return;
+            }
+        }
+        let rows = host.matches(address, args);
+        if rows.is_empty() && osc::is_pattern(address) {
+            if self.on(OscArea::Receive) {
+                self.wildcard_refused(address, &peer);
+            }
+        } else if self.on(OscArea::Inputs) {
+            self.trace_match(address, &rows);
         }
         if rows.is_empty() {
             return;
         }
+        self.apply_rows(&rows, address, args);
+    }
+
+    /// The Receive line for Feedback's sync address.
+    fn sync_line(&self, address: &str, running: bool) {
+        if !self.on(OscArea::Receive) {
+            return;
+        }
+        let text = if running {
+            format!("sync {address} \u{2192} resend")
+        } else {
+            format!("sync {address} (not running: no resend)")
+        };
+        self.osc(
+            OscArea::Receive,
+            &text,
+            OscOpts {
+                rate: true,
+                key: Some(&format!("sync {address}")),
+                ..OscOpts::default()
+            },
+        );
+    }
+
+    /// A good incoming pattern reaches exact inputs only (S148).
+    fn wildcard_refused(&self, address: &str, peer: &str) {
+        self.osc(
+            OscArea::Receive,
+            &format!("wildcard address {address} from {peer} (inputs need exact addresses)"),
+            OscOpts {
+                blocked: true,
+                warning: true,
+                key: Some(&format!("wildcard {peer}")),
+                ..OscOpts::default()
+            },
+        );
+    }
+
+    /// The matched rows' events: Pad arguments, then `apply` for each in the current mode.
+    fn apply_rows(&self, rows: &[OscRow], address: &str, args: &[Value]) {
+        let pad_args = lock(&self.inner.state).settings.pad_args;
         let padded;
         let payload: &[Value] = if args.is_empty() && pad_args {
             if self.on(OscArea::Inputs) {
@@ -866,8 +1008,9 @@ impl OscManager {
         } else {
             args
         };
+        let host = &self.inner.host;
         let mode = host.current_mode();
-        for row in &rows {
+        for row in rows {
             host.apply(row, payload, &mode, address);
         }
     }

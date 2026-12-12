@@ -129,6 +129,9 @@ fn an_edit_undone_is_not_unsaved() {
 #[test]
 fn looks_unsaved_reuses_its_answer_until_an_edit_is_noted() {
     // test_handson_Q19_unsaved_cache.py: no rebuild while the count stands still.
+    let _lock = super::tests_ops::GLOBAL_COUNT
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     let mut model = load(ACTIONS_ALL);
     assert!(!model.looks_unsaved());
     model.doc.modes.push(Mode {
@@ -682,4 +685,27 @@ fn uuid_helpers() {
         uuids_in("x AAAAAAAA-1111-4111-8111-111111111111 y").len(),
         1
     );
+}
+
+/// RUST-PROFILE-SECTIONS: Python's `Profile.from_xml` then `to_xml`
+/// (`test/golden_files/profile_sections/make_sections.py`) drops every unknown top-level
+/// section, root attribute, namespace, comment and unknown child of `<settings>`.
+#[test]
+fn unknown_sections_are_dropped_on_save_byte_for_byte_as_python_does() {
+    let source = include_str!("../../../../../test/golden_files/profile_sections/sections_in.xml");
+    let expected =
+        include_str!("../../../../../test/golden_files/profile_sections/sections_out.xml");
+    let mut model = load(source);
+    let mut written = Vec::new();
+    model
+        .save(
+            std::path::Path::new("sections.xml"),
+            |_| None,
+            |_, bytes| {
+                written = bytes.to_vec();
+                Ok(())
+            },
+        )
+        .unwrap();
+    assert_eq!(String::from_utf8(written).unwrap(), expected);
 }

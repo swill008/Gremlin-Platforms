@@ -3,18 +3,18 @@
 //! Run Command: starts an external program and does not wait for it. The start goes
 //! through the app's [`CommandLauncher`](gremlin_core::output::CommandLauncher).
 
-use std::collections::HashSet;
-
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
 
+use crate::log_once::log_once;
 use crate::props::read_string;
 
-/// `QProcess.splitCommand`: spaces separate arguments, double quotes group, three quotes in
-/// a row are one literal quote. Ported from Qt's documented algorithm (Qt 6
-/// `QProcess::splitCommand`); not checked against Qt's source on disk.
+/// `QProcess.splitCommand`: white space separates arguments, double quotes group, three
+/// quotes in a row are one literal quote, a quote pair left open at the end counts for
+/// nothing. Checked against Qt 6.11.2's own `QProcess.splitCommand` on a table of inputs
+/// (the `split_command_follows_qt` test, run with PySide6 from the venv).
 pub fn split_command(command: &str) -> Vec<String> {
     let mut args = Vec::new();
     let mut current = String::new();
@@ -54,8 +54,6 @@ struct RunCommand {
     executable: String,
     arguments: String,
     activation: Activation,
-    /// `log_once` keys already logged (per action here, not per program).
-    warned: HashSet<String>,
 }
 
 impl Action for RunCommand {
@@ -72,14 +70,16 @@ impl Action for RunCommand {
             .launcher()
             .start_detached(&self.executable, &arguments)
         {
-            // 05 S97: reported once in the user log; nothing else happens.
-            if self.warned.insert(self.executable.clone()) {
-                log::warn!(
-                    target: "user",
-                    "Run Command: could not start '{}' (shown once; it may keep happening)",
-                    self.executable
-                );
-            }
+            // 05 S97: reported once in the user log; nothing else happens. One set for
+            // the program, keyed ("run-command-failed", executable) (log_once.py).
+            log_once(
+                ctx,
+                "user",
+                "run-command-failed",
+                &self.executable,
+                log::Level::Warn,
+                &format!("Run Command: could not start '{}'", self.executable),
+            );
             return false;
         }
         true
@@ -96,11 +96,14 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
     let activation = Activation::from_element(element)?;
     let executable = read_string(element, "executable")?;
     let arguments = read_string(element, "arguments")?;
+    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    if !crate::validity::run_command(element).is_empty() {
+        return Ok(None);
+    }
     Ok(Some(Box::new(RunCommand {
         executable,
         arguments,
         activation,
-        warned: HashSet::new(),
     })))
 }
 
@@ -117,6 +120,36 @@ mod tests {
     use gremlin_core::wiring::Wiring;
 
     const STICK: &str = "11111111-1111-4111-8111-111111111111";
+
+    static LOGGED: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+    struct Capture;
+
+    impl log::Log for Capture {
+        fn enabled(&self, _: &log::Metadata<'_>) -> bool {
+            true
+        }
+        fn log(&self, record: &log::Record<'_>) {
+            LOGGED
+                .lock()
+                .unwrap()
+                .push(format!("{}: {}", record.target(), record.args()));
+        }
+        fn flush(&self) {}
+    }
+
+    /// Records every log line of the process (the test names its own unique texts).
+    fn capture_logs() {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        ONCE.call_once(|| {
+            let _ = log::set_logger(&Capture);
+            log::set_max_level(log::LevelFilter::Trace);
+        });
+    }
+
+    fn logged() -> Vec<String> {
+        LOGGED.lock().unwrap().clone()
+    }
 
     fn prop(name: &str, value: &str) -> String {
         format!("<property type=\"string\"><name>{name}</name><value>{value}</value></property>")
@@ -200,16 +233,138 @@ mod tests {
         assert!(w.is_active());
     }
 
+    /// `QProcess.splitCommand` of Qt 6.11.2 (PySide6 in the venv), every input of this
+    /// table run through it; the quotes, the three-quote literal, the open ends, the
+    /// backslashes (which Qt does not treat as escapes) and Unicode white space.
     #[test]
     fn split_command_follows_qt() {
-        assert_eq!(
-            split_command("\"C:\\my notes\\todo.txt\" --readonly"),
-            ["C:\\my notes\\todo.txt", "--readonly"]
+        let table: &[(&str, &[&str])] = &[
+            ("", &[]),
+            (" ", &[]),
+            ("   ", &[]),
+            ("a", &["a"]),
+            ("a b", &["a", "b"]),
+            ("  a   b  ", &["a", "b"]),
+            ("a\tb", &["a", "b"]),
+            ("a\nb", &["a", "b"]),
+            ("a\u{a0}b", &["a", "b"]),
+            ("a\u{3000}b", &["a", "b"]),
+            ("\"a b\"", &["a b"]),
+            ("\"a b\" c", &["a b", "c"]),
+            ("a \"b c\" d", &["a", "b c", "d"]),
+            ("a\"b c\"d", &["ab cd"]),
+            ("\"", &[]),
+            ("\"\"", &[]),
+            ("\"\" a", &["a"]),
+            ("a \"\"", &["a"]),
+            ("a \"\" b", &["a", "b"]),
+            ("\"a", &["a"]),
+            ("a \"b c", &["a", "b c"]),
+            ("\"a b", &["a b"]),
+            ("a \"b", &["a", "b"]),
+            ("\"\"\"", &["\""]),
+            ("\"\"\"\"", &["\""]),
+            ("\"\"\"\"\"", &["\""]),
+            ("\"\"\"\"\"\"", &["\"\""]),
+            ("\"\"\"a\"\"\"", &["\"a\""]),
+            ("a \"\"\"b\"\"\" c", &["a", "\"b\"", "c"]),
+            ("a\"\"\"b", &["a\"b"]),
+            ("a \"\"\" b", &["a", "\"", "b"]),
+            ("\"\"a\"\"", &["a"]),
+            ("\"a\"\"b\"", &["ab"]),
+            ("\"a\"\" b\"", &["a b"]),
+            ("\"a\"\"\" b\"", &["a\" b"]),
+            ("\"a\"\"\"\" b\"", &["a\"", "b"]),
+            ("\\\"a b\\\"", &["\\a b\\"]),
+            ("a\\ b", &["a\\", "b"]),
+            ("\"a\\\" b\"", &["a\\", "b"]),
+            ("C:\\x y\\z.exe", &["C:\\x", "y\\z.exe"]),
+            (
+                "\"C:\\my notes\\todo.txt\" --readonly",
+                &["C:\\my notes\\todo.txt", "--readonly"],
+            ),
+            ("a\\\\\"b c\"", &["a\\\\b c"]),
+            ("\\\\", &["\\\\"]),
+            ("a\\\\ b", &["a\\\\", "b"]),
+            ("'a b'", &["'a", "b'"]),
+            ("a   \"b  c\"   d", &["a", "b  c", "d"]),
+            ("\"a b\"\"c d\"", &["a bc d"]),
+            ("\"\"\"a b\"\"\"", &["\"a", "b\""]),
+            ("\"\" \"\"", &[]),
+            ("\"\"x", &["x"]),
+            ("x\"\"", &["x"]),
+            ("x\"\" y", &["x", "y"]),
+            (" \"a\" ", &["a"]),
+            ("\"a\"b", &["ab"]),
+            ("a\"b\"", &["ab"]),
+            ("\"a\"\" \"b", &["a b"]),
+            ("\"a\"\"\"b\"", &["a\"b"]),
+            ("a \"b\"\" c", &["a", "b c"]),
+            ("\"a \"\"b\"\" c\"", &["a b c"]),
+        ];
+        for (input, want) in table {
+            assert_eq!(split_command(input), *want, "{input:?}");
+        }
+    }
+
+    /// `log_once` keys the failure by executable for the whole program, not by action
+    /// (`("run-command-failed", executable)`): two Run Command actions with the same
+    /// executable say it once, a different executable says it again.
+    #[test]
+    fn a_failed_start_is_told_once_per_executable() {
+        capture_logs();
+        let action = |id: &str, exe: &str| {
+            format!(
+                "<action id=\"{id}\" type=\"run-command\">{}{}{}</action>",
+                prop("executable", exe),
+                prop("arguments", ""),
+                prop("activation-mode", "press")
+            )
+        };
+        let input = |button: u32, root: &str| {
+            format!(
+                "<input><device-id>{STICK}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{button}</input-id><action-configuration><root-action>{root}</root-action><behavior>button</behavior></action-configuration></input>"
+            )
+        };
+        let root = |id: &str, child: &str| {
+            format!(
+                "<action id=\"{id}\" type=\"root\"><actions><action-id>{child}</action-id></actions>{}</action>",
+                prop("activation-mode", "disallowed")
+            )
+        };
+        let xml = format!(
+            "<profile version=\"16\"><inputs>{}{}{}</inputs><library>{}{}{}{}{}{}</library><modes><mode>Default</mode></modes></profile>",
+            input(1, "r1"),
+            input(2, "r2"),
+            input(3, "r3"),
+            action("a1", "C:/missing/shared-once.exe"),
+            action("a2", "C:/missing/shared-once.exe"),
+            action("a3", "C:/missing/other-once.exe"),
+            root("r1", "a1"),
+            root("r2", "a2"),
+            root("r3", "a3"),
         );
-        assert_eq!(split_command("  --flag   \"a b\"  "), ["--flag", "a b"]);
-        assert_eq!(split_command("a \"\"\"b\"\"\" c"), ["a", "\"b\"", "c"]);
-        assert_eq!(split_command("a\"b c\"d"), ["ab cd"]);
-        assert!(split_command("   ").is_empty());
-        assert!(split_command("").is_empty());
+        let mut factory = ActionFactory::new();
+        register(&mut factory);
+        let mut w = Wiring::build(&read(&xml).unwrap(), &factory).unwrap();
+        let (outputs, _rec, host) = Outputs::recording_with_host();
+        host.set_command_started(false);
+        w.set_outputs(outputs);
+        w.start("Default");
+        for button in [1, 2, 1, 2, 3, 3] {
+            let event = |pressed| {
+                Event::new(
+                    InputType::JoystickButton,
+                    InputId::Index(button),
+                    STICK,
+                    InputValue::Button(pressed),
+                )
+            };
+            w.process_event(event(true));
+            w.process_event(event(false));
+        }
+        let told = |name: &str| logged().iter().filter(|l| l.contains(name)).count();
+        assert_eq!(told("shared-once.exe"), 1);
+        assert_eq!(told("other-once.exe"), 1);
     }
 }

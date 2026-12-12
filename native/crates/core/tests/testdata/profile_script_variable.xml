@@ -1,0 +1,72 @@
+<?xml version="1.0" ?>
+<profile version="16">
+    <inputs/>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library/>
+    <modes>
+        <mode>Default</mode>
+        <mode>Second</mode>
+    </modes>
+    <scripts>
+        <script id="412a8176-6f35-4a0c-959a-b6fd02541c78">
+            <property type="path">
+                <name>path</name>
+                <value>SCRIPT_PATH</value>
+            </property>
+            <property type="string">
+                <name>name</name>
+                <value>Instance 1</value>
+            </property>
+            <variable type="mode">
+                <property type="string">
+                    <name>name</name>
+                    <value>Mode</value>
+                </property>
+                <property type="string">
+                    <name>value</name>
+                    <value>Default</value>
+                </property>
+            </variable>
+            <variable type="physical-input">
+                <property type="string">
+                    <name>name</name>
+                    <value>Follow</value>
+                </property>
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>97b77b40-07d8-11f0-8028-444553540000</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>12</value>
+                </property>
+            </variable>
+            <variable type="physical-input">
+                <property type="string">
+                    <name>name</name>
+                    <value>Switch</value>
+                </property>
+                <property type="uuid">
+                    <name>device-guid</name>
+                    <value>12345678-1234-1234-1234-1234567890ab</value>
+                </property>
+                <property type="input_type">
+                    <name>input-type</name>
+                    <value>button</value>
+                </property>
+                <property type="int">
+                    <name>input-id</name>
+                    <value>2</value>
+                </property>
+            </variable>
+        </script>
+    </scripts>
+    <devices/>
+</profile>

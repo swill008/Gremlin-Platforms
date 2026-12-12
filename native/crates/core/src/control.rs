@@ -470,13 +470,14 @@ impl ControlApi {
         } else {
             match std::str::from_utf8(data)
                 .ok()
-                .and_then(|text| serde_json::from_str::<Value>(text).ok())
+                .and_then(|text| crate::pyjson::parse_refusing_constants(text).ok())
             {
                 Some(request) => self.handle_request(&request),
                 None => error_answer("The request isn't JSON.", Code::BadArgs),
             }
         };
-        serde_json::to_vec(&reply).unwrap_or_default()
+        // `json.dumps(reply, ensure_ascii=False)`.
+        crate::pyjson::dumps(&reply, &crate::pyjson::Style::DEFAULT.utf8()).into_bytes()
     }
 }
 
@@ -1030,5 +1031,19 @@ mod tests {
             assert_eq!(Code::from_text(code.as_str()), code);
         }
         assert_eq!(Code::from_text("bogus"), Code::Failed);
+    }
+}
+
+#[cfg(test)]
+mod json_reader_tests {
+    #[test]
+    fn requests_follow_python_json_loads() {
+        // json.loads takes big ints and lone surrogates, parse_constant refuses NaN.
+        let refused = crate::pyjson::parse_refusing_constants(r#"{"a": NaN}"#);
+        assert_eq!(refused.unwrap_err(), "NaN is not valid JSON");
+        assert!(crate::pyjson::parse_refusing_constants(
+            r#"{"call": "t.text", "n": 123456789012345678901234567890, "s": "\ud800"}"#
+        )
+        .is_ok());
     }
 }

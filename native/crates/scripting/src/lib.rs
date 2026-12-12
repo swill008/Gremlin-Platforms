@@ -40,8 +40,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::ffi::CString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, ThreadId};
+use std::time::Duration;
 
 use gremlin_core::sync::lock;
 use gremlin_core::{threads, GremlinError, Result};
@@ -50,6 +51,7 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyModule};
 
 const TYPES_SRC: &str = include_str!("stubs/types.py");
+const ERROR_SRC: &str = include_str!("stubs/error.py");
 
 pub use io::{Control, ControlValue, NullIo, NullOsc, OscArg, OscOutput, ScriptIo};
 pub use macros::{MacroDescription, MacroRepeat, MacroStep, StepValue};
@@ -92,8 +94,8 @@ pub struct CallbackInfo {
     pub uid: Option<String>,
 }
 
-/// A `@keyboard(key, mode)` callback. The key is as the script wrote it (a name, or a key
-/// object's `name`); the app resolves it to a scan code.
+/// A `@keyboard(key, mode)` callback. The key is resolved when the decorator is applied
+/// (`key_from_name`), so `key` is the key's own name and `scan_code` is always set for a name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct KeyCallbackInfo {
     pub key: String,
@@ -124,6 +126,9 @@ pub struct ScriptEvent {
     pub identifier: i64,
     pub mode: String,
     pub value: Option<f64>,
+    /// A hat's direction as `(x, y)`: the script's `event.value` is then a
+    /// `gremlin.types.HatDirection` (Python's hat events carry one, event_handler.py:285).
+    pub hat: Option<(i32, i32)>,
     pub is_pressed: Option<bool>,
 }
 
@@ -292,9 +297,19 @@ impl Dispatch {
         } else {
             interval
         };
-        lock(&registry.get().entries)
+        // `PeriodicRegistry.add` keys on (script, function name): a later one with the same
+        // name replaces the earlier one, which keeps its place (`user_script.py:195-205`).
+        let name = callback.name(py);
+        let mut entries = lock(&registry.get().entries);
+        let entry = PeriodicEntry { callback, interval };
+        match entries
             .periodics
-            .push(PeriodicEntry { callback, interval });
+            .iter()
+            .position(|e| e.callback.name(py) == name)
+        {
+            Some(index) => entries.periodics[index] = entry,
+            None => entries.periodics.push(entry),
+        }
         Ok(())
     }
 }
@@ -303,24 +318,38 @@ impl Dispatch {
 #[pyclass(frozen)]
 struct KeyDecorator {
     register: Py<PyAny>,
-    key: String,
+    /// A name, or a key object.
+    key: Py<PyAny>,
     mode: String,
-    scan_code: Option<i64>,
-    is_extended: bool,
 }
 
 #[pymethods]
 impl KeyDecorator {
     fn __call__(&self, py: Python<'_>, callback: Py<PyAny>) -> PyResult<Py<PyAny>> {
+        // Resolved here, when the decorator is applied, as Python's `wrap` does
+        // (`user_script.py:1942-1946`): a name through `key_from_name`, which raises for an
+        // unknown one; a key object is taken as it is.
+        let key = self.key.bind(py);
+        let (name, scan_code, is_extended) = if let Ok(text) = key.extract::<String>() {
+            let resolved = key::key_from_name(&text)?;
+            (
+                resolved.name,
+                Some(resolved.scan_code),
+                resolved.is_extended,
+            )
+        } else {
+            let (scan_code, is_extended) = key::key_codes(key);
+            (macros::key_name(key)?, scan_code, is_extended)
+        };
         self.register.call_method1(
             py,
             "add_key",
             (
                 callback.clone_ref(py),
-                self.key.as_str(),
+                name,
                 self.mode.as_str(),
-                self.scan_code,
-                self.is_extended,
+                scan_code,
+                is_extended,
             ),
         )?;
         Ok(callback)
@@ -356,13 +385,10 @@ fn active_register(py: Python<'_>) -> PyResult<Py<PyAny>> {
 /// `gremlin.user_script.keyboard`.
 #[pyfunction]
 fn keyboard(py: Python<'_>, key: &Bound<'_, PyAny>, mode: String) -> PyResult<Py<PyAny>> {
-    let (scan_code, is_extended) = key::key_codes(key);
     let decorator = KeyDecorator {
         register: active_register(py)?,
-        key: macros::key_name(key)?,
+        key: key.clone().unbind(),
         mode,
-        scan_code,
-        is_extended,
     };
     Ok(Py::new(py, decorator)?.into_any())
 }
@@ -470,15 +496,79 @@ fn build_macro<'py>(py: Python<'py>) -> Result<Bound<'py, PyModule>> {
     Ok(module)
 }
 
-/// Starts Python (once per process), isolates `sys.path` and installs the `gremlin` package.
-fn start_python(search_path: &[PathBuf]) -> Result<()> {
-    static STARTED: Mutex<bool> = Mutex::new(false);
-    let mut started = STARTED
-        .try_lock()
-        .map_err(|_| GremlinError::Gremlin("Python start-up already running".into()))?;
-    if *started {
-        return Ok(());
+/// Where the one Python start-up is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum StartState {
+    NotStarted,
+    Starting(ThreadId),
+    Started,
+}
+
+static START: Mutex<StartState> = Mutex::new(StartState::NotStarted);
+static START_DONE: Condvar = Condvar::new();
+
+/// How long a caller waits for another thread's start-up before failing.
+const START_WAIT: Duration = Duration::from_secs(30);
+
+/// Puts the state back to not started (and wakes the waiters) if start-up fails or panics,
+/// so the next caller tries again.
+struct StartClaim;
+
+impl Drop for StartClaim {
+    fn drop(&mut self) {
+        let mut state = lock(&START);
+        if matches!(*state, StartState::Starting(_)) {
+            *state = StartState::NotStarted;
+        }
+        START_DONE.notify_all();
     }
+}
+
+/// Starts Python (once per process), isolates `sys.path` and installs the `gremlin` package.
+///
+/// Two loads can arrive at once (two hosts load on their own threads); one does start-up and
+/// the others wait for it, up to `START_WAIT`, then go on. No Rust lock is held while start-up
+/// runs Python, and a waiter holds no GIL: only the starting thread can hold it before
+/// start-up is done, since every path to the GIL in this crate comes through here first.
+fn start_python(search_path: &[PathBuf]) -> Result<()> {
+    let me = thread::current().id();
+    {
+        let state = lock(&START);
+        let (mut state, timeout) = START_DONE
+            .wait_timeout_while(
+                state,
+                START_WAIT,
+                |s| matches!(*s, StartState::Starting(id) if id != me),
+            )
+            .unwrap_or_else(PoisonError::into_inner);
+        match *state {
+            StartState::Started => return Ok(()),
+            StartState::Starting(id) if id == me => {
+                return Err(GremlinError::Gremlin(
+                    "Python start-up called again from inside start-up".into(),
+                ))
+            }
+            StartState::Starting(_) => {
+                debug_assert!(timeout.timed_out());
+                return Err(GremlinError::Gremlin(format!(
+                    "Python start-up on another thread did not finish within {} s",
+                    START_WAIT.as_secs()
+                )));
+            }
+            StartState::NotStarted => *state = StartState::Starting(me),
+        }
+    }
+    let claim = StartClaim;
+    #[cfg(test)]
+    start_tests::pause_in_start_up();
+    start_interpreter(search_path)?;
+    *lock(&START) = StartState::Started;
+    drop(claim);
+    Ok(())
+}
+
+/// The start-up itself; runs on one thread at a time (`start_python`).
+fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
     Python::initialize();
     Python::attach(|py| -> Result<()> {
         let host_path: Vec<String> = search_path
@@ -504,6 +594,10 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
         package
             .setattr("types", types)
             .map_err(|e| py_err("gremlin", e))?;
+        let error = stub_module(py, "gremlin.error", ERROR_SRC)?;
+        package
+            .setattr("error", error)
+            .map_err(|e| py_err("gremlin", e))?;
         let user_script = build_user_script(py)?;
         package
             .setattr("user_script", user_script)
@@ -519,9 +613,7 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
             .and_then(|()| package.setattr("macro", macro_module))
             .map_err(|e| py_err("gremlin", e))?;
         Ok(())
-    })?;
-    *started = true;
-    Ok(())
+    })
 }
 
 /// One loaded user script and the callbacks it registered.
@@ -540,7 +632,7 @@ fn exec_script(
 ) -> Result<(Py<PyModule>, Entries)> {
     let context = file_name;
     Python::attach(|py| {
-        services::set_current(services);
+        let _current = services::set_current(services);
         let dispatch = py
             .import("gremlin.user_script")
             .and_then(|m| m.getattr("_register"))
@@ -650,7 +742,7 @@ impl ScriptHost {
     /// before it stay applied). Call before the callbacks run.
     pub fn apply_values(&self, values: &HashMap<String, ScriptValue>) -> Result<()> {
         Python::attach(|py| -> Result<()> {
-            services::set_current(&self.services);
+            let _current = services::set_current(&self.services);
             let mut by_name: HashMap<String, Vec<Bound<'_, PyAny>>> = HashMap::new();
             for (_, var) in self.module.bind(py).dict().iter() {
                 if let Some(name) = variables::variable_name(&var) {
@@ -758,7 +850,7 @@ impl ScriptHost {
     fn invoke(&self, callback: &Callback, event: Option<&ScriptEvent>) -> Result<()> {
         let io = &self.services.io;
         Python::attach(|py| -> PyResult<()> {
-            services::set_current(&self.services);
+            let _current = services::set_current(&self.services);
             let kwargs = PyDict::new(py);
             if callback.wants.vjoy {
                 let vjoy = Bound::new(py, proxies::ScriptVJoy::new(io.clone()))?;
@@ -788,7 +880,14 @@ impl ScriptHost {
                         .getattr("InputType")?
                         .getattr(event.input_type.as_str())?;
                     let event_kwargs = PyDict::new(py);
-                    event_kwargs.set_item("value", event.value)?;
+                    match event.hat {
+                        Some(xy) => {
+                            // An `Enum` looks its member up by value.
+                            let direction = types.getattr("HatDirection")?.call1((xy,))?;
+                            event_kwargs.set_item("value", direction)?;
+                        }
+                        None => event_kwargs.set_item("value", event.value)?,
+                    }
                     event_kwargs.set_item("is_pressed", event.is_pressed)?;
                     let py_event = types.getattr("Event")?.call(
                         (input_type, event.identifier, py.None(), event.mode.as_str()),
@@ -803,6 +902,17 @@ impl ScriptHost {
             Ok(())
         })
         .map_err(|e| py_err(&Python::attach(|py| callback.name(py)), e))
+    }
+
+    /// Makes this host the running one while a Run is on: threads a script starts itself
+    /// (which have no current host of their own) use its services, as Python's globals do.
+    pub fn set_running(&self) {
+        services::set_running(Some(Arc::clone(&self.services)));
+    }
+
+    /// The Run ended: no host is running.
+    pub fn clear_running() {
+        services::set_running(None);
     }
 
     /// `repr()` of a global of the script, for tests and diagnostics.
@@ -859,6 +969,50 @@ impl ScriptHost {
     }
 }
 
+/// `sys.path` as it was before the Run put the script folders on it.
+static RUN_SAVED_PATH: Mutex<Option<Vec<String>>> = Mutex::new(None);
+
+/// `CodeRunner._setup_user_scripts`' path part (`code_runner.py:814-835`): keeps the
+/// `sys.path` from before the Run, then makes it every entry as `normcase(abspath(..))` plus
+/// each script folder not already in it. Call once all the scripts are loaded.
+pub fn begin_run_paths(folders: &[PathBuf]) -> Result<()> {
+    start_python(&[])?;
+    let mut saved = lock(&RUN_SAVED_PATH);
+    Python::attach(|py| -> PyResult<()> {
+        let sys = py.import("sys")?;
+        let current: Vec<String> = sys.getattr("path")?.extract()?;
+        if saved.is_none() {
+            *saved = Some(current.clone());
+        }
+        let os_path = py.import("os")?.getattr("path")?;
+        let norm = |path: &str| -> PyResult<String> {
+            let absolute = os_path.getattr("abspath")?.call1((path,))?;
+            os_path.getattr("normcase")?.call1((absolute,))?.extract()
+        };
+        let mut paths = current
+            .iter()
+            .map(|p| norm(p))
+            .collect::<PyResult<Vec<String>>>()?;
+        for folder in folders {
+            let folder = norm(&folder.to_string_lossy())?;
+            if !paths.contains(&folder) {
+                paths.push(folder);
+            }
+        }
+        sys.setattr("path", paths)
+    })
+    .map_err(|e| py_err("sys.path", e))
+}
+
+/// `CodeRunner._end_scripts`' path part (`code_runner.py:722-724`): puts `sys.path` back as
+/// it was before `begin_run_paths`. Does nothing when no Run set it.
+pub fn end_run_paths() -> Result<()> {
+    let Some(saved) = lock(&RUN_SAVED_PATH).take() else {
+        return Ok(());
+    };
+    Python::attach(|py| py.import("sys")?.setattr("path", saved)).map_err(|e| py_err("sys.path", e))
+}
+
 fn input_info(py: Python<'_>, entry: &InputEntry) -> PyResult<CallbackInfo> {
     let variable = entry.variable.bind(py);
     let source = variables::input_source(variable)?;
@@ -871,4 +1025,50 @@ fn input_info(py: Python<'_>, entry: &InputEntry) -> PyResult<CallbackInfo> {
         device_guid: source.device_guid,
         uid: source.uid,
     })
+}
+
+#[cfg(test)]
+mod start_tests {
+    //! Two callers reaching start-up together. This binary has no other test, so Python is
+    //! not started before this one runs.
+
+    use super::*;
+    use gremlin_core::sync::Event;
+
+    /// Held by the thread doing start-up: it says it is in, then waits to be let go.
+    static GATE: Mutex<Option<Arc<(Event, Event)>>> = Mutex::new(None);
+
+    pub(super) fn pause_in_start_up() {
+        let gate = lock(&GATE).clone();
+        if let Some(gate) = gate {
+            gate.0.set();
+            assert!(gate.1.wait_timeout(Duration::from_secs(10)));
+        }
+    }
+
+    #[test]
+    fn a_second_caller_waits_for_start_up_and_then_proceeds() {
+        let gate = Arc::new((Event::new(), Event::new()));
+        *lock(&GATE) = Some(gate.clone());
+        thread::scope(|scope| {
+            let first = scope.spawn(|| start_python(&[]));
+            assert!(gate.0.wait_timeout(Duration::from_secs(10)));
+            // The first caller is inside start-up; the second arrives now.
+            let (done, second) = mpsc::channel();
+            scope.spawn(move || done.send(start_python(&[])).unwrap());
+            assert!(
+                second.recv_timeout(Duration::from_millis(300)).is_err(),
+                "the second caller must wait for start-up, not return"
+            );
+            gate.1.set();
+            first.join().unwrap().unwrap();
+            second
+                .recv_timeout(Duration::from_secs(10))
+                .expect("the second caller returns once start-up is done")
+                .unwrap();
+        });
+        *lock(&GATE) = None;
+        // Start-up ran once and finished: the package is there for both.
+        assert!(ScriptHost::gremlin_names("types").is_ok());
+    }
 }

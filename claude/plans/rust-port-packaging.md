@@ -213,3 +213,10 @@ second person has an install that must be updated in place (unverified who has o
 
 Open questions for the user: Choice 1 (flat layout), Choice 2 (all three become Rust), Choice 3 (loose QML), Choice 4 (trimmed
 embedded Python), Choice 5 (SDK in CI), signing (none), and whether any old install must be updatable in place.
+
+## Progress (W-MAP29, 2026-12-11)
+
+- Step 1, the packaging spike: done (decision 4a; `claude/audits/2026-12-11-rust-port-study/I-SPIKE.md`). An embedding exe reads `python313._pth` beside `python313.dll` (isolated, site off); the layout needs both `python313.zip` and `DLLs` (gap RUST-PKG-PYD-DLLS). Trimmed Python 8.7 MB against 20.2 MB full; start unchanged at about 30 ms. Not verified yet: Qt finding plugins through `qt.conf`, and a PC without the VC++ runtime.
+- Step 3, part of it: the allow-lists (`tools/package/python_stdlib.txt`, `qt_keep.txt`, `required_files.txt`), the draft `tools/package_native.py` and the guard tests `test/unit/test_package_lists.py` (8 tests) are done. Qt plugins and QML trimmed 14.3 MB to 4.7 MB; Universal style, Basic, Dialogs.quickimpl and folderlistmodel are kept because QML needs them. Still open: the manifest test (`test/unit/test_package_manifest.py`, not written) that checks the built folder, not only the lists.
+- QT-SCXML: `qtscxml` added to `tools/qt_fetch.py` DEFAULT_ADDONS (QtQml.StateMachine for `qml/InputListener.qml`); CI Qt cache key is v2.
+- Step 4, part of it: the Device Helper and gremlin-ctl are already Rust; the Input Tester port is running.

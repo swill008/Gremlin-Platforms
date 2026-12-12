@@ -1,0 +1,227 @@
+[
+ {
+  "id": "00000079-aaaa-4bbb-8ccc-00000000007a",
+  "loaded": true,
+  "xml": "<action id=\"00000079-aaaa-4bbb-8ccc-00000000007a\" type=\"description\"><property type=\"string\"><name>description</name><value>c</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000007b-aaaa-4bbb-8ccc-00000000007c",
+  "loaded": true,
+  "xml": "<action id=\"0000007b-aaaa-4bbb-8ccc-00000000007c\" type=\"description\"><property type=\"string\"><name>description</name><value>c</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000007d-aaaa-4bbb-8ccc-00000000007e",
+  "loaded": true,
+  "xml": "<action id=\"0000007d-aaaa-4bbb-8ccc-00000000007e\" type=\"description\"><property type=\"string\"><name>description</name><value>c</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000007f-aaaa-4bbb-8ccc-000000000080",
+  "loaded": true,
+  "xml": "<action id=\"0000007f-aaaa-4bbb-8ccc-000000000080\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000081-aaaa-4bbb-8ccc-000000000082",
+  "loaded": true,
+  "xml": "<action id=\"00000081-aaaa-4bbb-8ccc-000000000082\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>8</value></property><North /><North-East /><East /><South-East /><South /><South-West /><West /><North-West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000083-aaaa-4bbb-8ccc-000000000084",
+  "loaded": true,
+  "xml": "<action id=\"00000083-aaaa-4bbb-8ccc-000000000084\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></North><East /><South /><West /><Center><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id><action-id>0000007d-aaaa-4bbb-8ccc-00000000007e</action-id></Center><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000085-aaaa-4bbb-8ccc-000000000086",
+  "loaded": true,
+  "xml": "<action id=\"00000085-aaaa-4bbb-8ccc-000000000086\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>8</value></property><North><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></North><North-East /><East><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id></East><South-East /><South /><South-West><action-id>0000007d-aaaa-4bbb-8ccc-00000000007e</action-id></South-West><West /><North-West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000087-aaaa-4bbb-8ccc-000000000088",
+  "loaded": true,
+  "xml": "<action id=\"00000087-aaaa-4bbb-8ccc-000000000088\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id></North><East /><South><action-id>0000007d-aaaa-4bbb-8ccc-00000000007e</action-id></South><West /><Center><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></Center><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000089-aaaa-4bbb-8ccc-00000000008a",
+  "loaded": true,
+  "xml": "<action id=\"00000089-aaaa-4bbb-8ccc-00000000008a\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><North-East><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></North-East><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000008b-aaaa-4bbb-8ccc-00000000008c",
+  "loaded": true,
+  "xml": "<action id=\"0000008b-aaaa-4bbb-8ccc-00000000008c\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North><action-id>0000007d-aaaa-4bbb-8ccc-00000000007e</action-id></North><East /><South /><West /><Center /><Zulu><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></Zulu><Alpha><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id></Alpha><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000008d-aaaa-4bbb-8ccc-00000000008e",
+  "loaded": true,
+  "xml": "<action id=\"0000008d-aaaa-4bbb-8ccc-00000000008e\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><Zulu><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id></Zulu><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "0000008f-aaaa-4bbb-8ccc-000000000090",
+  "loaded": true,
+  "xml": "<action id=\"0000008f-aaaa-4bbb-8ccc-000000000090\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id><action-id>0000007d-aaaa-4bbb-8ccc-00000000007e</action-id></North><East /><South /><West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000091-aaaa-4bbb-8ccc-000000000092",
+  "loaded": true,
+  "xml": "<action id=\"00000091-aaaa-4bbb-8ccc-000000000092\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000093-aaaa-4bbb-8ccc-000000000094",
+  "loaded": true,
+  "xml": "<action id=\"00000093-aaaa-4bbb-8ccc-000000000094\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>8</value></property><North /><North-East /><East /><South-East /><South /><South-West /><West /><North-West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000095-aaaa-4bbb-8ccc-000000000096",
+  "loaded": true,
+  "xml": "<action id=\"00000095-aaaa-4bbb-8ccc-000000000096\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>8</value></property><North /><North-East /><East /><South-East /><South /><South-West /><West /><North-West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000097-aaaa-4bbb-8ccc-000000000098",
+  "loaded": true,
+  "xml": "<action id=\"00000097-aaaa-4bbb-8ccc-000000000098\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "00000099-aaaa-4bbb-8ccc-00000000009a",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000009b-aaaa-4bbb-8ccc-00000000009c",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000009d-aaaa-4bbb-8ccc-00000000009e",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "0000009f-aaaa-4bbb-8ccc-0000000000a0",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a1-aaaa-4bbb-8ccc-0000000000a2",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a3-aaaa-4bbb-8ccc-0000000000a4",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a5-aaaa-4bbb-8ccc-0000000000a6",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000a7-aaaa-4bbb-8ccc-0000000000a8",
+  "loaded": true,
+  "xml": "<action id=\"000000a7-aaaa-4bbb-8ccc-0000000000a8\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></North><East /><South /><West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000a9-aaaa-4bbb-8ccc-0000000000aa",
+  "loaded": true,
+  "xml": "<action id=\"000000a9-aaaa-4bbb-8ccc-0000000000aa\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><Größe><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></Größe><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ab-aaaa-4bbb-8ccc-0000000000ac",
+  "loaded": true,
+  "xml": "<action id=\"000000ab-aaaa-4bbb-8ccc-0000000000ac\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><x><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></x><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ad-aaaa-4bbb-8ccc-0000000000ae",
+  "loaded": true,
+  "xml": "<action id=\"000000ad-aaaa-4bbb-8ccc-0000000000ae\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North /><East /><South /><West /><Center /><action><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id></action><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000af-aaaa-4bbb-8ccc-0000000000b0",
+  "loaded": true,
+  "xml": "<action id=\"000000af-aaaa-4bbb-8ccc-0000000000b0\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>4</value></property><North><action-id>00000079-aaaa-4bbb-8ccc-00000000007a</action-id><action-id>0000007b-aaaa-4bbb-8ccc-00000000007c</action-id></North><East /><South /><West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000b1-aaaa-4bbb-8ccc-0000000000b2",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000b3-aaaa-4bbb-8ccc-0000000000b4",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000b5-aaaa-4bbb-8ccc-0000000000b6",
+  "loaded": true,
+  "xml": "<action id=\"000000b5-aaaa-4bbb-8ccc-0000000000b6\" type=\"hat-buttons\"><property type=\"int\"><name>button-count</name><value>8</value></property><North /><North-East /><East /><South-East /><South /><South-West /><West /><North-West /><Center /><property type=\"string\"><name>action-label</name><value>Größe 日本 😀</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action>"
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000276",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000277",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000278",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000279",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000280",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000281",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000282",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000283",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000284",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000285",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000286",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000287",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000288",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "000000ee-aaaa-4bbb-8ccc-000000000289",
+  "loaded": false,
+  "xml": null
+ }
+]

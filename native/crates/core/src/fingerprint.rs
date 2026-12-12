@@ -8,7 +8,8 @@
 //! today's program saved. The values are pinned by
 //! `test/unit/test_golden_stores.py` (section "FINGERPRINTS").
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::OnceLock;
 
 use serde_json::Value;
 use sha1::{Digest, Sha1};
@@ -82,7 +83,8 @@ pub fn history_picture_name(content: &[u8], file_name: &str) -> String {
 /// `cwd` stands in for the working directory when `path` is relative.
 /// Slashes become backslashes, `.` and `..` are resolved, empty parts and
 /// trailing dots and spaces of a part are dropped (as Windows'
-/// GetFullPathName does), and the result is lower-cased.
+/// GetFullPathName does), and the result is lower-cased the way
+/// `ntpath.normcase` does it ([`windows_lower`]).
 pub fn windows_abspath_normcase(path: &str, cwd: &str) -> String {
     let unified = path.replace('/', "\\");
     let cwd_unified = cwd.replace('/', "\\");
@@ -126,7 +128,185 @@ pub fn windows_abspath_normcase(path: &str, cwd: &str) -> String {
     } else {
         format!("{root}\\{joined}")
     };
-    full.to_lowercase()
+    windows_lower(&full)
+}
+
+// ------------------------------------------------------------ character tables
+
+const WINDOWS_LOWER: &str = include_str!("fingerprint/windows_lower.txt");
+
+fn hex_char(text: &str) -> char {
+    u32::from_str_radix(text, 16)
+        .ok()
+        .and_then(char::from_u32)
+        .unwrap_or('\u{fffd}')
+}
+
+fn windows_lower_table() -> &'static HashMap<char, char> {
+    static TABLE: OnceLock<HashMap<char, char>> = OnceLock::new();
+    TABLE.get_or_init(|| {
+        WINDOWS_LOWER
+            .lines()
+            .filter_map(|line| line.split_once(' '))
+            .map(|(from, to)| (hex_char(from), hex_char(to)))
+            .collect()
+    })
+}
+
+/// What `ntpath.normcase` does to case on Windows: each character through
+/// `LCMapStringEx(LOCALE_NAME_INVARIANT, LCMAP_LOWERCASE)`, one character to
+/// one character with no special cases (Rust's `to_lowercase` follows
+/// Unicode, which Windows does not: it leaves U+01C5 and the Georgian and
+/// Cherokee capitals it has no mapping for alone, and has no final sigma).
+/// The table is Windows' own, written by
+/// `test/golden_files/make_fingerprint_tables.py`.
+pub fn windows_lower(text: &str) -> String {
+    let table = windows_lower_table();
+    text.chars()
+        .map(|c| table.get(&c).copied().unwrap_or(c))
+        .collect()
+}
+
+// ------------------------------------------------------------------ device keys
+
+/// The fixed ids of the built-in devices (`gremlin.modules.ids`).
+const ID_KEYBOARD: &str = "6f1d2b61-d5a0-11cf-bfc7-444553540000";
+const ID_OSC: &str = "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70";
+const ID_LOGICAL_DEVICE: &str = "f0af472f-8e17-493b-a1eb-7333ee8543f2";
+const ID_XBOX: &str = "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60";
+
+/// Python `ids.guid_key`: trimmed, braces and dashes removed, lower case.
+/// For comparing two ids, never saved.
+pub fn guid_key(value: &str) -> String {
+    value
+        .trim()
+        .trim_matches(['{', '}'])
+        .replace('-', "")
+        .to_lowercase()
+}
+
+/// Python `registry.plain_slug`: file-name form of a device name (lower
+/// case, runs of other characters become one underscore, a trailing `.json`
+/// is dropped).
+pub fn plain_slug(device_name: &str) -> String {
+    let lower = crate::pytext::lower(device_name.trim());
+    let raw = lower.strip_suffix(".json").unwrap_or(&lower);
+    let mut out = String::new();
+    for c in raw.chars() {
+        if crate::pytext::is_alnum(c) {
+            out.push(c);
+        } else if !out.is_empty() && !out.ends_with('_') {
+            out.push('_');
+        }
+    }
+    out.trim_matches('_').to_owned()
+}
+
+/// Python `registry.is_gremlin_xbox_name`: the name of Gremlin's own Xbox
+/// output module (`xbox`, `xbox_360_controller`, `xbox_360_1`..`4`,
+/// `xbox_pad_1`..`4` once slugged).
+fn is_gremlin_xbox_name(name: &str) -> bool {
+    let slug = plain_slug(name);
+    let Some(rest) = slug.strip_prefix("xbox") else {
+        return false;
+    };
+    rest.is_empty()
+        || rest == "_360_controller"
+        || ["_360_", "_pad_"].iter().any(|p| {
+            rest.strip_prefix(p)
+                .is_some_and(|n| matches!(n, "1" | "2" | "3" | "4"))
+        })
+}
+
+/// Python `registry.is_output_name`: vJoy and Gremlin's Xbox modules.
+fn is_output_name(name: &str) -> bool {
+    plain_slug(name).starts_with("vjoy") || is_gremlin_xbox_name(name)
+}
+
+/// Python `device_class.device_kind(guid, name)`: `keyboard`, `osc`,
+/// `logical_device`, `xbox`, `vjoy` or "" (an external device).
+/// `is_live_vjoy(guid_key)` says whether the id is a live virtual vJoy device
+/// (the driver's list; `device_class._is_vjoy_id`).
+fn device_kind(guid: &str, name: &str, is_live_vjoy: &dyn Fn(&str) -> bool) -> &'static str {
+    let key = guid_key(guid);
+    for (id, kind) in [
+        (ID_KEYBOARD, "keyboard"),
+        (ID_OSC, "osc"),
+        (ID_LOGICAL_DEVICE, "logical_device"),
+        (ID_XBOX, "xbox"),
+    ] {
+        if guid_key(id) == key {
+            return kind;
+        }
+    }
+    if !key.is_empty() && is_live_vjoy(&key) {
+        return "vjoy";
+    }
+    if name.is_empty() {
+        return "";
+    }
+    if key.is_empty() {
+        // The fixed names, spaces collapsed, case ignored.
+        let plain = name
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        match plain.as_str() {
+            "keyboard" => return "keyboard",
+            "osc" => return "osc",
+            "logical device" => return "logical_device",
+            _ => {}
+        }
+    }
+    if is_output_name(name) {
+        return if is_gremlin_xbox_name(name) {
+            "xbox"
+        } else {
+            "vjoy"
+        };
+    }
+    ""
+}
+
+/// Python `store.id_key`: the key a device's folder is found by (device.json
+/// `id`): the device's id; the fixed id of Keyboard, OSC, the Logical Device
+/// and the program's Xbox pad; `name:<slug>` for a device known by its name
+/// only (vJoy N: `name:vjoy_1`). `is_live_vjoy` as in [`device_kind`].
+pub fn id_key(device_name: &str, guid: &str, is_live_vjoy: &dyn Fn(&str) -> bool) -> String {
+    let kind = device_kind(guid, device_name, is_live_vjoy);
+    let slug = plain_slug(device_name);
+    let by_name = || {
+        if slug.is_empty() {
+            String::new()
+        } else {
+            format!("name:{slug}")
+        }
+    };
+    let fixed_id = match kind {
+        "keyboard" => Some(ID_KEYBOARD),
+        "osc" => Some(ID_OSC),
+        "logical_device" => Some(ID_LOGICAL_DEVICE),
+        "xbox" => Some(ID_XBOX),
+        _ => None,
+    };
+    let is_input_kind = matches!(kind, "keyboard" | "osc" | "logical_device");
+    if is_input_kind
+        || (kind == "xbox"
+            && (guid_key(guid) == guid_key(ID_XBOX)
+                || matches!(slug.as_str(), "" | "xbox" | "xbox_360_controller")))
+    {
+        return fixed_id.map(stored_guid_key).unwrap_or_default();
+    }
+    if !kind.is_empty() || is_output_name(device_name) {
+        return by_name();
+    }
+    let key = stored_guid_key(guid);
+    if key.is_empty() {
+        by_name()
+    } else {
+        key
+    }
 }
 
 /// True for a bare drive such as `C:` (a drive-relative path).
@@ -511,5 +691,174 @@ mod tests {
              {\"a.png\": 12, \"pictures/\\u00fc.png\": -1}"
         );
         assert_eq!(background_key(2, &nodes, &sizes), "1a7adbe9809186f3a3f0");
+    }
+
+    // ---- Gap fixes: values below come from the Python code (store.id_key with
+    // `store.live_devices` faked to one virtual device 1A2B3C4D-5E6F-1A2B-3C4D-5E6F1A2B3C4D,
+    // registry.plain_slug, ntpath.normcase), run on this Windows by
+    // test/golden_files/make_fingerprint_tables.py's companion probe.
+
+    fn live(key: &str) -> bool {
+        key == "1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d"
+    }
+
+    #[test]
+    fn id_key_matches_python() {
+        let cases: [(&str, &str, &str); 34] = [
+            ("Keyboard", "", "6F1D2B61D5A011CFBFC7444553540000"),
+            ("  keyboard  ", "", "6F1D2B61D5A011CFBFC7444553540000"),
+            ("KEY BOARD", "", "name:key_board"),
+            (
+                "Keyboard",
+                "6F1D2B61-D5A0-11CF-BFC7-444553540000",
+                "6F1D2B61D5A011CFBFC7444553540000",
+            ),
+            (
+                "Whatever",
+                "{6f1d2b61-d5a0-11cf-bfc7-444553540000}",
+                "6F1D2B61D5A011CFBFC7444553540000",
+            ),
+            ("OSC", "", "A7C3E91B4D2F4E189B062F8C1D5A6E70"),
+            (
+                "osc",
+                "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+                "A7C3E91B4D2F4E189B062F8C1D5A6E70",
+            ),
+            ("Logical   Device", "", "F0AF472F8E17493BA1EB7333EE8543F2"),
+            (
+                "Logical Device",
+                "F0AF472F-8E17-493B-A1EB-7333EE8543F2",
+                "F0AF472F8E17493BA1EB7333EE8543F2",
+            ),
+            (
+                "Xbox 360 Controller",
+                "",
+                "C8E4B6A13D924F179A507B2C4E8F1D60",
+            ),
+            (
+                "Xbox",
+                "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+                "C8E4B6A13D924F179A507B2C4E8F1D60",
+            ),
+            ("Xbox pad 2", "", "name:xbox_pad_2"),
+            ("xbox_360_2", "", "name:xbox_360_2"),
+            (
+                "Xbox Wireless Controller",
+                "",
+                "name:xbox_wireless_controller",
+            ),
+            (
+                "Xbox 360 Controller",
+                "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+                "C8E4B6A13D924F179A507B2C4E8F1D60",
+            ),
+            (
+                "Xbox pad 3",
+                "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+                "C8E4B6A13D924F179A507B2C4E8F1D60",
+            ),
+            ("vJoy Device 1", "", "name:vjoy_device_1"),
+            (
+                "vJoy 2",
+                "{12345678-1234-1234-1234-123456789ABC}",
+                "name:vjoy_2",
+            ),
+            (
+                "Some Stick",
+                "{1A2B3C4D-5E6F-1A2B-3C4D-5E6F1A2B3C4D}",
+                "name:some_stick",
+            ),
+            (
+                "Warthog",
+                "{2a2b3c4d-5e6f-1a2b-3c4d-5e6f1a2b3c4d}",
+                "2A2B3C4D5E6F1A2B3C4D5E6F1A2B3C4D",
+            ),
+            ("Warthog", "", "name:warthog"),
+            ("", "", ""),
+            ("", "{abcd-ef}", "ABCDEF"),
+            ("  ", "", ""),
+            ("Stick.json", "", "name:stick"),
+            ("Ünï Stick (v2)!", "ab-cd", "ABCD"),
+            ("日本語のスティック", "", "name:日本語のスティック"),
+            ("A  B..C", "x", "X"),
+            ("Throttle", "  {AbC-123}  ", "  ABC123  "),
+            ("Keyboard stick", "1234", "1234"),
+            ("Stick", "{}", "name:stick"),
+            ("ǅ stick", "", "name:ǆ_stick"),
+            ("क्षि stick", "", "name:क_ष_stick"),
+            ("x²y", "", "name:x²y"),
+        ];
+        for (name, guid, want) in cases {
+            assert_eq!(id_key(name, guid, &live), want, "{name:?} {guid:?}");
+        }
+    }
+
+    #[test]
+    fn plain_slug_matches_python() {
+        let cases: [(&str, &str); 16] = [
+            ("Stick.JSON", "stick"),
+            ("  A b  ", "a_b"),
+            ("ǅ x", "ǆ_x"),
+            ("क्षि", "क_ष"),
+            ("x²y", "x²y"),
+            ("Σ", "σ"),
+            ("ΑΣ", "ας"),
+            ("İstanbul", "i_stanbul"),
+            ("ǆ", "ǆ"),
+            ("ß", "ß"),
+            ("ᾈ", "ᾀ"),
+            ("Ⅷ", "ⅷ"),
+            ("①②", "①②"),
+            ("a-b_c", "a_b_c"),
+            ("__a__", "a"),
+            ("日本", "日本"),
+        ];
+        for (name, want) in cases {
+            assert_eq!(plain_slug(name), want, "{name:?}");
+        }
+    }
+
+    #[test]
+    fn windows_lower_matches_ntpath_normcase() {
+        let cases: [(&str, &str); 9] = [
+            ("C:/A/Ǆb/ΑΣ", "c:\\a\\ǆb\\ασ"),
+            ("ǅ", "ǅ"),
+            ("Ⴧ", "Ⴧ"),
+            ("ᎠᎡ", "ᎠᎡ"),
+            ("ΑΣ", "ασ"),
+            ("İ", "İ"),
+            ("K", "k"),
+            ("ÀÉÎ", "àéî"),
+            ("Ꭰ", "Ꭰ"),
+        ];
+        for (text, want) in cases {
+            // ntpath.normcase also turns "/" into "\\"; windows_abspath_normcase does that first.
+            assert_eq!(windows_lower(&text.replace('/', "\\")), want, "{text:?}");
+        }
+        // Rust's own lower-casing differs here: the gap this fixes.
+        assert_ne!("\u{1c5}".to_lowercase(), windows_lower("\u{1c5}"));
+        assert_eq!(
+            windows_abspath_normcase("C:/A/\u{1c4}b", "C:\\"),
+            r"c:\a\ǆb"
+        );
+    }
+
+    #[test]
+    fn every_windows_table_entry_is_applied() {
+        for line in WINDOWS_LOWER.lines() {
+            let (from, to) = line.split_once(' ').unwrap();
+            assert_eq!(
+                windows_lower(&hex_char(from).to_string()),
+                hex_char(to).to_string(),
+                "{from}"
+            );
+        }
+        assert!(WINDOWS_LOWER.lines().count() > 1000);
+    }
+
+    #[test]
+    fn plain_slug_drops_what_python_does_not_know() {
+        // Unassigned for Python 3.13, so not a letter: dropped.
+        assert_eq!(plain_slug("\u{10d50}a"), "a");
     }
 }

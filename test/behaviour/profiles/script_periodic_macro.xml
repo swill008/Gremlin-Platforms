@@ -1,0 +1,25 @@
+<?xml version="1.0" ?>
+<profile version="16">
+    <inputs/>
+    <settings>
+        <startup-mode>Default</startup-mode>
+        <macro-default-delay>0.05</macro-default-delay>
+    </settings>
+    <library/>
+    <modes>
+        <mode>Default</mode>
+    </modes>
+    <scripts>
+        <script id="5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60">
+            <property type="path">
+                <name>path</name>
+                <value>SCRIPT_PATH</value>
+            </property>
+            <property type="string">
+                <name>name</name>
+                <value>Periodic macro</value>
+            </property>
+        </script>
+    </scripts>
+    <devices/>
+</profile>

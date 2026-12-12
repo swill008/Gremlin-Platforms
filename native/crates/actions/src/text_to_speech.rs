@@ -123,6 +123,10 @@ fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Ac
     let rate = read_float(element, "playback-rate")?;
     let volume = read_float(element, "playback-volume")?;
     let pitch = read_float(element, "playback-pitch")?;
+    // Python `is_unfinished`: an error in its feedback leaves it out of the Run (05 Q3).
+    if !crate::validity::text_to_speech(element).is_empty() {
+        return Ok(None);
+    }
     Ok(Some(Box::new(TextToSpeech {
         text,
         queue_mode: SpeechQueueMode::from_name(&queue_mode),

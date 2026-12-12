@@ -12,24 +12,40 @@
 //! The saved text is Python's `_xml_text`: only the actions an input uses are written.
 
 pub mod actions;
+pub mod library_ops;
 pub mod modes;
+pub mod scripts;
 pub mod settings;
+pub mod validity;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_ops;
 
+use std::borrow::Cow;
 use std::collections::hash_map::RandomState;
 use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use crate::error::{GremlinError, Result};
 use crate::event::InputType;
-use crate::profile_xml::{self, parse_element, Binding, Device, Element, Input, Node, Profile};
+use crate::profile_xml::{
+    self, input_element, parse_element, Binding, Device, Element, Input, Node, Profile,
+};
 
+pub use library_ops::{
+    is_draft_outdated, CommitAt, Draft, DraftId, ItemRef, Mark, VjoyInput, DRAFT_OUTDATED,
+};
 pub use modes::DeletedMode;
+pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
+pub use validity::{
+    ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv, WriteHook, Written,
+};
 
 /// Which input: device, type, number, mode (Python's `(device_id, input_type, input_id,
 /// mode)` key; a key's id is `extended << 8 | scan code`).
@@ -51,7 +67,8 @@ impl InputKey {
         }
     }
 
-    fn of(input: &Input) -> Self {
+    /// The key of an input of this profile.
+    pub fn of(input: &Input) -> Self {
         Self {
             device_id: input.device_id.clone(),
             input_type: InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid),
@@ -100,6 +117,12 @@ pub struct LoadContext {
     pub options_macro_delay: f64,
     /// The action types this program has; None skips the unknown-type warning.
     pub known_action_types: Option<Vec<String>>,
+    /// What makes an action unfinished (the actions crate registers it); None: every action
+    /// is finished, nothing is left out or pruned at a save.
+    pub rules: Option<Arc<ActionRules>>,
+    /// OSC's input rows, for OSC inputs (Python `osc_persist.resolve_osc_reference`); None:
+    /// OSC inputs are kept as read.
+    pub osc: Option<OscLookup>,
 }
 
 impl Default for LoadContext {
@@ -107,9 +130,68 @@ impl Default for LoadContext {
         Self {
             options_macro_delay: settings::FALLBACK_MACRO_DELAY,
             known_action_types: None,
+            rules: None,
+            osc: None,
         }
     }
 }
+
+/// What OSC's rows say about a saved OSC reference: the current (type, number) and the uid
+/// (Python `resolve_osc_reference` result; `(None, None)` when nothing matches).
+pub type OscResolved = (Option<(InputType, i64)>, Option<String>);
+
+/// Python `osc_persist.resolve_osc_reference(uid, input_type, input_id)`: a uid wins and
+/// one OSC's file doesn't have is missing (None), never re-targeted by number; with no uid
+/// the type and number find the row.
+#[derive(Clone)]
+pub struct OscLookup(Arc<OscFn>);
+
+type OscFn = dyn Fn(Option<&str>, Option<InputType>, Option<i64>) -> OscResolved + Send + Sync;
+
+impl OscLookup {
+    pub fn new(
+        lookup: impl Fn(Option<&str>, Option<InputType>, Option<i64>) -> OscResolved
+            + Send
+            + Sync
+            + 'static,
+    ) -> Self {
+        Self(Arc::new(lookup))
+    }
+
+    fn resolve(
+        &self,
+        uid: Option<&str>,
+        input_type: Option<InputType>,
+        number: Option<i64>,
+    ) -> OscResolved {
+        (self.0)(uid, input_type, number)
+    }
+}
+
+impl std::fmt::Debug for OscLookup {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("OscLookup")
+    }
+}
+
+/// Edits to what a profile's Save also writes, or to other profiles, that Python counts in
+/// its one global edit count (Logical Device, OSC rows, a scratch library); see
+/// [`note_outside_edit`].
+static OUTSIDE_EDITS: AtomicU64 = AtomicU64::new(0);
+
+/// Python `edits.note_edit()` called outside the open profile (`logical_device.py`,
+/// `osc_device_model.py`, `binding_edit.py`, user scripts finishing their start): Python's
+/// edit count is one global one, so these also move the open profile's count (the title's
+/// "*" works the answer out again and a recovery copy is written). Each model counts its own
+/// edits, plus these.
+pub fn note_outside_edit() {
+    OUTSIDE_EDITS.fetch_add(1, Ordering::Relaxed);
+}
+
+/// Undo of a change made outside the model, made by a change guard (see
+/// [`ProfileModel::add_change_guard`]).
+pub type ChangeUndo = Box<dyn FnOnce() + Send>;
+type ChangeGuard = Box<dyn Fn() -> ChangeUndo + Send>;
 
 /// A save's result: the text written and the snapshot before it (History records the
 /// difference, Python `history_profile.record_save`).
@@ -142,6 +224,21 @@ pub struct ProfileModel {
     clash_logged: HashSet<String>,
     new_id: IdSource,
     other_unsaved: Option<DirtyCheck>,
+    rules: Option<Arc<ActionRules>>,
+    osc: Option<OscLookup>,
+    osc_missing: Vec<InputKey>,
+    scripts_dir: Option<String>,
+    drafts: Vec<Draft>,
+    next_draft: u64,
+    /// Python `Library._copied_from`: legacy copy -> original marks of
+    /// `clone_action(draft=True)`.
+    copied_from: HashMap<String, String>,
+    change_guards: Vec<ChangeGuard>,
+    /// Which "object" each library action is: Python's `_actions` holds objects, and an
+    /// in-place edit keeps the object while a replacement is a new one. `change` puts back
+    /// the old object of a replaced action and keeps an edited one.
+    obj_gen: HashMap<String, u64>,
+    next_gen: u64,
 }
 
 impl Default for ProfileModel {
@@ -202,6 +299,11 @@ pub fn normalize_uuid(text: &str) -> String {
         );
     }
     text.to_owned()
+}
+
+/// Python `device_id == OSC_DEVICE_UUID`.
+fn is_osc_device(device_id: &str) -> bool {
+    normalize_uuid(device_id) == crate::modules::UUID_OSC
 }
 
 fn profile_error(text: impl Into<String>) -> GremlinError {
@@ -318,35 +420,6 @@ fn parse_input(node: &Element, has_action: impl Fn(&str) -> bool) -> Result<Inpu
     Ok(input)
 }
 
-/// The `<input>` element Python's `InputItem.to_xml` writes.
-fn input_element(input: &Input) -> Element {
-    let mut node = Element::new("input");
-    let push = |n: &mut Element, tag: &str, text: &str| {
-        n.children
-            .push(Node::Element(Element::with_text(tag, text)));
-    };
-    push(&mut node, "device-id", &input.device_id);
-    push(&mut node, "input-type", &input.input_type);
-    push(&mut node, "mode", &input.mode);
-    push(&mut node, "input-id", &input.input_id);
-    if let Some(uid) = &input.osc_uid {
-        push(&mut node, "osc-uid", uid);
-    }
-    for binding in &input.bindings {
-        let mut entry = Element::new("action-configuration");
-        push(&mut entry, "root-action", &binding.root_action);
-        push(&mut entry, "behavior", &binding.behavior);
-        if let Some(vb) = &binding.virtual_button {
-            entry.children.push(Node::Element(vb.clone()));
-        }
-        node.children.push(Node::Element(entry));
-    }
-    if !input.action_name.is_empty() {
-        push(&mut node, "action-name", &input.action_name);
-    }
-    node
-}
-
 /// UUID-shaped text in `text` (Python `_ACTION_ID`), lower case, in order.
 fn uuids_in(text: &str) -> Vec<String> {
     let bytes = text.as_bytes();
@@ -412,17 +485,28 @@ impl ProfileModel {
             clash_logged: HashSet::new(),
             new_id: Box::new(random_uuid),
             other_unsaved: None,
+            rules: None,
+            osc: None,
+            osc_missing: Vec::new(),
+            scripts_dir: None,
+            drafts: Vec::new(),
+            next_draft: 1,
+            copied_from: HashMap::new(),
+            change_guards: Vec::new(),
+            obj_gen: HashMap::new(),
+            next_gen: 1,
             doc,
         }
     }
 
     /// Reads a profile file's text (Python `Profile.from_xml`); counts as saved.
     pub fn load(text: &str, fpath: Option<PathBuf>, ctx: &LoadContext) -> Result<Self> {
-        let doc = profile_xml::read(text)?;
-        let root = parse_element(text)?;
+        let (doc, mode_warnings) = profile_xml::read_with_warnings(text)?;
         let mut model = Self::new();
         model.fpath = fpath;
         model.options_macro_delay = ctx.options_macro_delay;
+        model.rules.clone_from(&ctx.rules);
+        model.osc.clone_from(&ctx.osc);
         model.settings = Settings::from_element(&doc.settings);
         let mut ids: HashSet<&str> = HashSet::new();
         for action in &doc.library {
@@ -455,13 +539,16 @@ impl ProfileModel {
                 model.unknown_types.join(", ")
             ));
         }
-        model.load_warnings.extend(mode_warnings(&root));
+        model.load_warnings.extend(mode_warnings);
         let inputs = doc.inputs.clone();
         model.doc = doc;
         model.doc.version = profile_xml::CURRENT_VERSION;
         model.check_startup_mode();
         for mut input in inputs {
             normalize_input(&mut input);
+            if let Some(missing) = model.read_osc_input(&mut input) {
+                model.osc_missing.push(missing);
+            }
             let key = InputKey::of(&input);
             for binding in &input.bindings {
                 if let Ok(behavior) = InputType::from_name(&binding.behavior) {
@@ -472,6 +559,7 @@ impl ProfileModel {
             model.group_mut(&input.device_id).push(input);
         }
         model.warn_unlisted_modes();
+        model.warn_missing_osc();
         model.sync();
         let text = model.xml_text();
         model.set_saved(text);
@@ -495,6 +583,94 @@ impl ProfileModel {
         self.sync();
     }
 
+    /// What makes an action unfinished (see [`ActionRules`]); None: every action is
+    /// finished.
+    pub fn set_rules(&mut self, rules: Option<Arc<ActionRules>>) {
+        self.rules = rules;
+    }
+
+    pub fn rules(&self) -> Option<&ActionRules> {
+        self.rules.as_deref()
+    }
+
+    /// OSC's rows for OSC inputs; set before [`refresh_osc_items`](Self::refresh_osc_items).
+    pub fn set_osc_lookup(&mut self, osc: Option<OscLookup>) {
+        self.osc = osc;
+    }
+
+    // ---- OSC inputs ----------------------------------------------------------------
+
+    /// Python `InputItem.from_xml` + `refresh_osc` for one input read from a file: an OSC
+    /// input takes the current type and number of its uid (or of its type and number when
+    /// it has none); a uid OSC doesn't have leaves it as it was and returns its key (it is
+    /// missing). `None`: not an OSC input, or found.
+    fn read_osc_input(&self, input: &mut Input) -> Option<InputKey> {
+        if !is_osc_device(&input.device_id) {
+            return None;
+        }
+        let osc = self.osc.as_ref()?;
+        let key = InputKey::of(input);
+        let number = Some(key.input_id);
+        let (ident, uid) = osc.resolve(input.osc_uid.as_deref(), Some(key.input_type), number);
+        input.osc_uid = uid;
+        match ident {
+            Some((kind, id)) => {
+                input.input_type = kind.name().to_owned();
+                input.input_id = id.to_string();
+                None
+            }
+            None => Some(key),
+        }
+    }
+
+    /// Python `Profile.refresh_osc_items`: every OSC input takes its uid's current number
+    /// (or is flagged missing); after OSC's rows change, and before a Run.
+    pub fn refresh_osc_items(&mut self) {
+        if self.osc.is_none() {
+            return;
+        }
+        let mut groups = std::mem::take(&mut self.groups);
+        let mut missing = Vec::new();
+        let mut changed = false;
+        for input in groups.iter_mut().flat_map(|(_, items)| items.iter_mut()) {
+            let before = input.clone();
+            if let Some(key) = self.read_osc_input(input) {
+                missing.push(key);
+            }
+            changed |= *input != before;
+        }
+        self.groups = groups;
+        self.osc_missing = missing;
+        if changed {
+            self.note_edit();
+        }
+        self.sync();
+    }
+
+    /// Python `InputItem.osc_missing`: OSC's file has no input with this OSC input's uid.
+    pub fn is_osc_missing(&self, key: &InputKey) -> bool {
+        self.osc_missing.contains(key)
+    }
+
+    /// Python `Profile._warn_missing_osc`: bindings on OSC inputs OSC's file doesn't have
+    /// are kept (they point at their uid, never re-targeted) and named in a load warning
+    /// (D-09-OSC-FILE decision 2).
+    fn warn_missing_osc(&mut self) {
+        let count = self
+            .osc_missing
+            .iter()
+            .filter(|key| self.input(key).is_some_and(|i| !i.bindings.is_empty()))
+            .count();
+        if count > 0 {
+            let plural = count != 1;
+            self.load_warnings.push(format!(
+                "{count} binding{} in this profile {} on OSC inputs that no longer exist; they are kept but do nothing.",
+                if plural { "s" } else { "" },
+                if plural { "are" } else { "is" },
+            ));
+        }
+    }
+
     /// The document the wiring builds from.
     pub fn document(&self) -> &Profile {
         &self.doc
@@ -506,8 +682,10 @@ impl ProfileModel {
         self.id
     }
 
+    /// This model's edits and the outside ones ([`note_outside_edit`]): Python's global
+    /// count.
     pub fn edit_count(&self) -> u64 {
-        self.edits
+        self.edits + OUTSIDE_EDITS.load(Ordering::Relaxed)
     }
 
     /// Something this profile saves changed where no edit operation sees it.
@@ -537,11 +715,35 @@ impl ProfileModel {
 
     /// The profile as Python's `_xml_text` writes it: only the actions inputs use.
     pub fn xml_text(&self) -> String {
-        let used = self.in_use();
+        // `write_filtered` leaves out the actions no input uses (doc.inputs is kept in
+        // step) and the ones that are not valid (`Library.to_xml`).
+        let invalid = |a: &Element| self.rules.as_ref().is_some_and(|r| !r.is_valid(a));
+        profile_xml::write_filtered(&self.writable(), &|a| !invalid(a))
+    }
+
+    /// The document as Python's `_xml_text` writes it: an OSC input's uid worked out from
+    /// its type and number (`InputItem.to_xml`) is applied on a copy.
+    fn writable(&self) -> Cow<'_, Profile> {
+        let osc_fill = self.osc.is_some()
+            && self.doc.inputs.iter().any(|i| {
+                i.osc_uid.is_none() && is_osc_device(&i.device_id) && !i.bindings.is_empty()
+            });
+        if !osc_fill {
+            return Cow::Borrowed(&self.doc);
+        }
         let mut doc = self.doc.clone();
-        doc.library
-            .retain(|a| a.attribute("id").is_some_and(|id| used.contains(id)));
-        profile_xml::write(&doc)
+        if let Some(osc) = &self.osc {
+            for input in &mut doc.inputs {
+                if input.osc_uid.is_none() && is_osc_device(&input.device_id) {
+                    let key = InputKey::of(input);
+                    input.osc_uid = osc
+                        .resolve(None, Some(key.input_type), Some(key.input_id))
+                        .1
+                        .filter(|u| !u.is_empty());
+                }
+            }
+        }
+        Cow::Owned(doc)
     }
 
     /// The text as saved or opened (None: never saved, a new profile).
@@ -551,7 +753,7 @@ impl ProfileModel {
 
     fn set_saved(&mut self, text: String) {
         self.saved_snapshot = Some(text);
-        self.unsaved_seen = Some((self.edits, false));
+        self.unsaved_seen = Some((self.edit_count(), false));
     }
 
     /// A new, untouched profile has nothing to lose: only later edits count.
@@ -572,7 +774,7 @@ impl ProfileModel {
             Some(_) if self.other_files_unsaved() => true,
             Some(saved) => self.xml_text() != *saved,
         };
-        self.unsaved_seen = Some((self.edits, result));
+        self.unsaved_seen = Some((self.edit_count(), result));
         result
     }
 
@@ -582,7 +784,7 @@ impl ProfileModel {
             return true;
         }
         match self.unsaved_seen {
-            Some((count, answer)) if count == self.edits => answer,
+            Some((count, answer)) if count == self.edit_count() => answer,
             _ => self.has_unsaved_changes(),
         }
     }
@@ -596,6 +798,21 @@ impl ProfileModel {
         name_of: impl Fn(&str) -> Option<String>,
         write: impl FnOnce(&Path, &[u8]) -> Result<()>,
     ) -> Result<Saved> {
+        self.save_with(path, true, name_of, write)
+    }
+
+    /// [`save`](Self::save) with Python's `to_xml(prune=...)`: `prune` takes the unfinished
+    /// actions out of the open profile first ([`prune_for_save`](Self::prune_for_save)).
+    pub fn save_with(
+        &mut self,
+        path: &Path,
+        prune: bool,
+        name_of: impl Fn(&str) -> Option<String>,
+        write: impl FnOnce(&Path, &[u8]) -> Result<()>,
+    ) -> Result<Saved> {
+        if prune {
+            self.prune_for_save();
+        }
         self.update_device_names(name_of);
         let text = self.xml_text();
         let mut bytes = "\u{feff}".as_bytes().to_vec();
@@ -769,6 +986,19 @@ impl ProfileModel {
         Ok(())
     }
 
+    /// Puts a binding back at `index` (clamped to the end; Python `sequences.insert(min(index,
+    /// len), binding)`, the undo of [`remove_binding`](Self::remove_binding), `binding_edit`).
+    pub fn insert_binding(&mut self, key: &InputKey, index: usize, binding: Binding) -> Result<()> {
+        let input = self
+            .input_mut(key)
+            .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
+        let at = index.min(input.bindings.len());
+        input.bindings.insert(at, binding);
+        self.note_edit();
+        self.sync();
+        Ok(())
+    }
+
     /// The binding header's behaviour change (Python `InputItemBindingModel._set_behavior`):
     /// a new virtual button when one is needed, and the root's actions removed.
     pub fn set_behavior(
@@ -852,7 +1082,8 @@ impl ProfileModel {
     /// The one removal rule (Python `Library.release`): these actions and everything in
     /// them leave the library unless an input uses them.
     pub fn release(&mut self, roots: &[String]) {
-        let keep = self.in_use();
+        let mut keep = self.in_use();
+        keep.extend(self.draft_held());
         let gone: HashSet<String> = actions::reachable(&self.doc.library, roots)
             .into_iter()
             .filter(|id| !keep.contains(*id))
@@ -861,6 +1092,9 @@ impl ProfileModel {
         self.doc
             .library
             .retain(|a| a.attribute("id").is_none_or(|id| !gone.contains(id)));
+        for id in &gone {
+            self.copied_from.remove(id);
+        }
         self.note_edit();
     }
 
@@ -1095,6 +1329,7 @@ impl ProfileModel {
     /// is replaced in its place, with a warning.
     pub fn add_action(&mut self, action: Element) {
         let id = action.attribute("id").unwrap_or_default().to_owned();
+        self.new_object(&id);
         match self
             .doc
             .library
@@ -1108,6 +1343,23 @@ impl ProfileModel {
             None => self.doc.library.push(action),
         }
         self.note_edit();
+    }
+
+    /// The library holds a new object under this id (a replacement or a new action).
+    fn new_object(&mut self, id: &str) {
+        self.obj_gen.insert(id.to_owned(), self.next_gen);
+        self.next_gen += 1;
+    }
+
+    /// Which "object" the library action `id` is: it changes when the action is replaced by
+    /// another (`add_action`, `add_inputs`, a `put_input` of another type), not when it is
+    /// edited in place (Python's object identity; 0 for an action never replaced).
+    pub fn object_generation(&self, id: &str) -> u64 {
+        self.object_of(id)
+    }
+
+    fn object_of(&self, id: &str) -> u64 {
+        self.obj_gen.get(id).copied().unwrap_or(0)
     }
 
     /// A new empty Root action (Python `Library.create("Root", ...)`); returns its id.
@@ -1124,6 +1376,7 @@ impl ProfileModel {
         if before == self.doc.library.len() {
             log::warn!(target: "system", "Attempting to remove non-existent action with id {id}.");
         }
+        self.copied_from.remove(id);
         self.note_edit();
     }
 
@@ -1324,6 +1577,15 @@ impl ProfileModel {
         if let Some((library, mut input)) = parsed {
             for fresh in library {
                 let id = fresh.attribute("id").unwrap_or_default().to_owned();
+                let same_type = self
+                    .doc
+                    .action(&id)
+                    .is_some_and(|e| e.attribute("type") == fresh.attribute("type"));
+                if !same_type {
+                    // Python updates an action of the same type in place; another type is
+                    // a new object.
+                    self.new_object(&id);
+                }
                 match self
                     .doc
                     .library
@@ -1397,6 +1659,9 @@ impl ProfileModel {
             items.push(input);
         }
         self.doc.library = library;
+        for id in &added_ids {
+            self.new_object(id);
+        }
         let keys = items.iter().map(InputKey::of).collect();
         self.group_mut(&device).extend(items);
         self.sync();
@@ -1473,28 +1738,4 @@ fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
     })
     .map_err(wrap)?;
     Ok((library, input))
-}
-
-/// Python `ModeHierarchy.from_xml`'s warnings (04 Q9).
-fn mode_warnings(root: &Element) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut names: Vec<String> = Vec::new();
-    for modes in root.elements().filter(|e| e.tag == "modes") {
-        for node in modes.elements().filter(|e| e.tag == "mode") {
-            let name = node.text().unwrap_or_default();
-            if name.split_whitespace().next().is_none() {
-                out.push("A mode with no name was left out.".to_owned());
-            } else if names.contains(&name) {
-                out.push(format!(
-                    "The mode '{name}' is listed more than once; it is kept once."
-                ));
-            } else {
-                names.push(name);
-            }
-        }
-    }
-    if names.is_empty() {
-        out.push("This profile has no modes; the mode Default was added.".to_owned());
-    }
-    out
 }

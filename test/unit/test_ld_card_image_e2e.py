@@ -86,6 +86,7 @@ def _child() -> None:
 
     import shiboken6
     from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest
+    import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
     from qt_wait import wait_until  # pyright: ignore[reportMissingImports]
 
     import gremlin.ui.device  # noqa: F401  (Gremlin.Device)
@@ -103,6 +104,7 @@ def _child() -> None:
         gremlinActive = QtCore.Property(bool, fget=lambda self: False, notify=changed)
 
     app = QtGui.QGuiApplication(sys.argv[:1])
+    inert_drivers.install()  # Gremlin.Backend, for the page's DriversModel
     QtQml.qmlRegisterSingletonType(
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style",

@@ -23,7 +23,6 @@ import sys
 sys.path.append(".")
 
 import pathlib
-from types import SimpleNamespace
 
 import pytest
 
@@ -38,8 +37,11 @@ def test_a_picked_photo_is_used_where_it_is(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
     # The picker keeps the picked file's path: nothing is copied or deleted.
-    from gremlin import hidhide_setup
-    from gremlin.ui import hidhide
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin import hidhide_driver, hidhide_setup
 
     stored: dict = {}
     monkeypatch.setattr(hidhide_setup, "load_photos", lambda: dict(stored))
@@ -49,9 +51,14 @@ def test_a_picked_photo_is_used_where_it_is(
     (pictures / "old.png").write_bytes(b"older pick")
     picture = pictures / "stick.png"
     picture.write_bytes(b"png")
-    model = SimpleNamespace(reload=lambda: None)
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: False)
+    monkeypatch.setattr(hidhide_driver, "list_hid_devices", lambda g=False: [])
+    model = HidHideModel()
     url = "file:///" + picture.as_posix()
-    assert hidhide.HidHideModel.setDevicePhoto(model, r"HID\VID_1234", url)
+    try:
+        assert model.setDevicePhoto(r"HID\VID_1234", url)
+    finally:
+        model.delete()
     assert stored == {r"HID\VID_1234": str(picture.resolve())}
     assert sorted(p.name for p in pictures.iterdir()) == ["old.png", "stick.png"]
 
@@ -186,9 +193,12 @@ def test_one_user_colour_one_logical_id_one_window_memory() -> None:
 def test_pane_dividers_live_with_the_window_layout() -> None:
     from types import SimpleNamespace
 
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.config import Configuration
     from gremlin.ui import window_placement
-    from gremlin.ui.hidhide import HidHideModel
     from gremlin.ui.module_model import ModuleListModel
 
     cfg = Configuration()
@@ -199,9 +209,13 @@ def test_pane_dividers_live_with_the_window_layout() -> None:
     try:
         cfg.set(*key, "{}")
         # Nothing saved the new way yet: the old setting is the start.
-        assert HidHideModel.splitRatio.fget(None) == 600
-        HidHideModel.saveSplitRatio(None, 700)
-        assert HidHideModel.splitRatio.fget(None) == 700
+        hide = HidHideModel()
+        try:
+            assert hide.property("splitRatio") == 600
+            hide.saveSplitRatio(700)
+            assert hide.property("splitRatio") == 700
+        finally:
+            hide.delete()
         changed = SimpleNamespace(emit=lambda: None)
         home = SimpleNamespace(splitRatio=0.5, panesChanged=changed)
         ModuleListModel.setSplitRatio(home, 0.3)

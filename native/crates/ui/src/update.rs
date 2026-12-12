@@ -1111,6 +1111,21 @@ mod tests {
     }
 
     #[test]
+    fn reset_install_clears_install_on_exit_and_the_verified_download() {
+        let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+        {
+            let mut state = install();
+            state.ready = Some(PathBuf::from("setup.exe"));
+            state.version = "9.9.9".to_string();
+        }
+        set_install_on_exit(true);
+        assert!(install().on_exit);
+        reset_install();
+        let state = install();
+        assert!(!state.on_exit && state.ready.is_none() && state.version.is_empty());
+    }
+
+    #[test]
     fn an_installer_that_does_not_start_clears_the_marks() {
         let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
         let backend = Fake {

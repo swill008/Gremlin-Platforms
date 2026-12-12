@@ -48,8 +48,8 @@ class FakeConn:
             raise OSError("closed")
         self.requests.append(req)
         try:
-            with open(self.journal_file, encoding="utf-8") as fh:
-                journal = json.load(fh)
+            # Read as the program does: retried while a swap is under way.
+            journal = dd.Journal(self.journal_file)._read()
         except FileNotFoundError:
             journal = {}
         self.journal_at_request.append(journal)
@@ -545,6 +545,31 @@ def test_atomic_save_survives_crash_before_replace(
     assert dd.Journal(path).load().state(KB) == "disabled"
 
 
+def test_a_journal_busy_for_a_moment_is_read_again_not_set_aside(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows refuses a read (PermissionError) while another thread swaps
+    the file in; that is not a damaged journal: read again, keep the file."""
+    path = tmp_path / "j.json"
+    journal = dd.Journal(str(path))
+    journal.set(KB, "Keyboard", "disabled")
+    journal.save()
+    real_open = open
+    refused = [2]
+
+    def busy_open(file: object, *args: object, **kwargs: object) -> IO[str]:
+        if file == str(path) and refused[0]:
+            refused[0] -= 1
+            raise PermissionError(13, "Permission denied")
+        return real_open(file, *args, **kwargs)  # type: ignore[call-overload]
+
+    monkeypatch.setattr("builtins.open", busy_open)
+    assert dd.Journal(str(path)).load().state(KB) == "disabled"
+    monkeypatch.undo()
+    assert path.exists()
+    assert not (tmp_path / "j.json.bad").exists()
+
+
 def test_unreadable_journal_is_kept_aside(tmp_path: Path) -> None:
     path = tmp_path / "j.json"
     path.write_text("{not json", encoding="utf-8")
@@ -830,7 +855,7 @@ class _FakeCfg:
         _size: object,
         _f: int,
     ) -> int:
-        assert prop == 0x0A  # CM_DRP_CONFIGFLAGS
+        assert prop == 0x0B  # CM_DRP_CONFIGFLAGS (cfgmgr32.h; 0x0A is CM_DRP_DRIVER)
         if self.flags is None:
             return 0x25  # CR_NO_SUCH_VALUE
         _put(buf, self.flags)
@@ -851,3 +876,12 @@ def test_device_status_reads_the_disabled_flag(
     monkeypatch.setattr(dd, "_under_test", lambda: False)
     monkeypatch.setattr(ctypes, "WinDLL", lambda name: cfg, raising=False)
     assert dd.device_status(MIC) == expected
+
+
+def test_device_status_reads_the_configflags_property() -> None:
+    """12 S34: a device counts as disabled by its ConfigFlags disabled bit, so the
+    status read asks Windows for CM_DRP_CONFIGFLAGS (cfgmgr32.h: 0x0B), not
+    CM_DRP_DRIVER (0x0A)."""
+    from gremlin import device_disable
+
+    assert device_disable.CM_DRP_CONFIGFLAGS == 0x0B

@@ -16,7 +16,11 @@ _ROOT = Path(__file__).resolve().parents[2]
 _ALLOWED = {
     "gremlin/modules/runtime.py": "the input module runtime itself",
     "gremlin/ui/module_model.py": "Configure Input Module: sees inputs to claim them",
-    "gremlin/ui/device.py": "calibration and the axis graph (input module setup)",
+    "gremlin/ui/device.py": "the axis graph (input module setup)",
+    "gremlin/ui/rust_install.py": (
+        "calibration (input module setup): the Calibration window's raw axes, "
+        "moved here from device.py's AxisCalibration with the Rust model (H5)"
+    ),
     "gremlin/ui/backend.py": "input highlighting (kept as is by choice)",
     "gremlin/ui/util.py": "Listen for input (kept as is) and macro recording",
     "gremlin/controller_activity.py": (

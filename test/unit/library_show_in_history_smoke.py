@@ -169,8 +169,13 @@ out["opened"] = hist is not None
 if hist is not None:
     out["filter"] = json.loads(str(ev(hist, "filter")) or "{}")
     out["about"] = str(ev(hist, "aboutText()"))
-    model = ev(hist, "_model")
-    out["titles"] = sorted(str(r.get("title")) for r in getattr(model, "_rows", []))
+    # The Rust HistoryModel: each row's title (role 4) through QML.
+    titles = ev(
+        hist,
+        "(function() { var t = []; for (var r = 0; r < _model.rowCount(); r++) "
+        "t.push(_model.data(_model.index(r, 0), Qt.UserRole + 4)); return t })()",
+    )
+    out["titles"] = sorted(str(t) for t in titles or [])
 # A device with no card on Home (not plugged in) still has its History.
 gone = json.dumps(
     {"name": "Gone Stick", "guid": "{ABCD}", "slug": "gone", "shown": "Gone Stick"}

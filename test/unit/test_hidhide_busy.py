@@ -23,7 +23,9 @@ from collections.abc import Iterator
 import pytest
 
 if __name__ != "__main__":
-    import shiboken6
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     from test.unit.test_trace_hidhide import (  # noqa: F401 - fixture
         _HidHide,
@@ -39,44 +41,38 @@ MISSING = "HidHide is not installed"
 
 
 def test_window_open_makes_the_model_busy_not_missing(hidhide: _HidHide) -> None:
-    from gremlin.ui import hidhide as hh
-
     hidhide.busy = True
-    page = hh.HidHideModel()
+    page = HidHideModel()
     try:
         assert page.property("installed") is False
         assert page.property("inUse") is True
     finally:
-        shiboken6.delete(page)
+        page.delete()
 
 
 def test_closing_the_window_clears_busy(hidhide: _HidHide) -> None:
-    from gremlin.ui import hidhide as hh
-
     hidhide.busy = True
-    page = hh.HidHideModel()
+    page = HidHideModel()
     try:
         hidhide.busy = False
         page.reload()
         assert page.property("installed") is True
         assert page.property("inUse") is False
     finally:
-        shiboken6.delete(page)
+        page.delete()
 
 
 def test_not_installed_is_not_busy(
     hidhide: _HidHide, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from gremlin import hidhide_driver as drv
-    from gremlin.ui import hidhide as hh
-
     monkeypatch.setattr(drv, "_open_control", lambda: drv._opened(None, 2))
-    page = hh.HidHideModel()
+    page = HidHideModel()
     try:
         assert page.property("installed") is False
         assert page.property("inUse") is False
     finally:
-        shiboken6.delete(page)
+        page.delete()
 
 
 # --- the page, in the real program ---------------------------------------------

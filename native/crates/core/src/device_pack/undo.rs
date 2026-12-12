@@ -1,0 +1,348 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Undo Import (`gremlin/device_pack.py`: `_last_import`, `can_undo_import`,
+//! `add_to_last_import`, `drop_import_undo`, `changed_since_import`, `undo_import`,
+//! `_remove_made_dir`, `_logical_has_actions`, `_osc_has_actions`).
+//!
+//! Python keeps the last import in a module global; here [`ImportUndo`] holds it and the
+//! app keeps one. The profile Python compares by identity (`profile is current_profile`)
+//! is compared by a token the caller chooses when it records the import and passes again
+//! when it undoes it.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use super::*;
+use crate::event::UUID_LOGICAL_DEVICE;
+
+/// The last import: the files it replaced (with their previous bytes, None for a new
+/// file), what it wrote in them (`written`: a file changed since is asked about, 08 Q5),
+/// the wires, and the folders it made.
+#[derive(Debug, Clone, Default)]
+pub struct LastImport {
+    pub files: Vec<Written>,
+    pub wires: Option<WiresUndo>,
+    /// File path -> what the import left in it (`_written`).
+    pub written: BTreeMap<String, Option<Vec<u8>>>,
+    /// Folders the import made, removed by Undo when nothing else is left in them.
+    pub dirs: Vec<PathBuf>,
+    /// Who the profile was (the caller's token); the wires go back only into the same one.
+    pub profile_token: String,
+}
+
+/// `undo_import`'s answer.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UndoOutcome {
+    pub ok: bool,
+    /// `{"ask": True, ...}`: files changed since the import; nothing changed.
+    pub ask: bool,
+    pub changed: Vec<String>,
+    pub error: String,
+    pub report: String,
+    /// The Logical Device lost inputs (Python emits `logicalDeviceModified`).
+    pub logical_changed: bool,
+    /// OSC lost rows (Python emits `oscDeviceModified`).
+    pub osc_changed: bool,
+}
+
+/// `_last_import` and the functions around it.
+#[derive(Debug, Clone, Default)]
+pub struct ImportUndo {
+    last: Option<LastImport>,
+}
+
+fn bytes_now(path: &Path) -> Option<Vec<u8>> {
+    if path.is_file() {
+        std::fs::read(path).ok()
+    } else {
+        None
+    }
+}
+
+/// `_written`: what the import left in each file it wrote, to see later edits.
+fn written_of(files: &[Written]) -> BTreeMap<String, Option<Vec<u8>>> {
+    files
+        .iter()
+        .map(|(path, _)| (path.to_string_lossy().into_owned(), bytes_now(path)))
+        .collect()
+}
+
+/// `_remove_made_dir`: removes a device folder an undone import made, when only its
+/// `device.json` and empty sub-folders are left.
+pub fn remove_made_dir(store: &dyn PackStore, folder: &Path) {
+    if !folder.is_dir() {
+        return;
+    }
+    if has_other_file(folder, &folder.join("device.json")) {
+        return;
+    }
+    let _ = std::fs::remove_dir_all(folder);
+    store.dirs_changed();
+}
+
+fn has_other_file(folder: &Path, keep: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            if has_other_file(&path, keep) {
+                return true;
+            }
+        } else if path != keep {
+            return true;
+        }
+    }
+    false
+}
+
+/// The profile's input (type, number) on a device has actions
+/// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21).
+fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i64) -> bool {
+    let device = normalize_uuid(device);
+    profile.inputs().any(|item| {
+        item.device_id == device
+            && InputType::from_name(&item.input_type).ok() == Some(kind)
+            && item.input_id.trim().parse::<i64>().ok() == Some(number)
+            && !item.bindings.is_empty()
+    })
+}
+
+impl ImportUndo {
+    pub fn new() -> ImportUndo {
+        ImportUndo::default()
+    }
+
+    /// `can_undo_import`.
+    pub fn can_undo(&self) -> bool {
+        self.last.is_some()
+    }
+
+    /// The record, for tests and the app's own checks.
+    pub fn last(&self) -> Option<&LastImport> {
+        self.last.as_ref()
+    }
+
+    /// `drop_import_undo`: keeps the last import; Restore Import is no longer offered.
+    pub fn drop_import_undo(&mut self) {
+        self.last = None;
+    }
+
+    /// `apply_zip`'s `record_undo=True` tail: a new import keeps the one before it for
+    /// good (only an import that changed something is recorded: the caller does not call
+    /// this for a failed one, which leaves the last one undoable).
+    pub fn record(&mut self, files: Vec<Written>, wires: Option<WiresUndo>, profile_token: &str) {
+        self.drop_import_undo();
+        let written = written_of(&files);
+        self.last = Some(LastImport {
+            files,
+            wires,
+            written,
+            dirs: Vec::new(),
+            profile_token: profile_token.to_owned(),
+        });
+    }
+
+    /// `add_to_last_import`: makes files written before the last import part of its Undo
+    /// Import step; `made_dir`: the folder that import made.
+    pub fn add_to_last_import(&mut self, files: &[Written], made_dir: Option<&Path>) {
+        let last = self.last.get_or_insert_with(LastImport::default);
+        let mut all: Vec<Written> = files.to_vec();
+        all.extend(std::mem::take(&mut last.files));
+        last.written = written_of(&all);
+        last.files = all;
+        if let Some(dir) = made_dir {
+            last.dirs.push(dir.to_path_buf());
+        }
+    }
+
+    /// `changed_since_import`: files of the last import saved again since (the Device
+    /// Mapping Editor, Module Setup); Restore Import would lose those changes (08 Q5).
+    pub fn changed_since_import(&self) -> Vec<String> {
+        let Some(last) = &self.last else {
+            return Vec::new();
+        };
+        let mut names: Vec<String> = Vec::new();
+        for (path, _) in &last.files {
+            let key = path.to_string_lossy().into_owned();
+            if let Some(kept) = last.written.get(&key) {
+                if bytes_now(path) != *kept {
+                    let shown = shown_path(path);
+                    if !names.contains(&shown) {
+                        names.push(shown);
+                    }
+                }
+            }
+        }
+        names
+    }
+
+    /// `undo_import(force)`: puts back what the last import replaced. A file changed
+    /// since the import is asked about first (08 Q5, GL-031): `ask` and nothing changes;
+    /// `force` puts it back anyway. `profile`: the open profile and its token.
+    ///
+    /// Differences from Python: the signals (`logicalDeviceModified`, `configChanged`,
+    /// `profileChanged`) are for the app to send, from the answer's flags; `delete_mode`
+    /// is the profile model's (Python's `mode_delete.delete_mode` also closes running modes
+    /// and pages, which the app does).
+    pub fn undo_import(
+        &mut self,
+        force: bool,
+        store: &dyn PackStore,
+        world: &dyn PackWorld,
+        profile: Option<(&str, &mut ProfileModel)>,
+    ) -> UndoOutcome {
+        let changed = self.changed_since_import();
+        if !changed.is_empty() && !force {
+            return UndoOutcome {
+                ok: false,
+                ask: true,
+                error: format!(
+                    "These files changed after the import: {}. Restore Import discards those \
+                     changes.",
+                    changed.join(", ")
+                ),
+                changed,
+                ..UndoOutcome::default()
+            };
+        }
+        let Some(record) = self.last.take() else {
+            return UndoOutcome {
+                error: "There is no import to restore.".into(),
+                ..UndoOutcome::default()
+            };
+        };
+        let mut notes: Vec<String> = Vec::new();
+        for (path, previous) in record.files.iter().rev() {
+            // Through the store, as every other put-back: History shows a removal once it
+            // went through; the old bytes go back as they were, also over a file damaged
+            // since.
+            let done = match previous {
+                None => store.delete_path(path),
+                Some(bytes) => store.replace(path, bytes, WHO, true),
+            };
+            if done.is_err() {
+                notes.push(format!("{} could not be put back.", shown_path(path)));
+            }
+        }
+        for folder in &record.dirs {
+            remove_made_dir(store, folder);
+        }
+        let mut logical_changed = false;
+        let mut osc_changed = false;
+        if let Some(wires) = &record.wires {
+            match profile {
+                Some((token, profile)) if token == record.profile_token => {
+                    put_inputs_back(profile, &wires.uid, &wires.restore, &wires.added);
+                    // The full delete (running modes, main window, pages) is the app's;
+                    // the profile alone is done here.
+                    for mode in wires.modes.iter().rev() {
+                        if profile.mode_exists(mode)
+                            && profile.bindings_in_mode(mode) == 0
+                            && profile.mode_names().len() > 1
+                        {
+                            let _ = profile.delete_mode(mode);
+                        }
+                    }
+                    let mut kept: Vec<String> = Vec::new();
+                    for made in &wires.logical {
+                        // By its permanent id: the number may have changed since.
+                        let Some((kind, number)) = world.logical_ident_of_uid(made) else {
+                            continue;
+                        };
+                        if has_actions(profile, UUID_LOGICAL_DEVICE, kind, number) {
+                            // Actions added since the import stay with it (08 Q21).
+                            kept.push(format!("{} {number}", capitalize(kind.name())));
+                            continue;
+                        }
+                        world.logical_delete(kind, number);
+                        logical_changed = true;
+                    }
+                    let mut osc_kept: Vec<String> = Vec::new();
+                    for made in &wires.osc {
+                        let Some(((kind, number), label)) = world.osc_row_of_uid(made) else {
+                            continue;
+                        };
+                        let osc_kind = InputType::from_name(&kind).ok();
+                        if osc_kind.is_some_and(|k| has_actions(profile, UUID_OSC, k, number)) {
+                            osc_kept.push(label);
+                            continue;
+                        }
+                        world.osc_delete(made);
+                        osc_changed = true;
+                    }
+                    if !osc_kept.is_empty() {
+                        notes.push(format!(
+                            "Kept on OSC, because they have actions now: {}.",
+                            osc_kept.join(", ")
+                        ));
+                    }
+                    if !kept.is_empty() {
+                        notes.push(format!(
+                            "Kept on the Logical Device, because they have actions now: {}.",
+                            kept.join(", ")
+                        ));
+                    }
+                }
+                _ => notes
+                    .push("Another profile is open now, so the wires were not put back.".into()),
+            }
+        }
+        if osc_changed {
+            // OSC's file after the Device Pack changed its rows.
+            if let Err(e) = world.osc_save() {
+                notes.push(format!("OSC's file could not be saved: {e}"));
+            }
+        }
+        if logical_changed {
+            // Out of the module file too (08 S80).
+            if let Err(e) = world.logical_save() {
+                notes.push(format!("The Logical Device file could not be saved: {e}"));
+            }
+        }
+        let mut lines = vec!["Restored the device as it was before the import.".to_owned()];
+        lines.extend(notes);
+        UndoOutcome {
+            ok: true,
+            report: lines.join("\n"),
+            logical_changed,
+            osc_changed,
+            ..UndoOutcome::default()
+        }
+    }
+}
+
+impl<'a> PackImport<'a> {
+    /// `apply_zip` with `record_undo=True`: a new import keeps the one before it for good,
+    /// and only an import that changed something is recorded. Returns the outcome and
+    /// whether it can be undone (Python's `canUndo`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn apply_recorded(
+        &self,
+        undo: &mut ImportUndo,
+        profile_token: &str,
+        bytes: &[u8],
+        target_name: &str,
+        selection: &Selection,
+        profile: Option<&mut ProfileModel>,
+        fresh: bool,
+        target_guid: &str,
+    ) -> (ApplyOutcome, bool) {
+        let mut out = self.apply_zip(bytes, target_name, selection, profile, fresh, target_guid);
+        if out.ok {
+            undo.record(
+                std::mem::take(&mut out.files),
+                out.wires.take(),
+                profile_token,
+            );
+            // The record owns them now; the answer keeps copies for the caller's report.
+            if let Some(last) = undo.last() {
+                out.files = last.files.clone();
+                out.wires = last.wires.clone();
+            }
+        }
+        let can = out.ok;
+        (out, can)
+    }
+}

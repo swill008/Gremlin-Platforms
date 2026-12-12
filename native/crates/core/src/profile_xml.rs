@@ -303,7 +303,44 @@ pub fn parse_py_float(text: &str) -> Option<f64> {
 
 /// Reads a profile file's text (a leading byte order mark is allowed).
 pub fn read(text: &str) -> Result<Profile> {
+    read_with_warnings(text).map(|(profile, _)| profile)
+}
+
+/// [`read`], and what Python's `Profile._read_root` puts in `load_warnings`
+/// from the mode list (`ModeHierarchy.from_xml`, 04 Q9): a mode with no name
+/// left out, a name listed twice kept once, "Default" added when there are no
+/// modes. The parent warnings are only logged (in [`read`] too).
+pub fn read_with_warnings(text: &str) -> Result<(Profile, Vec<String>)> {
     let root = parse_element(text)?;
+    let warnings = mode_warnings(&root);
+    Ok((read_root(&root)?, warnings))
+}
+
+/// Python `ModeHierarchy.from_xml`'s returned warnings.
+pub fn mode_warnings(root: &Element) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut names: Vec<String> = Vec::new();
+    for modes in root.elements().filter(|e| e.tag == "modes") {
+        for node in modes.elements().filter(|e| e.tag == "mode") {
+            let name = node.text().unwrap_or_default();
+            if name.split_whitespace().next().is_none() {
+                out.push("A mode with no name was left out.".to_owned());
+            } else if names.contains(&name) {
+                out.push(format!(
+                    "The mode '{name}' is listed more than once; it is kept once."
+                ));
+            } else {
+                names.push(name);
+            }
+        }
+    }
+    if names.is_empty() {
+        out.push("This profile has no modes; the mode Default was added.".to_owned());
+    }
+    out
+}
+
+fn read_root(root: &Element) -> Result<Profile> {
     let version_text = root.attribute("version").unwrap_or("0");
     let version: u32 = version_text.trim().parse().map_err(|_| {
         GremlinError::Profile(format!(
@@ -364,10 +401,11 @@ pub fn parse_element(text: &str) -> Result<Element> {
 }
 
 fn convert(node: roxmltree::Node<'_, '_>) -> Element {
-    let mut element = Element::new(node.tag_name().name());
+    let tag = node.tag_name();
+    let mut element = Element::new(&qualified(tag.namespace(), tag.name()));
     element.attributes = node
         .attributes()
-        .map(|a| (a.name().to_owned(), a.value().to_owned()))
+        .map(|a| (qualified(a.namespace(), a.name()), a.value().to_owned()))
         .collect();
     for child in node.children() {
         if child.is_element() {
@@ -391,6 +429,14 @@ fn convert(node: roxmltree::Node<'_, '_>) -> Element {
         .children
         .retain(|n| !matches!(n, Node::Text(t) if t.is_empty()));
     element
+}
+
+/// ElementTree's name for a namespaced tag or attribute: `{uri}local`.
+fn qualified(namespace: Option<&str>, local: &str) -> String {
+    match namespace {
+        Some(uri) => format!("{{{uri}}}{local}"),
+        None => local.to_owned(),
+    }
 }
 
 fn is_xml_space(c: char) -> bool {
@@ -527,16 +573,42 @@ fn read_modes<'a>(nodes: impl Iterator<Item = &'a Element>) -> Vec<Mode> {
 /// The profile as XML text, in Python's layout (header, four-space indent);
 /// no byte order mark (see [`to_file_bytes`]).
 pub fn write(profile: &Profile) -> String {
+    write_filtered(profile, &|_| true)
+}
+
+/// [`write`] leaving out the actions `keep` refuses (Python `Library.to_xml` leaves out
+/// what is not valid). What the refused actions hold is still written when an input
+/// reaches it: the file gets the actions an input uses, valid or not decided one by one.
+pub fn write_filtered(profile: &Profile, keep: &dyn Fn(&Element) -> bool) -> String {
     let mut root = Element::new("profile");
-    root.set_attribute("version", &profile.version.to_string());
+    // Always the current version, whatever version was read (Python
+    // `_xml_text`: `root.set("version", str(Profile.current_version))`).
+    root.set_attribute("version", &CURRENT_VERSION.to_string());
     let mut inputs = Element::new("inputs");
     for input in profile.inputs.iter().filter(|i| !i.bindings.is_empty()) {
         inputs.children.push(Node::Element(input_element(input)));
     }
+    // Only what an input uses (Python `Library.to_xml(actions_in_use())`):
+    // deleted, replaced and draft actions stay out of the file.
+    let roots: Vec<String> = profile
+        .inputs
+        .iter()
+        .flat_map(|i| i.bindings.iter().map(|b| b.root_action.clone()))
+        .collect();
+    let used: std::collections::HashSet<&str> =
+        crate::profile_model::actions::reachable(&profile.library, &roots)
+            .into_iter()
+            .collect();
     let mut library = Element::new("library");
-    library
-        .children
-        .extend(profile.library.iter().cloned().map(Node::Element));
+    library.children.extend(
+        profile
+            .library
+            .iter()
+            .filter(|a| a.attribute("id").is_some_and(|id| used.contains(id)))
+            .filter(|a| keep(a))
+            .cloned()
+            .map(Node::Element),
+    );
     let mut modes = Element::new("modes");
     for mode in &profile.modes {
         let mut node = Element::with_text("mode", &mode.name);
@@ -562,6 +634,7 @@ pub fn write(profile: &Profile) -> String {
     ] {
         root.children.push(Node::Element(section));
     }
+    qualify_namespaces(&mut root);
     let mut out = String::from("<?xml version=\"1.0\" ?>\n");
     write_pretty(&mut out, &root, 0);
     out
@@ -575,13 +648,90 @@ pub fn to_file_bytes(profile: &Profile) -> Vec<u8> {
     text.into_bytes()
 }
 
+/// What ElementTree's serializer does with namespaced names (`_namespaces`):
+/// each `{uri}local` becomes `prefix:local`, prefixes `ns0`, `ns1`, ... in the
+/// order the namespaces first appear (the well-known ones keep theirs, `xml`
+/// is never declared), and the `xmlns:` declarations go first on `root`,
+/// sorted by prefix text. Does nothing when no name has a namespace.
+pub(crate) fn qualify_namespaces(root: &mut Element) {
+    const KNOWN: [(&str, &str); 7] = [
+        ("http://www.w3.org/XML/1998/namespace", "xml"),
+        ("http://www.w3.org/1999/xhtml", "html"),
+        ("http://www.w3.org/1999/02/22-rdf-syntax-ns#", "rdf"),
+        ("http://schemas.xmlsoap.org/wsdl/", "wsdl"),
+        ("http://www.w3.org/2001/XMLSchema", "xs"),
+        ("http://www.w3.org/2001/XMLSchema-instance", "xsi"),
+        ("http://purl.org/dc/elements/1.1/", "dc"),
+    ];
+    fn split(name: &str) -> Option<(&str, &str)> {
+        name.strip_prefix('{')?.split_once('}')
+    }
+    fn find(element: &Element, declared: &mut Vec<(String, String)>) {
+        let names = std::iter::once(element.tag.as_str())
+            .chain(element.attributes.iter().map(|(k, _)| k.as_str()));
+        for name in names {
+            let Some((uri, _)) = split(name) else {
+                continue;
+            };
+            if declared.iter().any(|(u, _)| u == uri) {
+                continue;
+            }
+            let prefix = KNOWN.iter().find(|(u, _)| *u == uri).map_or_else(
+                || {
+                    // "xml" is written but never declared or counted.
+                    let counted = declared.iter().filter(|(_, p)| p != "xml").count();
+                    format!("ns{counted}")
+                },
+                |(_, p)| (*p).to_owned(),
+            );
+            declared.push((uri.to_owned(), prefix));
+        }
+        for child in element.elements() {
+            find(child, declared);
+        }
+    }
+    fn rename(element: &mut Element, declared: &[(String, String)]) {
+        let apply = |name: &mut String| {
+            if let Some((uri, local)) = split(name) {
+                if let Some((_, prefix)) = declared.iter().find(|(u, _)| u == uri) {
+                    *name = format!("{prefix}:{local}");
+                }
+            }
+        };
+        apply(&mut element.tag);
+        for (key, _) in &mut element.attributes {
+            apply(key);
+        }
+        for node in &mut element.children {
+            if let Node::Element(child) = node {
+                rename(child, declared);
+            }
+        }
+    }
+    let mut declared = Vec::new();
+    find(root, &mut declared);
+    if declared.is_empty() {
+        return;
+    }
+    rename(root, &declared);
+    let mut declarations: Vec<(String, String)> = declared
+        .into_iter()
+        .filter(|(_, prefix)| prefix != "xml")
+        .map(|(uri, prefix)| (format!("xmlns:{prefix}"), uri))
+        .collect();
+    declarations.sort();
+    root.attributes.splice(0..0, declarations);
+}
+
 fn push_text(parent: &mut Element, tag: &str, text: &str) {
     parent
         .children
         .push(Node::Element(Element::with_text(tag, text)));
 }
 
-fn input_element(input: &Input) -> Element {
+/// One binding's input as the file writes it (Python `InputItem.to_xml`): the one writer
+/// the profile file, snapshots, Device Pack blocks and the `.gmap` wires all use.
+pub fn input_element(input: &Input) -> Element {
     let mut node = Element::new("input");
     push_text(&mut node, "device-id", &input.device_id);
     push_text(&mut node, "input-type", &input.input_type);
@@ -1063,5 +1213,103 @@ mod tests {
         // Mixed content: white space collapsed, text and tails compared.
         assert!(same_xml("<r> a <b/> c </r>", "<r>a<b/>  c</r>").is_empty());
         assert!(!same_xml("<r>a<b/>c</r>", "<r>a<b/>d</r>").is_empty());
+    }
+
+    // ---- Gap fixes: RUST-PROFILE-PRUNE, -VERSION, -SECTIONS, -LOAD-WARNINGS. Expected
+    // text is what Python's `_xml_text` (ElementTree + minidom) wrote for the same input.
+
+    const GAP_FILE: &str = r#"<profile version="14" xmlns:x="urn:a" xmlns:y="urn:b">
+    <extra>dropped</extra>
+    <inputs>
+        <input>
+            <device-id>11111111-1111-4111-8111-111111111111</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>1</input-id>
+            <action-configuration>
+                <root-action>aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <library>
+        <action id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" type="root">
+            <actions>
+                <action-id>bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb</action-id>
+            </actions>
+        </action>
+        <action id="bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" type="zz" x:foo="1" y:bar="2" xml:lang="en">
+            <x:child y:k="v">t</x:child>
+        </action>
+        <action id="cccccccc-cccc-4ccc-8ccc-cccccccccccc" type="zz"/>
+    </library>
+</profile>"#;
+
+    #[test]
+    fn write_prunes_unused_actions_and_writes_version_16() {
+        let profile = read(GAP_FILE).unwrap();
+        assert_eq!(profile.version, 14);
+        assert_eq!(profile.library.len(), 3);
+        let written = write(&profile);
+        assert!(written.contains("version=\"16\""), "{written}");
+        assert!(!written.contains("cccccccc"), "{written}");
+        // The unused action is gone, the one reached through the root action stays.
+        assert!(written.contains("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\" type=\"zz\""));
+        let again = read(&written).unwrap();
+        assert_eq!(again.library.len(), 2);
+        assert_eq!(again.version, 16);
+    }
+
+    #[test]
+    fn unknown_sections_go_and_namespaces_are_written_as_elementtree_does() {
+        let written = write(&read(GAP_FILE).unwrap());
+        assert!(!written.contains("extra"), "{written}");
+        assert!(
+            written.contains("<profile xmlns:ns0=\"urn:a\" xmlns:ns1=\"urn:b\" version=\"16\">"),
+            "{written}"
+        );
+        assert!(
+            written.contains(
+                "<action id=\"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb\" type=\"zz\" ns0:foo=\"1\" \
+                 ns1:bar=\"2\" xml:lang=\"en\">"
+            ),
+            "{written}"
+        );
+        assert!(
+            written.contains("<ns0:child ns1:k=\"v\">t</ns0:child>"),
+            "{written}"
+        );
+        // Written text reads again to the same model.
+        assert_eq!(
+            read(&written).unwrap(),
+            read(&write(&read(&written).unwrap())).unwrap()
+        );
+    }
+
+    #[test]
+    fn mode_load_warnings_are_the_ones_python_returns() {
+        let text =
+            |modes: &str| format!("<profile version=\"16\"><modes>{modes}</modes></profile>");
+        let warnings = |modes: &str| read_with_warnings(&text(modes)).unwrap().1;
+        assert_eq!(
+            warnings("<mode>A</mode><mode>A</mode><mode> </mode><mode></mode><mode>B</mode>"),
+            [
+                "The mode 'A' is listed more than once; it is kept once.",
+                "A mode with no name was left out.",
+                "A mode with no name was left out.",
+            ]
+        );
+        assert_eq!(
+            warnings(""),
+            ["This profile has no modes; the mode Default was added."]
+        );
+        assert_eq!(
+            warnings("<mode> </mode>"),
+            [
+                "A mode with no name was left out.",
+                "This profile has no modes; the mode Default was added."
+            ]
+        );
+        assert!(warnings("<mode>A</mode><mode parent=\"Nope\">B</mode>").is_empty());
     }
 }

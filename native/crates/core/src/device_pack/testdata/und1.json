@@ -1,0 +1,425 @@
+{
+ "window": {
+  "describe": {
+   "ok": true,
+   "exportedName": "Left stick",
+   "exportedGuid": "{97B77B40-07D8-11F0-8028-444553540000}",
+   "suggestedName": "",
+   "photoUrl": "device-image.png",
+   "direction": "source",
+   "sections": [
+    {
+     "id": "input",
+     "title": "Input module",
+     "items": [
+      {
+       "id": "in.checks",
+       "title": "Checked controls",
+       "body": "Button 1 \u2014 Fire\nButton 2\nButton 3\nButton 4\nButton 5 \u2014 Extra\nAxis 1 \u2014 Roll\nAxis 2\nAxis 3 \u2014 Throttle\nHat 1 \u2014 POV",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.names",
+       "title": "Friendly names",
+       "body": "Button 1 \u2014 Fire\nButton 5 \u2014 Extra\nAxis 1 \u2014 Roll\nAxis 3 \u2014 Throttle\nHat 1 \u2014 POV",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.calibration",
+       "title": "Calibration",
+       "body": "Axis 1: -100 to 100, inverted\nAxis 3: 5 to 5",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.view",
+       "title": "Output View Appearance",
+       "body": "Layout: left view\nPad A horizontal axis: 1\nPad A vertical axis: 3\nMeters: 2, 3",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.groups",
+       "title": "Device Bindings layout",
+       "body": "The Device Bindings page's groups and the order of its inputs.\nG1: Button 1 \u2014 Fire\nInputs in order: 2",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.image",
+       "title": "Device image",
+       "body": "Device image",
+       "checked": true,
+       "kind": "image",
+       "needs": [],
+       "url": "device-image.png"
+      }
+     ]
+    },
+    {
+     "id": "map",
+     "title": "Device map",
+     "items": [
+      {
+       "id": "in.layout",
+       "title": "Map",
+       "body": "Background picture\nButton 1\nButton 5\nAxis 1\nStack: 2, 3\nPicture on the map",
+       "checked": true,
+       "kind": "text",
+       "needs": [
+        "pic:bg.png",
+        "pic:map.png"
+       ]
+      },
+      {
+       "id": "pic:bg.png",
+       "title": "Map picture 1",
+       "body": "Map picture 1",
+       "checked": true,
+       "kind": "image",
+       "needs": [],
+       "url": "bg.png",
+       "onMap": true
+      },
+      {
+       "id": "pic:map.png",
+       "title": "Map picture 2",
+       "body": "Map picture 2",
+       "checked": true,
+       "kind": "image",
+       "needs": [],
+       "url": "map.png",
+       "onMap": true
+      }
+     ]
+    },
+    {
+     "id": "mapset",
+     "title": "Map settings",
+     "items": [
+      {
+       "id": "in.mapview",
+       "title": "Map view",
+       "body": "Pan, zoom, grid and guides: how the map was last viewed.\nZoom: 80%\nGrid size: 4",
+       "checked": false,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "in.print",
+       "title": "Print area and print settings",
+       "body": "The print area and the Print & Export settings.\nPrint area: set",
+       "checked": false,
+       "kind": "text",
+       "needs": []
+      }
+     ]
+    },
+    {
+     "id": "wires",
+     "title": "Wires",
+     "items": [
+      {
+       "id": "wire:Combat",
+       "title": "Combat (under Default)",
+       "body": "Axis 1 \u2192 vJoy 1 X (no output module)\nAxis 2 \u2192 vJoy 1 Y (no output module) + vJoy 1 Z (no output module)\nAxis 3 \u2192 vJoy 2 Rx (no output module) + vJoy 2 Ry (no output module) + vJoy 1 Rx (no output module) + vJoy 1 Ry (no output module)",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      },
+      {
+       "id": "wire:Default",
+       "title": "Default",
+       "body": "Button 1 \u2192 vJoy 1 B1 (no output module)\nButton 2 \u2192 vJoy 1 B11 (no output module) + vJoy 1 B11 (no output module)\nButton 3 \u2192 vJoy 1 B15 (no output module)\nButton 4\nHat 1 \u2192 vJoy 1 H1 (no output module) + vJoy 2 H1 (no output module) + vJoy 1 H2 (no output module) + vJoy 2 H2 (no output module)\nButton 5 \u2192 vJoy 2 B5 (no output module) + vJoy 2 B6 (no output module) + vJoy 1 B5 (no output module) + vJoy 1 B6 (no output module)",
+       "checked": true,
+       "kind": "text",
+       "needs": []
+      }
+     ]
+    }
+   ],
+   "drivers": [],
+   "deviceHasFolder": false,
+   "madeBy": "Sam Smith",
+   "note": "My setup",
+   "modes": [
+    "Combat",
+    "Default"
+   ],
+   "notes": {
+    "author": "Sam Smith",
+    "note": "My setup",
+    "exportedOn": "2026-01-01",
+    "program": "9.9.9"
+   }
+  },
+  "preview": {
+   "drivers": [],
+   "ok": true,
+   "device": "Right stick",
+   "pieces": [
+    "Input module: Friendly names, Calibration, Output View Appearance, Device Bindings layout, Device image",
+    "Device map: Map, Map picture 1, Map picture 2",
+    "Map settings: Map view, Print area and print settings"
+   ],
+   "addsChecks": true,
+   "modes": [
+    {
+     "name": "Combat",
+     "here": 0,
+     "pack": 2
+    },
+    {
+     "name": "Default",
+     "here": 0,
+     "pack": 5
+    }
+   ],
+   "hasModuleFile": true,
+   "profileOpen": true,
+   "missingLogical": [],
+   "leftOut": [
+    "Axis 3",
+    "Button 5"
+   ],
+   "moves": [],
+   "deviceKnown": true
+  },
+  "preview_new": {
+   "drivers": [],
+   "ok": true,
+   "device": "Right stick",
+   "pieces": [
+    "Input module: Friendly names, Calibration, Output View Appearance, Device Bindings layout, Device image",
+    "Device map: Map, Map picture 1, Map picture 2",
+    "Map settings: Map view, Print area and print settings"
+   ],
+   "addsChecks": true,
+   "modes": [
+    {
+     "name": "Combat",
+     "here": 0,
+     "pack": 3
+    },
+    {
+     "name": "Default",
+     "here": 9,
+     "pack": 6
+    }
+   ],
+   "hasModuleFile": false,
+   "profileOpen": true,
+   "missingLogical": [],
+   "leftOut": [],
+   "moves": [],
+   "deviceKnown": false,
+   "target": "new",
+   "folder": ""
+  },
+  "drivers": [
+   {
+    "vjoy": true,
+    "devices": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "xbox": true,
+    "vjoy_problem": [
+     "",
+     ""
+    ],
+    "xbox_problem": [
+     "",
+     ""
+    ],
+    "describe": [],
+    "preview": []
+   },
+   {
+    "vjoy": false,
+    "devices": [],
+    "xbox": false,
+    "vjoy_problem": [
+     "vJoy is not installed or not running",
+     "Open Tools \u203a Drivers to install vJoy, then restart the program."
+    ],
+    "xbox_problem": [
+     "ViGEmBus is not installed",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+    ],
+    "describe": [
+     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+    ],
+    "preview": [
+     "vJoy is not installed or not running: wires to vJoy won't do anything. Open Tools \u203a Drivers to install vJoy, then restart the program."
+    ]
+   },
+   {
+    "vjoy": true,
+    "devices": [
+     1
+    ],
+    "xbox": false,
+    "vjoy_problem": [
+     "",
+     ""
+    ],
+    "xbox_problem": [
+     "ViGEmBus is not installed",
+     "Install ViGEmBus 1.22 from the Nefarius releases page, then restart the program. This program does not download or bundle that installer."
+    ],
+    "describe": [
+     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ],
+    "preview": [
+     "vJoy 2 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ]
+   },
+   {
+    "vjoy": true,
+    "devices": [
+     2
+    ],
+    "xbox": true,
+    "vjoy_problem": [
+     "",
+     ""
+    ],
+    "xbox_problem": [
+     "",
+     ""
+    ],
+    "describe": [
+     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ],
+    "preview": [
+     "vJoy 1 isn't set up in the vJoy driver, so wires to it won't do anything. Add it in Configure vJoy."
+    ]
+   }
+  ]
+ },
+ "undo": {
+  "can_undo": true,
+  "files_after_import": {
+   "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+   "Right stick/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAiUmlnaHQgc3RpY2siLAogICJkaXJlY3Rpb24iOiAic291cmNlIiwKICAiY2xhaW0iOiB7CiAgICAiYnV0dG9ucyI6IFsKICAgICAgMSwKICAgICAgMiwKICAgICAgMywKICAgICAgNCwKICAgICAgNgogICAgXSwKICAgICJheGVzIjogWwogICAgICAxLAogICAgICAyCiAgICBdLAogICAgImhhdHMiOiBbCiAgICAgIDEKICAgIF0sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5IjogewogICAgICAiYnV0dG9uOjEiOiAiRmlyZSIsCiAgICAgICJheGlzOjEiOiAiUm9sbCIsCiAgICAgICJoYXQ6MSI6ICJQT1YiCiAgICB9CiAgfSwKICAiY2FsaWJyYXRpb24iOiB7CiAgICAiMiI6IFsKICAgICAgMCwKICAgICAgMCwKICAgICAgMCwKICAgICAgMSwKICAgICAgdHJ1ZQogICAgXSwKICAgICIxIjogWwogICAgICAtMTAwLAogICAgICAwLAogICAgICAwLAogICAgICAxMDAsCiAgICAgIHRydWUKICAgIF0KICB9LAogICJub2RlcyI6IFsKICAgIHsKICAgICAgImlkIjogImJnIiwKICAgICAgImtpbmQiOiAiZHJhdyIsCiAgICAgICJzaGFwZSI6ICJpbWFnZSIsCiAgICAgICJwbGFuZSI6ICJiYWNrZ3JvdW5kIiwKICAgICAgInNyYyI6ICJwaWN0dXJlcy9iZy5wbmciCiAgICB9LAogICAgewogICAgICAiaWQiOiAieCIsCiAgICAgICJraW5kIjogImJ0biIsCiAgICAgICJod0lkIjogNgogICAgfSwKICAgIHsKICAgICAgImlkIjogImIxIiwKICAgICAgImtpbmQiOiAiYnRuIiwKICAgICAgImh3SWQiOiAxLAogICAgICAiZnJpZW5kbHkiOiAiRmlyZSIKICAgIH0sCiAgICB7CiAgICAgICJpZCI6ICJiNSIsCiAgICAgICJraW5kIjogImJ0biIsCiAgICAgICJod0lkIjogNQogICAgfSwKICAgIHsKICAgICAgImlkIjogImExIiwKICAgICAgImtpbmQiOiAiYXhpcyIsCiAgICAgICJod0lkIjogMSwKICAgICAgImZyaWVuZGx5IjogIlJvbGwiCiAgICB9LAogICAgewogICAgICAiaWQiOiAic3QiLAogICAgICAia2luZCI6ICJzdGFjayIsCiAgICAgICJtZW1iZXJzIjogWwogICAgICAgIHsKICAgICAgICAgICJraW5kIjogImJ0biIsCiAgICAgICAgICAiaHdJZCI6IDIKICAgICAgICB9LAogICAgICAgIHsKICAgICAgICAgICJraW5kIjogImF4aXMiLAogICAgICAgICAgImh3SWQiOiAzCiAgICAgICAgfQogICAgICBdCiAgICB9LAogICAgewogICAgICAiaWQiOiAicGljIiwKICAgICAgImtpbmQiOiAiaW1hZ2UiLAogICAgICAic3JjIjogInBpY3R1cmVzL21hcC5wbmciCiAgICB9CiAgXSwKICAidWkiOiB7CiAgICAiem9vbSI6IDMsCiAgICAiZ3JpZFNpemUiOiA0LAogICAgInZpZXdQY3QiOiA4MCwKICAgICJwcmludEFyZWEiOiB7CiAgICAgICJmeCI6IDAKICAgIH0KICB9LAogICJib3VuZE5hbWUiOiAiUmlnaHQgc3RpY2siLAogICJib3VuZEd1aWRMb2NhbCI6ICJ7MTIzNDU2NzgtMTIzNC0xMjM0LTEyMzQtMTIzNDU2Nzg5MEFCfSIsCiAgInZpZXciOiB7CiAgICAibGF5b3V0IjogImxlZnQgdmlldyIsCiAgICAicGFkQVgiOiAxLAogICAgInBhZEFZIjogMywKICAgICJtZXRlcnMiOiBbCiAgICAgIDIsCiAgICAgIDMKICAgIF0KICB9LAogICJsYXlvdXQiOiB7CiAgICAiZ3JvdXBzIjogWwogICAgICAiRzEiCiAgICBdLAogICAgIm9yZGVyIjogWwogICAgICAiYnV0dG9uOjEiLAogICAgICAiYXhpczoxIgogICAgXSwKICAgICJncm91cF9vZiI6IHsKICAgICAgImJ1dHRvbjoxIjogIkcxIgogICAgfQogIH0sCiAgImRldmljZUltYWdlIjogInBpY3R1cmVzL2RldmljZS1pbWFnZS5wbmciCn0K",
+   "Right stick/pictures/bg.png": "Ynl0ZXMgb2YgYmcucG5n",
+   "Right stick/pictures/device-image.png": "Ynl0ZXMgb2YgZGV2aWNlLWltYWdlLnBuZw==",
+   "Right stick/pictures/map.png": "Ynl0ZXMgb2YgbWFwLnBuZw=="
+  },
+  "changed": [
+   "Right stick\\module.json"
+  ],
+  "asked": {
+   "ok": false,
+   "ask": true,
+   "changed": [
+    "Right stick\\module.json"
+   ],
+   "error": "These files changed after the import: Right stick\\module.json. Restore Import discards those changes."
+  },
+  "still_can_undo": true,
+  "forced": {
+   "ok": true,
+   "report": "Restored the device as it was before the import."
+  },
+  "can_undo_after": false,
+  "again": {
+   "ok": false,
+   "error": "There is no import to restore."
+  },
+  "files_after_undo": {
+   "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+   "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9"
+  }
+ },
+ "answer": {
+  "ok": true,
+  "error": null,
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Axis 3.\nNames for controls that are not checked were left out.\nThe Output View Appearance points at Axis 3, and that axis is not checked.\n\nReplaced the wires of Right stick in Combat, Default (0 controls had actions here). Save the profile to keep them.\nDefault: 5 wires from the file.\nCombat: 2 wires from the file.\nCreated Combat.\nLeft out wires for controls Right stick doesn't have: Axis 3, Button 5.",
+  "device": "Right stick"
+ },
+ "files_before": {
+  "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9"
+ },
+ "files_after": {
+  "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+  "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9"
+ },
+ "ids": {
+  "input": [
+   "in.checks",
+   "in.names",
+   "in.calibration",
+   "in.view",
+   "in.groups",
+   "in.image",
+   "in.layout",
+   "pic:bg.png",
+   "pic:map.png",
+   "in.mapview",
+   "in.print"
+  ],
+  "modes": [
+   "Combat",
+   "Default"
+  ]
+ },
+ "limits": {
+  "button": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "axis": [
+   1,
+   2
+  ],
+  "hat": [
+   1
+  ]
+ },
+ "plan": {
+  "modes": [
+   "Combat",
+   "Default"
+  ],
+  "counts": {
+   "Combat": 2,
+   "Default": 5
+  },
+  "leftOut": [
+   "Axis 3",
+   "Button 5"
+  ],
+  "missingLogical": [],
+  "inputs": 7,
+  "actions": 23
+ },
+ "vjoy_ids": [
+  1,
+  2
+ ]
+}

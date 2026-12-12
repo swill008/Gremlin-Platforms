@@ -27,8 +27,9 @@ use windows::Win32::Foundation::{
 };
 use windows::Win32::Security::Authorization::{
     ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertSidToStringSidW,
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW, GetSecurityInfo,
-    SetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT, SE_KERNEL_OBJECT,
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, ConvertStringSidToSidW,
+    GetNamedSecurityInfoW, GetSecurityInfo, SetNamedSecurityInfoW, SDDL_REVISION_1, SE_FILE_OBJECT,
+    SE_KERNEL_OBJECT,
 };
 use windows::Win32::Security::{
     GetSecurityDescriptorDacl, GetTokenInformation, TokenUser, ACL, DACL_SECURITY_INFORMATION,
@@ -36,7 +37,7 @@ use windows::Win32::Security::{
     TOKEN_QUERY, TOKEN_USER,
 };
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, ReadFile, WriteFile, CREATE_NEW, FILE_ATTRIBUTE_NORMAL,
+    CreateDirectoryW, CreateFileW, ReadFile, WriteFile, CREATE_NEW, FILE_ATTRIBUTE_NORMAL,
     FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, FILE_SHARE_NONE, OPEN_EXISTING,
     PIPE_ACCESS_DUPLEX, SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT,
 };
@@ -332,6 +333,65 @@ pub fn pipe_sddl(allow_admins: bool) -> Result<String, PipeError> {
     if allow_admins {
         sddl.push_str("(A;;GA;;;BA)");
     }
+    Ok(sddl)
+}
+
+/// Makes the new folder `path` with a protected DACL made from `sddl` (Python 3.13
+/// `os.mkdir(path, 0o700)` on Windows, which `tempfile.mkdtemp` uses). Fails when the
+/// folder exists.
+pub fn create_private_dir(path: &Path, sddl: &str) -> Result<(), PipeError> {
+    let sd = SecurityDescriptor::new(sddl)?;
+    let sa = sd.attributes();
+    let target = path.as_os_str().to_string_lossy().into_owned();
+    // SAFETY: `sa` and the descriptor live for the call.
+    unsafe { CreateDirectoryW(&HSTRING::from(target.as_str()), Some(&sa)) }
+        .map_err(|e| os_error("CreateDirectoryW", win32_code(&e)))
+}
+
+/// The DACL of a file or folder as the OS holds it (SDDL text), read back with
+/// GetNamedSecurityInfoW. Tests use it to check who may open a folder.
+pub fn path_dacl_sddl(path: &Path) -> Result<String, PipeError> {
+    let target = path.as_os_str().to_string_lossy().into_owned();
+    let mut psd = PSECURITY_DESCRIPTOR::default();
+    // SAFETY: `psd` receives a descriptor allocated by the OS, freed below.
+    let rc = unsafe {
+        GetNamedSecurityInfoW(
+            &HSTRING::from(target.as_str()),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            None,
+            None,
+            &mut psd,
+        )
+    };
+    if rc.0 != 0 {
+        return Err(os_error("GetNamedSecurityInfoW", rc.0));
+    }
+    let mut text = PWSTR::null();
+    // SAFETY: `psd` is the valid descriptor from the call above.
+    let converted = unsafe {
+        ConvertSecurityDescriptorToStringSecurityDescriptorW(
+            psd,
+            SDDL_REVISION_1,
+            DACL_SECURITY_INFORMATION,
+            &mut text,
+            None,
+        )
+    };
+    // SAFETY: allocated by GetNamedSecurityInfoW with LocalAlloc.
+    unsafe { LocalFree(Some(HLOCAL(psd.0))) };
+    converted.map_err(|e| {
+        os_error(
+            "ConvertSecurityDescriptorToStringSecurityDescriptorW",
+            win32_code(&e),
+        )
+    })?;
+    // SAFETY: `text` is a NUL-terminated string from the call above.
+    let sddl = unsafe { text.to_string() }.unwrap_or_default();
+    // SAFETY: allocated with LocalAlloc by the OS.
+    unsafe { LocalFree(Some(HLOCAL(text.0.cast()))) };
     Ok(sddl)
 }
 

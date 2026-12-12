@@ -13,10 +13,9 @@ import os
 from collections.abc import Iterator
 
 import pytest
-import shiboken6
+from rust_hidhide import HidHideModel  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import device_reset, hidhide_driver, hidhide_setup
-from gremlin.ui import hidhide as hh
 
 STICK = "HID\\VID_231D&PID_3201\\A&1&0000"
 STICK_KBD = "HID\\VID_231D&PID_3201&MI_01\\A&1&0001"
@@ -75,10 +74,8 @@ class _Hid:
 @pytest.fixture
 def fake_hid(monkeypatch: pytest.MonkeyPatch) -> Iterator[_Hid]:
     hid = _Hid()
-    monkeypatch.setattr(hh, "driver_present", lambda: False)
-    monkeypatch.setattr(hh, "list_hid_devices", hid.walk)
+    monkeypatch.setattr(hidhide_driver, "driver_present", lambda: False)
     monkeypatch.setattr(hidhide_driver, "list_hid_devices", hid.walk)
-    monkeypatch.setattr(hh, "_enrich_devices", lambda rows: rows)
     monkeypatch.setattr(hidhide_setup, "forget_unlisted_photos", lambda rows: None)
     monkeypatch.setattr(hidhide_setup, "load_games", lambda: [])
 
@@ -129,7 +126,7 @@ def test_one_open_walks_the_device_list_once(
     fake_hid.calls.clear()
 
     monkeypatch.setattr(hidhide_setup, "saved_gaming_only", lambda: gaming_only)
-    model = hh.HidHideModel()
+    model = HidHideModel()
     try:
         assert fake_hid.calls == [gaming_only]
         assert model.property("resetAvailable") is expected
@@ -138,7 +135,7 @@ def test_one_open_walks_the_device_list_once(
         assert fake_hid.calls == [gaming_only]
         assert model.property("resetAvailable") is expected
     finally:
-        shiboken6.delete(model)
+        model.delete()
 
 
 def test_gaming_only_rows_match_a_gaming_only_walk(fake_hid: _Hid) -> None:

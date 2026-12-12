@@ -127,11 +127,12 @@ pub fn jobs_log_path(data_dir: &Path, temp_dir: &Path) -> PathBuf {
 
 /// Appends the process's log to `path` (the folder is made); false when it can't.
 pub fn setup_log(path: &Path) -> bool {
-    use gremlin_core::log::{init, SystemLog};
+    use gremlin_core::log::{init, LineStyle, SystemLog};
     let made = path
         .parent()
         .is_none_or(|p| std::fs::create_dir_all(p).is_ok());
     made && SystemLog::new(Some(path), 200, LevelFilter::Info)
+        .map(|log| log.with_style(LineStyle::HelperPlain))
         .and_then(init)
         .is_ok()
 }

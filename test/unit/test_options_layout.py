@@ -15,8 +15,9 @@ sys.path.append(".")
 
 from unittest import mock
 
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
 from gremlin import config, settings_layout
-from gremlin.ui import option
 
 
 def test_every_setting_shows_once_and_device_mapping_editor_is_apart() -> None:
@@ -50,18 +51,18 @@ def test_move_among_keeps_other_kinds_in_place() -> None:
     old = [list(entry) for entry in cfg.value(*key)]
     start = ["Map to vJoy", "Macro", "Map to Mouse", "Tempo", "Map to Keyboard"]
     cfg.set(*key, _rows(start))
-    model = option.ActionSequenceOrdering()
+    model = rust_models.ordering_model()
     try:
         with mock.patch.object(cfg, "save"):
             # The "map" rows are 0, 2 and 4: move Map to Keyboard first.
-            model.moveAmong([0, 2, 4], 4, 0)
+            rust_models.run(model, "m.moveAmong([0, 2, 4], 4, 0)")
             names = [name for name, _ in cfg.value(*key)]
             assert names == [
                 "Map to Keyboard", "Macro", "Map to vJoy", "Tempo", "Map to Mouse"
             ]
-            model.setShown(1, False)
+            rust_models.run(model, "m.setShown(1, false)")
             assert cfg.value(*key)[1] == ["Macro", False]
-            model.resetDefaults()
+            rust_models.run(model, "m.resetDefaults()")
             names = [name for name, _ in cfg.value(*key)]
             assert names[:2] == ["Map to vJoy", "Macro"]
             assert all(shown for _n, shown in cfg.value(*key))

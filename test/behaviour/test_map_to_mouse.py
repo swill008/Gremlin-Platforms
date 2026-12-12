@@ -106,6 +106,29 @@ def test_axis_moves_the_cursor_while_deflected(mouse: Gremlin) -> None:
     assert 190 <= dx <= 240 and dy == 0
 
 
+def test_the_first_move_comes_one_tick_after_the_input(mouse: Gremlin) -> None:
+    # The motion loop ticks every 10 ms from the input that started it (100 Hz,
+    # 06 S72): the first 10 ms step sends the first move, 2 px at 200 px/s.
+    mouse.load(PROFILE)
+
+    mouse.axis_in(1, 1.0)
+    mouse.step(10)
+    assert _moved(mouse) == (2, 0)
+    mouse.step(10)
+    assert _moved(mouse) == (4, 0)
+
+
+def test_a_steady_deflection_moves_evenly(mouse: Gremlin) -> None:
+    # 200 px/s at 100 Hz is 2 px every tick, every time: no tick comes out a
+    # hair short (1 px) and is made up later (06 S72, speeds as set).
+    mouse.load(PROFILE)
+
+    mouse.axis_in(1, 1.0)
+    _run(mouse, 1000)
+    moves = [(e["dx"], e["dy"]) for e in _events(mouse) if e["events"] == ["move"]]
+    assert moves == [(2, 0)] * 100
+
+
 def test_axis_stops_the_motion_at_centre(mouse: Gremlin) -> None:
     mouse.load(PROFILE)
     mouse.axis_in(1, 1.0)

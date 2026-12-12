@@ -5,13 +5,14 @@
 
 use core::ffi::c_void;
 use std::collections::BTreeMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::sync::lock;
 use gremlin_core::{GremlinError, Result};
 
 use crate::abi::XusbReport;
 use crate::vigem::{ViGEm, VigemError};
+use crate::xbox_own_pads::OwnPads;
 
 /// Pads run 1..=`MAX_PADS`.
 pub const MAX_PADS: u32 = 4;
@@ -45,6 +46,19 @@ pub(crate) fn check_pad_id(pad_id: u32) -> Result<()> {
     }
 }
 
+/// Plugs a target in: the devices present now are noted first, so the device it becomes is
+/// the next one with the Xbox ID (Python `XboxPad.__init__`). `add` is the real
+/// `vigem_target_add` call, kept behind this seam so tests never reach the driver.
+pub(crate) fn add_target(
+    own_pads: Option<&OwnPads>,
+    add: impl FnOnce() -> VigemError,
+) -> VigemError {
+    if let Some(own_pads) = own_pads {
+        own_pads.before_plug();
+    }
+    add()
+}
+
 /// A ViGEm client or target handle.
 #[derive(Clone, Copy, Debug)]
 struct Handle(*mut c_void);
@@ -70,6 +84,7 @@ struct XboxState {
 pub struct DllXbox {
     vigem: ViGEm,
     state: Mutex<XboxState>,
+    own_pads: Option<Arc<OwnPads>>,
 }
 
 impl DllXbox {
@@ -77,7 +92,16 @@ impl DllXbox {
         Self {
             vigem,
             state: Mutex::new(XboxState::default()),
+            own_pads: None,
         }
+    }
+
+    /// Notes the devices present before each plug-in, so the pad that appears is known as
+    /// Gremlin's own (Python `XboxPad.__init__` calling `own_pads.before_plug`).
+    #[must_use]
+    pub fn with_own_pads(mut self, own_pads: Arc<OwnPads>) -> Self {
+        self.own_pads = Some(own_pads);
+        self
     }
 
     /// Allocates and connects a bus, or `None` (Python `_probe`).
@@ -140,7 +164,9 @@ impl DllXbox {
                     "Xbox pad {pad_id}: target alloc failed"
                 )));
             }
-            let err = (f.vigem_target_add)(bus.0, target);
+            let err = add_target(self.own_pads.as_deref(), || {
+                (f.vigem_target_add)(bus.0, target)
+            });
             if err != VIGEM_OK {
                 (f.vigem_target_free)(target);
                 return Err(GremlinError::Gremlin(format!(
@@ -263,5 +289,30 @@ mod tests {
         assert!(check_pad_id(MAX_PADS).is_ok());
         assert!(check_pad_id(0).is_err());
         assert!(check_pad_id(MAX_PADS + 1).is_err());
+    }
+
+    #[test]
+    fn the_plug_in_notes_present_devices_first() {
+        use gremlin_core::clock::VirtualClock;
+        use std::collections::BTreeSet;
+        let clock = Arc::new(VirtualClock::starting_now());
+        let own = Arc::new(OwnPads::new(
+            clock,
+            [],
+            Box::new(|| BTreeSet::from(["REAL".to_owned()])),
+            Box::new(|_| {}),
+        ));
+        let seen = std::cell::Cell::new(None);
+        let err = add_target(Some(&own), || {
+            // before_plug has run: a new device is ours, the one already there is not.
+            seen.set(Some((
+                own.note_device(0x045E, 0x028E, "NEW"),
+                own.note_device(0x045E, 0x028E, "REAL"),
+            )));
+            VIGEM_OK
+        });
+        assert_eq!(err, VIGEM_OK);
+        assert_eq!(seen.get(), Some((true, false)));
+        assert_eq!(add_target(None, || 7), 7);
     }
 }

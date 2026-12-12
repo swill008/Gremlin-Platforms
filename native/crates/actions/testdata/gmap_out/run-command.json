@@ -1,0 +1,57 @@
+[
+ {
+  "id": "00000039-1111-4111-8111-000000000039",
+  "loaded": true,
+  "xml": "<action id=\"00000039-1111-4111-8111-000000000039\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>notepad.exe</value></property><property type=\"string\"><name>arguments</name><value /></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000003a-1111-4111-8111-00000000003a",
+  "loaded": true,
+  "xml": "<action id=\"0000003a-1111-4111-8111-00000000003a\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>cmd</value></property><property type=\"string\"><name>arguments</name><value>/c echo \"hi\" &amp; pause</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000003b-1111-4111-8111-00000000003b",
+  "loaded": true,
+  "xml": "<action id=\"0000003b-1111-4111-8111-00000000003b\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>Größe 日本 😀.exe</value></property><property type=\"string\"><name>arguments</name><value>-x &lt;y&gt;</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000003c-1111-4111-8111-00000000003c",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "0000003d-1111-4111-8111-00000000003d",
+  "loaded": true,
+  "xml": null
+ },
+ {
+  "id": "0000003e-1111-4111-8111-00000000003e",
+  "loaded": true,
+  "xml": "<action id=\"0000003e-1111-4111-8111-00000000003e\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>a</value></property><property type=\"string\"><name>arguments</name><value>line1\nline2\tt</value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "0000003f-1111-4111-8111-00000000003f",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000040-1111-4111-8111-000000000040",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000041-1111-4111-8111-000000000041",
+  "loaded": true,
+  "xml": "<action id=\"00000041-1111-4111-8111-000000000041\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>  prog  </value></property><property type=\"string\"><name>arguments</name><value>  args  </value></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ },
+ {
+  "id": "00000042-1111-4111-8111-000000000042",
+  "loaded": false,
+  "xml": null
+ },
+ {
+  "id": "00000043-1111-4111-8111-000000000043",
+  "loaded": true,
+  "xml": "<action id=\"00000043-1111-4111-8111-000000000043\" type=\"run-command\"><property type=\"string\"><name>executable</name><value>a</value></property><property type=\"string\"><name>arguments</name><value /></property><property type=\"string\"><name>action-label</name><value>Größe 日本 😀 &amp; &lt;x&gt; \"q\" 'a'</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>press</value></property></action>"
+ }
+]

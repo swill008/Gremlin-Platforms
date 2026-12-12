@@ -5,15 +5,18 @@
 //!
 //! `gremlin.clock` and the mode functions of `gremlin.user_script` are module-level in
 //! Python, so they read the services of the host that is loading or calling right now
-//! (`set_current`, taken under the GIL on each `ScriptHost` entry, like `_vjoy`).
+//! (`set_current`, taken per thread on each `ScriptHost` entry, so two hosts running on
+//! different threads never read each other's).
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+
+use gremlin_core::sync::lock;
 use std::time::{Duration, UNIX_EPOCH};
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::keys::{KeyLayout, KeyTables};
-use gremlin_core::sync::lock;
 use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 
@@ -107,15 +110,38 @@ impl Default for ScriptServices {
     }
 }
 
-static CURRENT: Mutex<Option<Arc<ScriptServices>>> = Mutex::new(None);
+thread_local! {
+    /// The services of the host running on this thread (one per load or call, so hosts that
+    /// run at the same time can't read each other's).
+    static CURRENT: RefCell<Option<Arc<ScriptServices>>> = const { RefCell::new(None) };
+}
 
-pub(crate) fn set_current(services: &Arc<ScriptServices>) {
-    *lock(&CURRENT) = Some(Arc::clone(services));
+/// Puts the previous current services back when dropped.
+pub(crate) struct CurrentGuard(Option<Arc<ScriptServices>>);
+
+impl Drop for CurrentGuard {
+    fn drop(&mut self) {
+        CURRENT.with(|current| *current.borrow_mut() = self.0.take());
+    }
+}
+
+/// Makes `services` the current ones of this thread until the guard is dropped.
+pub(crate) fn set_current(services: &Arc<ScriptServices>) -> CurrentGuard {
+    CurrentGuard(CURRENT.with(|current| current.borrow_mut().replace(Arc::clone(services))))
+}
+
+/// The host of the Run that is on, for threads that have none of their own (a thread a
+/// script starts itself): Python's module globals reach those threads too.
+static RUNNING: Mutex<Option<Arc<ScriptServices>>> = Mutex::new(None);
+
+pub(crate) fn set_running(services: Option<Arc<ScriptServices>>) {
+    *lock(&RUNNING) = services;
 }
 
 pub(crate) fn current() -> PyResult<Arc<ScriptServices>> {
-    lock(&CURRENT)
-        .clone()
+    CURRENT
+        .with(|current| current.borrow().clone())
+        .or_else(|| lock(&RUNNING).clone())
         .ok_or_else(|| PyRuntimeError::new_err("no script host is running"))
 }
 

@@ -29,9 +29,9 @@ fn error(text: impl Into<String>) -> GremlinError {
     GremlinError::Gremlin(text.into())
 }
 
-/// Python `str.casefold` for sorting (lower case; good for the names modes use).
+/// Python `str.casefold` for sorting (`core::pytext`).
 fn fold(text: &str) -> String {
-    text.to_lowercase()
+    crate::pytext::casefold(text)
 }
 
 /// Pre-order walk: roots in list order, each mode's children in list order.
@@ -313,9 +313,13 @@ impl ProfileModel {
                 input.mode = new.to_owned();
             }
         }
+        // In an open pane's copy too (its OK still goes through): Python
+        // `keeping_drafts_current`.
+        let current = self.drafts_current();
         for action in &mut self.doc.library {
             actions::rename_target_modes(action, old, new);
         }
+        self.keep_drafts_current(&current);
         for node in &mut self.doc.scripts.children {
             let Node::Element(script) = node else {
                 continue;

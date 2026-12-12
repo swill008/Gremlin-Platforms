@@ -27,8 +27,9 @@ pub const OWN_KEY_MARK: usize = 0x4752_4D4C;
 const INPUT_MOUSE: u32 = 0;
 const INPUT_KEYBOARD: u32 = 1;
 
-const KEYEVENTF_EXTENDEDKEY: u32 = 0x0001;
-const KEYEVENTF_KEYUP: u32 = 0x0002;
+/// `KEYBDINPUT.dwFlags` bits (a fake send function reads them back).
+pub const KEYEVENTF_EXTENDEDKEY: u32 = 0x0001;
+pub const KEYEVENTF_KEYUP: u32 = 0x0002;
 
 const MOUSEEVENTF_MOVE: u32 = 0x0001;
 const MOUSEEVENTF_LEFTDOWN: u32 = 0x0002;
@@ -341,6 +342,11 @@ impl WinKeySender {
         Self::new(real_send())
     }
 
+    /// Queues a key from a shared handle (the app keeps one to call [`Self::wait_sent`]).
+    pub fn send_key_shared(&self, key: Key, down: bool) {
+        self.queue(key_input(key, down));
+    }
+
     /// Waits up to `timeout` until every queued key was sent; false (and logged) if some
     /// were still waiting.
     pub fn wait_sent(&self, timeout: Duration) -> bool {
@@ -410,7 +416,7 @@ impl WinKeySender {
 
 impl KeySender for WinKeySender {
     fn send_key(&mut self, key: Key, down: bool) {
-        self.queue(key_input(key, down));
+        self.send_key_shared(key, down);
     }
 }
 

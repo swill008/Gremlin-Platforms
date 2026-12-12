@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-import Gremlin.Config
+import Gremlin.Backend
 import Gremlin.Style
 
 // An Options page: the groups (ConfigGroup) of the chosen section. While

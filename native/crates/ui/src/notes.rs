@@ -110,30 +110,30 @@ fn escape(text: &str, quote: bool) -> String {
     out
 }
 
-/// A subset of Python `html.unescape`: numeric references and the named ones that can spell
-/// a URL scheme (`&amp;` `&lt;` `&gt;` `&quot;` `&apos;` `&colon;` `&Tab;` `&NewLine;`).
-/// Anything else stays, so a scheme hidden behind another name is not seen as `https`
-/// (stricter than Python, never looser).
+include!("notes_testdata/entities_table.rs");
+
+/// Python `html.unescape` (3.13): numeric references (with its invalid-charref table, the
+/// surrogate and out-of-range replacement and the dropped invalid code points) and the full
+/// HTML5 named table, including the legacy names without `;` and the longest-prefix rule.
 fn unescape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('&') {
         out.push_str(&rest[..at]);
         rest = &rest[at..];
-        let (decoded, used) = entity(rest);
-        match decoded {
-            Some(c) => out.push(c),
-            None => out.push('&'),
-        }
-        rest = &rest[used.max(1)..];
+        let used = reference(rest, &mut out);
+        rest = &rest[used..];
     }
     out.push_str(rest);
     out
 }
 
-/// The character `text` (starting with `&`) names and the bytes it used.
-fn entity(text: &str) -> (Option<char>, usize) {
-    if let Some(num) = text.strip_prefix("&#") {
+/// Decode the reference at the start of `text` (which starts with `&`) into `out`, as
+/// Python's `&(#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[^\t\n\f <&#;]{1,32};?)` and its replacer do;
+/// returns the bytes used (1 when nothing matches, leaving the `&`).
+fn reference(text: &str, out: &mut String) -> usize {
+    let body = &text[1..];
+    if let Some(num) = body.strip_prefix('#') {
         let (digits, radix, skip) = match num.strip_prefix(['x', 'X']) {
             Some(hex) => (hex, 16, 3),
             None => (num, 10, 2),
@@ -143,30 +143,70 @@ fn entity(text: &str) -> (Option<char>, usize) {
             .take_while(|b| (*b as char).is_digit(radix))
             .count();
         if len == 0 {
-            return (None, 1);
+            out.push('&');
+            return 1;
         }
-        let used = skip + len + usize::from(digits[len..].starts_with(';'));
-        let value = u32::from_str_radix(&digits[..len], radix).unwrap_or(0xFFFD);
-        let c = char::from_u32(value)
-            .filter(|c| *c != '\0')
-            .unwrap_or('\u{FFFD}');
-        return (Some(c), used);
+        let value = digits[..len].bytes().fold(0u32, |acc, b| {
+            let digit = (b as char).to_digit(radix).unwrap_or(0);
+            acc.saturating_mul(radix)
+                .saturating_add(digit)
+                .min(0x11_0000)
+        });
+        out.push_str(&numeric(value));
+        return skip + len + usize::from(digits[len..].starts_with(';'));
     }
-    for (name, c) in [
-        ("&amp;", '&'),
-        ("&lt;", '<'),
-        ("&gt;", '>'),
-        ("&quot;", '"'),
-        ("&apos;", '\''),
-        ("&colon;", ':'),
-        ("&Tab;", '\t'),
-        ("&NewLine;", '\n'),
-    ] {
-        if text.starts_with(name) {
-            return (Some(c), name.len());
-        }
+    let name_len = body
+        .char_indices()
+        .take(32)
+        .take_while(|(_, c)| !matches!(c, '\t' | '\n' | '\x0c' | ' ' | '<' | '&' | '#' | ';'))
+        .last()
+        .map_or(0, |(at, c)| at + c.len_utf8());
+    if name_len == 0 {
+        out.push('&');
+        return 1;
     }
-    (None, 1)
+    let end = name_len + usize::from(body[name_len..].starts_with(';'));
+    let name = &body[..end];
+    if let Some(value) = named(name) {
+        out.push_str(value);
+    } else if let Some((value, cut)) = longest_prefix(name) {
+        out.push_str(value);
+        out.push_str(&name[cut..]);
+    } else {
+        out.push('&');
+        out.push_str(name);
+    }
+    1 + end
+}
+
+/// Python's `_replace_charref` for a number (already clamped to at most 0x110000).
+fn numeric(value: u32) -> String {
+    if let Ok(at) = INVALID_CHARREFS.binary_search_by_key(&value, |(num, _)| *num) {
+        return INVALID_CHARREFS[at].1.to_owned();
+    }
+    if (0xD800..=0xDFFF).contains(&value) || value > 0x10_FFFF {
+        return "\u{FFFD}".to_owned();
+    }
+    if INVALID_CODEPOINTS.binary_search(&value).is_ok() {
+        return String::new();
+    }
+    char::from_u32(value).map_or_else(String::new, String::from)
+}
+
+fn named(name: &str) -> Option<&'static str> {
+    NAMED
+        .binary_search_by_key(&name, |(key, _)| *key)
+        .ok()
+        .map(|at| NAMED[at].1)
+}
+
+/// The longest proper prefix of `name` (at least 2 characters) that is a table name, with
+/// its byte length (Python tries prefix lengths len-1 down to 2, in characters).
+fn longest_prefix(name: &str) -> Option<(&'static str, usize)> {
+    let cuts: Vec<usize> = name.char_indices().map(|(at, _)| at).collect();
+    (2..cuts.len())
+        .rev()
+        .find_map(|chars| named(&name[..cuts[chars]]).map(|value| (value, cuts[chars])))
 }
 
 /// `urlparse(url).scheme == "https"`: leading C0 controls and spaces go, tabs and line
@@ -486,9 +526,35 @@ mod tests {
             unescape("&amp;&lt;&#65;&#x42;&colon;&bogus;"),
             "&<AB:&bogus;"
         );
+        assert_eq!(
+            unescape("&notit;&amp&#x80;&#xD800;&#1;"),
+            "\u{ac}it;&\u{20ac}\u{FFFD}"
+        );
         assert!(is_https(" \u{1}ht\ttps://x"));
         assert!(!is_https("http://x"));
         assert_eq!(indent_width("\t  \t"), 8);
         assert_eq!(py_strip("\u{1c} x \u{a0}"), "x");
+    }
+
+    /// Every case in `unescape_golden.txt` (made by `gen_unescape.py` from Python 3.13's
+    /// `html.unescape`) gives the same bytes.
+    #[test]
+    fn unescape_matches_python_golden() {
+        fn unhex(hex: &str) -> String {
+            let bytes: Vec<u8> = (0..hex.len())
+                .step_by(2)
+                .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap())
+                .collect();
+            String::from_utf8(bytes).unwrap()
+        }
+        let golden = include_str!("notes_testdata/unescape_golden.txt");
+        let mut count = 0;
+        for line in golden.lines() {
+            let (input, want) = line.split_once(' ').unwrap();
+            let (input, want) = (unhex(input), unhex(want));
+            assert_eq!(unescape(&input), want, "input {input:?}");
+            count += 1;
+        }
+        assert!(count > 12_000, "only {count} golden cases");
     }
 }

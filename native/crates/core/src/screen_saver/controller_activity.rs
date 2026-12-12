@@ -288,10 +288,10 @@ mod tests {
     }
 
     #[test]
-    fn first_value_only_anchors() {
+    fn test_first_value_only_anchors() {
         let (a, _c) = make();
-        a.note_axis("stick", 0, 0.9, "Stick");
-        assert!(!a.in_use().0);
+        a.note_axis("stick", 0, 1.0, "Stick");
+        assert_eq!(a.in_use(), (false, String::new()));
     }
 
     #[test]
@@ -365,7 +365,7 @@ mod tests {
     }
 
     #[test]
-    fn clear_forgets_use() {
+    fn test_clear() {
         let (a, _c) = make();
         a.note_press("stick", "Stick");
         a.clear();

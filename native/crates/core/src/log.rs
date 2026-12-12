@@ -40,6 +40,26 @@ pub fn format_line(time: SystemTime, level: Level, message: &str) -> String {
     format!("{} {:>10} {message}", stamp(time), level_name(level))
 }
 
+/// How a line is written: the system log's own format, or Python's default
+/// `%(asctime)s %(levelname)s %(message)s` (what the device helper's logger writes:
+/// `2026-12-11 13:09:00,123 WARNING message`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineStyle {
+    System,
+    HelperPlain,
+}
+
+/// One line in Python's default logging format: milliseconds after a comma, the level
+/// not padded.
+pub fn format_line_plain(time: SystemTime, level: Level, message: &str) -> String {
+    let millis = OffsetDateTime::from(time).millisecond();
+    format!(
+        "{},{millis:03} {} {message}",
+        stamp(time),
+        level_name(level)
+    )
+}
+
 const STAMP_FORMAT: &[FormatItem<'static>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
 
@@ -69,6 +89,7 @@ pub struct SystemLog {
     capacity: usize,
     level: LevelFilter,
     clock: Arc<dyn Clock>,
+    style: LineStyle,
 }
 
 fn open_append(path: &Path) -> Result<File> {
@@ -93,7 +114,14 @@ impl SystemLog {
             capacity,
             level,
             clock: Arc::new(SystemClock),
+            style: LineStyle::System,
         })
+    }
+
+    /// The same log writing its lines in `style`.
+    pub fn with_style(mut self, style: LineStyle) -> Self {
+        self.style = style;
+        self
     }
 
     /// The same log with its time read from `clock`.
@@ -109,7 +137,10 @@ impl SystemLog {
 
     /// Writes one line (to the file and the ring).
     pub fn write(&self, level: Level, message: &str) {
-        let line = format_line(self.clock.now(), level, message);
+        let line = match self.style {
+            LineStyle::System => format_line(self.clock.now(), level, message),
+            LineStyle::HelperPlain => format_line_plain(self.clock.now(), level, message),
+        };
         if let Some(file) = lock(&self.file).as_mut() {
             // A failed log write has nowhere to be reported.
             let _ = writeln!(file, "{line}");
@@ -209,6 +240,16 @@ pub(crate) mod tests {
         assert_eq!(line, format!("{stamp}    WARNING hello there"));
         assert_eq!(stamp.len(), 19);
         assert!(format_line(SystemTime::UNIX_EPOCH, Level::Info, "x").ends_with("       INFO x"));
+    }
+
+    #[test]
+    fn the_plain_style_is_pythons_default_logging_format() {
+        let time = SystemTime::UNIX_EPOCH + Duration::from_millis(1_234);
+        assert_eq!(
+            format_line_plain(time, Level::Warn, "hi"),
+            format!("{},234 WARNING hi", stamp(time))
+        );
+        assert!(format_line_plain(time, Level::Info, "x").ends_with(",234 INFO x"));
     }
 
     #[test]

@@ -145,7 +145,11 @@ def test_xbox_package_reads_devices_through_the_hardware_door(
 def test_hidhide_driver_calls_live_outside_the_ui() -> None:
     from gremlin import hidhide_driver
 
-    ui = (_ROOT / "gremlin" / "ui" / "hidhide.py").read_text(encoding="utf-8")
+    crate = _ROOT / "native" / "crates" / "ui" / "src"
+    ui = "".join(
+        (crate / name).read_text(encoding="utf-8")
+        for name in ("hidhide_window.rs", "hidhide_model.rs")
+    )
     for word in ("ctypes", "WinDLL", "DeviceIoControl", "setupapi", "cfgmgr32"):
         assert word not in ui, word
     for name in ("driver_present", "get_active", "set_active", "get_inverse",
@@ -177,20 +181,29 @@ def test_hidhide_driver_writes_the_block_list_through_its_control_device(
 def test_a_refused_hidhide_tick_shows_the_driver_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from rust_hidhide import (
+        HidHideModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin import hidhide_driver as drv
     from gremlin import hidhide_setup
-    from gremlin.ui import hidhide as hh
 
-    page = SimpleNamespace(
-        _present=True, _devices=[], _last_error="", reload=lambda: None
-    )
     monkeypatch.setattr(drv, "_ioctl_error", "HidHide driver call failed (5).")
+    monkeypatch.setattr(drv, "driver_present", lambda: True)
+    monkeypatch.setattr(drv, "get_active", lambda: False)
+    monkeypatch.setattr(drv, "driver_version", lambda: "1.5")
+    monkeypatch.setattr(drv, "get_blacklist", lambda: [])
+    monkeypatch.setattr(drv, "list_hid_devices", lambda g=False: [])
     monkeypatch.setattr(hidhide_setup, "hidhide_managed", lambda: True)
     monkeypatch.setattr(hidhide_setup, "saved_hidden", lambda: [])
     monkeypatch.setattr(hidhide_setup, "save_hidden", lambda ids: None)
-    monkeypatch.setattr(hh, "set_blacklist", lambda ids: False)
-    assert hh.HidHideModel.setDeviceHidden(page, r"HID\VID_1&PID_2\1", True) is False
-    assert page._last_error == "HidHide driver call failed (5)."
+    monkeypatch.setattr(drv, "set_blacklist", lambda ids: False)
+    page = HidHideModel()
+    try:
+        assert page.setDeviceHidden(r"HID\VID_1&PID_2\1", True) is False
+        assert page.property("lastError") == "HidHide driver call failed (5)."
+    finally:
+        page.delete()
 
 
 # --- GL-244 -----------------------------------------------------------------

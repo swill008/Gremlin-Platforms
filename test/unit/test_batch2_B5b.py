@@ -250,10 +250,12 @@ def test_windows_speech_present_gives_no_warning(speech: Any) -> None:  # noqa: 
 
 
 def _voice_model(speech: Any, monkeypatch: pytest.MonkeyPatch) -> Any:  # noqa: ANN401
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.ui import option
 
     monkeypatch.setattr(option.gremlin.config, "Configuration", lambda: speech.config)
-    return option.TTSVoiceSelectionModel()
+    return rust_models.voice_model()
 
 
 def test_options_show_default_when_the_saved_voice_is_gone(
@@ -264,11 +266,11 @@ def test_options_show_default_when_the_saved_voice_is_gone(
     model = _voice_model(speech, monkeypatch)
     role = QtCore.Qt.ItemDataRole.UserRole + 1
     assert model.data(model.index(0, 0), role) == "(default)"
-    assert model.currentIndex == 0
+    assert model.property("currentIndex") == 0
     speech.saved["voice"] = ""
-    assert model.currentIndex == 0
+    assert model.property("currentIndex") == 0
     speech.saved["voice"] = "Voice B"
-    assert model.data(model.index(model.currentIndex, 0), role) == "Voice B"
+    assert model.data(model.index(model.property("currentIndex"), 0), role) == "Voice B"
 
 
 def test_choosing_default_saves_no_voice_and_speaks_with_the_default(
@@ -278,7 +280,7 @@ def test_choosing_default_saves_no_voice_and_speaks_with_the_default(
     speech.saved["voice"] = "Voice B"
     model = _voice_model(speech, monkeypatch)
     assert speech._engine.voice == "Voice B"
-    model.currentIndex = 0
+    model.setProperty("currentIndex", 0)
     assert speech.saved["voice"] == ""
     assert speech._engine.voice == ""  # a new engine: the system's default
 
@@ -454,8 +456,7 @@ def test_a_macro_joystick_step_passes_only_claimed_controls(
 
 def test_options_no_longer_show_the_hidhide_switch_but_point_to_it() -> None:
     import gremlin.config
-    import gremlin.ui.hidhide  # noqa: F401  (registers the setting)
-    from gremlin.ui import option
+    import gremlin.hidhide_setup  # noqa: F401  (registers the setting)
 
     key = ("global", "general", "hidhide-on-start")
     shown = [
@@ -469,11 +470,13 @@ def test_options_no_longer_show_the_hidhide_switch_but_point_to_it() -> None:
     # The setting itself stays (the HidHide window and History use it).
     assert gremlin.config.Configuration().exists(*key)
 
-    model = option.ConfigEntryModel(
-        "global", "general", keys=[key, ("global", "general", "hidhide-start")]
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    model = rust_models.entry_model(
+        "global", "general", [key, ("global", "general", "hidhide-start")]
     )
     assert model.rowCount() == 1  # the switch is left out even when asked for
-    role = {bytes(v.data()).decode(): r for r, v in model.roles.items()}
+    role = rust_models.role_ids(model)
     index = model.index(0, 0)
     assert model.data(index, role["data_type"]) == "meta_option"
     assert model.data(index, role["value"]) == ""  # text only, no control

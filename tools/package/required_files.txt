@@ -1,0 +1,40 @@
+# What the packaged folder must contain (the manifest check, plan section 5).
+# tools/package_native.py fails the build when one is missing; test/unit/test_package_lists.py
+# checks this file. Lines: "<kind> <path>", paths relative to the folder, "/" separators.
+#   exe   an installed program name         dll   a DLL      file  a data file
+#   dir   a folder                          pth   a line python313._pth must contain
+# program-files.txt (the move-aside list) is written last by the script.
+
+exe gremlin_platforms.exe
+exe Gremlin Device Helper.exe
+exe gremlin-ctl.exe
+dll gremlin_ui.dll
+
+# Embedded Python: isolated by python313._pth (I-SPIKE.md), whose two lines are:
+dll python313.dll
+file python313.zip
+file python313._pth
+pth python313.zip
+pth DLLs
+dir DLLs
+
+# Qt
+file qt.conf
+dir qt
+dir qt/plugins
+dir qt/qml
+dll qt/plugins/platforms/qoffscreen.dll
+
+# Data folders and files
+dir gfx
+dir qml
+dir theme
+dir licenses
+dir release-notes
+file device_db.json
+file version.json
+
+# Drivers, loaded by full path from their folders
+dll dill/dill.dll
+dll vjoy/vJoyInterface.dll
+dll vigem/ViGEmClient.dll

@@ -10,14 +10,17 @@
 //! No Windows calls: [`WindowsApi`] (waits, idle, holds, actions, device names) and
 //! [`Listener`] (the raw input thread, its timers and display-state reports) are traits the
 //! program fills from `os_win`; tests pass fakes. Time is the [`Clock`]. The program's
-//! 1 s main-thread timer calls [`ScreenSaverMode::tick`] while [`ScreenSaverMode::running`];
+//! 1 s main-thread timer ([`MainTimer`], armed by the mode as Python's `threads.main_timer`)
+//! calls [`ScreenSaverMode::on_timer`], which ticks and re-arms while the mode is on;
 //! the listener thread calls [`ScreenSaverMode::on_display_state`],
 //! [`ScreenSaverMode::on_retry_timer`] and [`ScreenSaverMode::on_power_wait_timer`].
 
 pub mod controller_activity;
 pub mod device_disable;
+pub mod disabler;
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -75,6 +78,46 @@ pub trait PowerOffWait: Send + Sync {
     fn busy(&self) -> bool;
     /// (switched off, switched on again since), as Windows confirmed.
     fn counts(&self) -> (usize, usize);
+}
+
+/// Python `_record_busy`: a record whose `busy()` panics is logged and counts as not busy.
+fn record_busy(record: &dyn PowerOffWait) -> bool {
+    match catch_unwind(AssertUnwindSafe(|| record.busy())) {
+        Ok(busy) => busy,
+        Err(payload) => {
+            log::error!(
+                target: "system",
+                "Screen Saver Mode: device wait probe failed\n{}",
+                crate::log::panic_text(payload.as_ref())
+            );
+            false
+        }
+    }
+}
+
+/// Python `_record_counts`: (0, 0) when there is no record or its `counts()` panics (logged).
+fn record_counts(record: Option<&Arc<dyn PowerOffWait>>) -> (usize, usize) {
+    let Some(record) = record else {
+        return (0, 0);
+    };
+    match catch_unwind(AssertUnwindSafe(|| record.counts())) {
+        Ok(counts) => counts,
+        Err(payload) => {
+            log::error!(
+                target: "system",
+                "Screen Saver Mode: device counts could not be read\n{}",
+                crate::log::panic_text(payload.as_ref())
+            );
+            (0, 0)
+        }
+    }
+}
+
+/// The program's 1 s main-thread timer (Python `threads.main_timer`): one shot; when it
+/// fires the program calls [`ScreenSaverMode::on_timer`].
+pub trait MainTimer: Send + Sync {
+    fn arm(&self, delay_s: f64);
+    fn cancel(&self);
 }
 
 /// The saved settings (section "global", group "screen-saver-mode").
@@ -740,6 +783,9 @@ struct Inner {
     press_listener: Option<PressListener>,
     activity_listener: Option<ActivityListener>,
     detecting: bool,
+    main_timer: Option<Arc<dyn MainTimer>>,
+    /// A main timer is armed (Python `_timer is not None`).
+    timer_armed: bool,
     /// Listener calls run after the lock is let go (they may call back into the mode).
     deferred: Vec<Box<dyn FnOnce() + Send>>,
 }
@@ -874,6 +920,8 @@ impl ScreenSaverMode {
                 press_listener: None,
                 activity_listener: None,
                 detecting: false,
+                main_timer: None,
+                timer_armed: false,
                 deferred: Vec::new(),
             }),
         }
@@ -918,6 +966,61 @@ impl ScreenSaverMode {
             i.before_power_off = before_power_off;
             i.after_input = after_input;
         });
+    }
+
+    /// The 1 s main-thread timer the mode arms while it is on (Python `_arm`).
+    pub fn set_main_timer(&self, timer: Option<Arc<dyn MainTimer>>) {
+        self.with(|i| i.main_timer = timer);
+    }
+
+    /// Python `_arm`: one shot of [`TICK_S`]; the call runs after the lock is let go.
+    fn arm(i: &mut Inner) {
+        if let Some(timer) = i.main_timer.clone() {
+            i.timer_armed = true;
+            i.deferred.push(Box::new(move || timer.arm(TICK_S)));
+        }
+    }
+
+    /// The main timer fired (Python `_on_timer`): ticks, then arms again while the mode is
+    /// on. A panic in the tick is logged and the timer goes on.
+    pub fn on_timer(&self) {
+        let running = self.with(|i| {
+            i.timer_armed = false;
+            i.running
+        });
+        if !running {
+            return;
+        }
+        if let Err(payload) = catch_unwind(AssertUnwindSafe(|| self.tick())) {
+            log::error!(
+                target: "system",
+                "Screen Saver Mode tick failed\n{}",
+                crate::log::panic_text(payload.as_ref())
+            );
+            self.trace("tick failed (see the log)");
+        }
+        self.with(|i| {
+            if i.running && !i.timer_armed {
+                Self::arm(i);
+            }
+        });
+    }
+
+    /// Python `_call_hook`: runs a device hook; a panic is logged and traced, never passed on.
+    fn call_hook<R>(&self, name: &str, hook: impl FnOnce() -> R) -> Option<R> {
+        self.trace(&format!("device hook: {name}"));
+        match catch_unwind(AssertUnwindSafe(hook)) {
+            Ok(out) => Some(out),
+            Err(payload) => {
+                log::error!(
+                    target: "system",
+                    "Screen Saver Mode: device hook {name} failed\n{}",
+                    crate::log::panic_text(payload.as_ref())
+                );
+                self.trace(&format!("device hook {name} failed (see the log)"));
+                None
+            }
+        }
     }
 
     /// The saved Devices list's instance ids (S27): those controllers never hold (S7b).
@@ -1090,6 +1193,7 @@ impl ScreenSaverMode {
                 }
                 let now = self.mono();
                 self.new_period(i, self.input.last_input(), now, false);
+                Self::arm(i);
             } else if !s.enabled && i.running {
                 self.stop(i);
             } else if i.running {
@@ -1127,6 +1231,12 @@ impl ScreenSaverMode {
         }
         i.quiet = None;
         i.running = false;
+        if i.timer_armed {
+            i.timer_armed = false;
+            if let Some(timer) = i.main_timer.clone() {
+                i.deferred.push(Box::new(move || timer.cancel()));
+            }
+        }
         if i.detecting {
             self.trace("listener kept for Wake PC");
         } else {
@@ -1335,8 +1445,7 @@ impl ScreenSaverMode {
             if i.hooked {
                 i.hooked = false;
                 if let Some(hook) = &i.after_input {
-                    self.trace("device hook: after input");
-                    hook();
+                    self.call_hook("after input", hook);
                 }
             }
             self.new_period(i, last, last, !after_action);
@@ -1533,17 +1642,14 @@ impl ScreenSaverMode {
         }
         i.hooked = true;
         let record = match &i.before_power_off {
-            Some(hook) => {
-                self.trace("device hook: before power off");
-                hook()
-            }
+            Some(hook) => self.call_hook("before power off", hook).flatten(),
             None => None,
         };
         if record.is_some() || !i.keeping_off {
             i.device_record = record.clone();
         }
         if let Some(record) = record {
-            if record.busy() {
+            if record_busy(record.as_ref()) {
                 i.power_wait = Some((record.clone(), now, i.period.input_at));
                 self.trace(&format!("switching devices off first ({})", record.asked()));
                 self.listener.arm_poll_timer(DEVICES_POLL_S);
@@ -1594,7 +1700,7 @@ impl ScreenSaverMode {
         if self.counted_since(i, input_at) {
             return None; // counted input: the tick cancels it
         }
-        let busy = record.busy();
+        let busy = record_busy(record.as_ref());
         let took = now - started;
         let limit = i.settings.devices_wait_s;
         if busy && took < limit as f64 {
@@ -1817,7 +1923,7 @@ impl ScreenSaverMode {
 
     fn away_counts(held: Option<(AwayBase, Option<Arc<dyn PowerOffWait>>)>) -> Option<LastAway> {
         let ((off_s, wakes, start, end), record) = held?;
-        let (devices_off, devices_back) = record.as_ref().map_or((0, 0), |r| r.counts());
+        let (devices_off, devices_back) = record_counts(record.as_ref());
         Some(LastAway {
             off_s,
             wakes,

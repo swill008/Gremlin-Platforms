@@ -26,6 +26,7 @@ _ROOT = pathlib.Path(__file__).resolve().parents[2]
 _SCRIPT = r"""
 import json, os, sys, time
 sys.path.insert(0, '.')
+sys.path.insert(0, os.path.abspath('test'))
 import importlib.util
 spec = importlib.util.spec_from_file_location('fake_hardware', 'test/fake_hardware.py')
 fake_hardware = importlib.util.module_from_spec(spec)
@@ -35,7 +36,7 @@ import gremlin.ui.update_model as um
 um.startup = lambda *a, **k: None
 import joystick_gremlin
 from PySide6 import QtCore, QtGui, QtQml, QtTest
-from gremlin.ui.option import ConfigSectionModel
+import rust_models
 
 def pump(check, limit=10.0):
     end = time.monotonic() + limit
@@ -59,7 +60,7 @@ def run(code):
     return value
 
 # The sections and their groups, from the model.
-model = ConfigSectionModel()
+model = rust_models.section_model()
 groups = []
 for row in range(model.rowCount()):
     gm = model.data(model.index(row), QtCore.Qt.ItemDataRole.UserRole + 2)
@@ -74,7 +75,8 @@ for row in [r for r in range(1, model.rowCount()) if r != 2]:
         em = gm.data(gm.index(g), QtCore.Qt.ItemDataRole.UserRole + 2)
         for r in range(em.rowCount()):
             name = str(em.data(em.index(r), QtCore.Qt.ItemDataRole.UserRole + 5) or '')
-            if name and model.matchingSections(name) == [row]:
+            call = 'm.matchingSections(' + json.dumps(name) + ')'
+            if name and rust_models.run(model, call) == [row]:
                 term, only = name, row
                 break
         if term: break

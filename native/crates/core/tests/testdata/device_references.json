@@ -1,0 +1,149 @@
+{
+ "action_axis_delta_simple.xml": [],
+ "action_condition_complex.xml": [
+  [
+   "Condition",
+   "4DCB3090-97EC-11EB-8003-444553540000",
+   "button",
+   2
+  ],
+  [
+   "Condition",
+   "4DCB3090-97EC-11EB-8003-444553540024",
+   "button",
+   42
+  ],
+  [
+   "Condition",
+   "4DCB3090-97EC-11EB-8003-444553540000",
+   "axis",
+   4
+  ],
+  [
+   "Condition",
+   "4DCB3090-97EC-11EB-8003-444553540000",
+   "hat",
+   1
+  ]
+ ],
+ "action_condition_simple.xml": [
+  [
+   "Condition",
+   "4DCB3090-97EC-11EB-8003-444553540000",
+   "button",
+   2
+  ]
+ ],
+ "action_dual_axis_deadzone.xml": [
+  [
+   "Root",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "axis",
+   1
+  ],
+  [
+   "Root",
+   "97B77B40-07D8-11F0-8028-444553540001",
+   "axis",
+   2
+  ],
+  [
+   "Dual Axis Deadzone",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "axis",
+   1
+  ],
+  [
+   "Dual Axis Deadzone",
+   "97B77B40-07D8-11F0-8028-444553540001",
+   "axis",
+   2
+  ]
+ ],
+ "action_macro.xml": [
+  [
+   "Macro",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   2
+  ],
+  [
+   "Macro",
+   "97B77B40-07D8-11F0-8028-444553540001",
+   "button",
+   2
+  ],
+  [
+   "Root",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   2
+  ],
+  [
+   "Root",
+   "97B77B40-07D8-11F0-8028-444553540001",
+   "button",
+   2
+  ]
+ ],
+ "action_merge_axis.xml": [
+  [
+   "Merge Axis",
+   "4DCB3090-97EC-11EB-8003-444553540001",
+   "axis",
+   1
+  ],
+  [
+   "Merge Axis",
+   "4DCB3090-97EC-11EB-8003-444553540002",
+   "axis",
+   2
+  ]
+ ],
+ "action_tempo_simple.xml": [],
+ "profile_auto_mapping_tool.xml": [
+  [
+   "Root",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   1
+  ],
+  [
+   "Condition",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   1
+  ],
+  [
+   "Root",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   12
+  ],
+  [
+   "Condition",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   12
+  ]
+ ],
+ "profile_hierarchy.xml": [],
+ "profile_mode_hierarchy.xml": [],
+ "profile_parent_before_child.xml": [],
+ "profile_realistic.xml": [],
+ "profile_simple.xml": [],
+ "profile_script_variable.xml": [
+  [
+   "Script Instance 1: Follow",
+   "97B77B40-07D8-11F0-8028-444553540000",
+   "button",
+   12
+  ],
+  [
+   "Script Instance 1: Switch",
+   "12345678-1234-1234-1234-1234567890AB",
+   "button",
+   2
+  ]
+ ]
+}
