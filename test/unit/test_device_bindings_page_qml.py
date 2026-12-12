@@ -194,10 +194,10 @@ def story(j: Journey) -> None:
         page = _host_page(j, str(ui.currentDevice))
         j.out["host"] = "own window"
     win = page.window()
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from _harness import find_model
 
     layout = j.wait_until(
-        lambda: page.findChild(HardwareLayoutModel), "the page's model"
+        lambda: find_model(page), "the page's model"
     )
     j.wait_until(lambda: layout.property("parentCount") > 0, "the claimed inputs")
     j.QTest.qWait(500)

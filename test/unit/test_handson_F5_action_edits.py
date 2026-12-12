@@ -15,13 +15,16 @@ sys.path.append(".")
 
 import pytest
 from PySide6 import QtCore
+from rust_device_map import (
+    HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import shared_state
 from gremlin.profile import Profile
 from gremlin.types import ActionActivationMode, InputType
 from gremlin.ui import hardware_profile
-from gremlin.ui.hardware_profile import HardwareProfile
 from gremlin.ui.profile import InputItemBindingModel
+from gremlin.ui.rust_action_editors import editor_of
 
 _GUID = uuid.UUID("{11111111-2222-3333-4444-555555555555}")
 
@@ -82,7 +85,7 @@ def test_press_and_release_off_tell_the_pane_at_once(
     qtbot: object, profile: Profile
 ) -> None:
     model, _owner, (vjoy,) = _binding_model(profile, 1, "Map to vJoy")
-    action = model.rootAction.getActions("children")[0]
+    action = editor_of(model.rootAction).getActions("children")[0]
     told: list[int] = []
     action.actionChanged.connect(lambda: told.append(1))
 
@@ -110,7 +113,7 @@ def test_chips_follow_a_description_edit(qtbot: object, profile: Profile) -> Non
     hp = HardwareProfile()
     assert _labels(hp).get("btn:2") == "Gear up"
 
-    pane_desc = model.rootAction.getActions("children")[0]
+    pane_desc = editor_of(model.rootAction).getActions("children")[0]
     with qtbot.waitSignal(hp.profileLabelsChanged, timeout=2000):  # type: ignore[attr-defined]
         pane_desc.description = "Landing gear"
     assert _labels(hp).get("btn:2") == "Landing gear"
@@ -123,7 +126,7 @@ def test_chips_follow_an_added_action(qtbot: object, profile: Profile) -> None:
     generation = hardware_profile._profile_generation
 
     with qtbot.waitSignal(hp.profileLabelsChanged, timeout=2000):  # type: ignore[attr-defined]
-        model.rootAction.appendAction("Map to vJoy", "children")
+        editor_of(model.rootAction).appendAction("Map to vJoy", "children")
     assert _labels(hp).get("btn:3"), _labels(hp)
     # The pool rows' key moves on too, so the card reads its chips again.
     assert hardware_profile._profile_generation != generation
@@ -134,7 +137,7 @@ def test_many_edits_refresh_the_chips_once(qtbot: object, profile: Profile) -> N
     hp = HardwareProfile()
     told: list[int] = []
     hp.profileLabelsChanged.connect(lambda: told.append(1))
-    pane_desc = model.rootAction.getActions("children")[0]
+    pane_desc = editor_of(model.rootAction).getActions("children")[0]
     with qtbot.waitSignal(hp.profileLabelsChanged, timeout=2000):  # type: ignore[attr-defined]
         for text in ("L", "La", "Lan", "Land"):
             pane_desc.description = text

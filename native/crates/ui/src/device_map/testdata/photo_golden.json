@@ -1,0 +1,1416 @@
+{
+ "steps": [
+  {
+   "op": "request",
+   "args": [
+    "A",
+    ""
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/C/pictures/device-photo.png",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png"
+   ]
+  },
+  {
+   "op": "request",
+   "args": [
+    "Boom",
+    ""
+   ],
+   "effects": [],
+   "store_log": [
+    [
+     "exception",
+     "Device photo: no folder for Boom"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/C/pictures/device-photo.png",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png"
+   ]
+  },
+  {
+   "op": "request",
+   "args": [
+    "Nope",
+    ""
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/C/pictures/device-photo.png",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [],
+   "store_log": [
+    [
+     "notify"
+    ],
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png"
+   ]
+  },
+  {
+   "op": "set_host_ready",
+   "args": [
+    true
+   ],
+   "effects": [
+    [
+     "hostReadyChanged"
+    ],
+    [
+     "start_timer_start",
+     2000
+    ],
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok001",
+     "[{\"id\": 1}]",
+     "file:///<R>/modules/A/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok001.png"
+    ]
+   ],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "set_host_ready",
+   "args": [
+    true
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "tok001",
+    true
+   ],
+   "effects": [
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok002",
+     "[]",
+     "file:///<R>/modules/B/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok002.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "notify"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "tok002",
+    false
+   ],
+   "effects": [
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok003",
+     "[]",
+     "file:///<R>/modules/BadPic/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok003.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "warning",
+     "Device photo of B: not drawn"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [],
+   "store_log": [
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "tok003",
+    true
+   ],
+   "effects": [
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok004",
+     "[]",
+     "file:///<R>/modules/NoWrite/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok004.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "warning",
+     "Device photo of BadPic: unreadable picture"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "timed_out",
+   "args": [],
+   "effects": [
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok005",
+     "[{\"x\": \"/u00e9\"}]",
+     "file:///<R>/modules/Spaced Name/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok005.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "warning",
+     "Device photo of NoWrite: no picture in time"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "tok004",
+    true
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "timed_out",
+   "args": [],
+   "effects": [
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok006",
+     "[]",
+     "file:///<R>/modules/B/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok006.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "warning",
+     "Device photo of Spaced Name: no picture in time"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "timed_out",
+   "args": [],
+   "effects": [
+    [
+     "job_timer_stop"
+    ]
+   ],
+   "store_log": [
+    [
+     "warning",
+     "Device photo of B: no picture in time"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok007",
+     "[]",
+     "file:///<R>/modules/BadPic/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok007.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "set_bg",
+   "args": [
+    "A",
+    "k9"
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [],
+   "store_log": [
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "set_bg",
+   "args": [
+    "B",
+    ""
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [],
+   "store_log": [
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "tokXXX",
+    true
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "",
+    true
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "rendered",
+   "args": [
+    "bad token!",
+    true
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "set_host_ready",
+   "args": [
+    false
+   ],
+   "effects": [
+    [
+     "hostReadyChanged"
+    ]
+   ],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "set_host_ready",
+   "args": [
+    false
+   ],
+   "effects": [],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [],
+   "store_log": [
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "set_host_ready",
+   "args": [
+    true
+   ],
+   "effects": [
+    [
+     "hostReadyChanged"
+    ]
+   ],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "close",
+   "args": [],
+   "effects": [
+    [
+     "start_timer_stop"
+    ],
+    [
+     "job_timer_stop"
+    ],
+    [
+     "job_timer_stop"
+    ]
+   ],
+   "store_log": [],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  },
+  {
+   "op": "check_all",
+   "args": [],
+   "effects": [
+    [
+     "job_timer_start",
+     10000
+    ],
+    [
+     "render",
+     "tok008",
+     "[{\"id\": 1}]",
+     "file:///<R>/modules/A/pictures/",
+     1024,
+     "<R>/modules/cache/device-photo/tok008.png"
+    ]
+   ],
+   "store_log": [
+    [
+     "exception",
+     "Device photo of Stuck not removed"
+    ]
+   ],
+   "files": [
+    "modules/",
+    "modules/A/",
+    "modules/A/module.json",
+    "modules/A/pictures/",
+    "modules/A/pictures/device-photo.png",
+    "modules/B/",
+    "modules/B/module.json",
+    "modules/BadPic/",
+    "modules/BadPic/module.json",
+    "modules/C/",
+    "modules/C/module.json",
+    "modules/C/pictures/",
+    "modules/Cur/",
+    "modules/Cur/module.json",
+    "modules/Cur/pictures/",
+    "modules/Cur/pictures/device-photo.png",
+    "modules/NoWrite/",
+    "modules/NoWrite/module.json",
+    "modules/Spaced Name/",
+    "modules/Spaced Name/module.json",
+    "modules/Stuck/",
+    "modules/Stuck/module.json",
+    "modules/Stuck/pictures/",
+    "modules/Stuck/pictures/device-photo.png",
+    "modules/cache/",
+    "modules/cache/device-photo/"
+   ]
+  }
+ ],
+ "matte": {
+  "black": [
+   0,
+   0,
+   0,
+   255,
+   127,
+   127,
+   127,
+   255,
+   15,
+   10,
+   5,
+   255,
+   100,
+   75,
+   50,
+   255,
+   0,
+   0,
+   127,
+   255,
+   1,
+   1,
+   0,
+   255,
+   64,
+   64,
+   64,
+   255,
+   25,
+   50,
+   100,
+   255,
+   15,
+   15,
+   15,
+   255,
+   0,
+   127,
+   0,
+   255,
+   49,
+   44,
+   38,
+   255,
+   126,
+   125,
+   125,
+   255
+  ],
+  "white": [
+   255,
+   255,
+   255,
+   255,
+   127,
+   127,
+   127,
+   255,
+   250,
+   245,
+   240,
+   255,
+   205,
+   180,
+   155,
+   255,
+   255,
+   255,
+   255,
+   255,
+   254,
+   254,
+   253,
+   255,
+   191,
+   191,
+   191,
+   255,
+   180,
+   205,
+   255,
+   255,
+   240,
+   240,
+   240,
+   255,
+   0,
+   127,
+   0,
+   255,
+   216,
+   211,
+   205,
+   255,
+   130,
+   129,
+   129,
+   255
+  ],
+  "argb32": [
+   0,
+   0,
+   0,
+   0,
+   127,
+   127,
+   127,
+   255,
+   191,
+   127,
+   64,
+   20,
+   170,
+   128,
+   85,
+   150,
+   0,
+   0,
+   0,
+   0,
+   127,
+   127,
+   0,
+   2,
+   127,
+   127,
+   127,
+   128,
+   64,
+   128,
+   255,
+   100,
+   127,
+   127,
+   127,
+   30,
+   0,
+   127,
+   0,
+   255,
+   142,
+   127,
+   110,
+   88,
+   128,
+   127,
+   127,
+   251
+  ],
+  "premultiplied": [
+   0,
+   0,
+   0,
+   0,
+   127,
+   127,
+   127,
+   255,
+   15,
+   10,
+   5,
+   20,
+   100,
+   75,
+   50,
+   150,
+   0,
+   0,
+   0,
+   0,
+   1,
+   1,
+   0,
+   2,
+   64,
+   64,
+   64,
+   128,
+   25,
+   50,
+   100,
+   100,
+   15,
+   15,
+   15,
+   30,
+   0,
+   127,
+   0,
+   255,
+   49,
+   44,
+   38,
+   88,
+   126,
+   125,
+   125,
+   251
+  ]
+ }
+}

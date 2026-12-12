@@ -136,8 +136,11 @@ def test_the_check_flags_a_binding_on_a_number_osc_lacks(
 def test_assign_hardware_offers_osc_s_addresses_and_links_by_uid(
     rows: object, profile: Profile, modules: Path
 ) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin.logical_device import LogicalDevice
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     logical = LogicalDevice()
     saved = logical.to_dict()

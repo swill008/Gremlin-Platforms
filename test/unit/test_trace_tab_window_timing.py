@@ -13,6 +13,7 @@ import pathlib
 from collections.abc import Iterator
 
 import pytest
+import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import trace, util
@@ -28,29 +29,29 @@ def _fresh(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[
     trace._reset_for_tests()
 
 
-def _tab(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN202
-    from gremlin.ui import trace_model
+def _tab(monkeypatch: pytest.MonkeyPatch) -> rust_live_log.Model:
+    """The Rust TraceView with no devices connected."""
+    return rust_live_log.Model(
+        "TraceView", trace_backend={"connected_devices": lambda: []}
+    )
 
-    monkeypatch.setattr(trace_model, "connected_devices", lambda: [])
-    return trace_model.TraceView()
 
-
-def _row(tab, kind: str) -> dict:  # noqa: ANN001
-    return next(r for r in tab._tree._rows if r["kind"] == kind)  # noqa: SLF001
+def _row(tab: rust_live_log.Model, kind: str) -> dict:
+    return next(r for r in tab.rows("tree") if r["rowKind"] == kind)
 
 
 def test_rows_are_where_the_spec_puts_them(
     qapp: QtCore.QCoreApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     tab = _tab(monkeypatch)
-    kinds = [r["kind"] for r in tab._tree._rows]  # noqa: SLF001
+    kinds = [r["rowKind"] for r in tab.rows("tree")]
     assert kinds.index("hidhide") < kinds.index("window") < kinds.index("osc")
     assert "screen-saver" in kinds
     # Timing is after the last OSC area row.
     last_area = max(i for i, k in enumerate(kinds) if k == "osc-area")
     assert kinds.index("timing") > last_area
-    assert _row(tab, "window")["text"].startswith("Window")
-    assert _row(tab, "timing")["text"].startswith("Timing")
+    assert str(_row(tab, "window")["rowText"]).startswith("Window")
+    assert str(_row(tab, "timing")["rowText"]).startswith("Timing")
 
 
 def test_ticks_call_trace_and_are_saved(
@@ -76,18 +77,14 @@ def test_ticks_call_trace_and_are_saved(
 def test_points_filter_lists_window_and_timing(
     qapp: QtCore.QCoreApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import trace_model
-
     tab = _tab(monkeypatch)
-    names = tab.property("pointNames")
+    names = list(tab.property("pointNames"))  # type: ignore[call-overload]
     assert "Window" in names and "Timing" in names and "Screen Saver Mode" in names
-    assert trace_model.POINTS["Window"] == (trace.WINDOW,)
-    assert trace_model.POINTS["Timing"] == (trace.TIMING,)
     trace.set_enabled(True)
     trace.event("Profile Start")
     trace.set_window(True)
     trace.window("Main window", "hidden")
     tab.refresh()
-    for name in trace_model.POINTS:
+    for name in names:
         tab.setPoint(name, name == "Window")
-    assert {r[2] for r in tab._lines.rows} == {trace.WINDOW}  # noqa: SLF001
+    assert {r["point"] for r in tab.rows("lines")} == {trace.WINDOW}

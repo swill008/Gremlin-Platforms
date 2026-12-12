@@ -197,32 +197,48 @@ def test_missing_file_at_save_is_said(device: Path, notes: list) -> None:
     assert any(title == "error" and NAME in text for title, text in notes)
 
 
+def test_device_with_no_file_yet_gets_one_at_save(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, notes: list
+) -> None:
+    """05 S133 pattern on Device Bindings: no module file when the layout was
+    held; File > Save makes it and the layout is read back."""
+    folder = tmp_path / "modules"
+    folder.mkdir()
+    monkeypatch.setattr(store, "folder", lambda: folder)
+    monkeypatch.setattr(history_modules, "note_write", lambda *a, **k: None)
+    store.discard_pending()
+    try:
+        assert not store.module_file(NAME, GUID).is_file()
+        store.set_pending_layout(GUID, HELD, None, NAME)
+        assert store.save_pending() == 1
+        assert not store.has_pending()
+        assert not [n for n in notes if n[0] == "error"]
+        assert store.read_layout(GUID, NAME) == store.normalize_layout(HELD)
+    finally:
+        store.discard_pending()
+
+
 def test_hardware_page_drops_steps_on_replaced() -> None:
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    """A newer file replaced the held change: the page reads the store again
+    and its steps go (they would replay the dropped edits)."""
+    import uuid
 
-    class FakeStore:
-        writing = False
-        guid = GUID
-        loads = 0
+    from gremlin import rust_ui
+    from test.unit.hardware_page_helper import close, page_on
 
-        def load(self) -> None:
-            self.loads += 1
-
-    class Page:
-        _store = FakeStore()
-        reloaded = 0
-        rebuilt = 0
-
-        def _on_reloaded(self) -> None:
-            self.reloaded += 1
-
-        def _rebuild(self) -> None:
-            self.rebuilt += 1
-
-    page = Page()
-    HardwareLayoutModel._on_pending(page, "replaced", GUID)  # type: ignore[arg-type]
-    assert page._store.loads == 1
-    assert page.reloaded == 1
+    model = page_on(uuid.UUID(GUID.strip("{}")), (("button", 1),), NAME)
+    try:
+        model.addGroup("Kept")
+        assert model.canUndo
+        rust_ui.load().layout_notice("_on_pending", "replaced", GUID)
+        assert not model.canUndo
+        # The notice of another device is not this page's.
+        model.addGroup("Other")
+        other = "{99999999-9999-9999-9999-999999999999}"
+        rust_ui.load().layout_notice("_on_pending", "replaced", other)
+        assert model.canUndo
+    finally:
+        close(model)
 
 
 def test_logical_device_reload_says_unreadable_rows(

@@ -261,9 +261,13 @@ def logical_choices() -> list[dict]:
     return out
 
 
-@ta.QmlElement
 class OscFeedbackModel(QtCore.QObject):
-    """Feedback switches and rows for OSC's Module Setup."""
+    """Feedback switches and rows for OSC's Module Setup.
+
+    No longer a QML element: the page uses the Rust OscFeedbackModel
+    (native/crates/ui, osc_feedback_model.rs). OscLayoutModel still takes its
+    choices (targets, vJoy, Logical Device, OSC inputs, actions) from this one until
+    it moves to Rust too."""
 
     changed = QtCore.Signal()
     messageChanged = QtCore.Signal()

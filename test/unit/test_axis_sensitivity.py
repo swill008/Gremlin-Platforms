@@ -17,6 +17,7 @@ from unittest import mock
 from xml.etree import ElementTree
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from action_plugins.axis_sensitivity import (
@@ -45,7 +46,7 @@ _MODES = [("center", "start"), ("one-end", "start"), ("one-end", "end")]
 
 @pytest.fixture(scope="module")
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 

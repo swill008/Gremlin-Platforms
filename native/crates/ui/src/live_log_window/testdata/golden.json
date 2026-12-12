@@ -1,0 +1,7096 @@
+{
+ "debug": [
+  {
+   "name": "file_view",
+   "ops": [
+    [
+     "refresh"
+    ],
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     1700000000000000000
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "level",
+     "Warning"
+    ],
+    [
+     "set",
+     "level",
+     "bogus"
+    ],
+    [
+     "set",
+     "find",
+     "  CAREFUL "
+    ],
+    [
+     "set",
+     "level",
+     "All"
+    ],
+    [
+     "set",
+     "find",
+     ""
+    ],
+    [
+     "set",
+     "warningColor",
+     "#111111"
+    ],
+    [
+     "set",
+     "errorColor",
+     "#222"
+    ],
+    [
+     "set",
+     "dividerColor",
+     "#333"
+    ],
+    [
+     "copyShown"
+    ],
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n2026-12-01 10:00:09  [System]  ERROR    more\n",
+     1700000000000000005
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "file",
+     "user"
+    ],
+    [
+     "set",
+     "file",
+     "user"
+    ],
+    [
+     "write",
+     "user.log",
+     "2026-12-01 10:00:01  [Scripts]  INFO     script says hi\n2026-12-01 10:00:02  script no level\n",
+     1700000000000000001
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "file",
+     "nope"
+    ],
+    [
+     "set",
+     "file",
+     "event"
+    ],
+    [
+     "delete",
+     "system.log"
+    ],
+    [
+     "set",
+     "file",
+     "system"
+    ],
+    [
+     "clear"
+    ],
+    [
+     "running",
+     true
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "running",
+     false
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "general",
+      "log-level"
+     ],
+     "Off"
+    ],
+    [
+     "refresh"
+    ]
+   ],
+   "brief": false,
+   "steps": [
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "Warning",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-level",
+       "Warning"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "bogus",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "bogus",
+      "find": "  CAREFUL ",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 1,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "  CAREFUL ",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 1,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-level",
+       "All"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first",
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 5,
+      "totalCount": 5,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:09  [System]  ERROR    more</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "user",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "user.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "user"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "user",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "user.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "user",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "user.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "user",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "user.log",
+      "shownCount": 2,
+      "totalCount": 2,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  script no level</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "nope",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 5,
+      "totalCount": 5,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:09  [System]  ERROR    more</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "nope"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "event"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "system"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": true,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": true,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": false,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    }
+   ]
+  },
+  {
+   "name": "big_file",
+   "ops": [
+    [
+     "write_repeat",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef\n",
+     12000,
+     1700000000000000000
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "loadWhole"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "file",
+     "user"
+    ],
+    [
+     "set",
+     "file",
+     "system"
+    ]
+   ],
+   "brief": true,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       0,
+       "",
+       ""
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 7182,
+      "totalCount": 7182,
+      "exists": true,
+      "truncated": true,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       804384,
+       "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p><p style",
+       "cdef</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 12000,
+      "totalCount": 12000,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       1344000,
+       "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p><p style",
+       "cdef</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 12000,
+      "totalCount": 12000,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       1344000,
+       "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p><p style",
+       "cdef</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "user",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "user.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       0,
+       "",
+       ""
+      ]
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "user"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 7182,
+      "totalCount": 7182,
+      "exists": true,
+      "truncated": true,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       804384,
+       "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p><p style",
+       "cdef</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     0123456789abcdef0123456789abcdef</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "system"
+      ]
+     ],
+     "feed": []
+    }
+   ]
+  },
+  {
+   "name": "all_logs",
+   "ops": [
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     1700000000000000000
+    ],
+    [
+     "write",
+     "user.log",
+     "2026-12-01 10:00:01  [Scripts]  INFO     script says hi\n2026-12-01 10:00:02  script no level\n",
+     1700000000000000001
+    ],
+    [
+     "write",
+     "event.log",
+     "2026-12-01 10:00:01  [Events]  WARNING  event warn\n",
+     1700000000000000002
+    ],
+    [
+     "write",
+     "qt.log",
+     "2026-12-01 10:00:00  [Qt]  ERROR    qt err\n",
+     1700000000000000003
+    ],
+    [
+     "set",
+     "file",
+     "all"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "level",
+     "Error"
+    ],
+    [
+     "set",
+     "find",
+     "err"
+    ],
+    [
+     "write",
+     "qt.log",
+     "2026-12-01 10:00:00  [Qt]  ERROR    qt err\n2026-12-01 10:00:05  [Qt]  ERROR    err two\n",
+     1700000000000000009
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "level",
+     "All"
+    ],
+    [
+     "set",
+     "find",
+     ""
+    ],
+    [
+     "delete",
+     "qt.log"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "clear"
+    ],
+    [
+     "set",
+     "file",
+     "system"
+    ]
+   ],
+   "brief": false,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 8,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [Qt]  [Qt]  ERROR    qt err</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [Scripts]  script no level</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "all"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 8,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [Qt]  [Qt]  ERROR    qt err</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [Scripts]  script no level</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-level",
+       "Error"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "err",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "err",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "err",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 9,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "err",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 9,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "err",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 3,
+      "totalCount": 9,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [Qt]  [Qt]  ERROR    qt err</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:05 [Qt]  [Qt]  ERROR    err two</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-level",
+       "All"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 9,
+      "totalCount": 9,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [Qt]  [Qt]  ERROR    qt err</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [Scripts]  script no level</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:05 [Qt]  [Qt]  ERROR    err two</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 9,
+      "totalCount": 9,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [Qt]  [Qt]  ERROR    qt err</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [Scripts]  script no level</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:05 [Qt]  [Qt]  ERROR    err two</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 7,
+      "totalCount": 7,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [Scripts]  script no level</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 7,
+      "totalCount": 7,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [Scripts]  script no level</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "system"
+      ]
+     ],
+     "feed": []
+    }
+   ]
+  },
+  {
+   "name": "live_keeps_file",
+   "ops": [
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     1700000000000000000
+    ],
+    [
+     "attach"
+    ],
+    [
+     "set",
+     "file",
+     "system"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "2026-12-01 11:00:00  [System]  INFO     live one"
+      ],
+      [
+       2,
+       "Scripts",
+       "2026-12-01 11:00:01  [Scripts]  WARNING  live two"
+      ],
+      [
+       3,
+       "Events",
+       "2026-12-01 11:00:02  [Events]  ERROR    live three"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "feed",
+     [
+      [
+       0,
+       "System",
+       "debug four"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "level",
+     "Warning"
+    ],
+    [
+     "set",
+     "find",
+     "THREE"
+    ],
+    [
+     "feed",
+     [
+      [
+       3,
+       "Events",
+       "no match"
+      ],
+      [
+       3,
+       "Events",
+       "three again"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "find",
+     ""
+    ],
+    [
+     "set",
+     "level",
+     "All"
+    ],
+    [
+     "set",
+     "file",
+     "user"
+    ],
+    [
+     "set",
+     "file",
+     "event"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "clearView"
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "after clear"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "live",
+     false
+    ],
+    [
+     "set",
+     "live",
+     false
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "while stopped"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "copyShown"
+    ],
+    [
+     "clearView"
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "showFile"
+    ],
+    [
+     "set",
+     "live",
+     false
+    ],
+    [
+     "showFile"
+    ],
+    [
+     "refresh"
+    ]
+   ],
+   "brief": false,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       "<p style=\"margin:0;white-space:pre\">2026-12-01 11:00:00  [System]  INFO     live one</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p>"
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 7,
+      "totalCount": 7,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">2026-12-01 11:00:00  [System]  INFO     live one</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 7,
+      "totalCount": 7,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">2026-12-01 11:00:00  [System]  INFO     live one</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       "<p style=\"margin:0;white-space:pre\">debug four</p>"
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 8,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">2026-12-01 11:00:00  [System]  INFO     live one</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p><p style=\"margin:0;white-space:pre\">debug four</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Warning",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 2,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-level",
+       "Warning"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Warning",
+      "find": "THREE",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Warning",
+      "find": "THREE",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 8,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">three again</span></p>"
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "Warning",
+      "find": "THREE",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 2,
+      "totalCount": 10,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">three again</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Warning",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 10,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">no match</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">three again</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 10,
+      "totalCount": 10,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">2026-12-01 11:00:00  [System]  INFO     live one</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p><p style=\"margin:0;white-space:pre\">debug four</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">no match</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">three again</span></p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-level",
+       "All"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "user",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "user.log",
+      "shownCount": 1,
+      "totalCount": 10,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F0A30A\">2026-12-01 11:00:01  [Scripts]  WARNING  live two</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 3,
+      "totalCount": 10,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">no match</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">three again</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 3,
+      "totalCount": 10,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">2026-12-01 11:00:02  [Events]  ERROR    live three</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">no match</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">three again</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "clear"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 1,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 1,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "stop"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 1,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 1,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 1,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 1,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": "── Live stopped 12:34:56 ──",
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "event",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "event.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "clear"
+     ]
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "stop"
+     ]
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    }
+   ]
+  },
+  {
+   "name": "live_no_view",
+   "ops": [
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     1700000000000000000
+    ],
+    [
+     "set",
+     "file",
+     "all"
+    ],
+    [
+     "write",
+     "event.log",
+     "2026-12-01 10:00:01  [Events]  WARNING  event warn\n",
+     1700000000000000001
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "x"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "attach"
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "y"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "live",
+     false
+    ],
+    [
+     "set",
+     "file",
+     "system"
+    ],
+    [
+     "clear"
+    ],
+    [
+     "saveTo",
+     "saved.txt"
+    ]
+   ],
+   "brief": false,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "all"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 5,
+      "totalCount": 5,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 5,
+      "totalCount": 5,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 5,
+      "totalCount": 5,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 6,
+      "totalCount": 6,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">x</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 6,
+      "totalCount": 6,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">x</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 6,
+      "totalCount": 6,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">x</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       "<p style=\"margin:0;white-space:pre\">y</p>"
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 7,
+      "totalCount": 7,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">x</p><p style=\"margin:0;white-space:pre\">y</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 7,
+      "totalCount": 7,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 [System]  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01 [System]  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 [System]  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03 [System],123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">x</p><p style=\"margin:0;white-space:pre\">y</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "stop"
+     ]
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-file",
+       "system"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": [
+      true,
+      "\n"
+     ],
+     "cfg": [],
+     "feed": []
+    }
+   ]
+  },
+  {
+   "name": "live_start_empty",
+   "ops": [
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-start-empty"
+     ],
+     true
+    ],
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     1700000000000000000
+    ],
+    [
+     "attach"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "first"
+      ]
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "startEmpty",
+     false
+    ],
+    [
+     "set",
+     "live",
+     false
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "live",
+     false
+    ]
+   ],
+   "brief": false,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": true,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": true,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": true,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": true,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 4,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": true,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": true,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       "<p style=\"margin:0;white-space:pre\">first</p>"
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": true,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 1,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">first</p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 1,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">first</p>"
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-start-empty",
+       false
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 1,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "stop"
+     ]
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 1,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 1,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 1,
+      "totalCount": 1,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\">first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "stop"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "live_cap",
+   "ops": [
+    [
+     "attach"
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "feed_gen",
+     "row",
+     15000
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "feed_gen",
+     "more",
+     9000
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "feed",
+     [
+      [
+       1,
+       "System",
+       "tail"
+      ]
+     ]
+    ],
+    [
+     "set",
+     "find",
+     "tail"
+    ],
+    [
+     "set",
+     "find",
+     ""
+    ],
+    [
+     "refresh"
+    ]
+   ],
+   "brief": true,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       0,
+       "",
+       ""
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       102,
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>",
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       102,
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>",
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       [
+        723890,
+        "<p style=\"margin:0;white-space:pre\">row 0</p><p style=\"margin:0;white-space:pre\">row 1</p><p style=\"margin:0;white-space",
+        "ace:pre\">row 14997</p><p style=\"margin:0;white-space:pre\">row 14998</p><p style=\"margin:0;white-space:pre\">row 14999</p>"
+       ]
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 15000,
+      "totalCount": 15000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       723992,
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0",
+       "ace:pre\">row 14997</p><p style=\"margin:0;white-space:pre\">row 14998</p><p style=\"margin:0;white-space:pre\">row 14999</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 15000,
+      "totalCount": 15000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       723992,
+       "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0",
+       "ace:pre\">row 14997</p><p style=\"margin:0;white-space:pre\">row 14998</p><p style=\"margin:0;white-space:pre\">row 14999</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       [
+        439890,
+        "<p style=\"margin:0;white-space:pre\">more 0</p><p style=\"margin:0;white-space:pre\">more 1</p><p style=\"margin:0;white-spa",
+        "ace:pre\">more 8997</p><p style=\"margin:0;white-space:pre\">more 8998</p><p style=\"margin:0;white-space:pre\">more 8999</p>"
+       ]
+      ],
+      [
+       "drop",
+       4001
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 20000,
+      "totalCount": 20000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       972890,
+       "<p style=\"margin:0;white-space:pre\">row 4000</p><p style=\"margin:0;white-space:pre\">row 4001</p><p style=\"margin:0;white",
+       "ace:pre\">more 8997</p><p style=\"margin:0;white-space:pre\">more 8998</p><p style=\"margin:0;white-space:pre\">more 8999</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 20000,
+      "totalCount": 20000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       972890,
+       "<p style=\"margin:0;white-space:pre\">row 4000</p><p style=\"margin:0;white-space:pre\">row 4001</p><p style=\"margin:0;white",
+       "ace:pre\">more 8997</p><p style=\"margin:0;white-space:pre\">more 8998</p><p style=\"margin:0;white-space:pre\">more 8999</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "tail",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 20000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       0,
+       "",
+       ""
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 20000,
+      "totalCount": 20000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       972890,
+       "<p style=\"margin:0;white-space:pre\">row 4000</p><p style=\"margin:0;white-space:pre\">row 4001</p><p style=\"margin:0;white",
+       "ace:pre\">more 8997</p><p style=\"margin:0;white-space:pre\">more 8998</p><p style=\"margin:0;white-space:pre\">more 8999</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "appended",
+      "countsChanged"
+     ],
+     "doc": [
+      [
+       "append",
+       true,
+       [
+        44,
+        "<p style=\"margin:0;white-space:pre\">tail</p>",
+        "<p style=\"margin:0;white-space:pre\">tail</p>"
+       ]
+      ],
+      [
+       "drop",
+       1
+      ]
+     ],
+     "state": {
+      "file": "all",
+      "level": "All",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 20000,
+      "totalCount": 20000,
+      "exists": false,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": [
+       972886,
+       "<p style=\"margin:0;white-space:pre\">row 4001</p><p style=\"margin:0;white-space:pre\">row 4002</p><p style=\"margin:0;white",
+       "te-space:pre\">more 8998</p><p style=\"margin:0;white-space:pre\">more 8999</p><p style=\"margin:0;white-space:pre\">tail</p>"
+      ]
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    }
+   ]
+  },
+  {
+   "name": "restore_choices",
+   "ops": [
+    [
+     "write",
+     "system.log",
+     "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     1700000000000000000
+    ],
+    [
+     "restore"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-file"
+     ],
+     "all"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-level"
+     ],
+     "Error"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-tab"
+     ],
+     "2"
+    ],
+    [
+     "restore"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-file"
+     ],
+     "gone"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-level"
+     ],
+     "Nope"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-tab"
+     ],
+     "9"
+    ],
+    [
+     "restore"
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-tab"
+     ],
+     "x"
+    ],
+    [
+     "restore"
+    ],
+    [
+     "saveTab",
+     3
+    ],
+    [
+     "saveTab",
+     4
+    ],
+    [
+     "saveTab",
+     -1
+    ],
+    [
+     "cfg",
+     [
+      "global",
+      "internal",
+      "live-log-file"
+     ],
+     "user"
+    ],
+    [
+     "set",
+     "live",
+     true
+    ],
+    [
+     "restore"
+    ],
+    [
+     "set",
+     "live",
+     false
+    ],
+    [
+     "restore"
+    ]
+   ],
+   "brief": false,
+   "steps": [
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": {
+      "tab": 0
+     },
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "system",
+      "level": "All",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "system.log",
+      "shownCount": 0,
+      "totalCount": 0,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged",
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": {
+      "tab": 2
+     },
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": {
+      "tab": 0
+     },
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": {
+      "tab": 0
+     },
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [
+      [
+       "live-log-tab",
+       "3"
+      ]
+     ],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": false,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": ""
+     },
+     "result": null,
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "start"
+     ]
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": true,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p>"
+     },
+     "result": {
+      "tab": 3
+     },
+     "cfg": [],
+     "feed": []
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": null,
+     "cfg": [],
+     "feed": [
+      "stop"
+     ]
+    },
+    {
+     "events": [
+      "changed",
+      "countsChanged"
+     ],
+     "doc": [],
+     "state": {
+      "file": "all",
+      "level": "Error",
+      "find": "",
+      "live": false,
+      "startEmpty": false,
+      "session": true,
+      "path": "LOGS",
+      "shownCount": 0,
+      "totalCount": 4,
+      "exists": true,
+      "truncated": false,
+      "tailKilobytes": 512,
+      "loggingOn": true,
+      "running": false,
+      "html": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live started 12:34:56 ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#F87171\">── Live stopped 12:34:56 ──</span></p>"
+     },
+     "result": {
+      "tab": 3
+     },
+     "cfg": [],
+     "feed": []
+    }
+   ]
+  }
+ ],
+ "live_log": [
+  {
+   "name": "config_tab",
+   "ops": [
+    [
+     "refresh"
+    ],
+    [
+     "write",
+     "logs.txt",
+     "line one\nline two\n",
+     1700000000000000000
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "write",
+     "logs.txt",
+     "line one\nline two\nline three\n",
+     1700000000000000001
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "write",
+     "logs.txt",
+     "line one\nline two\nline three\n",
+     1700000000000000002
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "clear"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "delete",
+     "logs.txt"
+    ],
+    [
+     "refresh"
+    ]
+   ],
+   "steps": [
+    {
+     "events": [],
+     "text": "",
+     "path": "logs.txt",
+     "flushes": 1
+    },
+    {
+     "events": [],
+     "text": "",
+     "path": "logs.txt",
+     "flushes": 1
+    },
+    {
+     "events": [
+      "textChanged"
+     ],
+     "text": "line one\nline two\n",
+     "path": "logs.txt",
+     "flushes": 2
+    },
+    {
+     "events": [],
+     "text": "line one\nline two\n",
+     "path": "logs.txt",
+     "flushes": 3
+    },
+    {
+     "events": [],
+     "text": "line one\nline two\n",
+     "path": "logs.txt",
+     "flushes": 3
+    },
+    {
+     "events": [
+      "textChanged"
+     ],
+     "text": "line one\nline two\nline three\n",
+     "path": "logs.txt",
+     "flushes": 4
+    },
+    {
+     "events": [],
+     "text": "line one\nline two\nline three\n",
+     "path": "logs.txt",
+     "flushes": 4
+    },
+    {
+     "events": [],
+     "text": "line one\nline two\nline three\n",
+     "path": "logs.txt",
+     "flushes": 5
+    },
+    {
+     "events": [
+      "textChanged"
+     ],
+     "text": "",
+     "path": "logs.txt",
+     "flushes": 5
+    },
+    {
+     "events": [],
+     "text": "",
+     "path": "logs.txt",
+     "flushes": 6
+    },
+    {
+     "events": [],
+     "text": "",
+     "path": "logs.txt",
+     "flushes": 6
+    },
+    {
+     "events": [],
+     "text": "",
+     "path": "logs.txt",
+     "flushes": 7
+    }
+   ]
+  }
+ ],
+ "monitor": [
+  {
+   "name": "monitor",
+   "ops": [
+    [
+     "refresh"
+    ],
+    [
+     "im_add",
+     [
+      "ran",
+      "Stick Button 1 -> vJoy 1 Button 1"
+     ]
+    ],
+    [
+     "im_add",
+     [
+      "none",
+      "Stick Button 2 <dim> & none"
+     ]
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "set",
+     "showUnbound",
+     false
+    ],
+    [
+     "set",
+     "find",
+     " BUTTON 1"
+    ],
+    [
+     "set",
+     "find",
+     ""
+    ],
+    [
+     "set",
+     "showUnbound",
+     true
+    ],
+    [
+     "set",
+     "mutedColor",
+     "#444444"
+    ],
+    [
+     "set",
+     "monitoring",
+     true
+    ],
+    [
+     "set",
+     "monitoring",
+     true
+    ],
+    [
+     "running",
+     true
+    ],
+    [
+     "refresh"
+    ],
+    [
+     "clear"
+    ],
+    [
+     "set",
+     "monitoring",
+     false
+    ]
+   ],
+   "steps": [
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 0,
+      "totalCount": 0,
+      "html": ""
+     },
+     "copy": ""
+    },
+    {
+     "events": [],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 0,
+      "totalCount": 0,
+      "html": ""
+     },
+     "copy": ""
+    },
+    {
+     "events": [],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 0,
+      "totalCount": 0,
+      "html": ""
+     },
+     "copy": ""
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#9CA3AF\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#9CA3AF\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": false,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 1,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": " BUTTON 1",
+      "showUnbound": false,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 1,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": false,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 1,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#9CA3AF",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#9CA3AF\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#444444\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [
+      "changed",
+      "changed"
+     ],
+     "state": {
+      "monitoring": true,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#444444\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [],
+     "state": {
+      "monitoring": true,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#444444\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [],
+     "state": {
+      "monitoring": true,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": false,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#444444\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": true,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": true,
+      "shownCount": 2,
+      "totalCount": 2,
+      "html": "<p style=\"margin:0;white-space:pre\">Stick Button 1 -&gt; vJoy 1 Button 1</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#444444\">Stick Button 2 &lt;dim&gt; &amp; none</span></p>"
+     },
+     "copy": "Stick Button 1 -> vJoy 1 Button 1\nStick Button 2 <dim> & none"
+    },
+    {
+     "events": [
+      "changed"
+     ],
+     "state": {
+      "monitoring": true,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": true,
+      "shownCount": 0,
+      "totalCount": 0,
+      "html": ""
+     },
+     "copy": ""
+    },
+    {
+     "events": [
+      "changed",
+      "changed"
+     ],
+     "state": {
+      "monitoring": false,
+      "find": "",
+      "showUnbound": true,
+      "mutedColor": "#444444",
+      "running": true,
+      "shownCount": 0,
+      "totalCount": 0,
+      "html": ""
+     },
+     "copy": ""
+    }
+   ]
+  }
+ ],
+ "pure": {
+  "entries": [
+   {
+    "text": "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ]
+   },
+   {
+    "text": "2026-12-01 10:00:01  [Scripts]  INFO     script says hi\n2026-12-01 10:00:02  script no level\n",
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ]
+   },
+   {
+    "text": "",
+    "entries": []
+   },
+   {
+    "text": "\n\n",
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ]
+   },
+   {
+    "text": "plain\n  indented\n2026-12-01 10:00:00 INFO x\ttab\r\nCRLF\r\n",
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "text": "2026-12-01 10:00:00,5 ERROR a\n2026-12-01 10:00:01 CRITICAL b\n2026-12-01 10:00:02 WARNINGS c\n",
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ]
+   }
+  ],
+  "filter": [
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "All",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "All",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "All",
+    "find": "x",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Info",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Info",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Info",
+    "find": "x",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Warning",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Warning",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Warning",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Error",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Error",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "Error",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "weird",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "weird",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "level": "weird",
+    "find": "x",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "All",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "All",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "All",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Info",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Info",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Info",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Warning",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Warning",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Warning",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Error",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Error",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "Error",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "weird",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "weird",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "level": "weird",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "All",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "All",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "All",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Info",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Info",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Info",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Warning",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Warning",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Warning",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Error",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Error",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "Error",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "weird",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "weird",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [],
+    "level": "weird",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "All",
+    "find": "",
+    "result": [
+     [
+      1,
+      "\n"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "All",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "All",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Info",
+    "find": "",
+    "result": [
+     [
+      1,
+      "\n"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Info",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Info",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Warning",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Warning",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Warning",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Error",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Error",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "Error",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "weird",
+    "find": "",
+    "result": [
+     [
+      1,
+      "\n"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "weird",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "level": "weird",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "All",
+    "find": "",
+    "result": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "All",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "All",
+    "find": "x",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Info",
+    "find": "",
+    "result": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Info",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Info",
+    "find": "x",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Warning",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Warning",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Warning",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Error",
+    "find": "",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Error",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "Error",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "weird",
+    "find": "",
+    "result": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "weird",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "level": "weird",
+    "find": "x",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "All",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "All",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "All",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Info",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Info",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Info",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Warning",
+    "find": "",
+    "result": [
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Warning",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Warning",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Error",
+    "find": "",
+    "result": [
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Error",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "Error",
+    "find": "x",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "weird",
+    "find": "",
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "weird",
+    "find": " THE ",
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "level": "weird",
+    "find": "x",
+    "result": []
+   }
+  ],
+  "tagged": [
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ]
+    ],
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00 [Qt]  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01 [Qt]  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 [Qt]  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03 [Qt],123 DEBUG chatty\nno stamp but first"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ]
+    ],
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:01 [Qt]  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 [Qt]  script no level"
+     ]
+    ]
+   },
+   {
+    "entries": [],
+    "result": []
+   },
+   {
+    "entries": [
+     [
+      1,
+      "\n"
+     ]
+    ],
+    "result": [
+     [
+      1,
+      "[Qt] \n"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ]
+    ],
+    "result": [
+     [
+      1,
+      "[Qt] plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 [Qt] INFO x\ttab\nCRLF"
+     ]
+    ]
+   },
+   {
+    "entries": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ]
+    ],
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00 [Qt],5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 [Qt] CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 [Qt] WARNINGS c"
+     ]
+    ]
+   }
+  ],
+  "merged": [
+   {
+    "files": {
+     "System": "2026-12-01 10:00:00  [System]  INFO     Started\n2026-12-01 10:00:01  [System]  WARNING  Careful <b>&\n2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad\n2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first\n",
+     "Scripts": "2026-12-01 10:00:01  [Scripts]  INFO     script says hi\n2026-12-01 10:00:02  script no level\n",
+     "Events": "2026-12-01 10:00:01  [Events]  WARNING  event warn\n",
+     "Qt": "2026-12-01 10:00:00  [Qt]  ERROR    qt err\n"
+    },
+    "result": [
+     [
+      1,
+      "2026-12-01 10:00:00 [System]  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 [Qt]  [Qt]  ERROR    qt err"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01 [Scripts]  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01 [Events]  [Events]  WARNING  event warn"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01 [System]  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 [Scripts]  script no level"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 [System]  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03 [System],123 DEBUG chatty\nno stamp but first"
+     ]
+    ]
+   },
+   {
+    "files": {},
+    "result": []
+   }
+  ],
+  "html": [
+   {
+    "rows": [
+     [
+      1,
+      "2026-12-01 10:00:00  [System]  INFO     Started"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:01  [System]  WARNING  Careful <b>&"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  [System]  ERROR    Broke \"it\" 'x'\nTraceback (most recent call last):\n  File \"a.py\", line 1\nValueError: bad"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:03,123 DEBUG chatty\nno stamp but first"
+     ],
+     [
+      99,
+      "── Live started ──"
+     ],
+     [
+      -1,
+      "dim <&>"
+     ]
+    ],
+    "result": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00  [System]  INFO     Started</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [System]  WARNING  Careful &lt;b&gt;&amp;</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  [System]  ERROR    Broke &quot;it&quot; &#x27;x&#x27;<br>Traceback (most recent call last):<br>  File &quot;a.py&quot;, line 1<br>ValueError: bad</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:03,123 DEBUG chatty<br>no stamp but first</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#d\">── Live started ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#m\">dim &lt;&amp;&gt;</span></p>"
+   },
+   {
+    "rows": [
+     [
+      1,
+      "2026-12-01 10:00:01  [Scripts]  INFO     script says hi"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02  script no level"
+     ],
+     [
+      99,
+      "── Live started ──"
+     ],
+     [
+      -1,
+      "dim <&>"
+     ]
+    ],
+    "result": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:01  [Scripts]  INFO     script says hi</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02  script no level</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#d\">── Live started ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#m\">dim &lt;&amp;&gt;</span></p>"
+   },
+   {
+    "rows": [
+     [
+      99,
+      "── Live started ──"
+     ],
+     [
+      -1,
+      "dim <&>"
+     ]
+    ],
+    "result": "<p style=\"margin:0;white-space:pre\"><span style=\"color:#d\">── Live started ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#m\">dim &lt;&amp;&gt;</span></p>"
+   },
+   {
+    "rows": [
+     [
+      1,
+      "\n"
+     ],
+     [
+      99,
+      "── Live started ──"
+     ],
+     [
+      -1,
+      "dim <&>"
+     ]
+    ],
+    "result": "<p style=\"margin:0;white-space:pre\"><br></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#d\">── Live started ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#m\">dim &lt;&amp;&gt;</span></p>"
+   },
+   {
+    "rows": [
+     [
+      1,
+      "plain\n  indented"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:00 INFO x\ttab\nCRLF"
+     ],
+     [
+      99,
+      "── Live started ──"
+     ],
+     [
+      -1,
+      "dim <&>"
+     ]
+    ],
+    "result": "<p style=\"margin:0;white-space:pre\">plain<br>  indented</p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00 INFO x\ttab<br>CRLF</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#d\">── Live started ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#m\">dim &lt;&amp;&gt;</span></p>"
+   },
+   {
+    "rows": [
+     [
+      1,
+      "2026-12-01 10:00:00,5 ERROR a"
+     ],
+     [
+      3,
+      "2026-12-01 10:00:01 CRITICAL b"
+     ],
+     [
+      1,
+      "2026-12-01 10:00:02 WARNINGS c"
+     ],
+     [
+      99,
+      "── Live started ──"
+     ],
+     [
+      -1,
+      "dim <&>"
+     ]
+    ],
+    "result": "<p style=\"margin:0;white-space:pre\">2026-12-01 10:00:00,5 ERROR a</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#e\">2026-12-01 10:00:01 CRITICAL b</span></p><p style=\"margin:0;white-space:pre\">2026-12-01 10:00:02 WARNINGS c</p><p style=\"margin:0;white-space:pre\"><span style=\"color:#d\">── Live started ──</span></p><p style=\"margin:0;white-space:pre\"><span style=\"color:#m\">dim &lt;&amp;&gt;</span></p>"
+   }
+  ],
+  "tag_source": [
+   {
+    "text": "2026-12-01 10:00:00 [Qt] x",
+    "result": "Qt"
+   },
+   {
+    "text": "[Events] y",
+    "result": "Events"
+   },
+   {
+    "text": "2026-12-01 10:00:00 plain",
+    "result": "System"
+   },
+   {
+    "text": "",
+    "result": "System"
+   }
+  ]
+ }
+}

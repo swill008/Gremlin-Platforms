@@ -28,6 +28,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin import (
@@ -41,7 +44,6 @@ from gremlin import (
 from gremlin import device_library as library
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import ids, module_file, store
-from gremlin.ui import hardware_profile, module_model
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
 )
@@ -76,7 +78,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -127,25 +129,29 @@ class _Host(QtCore.QObject):
 
 
 @pytest.fixture
-def host(modules: Path) -> Iterator[_Host]:
+def host(modules: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[_Host]:
     """The real DevicePhotoMaker following the module-files notice, counting
-    its check_all runs, with the fake host ready."""
-    from gremlin.ui import device_photo
+    its check_all runs (each reads the device folders once), with the fake
+    host ready."""
+    from gremlin.ui import rust_install
 
-    class _Maker(device_photo.DevicePhotoMaker):
-        checks = 0
+    runs = [0]
+    read_dirs = rust_install._PhotoBackend.device_dirs
 
-        def check_all(self) -> None:
-            type(self).checks += 1
-            super().check_all()
+    def counted() -> list[str]:
+        runs[0] += 1
+        return read_dirs()
 
-    maker = _Maker()
-    fake = _Host(maker)
-    maker.hostReady = True  # type: ignore[attr-defined]
-    fake.checks = lambda: _Maker.checks  # type: ignore[attr-defined]
+    monkeypatch.setattr(
+        rust_install._PhotoBackend, "device_dirs", staticmethod(counted)
+    )
+    maker = rust_device_map.PhotoMaker()
+    fake = _Host(maker)  # type: ignore[arg-type]
+    maker.setProperty("hostReady", True)
+    fake.checks = lambda: runs[0]  # type: ignore[attr-defined]
     yield fake
     maker.close()
-    maker.deleteLater()
+    maker.m.deleteLater()
 
 
 def _made(fake: _Host, where: Path) -> bytes:
@@ -449,12 +455,12 @@ def test_module_setup_save_with_import_image_makes_the_picture(
     # picture was made again. An input module's Add Image… now names the
     # Device Image (03 S52, D-03-DEVICE-IMAGE): Save still sends the
     # module-files notice, but the background is not touched.
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(target_guid)
     hw.beginEditFor(target, "setup")
     rel = hw.keepImage(target, src.as_uri())
     assert rel == "pictures/device-image.png"
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice(target_guid, target)
         setup.setClaimed(0, True)
@@ -503,7 +509,7 @@ def test_the_logical_device_cards_add_image_makes_no_background_picture(
     host.drawn.clear()
     source = tmp_path / "card.png"
     source.write_bytes(PNG)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     checks = host.checks()  # type: ignore[attr-defined]
     assert model.setCardImage("logical", source.as_uri())
     _settle()

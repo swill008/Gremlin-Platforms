@@ -22,6 +22,8 @@ from pathlib import Path
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
@@ -37,7 +39,7 @@ _JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 32 + b"\xff\xd9"
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 
@@ -100,7 +102,7 @@ def _stick(name: str) -> dict:
 
 def test_label_is_the_folder_name_or_not_saved_yet(modules: Path) -> None:
     guid = _pjoy_guid()
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert not model.moduleFileExists(guid, "pJoy Pro")
     _save("pJoy Pro", guid, _stick("pJoy Pro"))
     # Old: "pjoy_pro" (the file's slug), shown as "pjoy_pro.json".
@@ -140,7 +142,7 @@ def test_import_from_another_folder_keeps_the_previous_file(modules: Path) -> No
         json.dumps(_stick("Other Stick") | {"note": "theirs"}), encoding="utf-8"
     )
     store._dirs_changed()
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     choices = model.moduleFileNames(guid, "pJoy Pro")
     assert "Other Stick" in choices and "pJoy Pro" not in choices
 
@@ -194,7 +196,7 @@ def test_delete_device_removes_the_whole_folder(modules: Path) -> None:
     (folder / "pictures").mkdir()
     (folder / "pictures" / "photo.jpg").write_bytes(_JPEG)
     (folder / "recovery.json").write_text("{}", encoding="utf-8")
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     result = json.loads(model.deleteDevice("pJoy Pro", guid))
     assert result["ok"], result
     assert not folder.exists()

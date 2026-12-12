@@ -24,6 +24,7 @@ import shutil
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization
@@ -37,7 +38,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -117,8 +118,11 @@ def test_start_fresh_keeps_the_damaged_file(tmp_path: pathlib.Path) -> None:
 def test_layout_saves_are_refused(
     damaged: tuple[pathlib.Path, bytes, str], errors: list
 ) -> None:
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.modules import store
-    from gremlin.ui.module_model import ModuleListModel
 
     path, before, guid = damaged
     model = ModuleListModel()
@@ -135,7 +139,9 @@ def test_layout_saves_are_refused(
 def test_module_setup_save_is_refused(
     damaged: tuple[pathlib.Path, bytes, str], errors: list
 ) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     path, before, guid = damaged
     model = DriverInputModel()
@@ -148,8 +154,9 @@ def test_module_setup_save_is_refused(
 def test_device_mapping_editor_save_is_refused(
     damaged: tuple[pathlib.Path, bytes, str], errors: list
 ) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     path, before, guid = damaged
     profile = HardwareProfile()
     profile.setDeviceGuid(guid)
@@ -175,7 +182,9 @@ def test_calibration_save_does_not_touch_it(
 def test_card_says_damaged_and_start_fresh_keeps_a_copy(
     damaged: tuple[pathlib.Path, bytes, str],
 ) -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     path, before, guid = damaged
     model = ModuleListModel()

@@ -16,6 +16,7 @@ from typing import Any
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import plugin_manager, shared_state
@@ -30,7 +31,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -103,6 +104,7 @@ def test_ok_after_a_mode_change_stays_on_its_input_and_undoes(
     assert _outs(_input(profile)) == [1, 2]
 
 
+@pytest.mark.validate_off
 def test_steps_follow_a_mode_rename_and_go_with_a_deleted_mode(
     catalog: tuple[Any, Profile, dict],
 ) -> None:
@@ -111,8 +113,15 @@ def test_steps_follow_a_mode_rename_and_go_with_a_deleted_mode(
     assert model.canUndo
     signal.modesChanged.emit()  # a mode added: the steps stay
     assert model.canUndo
+    profile.modes.rename_mode("Default", "Main")
     signal.modeRenamed.emit("Default", "Main")
-    assert model._undo[0]["links"][0]["key"][3] == "Main"
+    model.setMode("Main")
+    # The step follows the new name: Undo plays it (it would be refused for a
+    # mode the profile doesn't have).
+    model.undo()
+    assert model.canRedo
+    assert model.undone == "Undone: Delete action from Button 1"
+    model.redo()
     signal.modeDeleted.emit("Main")
     assert not model.canUndo
 
@@ -152,7 +161,9 @@ def test_removing_every_action_in_the_pane_then_ok_clears_the_input(
 
 @pytest.fixture
 def logical() -> Iterator[tuple[Any, Profile]]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     profile = Profile()

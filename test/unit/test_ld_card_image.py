@@ -14,6 +14,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import history_modules
@@ -31,7 +33,7 @@ _PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 
@@ -86,7 +88,7 @@ def test_add_sets_the_card_photo_and_the_file_image_with_history(
     modules: Path, writes: list, tmp_path: Path
 ) -> None:
     path = _ld_file(modules, {"name": "Logical Device", "layout": {"controls": []}})
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     assert model.cardMap("logical")["photo"] == ""
     assert model.cardMap("logical")["hasPhoto"] is False
@@ -109,7 +111,7 @@ def test_change_replaces_the_picture(
     modules: Path, writes: list, tmp_path: Path
 ) -> None:
     path = _ld_file(modules)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     assert model.setCardImage("logical", _picture(tmp_path, "a.jpg", _JPEG))
     assert model.setCardImage("logical", _picture(tmp_path, "b.png", _PNG))
@@ -127,7 +129,7 @@ def test_remove_drops_the_photo_and_clears_image(
     modules: Path, writes: list, tmp_path: Path
 ) -> None:
     path = _ld_file(modules)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     assert model.setCardImage("logical", _picture(tmp_path, "a.jpg", _JPEG))
     writes.clear()
@@ -146,7 +148,7 @@ def test_other_cards_are_refused(modules: Path, tmp_path: Path) -> None:
     take a Device Image of their own (D-03-DEVICE-IMAGE); it never lands in
     the Logical Device's folder."""
     _ld_file(modules)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     url = _picture(tmp_path, "a.jpg", _JPEG)
     # Old: every card but the Logical Device was refused.
@@ -161,7 +163,7 @@ def test_a_damaged_file_is_refused_and_left_alone(
     modules: Path, refused: list, tmp_path: Path
 ) -> None:
     path = put_module(modules, LD, b"{not json", str(LOGICAL_DEVICE))
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
 
     assert model.setCardImage("logical", _picture(tmp_path, "a.jpg", _JPEG)) is False

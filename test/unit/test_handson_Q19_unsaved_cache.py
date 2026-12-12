@@ -30,6 +30,7 @@ from gremlin.profile import InputItem, Profile, VirtualAxisButton
 from gremlin.types import InputType
 from gremlin.ui.backend import Backend
 from gremlin.ui.profile import InputItemBindingModel
+from gremlin.ui.rust_action_editors import editor_of
 
 _GUID = uuid.UUID("{11111111-2222-3333-4444-555555555555}")
 _OTHER = uuid.UUID("{66666666-7777-8888-9999-000000000000}")
@@ -194,7 +195,7 @@ def _pane_description(profile: Profile, value: str) -> None:
     owner = _Item()
     model = InputItemBindingModel(item.action_sequences[0], owner)
     _KEEP.extend([owner, model])
-    pane = model.rootAction.getActions("children")[0]
+    pane = editor_of(model.rootAction).getActions("children")[0]
     pane.description = value
 
 
@@ -203,7 +204,7 @@ def _pane_add_action(profile: Profile) -> None:
     owner = _Item()
     model = InputItemBindingModel(item.action_sequences[0], owner)
     _KEEP.extend([owner, model])
-    model.rootAction.appendAction("Description", "children")
+    editor_of(model.rootAction).appendAction("Description", "children")
 
 
 def _remove_binding(profile: Profile) -> None:

@@ -43,6 +43,11 @@ Written by the lead before a context compaction. Read this first when resuming.
 | APP-OSC | wt\apposc (fu13-apposc) | OSC host in the app, action_state clear/read, macro delay from settings |
 | GAP-EDIT (follow-up) | wt\gapedit (fu10-gapedit) | rollback exactness, orphaned children (profile_xml filter), Library.create + draft_set_behavior, builders skip unfinished actions |
 
+## Update 23:58
+
+- Batch 5a committed LOCALLY as 2679c069 (Auto Mapping Tool, Scripts page, Sensitivity rules). Branch is 2 ahead of origin, not pushed.
+- Worktrees still to merge (batch 5b): h15 OSC, h16 Live Log/Trace/Diagnostics, h17 vJoy Viewer (+rest running), h19 Xbox page, h22 Modules (model running), h23 Device Mapping Editor (model running), h23b Device Pack, h24 action editors (rules + EditNoted; models not started), h24b binding pages (H24-LAYOUT-A running).
+
 ## Update 23:01: usage limit hit (~22:20), agents stopped mid-work
 
 All running agents stopped at ~22:20 on the weekly usage limit (resets 11pm America/Chicago). Their work is saved in their worktrees; resume each with SendMessage (same agent) rather than starting new ones:
@@ -121,7 +126,7 @@ APP-WIRE (2026-12-11): the test-mode app uses none of these (it builds the wirin
 - wt/h19 (fu19-h19): Xbox page done (d25c4019, 4e4da5bf, 5d1f6e8a). Note: no re-entrancy 'busy' guard on its direct deliveries (Screen Saver port has one); add if a path re-enters. Map: 02 l.50, 06, 03 l.255, 14.
 - wt/h18 (fu19-h18): Auto Mapping Tool done (9055eece). Map: page 08 drop auto_mapping_tool_modules.py, add the Rust files; 03 line 42, 02 device-change list.
 - wt/h20 (fu19-h20): Scripts page done (b08d1459). Note for page 04: QML role `type` renamed `variableType` (cxx-qt 0.10 can't name a property `type`; internal, no visible change); InputListener `plainEvents` used by the two script recorders. Map: new files, drop gremlin/ui/script.py.
-- wt/h15 (fu19-h15): OSC Monitor, Home OSC card, Listening text done (3f4457a9, 4a4b1431); continuing with OscServer/ModuleSetupLink/Feedback/BulkCapture/CompanionCheck/DeviceManagement; OscLayoutModel waits for control_layout (H24-LAYOUTS). Map items in its report.
+- wt/h15 (fu19-h15): OSC Monitor, card, Listening text, Server, Companion, Feedback models on Rust (3f4457a9, 4a4b1431, 59b1deed, 9d571c9c, 1a9ced81). OscDeviceManagementModel + OscBulkCapture wait for row 25 (InputIdentifier); OscLayoutModel waits for H24 layouts; OscModuleSetupLink stays Python until the Options registry moves. Map items in its report (page 09 removals/additions, page 14).
 - wt/h21: Sensitivity rules done; part b waits for H24-ACTIONS ResponseCurveModel; a2 follow-up running.
 - wt/h15 OSC page, wt/h19 Xbox page, wt/h22 Modules, wt/h24 action editors, wt/h24b layouts: running.
 
@@ -178,3 +183,24 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
   RUST-PROFILE-NOTE-OUTSIDE (app), app wiring of config/trace/data_folder/history/recovery/SSM (calls listed in the
   agents' reports and module headers), RUST-H3-PY-LEFT, RUST-H5-STORE, UI-module log to system.log, HTML entities.
 - Stage H: screens 9-26 (HidHide next; the biggest last). Stage J: the real Rust program. Live end session.
+
+## Update 01:05 (2026-12-12)
+- Batch 5b committed locally as 4ea34acc (not pushed; CI only at the end): Live Log/Trace/Diagnostics/Debug mode (h16), Xbox page (h19), Device Pack (h23b), config texts, disabler test race, qt_app helper (no bare QCoreApplication in tests), pack exception lines, Python pack slots removed.
+- fu19-m1517 = h15 (OSC) + h17 (vJoy Viewer) combined on batch 5a; MERGE-1517 is merging it into main (staged, uncommitted). RACE-OSCCARD works in wt/m1517 on the OSC card flood test.
+- Worktrees still running: h22 (Modules: merge 5a + close 4 diffs), h23 (Device Mapping Editor HardwareProfile a4/b/c; drop PackSlots at merge since 5b has the Rust Device Pack), h24 (action editors: host+registry+QML done 1483763c; Response Curve next), h25 (main window rules done; InputIdentifier Qt object next), h24L/h24K/h24H (Logical/Keyboard/Hardware page models on the shared base 7f57da24).
+- Ownership: gremlin/ui/profile.py and sensitivity_window.py belong to the h24 action-editor agent.
+- 01:51: batch 5c (OSC + vJoy Viewer, merge of fu20-m1517) committed locally as 59c7e7e8. Next main merge: fu20-m22 (Modules on 5b) when PREMERGE-22 finishes; RACE-OSCCARD's fix (on fu20-m1517) merges after.
+- 02:22 queue for main after MERGE-22: fu20-m1517 (RACE-OSCCARD 4de31b3e, OSC card throttle), fu20-pipe (6ef51bd2 pipe test), fu20-pykbd (4f0142e7 Python Keyboard first load; re-check test_row_bindings/test_rows_cant_send there, they failed in its worktree with a borrowed pyd). Map lines: 05 s10 Keyboard first-load (both programs), 09 S176 StopThrottle + Python bug note, 14 is_accepting.
+- 02:34 batch 5d committed locally as 815ba27a (Modules). MERGE-5E (main tree): merges fu20-m1517 race fix, fu20-pipe, fu20-pykbd + fixes the 5c regression (Rust ViewerDeviceModel backend installed only in joystick_gremlin.py -> test_device_mapping_editor_window fails). Open flake to investigate later: app osc_feedback::tests::a_file_change_that_arrives_after_stop_starts_no_poll failed once in a workspace run.
+- 03:02 queue for main after MERGE-5E: fu20-oscfb (c31f9cdf, osc_feedback test Hold helper; map 14 s11 line in RACE-OSCFB report).
+- 03:32 queue for main: fu20-kbdsave (4f… store had_file fix + c209e43e test; Spec 05 S133). Map: 05 s10 SJ-01 regression line (KBD-SAVE report); 03 store.py entry + gap 31 wording 'had a file when the layout was held; a never-created file is made at Save (S133)'.
+- 03:39 ACT-D done (fu20-actD 5f07cb55). Map 05 s10 line: Macro editor deleted while recording kept the highlight hold (Python too); fixed in Rust, test_macro_rust_parity.py.
+- 03:42 queue for main (after AUDIT-INSTALL commit): fu20-m24main 55a0cf12 (binding pages on 5e; map lines in PREMERGE-24M report), then fu20-osclayout (built on h24H — merge after), fu19-h23 94efd786 (+ fu20-spacekey when done), fu20-actD 5f07cb55 and the other act groups when done.
+- 03:48 batch 5f committed locally 845301d4 (install_defaults one owner; store had_file fix). MERGE-24 merging fu20-m24main into main.
+- 04:01 fu20-spacekey done (on top of fu19-h23 94efd786): merge it instead of fu19-h23 into main (it contains h23). Map lines in SPACEKEY report (07, 09, 11, 14).
+- 04:03 batch 5g committed locally 68e87de3 (binding pages). MERGE-23 merging fu20-spacekey (Device Mapping Editor) into main. Then: fu20-osclayout (needs re-merge onto main: it's on 59c7e7e8+h24H), action editors (fu19-h24 group A, fu20-actBD, fu20-actC, actmouse, actld) after they finish, H25.
+- 04:05 group A done on fu19-h24 (1d4edebc). Action-editor combine order: fu20-actBD (+LEAK-EDITORS fix) + fu19-h24 + fu20-actC + fu20-actmouse + fu20-actld -> then onto main.
+- 04:08 LEAK-EDITORS: no leak (Python grows the same). Follow-up for the action-editor combine: test/rust_axis_pair.py and test/rust_macro.py should delete kept owners at test end so TEST-SIGNAL-RECEIVERS-GREW stays quiet.
+- 04:14 TEST-SIGNAL-RECEIVERS-GREW on Merge Axis/Dual Axis Deadzone/Macro helper tests: test-only, Python grows the same (LEAK-EDITORS). A simple owner-delete fixture didn't clear them (HELPER-OWNERS). Parked: revisit in the end-of-port test pass.
+- 04:19 batch 5h committed locally (Device Mapping Editor). Next main merges: fu20-actmain (group A on 5g, PREMERGE-A) -> then action-editor combine (actBD+mouse+ld, actC) -> osclayout -> H25.
+- 04:29 OSC layout done on fu20-osclayout (32e06eec, on 5g). Merge into main after MERGE-ACTA.

@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable, Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import input_thread, watchdog
@@ -28,7 +29,7 @@ _LIMIT_S = 10.0
 
 @pytest.fixture(autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    yield QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield qt_app.app()
 
 
 @pytest.fixture(autouse=True)

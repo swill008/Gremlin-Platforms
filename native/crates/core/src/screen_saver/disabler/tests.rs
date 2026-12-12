@@ -87,6 +87,10 @@ impl FakeConn {
 #[derive(Default)]
 struct FakeListener {
     conn: Option<Arc<FakeConn>>,
+    /// Real time accept() takes before it answers (a slow accept thread).
+    delay: Duration,
+    /// accept() is waiting for its stop flag: only now may the test clock move on.
+    waiting: AtomicBool,
     closed: AtomicBool,
     accepts: Mutex<Vec<(Duration, Option<u32>)>>,
     /// accept() returned because its stop flag was set.
@@ -110,12 +114,16 @@ impl HelperListener for FakeListener {
         if let Some(e) = lock(&self.errors).pop_front() {
             return Err(e);
         }
+        if !self.delay.is_zero() {
+            Event::new().wait_timeout(self.delay);
+        }
         lock(&self.accepts).push((timeout, expect_pid));
         match &self.conn {
             Some(conn) => Ok(Some(conn.clone() as Arc<dyn HelperConnection>)),
             None => {
                 let tick = Event::new();
-                for _ in 0..500 {
+                self.waiting.store(true, Ordering::SeqCst);
+                for _ in 0..3000 {
                     if stop.load(Ordering::SeqCst) {
                         break;
                     }
@@ -173,6 +181,7 @@ struct WinState {
     keys: Vec<Vec<u8>>,
     accept_errors: Vec<PipeError>,
     accept_always: Option<PipeError>,
+    accept_delay: Duration,
     watch: Option<Arc<FakeWatch>>,
     on_arrival: Option<ArrivalFn>,
 }
@@ -230,6 +239,7 @@ impl DisablerSeams for FakeWindows {
             conn: (!s.no_connect).then(|| self.conn.clone()),
             errors: Mutex::new(s.accept_errors.drain(..).collect()),
             always: s.accept_always.clone(),
+            delay: s.accept_delay,
             ..FakeListener::default()
         });
         s.listener = Some(listener.clone());
@@ -313,7 +323,9 @@ impl Env {
         }
     }
 
-    /// start_helper, stepping the clock until on_done (Python `_start`).
+    /// start_helper until on_done (Python `_start`). The clock moves on only while the
+    /// accept thread waits for its stop flag (no connection is coming), so a slow accept
+    /// thread on a busy PC never runs into the connect timeout.
     fn start(&self) -> (bool, String) {
         let got: Arc<Mutex<Option<(bool, String)>>> = Arc::default();
         let done = Arc::new(Event::new());
@@ -322,11 +334,14 @@ impl Env {
             *lock(&g) = Some((ok, error.to_owned()));
             d.set();
         }));
-        for _ in 0..400 {
+        for _ in 0..3000 {
             if done.wait_timeout(Duration::from_millis(10)) {
                 break;
             }
-            self.clock.step(Duration::from_secs_f64(0.25));
+            let listener = self.windows.st().listener.clone();
+            if listener.is_some_and(|l| l.waiting.load(Ordering::SeqCst)) {
+                self.clock.step(Duration::from_secs_f64(0.25));
+            }
         }
         let answer = lock(&got).clone();
         answer.expect("start_helper never called on_done")
@@ -391,7 +406,7 @@ fn test_start_helper_connects_and_pings() {
 #[test]
 fn test_key_file_holds_the_authkey() {
     let e = Env::new();
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     let seen = e.windows.st().keys[0].clone();
     assert_eq!(std::fs::read(&e.key_file).expect("key file"), seen);
     let params = e.windows.st().launches[0].1.clone();
@@ -448,7 +463,7 @@ fn test_status_text_empty_when_not_wanted() {
 #[test]
 fn test_stop_helper_sends_quit() {
     let e = Env::new();
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     e.disabler.stop_helper();
     assert_eq!(
         lock(&e.windows.conn.requests).last().cloned(),
@@ -567,6 +582,17 @@ fn test_no_connection_sets_the_stop_event_without_a_self_connect() {
     let listener = e.windows.st().listener.clone().expect("listener");
     assert!(e.wait_for(|| listener.stopped.load(Ordering::SeqCst)));
     assert!(listener.closed.load(Ordering::SeqCst));
+}
+
+/// A busy PC: the accept thread answers late in real time. The connect timeout is the
+/// test clock's, which must not move on meanwhile (run alone, the disabler tests passed;
+/// under load, starts failed with "did not connect in time").
+#[test]
+fn a_slow_accept_thread_still_connects() {
+    let e = Env::new();
+    e.windows.st().accept_delay = Duration::from_millis(300);
+    assert_eq!(e.start(), (true, String::new()));
+    assert!(e.disabler.helper_running());
 }
 
 #[test]
@@ -721,7 +747,7 @@ fn a_disable_after_a_queued_enable_runs_before_a_new_enable() {
 #[test]
 fn an_arrival_retry_that_switches_nothing_never_counts() {
     let e = Env::new();
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     e.write(&[(WHEEL, "Wheel", TO_BE_ENABLED)]);
     // Not plugged in: the retry asks nothing.
     e.disabler.on_device_arrival();
@@ -735,7 +761,7 @@ fn an_arrival_retry_that_switches_nothing_never_counts() {
 fn a_watched_device_back_is_retried_after_the_arrival_delay() {
     let e = Env::new();
     e.write(&[(WHEEL, "Wheel", DISABLED)]);
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     // The enable finds it unplugged: it waits and is watched.
     e.disabler.enable_pending();
     e.settle();
@@ -761,7 +787,7 @@ fn a_watched_device_back_is_retried_after_the_arrival_delay() {
 fn a_returned_device_still_missing_gets_one_second_try() {
     let e = Env::new();
     e.write(&[(WHEEL, "Wheel", DISABLED)]);
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     e.disabler.enable_pending();
     e.settle();
     let arrival = e.windows.st().on_arrival.clone().expect("callback");
@@ -784,7 +810,7 @@ fn a_returned_device_still_missing_gets_one_second_try() {
 fn stop_helper_drops_the_arrival_timer_and_the_watch() {
     let e = Env::new();
     e.write(&[(WHEEL, "Wheel", DISABLED)]);
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     e.disabler.enable_pending();
     e.settle();
     let watch = e.windows.st().watch.clone().expect("watched");
@@ -801,7 +827,7 @@ fn stop_helper_drops_the_arrival_timer_and_the_watch() {
 #[test]
 fn a_disable_job_is_counted_and_held_off_after_it() {
     let e = Env::new();
-    e.start();
+    assert_eq!(e.start(), (true, String::new()));
     e.windows.set(KB, ENABLED);
     let record = e.disabler.disable(&[("Keyboard".into(), KB.into())]);
     e.settle();

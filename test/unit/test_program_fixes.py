@@ -36,10 +36,10 @@ from types import SimpleNamespace
 from unittest import mock
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 _ROOT = pathlib.Path(__file__).parents[2]
-_app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_app = qt_app.app()
 
 
 # APP6 ---------------------------------------------------------------------
@@ -365,60 +365,72 @@ def test_an_updates_folder_that_cannot_be_made_says_so(tmp_path: pathlib.Path) -
 _LIVE = r"""
 import json, os, sys, time
 sys.path.insert(0, '.')
+sys.path.insert(0, 'test')
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
 from PySide6 import QtCore, QtGui, QtQml, QtQuick
-from gremlin.ui import live_debug
+from gremlin import rust_ui
+import rust_live_log
 app = QtGui.QGuiApplication([])
+rust_ui.load()
+feed = []
+taken = {'seq': 0}
+def entries_after(seq):
+    new = feed.pop(0) if feed else []
+    out = []
+    for rank, source, text in new:
+        taken['seq'] += 1
+        out.append((rank, source, text, taken['seq']))
+    return out
+rust_live_log.install(log={
+    'logging_on': lambda: True, 'start_empty': lambda: True,
+    'feed_last_seq': lambda: taken['seq'], 'feed_entries_after': entries_after,
+    'feed_start': lambda: None, 'feed_stop': lambda: None,
+    'hms': lambda: '12:00:00',
+})
 engine = QtQml.QQmlApplicationEngine()
 engine.loadData(b'''
 import QtQuick
+import Gremlin.Backend
 TextEdit { width: 800; height: 600; textFormat: TextEdit.RichText
-  readOnly: true; wrapMode: TextEdit.NoWrap }
+  readOnly: true; wrapMode: TextEdit.NoWrap
+  property QtObject log: DebugLog {} }
 ''')
 view = engine.rootObjects()[0]
-live_debug.MAX_SESSION = 300
-log = live_debug.DebugLog()
-log._logging_on = lambda: True
-log._session = []
-log._live = True
-log._file = 'all'
-log._apply()
-holder = view.property('textDocument')
-log.attachView(holder)
+def run(code):
+    value, _ = QtQml.QQmlExpression(
+        QtQml.QQmlEngine.contextForObject(view), view, code).evaluate()
+    return value
+run('log.live = true')  # a session, started empty (with its divider)
+run('log.attachView(textDocument)')
 redraws = []
-log.changed.connect(lambda: redraws.append(1))
-def show():
-    view.setProperty('text', log.html)
-show()
-feed = []
-def take_new():
-    new = feed.pop(0) if feed else []
-    log._session.extend(new)
-    del log._session[:-live_debug.MAX_SESSION]  # as the feed's own does
-    return new
-log._take_new = take_new
+log = view.property('log')
+QtCore.QObject.connect(log, QtCore.SIGNAL('changed()'), lambda: redraws.append(1))
+run('text = log.html')
 def lines(n, start):
     return [(1 if i % 5 else 3, 'System', f'line {i}') for i in range(start, start + n)]
-feed.append(lines(250, 0))
-log.refresh()
-# The user selects line 1 to copy it.
+# 20,051 rows with the divider: the view keeps the last 20,000 (MAX_SESSION).
+feed.append(lines(19800, 0))
+run('log.refresh()')
+holder = view.property('textDocument')
 doc = holder.textDocument()
 text = doc.toPlainText()
 start = text.index('line 1\n')
 view.select(start, start + len('line 1'))
 times = []
 for k in range(10):
-    feed.append(lines(25, 250 + k * 25))
+    feed.append(lines(25, 19800 + k * 25))
     t = time.perf_counter()
-    log.refresh()
+    run('log.refresh()')
     times.append(time.perf_counter() - t)
 plain = holder.textDocument().toPlainText().split('\n')
+run('log.copyShown()')
+shown = QtGui.QGuiApplication.clipboard().text().split('\n')
 print(json.dumps({
     'redraws': len(redraws),
     'first': plain[0], 'last': plain[-1], 'count': len(plain),
-    'shown': [t for _r, t in log._shown][:1] + [t for _r, t in log._shown][-1:],
+    'shown': shown[:1] + shown[-1:],
     'selected': view.property('selectedText'),
-    'shownCount': log.shownCount, 'total': log.totalCount,
+    'shownCount': run('log.shownCount'), 'total': run('log.totalCount'),
     'red': doc.toHtml().count('#f87171'),
     'slowest_ms': max(times) * 1000,
 }))
@@ -435,12 +447,13 @@ def test_live_adds_rows_without_drawing_the_view_again() -> None:
     assert done.returncode == 0, smoke_report.explain(done)
     out = json.loads(done.stdout.strip().splitlines()[-1])
     assert out["redraws"] == 0  # every Live line was added, none redrawn
-    # 500 lines, the view keeps the last 300: the top ones dropped off.
-    assert out["count"] == 300 and out["first"] == "line 200"
-    assert out["last"] == "line 499"
-    assert out["shown"] == ["line 200", "line 499"]
-    assert out["shownCount"] == 300 and out["total"] == 300
-    assert out["red"] == 60  # every fifth line is an error, in color
+    # The divider and 20,050 lines: the view keeps the last 20,000 rows, the
+    # top ones (the divider first) dropped off.
+    assert out["count"] == 20000 and out["first"] == "line 50"
+    assert out["last"] == "line 20049"
+    assert out["shown"] == ["line 50", "line 20049"]
+    assert out["shownCount"] == 20000 and out["total"] == 20000
+    assert out["red"] == 4000  # every fifth line is an error, in color
     assert out["selected"] == "line 1" or out["selected"] == ""
     assert out["slowest_ms"] < 100
 

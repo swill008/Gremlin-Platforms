@@ -21,12 +21,15 @@ from typing import Any, cast
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
+from rust_keyboard_layout import (
+    RustKeyboardPage,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 import dill
 from gremlin import shared_state
 from gremlin.profile import InputItem, Profile
 from gremlin.types import Event, InputType
-from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row, keyboard_store
+from gremlin.ui.keyboard_layout import key_row
 from test.unit._device_folders import put_module
 
 A = (30, False)
@@ -44,7 +47,7 @@ def modules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
-def page(qapp: object, modules: Path) -> Iterator[KeyboardLayoutModel]:
+def page(qapp: object, modules: Path) -> Iterator[RustKeyboardPage]:
     from gremlin.modules import store
 
     profile = Profile()
@@ -52,15 +55,72 @@ def page(qapp: object, modules: Path) -> Iterator[KeyboardLayoutModel]:
     old = shared_state.current_profile
     shared_state.current_profile = profile
     store.discard_pending("")
-    keyboard_store().load()
-    model = KeyboardLayoutModel()
+    model = RustKeyboardPage()
     try:
         yield model
     finally:
         model.endPane()
         model.deleteLater()
         store.discard_pending("")
-        keyboard_store().load()
+        shared_state.current_profile = old
+
+
+def test_every_live_page_hears_a_notice_in_creation_order_at_once(
+    page: RustKeyboardPage,
+) -> None:
+    """The one connection to the signal hub reaches every live model in the
+    order they were made, inside the emit (no event loop in between), as the
+    Python models' own connections did."""
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.signal import signal
+
+    _add(page, A)
+    made = rust_models.Made("KeyboardLayoutModel")
+    second = RustKeyboardPage(existing=made.m)
+    _add(second, S)  # an Undo step each
+    assert page.canUndo and second.canUndo
+    heard: list[str] = []
+    page.revisionChanged.connect(lambda: heard.append("first"))  # type: ignore[attr-defined]
+    second.revisionChanged.connect(lambda: heard.append("second"))  # type: ignore[attr-defined]
+    signal.modeDeleted.emit("Gone")  # steps could bring inputs back into it
+    assert heard == ["first", "second"]
+    assert not page.canUndo and not second.canUndo
+    second.deleteLater()
+
+
+def test_a_new_page_shows_what_the_module_file_holds(
+    qapp: object, modules: Path
+) -> None:
+    """Saved groups and keys show when the page is first opened, not only
+    after a discard or a replaced file (the Python page never read the file
+    until then: 05 section 10)."""
+    from gremlin.modules import store
+
+    put_module(
+        modules,
+        "Keyboard",
+        {
+            "name": "Keyboard",
+            store.LAYOUT_KEY: {
+                "groups": ["Fn"],
+                "order": ["key:30"],
+                "group_of": {"key:30": "Fn"},
+            },
+        },
+        guid=str(dill.UUID_Keyboard),
+    )
+    old = shared_state.current_profile
+    shared_state.current_profile = Profile()
+    store.discard_pending("")
+    model = RustKeyboardPage()
+    try:
+        assert [g["name"] for g in model.groups] == ["", "Fn"]
+        assert _keys(model) == [key_row(A)]
+        assert _rows(model, "parent")[0]["groupName"] == "Fn"
+    finally:
+        model.deleteLater()
+        store.discard_pending("")
         shared_state.current_profile = old
 
 
@@ -75,7 +135,7 @@ def _profile() -> Profile:
     return profile
 
 
-def _keys(model: KeyboardLayoutModel) -> list[str]:
+def _keys(model: RustKeyboardPage) -> list[str]:
     return [
         model.keyAt(i)
         for i in range(model.rowCount())
@@ -83,11 +143,11 @@ def _keys(model: KeyboardLayoutModel) -> list[str]:
     ]
 
 
-def _rows(model: KeyboardLayoutModel, kind: str) -> list[dict]:
+def _rows(model: RustKeyboardPage, kind: str) -> list[dict]:
     return [row for row in model._rows if row["rowKind"] == kind]
 
 
-def _add(model: KeyboardLayoutModel, code: tuple, mode: str = "Default") -> str:
+def _add(model: RustKeyboardPage, code: tuple, mode: str = "Default") -> str:
     event = Event(InputType.Keyboard, code, dill.UUID_Keyboard, mode)
     return model.addKey([event], mode)
 
@@ -101,7 +161,7 @@ def _items(code: tuple) -> list:
 
 
 def test_rows_are_the_profiles_keys_once_with_the_shown_modes_actions(
-    page: KeyboardLayoutModel,
+    page: RustKeyboardPage,
 ) -> None:
     profile = _profile()
     for mode in ("Default", "Combat"):
@@ -119,7 +179,7 @@ def test_rows_are_the_profiles_keys_once_with_the_shown_modes_actions(
     assert _rows(page, "parent")[0]["title"] == "A"
 
 
-def test_add_key_is_an_undo_step_in_the_mode_shown(page: KeyboardLayoutModel) -> None:
+def test_add_key_is_an_undo_step_in_the_mode_shown(page: RustKeyboardPage) -> None:
     page.setMode("Combat")
     assert _add(page, A, "Combat") == key_row(A)
     assert [(tuple(i.input_id), i.mode) for i in _items(A)] == [(A, "Combat")]
@@ -141,7 +201,7 @@ def test_add_key_is_an_undo_step_in_the_mode_shown(page: KeyboardLayoutModel) ->
 
 
 def test_delete_takes_only_this_modes_actions_and_undo_puts_them_back(
-    page: KeyboardLayoutModel,
+    page: RustKeyboardPage,
 ) -> None:
     profile = _profile()
     for mode in ("Default", "Combat"):
@@ -161,7 +221,7 @@ def test_delete_takes_only_this_modes_actions_and_undo_puts_them_back(
     assert len(default.action_sequences) == 1
 
 
-def test_delete_shows_only_where_it_does_something(page: KeyboardLayoutModel) -> None:
+def test_delete_shows_only_where_it_does_something(page: RustKeyboardPage) -> None:
     profile = _profile()
     _must(
         profile.get_input_item(
@@ -181,7 +241,7 @@ def test_delete_shows_only_where_it_does_something(page: KeyboardLayoutModel) ->
 
 
 def test_groups_and_order_are_held_for_save_and_undo_drops_them(
-    page: KeyboardLayoutModel, modules: Path
+    page: RustKeyboardPage, modules: Path
 ) -> None:
     from gremlin.modules import store
 
@@ -213,7 +273,7 @@ def test_groups_and_order_are_held_for_save_and_undo_drops_them(
 
 
 def test_rename_is_the_friendly_name_held_until_save(
-    page: KeyboardLayoutModel, modules: Path
+    page: RustKeyboardPage, modules: Path
 ) -> None:
     from gremlin.modules import store
 
@@ -233,7 +293,7 @@ def test_rename_is_the_friendly_name_held_until_save(
 
 
 def test_the_pane_edits_a_draft_that_ok_writes_as_one_step(
-    page: KeyboardLayoutModel,
+    page: RustKeyboardPage,
 ) -> None:
     _add(page, A)
     page.beginNewAction(key_row(A))
@@ -249,7 +309,7 @@ def test_the_pane_edits_a_draft_that_ok_writes_as_one_step(
     assert not any(i.action_sequences for i in _items(A))
 
 
-def test_steps_and_rows_follow_another_profile(page: KeyboardLayoutModel) -> None:
+def test_steps_and_rows_follow_another_profile(page: RustKeyboardPage) -> None:
     from gremlin.signal import signal
 
     _add(page, A)
@@ -267,13 +327,15 @@ def test_steps_and_rows_follow_another_profile(page: KeyboardLayoutModel) -> Non
 _QML_BUILD = """
 from PySide6 import QtCore, QtGui, QtQml
 app = QtGui.QGuiApplication([])
-import gremlin.ui.keyboard_layout  # registers KeyboardLayoutModel
-import gremlin.ui.model_factory  # registers ModelFactory
+from gremlin import rust_ui
+rust_ui.load()
+from gremlin.ui import rust_install
+rust_install.install_keyboard()
 engine = QtQml.QQmlEngine()
 component = QtQml.QQmlComponent(engine)
 component.setData(
-    b"import QtQml; import Gremlin.UI; QtObject { id: r;"
-    b" readonly property var m: ModelFactory.create('KeyboardLayoutModel', r, {});"
+    b"import QtQml; import Gremlin.Backend; QtObject { id: r;"
+    b" readonly property var m: KeyboardLayoutModel {};"
     b" property var g: m.groups; property bool u: m.canUndo }",
     QtCore.QUrl(),
 )
@@ -284,9 +346,8 @@ print("BUILT" if built is not None and built.property("m") is not None
 
 
 def test_qml_builds_the_model() -> None:
-    # A property notified by a base-class signal crashes QML building the
-    # type (as HardwareLayoutModel did); a child process so a crash fails
-    # this test instead of the run.
+    # QML makes the Rust model directly (import Gremlin.Backend); a child
+    # process so a crash fails this test instead of the run.
     import os
     import pathlib
     import sys
@@ -327,7 +388,7 @@ def test_key_names_do_not_depend_on_which_lookup_ran_first(
 # -- AD4 (SHAKE-JOURNEYS SJ-01): a key with no actions is kept --------------
 
 
-def _save_and_reopen(path: Path) -> KeyboardLayoutModel:
+def _save_and_reopen(path: Path) -> RustKeyboardPage:
     """File > Save (the profile, then the held layouts), then the profile
     opened again on a fresh page."""
     from gremlin.modules import store
@@ -337,8 +398,7 @@ def _save_and_reopen(path: Path) -> KeyboardLayoutModel:
     reopened = Profile()
     reopened.from_xml(path)
     shared_state.current_profile = reopened
-    keyboard_store().load()
-    return KeyboardLayoutModel()
+    return RustKeyboardPage()
 
 
 def _keyboard_file(modules: Path) -> Path:
@@ -347,7 +407,7 @@ def _keyboard_file(modules: Path) -> Path:
 
 
 def test_a_key_with_no_actions_is_kept_at_save_and_reopen(
-    page: KeyboardLayoutModel, modules: Path, tmp_path: Path
+    page: RustKeyboardPage, modules: Path, tmp_path: Path
 ) -> None:
     _keyboard_file(modules)
     _add(page, A)
@@ -372,8 +432,30 @@ def test_a_key_with_no_actions_is_kept_at_save_and_reopen(
         again.deleteLater()
 
 
+def test_a_key_is_kept_when_the_keyboard_has_no_module_file_yet(
+    page: object, modules: Path, tmp_path: Path
+) -> None:
+    """SJ-01 regression (journey j11 seed 4): with no Keyboard module file,
+    File > Save made the file and kept the added key (05 S133)."""
+    import json
+
+    from gremlin.modules import store
+
+    assert not store.module_file("Keyboard", str(dill.UUID_Keyboard)).exists()
+    _add(page, A)
+    assert store.has_pending()
+    again = _save_and_reopen(tmp_path / "p.xml")
+    try:
+        assert _keys(again) == [key_row(A)]
+        written = store.module_file("Keyboard", str(dill.UUID_Keyboard))
+        doc = json.loads(written.read_text(encoding="utf-8"))
+        assert doc["layout"]["order"] == [f"key:{A[0]}"]
+    finally:
+        again.deleteLater()
+
+
 def test_discard_drops_an_unsaved_added_key(
-    page: KeyboardLayoutModel, modules: Path, tmp_path: Path
+    page: RustKeyboardPage, modules: Path, tmp_path: Path
 ) -> None:
     from gremlin.modules import store
 
@@ -388,7 +470,7 @@ def test_discard_drops_an_unsaved_added_key(
     reopened = Profile()
     reopened.from_xml(path)
     shared_state.current_profile = reopened
-    again = KeyboardLayoutModel()
+    again = RustKeyboardPage()
     try:
         assert _keys(again) == []
     finally:
@@ -399,7 +481,7 @@ def test_discard_drops_an_unsaved_added_key(
 
 
 def test_viewing_a_key_with_no_actions_creates_no_input(
-    page: KeyboardLayoutModel, modules: Path, tmp_path: Path
+    page: RustKeyboardPage, modules: Path, tmp_path: Path
 ) -> None:
     """Selecting a key row with no actions and opening its pane (input or
     Add Action) leaves the profile alone: no input, not unsaved, and Save

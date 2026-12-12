@@ -15,6 +15,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import config, logical_device_file
@@ -35,7 +37,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -191,6 +193,6 @@ def test_logical_device_card_shows_without_a_file(modules: Path) -> None:
         module_model._CFG_SHOW_STUBS,
         False,
     )
-    card = module_model.ModuleListModel().cardMap("logical")
+    card = rust_modules.ModuleListModel().cardMap("logical")
     assert card.get("name") == "Logical Device"
     assert card.get("direction") == "source"

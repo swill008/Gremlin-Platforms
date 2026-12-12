@@ -24,6 +24,7 @@ import time
 from collections.abc import Callable, Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtTest
 
 from gremlin import clock, settings_layout, watchdog
@@ -32,7 +33,7 @@ from gremlin.config import Configuration
 
 @pytest.fixture(autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 

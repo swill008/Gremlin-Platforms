@@ -45,6 +45,7 @@ from typing import Any, cast
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 import dill
@@ -72,7 +73,7 @@ from gremlin.types import Event, HatDirection, InputType, MouseButton
 _ROOT = Path(__file__).resolve().parents[2]
 _STICK = uuid.UUID("55555555-6666-7777-8888-999999999999")
 _OTHER_STICK = uuid.UUID("11111111-2222-3333-4444-555555555555")
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 # Qt objects a test made and other objects still point at (signal links);
 # _release_kept unhooks them from the program-wide signals after the test.
 _KEEP: list[object] = []
@@ -1344,7 +1345,10 @@ def test_save_with_the_pane_open_leaves_the_draft_alone(
     reason="GL-164: a key added with Add Key has no binding to add an action to",
 )
 def test_a_new_key_can_get_its_first_action(profile: Profile) -> None:
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin.ui.profile import InputItemModel
 
     # The Keyboard page's model (05 S128).

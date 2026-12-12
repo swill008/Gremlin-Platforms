@@ -14,7 +14,6 @@ from pathlib import Path
 sys.path.append(".")
 
 import gremlin.ui.device as device  # noqa: E402
-import gremlin.ui.module_inputs as module_inputs  # noqa: E402
 import gremlin.ui.osc_device_model as osc_device_model  # noqa: E402
 from gremlin import settings_layout
 from gremlin.config import Configuration  # noqa: E402
@@ -40,12 +39,26 @@ def test_the_setting_is_not_registered_or_laid_out() -> None:
 
 def test_no_list_model_has_the_icon_strip_roles() -> None:
     for model in (
-        device.Device,
-        module_inputs.ModuleClaimedInputModel,
         osc_device_model.OscDeviceManagementModel,
     ):
         names = {bytes(n.data()) for n in model.roles.values()}
         assert not names & _GONE_ROLES, model.__name__
+    # The input list of a device is Rust (H25): its roles as the model names them.
+    from gremlin.ui import device_models
+
+    names = {
+        bytes(n.data()) for n in device_models.new_device().roleNames().values()
+    }
+    assert not names & _GONE_ROLES
+    # The Device Bindings list is Rust (H17): its roles as the model names them.
+    from rust_viewer import (
+        ModuleClaimedInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    claimed = ModuleClaimedInputModel()
+    names = {bytes(n.data()) for n in claimed.roleNames().values()}
+    assert not names & _GONE_ROLES
+    claimed.delete()
     assert not hasattr(device, "_generate_action_sequence_descriptor")
     assert not hasattr(device, "KeyboardManagerModel")
 

@@ -134,9 +134,9 @@ def test_clear_and_bounded() -> None:
 
 
 def test_input_monitor_tab_model() -> None:
-    from gremlin.ui.live_debug import InputMonitor
+    import rust_live_log  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputMonitor()
+    model = rust_live_log.Model("InputMonitor")
     assert not model.monitoring
     model.monitoring = True
     assert input_monitor.enabled()

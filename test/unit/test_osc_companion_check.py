@@ -140,7 +140,7 @@ import gremlin.osc as gosc
 # OscRuntime is a SingletonDecorator: patch the class it wraps.
 gosc.OscRuntime.klass._bind = lambda self, report=True: None
 gosc.port_holder = lambda port, host='': None
-import gremlin.osc_companion_check  # registers OscCompanionCheck
+import gremlin.osc_companion_check
 import joystick_gremlin
 from PySide6 import QtCore, QtQml, QtQuick, QtTest
 app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])

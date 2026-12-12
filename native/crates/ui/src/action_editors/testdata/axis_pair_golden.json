@@ -1,0 +1,5645 @@
+[
+{
+"name": "ap-0",
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"here": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"steps": [
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+2
+],
+[
+"show",
+2
+],
+[
+"show",
+2
+],
+[
+"show",
+2
+],
+[
+"show",
+1
+],
+[
+"show",
+2
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"98193459-63aa-8f17-b748-c7ff02e922f7",
+false,
+false
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+null,
+null
+]
+],
+[
+"show",
+1
+],
+[
+"switch",
+"caf3cf41-02e4-ce3a-3b5a-e3899f9c00ef",
+false,
+false
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+null,
+"JoystickButton",
+1
+]
+],
+[
+"set",
+1,
+[
+null,
+"JoystickButton",
+2
+]
+],
+[
+"show",
+2
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+1
+],
+[
+"switch",
+"8e793532-663e-043d-9994-c425c42aa6f7",
+false,
+false
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+null
+]
+],
+[
+"switch",
+"eef9559f-b702-e3e3-56f7-f6db116bae76",
+false,
+false
+],
+[
+"show",
+2
+],
+[
+"switch",
+"77e19466-4179-a8f7-cb6a-5a53309909f3",
+false,
+false
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+]
+],
+[
+"show",
+2
+],
+[
+"show",
+1
+],
+[
+"show",
+1
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"show",
+2
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"switch",
+"354324f6-383a-899a-23be-436456e00121",
+false,
+true
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+1
+],
+[
+"switch",
+"cee07a8e-f6d6-e741-93b1-08ba665fd1a2",
+false,
+false
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+],
+[
+"switch",
+"11527219-b62a-7eec-1a6f-1e5de519e192",
+false,
+true
+]
+],
+"results": [
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"edit_noted",
+"backend:library.get_action:98193459-63aa-8f17-b748-c7ff02e922f7",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:caf3cf41-02e4-ce3a-3b5a-e3899f9c00ef",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:8e793532-663e-043d-9994-c425c42aa6f7",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+null
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:eef9559f-b702-e3e3-56f7-f6db116bae76",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+null
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+null
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:77e19466-4179-a8f7-cb6a-5a53309909f3",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+null
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:354324f6-383a-899a-23be-436456e00121",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:cee07a8e-f6d6-e741-93b1-08ba665fd1a2",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:11527219-b62a-7eec-1a6f-1e5de519e192",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+}
+]
+},
+{
+"name": "ap-1",
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"here": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"steps": [
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"4c44b5e3-73cb-5562-df8f-5fb4a7e1f15e",
+false,
+false
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"2e38b2da-1fe3-a900-a8bf-3d3df91b9490",
+false,
+false
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"0f418cb5-9a78-b136-911f-d2c9b13bcc59",
+false,
+false
+],
+[
+"switch",
+"7ec02e58-c255-0088-58c4-859a8d93401e",
+false,
+false
+],
+[
+"show",
+1
+],
+[
+"switch",
+"92c5ff1f-3fa6-7046-7513-6dfb08d0b469",
+false,
+true
+],
+[
+"show",
+2
+],
+[
+"switch",
+"7bd9520a-5c94-ba04-d7a7-1bbe70a64c5f",
+false,
+true
+],
+[
+"switch",
+"bf0309df-b2a8-6dc0-8381-935c2be48ec1",
+false,
+true
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+1
+],
+[
+"show",
+2
+],
+[
+"show",
+2
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+2
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"switch",
+"c264cfea-eb6e-c97d-6a49-9793c59b7357",
+false,
+false
+],
+[
+"show",
+2
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"f5c78a1d-7a6d-a4b8-dce3-800afc815094",
+false,
+true
+],
+[
+"set",
+1,
+[
+null,
+"JoystickAxis",
+null
+]
+],
+[
+"switch",
+"a1e8301e-3388-6fd2-727e-c7966df0b7a5",
+false,
+false
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"show",
+1
+],
+[
+"set",
+1,
+[
+null,
+"JoystickAxis",
+2
+]
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"set",
+2,
+[
+null,
+"JoystickButton",
+null
+]
+],
+[
+"show",
+1
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"switch",
+"27d0096a-a98e-a321-0e32-069968b9286b",
+false,
+true
+]
+],
+"results": [
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:4c44b5e3-73cb-5562-df8f-5fb4a7e1f15e",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:2e38b2da-1fe3-a900-a8bf-3d3df91b9490",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:0f418cb5-9a78-b136-911f-d2c9b13bcc59",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:7ec02e58-c255-0088-58c4-859a8d93401e",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:92c5ff1f-3fa6-7046-7513-6dfb08d0b469",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:7bd9520a-5c94-ba04-d7a7-1bbe70a64c5f",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:bf0309df-b2a8-6dc0-8381-935c2be48ec1",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"edit_noted",
+"backend:library.get_action:c264cfea-eb6e-c97d-6a49-9793c59b7357",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:f5c78a1d-7a6d-a4b8-dce3-800afc815094",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:a1e8301e-3388-6fd2-727e-c7966df0b7a5",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+2
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+2
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+2
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:27d0096a-a98e-a321-0e32-069968b9286b",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+"JoystickAxis",
+2
+],
+"axis2": [
+null,
+"JoystickButton",
+null
+],
+"view1": [
+null,
+"JoystickAxis",
+2
+],
+"view2": [
+null,
+null,
+null
+]
+}
+}
+]
+},
+{
+"name": "ap-2",
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"here": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"steps": [
+[
+"show",
+1
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+2
+]
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+2
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+],
+[
+"set",
+1,
+[
+null,
+"JoystickButton",
+null
+]
+],
+[
+"show",
+2
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+2
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+]
+],
+[
+"show",
+2
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"show",
+2
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+1,
+[
+null,
+null,
+1
+]
+],
+[
+"show",
+1
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+]
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"fa33b5a2-3c4b-d225-fb25-5d123ccb6b70",
+false,
+false
+],
+[
+"switch",
+"cb9b62cc-b680-6f78-1d17-a240d78ae6b8",
+false,
+true
+],
+[
+"show",
+1
+],
+[
+"switch",
+"c70fe84c-ee7d-e938-8cb6-ea9d2a7e2b7a",
+false,
+false
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"show",
+2
+],
+[
+"switch",
+"6749af97-144a-c7ad-43b1-13243597d173",
+false,
+false
+],
+[
+"show",
+1
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"show",
+2
+],
+[
+"show",
+1
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+2
+],
+[
+"show",
+2
+],
+[
+"switch",
+"618f4183-8340-777b-bc49-02c5f4a45da3",
+false,
+false
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+]
+],
+"results": [
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+2
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:fa33b5a2-3c4b-d225-fb25-5d123ccb6b70",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:cb9b62cc-b680-6f78-1d17-a240d78ae6b8",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:c70fe84c-ee7d-e938-8cb6-ea9d2a7e2b7a",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:6749af97-144a-c7ad-43b1-13243597d173",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:618f4183-8340-777b-bc49-02c5f4a45da3",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+}
+}
+]
+},
+{
+"name": "ap-3",
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"here": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"steps": [
+[
+"show",
+1
+],
+[
+"switch",
+"dd8202e5-a38a-8e83-8a59-036c2d3e0121",
+false,
+true
+],
+[
+"show",
+2
+],
+[
+"switch",
+"SAME",
+true,
+false
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+null,
+"JoystickButton",
+1
+]
+],
+[
+"switch",
+"SAME",
+true,
+true
+],
+[
+"show",
+2
+],
+[
+"set",
+1,
+[
+null,
+"JoystickButton",
+1
+]
+],
+[
+"switch",
+"d14aaed3-b386-8971-162e-db6d56b3d748",
+false,
+false
+],
+[
+"show",
+2
+],
+[
+"switch",
+"72a73525-3e3e-9719-b5ea-a35b76a5bfdc",
+false,
+false
+],
+[
+"switch",
+"574e3e05-061e-5d42-a6af-b4b3ce707652",
+false,
+true
+],
+[
+"show",
+2
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+],
+[
+"switch",
+"14bfb678-847b-2ad1-b36b-a69128478246",
+false,
+true
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+]
+],
+[
+"switch",
+"edb504a6-c62f-47a0-f5a4-cc0a82fb7ea4",
+false,
+true
+],
+[
+"switch",
+"68dd8b02-eff0-c3c8-0b38-9c7ed2a38d26",
+false,
+false
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+]
+],
+[
+"switch",
+"28bdbe99-88ec-466e-806c-1332cdbb54d9",
+false,
+true
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"show",
+1
+],
+[
+"switch",
+"76fbcd6c-5b44-178a-8667-1729b31ec180",
+false,
+true
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+]
+],
+[
+"switch",
+"c16a53e7-d1bf-1665-db54-c227ab2bad0f",
+false,
+true
+],
+[
+"set",
+1,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+2
+]
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"4c809a5a-a467-d6dc-b3af-ad8ec07d9177",
+false,
+false
+],
+[
+"set",
+2,
+[
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+]
+],
+[
+"switch",
+"7d7a19b7-a9e9-8a74-e1f9-da6f2ae27fb3",
+false,
+true
+],
+[
+"show",
+1
+],
+[
+"switch",
+"e72c7324-82fe-0161-1c23-181c19e76e8f",
+false,
+false
+],
+[
+"show",
+1
+],
+[
+"switch",
+"9e302f26-8623-0c61-9924-8c6f9009a711",
+false,
+true
+],
+[
+"show",
+2
+],
+[
+"set",
+1,
+[
+null,
+"JoystickButton",
+null
+]
+]
+],
+"results": [
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:dd8202e5-a38a-8e83-8a59-036c2d3e0121",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickAxis",
+2
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:d14aaed3-b386-8971-162e-db6d56b3d748",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:72a73525-3e3e-9719-b5ea-a35b76a5bfdc",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:574e3e05-061e-5d42-a6af-b4b3ce707652",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+null,
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:14bfb678-847b-2ad1-b36b-a69128478246",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:edb504a6-c62f-47a0-f5a4-cc0a82fb7ea4",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:68dd8b02-eff0-c3c8-0b38-9c7ed2a38d26",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000002",
+"JoystickButton",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:28bdbe99-88ec-466e-806c-1332cdbb54d9",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:76fbcd6c-5b44-178a-8667-1729b31ec180",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:c16a53e7-d1bf-1665-db54-c227ab2bad0f",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickButton",
+2
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"edit_noted",
+"backend:library.get_action:4c809a5a-a467-d6dc-b3af-ad8ec07d9177",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:7d7a19b7-a9e9-8a74-e1f9-da6f2ae27fb3",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis1View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+"00000000-0000-0000-0000-000000000001",
+"JoystickAxis",
+1
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"edit_noted",
+"backend:library.get_action:e72c7324-82fe-0161-1c23-181c19e76e8f",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"backend:library.used_elsewhere:",
+"backend:library.get_action:9e302f26-8623-0c61-9924-8c6f9009a711",
+"backend:library.adopt:",
+"backend:binding.append_action:0",
+"backend:binding.remove_action:0",
+"backend:binding.rootActionChanged:"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+"JoystickButton",
+1
+]
+}
+},
+{
+"effects": [
+"sig:axis2View.changed"
+],
+"state": {
+"axis1": [
+null,
+null,
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"state": {
+"axis1": [
+null,
+"JoystickButton",
+null
+],
+"axis2": [
+null,
+null,
+null
+],
+"view1": [
+null,
+null,
+null
+],
+"view2": [
+null,
+null,
+null
+]
+}
+}
+]
+}
+]

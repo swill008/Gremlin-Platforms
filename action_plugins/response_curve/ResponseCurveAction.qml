@@ -12,7 +12,7 @@ import Qt.labs.qmlmodels
 
 import QtCharts
 
-import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Base
 import Gremlin.Menus
 import Gremlin.Profile

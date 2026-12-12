@@ -53,17 +53,29 @@ NoMod = QtCore.Qt.KeyboardModifier.NoModifier
 Ctrl = QtCore.Qt.KeyboardModifier.ControlModifier
 Left = QtCore.Qt.MouseButton.LeftButton
 
-# Every style rename that reaches the store (one per leave, never two).
+# Every style rename that reaches the store (one per leave, never two): the
+# Library's Rust options model writes the style list through its backend;
+# a write that swaps one name for another is a rename.
 style_calls: list = []
-_real_rename_style = device_map_options.rename_style
+from gremlin.ui import rust_install  # noqa: E402
+
+_real_cfg_set = rust_install._DeviceMapBackend.cfg_set
 
 
-def _counted_rename_style(name: str, kind: str, new_name: str) -> bool:
-    style_calls.append([name, new_name])
-    return _real_rename_style(name, kind, new_name)
+def _counted_cfg_set(section: str, group: str, name: str, value: tuple) -> None:
+    if (group, name) != ("internal", "styles"):
+        _real_cfg_set(section, group, name, value)
+        return
+    before = {(s["kind"], s["name"]) for s in device_map_options.styles()}
+    _real_cfg_set(section, group, name, value)
+    after = {(s["kind"], s["name"]) for s in device_map_options.styles()}
+    gone = sorted(n for _, n in before - after)
+    came = sorted(n for _, n in after - before)
+    if len(gone) == 1 and len(came) == 1:
+        style_calls.append([gone[0], came[0]])
 
 
-device_map_options.rename_style = _counted_rename_style
+rust_install._DeviceMapBackend.cfg_set = staticmethod(_counted_cfg_set)
 
 
 def result(name: str, value: object) -> None:

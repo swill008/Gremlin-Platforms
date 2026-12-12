@@ -20,6 +20,7 @@ import shutil
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization
@@ -32,7 +33,7 @@ _UNPLUGGED = "{DEADBEEF-0000-0000-0000-000000000000}"
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -55,7 +56,9 @@ def saved() -> Iterator[tuple[pathlib.Path, str]]:
 
 
 def test_unplugged_device_save_is_refused(saved: tuple[pathlib.Path, str]) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     path, _guid = saved
     before = path.read_bytes()
@@ -68,7 +71,9 @@ def test_unplugged_device_save_is_refused(saved: tuple[pathlib.Path, str]) -> No
 
 
 def test_connected_device_saves(saved: tuple[pathlib.Path, str]) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     path, guid = saved
     model = DriverInputModel()
@@ -82,7 +87,9 @@ def test_connected_device_saves(saved: tuple[pathlib.Path, str]) -> None:
 
 @pytest.mark.parametrize("name", ["Keyboard", "OSC"])
 def test_keyboard_and_osc_are_never_blocked(name: str) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    from rust_modules import (
+        DriverInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = DriverInputModel()
     model.loadDevice("", name)

@@ -27,6 +27,7 @@ from xml.etree import ElementTree
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 import dill
@@ -51,7 +52,7 @@ from gremlin.user_script import Script
 _STICK = uuid.UUID("55555555-6666-7777-8888-999999999999")
 _OTHER = uuid.UUID("11111111-2222-3333-4444-555555555555")
 _THIRD = uuid.UUID("22222222-3333-4444-5555-666666666666")
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 # Qt objects a test made that hook into the program-wide signals; unhooked
 # after the test so a later profile change doesn't reach them.
 _KEEP: list[QtCore.QObject] = []

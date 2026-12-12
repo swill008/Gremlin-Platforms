@@ -14,10 +14,13 @@ from __future__ import annotations
 import sys
 
 sys.path.append(".")
+sys.path.append("test")
 
 from collections.abc import Iterator
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization
@@ -27,14 +30,15 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
 
 @pytest.fixture
 def model() -> object:
-    from gremlin.ui.module_model import DriverInputModel
+
+    DriverInputModel = rust_modules.DriverInputModel  # noqa: N806
 
     devices = device_initialization.physical_devices()
     guid = str(next(d for d in devices if d.name == "pJoy Pro").device_guid)
@@ -92,6 +96,10 @@ def test_another_device_starts_without_steps(model: object) -> None:
 
 
 def test_steps_are_capped(model: object) -> None:
-    for i in range(model.UNDO_STEPS + 20):
+    for i in range(100 + 20):
         model.setFriendly(0, f"name {i}")
-    assert len(model._undo) == model.UNDO_STEPS
+    # 100 kept: the 100th Undo is the last one.
+    for _ in range(100):
+        assert model.canUndo
+        model.undo()
+    assert not model.canUndo

@@ -31,9 +31,11 @@ _F = 0x21  # scan code of F
 
 
 def story(j: Journey) -> None:
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
     import dill
     from gremlin.types import InputType
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row
+    from gremlin.ui.keyboard_layout import key_row
     from gremlin.ui.util import InputListenerModel
 
     out = j.out
@@ -43,7 +45,7 @@ def story(j: Journey) -> None:
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(lambda: j.ev("keyboardPane()"), "the Keyboard page item")
     layout = j.wait_until(
-        lambda: page.findChild(KeyboardLayoutModel), "the page's layout model"
+        lambda: rust_keyboard_layout.find_in(page), "the page's layout model"
     )
     add_key = j.wait_until(
         lambda: next(
@@ -76,7 +78,9 @@ def story(j: Journey) -> None:
     editor = layout.paneModel
     out["bindings-shown"] = editor.rowCount()
     binding = editor.data(editor.index(0, 0), 0x0100 + 1)
-    root = binding.rootAction
+    from gremlin.ui.rust_action_editors import editor_of
+
+    root = editor_of(binding.rootAction)
     out["offered"] = "Map to vJoy" in root.compatibleActions
     root.appendAction("Map to vJoy", "children")
     vjoy_editor = root.getActions("children")[0]

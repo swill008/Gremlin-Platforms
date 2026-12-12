@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -79,8 +80,8 @@ ApplicationWindow {
     property var preview: null
 
     ListModel { id: _deviceModel }
-    // Made by ModelFactory, freed with this window (memory-qml-factory.md).
-    readonly property HardwareProfile _hw: ModelFactory.create("HardwareProfile", _win, {})
+    // The Rust DevicePackModel (Gremlin.Backend); it lives as long as this window.
+    readonly property DevicePackModel _hw: DevicePackModel {}
     Connections {
         target: _hw
         function onPackExported(raw) {

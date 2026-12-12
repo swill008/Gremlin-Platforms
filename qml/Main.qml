@@ -502,7 +502,7 @@ ApplicationWindow {
     onConfigureWinChanged: Registry.track("DialogConfigureModule.qml", configureWin)
 
     readonly property ModuleListModel _moduleModel:
-        ModelFactory.create("ModuleListModel", _root, {})
+        ModuleListModel {}
 
     // The card's device name (its folder is found from it and its id).
     function cardDeviceName(card) {
@@ -1434,8 +1434,8 @@ ApplicationWindow {
     }
 
     // Debug › Tracing (main_commands.js): tracing on or off (D-01-TRACE).
-    readonly property TraceSwitch _tracing:
-        ModelFactory.create("TraceSwitch", _root, {})
+    // The Rust TraceSwitch (Gremlin.Backend).
+    readonly property TraceSwitch _tracing: TraceSwitch {}
 
     // Tools › Input Tester… (main_commands.js, D-02-INPUT-TESTER): starts
     // the separate tester program; a message when it can't.
@@ -1737,8 +1737,7 @@ ApplicationWindow {
 
     // The one locked-while-running rule (B5a, 06 S13): Run asks about
     // open action panes only when it starts a Run.
-    readonly property EditLock _editLock:
-        ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _editLock: EditLock {}
 
     // toggleRun(): Save / Discard / Cancel for an action pane with changes.
     DismissibleDialog {

@@ -45,9 +45,11 @@ def _setup_windows(j: Journey) -> list[str]:
 
 
 def _tick_first(j: Journey, setup: object) -> None:
-    from gremlin.ui.module_model import DriverInputModel
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 
-    driver = j.wait_until(lambda: setup.findChild(DriverInputModel), "the controls")
+    driver = j.wait_until(
+        lambda: rust_modules.find(setup, "DriverInputModel"), "the controls"
+    )
     j.wait_until(lambda: driver.rowCount() > 0, "the control rows")
     names = {int(k): bytes(v).decode() for k, v in driver.roleNames().items()}
     role = next(r for r, n in names.items() if n == "claimed")
@@ -99,7 +101,8 @@ def s40(j: Journey) -> None:
 def _keyboard_pane(j: Journey) -> object:
     """The Keyboard page opened, F added (Add Key, then F) and its pane
     edited but not OK'd. Returns the pane's leave question."""
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.ui.util import InputListenerModel
 
     state = j.backend.ui_state
@@ -107,7 +110,7 @@ def _keyboard_pane(j: Journey) -> object:
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(lambda: j.ev("keyboardPane()"), "the Keyboard page item")
     layout = j.wait_until(
-        lambda: page.findChild(KeyboardLayoutModel), "the page's layout model"
+        lambda: rust_keyboard_layout.find_in(page), "the page's layout model"
     )
     add_key = j.wait_until(
         lambda: next(
@@ -122,7 +125,9 @@ def _keyboard_pane(j: Journey) -> object:
     j.key(_F, False)
     j.wait_until(lambda: layout.paneModel is not None, "the pane on F")
     editor = layout.paneModel
-    root = editor.data(editor.index(0, 0), 0x0100 + 1).rootAction
+    from gremlin.ui.rust_action_editors import editor_of
+
+    root = editor_of(editor.data(editor.index(0, 0), 0x0100 + 1).rootAction)
     root.appendAction("Map to vJoy", "children")
     j.wait_until(
         lambda: j.ev("actionPane.hasUnsaved()", page), "the pane's unsaved edit"

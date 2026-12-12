@@ -36,9 +36,10 @@ sha1 = "0.10.6"
 sha2 = "0.10.9"
 # Profile XML reading (core profile_xml.rs); the writer is our own.
 roxmltree = "0.21.3"
-# Device Pack (.gmap zip) and History snapshot (zlib) reading and writing; pure-Rust miniz_oxide backend.
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
-flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+# Device Pack (.gmap zip) and History snapshot (zlib) reading and writing; the C zlib backend
+# (libz-sys, built from its bundled zlib source) so deflate output equals Python's zlib byte for byte.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib"] }
 base64 = "0.22"
 # Embedded Python for user scripts (scripting crate only). Build finds the
 # interpreter through PYO3_PYTHON (or `python` on PATH); see scripting/src/lib.rs.

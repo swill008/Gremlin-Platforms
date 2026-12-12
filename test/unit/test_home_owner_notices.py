@@ -21,6 +21,8 @@ import pathlib
 from types import SimpleNamespace
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import config
@@ -54,7 +56,7 @@ def _vjoy() -> SimpleNamespace:
 def setup(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):  # noqa: ANN201
     from gremlin import device_initialization
 
-    QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    qt_app.app()
     monkeypatch.setattr(config, "_config_file_path", str(tmp_path / "c.json"))
     monkeypatch.delitem(
         SingletonMetaclass._instances, config.Configuration, raising=False
@@ -66,36 +68,36 @@ def setup(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path):  # noqa: ANN
     monkeypatch.setattr(device_initialization, "vjoy_devices", lambda: [_vjoy()])
     monkeypatch.setattr(module_model, "module_exists", lambda _name, _guid="": False)
     monkeypatch.setattr(module_model, "_show_stubs", lambda: True)
-    monkeypatch.setattr(module_model.ModuleListModel, "_stacks", lambda _self: [])
     monkeypatch.setattr(module_model, "apply_cant_send", lambda _rows: [])
     wires: list[tuple[str, str, int]] = []
     monkeypatch.setattr(module_model, "_profile_wire_maps", lambda: list(wires))
-    model = module_model.ModuleListModel()
-    model._dest_timer.stop()
+    model = rust_modules.ModuleListModel()
     yield model, wires
     model.deleteLater()
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
 
 
-def _row(model: module_model.ModuleListModel, slug: str) -> module_model.ModuleRow:
+def _row(model: rust_modules.ModuleListModel, slug: str) -> module_model.ModuleRow:
     return next(r for r in model._rows if r.slug == slug)
 
 
 def test_driven_by_follows_the_bindings_notice(setup: tuple) -> None:
     model, wires = setup
-    vjoy = next(r for r in model._rows if r.vjoy_id == 1)
-    assert vjoy.target == ""
+    def vjoy() -> object:
+        return next(r for r in model._rows if r.vjoy_id == 1)
+
+    assert vjoy().target == ""
     told: list[int] = []
     model.targetsChanged.connect(lambda: told.append(1))
     wires[:] = [(module_model.guid_key(_STICK), "vjoy", 1)]
     signal.bindingsChanged.emit()
-    assert vjoy.target == "Throttle"
+    assert vjoy().target == "Throttle"
     assert _row(model, "throttle").target == "vJoy 1"
     assert told == [1]
     # Delete Mode / an undo: the same notice takes it away again.
     wires[:] = []
     signal.bindingsChanged.emit()
-    assert vjoy.target == ""
+    assert vjoy().target == ""
 
 
 def test_a_full_reload_tells_the_header(setup: tuple) -> None:
@@ -142,21 +144,27 @@ def test_cards_show_the_users_name_and_follow_it(setup: tuple) -> None:
 
 
 def test_a_module_file_notice_drops_the_claim_copies(setup: tuple) -> None:
+    from gremlin.ui import rust_install
+
     model, _wires = setup
-    model._dest_targets["vjoy_1"] = (1, {"buttons": [1]})
-    model._source_claims["throttle"] = (0.0, None, {"buttons": [1]})
-    told: list[int] = []
-    model.claimsChanged.connect(lambda: told.append(1))
-    signal.moduleFilesChanged.emit()
-    assert model._dest_targets == {}
-    assert model._source_claims == {}
-    assert told == [1]
+    backend = rust_install._modules_backend
+    cleared: list[int] = []
+    real = backend.clear_claims  # type: ignore[union-attr]
+    backend.clear_claims = lambda m: (cleared.append(m), real(m))  # type: ignore[union-attr]
+    try:
+        told: list[int] = []
+        model.claimsChanged.connect(lambda: told.append(1))
+        signal.moduleFilesChanged.emit()
+        assert cleared, "the list's claim copies were not dropped"
+        assert told == [1]
+    finally:
+        del backend.clear_claims  # type: ignore[union-attr]
 
 
 def test_the_device_mapping_editor_file_watch_follows_the_store_notice(
     setup: tuple,
 ) -> None:
-    watch = module_model.ModuleFileWatch()
+    watch = rust_modules.ModuleFileWatch()
     told: list[int] = []
     watch.changed.connect(lambda: told.append(1))
     signal.moduleFilesChanged.emit()

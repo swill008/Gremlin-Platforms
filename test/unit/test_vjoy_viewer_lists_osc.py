@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 import pytest
-import shiboken6
+import rust_viewer  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import run_scope, shared_state
@@ -25,7 +25,7 @@ from gremlin.modules import ids, output, store
 from gremlin.modules import runtime as module_runtime
 from gremlin.profile import Profile
 from gremlin.types import Event, InputType
-from gremlin.ui import module_pairing, pair_live
+from gremlin.ui import module_pairing, rust_install
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     _app,
     folder,
@@ -42,19 +42,18 @@ _SOURCES = [
 
 
 @pytest.fixture
-def new_card() -> Iterator[Callable[[], pair_live.PairLiveThrottle]]:
+def new_card() -> Iterator[Callable[[], rust_viewer.PairLiveThrottle]]:
     """Live cards made by a test, deleted at its end: a card left alive keeps
     answering bindings notices in later tests (CI 38277644763)."""
-    made: list[pair_live.PairLiveThrottle] = []
+    made: list[rust_viewer.PairLiveThrottle] = []
 
-    def make() -> pair_live.PairLiveThrottle:
-        made.append(pair_live.PairLiveThrottle())
+    def make() -> rust_viewer.PairLiveThrottle:
+        made.append(rust_viewer.PairLiveThrottle())
         return made[-1]
 
     yield make
     for card in made:
-        if shiboken6.isValid(card):
-            shiboken6.delete(card)
+        card.delete()
 
 
 class _Button:
@@ -142,16 +141,16 @@ def test_the_viewer_lists_the_wire(
     monkeypatch: pytest.MonkeyPatch,
     source: uuid.UUID,
     label: str,
-    new_card: Callable[[], pair_live.PairLiveThrottle],
+    new_card: Callable[[], rust_viewer.PairLiveThrottle],
 ) -> None:
     _cards(folder, monkeypatch, source)
-    devices = _rows(module_pairing.ModulePairDeviceModel())
+    devices = _rows(rust_viewer.ModulePairDeviceModel())
     card = next(
         (row for row in devices if uuid.UUID(str(row["guid"]).strip("{}")) == source),
         None,
     )
     assert card is not None, devices
-    buttons = module_pairing.ModulePairButtonModel()
+    buttons = rust_viewer.ModulePairButtonModel()
     buttons.guid = card["guid"]
     buttons.deviceName = card["deviceName"]
     rows = _rows(buttons)
@@ -199,7 +198,7 @@ def test_the_lights_follow_the_input_and_the_output(
     monkeypatch: pytest.MonkeyPatch,
     source: uuid.UUID,
     label: str,
-    new_card: Callable[[], pair_live.PairLiveThrottle],
+    new_card: Callable[[], rust_viewer.PairLiveThrottle],
 ) -> None:
     _cards(folder, monkeypatch, source)
     dev = _FakeVJoy()
@@ -210,7 +209,7 @@ def test_the_lights_follow_the_input_and_the_output(
         with (
             mock.patch.object(output, "_open_vjoy", return_value=dev),
             mock.patch.object(output, "_opened_vjoy", return_value=dev),
-            mock.patch.object(pair_live, "_gremlin_running", return_value=True),
+            mock.patch.object(rust_install, "_gremlin_running", return_value=True),
         ):
             live = new_card()
             live.guid = str(source)  # pyright: ignore[reportAttributeAccessIssue]
@@ -259,14 +258,14 @@ def test_the_card_shows_without_a_module_file(
     map_button(profile, source, 1, 30)
     name = "OSC" if source == ids.OSC else "Logical Device"
     assert not store.exists(name, str(source))
-    devices = _rows(module_pairing.ModulePairDeviceModel())
+    devices = _rows(rust_viewer.ModulePairDeviceModel())
     card = next(
         (row for row in devices if uuid.UUID(str(row["guid"]).strip("{}")) == source),
         None,
     )
     assert card is not None, devices
     assert card["name"] in ("OSC", "Logical Device"), card
-    buttons = module_pairing.ModulePairButtonModel()
+    buttons = rust_viewer.ModulePairButtonModel()
     buttons.guid = card["guid"]
     buttons.deviceName = card["deviceName"]
     assert [row["label"] for row in _rows(buttons)] == [label]
@@ -275,7 +274,7 @@ def test_the_card_shows_without_a_module_file(
 def test_a_new_map_to_vjoy_is_polled(
     folder: Path,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
-    new_card: Callable[[], pair_live.PairLiveThrottle],
+    new_card: Callable[[], rust_viewer.PairLiveThrottle],
 ) -> None:
     """The live card polls a vJoy device first wired after it opened: the ids
     follow the bindings notice (03 S122a; D-01-OWNER-NOTICES)."""
@@ -287,8 +286,25 @@ def test_a_new_map_to_vjoy_is_polled(
     monkeypatch.setattr(shared_state, "current_profile", profile)
     live = new_card()
     live.guid = str(ids.LOGICAL_DEVICE)  # pyright: ignore[reportAttributeAccessIssue]
-    assert live._vjoy_ids == {}
-    map_button(profile, ids.LOGICAL_DEVICE, 1, 30)
-    signal.bindingsChanged.emit()
-    assert 1 in live._vjoy_ids.values()
-    assert live._vjoy_poll.isActive()
+    vjoy_guid = module_pairing.pairing._vjoy_guid(1)
+    assert vjoy_guid
+    dev = _FakeVJoy()
+    run_scope.begin()
+    try:
+        with (
+            mock.patch.object(output, "_open_vjoy", return_value=dev),
+            mock.patch.object(output, "_opened_vjoy", return_value=dev),
+            mock.patch.object(rust_install, "_gremlin_running", return_value=True),
+        ):
+            # Nothing is wired yet: the poll reads no vJoy device.
+            assert output.write_vjoy(1, "button", 30, True)
+            live._poll_vjoy()
+            assert live.vjoyButtonValue(vjoy_guid, 30) == 0.0
+            map_button(profile, ids.LOGICAL_DEVICE, 1, 30)
+            signal.bindingsChanged.emit()
+            # The notice made the card watch vJoy 1: its next poll reads it.
+            live._poll_vjoy()
+            assert live.vjoyButtonValue(vjoy_guid, 30) == 1.0
+    finally:
+        run_scope.stop()
+        run_scope._reset_for_tests()

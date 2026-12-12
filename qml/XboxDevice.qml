@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Device
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
@@ -40,11 +41,9 @@ Item {
     readonly property bool running:
         !!(typeof backend !== "undefined" && backend && backend.gremlinActive)
 
-    readonly property XboxPadSectionsModel _pads:
-        ModelFactory.create("XboxPadSectionsModel", _root)
+    readonly property XboxPadSectionsModel _pads: XboxPadSectionsModel {}
 
-    readonly property XboxDriverStatus _driver:
-        ModelFactory.create("XboxDriverStatus", _root)
+    readonly property XboxDriverStatus _driver: XboxDriverStatus {}
 
     readonly property WindowPlacement _place:
         ModelFactory.create("WindowPlacement", _root)

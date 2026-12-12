@@ -37,7 +37,8 @@ output.xbox_available = lambda: False
 output.xbox_error = lambda: ""
 
 import gremlin.ui.update_model as um  # noqa: E402
-from gremlin.ui import xbox_output_list, xbox_viewer  # noqa: E402
+from gremlin import pairing  # noqa: E402
+from gremlin.ui import rust_install  # noqa: E402
 
 um.startup = lambda *a, **k: None
 
@@ -49,28 +50,35 @@ BOUND: dict = {
     3: {GUID: {"x"}},
 }
 output.xbox_pads_on = lambda: [1, 2]
-xbox_output_list.pad_bindings = lambda: {k: dict(v) for k, v in BOUND.items()}
-xbox_output_list.device_label = lambda guid: DEVICE
-# Each list's source lines: one per bound control.
-xbox_output_list.incoming_list = lambda pad, target: (
-    [f"{DEVICE} · Button 1"]
-    if target.value in BOUND.get(pad, {}).get(GUID, set()) else []
-)
+pairing.device_label = lambda guid: DEVICE
 
 
-def _chips(pad: int) -> list[dict]:
-    if pad not in BOUND:
-        return []
-    button = {"identifier": 1, "label": "1", "kind": "button", "xboxTarget": "a",
-              "xboxLabel": "Xbox 360 1 · A", "xboxChip": "A"}
-    axis = {"identifier": 1, "label": "X", "kind": "axis",
-            "xboxTarget": "left_stick_x", "xboxLabel": "Xbox 360 1 · LSX",
-            "xboxChip": "LX"}
-    return [{"guid": GUID, "name": DEVICE, "axes": [axis] if pad == 1 else [],
-             "buttons": [button]}]
+# The Rust Xbox page reads the open profile through Python's backend: here the one
+# device has Axis 1 on the pad's left stick X and Button 1 on every other bound control.
+def _devices() -> list:
+    axis: list = []
+    button: list = []
+    for pad, found in BOUND.items():
+        for target in sorted(found.get(GUID, set())):
+            (axis if target == "left_stick_x" else button).append((pad, target))
+    rows = []
+    if axis:
+        rows.append(("axis", 1, "Axis 1", axis))
+    if button:
+        rows.append(("button", 1, "Button 1", button))
+    return [(GUID, DEVICE, rows)] if rows else []
 
 
-xbox_viewer.pad_chips = _chips
+def _bound() -> list:
+    return [
+        (pad, GUID, DEVICE, target)
+        for pad, found in BOUND.items()
+        for target in sorted(found.get(GUID, set()))
+    ]
+
+
+rust_install._XboxBackend.devices = staticmethod(_devices)  # type: ignore[method-assign]
+rust_install._XboxBackend.bound = staticmethod(_bound)  # type: ignore[method-assign]
 
 from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402
 

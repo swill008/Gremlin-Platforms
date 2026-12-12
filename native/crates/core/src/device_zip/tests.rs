@@ -16,15 +16,15 @@ use crate::profile_model::LoadContext;
 use crate::profile_xml::parse_element;
 use crate::stores::PackMembers;
 
-const LEFT: &str = "Left stick";
-const BRACED: &str = "{97B77B40-07D8-11F0-8028-444553540000}";
-const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";
-const GHOST: &str = "Ghost stick";
-const GHOST_GUID: &str = "{AAAAAAAA-0000-1111-2222-333344445555}";
-const BROKEN: &str = "Broken stick";
-const BROKEN_GUID: &str = "{BBBBBBBB-0000-1111-2222-333344445555}";
+pub(crate) const LEFT: &str = "Left stick";
+pub(crate) const BRACED: &str = "{97B77B40-07D8-11F0-8028-444553540000}";
+pub(crate) const LEFT_ID: &str = "97b77b40-07d8-11f0-8028-444553540000";
+pub(crate) const GHOST: &str = "Ghost stick";
+pub(crate) const GHOST_GUID: &str = "{AAAAAAAA-0000-1111-2222-333344445555}";
+pub(crate) const BROKEN: &str = "Broken stick";
+pub(crate) const BROKEN_GUID: &str = "{BBBBBBBB-0000-1111-2222-333344445555}";
 
-fn json_of(text: &str) -> Value {
+pub(crate) fn json_of(text: &str) -> Value {
     serde_json::from_str(text).unwrap()
 }
 
@@ -50,7 +50,7 @@ fn expected(case: &str) -> Value {
     })
 }
 
-fn profile() -> ProfileModel {
+pub(crate) fn profile() -> ProfileModel {
     ProfileModel::load(
         include_str!("testdata/profile.xml"),
         Some(PathBuf::from("profile.xml")),
@@ -60,12 +60,12 @@ fn profile() -> ProfileModel {
 }
 
 /// The module store and the program, as the Python run had them.
-struct Env {
+pub(crate) struct Env {
     broken_device_json: String,
 }
 
 impl Env {
-    fn new() -> Env {
+    pub(crate) fn new() -> Env {
         Env {
             broken_device_json: expected("setup_damaged")["files"]["exact/device.json"]
                 .as_str()

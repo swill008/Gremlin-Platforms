@@ -1,0 +1,1356 @@
+{
+ "devices": {
+  "Plain": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/device-photo.png"
+     }
+    ]
+   },
+   [
+    "device-photo.png"
+   ],
+   true
+  ],
+  "Stale": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/device-photo.png"
+     }
+    ]
+   },
+   [
+    "device-photo.png"
+   ],
+   false
+  ],
+  "Img": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/device-photo.png"
+     }
+    ],
+    "deviceImage": "pictures/di.png"
+   },
+   [
+    "device-photo.png",
+    "di.png"
+   ],
+   true
+  ],
+  "ImgMissing": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/device-photo.png"
+     }
+    ],
+    "deviceImage": "pictures/nope.png"
+   },
+   [
+    "device-photo.png"
+   ],
+   true
+  ],
+  "NoBg": [
+   {
+    "nodes": [
+     {
+      "shape": "rect"
+     }
+    ]
+   },
+   [
+    "device-photo.png"
+   ],
+   true
+  ],
+  "NoBgNoFile": [
+   {
+    "nodes": []
+   },
+   [],
+   true
+  ],
+  "BgNoPhoto": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/a.png"
+     }
+    ]
+   },
+   [
+    "a.png"
+   ],
+   false
+  ],
+  "Out": [
+   {
+    "direction": "dest",
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/a.png"
+     }
+    ]
+   },
+   [
+    "a.png"
+   ],
+   false
+  ],
+  "OutLeft": [
+   {
+    "direction": "dest",
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/a.png"
+     }
+    ]
+   },
+   [
+    "a.png",
+    "device-photo.png"
+   ],
+   false
+  ],
+  "Hidden": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/a.png",
+      "hidden": true
+     }
+    ]
+   },
+   [
+    "a.png"
+   ],
+   false
+  ],
+  "NoPhotoKind": [
+   {
+    "noPhoto": true,
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/a.png"
+     }
+    ],
+    "deviceImage": "pictures/di.png"
+   },
+   [
+    "a.png",
+    "di.png"
+   ],
+   false
+  ],
+  "Foreign": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "file:///<R>/other/x.png"
+     }
+    ]
+   },
+   [],
+   false
+  ],
+  "NodesNotList": [
+   {
+    "nodes": "x"
+   },
+   [],
+   false
+  ],
+  "TwoBg": [
+   {
+    "nodes": [
+     {
+      "shape": "rect"
+     },
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/a.png"
+     },
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": "pictures/b.png"
+     }
+    ]
+   },
+   [
+    "a.png",
+    "b.png"
+   ],
+   false
+  ],
+  "Weird Src": [
+   {
+    "nodes": [
+     {
+      "plane": "background",
+      "shape": "image",
+      "src": 7
+     }
+    ]
+   },
+   [],
+   false
+  ]
+ },
+ "photos": [
+  {
+   "name": "Plain",
+   "with_image": true,
+   "url": "file:///<R>/modules/Plain/pictures/device-photo.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "Plain",
+   "with_image": false,
+   "url": "file:///<R>/modules/Plain/pictures/device-photo.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "Stale",
+   "with_image": true,
+   "url": "file:///<R>/modules/Stale/pictures/device-photo.png?t=1700000000000000000",
+   "wants": [
+    [
+     "Stale",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Stale",
+   "with_image": false,
+   "url": "file:///<R>/modules/Stale/pictures/device-photo.png?t=1700000000000000000",
+   "wants": [
+    [
+     "Stale",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Img",
+   "with_image": true,
+   "url": "file:///<R>/modules/Img/pictures/di.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "Img",
+   "with_image": false,
+   "url": "file:///<R>/modules/Img/pictures/device-photo.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "ImgMissing",
+   "with_image": true,
+   "url": "file:///<R>/modules/ImgMissing/pictures/device-photo.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "ImgMissing",
+   "with_image": false,
+   "url": "file:///<R>/modules/ImgMissing/pictures/device-photo.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "NoBg",
+   "with_image": true,
+   "url": "",
+   "wants": [
+    [
+     "NoBg",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "NoBg",
+   "with_image": false,
+   "url": "",
+   "wants": [
+    [
+     "NoBg",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "NoBgNoFile",
+   "with_image": true,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "NoBgNoFile",
+   "with_image": false,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "BgNoPhoto",
+   "with_image": true,
+   "url": "file:///<R>/modules/BgNoPhoto/pictures/a.png?t=1700000000000000000",
+   "wants": [
+    [
+     "BgNoPhoto",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "BgNoPhoto",
+   "with_image": false,
+   "url": "file:///<R>/modules/BgNoPhoto/pictures/a.png?t=1700000000000000000",
+   "wants": [
+    [
+     "BgNoPhoto",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Out",
+   "with_image": true,
+   "url": "file:///<R>/modules/Out/pictures/a.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "Out",
+   "with_image": false,
+   "url": "file:///<R>/modules/Out/pictures/a.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "OutLeft",
+   "with_image": true,
+   "url": "file:///<R>/modules/OutLeft/pictures/a.png?t=1700000000000000000",
+   "wants": [
+    [
+     "OutLeft",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "OutLeft",
+   "with_image": false,
+   "url": "file:///<R>/modules/OutLeft/pictures/a.png?t=1700000000000000000",
+   "wants": [
+    [
+     "OutLeft",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Hidden",
+   "with_image": true,
+   "url": "file:///<R>/modules/Hidden/pictures/a.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "Hidden",
+   "with_image": false,
+   "url": "file:///<R>/modules/Hidden/pictures/a.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "NoPhotoKind",
+   "with_image": true,
+   "url": "file:///<R>/modules/NoPhotoKind/pictures/a.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "NoPhotoKind",
+   "with_image": false,
+   "url": "file:///<R>/modules/NoPhotoKind/pictures/a.png?t=1700000000000000000",
+   "wants": []
+  },
+  {
+   "name": "Foreign",
+   "with_image": true,
+   "url": "",
+   "wants": [
+    [
+     "Foreign",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Foreign",
+   "with_image": false,
+   "url": "",
+   "wants": [
+    [
+     "Foreign",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "NodesNotList",
+   "with_image": true,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "NodesNotList",
+   "with_image": false,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "TwoBg",
+   "with_image": true,
+   "url": "file:///<R>/modules/TwoBg/pictures/a.png?t=1700000000000000000",
+   "wants": [
+    [
+     "TwoBg",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "TwoBg",
+   "with_image": false,
+   "url": "file:///<R>/modules/TwoBg/pictures/a.png?t=1700000000000000000",
+   "wants": [
+    [
+     "TwoBg",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Weird Src",
+   "with_image": true,
+   "url": "",
+   "wants": [
+    [
+     "Weird Src",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "Weird Src",
+   "with_image": false,
+   "url": "",
+   "wants": [
+    [
+     "Weird Src",
+     ""
+    ]
+   ]
+  },
+  {
+   "name": "NoDoc",
+   "with_image": true,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "NoDoc",
+   "with_image": false,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "Missing Dev",
+   "with_image": true,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "Missing Dev",
+   "with_image": false,
+   "url": "",
+   "wants": []
+  },
+  {
+   "name": "Stale",
+   "with_image": true,
+   "guid": "{G-9}",
+   "url": "file:///<R>/modules/Stale/pictures/device-photo.png?t=1700000000000000000",
+   "wants": [
+    [
+     "Stale",
+     "{G-9}"
+    ]
+   ]
+  }
+ ],
+ "looks": [
+  {
+   "look": {
+    "bright": 0.5
+   },
+   "url_name": "photo-ffeedf539fa2d73e.png",
+   "before": [
+    "photo-decoy00.png",
+    "photo-decoy01.png",
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy05.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy10.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy00.png": 1700000000000000000,
+    "photo-decoy01.png": 1700000000000001000,
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy05.png": 1700000000000000000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy10.png": 1700000000000000000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486220706100,
+   "after": [
+    "photo-decoy01.png",
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy01.png": 1700000000000001000,
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "contrast": -0.25,
+    "grey": 0.3333
+   },
+   "url_name": "photo-e1bd95e93517138b.png",
+   "before": [
+    "photo-decoy01.png",
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy01.png": 1700000000000001000,
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486223211500,
+   "after": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": 0,
+    "contrast": 0,
+    "grey": 0
+   },
+   "url_name": "",
+   "before": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "after": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {},
+   "url_name": "",
+   "before": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "after": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": null,
+   "url_name": "",
+   "before": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "after": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": "0.1234",
+    "grey": 2
+   },
+   "url_name": "photo-e17d10868c54f0c9.png",
+   "before": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy06.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy06.png": 1700000000000001000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486227227600,
+   "after": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": 0.5
+   },
+   "url_name": "photo-ffeedf539fa2d73e.png",
+   "before": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486220706100,
+   "after": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": 0.0005
+   },
+   "url_name": "photo-97aecc63aa5924b4.png",
+   "before": [
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy11.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy11.png": 1700000000000001000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486229761300,
+   "after": [
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": -0.0004
+   },
+   "url_name": "photo-31b6809cd610b2b0.png",
+   "before": [
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy02.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy02.png": 1700000000000002000,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486231761900,
+   "after": [
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "grey": 0.0006
+   },
+   "url_name": "photo-0b071bec8176e914.png",
+   "before": [
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy07.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy07.png": 1700000000000002000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486233762100,
+   "after": [
+    "photo-0b071bec8176e914.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": 0.7,
+    "contrast": 0.7,
+    "grey": 0.7
+   },
+   "url_name": "photo-24c41317cc7bdc65.png",
+   "before": [
+    "photo-0b071bec8176e914.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy12.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy12.png": 1700000000000002000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486235265600,
+   "after": [
+    "photo-0b071bec8176e914.png",
+    "photo-24c41317cc7bdc65.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-24c41317cc7bdc65.png": 1797052486235265600,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": "NaN"
+   },
+   "url_name": "",
+   "before": [
+    "photo-0b071bec8176e914.png",
+    "photo-24c41317cc7bdc65.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-24c41317cc7bdc65.png": 1797052486235265600,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "after": [
+    "photo-0b071bec8176e914.png",
+    "photo-24c41317cc7bdc65.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-24c41317cc7bdc65.png": 1797052486235265600,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  },
+  {
+   "look": {
+    "bright": 1.0
+   },
+   "url_name": "photo-8f1c88d618bcc28e.png",
+   "before": [
+    "photo-0b071bec8176e914.png",
+    "photo-24c41317cc7bdc65.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy03.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "before_mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-24c41317cc7bdc65.png": 1797052486235265600,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy03.png": 1700000000000003000,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   },
+   "source": "C:\\Users\\Stacie\\AppData\\Local\\Temp\\h23_pu_ads3dri5\\src.png",
+   "stamp": "1700000000000000000",
+   "mtime": 1797052486237269800,
+   "after": [
+    "photo-0b071bec8176e914.png",
+    "photo-24c41317cc7bdc65.png",
+    "photo-31b6809cd610b2b0.png",
+    "photo-8f1c88d618bcc28e.png",
+    "photo-97aecc63aa5924b4.png",
+    "photo-decoy04.png",
+    "photo-decoy08.png",
+    "photo-decoy09.png",
+    "photo-decoy13.png",
+    "photo-e17d10868c54f0c9.png",
+    "photo-e1bd95e93517138b.png",
+    "photo-ffeedf539fa2d73e.png"
+   ],
+   "mtimes": {
+    "photo-0b071bec8176e914.png": 1797052486233762100,
+    "photo-24c41317cc7bdc65.png": 1797052486235265600,
+    "photo-31b6809cd610b2b0.png": 1797052486231761900,
+    "photo-8f1c88d618bcc28e.png": 1797052486237269800,
+    "photo-97aecc63aa5924b4.png": 1797052486229761300,
+    "photo-decoy04.png": 1700000000000004000,
+    "photo-decoy08.png": 1700000000000003000,
+    "photo-decoy09.png": 1700000000000004000,
+    "photo-decoy13.png": 1700000000000003000,
+    "photo-e17d10868c54f0c9.png": 1797052486227227600,
+    "photo-e1bd95e93517138b.png": 1797052486223211500,
+    "photo-ffeedf539fa2d73e.png": 1797052486220706100
+   }
+  }
+ ],
+ "T": 1700000000000000000
+}

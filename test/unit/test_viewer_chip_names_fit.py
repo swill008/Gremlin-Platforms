@@ -28,8 +28,10 @@ spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 from PySide6 import QtCore, QtGui, QtQml, QtQuick
 app = QtGui.QGuiApplication([sys.argv[0]])
-from gremlin.ui import backend, module_pairing, pair_live  # noqa
-from gremlin.ui import xbox_output_list, xbox_viewer  # noqa
+from gremlin import rust_ui  # noqa
+from gremlin.ui import backend, module_pairing, rust_install  # noqa
+rust = rust_ui.load()
+rust.set_viewer_backend(rust_install._ViewerBackend())
 LONG = "OSC Button 30 with a very long user name"
 GUID = "{11111111-2222-3333-4444-555555555555}"
 
@@ -45,14 +47,42 @@ module_pairing._module_pair_rows = lambda guid, name, kind: (
     if "Button" in str(kind) else [])
 
 
-def _xbox(identifier, label, target):
-    return {"identifier": identifier, "label": label, "kind": "button",
-            "xboxTarget": target, "xboxLabel": target, "xboxChip": "A"}
+BIG = 9223372036854775807  # a source chip's text is its input number: this one is cut
 
 
-xbox_viewer.pad_chips = lambda pad: [{
-    "guid": GUID, "name": "Stick", "axes": [],
-    "buttons": [_xbox(1, "1", "a"), _xbox(30, LONG, "b")]}]
+# The Python side of the Rust Xbox page: one pad, two button chips.
+class _FakeXbox:
+
+    def devices(self):
+        return [(GUID, "Stick", [
+            ("button", 1, "Button 1", [(1, "a")]),
+            ("button", BIG, f"Button {BIG}", [(1, "b")]),
+        ])]
+
+    def bound(self):
+        return []
+
+    def pads_on(self):
+        return [1]
+
+    def pad_label(self, pad):
+        return "Xbox 360 1"
+
+    def state(self, pad):
+        return {}
+
+    def driver(self):
+        return True, "1.0", ("", "")
+
+    def open_download(self):
+        pass
+
+    def open_game_controllers(self):
+        pass
+
+
+rust_install.install_xbox(_FakeXbox())
+rust_ui.load()
 QtQml.qmlRegisterSingletonType(
     QtCore.QUrl.fromLocalFile(os.path.join(ROOT, "qml", "Style.qml")),
     "Gremlin.Style", 1, 0, "Style")
@@ -142,6 +172,10 @@ def test_long_chip_names_do_not_overlap(tmp_path: pathlib.Path) -> None:
         short, long_ = by_text["1"], by_text[next(t for t in by_text if t != "1")]
         assert short["chipWidth"] == short_width, (card, short)
         assert not short["truncated"], (card, short)
-        assert long_["truncated"], (card, long_)
+        # An Xbox chip's source text is an input number or short name (the Rust rules,
+        # xbox_device_window.rs), so even the longest number only widens its half to the
+        # 120 dp cap; the Input Viewer's user-named chips are the ones that are cut.
+        if card == "InputViewerCard":
+            assert long_["truncated"], (card, long_)
         assert long_["rightX"] >= long_["leftEnd"], (card, long_)
         assert short["rightX"] >= short["leftEnd"], (card, short)

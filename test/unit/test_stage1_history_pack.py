@@ -34,7 +34,9 @@ from pathlib import Path
 
 import pytest
 import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import (
     config,
@@ -50,7 +52,7 @@ from gremlin.auto_mapping_tool import AutoMappingTool, AutoMappingToolOptions
 from gremlin.modules import module_file, store
 from gremlin.profile import DeviceInfo, Profile
 from gremlin.types import InputType, PropertyType
-from gremlin.ui import hardware_profile, module_model
+from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules, test_twin_devices
 from test.unit._device_folders import (
     ensure_dir,
@@ -509,7 +511,7 @@ def test_export_pack_checks_the_place_and_the_name(
     folder: Path, tmp_path: Path
 ) -> None:
     write_module(folder, "pjoy_pro", stick_doc())
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     # S57: never inside the modules folder.
     inside = json.loads(hw.exportPack("pJoy Pro", _url(folder / "pack.gmap"), "{}"))
     assert inside == {"ok": False, "error": "Save the file outside the module folder."}
@@ -565,7 +567,7 @@ def test_an_import_with_nothing_ticked_is_refused(folder: Path, tmp_path: Path) 
     path = write_module(folder, "pjoy_pro", stick_doc())
     before = path.read_bytes()
     pack = _write_zip(tmp_path / "p.gmap", {"map.json": _pack_map()})
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     result = json.loads(
         hw.importPack(_url(pack), "pJoy Pro", json.dumps({"items": []}))
     )
@@ -744,7 +746,7 @@ def test_delete_device_keeps_an_autosave_that_can_be_imported_back(
     folder: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     profile = _stick_to_delete(folder, monkeypatch, tmp_path / "open.xml")
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     result = json.loads(model.deleteDevice("pJoy Pro", stick_guid()))
     assert result["ok"], result
     assert result["autosaved"] is True
@@ -767,7 +769,7 @@ def test_delete_device_keeps_an_autosave_that_can_be_imported_back(
     assert mapped(profile, stick_uid()) == set()
 
     # S89: Device Pack > Import puts it back (the pieces ticked by default).
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     back = json.loads(hw.importPack(_url(pack), "pJoy Pro", ""))
     assert back["ok"], back
     own = store.module_file("pJoy Pro", stick_guid())

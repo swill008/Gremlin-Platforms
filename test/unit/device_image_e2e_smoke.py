@@ -51,6 +51,8 @@ import gremlin.ui.update_model as um  # noqa: E402
 
 um.startup = lambda *a, **k: None
 
+sys.path.insert(0, str(ROOT / "test"))  # rust_device_map lives in test/
+import rust_device_map  # noqa: E402  # pyright: ignore[reportMissingImports]
 import shiboken6  # noqa: E402
 from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
 
@@ -343,8 +345,8 @@ def home() -> None:
     # Home Undo / Redo: one step each.
     undo: list[dict] = []
     for _ in range(3):
-        done = ev(win, "_moduleModel")._undo_steps  # type: ignore[attr-defined]
-        tip = f"Undo {done[-1][0]}" if done else ""
+        done = ev(win, "_moduleModel._stepLabels().undo")
+        tip = f"Undo {done[-1]}" if done else ""  # type: ignore[index]
         ev(win, "_moduleModel.undo()")
         settle()
         undo.append({
@@ -486,7 +488,6 @@ step("setup-discard", setup_discard)
 
 
 def editor_save() -> None:
-    from gremlin.ui import hardware_profile
 
     model = ev(win, "_moduleModel")
     assert model is not None
@@ -494,7 +495,7 @@ def editor_save() -> None:
     settle()
     ref = image_ref()
     out["editor-ref-before"] = ref
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(GUID)
     moved = dict(CHIP, chipFx=0.7)
     out["editor-save-1"] = bool(hw.save(NAME, json.dumps({"nodes": [BG, moved]})))

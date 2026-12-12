@@ -16,13 +16,14 @@ sys.path.append(".")
 import os
 import pathlib
 
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
+
 from gremlin.config import Configuration
-from gremlin.ui import hardware_profile
 
 
 def test_recent_colours_newest_first_once_at_most_ten() -> None:
     Configuration().set("global", "internal", "device-map-recent-colours", [])
-    profile = hardware_profile.HardwareProfile()
+    profile = rust_device_map.HardwareProfile()
     for i in range(12):
         profile.noteColour(f"#0000{i:02X}")
     profile.noteColour("#000003")
@@ -35,7 +36,7 @@ def test_recent_colours_newest_first_once_at_most_ten() -> None:
 
 def test_recent_colours_ignore_what_is_not_a_colour() -> None:
     Configuration().set("global", "internal", "device-map-recent-colours", [])
-    profile = hardware_profile.HardwareProfile()
+    profile = rust_device_map.HardwareProfile()
     for bad in ("", "red", "#12345", "#GGGGGG", None):
         profile.noteColour(bad)
     assert profile.recentColours == []
@@ -45,12 +46,16 @@ def test_recent_colours_ignore_what_is_not_a_colour() -> None:
 _EYEDROPPER = r"""
 import os, sys
 sys.path.insert(0, ".")
+sys.path.insert(0, "test")  # rust_device_map
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 from PySide6 import QtCore, QtGui, QtQml, QtTest
 
 app = QtGui.QGuiApplication(sys.argv[:1])
-# As in the app: the application exists before HardwareProfile is used.
-from gremlin.ui.hardware_profile import HardwareProfile
+# As in the app: the application exists before HardwareProfile is used, and
+# QtQuick is loaded before the window is wrapped (the Python HardwareProfile's
+# module loaded it here; shiboken keeps the first wrapper type it made).
+from PySide6 import QtQuick  # noqa: F401
+from rust_device_map import HardwareProfile  # pyright: ignore[reportMissingImports]
 engine = QtQml.QQmlApplicationEngine()
 engine.loadData(b'''
 import QtQuick

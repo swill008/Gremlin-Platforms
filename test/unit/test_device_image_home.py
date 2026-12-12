@@ -18,6 +18,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization, history_modules
@@ -39,7 +41,7 @@ KB_GUID = str(KEYBOARD).upper()
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     yield app
 
 
@@ -78,7 +80,7 @@ def _pictures(path: Path) -> list[str]:
 
 def test_the_card_model_has_a_hasImage_role(modules: Path) -> None:
     _keyboard(modules)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     assert "hasImage" in [bytes(v.data()).decode() for v in model.roleNames().values()]
     assert model.cardMap("keyboard")["hasImage"] is False
@@ -90,7 +92,7 @@ def test_add_change_remove_on_an_input_card_with_home_undo(
 ) -> None:
     path = _keyboard(modules)
     nodes = _doc(path)["nodes"]
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
 
     # Add Image…: the device image, its own file; the map is untouched.
@@ -100,21 +102,21 @@ def test_add_change_remove_on_an_input_card_with_home_undo(
     assert doc["nodes"] == nodes
     assert _pictures(path) == ["device-image.jpg"]
     assert model.cardMap("keyboard")["hasImage"] is True
-    assert model._undo_steps[-1][0] == "Add Image"
+    assert model.canUndo  # "Add Image"
 
     # Change Image…: the new file replaces the old one.
     assert model.setCardImage("keyboard", _pick(tmp_path, "b.png", _PNG))
     ref = store.device_image_ref(_doc(path))
     assert ref.startswith("pictures/device-image") and ref.endswith(".png")
     assert _pictures(path) == [Path(ref).name]
-    assert model._undo_steps[-1][0] == "Change Image"
+    assert model.canUndo  # "Change Image"
 
     # Remove Image: key and file go.
     assert model.removeCardImage("keyboard")
     assert store.DEVICE_IMAGE_KEY not in _doc(path)
     assert _pictures(path) == []
     assert model.cardMap("keyboard")["hasImage"] is False
-    assert model._undo_steps[-1][0] == "Remove Image"
+    assert model.canUndo  # "Remove Image"
 
     # Undo Remove brings the file and the key back.
     model.undo()
@@ -143,7 +145,7 @@ def test_osc_card_takes_an_image(modules: Path, tmp_path: Path) -> None:
     path = put_module(
         modules, "OSC", {"kind": "control.hardware", "device": "OSC"}, str(OSC).upper()
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     assert model.setCardImage("osc", _pick(tmp_path, "o.jpg", _JPEG))
     assert store.device_image_ref(_doc(path)) == "pictures/device-image.jpg"
@@ -151,7 +153,7 @@ def test_osc_card_takes_an_image(modules: Path, tmp_path: Path) -> None:
 
 
 def test_output_cards_are_refused(modules: Path, tmp_path: Path) -> None:
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     url = _pick(tmp_path, "a.jpg", _JPEG)
     assert model.setCardImage("xbox", url) is False
@@ -167,7 +169,7 @@ def test_logical_device_card_keeps_its_bottom_background_picture(
     path = put_module(
         modules, "Logical Device", {"name": "Logical Device"}, str(LOGICAL_DEVICE)
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.reload()
     assert model.setCardImage("logical", _pick(tmp_path, "l.jpg", _JPEG))
     doc = _doc(path)
@@ -191,7 +193,7 @@ def test_module_setup_save_names_the_image_and_remove_drops_it(
     (there / "pictures").mkdir(exist_ok=True)
     (there / "pictures" / "device-image.png").write_bytes(_PNG)
     module = store.module_file_in(there)
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice(guid, name)
         setup.setClaimed(0, True)

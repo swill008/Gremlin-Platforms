@@ -165,8 +165,11 @@ def test_named_vjoy_cannot_be_a_source_module() -> None:
 
 
 def test_ok_on_one_sequence_keeps_the_pane_on_that_sequence(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile
@@ -198,8 +201,11 @@ def test_ok_on_one_sequence_keeps_the_pane_on_that_sequence(qapp) -> None:
 
 
 def test_group_as_moves_every_selected_row(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile
@@ -220,8 +226,11 @@ def test_group_as_moves_every_selected_row(qapp) -> None:
 
 
 def test_drag_places_a_button_before_after_and_into_a_group(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile
@@ -288,8 +297,11 @@ def _button_one(profile: Profile):
 
 
 def test_add_action_then_cancel_writes_nothing(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile
@@ -310,8 +322,11 @@ def test_add_action_then_cancel_writes_nothing(qapp) -> None:
 
 
 def test_new_action_is_appended_on_ok_and_undoable(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile
@@ -361,8 +376,11 @@ def _roots(item: object) -> list:
 
 
 def test_delete_one_action_and_undo_puts_it_back(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile
@@ -416,8 +434,11 @@ def test_rename_refuses_a_look_alike_but_allows_recasing_itself() -> None:
     assert logical.group_names() == ["Device 2", "device 3"]
 
 def test_delete_removes_every_selected_row_in_one_undo_step(qapp) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
     from gremlin import shared_state
-    from gremlin.ui.logical_layout import LogicalLayoutModel
 
     profile = Profile()
     old = shared_state.current_profile

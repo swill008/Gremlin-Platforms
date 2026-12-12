@@ -34,19 +34,34 @@
 //!   `whats_new_model.rs`), listed in `build.rs` `files`.
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
+pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
+pub mod action_editors; // H24: the action editors' model rules
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
+pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
+pub mod device_map; // H23: Device Mapping Editor rules
+pub mod device_pack_window; // H23B: Export / Import Device model rules
+pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
+pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
 pub mod main_window; // H25: the main window's Python models (device.py, backend.py)
+pub mod input_viewer_window; // H17: vJoy Viewer rules
+pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
+pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules
+pub mod osc_companion_window; // H15: Companion setup check rules
+pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
+pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
+pub mod osc_server_window; // H15: OSC Module Setup server section rules
 pub mod py_log; // Rust log records into Python's logging
+pub mod py_value; // H15: Python ints and floats held in JSON values
 pub mod qt_guard;
 pub mod reset_devices; // H6: Reset Devices window rules
 pub mod screen_saver_state; // H13: Screen Saver Mode window state
@@ -54,8 +69,10 @@ pub mod screen_saver_window; // H13: Screen Saver Mode window rules
 pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
+pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
+pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
 #[cfg(feature = "qt")]
@@ -116,6 +133,8 @@ pub mod drivers_model;
 pub mod hidhide_model;
 // H11 (Health window)
 #[cfg(feature = "qt")]
+mod action_editor_python;
+#[cfg(feature = "qt")]
 pub mod health_model;
 #[cfg(feature = "qt")]
 mod health_python;
@@ -127,8 +146,23 @@ mod search_python;
 // H12 (History window)
 #[cfg(feature = "qt")]
 pub mod history_model;
+// H23 (Device Mapping Editor)
+#[cfg(feature = "qt")]
+pub mod device_map_options_model;
+#[cfg(feature = "qt")]
+pub mod device_photo_model;
+#[cfg(feature = "qt")]
+pub mod hardware_profile_model;
+#[cfg(feature = "qt")]
+pub mod hardware_store;
+#[cfg(feature = "qt")]
+pub mod mapped_model;
+#[cfg(feature = "qt")]
+pub mod qjson;
 #[cfg(feature = "qt")]
 pub mod screen_saver_model; // H13
+#[cfg(feature = "qt")]
+pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window)
 #[cfg(feature = "qt")]
@@ -139,7 +173,64 @@ pub mod auto_mapping_tool_modules;
 
 // H20 (Scripts models)
 #[cfg(feature = "qt")]
+pub mod action_editor_models; // H24 part b: the action editor models
+#[cfg(feature = "qt")]
 pub mod scripts_model;
+
+// H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
+#[cfg(feature = "qt")]
+pub mod debug_mode_model;
+#[cfg(feature = "qt")]
+pub mod diagnostics_model;
+#[cfg(feature = "qt")]
+pub mod live_debug_model;
+#[cfg(feature = "qt")]
+pub mod trace_model;
+
+// H19 (Xbox page)
+#[cfg(feature = "qt")]
+pub mod xbox_device_model;
+
+#[cfg(feature = "qt")]
+pub mod device_pack_model; // H23B
+
+// H15 (OSC Monitor, Home OSC card line, Add window text)
+#[cfg(feature = "qt")]
+pub mod osc_card_model;
+
+#[cfg(feature = "qt")]
+pub mod osc_companion_model;
+
+#[cfg(feature = "qt")]
+pub mod osc_feedback_model;
+
+#[cfg(feature = "qt")]
+pub mod osc_monitor_model;
+
+#[cfg(feature = "qt")]
+pub mod osc_server_model;
+
+// H17 (vJoy Viewer)
+#[cfg(feature = "qt")]
+pub mod input_viewer_model;
+
+// H22 (Home status cards, Configure Module's list)
+#[cfg(feature = "qt")]
+pub mod module_model;
+#[cfg(feature = "qt")]
+mod module_python;
+
+// H24 (binding pages)
+#[cfg(feature = "qt")]
+pub mod binding_catalog;
+#[cfg(feature = "qt")]
+pub mod control_layout_model; // H24 part A: the binding pages' base QObject
+#[cfg(feature = "qt")]
+pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
+#[cfg(feature = "qt")]
+pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
+#[cfg(feature = "qt")]
+pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 
 #[cfg(feature = "qt")]
 mod python;

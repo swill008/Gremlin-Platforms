@@ -160,9 +160,6 @@ if _startup_failure is None:
         import gremlin.ui.util
         import gremlin.osc
         import gremlin.ui.osc_device_model  # noqa: F401
-        import gremlin.ui.osc_feedback_model  # noqa: F401
-        import gremlin.ui.osc_monitor_model  # noqa: F401
-        import gremlin.ui.osc_companion_model  # noqa: F401
         import gremlin.ui.device_names  # noqa: F401
         import gremlin.ui.highlight_option  # loaded by device_names
         import gremlin.ui.screen_saver_mode_model  # Screen Saver Mode (12)
@@ -178,15 +175,10 @@ if _startup_failure is None:
         import gremlin.qt_log
         import gremlin.ui.debug_mode
         import gremlin.ui.live_debug  # noqa: F401
-        import gremlin.ui.diagnostics  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
         import gremlin.ui.sensitivity_window  # noqa: F401
-        import gremlin.ui.binding_catalog  # noqa: F401  # Device-Configuration-Macro Change
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
-        import gremlin.ui.keyboard_layout  # noqa: F401
-        import gremlin.ui.hardware_layout  # noqa: F401
-        import gremlin.ui.logical_layout  # noqa: F401
         import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
         import gremlin.ui.shell_option  # noqa: F401
@@ -1294,29 +1286,20 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         # version that ran, so it can still see the previous one.
         self.whats_new = rust_install.new_whats_new_model(self)
         self.engine.rootContext().setContextProperty("whatsNew", self.whats_new)
-        # Xbox Setup (06): the Rust model reads the pad count from the output module.
-        rust_install.install_xbox_setup()
-        # Calibration (03): the Rust models read the module files and the live axes.
-        rust_install.install_calibration()
-        # Reset Devices (02): the Rust model lists and resets devices through Python.
-        rust_install.install_reset_devices()
-        # Tools > Drivers (06): the Rust DriversModel works through Python.
-        rust_install.install_drivers()
-        # Tools > Device Setup > HidHide (02): the Rust HidHideModel, through Python.
-        rust_install.install_hidhide()
-        # Tools > History (08): the Rust HistoryModel works through Python's History.
-        rust_install.install_history()
-        # Tools > Screen Saver Mode (12): the Rust ScreenSaverModeModel, through Python.
-        rust_install.install_screen_saver()
-        # Search (01 S157-S170): the Rust SearchModel works through Python's index.
-        rust_install.install_search()
-        # Health (01 S197): the Rust HealthModel, over Python's index and health.
-        rust_install.install_health()
-        # Tools > Mapping > Auto Mapping Tool (08): the Rust module lists.
-        rust_install.install_auto_mapping_tool()
-        # Options > Scripts (04): the Rust script models work through Python's scripts.
-        rust_install.install_scripts()
-        # The device strip and Device Information (02): the Rust DeviceListModel.
+        # Every Rust page's Python backend, once (gremlin/ui/rust_install.py lists
+        # them: Xbox Setup, Calibration, Reset Devices, Drivers, HidHide, History,
+        # Device Mapping Editor, Home cards and Configure Module, Screen Saver
+        # Mode, Search, Health, Auto Mapping Tool, Scripts, Live Log, Xbox,
+        # Export / Import Device, OSC, vJoy Viewer, the pages' edit lock, Logical
+        # Device, Keyboard); after
+        # Configuration, as before, and before any QML loads. The Device Bindings
+        # page's backend is the one install made here first, because the app
+        # passes device_events=True (it follows the input listener's device
+        # changes, which tests must not start); install_defaults() skips it.
+        rust_install.install_hardware_layout(device_events=True)
+        rust_install.install_defaults()
+        # The device strip, Device Information, the inputs of a device and the Logical
+        # Device selector (02): the Rust models, through Python.
         device_models.install()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
@@ -1328,14 +1311,15 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             "deviceLibrary", self.device_library
         )
 
-        # The device's background picture (07 S157): drawn by DevicePhotoHost.qml.
-        from gremlin.ui.device_photo import DevicePhotoMaker
-
-        self.device_photo_maker = DevicePhotoMaker(self)
+        # The device's background picture (07 S157): drawn by DevicePhotoHost.qml,
+        # asked for by the Rust DevicePhotoMaker.
+        self.device_photo_maker = rust_install.new_device_photo_maker(self)
         self.engine.rootContext().setContextProperty(
             "devicePhotoMaker", self.device_photo_maker
         )
-        self.aboutToQuit.connect(self.device_photo_maker.close)
+        self.aboutToQuit.connect(
+            lambda: rust_install.close_device_photo_maker(self.device_photo_maker)
+        )
 
 
 def _check_second_copy() -> tuple[QtCore.QLockFile | None, bool]:

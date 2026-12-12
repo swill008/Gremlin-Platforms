@@ -79,7 +79,7 @@ def _has(path: str, *needles: str) -> bool:
 
 
 _ALLOW = _has("gremlin/osc.py", "def sender_allowed", "BLOCKED") and _has(
-    "gremlin/ui/osc_monitor_model.py", '"blocked"'
+    "native/crates/ui/src/osc_monitor_window.rs", '"blocked"'
 )
 _SHAPE = _has("gremlin/osc.py", "axis_shaping.shape(") and _has(
     "gremlin/osc_rows.py", "invert", "deadzone"
@@ -295,7 +295,13 @@ def _stop(j: Journey) -> None:
 
 def _monitor_rows(j: Journey, address: str) -> list[dict]:
     """The OSC Monitor's rows for address (opened, read, closed)."""
-    from gremlin.ui.osc_monitor_model import OscMonitorModel
+    import pathlib
+    import sys
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    from rust_osc import (
+        OscMonitorModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = OscMonitorModel()
     model.setProperty("active", True)

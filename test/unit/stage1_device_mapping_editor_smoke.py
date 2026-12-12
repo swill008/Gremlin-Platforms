@@ -65,7 +65,6 @@ from PySide6 import QtCore, QtGui, QtQml, QtTest  # noqa: E402
 
 import dill  # noqa: E402
 from gremlin import clock, history  # noqa: E402
-from gremlin.ui import hardware_profile as hp  # noqa: E402
 
 # A third stick, with no module file (GL-175).
 third = fake_hardware.raw_device(is_virtual=False)
@@ -739,7 +738,10 @@ def part_outside(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
     # Module Setup's photo while editing, then Save (07 Q6, GL-071).
     w.enter_edit()
     w.move(2, 0.05)
-    setup = hp.HardwareProfile()
+    sys.path.insert(0, str(ROOT / "test"))  # rust_device_map lives in test/
+    import rust_device_map  # pyright: ignore[reportMissingImports]
+
+    setup = rust_device_map.HardwareProfile()
     setup.setDeviceGuid(GUID)
     setup_ref = setup.keepPhoto(
         NAME, QtCore.QUrl.fromLocalFile(str(setup_photo)).toString())
@@ -764,7 +766,12 @@ def part_outside(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
     # A Device Pack import onto this stick while editing, then Save.
     w.enter_edit()
     w.move(3, 0.05)
-    packer = hp.HardwareProfile()
+    sys.path.insert(0, str(ROOT / "test"))  # rust_device_pack lives in test/
+    from rust_device_pack import (
+        DevicePackModel,  # pyright: ignore[reportMissingImports]
+    )
+
+    packer = DevicePackModel()
     pack = _HOME / "packs" / "other.gmap"
     pack.parent.mkdir(parents=True, exist_ok=True)
     made = json.loads(packer.exportPack(
@@ -952,7 +959,6 @@ def part_history(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
     # button 1 has an action, so the page lists it).
     from gremlin.plugin_manager import PluginManager
     from gremlin.types import InputType
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
 
     backend = app.backend
     saved = _HOME / "profiles" / "open profile.xml"
@@ -986,7 +992,15 @@ def part_history(app: joystick_gremlin.JoystickGremlinApp, out: dict) -> None:
         page = ev_in(root, "deviceBindingsPane()")
         if not isinstance(page, QtCore.QObject) or not page.property("guid"):
             return None
-        layout = page.findChild(HardwareLayoutModel)
+        layout = next(
+            (
+                c
+                for c in page.findChildren(QtCore.QObject)
+                if c.inherits("ControlLayoutModel")
+                and c.property("typeFilterKeys") is not None
+            ),
+            None,
+        )
         if layout is None:
             return None
         names = {int(k): bytes(v).decode() for k, v in layout.roleNames().items()}

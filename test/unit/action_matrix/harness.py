@@ -370,8 +370,13 @@ class Case:
     # --- opening the surface and adding the action ------------------------
 
     def _open_page(self) -> None:
-        from gremlin.ui import logical_layout
-        from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row
+        import rust_layout  # pyright: ignore[reportMissingImports]
+        from rust_keyboard_layout import (
+            RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+        )
+
+        from gremlin.ui.control_layout import parent_key
+        from gremlin.ui.keyboard_layout import key_row
 
         if self.surface == Surface.PANE_DEVICE_MAPPING_EDITOR:
             from test.unit import hardware_page_helper
@@ -380,10 +385,8 @@ class Case:
             model = hardware_page_helper.page_on(self.key[0], [(self.input_type, 1)])
             self._parent_key = hardware_page_helper.key(self.key[1], 1)
         elif self.surface == Surface.PANE_LOGICAL:
-            model = logical_layout.LogicalLayoutModel()
-            self._parent_key = logical_layout._parent_key(  # noqa: SLF001
-                self.key[1], self._logical_id
-            )
+            model = rust_layout.RustLayout()
+            self._parent_key = parent_key(self.key[1], self._logical_id)
         else:
             model = KeyboardLayoutModel()
             self._parent_key = key_row(KEY)
@@ -413,7 +416,9 @@ class Case:
         return owner.data(owner.index(0, 0), 0x0100 + 1)
 
     def root_model(self) -> Any:  # noqa: ANN401
-        return self.binding_model().rootAction
+        from gremlin.ui.rust_action_editors import editor_of
+
+        return editor_of(self.binding_model().rootAction)
 
     def _add(self) -> Any:  # noqa: ANN401
         if self.surface != Surface.CONFIG_PAGE:

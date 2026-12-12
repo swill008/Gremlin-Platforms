@@ -18,6 +18,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import config, event_handler, history, shared_state
@@ -47,7 +49,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -156,13 +158,13 @@ def test_s35_stop_releases_every_vjoy_and_unplugs_every_xbox_pad(
 # --- E. Module Setup -----------------------------------------------------------
 
 
-def _setup_for_stick() -> module_model.DriverInputModel:
-    model = module_model.DriverInputModel()
+def _setup_for_stick() -> rust_modules.DriverInputModel:
+    model = rust_modules.DriverInputModel()
     model.loadDevice(stick_guid(), "pJoy Pro")
     return model
 
 
-def _row_of(model: module_model.DriverInputModel, kind: str, hw_id: int) -> int:
+def _row_of(model: rust_modules.DriverInputModel, kind: str, hw_id: int) -> int:
     return next(
         i
         for i, row in enumerate(model._rows)
@@ -243,7 +245,7 @@ def test_s55_s56_s58_import_copies_what_the_device_has_and_keeps_the_rest(
     )
     chosen_bytes = chosen.read_bytes()
 
-    message = module_model.ModuleListModel().importModuleFile(
+    message = rust_modules.ModuleListModel().importModuleFile(
         stick_guid(), "pJoy Pro", str(chosen), "source"
     )
     assert message.startswith("Imported into pJoy Pro."), message
@@ -302,7 +304,7 @@ def test_s70_s71_home_shows_each_device_and_always_the_logical_device(
 ) -> None:
     setup_cards(modules)
     _set_show_stubs(False)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     cards = {model.cardMap(slug).get("name"): model.cardMap(slug) for slug in (
         "pjoy_pro", "keyboard", "osc", "vjoy_1", "xbox", "logical"
     )}
@@ -318,20 +320,20 @@ def test_s70_s71_home_shows_each_device_and_always_the_logical_device(
         {"kind": "control.hardware", "device": "Logical Device", "direction": "source"},
         "test",
     )
-    assert module_model.ModuleListModel().cardMap("logical")["name"] == "Logical Device"
+    assert rust_modules.ModuleListModel().cardMap("logical")["name"] == "Logical Device"
 
 
 def test_s72_a_device_without_a_module_shows_no_module_only_with_show_stubs(
     modules: Path,
 ) -> None:
     _set_show_stubs(True)
-    card = module_model.ModuleListModel().cardMap("pjoy_pro")
+    card = rust_modules.ModuleListModel().cardMap("pjoy_pro")
     # "Stub" reads "No module" on the card (StatusCard.qml).
     assert card["status"] == "Stub" and card["isStub"] and not card["isModule"]
     # D-03-Q8-NOFILE: a card with no module file shows the device's own counts.
     assert (card["buttons"], card["axes"], card["hats"]) == (64, 6, 2)
     _set_show_stubs(False)
-    assert module_model.ModuleListModel().cardMap("pjoy_pro") == {}
+    assert rust_modules.ModuleListModel().cardMap("pjoy_pro") == {}
 
 
 def test_s73_an_output_card_is_driven_by_the_devices_wired_to_it(
@@ -343,7 +345,7 @@ def test_s73_an_output_card_is_driven_by_the_devices_wired_to_it(
     profile = Profile()
     monkeypatch.setattr(shared_state, "current_profile", profile)
     map_button(profile, stick_uid(), 1, 1)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.cardMap("vjoy_1")["target"] == "pJoy Pro"
     assert model.cardMap("xbox")["target"] == ""
     # Claimed counts, as numbers the card turns into words ("1 button").
@@ -356,7 +358,7 @@ def test_s73_an_output_card_is_driven_by_the_devices_wired_to_it(
 
 def test_s83_card_sizes_are_kept_in_their_limits_and_persist(modules: Path) -> None:
     setup_cards(modules)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.setPileSize("pjoy_pro", 10, 9999)
     assert (model.cardWidth("pjoy_pro"), model.cardHeight("pjoy_pro")) == (220, 780)
     model.setPileSize("pjoy_pro", 9999, 10)
@@ -365,13 +367,13 @@ def test_s83_card_sizes_are_kept_in_their_limits_and_persist(modules: Path) -> N
     model.setPileSize("pjoy_pro", 9999, 9999)
     assert (model.cardWidth("pjoy_pro"), model.cardHeight("pjoy_pro")) == (1080, 780)
     model.setPileSize("pjoy_pro", 400, 300)
-    again = module_model.ModuleListModel()
+    again = rust_modules.ModuleListModel()
     assert (again.cardWidth("pjoy_pro"), again.cardHeight("pjoy_pro")) == (400, 300)
 
 
 def test_s85_reset_size_reset_all_and_reset_card_layout(modules: Path) -> None:
     setup_cards(modules)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     model.setPileSize("pjoy_pro", 400, 300)
     model.setPileSize("vjoy_1", 500, 300)
     model.resetCardSize("pjoy_pro")
@@ -476,7 +478,7 @@ def test_s111_old_program_calibration_is_used_until_the_module_file_has_one(
 
 def test_s117_output_view_appearance_is_saved_in_the_module_file(modules: Path) -> None:
     path = write_module(modules, "vjoy_1", vjoy_doc())
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.saveViewConfig("vJoy 1", vjoy_guid(), json.dumps({"columns": 3}))
     doc = json.loads(path.read_text(encoding="utf-8"))
     assert doc["view"]["columns"] == 3
@@ -520,7 +522,9 @@ def test_s119_auto_mapping_tool_lists_claiming_inputs_once_and_one_output_per_vj
 def test_s121_device_bindings_list_shows_claimed_controls_the_device_has(
     modules: Path,
 ) -> None:
-    from gremlin.ui.module_inputs import ModuleClaimedInputModel
+    from rust_viewer import (
+        ModuleClaimedInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     write_module(
         modules,
@@ -547,7 +551,10 @@ def test_s121_device_bindings_list_shows_claimed_controls_the_device_has(
 def test_s122_vjoy_viewer_lists_wired_devices_and_marks_unclaimed_outputs(
     modules: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.module_pairing import ModulePairButtonModel, ModulePairDeviceModel
+    from rust_viewer import (  # pyright: ignore[reportMissingImports]  (test/)
+        ModulePairButtonModel,
+        ModulePairDeviceModel,
+    )
 
     setup_cards(modules)  # vJoy 1 claims button 1 only
     profile = Profile()

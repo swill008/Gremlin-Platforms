@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Config
 import Gremlin.Style
 import Gremlin.UI
@@ -33,9 +34,8 @@ ColumnLayout {
         _server.commit()
     }
 
-    // Made by ModelFactory (PYSIDE-1407); lives as long as these tabs.
-    readonly property OscServerModel _model:
-        ModelFactory.create("OscServerModel", _root)
+    // The Rust OscServerModel (Gremlin.Backend); lives as long as these tabs.
+    readonly property OscServerModel _model: OscServerModel {}
     Connections {
         target: _model
         function onMessageChanged() {

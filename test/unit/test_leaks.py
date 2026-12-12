@@ -26,6 +26,7 @@ from typing import Any
 from unittest import mock
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import event_handler, mode_manager
@@ -38,7 +39,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -172,14 +173,13 @@ def _curve_model() -> Any:  # noqa: ANN401
 
 
 def test_reading_control_points_does_not_make_new_objects() -> None:
-    from action_plugins.response_curve.model import ControlPoint
-
     model = _curve_model()
     for _ in range(100):
         points = model.controlPoints
         _ = model.deadzone
     children = model.findChildren(QtCore.QObject)
-    assert len([c for c in children if isinstance(c, ControlPoint)]) == len(points)
+    dots = [c for c in children if c.metaObject().className() == "ControlPoint"]
+    assert len(dots) == len(points)
     # the points, one Deadzone and the model's one live-feed QTimer
     timers = [c for c in children if isinstance(c, QtCore.QTimer)]
     assert len(timers) <= 1
@@ -284,9 +284,6 @@ os._exit(0)
 
 _NAMES = [
     "WindowPlacement",
-    "PairLiveThrottle",
-    "ModulePairAxisModel",
-    "ModulePairButtonModel",
     "QTimer",
 ]
 
@@ -638,13 +635,10 @@ KEPT = []
 @pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_teardown(item, nextitem):
     yield
-    from gremlin.ui.pair_live import PairLiveThrottle
+    import rust_viewer
 
     gc.collect()
-    alive = [
-        obj for obj in gc.get_objects()
-        if isinstance(obj, PairLiveThrottle) and shiboken6.isValid(obj)
-    ]
+    alive = [obj for obj in list(rust_viewer.ALIVE) if shiboken6.isValid(obj.m)]
     if alive:
         KEPT.append(item.nodeid)
 
@@ -655,7 +649,7 @@ def pytest_sessionfinish(session):
 
 
 def test_no_live_card_outlives_its_test(tmp_path: pathlib.Path) -> None:
-    """A test's PairLiveThrottle is deleted at its end: one left alive keeps
+    """A test's (Rust) PairLiveThrottle is deleted at its end: one left alive keeps
     answering bindings notices in later tests, where stand-in vJoy devices
     broke it (CI 38277644763, test_new_action_defaults)."""
     (tmp_path / "card_check.py").write_text(_CARD_PLUGIN, encoding="utf-8")

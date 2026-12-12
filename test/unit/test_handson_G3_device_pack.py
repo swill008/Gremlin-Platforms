@@ -23,10 +23,10 @@ from pathlib import Path
 
 import pytest
 from PySide6 import QtCore
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_pack, threads
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_picture
 from test.unit.test_stage1_history_pack import _url, new_profile
@@ -46,7 +46,7 @@ WAIT_MS = 10000
 
 
 def _rows() -> dict[str, dict]:
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     return {r["name"]: r for r in json.loads(hw.packDevices())["devices"]}
 
 
@@ -97,6 +97,7 @@ class _SlowWriter:
     def __init__(self) -> None:
         self.entered = threading.Event()
         self.release = threading.Event()
+        self.finished = threading.Event()
         self.thread: threading.Thread | None = None
         self.calls = 0
         self._real = device_pack.write_pack
@@ -107,7 +108,10 @@ class _SlowWriter:
         self.entered.set()
         # Bounded: a failing test never leaves the worker waiting.
         self.release.wait(WAIT_MS / 1000)
-        return self._real(*args, **kwargs)  # type: ignore[arg-type]
+        try:
+            return self._real(*args, **kwargs)  # type: ignore[arg-type]
+        finally:
+            self.finished.set()
 
 
 @pytest.fixture
@@ -117,7 +121,9 @@ def slow(monkeypatch: pytest.MonkeyPatch) -> Iterator[_SlowWriter]:
     yield writer
     writer.release.set()
     if writer.thread is not None:
-        writer.thread.join(WAIT_MS / 1000)
+        # The worker is a Rust program thread (a dummy thread to Python): wait on
+        # its event, not a join.
+        writer.finished.wait(WAIT_MS / 1000)
 
 
 @pytest.fixture
@@ -134,20 +140,14 @@ def stick(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _pack_threads() -> list[str]:
-    return [n for n in threads.running() if "device pack" in n.lower()]
+    return [n for n in threads.running() if "Export / Import Device" in n]
 
 
 def test_s107_export_runs_in_the_background(
     qtbot: object, stick: None, slow: _SlowWriter, tmp_path: Path
 ) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     target = tmp_path / "p.gmap"
-    changes: list[bool] = []
-    hw.packExportingChanged.connect(lambda: changes.append(hw.packExporting))
-    announced: list[tuple[dict, threading.Thread]] = []
-    hw.packExported.connect(
-        lambda raw: announced.append((json.loads(raw), threading.current_thread()))
-    )
 
     started = json.loads(hw.exportPackAsync("pJoy Pro", _url(target), "{}"))
     assert started == {"ok": True, "started": True}
@@ -156,6 +156,8 @@ def test_s107_export_runs_in_the_background(
     assert slow.thread is not None
     assert slow.thread is not threading.main_thread()
     assert slow.thread.name.startswith(threads.PREFIX)
+    # Listed while it runs, so threads.shutdown() waits for it.
+    assert _pack_threads() == [threads.PREFIX + "Export / Import Device export"]
     # The main thread keeps running Qt events (a timer fires) meanwhile.
     ticks: list[int] = []
     timer = QtCore.QTimer()
@@ -165,23 +167,22 @@ def test_s107_export_runs_in_the_background(
     qtbot.waitUntil(lambda: len(ticks) >= 3, timeout=WAIT_MS)  # type: ignore[attr-defined]
     timer.stop()
     assert hw.packExporting
-    assert not announced
+    assert not hw.exported
     assert not target.exists()
     # One at a time: a second Export is refused while this one runs.
     busy = json.loads(hw.exportPackAsync("pJoy Pro", _url(tmp_path / "q.gmap"), "{}"))
     assert busy["ok"] is False and busy.get("busy") is True
 
-    with qtbot.waitSignal(hw.packExported, timeout=WAIT_MS):  # type: ignore[attr-defined]
-        slow.release.set()
-    result, where = announced[0]
-    assert where is threading.main_thread()
+    slow.release.set()
+    result = json.loads(hw.wait_exported(WAIT_MS / 1000))
+    assert hw.exported_on[0] is threading.main_thread()
     assert result["ok"], result
     assert result["path"] == str(target)
     assert result["folderUrl"] == target.parent.as_uri()
     assert result["device"] == "pJoy Pro"
     assert result["sizeText"]
     assert not hw.packExporting
-    assert changes == [True, False]
+    assert hw.changes == [True, False]
     assert slow.calls == 1
     assert not (tmp_path / "q.gmap").exists()
     with zipfile.ZipFile(target) as zf:
@@ -195,16 +196,15 @@ def test_s107_export_runs_in_the_background(
 
 
 def test_s107_a_write_failure_names_file_folder_and_reason(
-    qtbot: object, stick: None, tmp_path: Path
+    stick: None, tmp_path: Path
 ) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     # A folder already has the pack's name: it can't be written.
     target = tmp_path / "p.gmap"
     target.mkdir()
-    with qtbot.waitSignal(hw.packExported, timeout=WAIT_MS) as blocker:  # type: ignore[attr-defined]
-        started = json.loads(hw.exportPackAsync("pJoy Pro", _url(target), "{}"))
-        assert started["ok"]
-    result = json.loads(blocker.args[0])
+    started = json.loads(hw.exportPackAsync("pJoy Pro", _url(target), "{}"))
+    assert started["ok"]
+    result = json.loads(hw.wait_exported(WAIT_MS / 1000))
     assert result["ok"] is False
     assert result["error"] == (
         f"Export failed. p.gmap could not be written to {target.parent}: "
@@ -218,7 +218,7 @@ def test_s107_a_refusal_is_told_at_once_and_starts_nothing(
 ) -> None:
     new_profile(monkeypatch)
     _damage("Gone Stick")
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     told = json.loads(hw.exportPackAsync("Gone Stick", _url(tmp_path / "g.gmap"), "{}"))
     assert told["ok"] is False
     assert "is damaged" in told["error"] and "Start Fresh" in told["error"]
@@ -229,7 +229,7 @@ def test_s107_a_refusal_is_told_at_once_and_starts_nothing(
 
 
 def test_s107_the_profile_is_read_on_the_main_thread(
-    qtbot: object, stick: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    stick: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """The wires come from the open profile: they are read before the worker
     starts, never on it."""
@@ -241,20 +241,21 @@ def test_s107_the_profile_is_read_on_the_main_thread(
         return real(*args, **kwargs)  # type: ignore[arg-type]
 
     monkeypatch.setattr(device_pack, "_collect_wires", spy)
-    hw = hardware_profile.HardwareProfile()
-    with qtbot.waitSignal(hw.packExported, timeout=WAIT_MS) as blocker:  # type: ignore[attr-defined]
-        json.loads(hw.exportPackAsync("pJoy Pro", _url(tmp_path / "m.gmap"), "{}"))
-    assert json.loads(blocker.args[0])["ok"]
+    hw = DevicePackModel()
+    json.loads(hw.exportPackAsync("pJoy Pro", _url(tmp_path / "m.gmap"), "{}"))
+    assert json.loads(hw.wait_exported(WAIT_MS / 1000))["ok"]
     assert seen and all(t is threading.main_thread() for t in seen)
 
 
 def test_s107_the_sync_export_still_writes_the_same_pack(
     stick: None, tmp_path: Path
 ) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     done = json.loads(hw.exportPack("pJoy Pro", _url(tmp_path / "s.gmap"), "{}"))
     assert done["ok"], done
-    resolve = hw._resolver_for("pJoy Pro", stick_guid())
+    from gremlin.ui.hardware_profile import _resolver_for
+
+    resolve = _resolver_for("pJoy Pro", stick_guid())
     data, info = device_pack.assemble("pJoy Pro", resolve)  # type: ignore[misc]
     assert info["device"] == "pJoy Pro"
     with zipfile.ZipFile(tmp_path / "s.gmap") as zf:

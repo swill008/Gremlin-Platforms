@@ -8,13 +8,14 @@ from __future__ import annotations
 import time
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import qt_wait  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 
 @pytest.fixture(scope="module")
 def app() -> QtCore.QCoreApplication:
-    return QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    return qt_app.app()
 
 
 def test_returns_early_with_the_value(app: QtCore.QCoreApplication) -> None:

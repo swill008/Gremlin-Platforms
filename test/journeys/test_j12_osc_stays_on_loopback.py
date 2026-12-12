@@ -57,7 +57,7 @@ def story(j: Journey) -> None:
     runtime.open_always()
     out["always-open"] = runtime.is_open()
     runtime.close_always()
-    # The OSC Monitor's path (osc_monitor_model).
+    # The OSC Monitor's path (the Rust OscMonitorModel).
     out["monitor-held"] = runtime.hold_open("j12")
     runtime.release_open("j12")
     out["startup-binds"] = list(out["binds"])

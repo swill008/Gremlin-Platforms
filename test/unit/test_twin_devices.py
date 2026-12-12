@@ -23,6 +23,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 import dill
@@ -38,7 +39,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -98,7 +99,9 @@ def test_the_second_identical_device_gets_its_own_name(twins: list) -> None:
 
 
 def test_each_twin_has_its_own_card(twins: list) -> None:
-    from gremlin.ui.module_model import ModuleListModel
+    from rust_modules import (
+        ModuleListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     device_initialization.joystick_devices_initialization()
     model = ModuleListModel()
@@ -152,8 +155,9 @@ def _module(slug: str, name: str, guid: str, buttons: list[int]) -> Path:
 
 
 def test_the_device_map_of_the_second_twin_opens_its_own_file(twins: list) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     first, second = _first_guid(), _twin_guid()
     _module("pjoy_pro", "pJoy Pro", first, [1])
     device_initialization.joystick_devices_initialization()

@@ -36,8 +36,7 @@ um.startup = lambda *a, **k: None
 
 from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402
 
-# Registers the Diagnostics QML type (the program imports it at start too).
-import gremlin.ui.diagnostics  # noqa: E402, F401
+# Diagnostics is a Rust QML type (Gremlin.Backend), installed by the app.
 import joystick_gremlin  # noqa: E402
 
 LIMIT_S = 20.0

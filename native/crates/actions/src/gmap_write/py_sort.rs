@@ -26,7 +26,7 @@ fn lt(x: f64, y: f64) -> bool {
 }
 
 /// Sorts `items` by `key` as Python's `sorted(items, key=key)` does.
-pub(super) fn py_sort<T: Clone>(items: &mut Vec<T>, key: impl Fn(&T) -> f64) {
+pub fn py_sort<T: Clone>(items: &mut Vec<T>, key: impl Fn(&T) -> f64) {
     let n = items.len();
     if n < 2 {
         return;

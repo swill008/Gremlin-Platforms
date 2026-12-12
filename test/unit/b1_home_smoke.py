@@ -85,17 +85,17 @@ def story(j: Journey) -> None:
         return j.ev(code)
 
     def steps() -> int:
-        return len(ev(model)._undo_steps)  # type: ignore[attr-defined]
+        return len(ev(f"{model}._stepLabels().undo"))  # type: ignore[arg-type]
 
     def last_step() -> str:
         """The label of the step Undo would take back ("" for none)."""
-        done = ev(model)._undo_steps  # type: ignore[attr-defined]
-        return done[-1][0] if done else ""
+        done = ev(f"{model}._stepLabels().undo")
+        return str(done[-1]) if done else ""  # type: ignore[index]
 
     def undone_step() -> str:
         """The label of the step Redo would put back ("" for none)."""
-        undone = ev(model)._redo_steps  # type: ignore[attr-defined]
-        return undone[-1][0] if undone else ""
+        undone = ev(f"{model}._stepLabels().redo")
+        return str(undone[-1]) if undone else ""  # type: ignore[index]
 
     out["start"] = {"steps": steps(), "canUndo": ev(f"{model}.canUndo")}
 
@@ -302,12 +302,17 @@ def story(j: Journey) -> None:
         return {p.name: len(p.read_bytes()) for p in found}
 
     picture: dict = {"logged": []}
-    plain_plog = module_model._plog
+    from gremlin.ui import hardware_profile
+
+    plain_log = hardware_profile.persist_log
     # What Undo couldn't put back is logged ("home undo picture failed").
-    module_model._plog = lambda action, **parts: (  # type: ignore[assignment]
-        picture["logged"].append(f"{action} {parts}") if "failed" in action else None,
-        plain_plog(action, **parts),
-    )
+    def logged(line: str) -> None:
+        if "failed" in line:
+            picture["logged"].append(line)
+        plain_log(line)
+
+    hardware_profile.persist_log = logged  # type: ignore[assignment]
+    module_model.persist_log = logged  # type: ignore[assignment]
     picture["added"] = ev(f"{model}.setCardImage('logical', '{url}')")
     picture["files"] = files()
     picture["photo"] = bool(ev(f"{model}.cardMap('logical').photo"))

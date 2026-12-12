@@ -16,6 +16,7 @@ sys.path.append(".")
 import pathlib
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
 from PySide6 import QtCore
 
@@ -27,7 +28,7 @@ from gremlin.config import Configuration
 from gremlin.types import PropertyType
 from gremlin.ui import rust_install
 
-_app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_app = qt_app.app()
 
 
 @pytest.fixture

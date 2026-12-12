@@ -31,23 +31,19 @@ def terminate_event_listener(request: pytest.FixtureRequest) -> None:
     request.addfinalizer(lambda: gremlin.event_handler.EventListener().terminate())
 
 
-@pytest.fixture(autouse=True)
-def xbox_pads_move(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each read of the Xbox pad sections finds a different pad bound, so
-    every read the model makes shows as a reset (the same pads only update
-    their rows in place)."""
-    from gremlin.modules import output
-    from gremlin.ui import xbox_output_list
+def _moving_pads() -> object:
+    """A Python side of the Xbox page where each read of the pad sections finds a
+    different pad bound, so every read the model makes shows as a reset (the same
+    pads only update their rows in place)."""
+    from rust_xbox import FakeBackend  # pyright: ignore[reportMissingImports]  (test/)
 
     reads = [0]
 
-    def bound() -> dict:
+    def bound() -> list:
         reads[0] += 1
-        return {reads[0] % 4 + 1: {"{0}": {"a"}}}
+        return [(reads[0] % 4 + 1, "{0}", "Stick", "a")]
 
-    monkeypatch.setattr(output, "xbox_pads_on", lambda: [1, 2, 3, 4])
-    monkeypatch.setattr(xbox_output_list, "pad_bindings", bound)
-    monkeypatch.setattr(xbox_output_list, "device_label", lambda guid: "Stick")
+    return FakeBackend(bound=bound, pads_on=[1, 2, 3, 4])
 
 
 class _Resets(QtCore.QObject):
@@ -87,45 +83,59 @@ def _resets_after(
 
 
 def _module_pair_device() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairDeviceModel
+    from rust_viewer import (
+        ModulePairDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairDeviceModel()
+    return ModulePairDeviceModel()  # type: ignore[return-value]
 
 
 def _module_pair_buttons() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairButtonModel
+    from rust_viewer import (
+        ModulePairButtonModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairButtonModel()
+    return ModulePairButtonModel()  # type: ignore[return-value]
 
 
 def _module_pair_axes() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.module_pairing import ModulePairAxisModel
+    from rust_viewer import (
+        ModulePairAxisModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ModulePairAxisModel()
+    return ModulePairAxisModel()  # type: ignore[return-value]
 
 
 def _viewer_devices() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return ViewerDeviceModel()
+    return ViewerDeviceModel()  # type: ignore[return-value]
 
 
 def _xbox_pad_sections() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.xbox_output_list import XboxPadSectionsModel
+    from rust_xbox import (
+        XboxPadSectionsModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return XboxPadSectionsModel()
+    return XboxPadSectionsModel(_moving_pads())  # type: ignore[return-value]
 
 
 def _xbox_pad_chips() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.xbox_viewer import XboxPadChipsModel
+    from rust_xbox import (
+        XboxPadChipsModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return XboxPadChipsModel()
+    return XboxPadChipsModel(_moving_pads())  # type: ignore[return-value]
 
 
 def _xbox_page() -> QtCore.QAbstractItemModel:
-    from gremlin.ui.xbox_output_list import XboxOutputListModel
+    from rust_xbox import (
+        XboxOutputListModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
-    return XboxOutputListModel()
+    return XboxOutputListModel(_moving_pads())  # type: ignore[return-value]
 
 
 def _auto_mapping_tool_inputs() -> QtCore.QAbstractItemModel:
@@ -188,9 +198,7 @@ def test_device_names_follow_the_names_notice(qtbot: object, make: _Make) -> Non
 
 def test_xbox_pad_sections_follow_the_pad_count_notice(qtbot: object) -> None:
     # Xbox Setup's pad count (D-XBOX-PADS): the Output View's sections.
-    from gremlin.ui.xbox_output_list import XboxPadSectionsModel
-
-    assert _resets_after(qtbot, XboxPadSectionsModel(), signal.xboxPadsChanged) == 1
+    assert _resets_after(qtbot, _xbox_pad_sections(), signal.xboxPadsChanged) == 1
 
 
 @pytest.mark.parametrize(
@@ -203,8 +211,9 @@ def test_auto_mapping_tool_list_follows_module_files(
 
 
 def test_device_mapping_editor_chips_follow_the_bindings_notice(qtbot: object) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     hp = HardwareProfile()
     try:
         with qtbot.waitSignal(hp.profileLabelsChanged, timeout=2000):  # type: ignore[attr-defined]
@@ -223,8 +232,11 @@ def test_device_mapping_editor_pool_key_moves_on_the_bindings_notice() -> None:
 
 
 def test_a_deleted_model_stops_listening(qtbot: object) -> None:
-    # Bound slots only: a model gone from the page is no longer reached.
-    from gremlin.ui.viewer_devices import ViewerDeviceModel
+    # A model gone from the page is no longer reached: a notice finds nothing to call
+    # and the next model made reads once.
+    from rust_viewer import (
+        ViewerDeviceModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     def flush() -> None:
         qtbot.wait(20)  # type: ignore[attr-defined]
@@ -234,7 +246,8 @@ def test_a_deleted_model_stops_listening(qtbot: object) -> None:
 
     flush()
     model = ViewerDeviceModel()
-    receivers = signal.receivers(QtCore.SIGNAL("bindingsChanged()"))
     model.deleteLater()
     flush()
-    assert signal.receivers(QtCore.SIGNAL("bindingsChanged()")) == receivers - 1
+    signal.bindingsChanged.emit()
+    flush()
+    assert _resets_after(qtbot, ViewerDeviceModel(), signal.bindingsChanged) == 1  # type: ignore[arg-type]

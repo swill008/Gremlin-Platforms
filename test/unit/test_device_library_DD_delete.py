@@ -16,6 +16,7 @@ sys.path.append(".")
 import inspect
 import json
 import pathlib
+import re
 
 import pytest
 
@@ -139,10 +140,14 @@ def test_delete_device_with_an_unsaved_profile_passes_the_open_mark(
 
 
 def test_the_delete_device_slot_takes_no_save_a_copy() -> None:
-    from gremlin.ui.module_model import ModuleListModel
-
-    params = list(inspect.signature(ModuleListModel.deleteDevice).parameters)
-    assert params == ["self", "device_name", "guid"]
+    # The Rust slot (module_model.rs): the device's name and id, nothing else.
+    root = pathlib.Path(__file__).resolve().parents[2]
+    rust = (root / "native/crates/ui/src/module_model.rs").read_text(encoding="utf-8")
+    assert re.search(
+        r"fn delete_device\(\s*self: Pin<&mut ModuleListModel>,"
+        r"\s*device_name: &QString,\s*guid: &QString,?\s*\)",
+        rust,
+    )
 
 
 # --- Delete File -----------------------------------------------------------------

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -32,7 +33,7 @@ _BUTTON = 3
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    yield QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield qt_app.app()
 
 
 def _harness() -> Any:  # noqa: ANN401

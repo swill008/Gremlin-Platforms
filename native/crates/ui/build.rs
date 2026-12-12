@@ -24,6 +24,20 @@ fn main() {
             "src/hidhide_model.rs",
             // H12 (History window)
             "src/history_model.rs",
+            // H23 (Device Mapping Editor)
+            "src/mapped_model.rs",
+            "src/device_map_options_model.rs",
+            "src/hardware_profile_model.rs",
+            "src/device_photo_model.rs",
+            "src/space_key_model.rs",
+            // H22 (Home status cards, Configure Module's list)
+            "src/module_model.rs",
+            // H24 (binding pages)
+            "src/binding_catalog.rs",
+            "src/control_layout_model.rs",
+            "src/hardware_layout_model.rs",
+            "src/keyboard_layout_model.rs",
+            "src/logical_layout_model.rs",
             // H14 (Device Library window)
             "src/device_library_model.rs",
             // H13 (Screen Saver Mode window)
@@ -42,11 +56,42 @@ fn main() {
             "src/ui_state_model.rs",
             "src/device_model.rs",
             "src/logical_selector_model.rs",
+            // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
+            "src/debug_mode_model.rs",
+            "src/diagnostics_model.rs",
+            "src/live_debug_model.rs",
+            "src/trace_model.rs",
+            // H19 (Xbox page)
+            "src/xbox_device_model.rs",
+            // H23B (Export / Import Device)
+            "src/device_pack_model.rs",
+            // H15 (OSC Monitor, card line, Add window text)
+            "src/osc_monitor_model.rs",
+            "src/osc_card_model.rs",
+            "src/osc_server_model.rs",
+            "src/osc_companion_model.rs",
+            "src/osc_feedback_model.rs",
+            // H17 (vJoy Viewer)
+            "src/input_viewer_model.rs",
+            // H24 part b (action editor models)
+            "src/action_editor_models.rs",
         ])
+        // H16: the Debug view's QQuickTextDocument, the clipboard and the desktop services.
+        .qt_module("Gui")
+        .qt_module("Quick")
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
+        // H23
+        .cpp_file("src/device_map_live.cpp")
+        .cpp_file("src/space_key.cpp")
+        // H22
+        .cpp_file("src/module_model_live.cpp")
+        // H24
+        .cpp_file("src/binding_pages.cpp")
+        .cpp_file("src/keyboard_layout_model.cpp")
+        .cpp_file("src/logical_layout_model.cpp")
         // H14
         .cpp_file("src/device_library_model.cpp")
         // H13 (direct delivery of the program's events to the Screen Saver Mode models)
@@ -60,6 +105,16 @@ fn main() {
         .cpp_file("src/device_model.cpp")
         .cpp_file("src/logical_selector.cpp")
         .cpp_file("src/registry.cpp")
+        // H16
+        .cpp_file("src/live_log.cpp")
+        // H19
+        .cpp_file("src/xbox_live.cpp")
+        // H15
+        .cpp_file("src/osc_live.cpp")
+        // H17
+        .cpp_file("src/input_viewer.cpp")
+        // H24 part b
+        .cpp_file("src/action_editors.cpp")
         .include_dir("include")
         .build();
 }

@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
 from PySide6 import QtCore
 
@@ -41,7 +42,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -68,7 +69,9 @@ _S = (31, False)
 
 def _page() -> Any:  # noqa: ANN401
     """The Keyboard page's model (KeyboardLayoutModel, 05 S128)."""
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     model = KeyboardLayoutModel()
     _KEPT.append(model)
@@ -94,11 +97,9 @@ def _parents(model: Any) -> list[str]:  # noqa: ANN401
 @pytest.fixture(autouse=True)
 def _no_held_layout() -> Iterator[None]:
     from gremlin.modules import store
-    from gremlin.ui.keyboard_layout import keyboard_store
 
     yield
     store.discard_pending("")
-    keyboard_store().load()
 
 
 # --- deleting the last key ----------------------------------------------------

@@ -6,13 +6,9 @@ from __future__ import annotations
 from PySide6 import QtCore
 
 import gremlin.ui.highlight_option  # noqa: F401
-import gremlin.ui.live_input  # noqa: F401
-import gremlin.ui.osc_card_status  # noqa: F401  # the Home OSC card line
-import gremlin.ui.osc_settings_info  # noqa: F401
 import gremlin.ui.type_aliases as ta
 import gremlin.ui.window_placement  # noqa: F401
-import gremlin.ui.xbox_device_model  # noqa: F401
-import gremlin.ui.xbox_output_list  # noqa: F401  # the Xbox Output View's list
+from gremlin import rust_ui
 from gremlin.device_aliases import (  # noqa: F401 - the names live there now
     GROUP,
     NAME,
@@ -31,6 +27,10 @@ from gremlin.ui.device import QML_IMPORT_MAJOR_VERSION, QML_IMPORT_NAME
 
 assert QML_IMPORT_NAME == "Gremlin.Device"
 assert QML_IMPORT_MAJOR_VERSION == 1
+
+# StatusCard (Home) makes the Rust OscCardStatus: Gremlin.Backend must be registered
+# wherever the Gremlin.Device names are (the app installs its backend at start-up).
+rust_ui.load()
 
 
 @ta.QmlElement

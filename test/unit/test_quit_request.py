@@ -6,6 +6,7 @@ from __future__ import annotations
 from unittest import mock
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import win32gui
 from PySide6 import QtCore
 
@@ -14,7 +15,7 @@ from gremlin.ui import system_tray
 
 @pytest.fixture
 def app() -> QtCore.QCoreApplication:
-    return QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    return qt_app.app()
 
 
 def _bare_tray() -> system_tray.SystemTrayIcon:

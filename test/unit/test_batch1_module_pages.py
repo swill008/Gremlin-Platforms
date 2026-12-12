@@ -22,6 +22,8 @@ from types import SimpleNamespace
 from unittest import mock
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 import dill
@@ -37,7 +39,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -130,7 +132,7 @@ def _two_twin_files(folder: Path) -> None:
 def test_twin_cards_keep_their_own_counts_and_are_looked_up_by_id(
     twins: Path,
 ) -> None:
-    from gremlin.ui import module_model
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 
     _two_twin_files(twins)
     calls: list[tuple[str, str]] = []
@@ -141,7 +143,7 @@ def test_twin_cards_keep_their_own_counts_and_are_looked_up_by_id(
         return real(name, guid)
 
     with mock.patch.object(store, "device_dir", spy):
-        model = module_model.ModuleListModel()
+        model = rust_modules.ModuleListModel()
         model._reload()
         calls.clear()
         model.notifyClaims()  # what a save elsewhere runs
@@ -155,7 +157,11 @@ def test_twin_cards_keep_their_own_counts_and_are_looked_up_by_id(
 
 
 def test_pairing_and_module_inputs_read_the_twins_own_file(twins: Path) -> None:
-    from gremlin.ui import module_inputs, module_pairing
+    from rust_viewer import (
+        ModuleClaimedInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin.ui import module_pairing
 
     _two_twin_files(twins)
     # Each twin's claim, looked up by its id (GL-076).
@@ -164,10 +170,11 @@ def test_pairing_and_module_inputs_read_the_twins_own_file(twins: Path) -> None:
     assert (one["buttons"], two["buttons"]) == ([1], [1, 2, 3])
     counts = []
     for name, guid in (("pJoy Pro", _first_guid()), ("pJoy Pro (2)", _twin_guid())):
-        model = module_inputs.ModuleClaimedInputModel()
-        model._device_name = name
-        model._set_guid(guid)
+        model = ModuleClaimedInputModel()
+        model.deviceName = name
+        model.guid = guid
         counts.append(model.rowCount())
+        model.delete()
     assert counts == [1, 3]
 
 
@@ -186,7 +193,7 @@ def test_a_stale_id_does_not_send_start_fresh_to_another_devices_file(
         twins, "Old Stick", '{"kind": "control.hardware", "dev', stale
     )
     assert damaged.parent.name == "Old Stick"
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     for guid in (stale, _twin_guid()):
         # pJoy Pro (connected with its own id) called with another id: its
         # own file, as Delete and the Device Pack find it (03 S9, S2).
@@ -202,13 +209,12 @@ def test_a_stale_id_does_not_send_start_fresh_to_another_devices_file(
 
 
 def test_start_fresh_is_one_history_entry(folder: Path) -> None:
-    from gremlin.ui import module_model
 
     guid = str(next(
         d for d in device_initialization.physical_devices() if d.name == "pJoy Pro"
     ).device_guid)
     path = put_module(folder, "pJoy Pro", '{"kind": "control.hardware", "dev', guid)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     copy = Path(model.startFresh("pJoy Pro", guid))
     assert copy.name.startswith("module.json.bad-") and not path.exists()
     _wait_for(lambda: history._writer is None)
@@ -261,13 +267,12 @@ def test_calibration_lists_both_sticks_that_share_a_file(tmp_path: Path) -> None
 
 
 def test_map_parts_change_with_the_map_and_photo_only(folder: Path) -> None:
-    from gremlin.ui import module_model
 
     guid = str(next(
         d for d in device_initialization.physical_devices() if d.name == "pJoy Pro"
     ).device_guid)
     path = _module(folder, "pJoy Pro", guid, [1])
-    watch = module_model.ModuleFileWatch()
+    watch = rust_modules.ModuleFileWatch()
     start = watch.mapParts("pJoy Pro", guid)
     assert start
 
@@ -295,7 +300,7 @@ def test_device_mapping_editor_asks_before_writing_over_a_change_and_follows_one
 ) -> None:
     qml = (_ROOT / "qml" / "DialogDeviceMappingEditor.qml").read_text(encoding="utf-8")
     assert "readonly property ModuleFileWatch _fileWatch:" in qml
-    assert 'ModelFactory.create("ModuleFileWatch", _editorWin' in qml
+    assert "ModuleFileWatch {}" in qml
     # In Edit, Save asks Keep Mine / Take Theirs (07 Q6; glossary D15).
     assert '"Keep Mine", "Take Theirs"' in qml
     # Outside Edit, the map follows the file.

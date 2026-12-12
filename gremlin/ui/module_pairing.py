@@ -3,10 +3,7 @@
 
 from __future__ import annotations
 
-from PySide6 import QtCore
-
-import gremlin.ui.type_aliases as ta
-from gremlin import device_initialization, event_handler, pairing, shared_state
+from gremlin import device_initialization, pairing, shared_state
 from gremlin.axis_names import short_name
 from gremlin.modules import device_class, registry, store, wiring
 from gremlin.modules.claim import (
@@ -19,11 +16,15 @@ from gremlin.modules.claim import (
 )
 from gremlin.modules.ids import guid_key
 from gremlin.modules.runtime import always_forwarded
-from gremlin.signal import signal
 from gremlin.types import InputType
 
-QML_IMPORT_NAME = "Gremlin.Device"
-QML_IMPORT_MAJOR_VERSION = 1
+# The vJoy Viewer's models are Rust (native/crates/ui, input_viewer_model.rs); this
+# module is
+# their Python side: what the list and the cards read (the module files, pairing and
+# claims),
+# handed over by gremlin.ui.rust_install._ViewerBackend. The order of the rows is the
+# Rust
+# models'.
 
 
 def _source_claim(device_name: str, guid: str = "") -> dict:
@@ -154,238 +155,88 @@ def _module_pair_rows(guid: str, device_name: str, input_type: InputType) -> lis
                 "destClaimed": dest_claimed,
             }
         )
-    rows.sort(key=lambda row: (row["identifier"], row["vjoyId"], row["vjoyInput"]))
     return rows
 
 
-@ta.QmlElement
-class ModulePairDeviceModel(QtCore.QAbstractListModel):
-    """Source modules that have vJoy wires. Names: the user's, else the
-    module file's; deviceName stays raw for lookups."""
-
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"guid"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"name"),
-        QtCore.Qt.ItemDataRole.UserRole + 3: QtCore.QByteArray(b"pairLabel"),
-        QtCore.Qt.ItemDataRole.UserRole + 4: QtCore.QByteArray(b"mapped"),
-        QtCore.Qt.ItemDataRole.UserRole + 5: QtCore.QByteArray(b"deviceName"),
-        QtCore.Qt.ItemDataRole.UserRole + 6: QtCore.QByteArray(b"destEmpty"),
-    }
-
-    countChanged = QtCore.Signal()
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        self._rows: list[dict] = []
-        self.reload()
-        # What drives what: pairing's one notice (D-01-OWNER-NOTICES).
-        signal.bindingsChanged.connect(self.reload)
-        signal.configChanged.connect(self.reload)
-        # The user's names for devices (03 S122a; D-01-OWNER-NOTICES 3a).
-        signal.deviceNamesChanged.connect(self.reload)
-        # The device list itself.
-        event_handler.EventListener().device_change_event.connect(self.reload)
-
-    @QtCore.Slot()
-    def reload(self) -> None:
-        self.beginResetModel()
-        self._rows = []
-        seen: set[str] = set()
-        profile = shared_state.current_profile
+def device_rows() -> list[dict]:
+    """Source modules that have vJoy wires, in the order they are found (the Rust
+    ModulePairDeviceModel sorts them by name). Names: the user's, else the module
+    file's;
+    deviceName stays raw for lookups."""
+    rows: list[dict] = []
+    seen: set[str] = set()
+    profile = shared_state.current_profile
+    devices = []
+    try:
+        devices = list(device_initialization.physical_devices() or [])
+    except Exception:
         devices = []
-        try:
-            devices = list(device_initialization.physical_devices() or [])
-        except Exception:
-            devices = []
+    extras = []
+    try:
+        extras = list(device_initialization.input_devices() or [])
+    except Exception:
         extras = []
-        try:
-            extras = list(device_initialization.input_devices() or [])
-        except Exception:
-            extras = []
-        roster = []
-        for device in devices + extras:
-            name = str(getattr(device, "name", "") or "")
-            if name.lower().startswith("vjoy"):
-                continue
-            guid = str(getattr(device, "device_guid", "") or "")
-            key = guid_key(guid)
+    roster = []
+    for device in devices + extras:
+        name = str(getattr(device, "name", "") or "")
+        if name.lower().startswith("vjoy"):
+            continue
+        guid = str(getattr(device, "device_guid", "") or "")
+        key = guid_key(guid)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        roster.append((guid, name))
+    if profile is not None:
+        for device_id, items in (profile.inputs or {}).items():
+            key = guid_key(device_id)
             if not key or key in seen:
                 continue
+            if not any(_vjoy_maps_only(item) for item in items or []):
+                continue
+            guid = str(device_id)
+            # A built-in (OSC, the Logical Device) by its fixed name: DILL
+            # knows only hardware, and the file is found by that name.
+            kind = device_class.device_kind(guid)
+            internal = device_class.DeviceClass.INTERNAL_INPUT
+            if device_class.class_of_kind(kind) is internal:
+                name = device_class.display_name(kind)
+            else:
+                name = pairing._device_name(guid)
             seen.add(key)
             roster.append((guid, name))
-        if profile is not None:
-            for device_id, items in (profile.inputs or {}).items():
-                key = guid_key(device_id)
-                if not key or key in seen:
-                    continue
-                if not any(_vjoy_maps_only(item) for item in items or []):
-                    continue
-                guid = str(device_id)
-                # A built-in (OSC, the Logical Device) by its fixed name: DILL
-                # knows only hardware, and the file is found by that name.
-                kind = device_class.device_kind(guid)
-                internal = device_class.DeviceClass.INTERNAL_INPUT
-                if device_class.class_of_kind(kind) is internal:
-                    name = device_class.display_name(kind)
-                else:
-                    name = pairing._device_name(guid)
-                seen.add(key)
-                roster.append((guid, name))
-        forwarded = always_forwarded()
-        for guid, raw_name in roster:
-            # OSC and the Logical Device need no module file (03 S90b; gap 33).
-            if guid_key(guid) not in forwarded and not store.exists(raw_name, guid):
-                continue
-            items = pairing._items_for_guid(guid)
-            dest_ids = sorted(
-                {
-                    int(vid)
-                    for item in items
-                    for vid, vtype, _ in _vjoy_maps_only(item)
-                    if vtype is not None
-                }
-            )
-            if not dest_ids:
-                continue
-            dests = [_dest_for_vjoy(vid) for vid in dest_ids]
-            dest_empty = all(
-                not (d["claim"]["buttons"] or d["claim"]["axes"] or d["claim"]["hats"])
-                for d in dests
-            )
-            self._rows.append(
-                {
-                    "guid": guid,
-                    "name": _shown_title(raw_name, guid),
-                    "deviceName": raw_name,
-                    "pairLabel": ", ".join(d["name"] for d in dests),
-                    "mapped": True,
-                    "destEmpty": dest_empty,
-                }
-            )
-        self._rows.sort(key=lambda row: str(row["name"]).lower())
-        self.endResetModel()
-        self.countChanged.emit()
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._rows)
-
-    def data(self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole):
-        if not index.isValid() or not (0 <= index.row() < len(self._rows)):
-            return None
-        row = self._rows[index.row()]
-        key = bytes(self.roles.get(role, b"")).decode()
-        return row.get(key)
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
-
-    @QtCore.Property(int, notify=countChanged)
-    def count(self) -> int:
-        return len(self._rows)
+    forwarded = always_forwarded()
+    for guid, raw_name in roster:
+        # OSC and the Logical Device need no module file (03 S90b; gap 33).
+        if guid_key(guid) not in forwarded and not store.exists(raw_name, guid):
+            continue
+        items = pairing._items_for_guid(guid)
+        dest_ids = sorted(
+            {
+                int(vid)
+                for item in items
+                for vid, vtype, _ in _vjoy_maps_only(item)
+                if vtype is not None
+            }
+        )
+        if not dest_ids:
+            continue
+        dests = [_dest_for_vjoy(vid) for vid in dest_ids]
+        dest_empty = all(
+            not (d["claim"]["buttons"] or d["claim"]["axes"] or d["claim"]["hats"])
+            for d in dests
+        )
+        rows.append(
+            {
+                "guid": guid,
+                "name": _shown_title(raw_name, guid),
+                "deviceName": raw_name,
+                "pairLabel": ", ".join(d["name"] for d in dests),
+                "mapped": True,
+                "destEmpty": dest_empty,
+            }
+        )
+    return rows
 
 
-class _ModulePairMappedModel(QtCore.QAbstractListModel):
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"identifier"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"label"),
-        QtCore.Qt.ItemDataRole.UserRole + 3: QtCore.QByteArray(b"vjoyId"),
-        QtCore.Qt.ItemDataRole.UserRole + 4: QtCore.QByteArray(b"vjoyInput"),
-        QtCore.Qt.ItemDataRole.UserRole + 5: QtCore.QByteArray(b"vjoyLabel"),
-        QtCore.Qt.ItemDataRole.UserRole + 6: QtCore.QByteArray(b"vjoyGuid"),
-        QtCore.Qt.ItemDataRole.UserRole + 7: QtCore.QByteArray(b"destClaimed"),
-    }
-
-    guidChanged = QtCore.Signal()
-    deviceNameChanged = QtCore.Signal()
-    countChanged = QtCore.Signal()
-
-    def __init__(self, input_type: InputType, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        self._input_type = input_type
-        self._guid = ""
-        self._device_name = ""
-        self._rows: list[dict] = []
-        # One read for a burst: a Logical Device edit sends both notices.
-        self._soon = QtCore.QTimer(self)
-        self._soon.setSingleShot(True)
-        self._soon.setInterval(0)
-        self._soon.timeout.connect(self._reload)
-        # What drives what, and the Logical Device's input names in the
-        # labels (D-01-OWNER-NOTICES).
-        signal.bindingsChanged.connect(self._reload_soon)
-        signal.logicalDeviceModified.connect(self._reload_soon)
-        signal.configChanged.connect(self._reload)
-
-    @QtCore.Slot()
-    def _reload_soon(self) -> None:
-        self._soon.start()
-
-    @QtCore.Slot()
-    def _reload(self) -> None:
-        self.beginResetModel()
-        if self._guid and self._device_name:
-            self._rows = _module_pair_rows(self._guid, self._device_name, self._input_type)
-        else:
-            self._rows = []
-        self.endResetModel()
-        self.countChanged.emit()
-
-    def _get_guid(self) -> str:
-        return self._guid
-
-    def _set_guid(self, guid: str) -> None:
-        text = str(guid or "")
-        if text == self._guid:
-            return
-        self._guid = text
-        self._reload()
-        self.guidChanged.emit()
-
-    def _get_device_name(self) -> str:
-        return self._device_name
-
-    def _set_device_name(self, name: str) -> None:
-        text = str(name or "")
-        if text == self._device_name:
-            return
-        self._device_name = text
-        self._reload()
-        self.deviceNameChanged.emit()
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._rows)
-
-    def data(self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole):
-        if not index.isValid() or not (0 <= index.row() < len(self._rows)):
-            return None
-        row = self._rows[index.row()]
-        key = bytes(self.roles.get(role, b"")).decode()
-        return row.get(key)
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
-
-    guid = QtCore.Property(str, fget=_get_guid, fset=_set_guid, notify=guidChanged)
-    deviceName = QtCore.Property(
-        str, fget=_get_device_name, fset=_set_device_name, notify=deviceNameChanged
-    )
-
-    @QtCore.Property(int, notify=countChanged)
-    def count(self) -> int:
-        return len(self._rows)
-
-
-@ta.QmlElement
-class ModulePairAxisModel(_ModulePairMappedModel):
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(InputType.JoystickAxis, parent)
-
-
-@ta.QmlElement
-class ModulePairButtonModel(_ModulePairMappedModel):
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(InputType.JoystickButton, parent)
-
-
-import gremlin.ui.module_inputs  # noqa: F401
 import gremlin.ui.output_modules  # noqa: F401

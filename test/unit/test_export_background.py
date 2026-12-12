@@ -22,10 +22,12 @@ from PySide6 import (
     QtCore,
     QtGui,
 )
+from rust_device_map import (
+    HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import threads
 from gremlin.ui import hardware_profile
-from gremlin.ui.hardware_profile import HardwareProfile
 from gremlin.write_failure import export_failure
 
 WAIT_MS = 10000

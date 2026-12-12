@@ -14,18 +14,18 @@ import json
 import pathlib
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 from test.unit._device_folders import ensure_dir
 
 
 @pytest.fixture
 def profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> hardware_profile.HardwareProfile:
+) -> rust_device_map.HardwareProfile:
     monkeypatch.setattr(store, "folder", lambda: tmp_path)
-    return hardware_profile.HardwareProfile()
+    return rust_device_map.HardwareProfile()
 
 
 def _payload() -> str:
@@ -35,7 +35,7 @@ def _payload() -> str:
 
 
 def test_save_load_and_clear(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     assert profile.loadRecovery("Test Stick") == ""
     assert profile.saveRecovery("Test Stick", _payload())
@@ -52,7 +52,7 @@ def test_save_load_and_clear(
 
 
 def test_rejects_what_is_not_a_layout(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
 ) -> None:
     assert not profile.saveRecovery("Test Stick", "not json")
     assert not profile.saveRecovery("Test Stick", json.dumps({"nodes": "x"}))
@@ -60,7 +60,7 @@ def test_rejects_what_is_not_a_layout(
 
 
 def test_a_broken_copy_reads_as_none(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     folder = ensure_dir(tmp_path, "Test Stick")
     (folder / "recovery.json").write_text("{", encoding="utf-8")

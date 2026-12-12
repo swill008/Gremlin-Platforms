@@ -109,6 +109,37 @@ pub fn python_int(text: &str) -> Option<i64> {
     PyInt::parse(text).map(|v| v.clamp(i64::MIN, i64::MAX))
 }
 
+/// Python's `int(text, base)` of a string for base 10 or 16, limited to 128 bits: white
+/// space around it, a sign, a `0x` prefix for base 16 (an `_` may follow it), digits (any
+/// script's decimal digits, and ASCII `a`-`f` for base 16) with single `_` between them.
+/// None when Python raises `ValueError` (or the value needs more than 128 bits).
+pub fn python_int_radix(text: &str, base: u32) -> Option<i128> {
+    let ascii = to_ascii(text)?;
+    let t = strip_ascii_space(&ascii);
+    let (negative, t) = match t.strip_prefix('-') {
+        Some(rest) => (true, rest),
+        None => (false, t.strip_prefix('+').unwrap_or(t)),
+    };
+    let t = if base == 16 && (t.starts_with("0x") || t.starts_with("0X")) {
+        let rest = &t[2..];
+        // `0x_1` is fine; `0x` alone is not.
+        rest.strip_prefix('_').unwrap_or(rest)
+    } else {
+        t
+    };
+    if t.is_empty() || t.starts_with('_') || t.ends_with('_') || t.contains("__") {
+        return None;
+    }
+    let mut value: i128 = 0;
+    for c in t.chars().filter(|c| *c != '_') {
+        let digit = c.to_digit(base)?;
+        value = value
+            .checked_mul(i128::from(base))?
+            .checked_add(i128::from(digit))?;
+    }
+    Some(if negative { -value } else { value })
+}
+
 /// Python's `float(text)` of a string: the text rules above, one `_` may sit between two
 /// digits, and `inf`, `infinity` and `nan` (any case, with a sign) are numbers. None when
 /// Python raises `ValueError`.

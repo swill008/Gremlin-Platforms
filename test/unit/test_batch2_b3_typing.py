@@ -41,6 +41,8 @@ def _child() -> None:
     import gremlin.util
 
     gremlin.util.userprofile_path = mock.Mock(return_value=sys.argv[2])
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.ui import module_model
 
     view = QtQuick.QQuickView()
@@ -53,7 +55,7 @@ def _child() -> None:
     focus = QtGui.QGuiApplication.focusObject()
     print("RESULT focus", focus.metaObject().className() if focus else None)
 
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     setup._guid = module_model.KEYBOARD_GUID
     setup._load_keyboard({"keys": [], "keysChosen": True, "friendly": {}})
     before = setup.rowCount()

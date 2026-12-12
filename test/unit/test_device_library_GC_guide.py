@@ -305,6 +305,8 @@ def test_the_words_match_the_program() -> None:
             "gremlin/library_copy.py",
             "gremlin/library_swap.py",
             "gremlin/ui/hardware_profile.py",
+            # Import Device's autosave name is written by the Rust window.
+            "native/crates/ui/src/device_pack_window.rs",
         )
     )
     for name in (

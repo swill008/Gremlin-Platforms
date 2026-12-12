@@ -21,9 +21,11 @@ from PySide6 import (
     QtCore,
     QtGui,
 )
+from rust_device_map import (
+    HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin.ui.hardware_profile import (
-    HardwareProfile,
     exact_page,
     save_area,
 )
@@ -135,8 +137,14 @@ def test_print_draws_the_page(tmp_path: pathlib.Path) -> None:
     assert target.read_bytes().startswith(b"%PDF")
 
 
-def test_print_slot_is_there_for_the_window() -> None:
-    assert hasattr(HardwareProfile, "printImage")
+def test_print_slot_is_there_for_the_window(qapp: object) -> None:
+    del qapp
+    meta = HardwareProfile().m.metaObject()
+    names = {
+        bytes(meta.method(i).name().data()).decode()
+        for i in range(meta.methodCount())
+    }
+    assert "printImage" in names
 
 
 def test_pdf_on_a_paper_is_that_page(tmp_path: pathlib.Path) -> None:

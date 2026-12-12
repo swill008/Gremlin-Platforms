@@ -497,7 +497,9 @@ def test_the_pack_and_the_xbox_viewer_say_the_same(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """One wording (the output module's) for every check of a driver."""
-    from gremlin.ui.xbox_device_model import XboxDriverStatus
+    from rust_xbox import (
+        XboxDriverStatus,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     _drivers(monkeypatch, vjoy=True, devices={1}, xbox=False)
     viewer = XboxDriverStatus()

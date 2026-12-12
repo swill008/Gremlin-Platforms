@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -21,14 +22,11 @@ ColumnLayout {
     property string title: ""
     property string pairLabel: ""
     property bool destEmpty: false
-    // Made by ModelFactory, freed with this card (memory-qml-factory.md).
+    // The Rust models (Gremlin.Backend); they live as long as this card.
     // Above the stamps that read them.
-    readonly property ModulePairAxisModel _axes:
-        ModelFactory.create("ModulePairAxisModel", _root, {})
-    readonly property ModulePairButtonModel _buttons:
-        ModelFactory.create("ModulePairButtonModel", _root, {})
-    readonly property PairLiveThrottle _live:
-        ModelFactory.create("PairLiveThrottle", _root, {})
+    readonly property ModulePairAxisModel _axes: ModulePairAxisModel {}
+    readonly property ModulePairButtonModel _buttons: ModulePairButtonModel {}
+    readonly property PairLiveThrottle _live: PairLiveThrottle {}
 
     property int axisStamp: _live && _live.axisStamp !== undefined ? _live.axisStamp : (_live ? _live.stamp : 0)
     property int buttonStamp: _live && _live.buttonStamp !== undefined ? _live.buttonStamp : (_live ? _live.stamp : 0)

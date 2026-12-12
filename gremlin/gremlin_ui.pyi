@@ -347,6 +347,115 @@ def history_written() -> None:
     """The History writer wrote an entry (any thread): every live HistoryModel
     reads again once 300 ms pass without another write."""
 
+# H24 (binding pages)
+def set_edit_lock_backend(
+    locked: Callable[[], bool], owner: Callable[[], int]
+) -> None:
+    """EditLock's Python side: editing_locked() and Backend.instance's address."""
+
+def new_control_layout_test_model(
+    backend: object, guid: str, groups: list[str], items_json: str
+) -> int:
+    """Test hook: a parentless ControlLayoutModel (the binding pages' base) over an
+    in-memory layout store, its profile questions and pane model answered by
+    backend (gremlin.ui.rust_install._LayoutProfileBackend); its QObject*
+    address."""
+
+def set_hardware_backend(factory: Callable[[], object]) -> None:
+    """The Device Bindings page's Python side: a callable that returns a new
+    backend (gremlin.ui.rust_install._HardwareBackend) for each
+    HardwareLayoutModel."""
+
+# ---- H23: Device Mapping Editor ----------------------------------------------------
+
+class DeviceMapBackend:
+    """The object set_device_map_backend takes
+    (gremlin.ui.rust_install._DeviceMapBackend)."""
+
+    def watch_bindings(self) -> None:
+        """pairing.watch_bindings(): a mapped-control model was made."""
+    def items_for_guid(self, guid: str) -> list[tuple[object, ...]]:
+        """(input type value or None, int(input_id) or None, refs as (role, own,
+        action tag, (kind, n1, n2, n3, text)), each sequence's walked
+        (tag, name) or None) per input of the open profile."""
+    def vjoy_guid(self, vjoy_id: int) -> str: ...
+    def device_name(self, guid: str) -> str: ...
+    def vjoy_module_name(self, vjoy_id: int) -> str: ...
+    def vjoy_claim(self, vjoy_id: int) -> str:
+        """The claim dict as JSON."""
+    def gremlin_error(self, text: str) -> None:
+        """Makes GremlinError(text), which logs it."""
+    def read_doc(self, name: str, guid: str) -> str: ...
+    def reported_ids(self, guid: str) -> tuple[list[int], list[int], list[int]]: ...
+    def connected_ids(
+        self, guid: str
+    ) -> tuple[list[int], list[int], list[int]] | None: ...
+    def osc_names(self, guid: str) -> dict[str, str]: ...
+    def module_stamp(self, name: str, guid: str) -> tuple[int, int] | None: ...
+    def profile_generation(self) -> int: ...
+    # The settings (Python's Configuration stays the one owner); a raise goes
+    # back as its GremlinError text.
+    def cfg_register(
+        self,
+        section: str,
+        group: str,
+        name: str,
+        type_name: str,
+        initial: tuple[str, str],
+        description: str,
+        properties: str,
+        expose: bool,
+    ) -> None: ...
+    def cfg_set(
+        self, section: str, group: str, name: str, value: tuple[str, str]
+    ) -> None: ...
+    def cfg_exists(self, section: str, group: str, name: str) -> bool: ...
+    def cfg_value(self, section: str, group: str, name: str) -> tuple[str, str]:
+        """(data type name, the value as JSON)."""
+    def cfg_data_type(self, section: str, group: str, name: str) -> str: ...
+    def group_title(self, key: str) -> str: ...
+    def entry_title(self, name: str) -> str: ...
+    def config_changed(self) -> None:
+        """signal.configChanged.emit()."""
+
+def set_device_map_backend(backend: DeviceMapBackend) -> None:
+    """Installs the Python side of the Device Mapping Editor's models; replaces
+    an earlier one. A call that raises is logged and reads as nothing."""
+
+def mapped_bindings_changed() -> None:
+    """signal.bindingsChanged: every live mapped-control model reads its rows
+    again, at once on the Qt thread."""
+
+def options_config_changed() -> None:
+    """signal.configChanged: every live DeviceMapOptions runs _on_config at once."""
+
+def set_hardware_profile_backend(backend: object) -> None:
+    """Installs the Python side of the Rust HardwareProfile
+    (gremlin.ui.rust_install._ProfileHardwareBackend: the module store and what the
+    model reads besides it); replaces an earlier one."""
+
+def new_hardware_profile() -> int:
+    """A new Rust HardwareProfile (not a QML type until the H23 switch), as an
+    address for shiboken6.wrapInstance; the caller owns it."""
+
+def hardware_bindings_changed() -> None:
+    """signal.bindingsChanged: every HardwareProfile restarts its labels timer."""
+
+def hardware_clipboard_changed() -> None:
+    """The clipboard changed: every HardwareProfile counts it (clipboardSerial)
+    and sends clipboardChanged, at once, in the order they were made."""
+
+def set_photo_backend(backend: object) -> None:
+    """Installs the Python side of the Rust DevicePhotoMaker
+    (gremlin.ui.rust_install._PhotoBackend)."""
+
+def new_device_photo_maker() -> int:
+    """A new Rust DevicePhotoMaker as an address for shiboken6.wrapInstance;
+    the caller owns it."""
+
+def device_photo_want(name: str, guid: str) -> bool:
+    """device_photo.want: the running Rust maker's request; False without one."""
+
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:
@@ -489,3 +598,386 @@ def new_identifier(parent: int) -> int:
 
 def identifiers_names_changed() -> None:
     """signal.deviceNamesChanged: every identifier sends `changed` now."""
+# ---- H16: Live Log Reader, Trace tab, Save Diagnostics, red debug mode -------------
+
+# H16: Live Log Reader (LiveLog, DebugLog, InputMonitor, TraceView, TraceSwitch),
+# Save Diagnostics (Diagnostics) and red debug mode (DebugMode). The backends'
+# methods are those of gremlin.ui.rust_install._LiveLogBackend,
+# _InputMonitorBackend, _TraceBackend, _DiagnosticsBackend and _DebugModeBackend.
+
+def set_live_log_backends(
+    log: object, monitor: object, trace: object, diagnostics: object, debug_mode: object
+) -> None:
+    """Installs the Python side of the Live Log Reader models, Diagnostics and
+    DebugMode; replaces earlier ones. A call that raises is logged and reads
+    as nothing."""
+
+def trace_changed() -> None:
+    """trace.on_change (any thread): TraceSwitch, TraceView and DebugMode
+    follow, at once on the Qt thread and queued from another."""
+
+def debug_mode_changed() -> None:
+    """The Live log feed started or stopped, or Diagnostic logs changed (any
+    thread): every DebugMode tells QML."""
+
+# ---- H19: the Xbox page -----------------------------------------------------------
+
+class XboxBackend:
+    """The object set_xbox_page_backend takes
+    (gremlin.ui.rust_install._XboxBackend)."""
+
+    def devices(
+        self,
+    ) -> list[
+        tuple[str, str, list[tuple[str, int | None, str, list[tuple[int, str]]]]]
+    ]:
+        """(guid, shown name, inputs that have a Map to Xbox) per device of the
+        open profile; an input is (axis|button|hat|other, number or None,
+        readable name, [(pad, control)])."""
+    def bound(self) -> list[tuple[int, str, str, str]]:
+        """(pad, device guid, device shown name, control) of every Map to Xbox."""
+    def pads_on(self) -> list[int]: ...
+    def pad_label(self, pad: int) -> str: ...
+    def state(self, pad: int) -> dict[str, float]: ...
+    def driver(self) -> tuple[bool, str, tuple[str, str]]:
+        """(installed, version, (problem, hint))."""
+    def open_download(self) -> None: ...
+    def open_game_controllers(self) -> None: ...
+
+def set_xbox_page_backend(backend: XboxBackend) -> None:
+    """Installs the Python side of the Xbox page (06); replaces an earlier one.
+    A call that raises is logged and reads as nothing."""
+
+def xbox_page_changed(kind: str) -> None:
+    """The signal hub's notice: "bindings", "names", "logical" or "pads"."""
+
+def xbox_live_event(
+    guid: str,
+    identifier: int | None,
+    kind: str,
+    value: float | None,
+    pressed: bool,
+    queued: bool = False,
+) -> None:
+    """An input module event for the live pad sections (any thread); kind is
+    "axis", "button" or other. `queued` is Python's queued connection (the input
+    thread is not inline); otherwise the call is direct on the Qt thread."""
+
+# ---- H23B: Export / Import Device -------------------------------------------------
+
+class DevicePackBackend:
+    """The owners of the Export / Import Device window (08): the methods of
+    device_pack_window.PackBackend by the same names; a dict goes in and out as
+    JSON text and an exception goes to Rust as its text (rust_install.py
+    `_DevicePackBackend`)."""
+
+    def is_file(self, path: str) -> bool: ...
+    def is_inside(self, path: str) -> bool: ...
+    def export_dir(self) -> str: ...
+    def shown_name_of(self, name: str, guid: str) -> str: ...
+    def folder_name_for(self, shown: str) -> str: ...
+    def known_devices(self) -> str: ...
+    def module_file(self, name: str, guid: str) -> str: ...
+    def damage_of(self, path: str) -> str: ...
+    def match_device(self, name: str, guid: str | None) -> str: ...
+    def export_refusal(self, path: str) -> str: ...
+    def read_module(self, path: str) -> str: ...
+    def file_size(self, path: str) -> int: ...
+    def shown_photo_ref(self, name: str, guid: str, doc: str) -> str: ...
+    def named_refs(self, doc: str) -> list[str]: ...
+    def resolve(self, name: str, guid: str, reference: str) -> str | None: ...
+    def profile_inputs(self, guid: str) -> list[tuple[str, bool]] | None: ...
+    def describe_zip(self, path: str) -> str: ...
+    def apply_zip(self, path: str, target: str, chosen: str, guid: str) -> str: ...
+    def import_as_new(self, path: str, target: str, chosen: str) -> str: ...
+    def preview_import(
+        self, path: str, target: str, chosen: str, guid: str
+    ) -> str: ...
+    def preview_new(self, path: str, target: str, chosen: str) -> str: ...
+    def direction_for(self, name: str, guid: str) -> str: ...
+    def autosave(self, name: str, guid: str, label: str) -> str: ...
+    def undo_import(self, force: bool) -> str: ...
+    def drop_import_undo(self) -> None: ...
+    def drop_preview(self) -> None: ...
+    def can_undo_import(self) -> bool: ...
+    def assemble(
+        self, name: str, modes: str | None, notes: str, guid: str
+    ) -> tuple[str | None, int]: ...
+    def plan_pack(
+        self, name: str, modes: str | None, notes: str, guid: str
+    ) -> tuple[str | None, int]: ...
+    def save_pack(self, handle: int, dest: str) -> str: ...
+    def write_pack(self, handle: int, dest: str) -> str: ...
+    def export_failure(self, dest: str, fallback: str) -> str: ...
+    def show_folder(self, folder_url: str) -> None: ...
+
+def set_device_pack_backend(backend: DevicePackBackend) -> None:
+    """Installs the owners of the Export / Import Device window (08); replaces an
+    earlier one."""
+# ---- H15: OSC Monitor, Home OSC card line, Add window text -------------------------
+
+class OscMonitorBackend:
+    """The object set_osc_monitor_backend takes
+    (gremlin.ui.rust_install._OscMonitorBackend)."""
+
+    def recent(self) -> str:
+        """osc_traffic.recent() as a JSON list of entries."""
+    def listen(self, on: bool) -> None:
+        """Starts or stops delivering each new message to osc_monitor_note."""
+    def hold_open(self, token: str) -> None: ...
+    def release_open(self, token: str) -> None: ...
+    def paused_note(self, address: str) -> None: ...
+    def clear(self) -> None: ...
+    def allow_sender(self, host: str) -> str: ...
+
+def set_osc_monitor_backend(backend: OscMonitorBackend) -> None:
+    """Installs the Python side of the OSC Monitor (09 S138); replaces an earlier one.
+    A call that raises is logged as `<slot> raised: <Type>: <message>`."""
+
+def osc_monitor_note(entry: str) -> None:
+    """The traffic log noted a message (JSON; main thread): every active OscMonitorModel
+    takes it at the end of the current step."""
+
+class OscCardBackend:
+    """The object set_osc_card_backend takes
+    (gremlin.ui.rust_install._OscCardBackend)."""
+
+    def listen_info(self) -> str:
+        """OscRuntime().listenInfo() as JSON (texts)."""
+
+def set_osc_card_backend(backend: OscCardBackend) -> None:
+    """Installs the Python side of the Home OSC card line."""
+
+def osc_card_listen_changed() -> None:
+    """The OSC runtime's listen state changed (main thread)."""
+
+def osc_card_message(address: str, first: str, sender: str | None) -> None:
+    """A message arrived (main thread); `first` is its first value tagged (""
+    for none)."""
+
+class OscInfoBackend:
+    """The object set_osc_info_backend takes
+    (gremlin.ui.rust_install._OscInfoBackend)."""
+
+    def settings(self) -> str:
+        """OSC's server settings and Targets as JSON."""
+
+def set_osc_info_backend(backend: OscInfoBackend) -> None:
+    """Installs the Python side of the OSC Add window's Listening text."""
+
+class OscServerBackend:
+    """The object set_osc_server_backend takes
+    (gremlin.ui.rust_install._OscServerBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_targets(self, targets: str) -> bool: ...
+    def new_id(self) -> str: ...
+    def add_sender(self, text: str) -> str:
+        """JSON {ok, why, error}."""
+    def remove_sender(self, entry: str) -> str: ...
+    def apply_discovery(self, key: str, port: str, announce: bool, find: bool) -> bool:
+        """True when the found list must be read again."""
+    def found(self) -> str: ...
+    def discovery_available(self) -> bool: ...
+    def pc_addresses(self) -> str: ...
+    def copy_text(self, text: str) -> bool: ...
+
+def set_osc_server_backend(backend: OscServerBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Server section."""
+
+def osc_server_reload() -> None:
+    """OSC's file changed (Python's notices): every OscServerModel reads it again."""
+
+def osc_server_found() -> None:
+    """Discovery's list changed: every OscServerModel reads it again."""
+
+class OscCompanionBackend:
+    """The object set_osc_companion_backend takes
+    (gremlin.ui.rust_install._OscCompanionBackend)."""
+
+    def check(self) -> str:
+        """The check's lines, a JSON array of {label, ok, warn, fix}."""
+    def trace_lines(self, lines: str) -> None: ...
+
+def set_osc_companion_backend(backend: OscCompanionBackend) -> None:
+    """Installs the Python side of the Companion setup check."""
+
+class OscFeedbackBackend:
+    """The object set_osc_feedback_backend takes
+    (gremlin.ui.rust_install._OscFeedbackBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_feedback(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_feedback(self, rows: str) -> bool: ...
+    def new_row(self) -> str: ...
+    def check_pattern(self, address: str) -> str:
+        """Why an outgoing address can't be used ("" when it can)."""
+    def vjoy_ids(self) -> str: ...
+    def companion_target(self, targets: str) -> str:
+        """The Companion target's id; "" when the file can't be written."""
+    def logical_choices(self) -> str: ...
+    def osc_choices(self) -> str: ...
+    def action_choices(self) -> str: ...
+
+def set_osc_feedback_backend(backend: OscFeedbackBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Feedback section."""
+
+def osc_feedback_reload() -> None:
+    """OSC's file changed: every OscFeedbackModel reads it again."""
+
+def osc_feedback_logical() -> None:
+    """The Logical Device changed: every OscFeedbackModel announces `changed`."""
+
+# ---- H17: the vJoy Viewer ---------------------------------------------------------
+
+class ViewerBackend:
+    """The object set_viewer_backend takes
+    (gremlin.ui.rust_install._ViewerBackend)."""
+
+    def device_rows(self) -> list[tuple[str, str, str, str, bool]]:
+        """(guid, shown name, raw module name, pair label, destination empty) of each
+        source module with vJoy wires, in the order found."""
+    def mapped_rows(
+        self, guid: str, device_name: str, kind: str
+    ) -> list[tuple[int, str, int, int, str, str, bool]]:
+        """(identifier, label, vJoy id, vJoy input, vJoy label, vJoy guid, claimed) of
+        the
+        wired axes ("axis") or buttons ("button") of a source module."""
+    def hardware_key(self, guid: str) -> str | None: ...
+    def watched_vjoy(self, guid: str) -> list[tuple[str, int]]:
+        """(guid key, vJoy id) of the vJoy devices the source's wires send to."""
+    def gremlin_running(self) -> bool: ...
+    def vjoy_state(self, vjoy_id: int) -> list[tuple[str, int, float]]:
+        """("axis" or "button", number, value) of the claimed outputs."""
+    def viewer_device_rows(self) -> list[tuple[str, str, str, bool]]:
+        """(guid, name, pair label, wired) of each Device Mapping Editor device."""
+    def plugged_in(self, guid: str, name: str) -> bool: ...
+    def read_device(
+        self, owner: int, guid: str
+    ) -> tuple[list[int], int, int, int] | None:
+        """(axis numbers, axis count, button count, hat count), or None."""
+    def forget_owners(self, owners: list[int]) -> None:
+        """The claimed lists that were dropped: forget what they kept."""
+    def claim_rows(
+        self, owner: int, device_name: str, guid: str
+    ) -> list[tuple[str, int, str]] | None:
+        """(kind, number, shown name) of each claimed input; None without a file."""
+    def description(
+        self, owner: int, guid: str, kind: str, hw_id: int, mode: str
+    ) -> str: ...
+    def live_device(
+        self, guid: str, incoming: str
+    ) -> tuple[int, list[int], list[tuple[int, int]], int, int, str] | None:
+        """(axis count, axis numbers, lookup pairs, buttons, hats, UUID), or None."""
+    def resolve_vjoy(self, device_name: str, guid: str) -> int: ...
+    def vjoy_held(self, vjoy_id: int) -> bool: ...
+    def vjoy_hat_state(
+        self, vjoy_id: int
+    ) -> list[tuple[str, int, float, int, int, bool]]:
+        """(kind, number, value, hat x, hat y, present) of the vJoy output module."""
+    def runtime_active(self) -> bool: ...
+    def assert_main(self, what: str) -> str | None:
+        """`threads.assert_main(what)`: what it raised, else None."""
+
+def set_viewer_backend(backend: ViewerBackend) -> None:
+    """Installs the Python side of the vJoy Viewer (03 S122); replaces an earlier one. A
+    call that raises is logged and reads as nothing."""
+
+def viewer_notice(kind: int) -> None:
+    """The models' notices: 0 bindingsChanged, 1 configChanged, 2 deviceNamesChanged, 3
+    a
+    device change, 4 logicalDeviceModified, 5 profileChanged, 6 inputItemChanged. Each
+    model's slot runs at once on the Qt
+    thread, queued from another thread."""
+
+def viewer_event(
+    device_key: str,
+    kind: str,
+    identifier: int | None,
+    value: float | None,
+    pressed: bool | None,
+    hat: str,
+    hat_a: float,
+    hat_b: float,
+    queued: bool = False,
+) -> None:
+    """One input module event for every live PairLiveThrottle (any thread). `queued` is
+    Python's queued connection (the input thread is not inline)."""
+
+
+def viewer_live_event(
+    device_key: str,
+    device_uuid: str,
+    kind: str,
+    identifier: int | None,
+    number_kind: str,
+    number: float,
+    number_error: str,
+    value: float | None,
+    pressed: bool,
+    hat_x: int,
+    hat_y: int,
+    queued: bool = False,
+) -> None:
+    """One input module event for every live DeviceLiveState (any thread)."""
+
+def viewer_run_changed(queued: bool = False) -> None:
+    """A Run started or stopped: every live DeviceLiveState asks if it is locked."""
+
+# ---- H22: Home's status cards and Configure Module's list (module_model.rs) ----
+
+def set_modules_backend(backend: object) -> None:
+    """Installs the Python side of the module models (ModuleListModel,
+    DriverInputModel, ModuleFileWatch, CardSizes):
+    gremlin.ui.rust_install._ModulesBackend; replaces an earlier one. A call
+    that raises is logged and reads as nothing."""
+
+def modules_notice(cls: int, kind: str, a: str, b: str, n: float, queued: bool) -> None:
+    """A program notice for the module models of `cls` (0 Home cards, 1
+    Configure Module list, 2 module file watch): at once on the main thread
+    unless `queued`, else queued to the models' thread."""
+
+def module_apply_claim(doc: str, input: str, params: str) -> tuple[str, bool]:
+    """saveClaim's document rule (JSON in and out); True when an output's
+    photo is still to set (store.set_device_photo)."""
+
+def module_apply_view(doc: str, incoming: str, name: str) -> str:
+    """saveViewConfig's document rule (JSON in and out)."""
+
+def modules_quiet() -> None:
+    """Test seam: every module model made so far gets no more notices and its
+    timers stop."""
+
+
+# H24 part C (the Keyboard page)
+def set_keyboard_backend(backend: object) -> None:
+    """The Keyboard page's Python side (rust_install._KeyboardBackend); replaces an
+    earlier one. A KeyboardLayoutModel made by QML uses it."""
+
+def keyboard_key(ident: int | None, pressed: bool, synthetic: bool) -> None:
+    """A key of the Keyboard module's claim (its key id) went down or up: every live
+    KeyboardLayoutModel counts it now. None: not a key, nothing happens."""
+
+def keyboard_pending() -> None:
+    """The unsaved Keyboard layout was discarded or replaced: every live model reads it
+    again."""
+
+def layout_notice(name: str, a: str, b: str) -> None:
+    """One of the program's change notices (_on_profile, _on_mode_renamed(a, b),
+    _on_mode_deleted(a), _on_cant_send; the Device Bindings page's own
+    _on_config_changed,
+    _on_devices_changed, _on_input_changed(index), _on_pending(what, device)) for every
+    live binding-page model, in creation order, now on the Qt thread, queued from any
+    other."""
+def logical_invoke(address: int, name: str, args: list[str]) -> bool:
+    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
+    at `address`."""
+
+def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
+    """The Logical Device page model's Python side (H24 part b): `factory(address)`
+    makes the page backend of the new `LogicalLayoutModel` at `address`
+    (rust_install._LogicalPageBackend)."""

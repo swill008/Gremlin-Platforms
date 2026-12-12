@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Python's text rules, exactly: the one owner of `str.casefold`, `str.lower`,
-//! `str.upper`, `str.isalnum` and `str.isprintable` (what `repr` escapes). Rust's own
-//! `to_lowercase`, `is_alphanumeric` and friends follow a newer Unicode and differ in
-//! places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
+//! `str.upper`, `str.isalnum`, `str.isdigit` and `str.isprintable` (what `repr`
+//! escapes). Rust's own `to_lowercase`, `is_alphanumeric` and friends follow a newer
+//! Unicode and differ in places (`ß` stays `ß` when lowered, `ﬁ` folds to `fi`, `İ` lowers to two characters,
 //! combining marks count as alphanumeric, ...), so every place that mirrors a Python text
 //! rule calls this module instead. The tables in `pytext/*.txt` come from Python 3.13
 //! itself, written by `test/golden_files/make_pytext_tables.py`.
@@ -17,6 +17,7 @@ const CASEFOLD: &str = include_str!("pytext/python_casefold.txt");
 const ALNUM: &str = include_str!("pytext/python_alnum.txt");
 const UNPRINTABLE: &str = include_str!("pytext/python_unprintable.txt");
 const DECIMAL: &str = include_str!("pytext/python_decimal.txt");
+const DIGIT: &str = include_str!("pytext/python_digit.txt");
 
 fn hex_char(text: &str) -> char {
     u32::from_str_radix(text, 16)
@@ -141,6 +142,13 @@ pub fn decimal_digit(c: char) -> Option<u32> {
     (c - zero < 10).then_some(c - zero)
 }
 
+/// Python `str.isdigit` for one character: the decimal digits and the other digit forms
+/// (superscripts, subscripts, circled digits, Ethiopic digits, ...).
+pub fn is_digit(c: char) -> bool {
+    static RANGES: OnceLock<Vec<(u32, u32)>> = OnceLock::new();
+    in_ranges(RANGES.get_or_init(|| range_table(DIGIT)), c)
+}
+
 /// Python `str.isspace` for one character: ASCII white space, the separators `\x1c`-`\x1f`,
 /// `\x85`, and the Unicode space separators.
 pub fn is_space(c: char) -> bool {
@@ -169,9 +177,91 @@ pub fn strip(text: &str) -> &str {
     text.trim_matches(is_space)
 }
 
+/// One part of [`NaturalKey`]: text casefolded, or a number by value.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum NaturalPart {
+    Text(String),
+    /// Digits without leading zeros: shorter is smaller, then by digits.
+    Num(usize, String),
+}
+
+/// Python's `natural_key(text)` (`gremlin/common.py`): the text split by `re.split(r"(\d+)")`,
+/// numbers compared by value, text casefolded, then the text itself breaks ties. Digits are
+/// Python's `\d`: every script's decimal digits.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct NaturalKey(Vec<NaturalPart>, String);
+
+pub fn natural_key(text: &str) -> NaturalKey {
+    let mut parts = Vec::new();
+    let mut run = String::new();
+    let mut digits = false;
+    let flush = |run: &mut String, digits: bool, parts: &mut Vec<NaturalPart>| {
+        if digits {
+            let ascii: String = run
+                .chars()
+                .filter_map(|c| decimal_digit(c).and_then(|d| char::from_digit(d, 10)))
+                .collect();
+            let t = ascii.trim_start_matches('0');
+            let t = if t.is_empty() { "0" } else { t };
+            parts.push(NaturalPart::Num(t.len(), t.to_owned()));
+        } else {
+            parts.push(NaturalPart::Text(casefold(run)));
+        }
+        run.clear();
+    };
+    // Python's split puts a (possibly empty) text part first, then alternates.
+    if text
+        .chars()
+        .next()
+        .is_some_and(|c| decimal_digit(c).is_some())
+    {
+        parts.push(NaturalPart::Text(String::new()));
+    }
+    for c in text.chars() {
+        let is_digit = decimal_digit(c).is_some();
+        if !run.is_empty() && is_digit != digits {
+            flush(&mut run, digits, &mut parts);
+        }
+        digits = is_digit;
+        run.push(c);
+    }
+    if !run.is_empty() {
+        flush(&mut run, digits, &mut parts);
+    }
+    // Text must end the alternation like `re.split`: a trailing number is followed by "".
+    if matches!(parts.last(), Some(NaturalPart::Num(..))) {
+        parts.push(NaturalPart::Text(String::new()));
+    }
+    if parts.is_empty() {
+        parts.push(NaturalPart::Text(String::new()));
+    }
+    NaturalKey(parts, text.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn natural_order_puts_numbers_by_value() {
+        assert!(natural_key("Button 2") < natural_key("Button 10"));
+        assert!(natural_key("button 2") != natural_key("Button 2"));
+        assert!(natural_key("") < natural_key("a"));
+        assert!(natural_key("2x") < natural_key("a"));
+        // Any script's digits count by value: Arabic-Indic 3 before ASCII 10.
+        assert!(natural_key("x\u{663}") < natural_key("x10"));
+    }
+
+    #[test]
+    fn python_int_radix_reads_base_16() {
+        use crate::pyfloat::python_int_radix;
+        assert_eq!(python_int_radix(" 0x_ff ", 16), Some(255));
+        assert_eq!(python_int_radix("-1_0", 10), Some(-10));
+        assert_eq!(python_int_radix("0x", 16), None);
+        assert_eq!(python_int_radix("1__0", 10), None);
+        assert_eq!(python_int_radix("\u{663}", 10), Some(3));
+        assert_eq!(python_int_radix("g", 16), None);
+    }
 
     #[test]
     fn upper_matches_python() {
@@ -284,6 +374,21 @@ mod tests {
         assert_eq!(decimal_digit('\u{2166}'), None); // Roman numeral seven
         assert_eq!(decimal_digit('a'), None);
         assert_eq!(decimal_digit('\0'), None);
+    }
+
+    #[test]
+    fn is_digit_matches_python() {
+        // `str.isdigit` of Python 3.13.
+        assert!(is_digit('7'));
+        assert!(is_digit('\u{663}')); // Arabic-Indic three
+        assert!(is_digit('\u{b2}')); // superscript two
+        assert!(is_digit('\u{2460}')); // circled one
+        assert!(is_digit('\u{1369}')); // Ethiopic digit one
+        assert!(is_digit('\u{1f10a}')); // digit nine comma
+        assert!(!is_digit('\u{2166}')); // Roman numeral seven (numeric, not a digit)
+        assert!(!is_digit('\u{bd}')); // one half
+        assert!(!is_digit('a'));
+        assert!(!is_digit('\0'));
     }
 
     #[test]

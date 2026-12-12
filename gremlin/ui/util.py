@@ -158,6 +158,12 @@ class InputListenerModel(QtCore.QObject):
             self._abort_timer.cancel()
             self._abort_timer = None
 
+    @QtCore.Slot(list, result=list)
+    def keyCodes(self, inputs: list) -> list:
+        """The listened keys as (scan code, extended) pairs: what the Keyboard
+        page's addKey takes (the Rust model cannot read Python's events)."""
+        return [list(getattr(i, "identifier", i)) for i in inputs]
+
     def _listening_done(self) -> None:
         """Stops listening and emits the recorded inputs."""
         self._cancel_abort()
@@ -417,6 +423,8 @@ class MacroRecorder:
         # Reset internal state.
         self._last_recordings = {}
         self._axis_recordings = {}
+        # A new recording has no step before its first one, so no pause.
+        self._last_event_time = 0
         self._is_recording = True
         shared_state.hold_input_highlighting(self._highlight_holder)
 

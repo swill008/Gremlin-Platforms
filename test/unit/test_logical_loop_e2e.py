@@ -34,6 +34,7 @@ from typing import Any
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.types import Event
 
@@ -225,12 +226,11 @@ def test_child_case() -> None:
     case = os.environ.get(CASE_ENV)
     if not case:
         pytest.skip("runs only as a child of this file's tests")
-    from PySide6 import QtCore
 
     # The unit tests run without an application; a child needs one so the
     # events the macro thread and the relative loop send (queued to the main
     # thread, as in the program) are delivered. Own process: nothing shared.
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     result = _Child().run(case)
     pathlib.Path(os.environ[OUT_ENV]).write_text(
         json.dumps(result, default=str), encoding="utf-8"

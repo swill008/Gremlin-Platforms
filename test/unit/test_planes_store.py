@@ -15,6 +15,8 @@ import json
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtGui
 
 from gremlin.modules import store
@@ -142,9 +144,9 @@ def test_unused_pictures_keep_background_pictures(tmp_path: Path) -> None:
 
 from collections.abc import Iterator  # noqa: E402
 
+import rust_modules  # noqa: E402  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore  # noqa: E402
 
-from gremlin.ui import hardware_profile, module_model  # noqa: E402
 from test.unit.test_stage1_modules import (  # noqa: E402,F401  # pyright: ignore[reportMissingImports]
     folder,
     stick_doc,
@@ -158,7 +160,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -199,7 +201,7 @@ def test_import_keeps_this_devices_background_and_takes_the_foreground(
         ),
         encoding="utf-8",
     )
-    message = module_model.ModuleListModel().importModuleFile(
+    message = rust_modules.ModuleListModel().importModuleFile(
         stick_guid(), "pJoy Pro", str(chosen), "source"
     )
     assert message.startswith("Imported into pJoy Pro."), message
@@ -213,8 +215,8 @@ def test_import_keeps_this_devices_background_and_takes_the_foreground(
     assert not (pictures / "theirs.png").exists()
 
 
-def _profile() -> hardware_profile.HardwareProfile:
-    hw = hardware_profile.HardwareProfile()
+def _profile() -> rust_device_map.HardwareProfile:
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     return hw
 
@@ -262,7 +264,7 @@ def test_module_setup_import_image_sets_the_bottom_picture(
     hw.beginEditFor("pJoy Pro", "setup")
     rel = hw.keepImage("pJoy Pro", url)
     assert rel == "pictures/device-image.png"
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice(stick_guid(), "pJoy Pro")
         assert setup.saveClaim("pJoy Pro", "source", rel)
@@ -292,11 +294,11 @@ def test_module_setup_import_image_on_an_output_sets_the_bottom_picture(
     chosen = tmp_path / "pick" / "new.png"
     _picture(tmp_path / "pick", "x.png", 50, 50)
     (tmp_path / "pick" / store.PICTURES / "x.png").replace(chosen)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.beginEditFor("vJoy 1", "setup")
     rel = hw.keepPhoto("vJoy 1", QtCore.QUrl.fromLocalFile(str(chosen)).toString())
     assert rel
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice("", "vJoy 1")
         assert setup.saveClaim("vJoy 1", "dest", rel)

@@ -1,0 +1,5769 @@
+{
+ "scenarios": [
+  {
+   "name": "pack devices",
+   "slot": "packDevices",
+   "args": [],
+   "fake": {
+    "known_devices": [
+     {
+      "name": "Stick A",
+      "guid": "{AAA}",
+      "connected": true,
+      "hasFile": true,
+      "fileName": "Stick A",
+      "label": "Stick A"
+     },
+     {
+      "name": "Stick B",
+      "guid": "{BBB}",
+      "connected": false,
+      "hasFile": true,
+      "fileName": "B",
+      "label": "Stick B (2)"
+     },
+     {
+      "name": "Files only",
+      "guid": "",
+      "connected": false,
+      "hasFile": false,
+      "fileName": "F"
+     },
+     {
+      "name": "\u00dcn\u00efcode",
+      "guid": "",
+      "connected": false,
+      "hasFile": true,
+      "fileName": "U",
+      "label": ""
+     }
+    ],
+    "module_file": {
+     "$by": {
+      "Stick B": "C:\\mods\\B\\module.json"
+     },
+     "$else": "C:\\mods\\Stick A\\module.json"
+    },
+    "damage_of": {
+     "$by": {
+      "C:\\mods\\B\\module.json": "bad json"
+     },
+     "$else": ""
+    }
+   },
+   "calls": [
+    [
+     "known_devices"
+    ],
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "damage_of",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "module_file",
+     "Stick B",
+     "{BBB}"
+    ],
+    [
+     "damage_of",
+     "C:\\mods\\B\\module.json"
+    ],
+    [
+     "module_file",
+     "\u00dcn\u00efcode",
+     ""
+    ],
+    [
+     "damage_of",
+     "C:\\mods\\Stick A\\module.json"
+    ]
+   ],
+   "result": "{\"ok\": true, \"devices\": [{\"name\": \"Stick A\", \"guid\": \"{AAA}\", \"connected\": true, \"hasFile\": true, \"fileName\": \"Stick A\", \"label\": \"Stick A\", \"damaged\": false, \"canExport\": true}, {\"name\": \"Stick B\", \"guid\": \"{BBB}\", \"connected\": false, \"hasFile\": true, \"fileName\": \"B\", \"label\": \"Stick B (2) (file damaged)\", \"damaged\": true, \"canExport\": false}, {\"name\": \"Files only\", \"guid\": \"\", \"connected\": false, \"hasFile\": false, \"fileName\": \"F\", \"damaged\": false, \"canExport\": false, \"label\": \"Files only\"}, {\"name\": \"\\u00dcn\\u00efcode\", \"guid\": \"\", \"connected\": false, \"hasFile\": true, \"fileName\": \"U\", \"label\": \"\\u00dcn\\u00efcode\", \"damaged\": false, \"canExport\": true}]}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "pack devices none",
+   "slot": "packDevices",
+   "args": [],
+   "fake": {
+    "known_devices": []
+   },
+   "calls": [
+    [
+     "known_devices"
+    ]
+   ],
+   "result": "{\"ok\": true, \"devices\": []}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "pack devices raises",
+   "slot": "packDevices",
+   "args": [],
+   "fake": {
+    "known_devices": {
+     "$raise": "boom"
+    }
+   },
+   "calls": [
+    [
+     "known_devices"
+    ]
+   ],
+   "result": {
+    "$raise": "boom"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek by id",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "deviceImage": "pictures/a.png",
+     "x": 1
+    },
+    "shown_photo_ref": "pictures/a.png",
+    "named_refs": [
+     "pictures/b.png",
+     "pictures/a.png",
+     "pictures/c.png",
+     "pictures/gone.png"
+    ],
+    "resolve": {
+     "$by": {
+      "pictures/a.png": "C:\\mods\\Stick A\\pictures\\a.png",
+      "pictures/b.png": "C:\\mods\\Stick A\\pictures\\b.png",
+      "pictures/c.png": "C:\\mods\\Stick A\\pictures\\A.PNG"
+     },
+     "$else": null
+    }
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 1500,
+    "C:\\mods\\Stick A\\pictures\\a.png": 20480,
+    "C:\\mods\\Stick A\\pictures\\b.png": 3000000,
+    "C:\\mods\\Stick A\\pictures\\A.PNG": 5
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "shown_photo_ref"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "{AAA}",
+     "pictures/a.png"
+    ],
+    [
+     "named_refs"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "{AAA}",
+     "pictures/a.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\a.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "{AAA}",
+     "pictures/b.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\b.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "{AAA}",
+     "pictures/c.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "{AAA}",
+     "pictures/gone.png"
+    ]
+   ],
+   "result": "{\"ok\": true, \"device\": \"Stick A\", \"photoUrl\": \"file:///C:/mods/Stick%20A/pictures/a.png\", \"sizeText\": \"about 2.9 MB\", \"bytes\": 3021980, \"modes\": []}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek modes",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "11111111-2222-3333-4444-555555555555"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "deviceImage": "pictures/a.png",
+     "x": 1
+    },
+    "shown_photo_ref": "pictures/a.png",
+    "named_refs": [
+     "pictures/b.png",
+     "pictures/a.png",
+     "pictures/c.png",
+     "pictures/gone.png"
+    ],
+    "resolve": {
+     "$by": {
+      "pictures/a.png": "C:\\mods\\Stick A\\pictures\\a.png",
+      "pictures/b.png": "C:\\mods\\Stick A\\pictures\\b.png",
+      "pictures/c.png": "C:\\mods\\Stick A\\pictures\\A.PNG"
+     },
+     "$else": null
+    }
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 1500,
+    "C:\\mods\\Stick A\\pictures\\a.png": 20480,
+    "C:\\mods\\Stick A\\pictures\\b.png": 3000000,
+    "C:\\mods\\Stick A\\pictures\\A.PNG": 5
+   },
+   "profile": {
+    "guid": "11111111-2222-3333-4444-555555555555",
+    "items": [
+     [
+      "Default",
+      true
+     ],
+     [
+      "Combat",
+      true
+     ],
+     [
+      "Combat",
+      true
+     ],
+     [
+      "",
+      true
+     ],
+     [
+      "Idle",
+      false
+     ],
+     [
+      "\u00c9clair",
+      true
+     ]
+    ]
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "shown_photo_ref"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/a.png"
+    ],
+    [
+     "named_refs"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/a.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\a.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/b.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\b.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/c.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/gone.png"
+    ]
+   ],
+   "result": "{\"ok\": true, \"device\": \"Stick A\", \"photoUrl\": \"file:///C:/mods/Stick%20A/pictures/a.png\", \"sizeText\": \"about 2.9 MB\", \"bytes\": 3021980, \"modes\": [{\"name\": \"Combat\", \"count\": 2}, {\"name\": \"Default\", \"count\": 2}, {\"name\": \"\\u00c9clair\", \"count\": 1}]}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek by id matching",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "  Stick   A ",
+    ""
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "deviceImage": "pictures/a.png",
+     "x": 1
+    },
+    "shown_photo_ref": "pictures/a.png",
+    "named_refs": [
+     "pictures/b.png",
+     "pictures/a.png",
+     "pictures/c.png",
+     "pictures/gone.png"
+    ],
+    "resolve": {
+     "$by": {
+      "pictures/a.png": "C:\\mods\\Stick A\\pictures\\a.png",
+      "pictures/b.png": "C:\\mods\\Stick A\\pictures\\b.png",
+      "pictures/c.png": "C:\\mods\\Stick A\\pictures\\A.PNG"
+     },
+     "$else": null
+    },
+    "match_device": {
+     "name": "Stick A",
+     "guid": "11111111-2222-3333-4444-555555555555"
+    }
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 1500,
+    "C:\\mods\\Stick A\\pictures\\a.png": 20480,
+    "C:\\mods\\Stick A\\pictures\\b.png": 3000000,
+    "C:\\mods\\Stick A\\pictures\\A.PNG": 5
+   },
+   "profile": {
+    "guid": "11111111-2222-3333-4444-555555555555",
+    "items": [
+     [
+      "Default",
+      true
+     ],
+     [
+      "Combat",
+      true
+     ]
+    ]
+   },
+   "calls": [
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "module_file",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "shown_photo_ref"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/a.png"
+    ],
+    [
+     "named_refs"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/a.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\a.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/b.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\b.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/c.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "11111111-2222-3333-4444-555555555555",
+     "pictures/gone.png"
+    ]
+   ],
+   "result": "{\"ok\": true, \"device\": \"Stick A\", \"photoUrl\": \"file:///C:/mods/Stick%20A/pictures/a.png\", \"sizeText\": \"about 2.9 MB\", \"bytes\": 3021980, \"modes\": [{\"name\": \"Combat\", \"count\": 1}, {\"name\": \"Default\", \"count\": 1}]}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek no match",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    ""
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "deviceImage": "pictures/a.png",
+     "x": 1
+    },
+    "shown_photo_ref": "pictures/a.png",
+    "named_refs": [
+     "pictures/b.png",
+     "pictures/a.png",
+     "pictures/c.png",
+     "pictures/gone.png"
+    ],
+    "resolve": {
+     "$by": {
+      "pictures/a.png": "C:\\mods\\Stick A\\pictures\\a.png",
+      "pictures/b.png": "C:\\mods\\Stick A\\pictures\\b.png",
+      "pictures/c.png": "C:\\mods\\Stick A\\pictures\\A.PNG"
+     },
+     "$else": null
+    },
+    "match_device": null
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 1500,
+    "C:\\mods\\Stick A\\pictures\\a.png": 20480,
+    "C:\\mods\\Stick A\\pictures\\b.png": 3000000,
+    "C:\\mods\\Stick A\\pictures\\A.PNG": 5
+   },
+   "calls": [
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "module_file",
+     "Stick A",
+     ""
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "shown_photo_ref"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "",
+     "pictures/a.png"
+    ],
+    [
+     "named_refs"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "",
+     "pictures/a.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\a.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "",
+     "pictures/b.png"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\pictures\\b.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "",
+     "pictures/c.png"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "",
+     "pictures/gone.png"
+    ]
+   ],
+   "result": "{\"ok\": true, \"device\": \"Stick A\", \"photoUrl\": \"file:///C:/mods/Stick%20A/pictures/a.png\", \"sizeText\": \"about 2.9 MB\", \"bytes\": 3021980, \"modes\": []}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek empty name",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "   ",
+    "{AAA}"
+   ],
+   "fake": {},
+   "calls": [],
+   "result": "{\"ok\": false, \"error\": \"Choose a device.\", \"device\": \"   \"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek no file",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "export_refusal": "This device has no module file yet.",
+    "read_module": {}
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This device has no module file yet.\", \"device\": \"Stick A\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek refused damaged",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "export_refusal": {
+     "$by": {
+      "C:\\mods\\Stick A\\module.json": "The module file x is damaged (bad), so it can't be exported."
+     },
+     "$else": ""
+    }
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"The module file x is damaged (bad), so it can't be exported.\", \"device\": \"Stick A\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek empty doc",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {}
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 3
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This device has no module file yet.\", \"device\": \"Stick A\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek stat raises",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "deviceImage": "pictures/a.png",
+     "x": 1
+    },
+    "shown_photo_ref": "pictures/a.png",
+    "named_refs": [
+     "pictures/b.png",
+     "pictures/a.png",
+     "pictures/c.png",
+     "pictures/gone.png"
+    ],
+    "resolve": {
+     "$by": {
+      "pictures/a.png": "C:\\mods\\Stick A\\pictures\\a.png",
+      "pictures/b.png": "C:\\mods\\Stick A\\pictures\\b.png",
+      "pictures/c.png": "C:\\mods\\Stick A\\pictures\\A.PNG"
+     },
+     "$else": null
+    }
+   },
+   "sizes": {},
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ]
+   ],
+   "result": {
+    "$raise": "no such file C:\\mods\\Stick A\\module.json"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek small",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "a": 1
+    },
+    "shown_photo_ref": "",
+    "named_refs": []
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 1
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "shown_photo_ref"
+    ],
+    [
+     "named_refs"
+    ]
+   ],
+   "result": "{\"ok\": true, \"device\": \"Stick A\", \"photoUrl\": \"\", \"sizeText\": \"about 1 byte\", \"bytes\": 1, \"modes\": []}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek no photo found",
+   "slot": "peekPackDeviceById",
+   "args": [
+    "Stick A",
+    "{AAA}"
+   ],
+   "fake": {
+    "module_file": "C:\\mods\\Stick A\\module.json",
+    "read_module": {
+     "a": 1
+    },
+    "shown_photo_ref": "pictures/z.png",
+    "named_refs": [],
+    "resolve": {}
+   },
+   "sizes": {
+    "C:\\mods\\Stick A\\module.json": 9999
+   },
+   "calls": [
+    [
+     "module_file",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "export_refusal",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "read_module",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "file_size",
+     "C:\\mods\\Stick A\\module.json"
+    ],
+    [
+     "shown_photo_ref"
+    ],
+    [
+     "resolve",
+     "Stick A",
+     "{AAA}",
+     "pictures/z.png"
+    ],
+    [
+     "named_refs"
+    ]
+   ],
+   "result": "{\"ok\": true, \"device\": \"Stick A\", \"photoUrl\": \"\", \"sizeText\": \"about 9.8 KB\", \"bytes\": 9999, \"modes\": []}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek zip ok",
+   "slot": "peekPackZip",
+   "args": [
+    "file:///C:/Users/Pat/Pack%20One.gmap"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "x",
+       "items": []
+      }
+     ]
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"sections\": [{\"id\": \"x\", \"items\": []}]}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek zip text path",
+   "slot": "peekPackZip",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": "This file is damaged."
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file is damaged.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek zip missing",
+   "slot": "peekPackZip",
+   "args": [
+    "file:///C:/nope.gmap"
+   ],
+   "files": [],
+   "calls": [
+    [
+     "is_file",
+     "C:\\nope.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek zip empty",
+   "slot": "peekPackZip",
+   "args": [
+    ""
+   ],
+   "files": [],
+   "calls": [
+    [
+     "is_file",
+     "."
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "peek zip raises",
+   "slot": "peekPackZip",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "$raise": "zip boom"
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": {
+    "$raise": "zip boom"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "{\"modes\": [\"Default\", 3, null, true, 1.5], \"author\": \"Pat\", \"note\": null, \"guid\": \" {AAA} \"}"
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     [
+      "Default",
+      "3",
+      "None",
+      "True",
+      "1.5"
+     ],
+     {
+      "author": "Pat",
+      "note": null
+     },
+     "{AAA}"
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync odd modes",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "{\"modes\": [1.0, {\"a\": 1, \"b\": [1, \"x\"]}, [1, 2], \"x\", 1e+22, -0.0, \"\\u00e9\", false, 100000000000000000000], \"guid\": 7}"
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     [
+      "1.0",
+      "{'a': 1, 'b': [1, 'x']}",
+      "[1, 2]",
+      "x",
+      "1e+22",
+      "-0.0",
+      "\u00e9",
+      "False",
+      "100000000000000000000"
+     ],
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync options blanks",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "  \u2003 "
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync guid padded",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "{\"guid\": \"\\u2003{AAA}\\u00a0\\n\"}"
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     "{AAA}"
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync no options",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync bad options",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "{not json"
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync list options",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "[1, 2]"
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync modes not list",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "{\"modes\": \"Default\", \"guid\": 5, \"author\": 4}"
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": 4,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync refused",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "refused": "More than one device is called Stick A"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"More than one device is called Stick A\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync ext added",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.txt",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync no ext",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "C:\\Users\\Pat\\Docs\\out",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync upper ext",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "C:/Users/Pat/Docs/out.GMAP",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.GMAP"
+    ],
+    [
+     "save_pack",
+     7,
+     "C:\\Users\\Pat\\Docs\\out.GMAP"
+    ]
+   ],
+   "result": "{\"ok\": true, \"path\": \"x\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync dest empty",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync dest blank",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "   ",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync dest only ext",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "C:\\Users\\.gmap",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync dest dir only",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "C:\\",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync dest inside",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "C:\\mods\\x.gmap",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "inside": [
+    "C:\\mods\\x.gmap"
+   ],
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\mods\\x.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Save the file outside the module folder.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync dest inside after ext",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "C:\\mods\\x.bin",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 7
+    },
+    "save_pack": {
+     "ok": true,
+     "path": "x"
+    }
+   },
+   "inside": [
+    "C:\\mods\\x.gmap"
+   ],
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\mods\\x.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Save the file outside the module folder.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync assemble raises",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "$raise": "asm boom"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": {
+    "$raise": "asm boom"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export sync save raises",
+   "slot": "exportPack",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "assemble": {
+     "built": 1
+    },
+    "save_pack": {
+     "$raise": "disk full"
+    }
+   },
+   "calls": [
+    [
+     "assemble",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "save_pack",
+     1,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": {
+    "$raise": "disk full"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "async ok",
+   "slot": "exportPackAsync",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    "{\"modes\": [\"A\"], \"guid\": \"{AAA}\"}"
+   ],
+   "fake": {
+    "plan_pack": {
+     "built": 3
+    }
+   },
+   "calls": [
+    [
+     "plan_pack",
+     "Stick A",
+     [
+      "A"
+     ],
+     {
+      "author": null,
+      "note": null
+     },
+     "{AAA}"
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "start_export",
+     3,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": true, \"started\": true}",
+   "events": [
+    [
+     "signal",
+     "packExportingChanged"
+    ]
+   ],
+   "exporting_after": true
+  },
+  {
+   "name": "async busy",
+   "slot": "exportPackAsync",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "state": {
+    "exporting": true
+   },
+   "fake": {
+    "plan_pack": {
+     "built": 3
+    }
+   },
+   "calls": [],
+   "result": "{\"ok\": false, \"busy\": true, \"error\": \"An export is still being written.\"}",
+   "events": [],
+   "exporting_after": true
+  },
+  {
+   "name": "async refused",
+   "slot": "exportPackAsync",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "plan_pack": {
+     "refused": "Choose a device."
+    }
+   },
+   "calls": [
+    [
+     "plan_pack",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Choose a device.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "async bad dest",
+   "slot": "exportPackAsync",
+   "args": [
+    "Stick A",
+    "",
+    ""
+   ],
+   "fake": {
+    "plan_pack": {
+     "built": 3
+    }
+   },
+   "calls": [
+    [
+     "plan_pack",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Cannot write that path.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "async start fails",
+   "slot": "exportPackAsync",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "plan_pack": {
+     "built": 3
+    },
+    "start_export": {
+     "$raise": "no thread"
+    }
+   },
+   "calls": [
+    [
+     "plan_pack",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ],
+    [
+     "is_inside",
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ],
+    [
+     "start_export",
+     3,
+     "C:\\Users\\Pat\\Docs\\out.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Export failed: it could not be started.\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Could not start the export"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "async plan raises",
+   "slot": "exportPackAsync",
+   "args": [
+    "Stick A",
+    "file:///C:/Users/Pat/Docs/out.gmap",
+    ""
+   ],
+   "fake": {
+    "plan_pack": {
+     "$raise": "plan boom"
+    }
+   },
+   "calls": [
+    [
+     "plan_pack",
+     "Stick A",
+     null,
+     {
+      "author": null,
+      "note": null
+     },
+     ""
+    ]
+   ],
+   "result": {
+    "$raise": "plan boom"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "pack done",
+   "slot": "packDone",
+   "args": [
+    "{\"ok\": true}"
+   ],
+   "state": {
+    "exporting": true
+   },
+   "calls": [],
+   "result": null,
+   "events": [
+    [
+     "signal",
+     "packExportingChanged"
+    ],
+    [
+     "signal",
+     "packExported",
+     "{\"ok\": true}"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "worker ok",
+   "slot": "worker",
+   "args": [
+    "C:\\Users\\Pat\\Docs\\out.gmap"
+   ],
+   "fake": {
+    "write_pack": {
+     "ok": true,
+     "bytes": 12
+    }
+   },
+   "calls": [
+    [
+     "write_pack"
+    ]
+   ],
+   "result": "{\"ok\": true, \"bytes\": 12}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "worker raises",
+   "slot": "worker",
+   "args": [
+    "C:\\Users\\Pat\\Docs\\out.gmap"
+   ],
+   "fake": {
+    "write_pack": {
+     "$raise": "disk"
+    },
+    "export_failure": "Export failed. out.gmap could not be written to C:\\Users\\Pat\\Docs: disk."
+   },
+   "calls": [
+    [
+     "write_pack"
+    ],
+    [
+     "export_failure",
+     "C:\\Users\\Pat\\Docs\\out.gmap",
+     "the file could not be written there"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Export failed. out.gmap could not be written to C:\\\\Users\\\\Pat\\\\Docs: disk.\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export of C:\\Users\\Pat\\Docs\\out.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "worker raises failure raises",
+   "slot": "worker",
+   "args": [
+    "C:\\Users\\Pat\\Docs\\out.gmap"
+   ],
+   "fake": {
+    "write_pack": {
+     "$raise": "disk"
+    },
+    "export_failure": {
+     "$raise": "again"
+    }
+   },
+   "calls": [
+    [
+     "write_pack"
+    ],
+    [
+     "export_failure",
+     "C:\\Users\\Pat\\Docs\\out.gmap",
+     "the file could not be written there"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Export failed. out.gmap could not be written.\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export of C:\\Users\\Pat\\Docs\\out.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default selection",
+   "slot": "importPack",
+   "args": [
+    "file:///C:/Users/Pat/Pack%20One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": [
+       "in.names",
+       "in.calibration",
+       "o1",
+       7,
+       "z"
+      ],
+      "outputs": {
+       "vjoy-1": "vJoy Device 2",
+       "xbox": "Xbox",
+       "none": ""
+      }
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import default selection described str",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": "The pack is damaged.",
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"The pack is damaged.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import default item without id",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": [
+        {
+         "checked": true
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('id').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 0",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      "x"
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 1",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      5
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 2",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      null
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('NoneType' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 3",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      [
+       1
+      ]
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('list' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 4",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      1.5
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('float' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 5",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      true
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('bool' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 6",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": {
+      "a": 1
+     }
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 7",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": "ab"
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 8",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": 5
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object is not iterable).\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 9",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": [
+        "a"
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 10",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": {
+        "k": 1
+       }
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 11",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": "ab"
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('str' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 12",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": 5
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object is not iterable).\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 13",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": [
+        null,
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('NoneType' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default bad shape 14",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "sections": [
+      {
+       "id": "m",
+       "items": [
+        3
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read ('int' object has no attribute 'get').\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import default no sections",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": [],
+      "outputs": {}
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"items\": [\"a\"], \"outputs\": {\"x\": \"y\"}, \"targetGuid\": \" {AAA} \"}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "",
+    "match_device": {
+     "name": "Stick A real",
+     "guid": "{AAA}"
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "direction_for",
+     "Stick A real",
+     "{AAA}"
+    ],
+    [
+     "autosave",
+     "Stick A real",
+     "{AAA}",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": [
+       "a"
+      ],
+      "outputs": {
+       "x": "y"
+      },
+      "targetGuid": " {AAA} "
+     },
+     "{AAA}"
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection match no name",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "  Stick   A",
+    "{\"targetGuid\": \"{AAA}\"}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "",
+    "match_device": {
+     "name": "",
+     "guid": ""
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "{AAA}",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "  Stick   A",
+     {
+      "targetGuid": "{AAA}"
+     },
+     "{AAA}"
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection no match",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"targetGuid\": \"{AAA}\"}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "",
+    "match_device": null
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "{AAA}",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "targetGuid": "{AAA}"
+     },
+     "{AAA}"
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection guid number",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"targetGuid\": 12}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "",
+    "match_device": null
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A",
+     "12"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     "12"
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "12",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "targetGuid": 12
+     },
+     "12"
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import by name match",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"items\": []}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "",
+    "match_device": {
+     "name": "Stick A",
+     "guid": "{AAA}"
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     "{AAA}"
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "{AAA}",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": []
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import by name no guid",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"items\": []}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "",
+    "match_device": {
+     "name": "Stick A",
+     "guid": ""
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": []
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import output device no autosave",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "vJoy Device 1",
+    "{\"items\": []}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "target",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "vJoy Device 1"
+    ],
+    [
+     "direction_for",
+     "vJoy Device 1",
+     ""
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "vJoy Device 1",
+     {
+      "items": []
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import empty target",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "   ",
+    "{\"items\": []}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "   ",
+     {
+      "items": []
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import autosave fails",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"items\": []}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": "The autosave could not be written."
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"Nothing was imported. The autosave could not be written.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import new",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "New Name",
+    "{\"target\": \"new\", \"items\": [\"a\"]}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "import_as_new",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "New Name",
+     {
+      "target": "new",
+      "items": [
+       "a"
+      ]
+     }
+    ]
+   ],
+   "result": "{\"ok\": true, \"new\": 1}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection bad json",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{oops"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"The selection could not be read.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection list",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "[1]"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {},
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import selection null",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "null"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {},
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true, \"applied\": 3}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import missing file",
+   "slot": "importPack",
+   "args": [
+    "file:///C:/nope.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\nope.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "import apply raises",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"items\": []}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "$raise": "KeyError boom"
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "match_known_device",
+     "Stick A"
+    ],
+    [
+     "direction_for",
+     "Stick A",
+     ""
+    ],
+    [
+     "autosave",
+     "Stick A",
+     "",
+     "Autosave: before Import Device Pack One"
+    ],
+    [
+     "apply_zip",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": []
+     },
+     ""
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read (KeyError boom).\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import new raises",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"target\": \"new\"}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "ok": true,
+     "sections": [
+      {
+       "id": "module",
+       "title": "Module",
+       "items": [
+        {
+         "id": "in.names",
+         "checked": true
+        },
+        {
+         "id": "in.view",
+         "checked": false
+        },
+        {
+         "id": "in.calibration"
+        }
+       ]
+      },
+      {
+       "id": "out:vjoy-1",
+       "title": "vJoy 1",
+       "target": "vJoy Device 2",
+       "items": [
+        {
+         "id": "o1",
+         "checked": true
+        }
+       ]
+      },
+      {
+       "id": "out:xbox",
+       "title": "Xbox",
+       "items": []
+      },
+      {
+       "id": "out:none",
+       "items": null
+      },
+      {
+       "id": 5,
+       "items": [
+        {
+         "id": 7
+        }
+       ]
+      },
+      {
+       "title": "no id",
+       "items": [
+        {
+         "id": "z"
+        }
+       ]
+      }
+     ]
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "$raise": "nope"
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "import_as_new",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "target": "new"
+     }
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read (nope).\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "import describe raises",
+   "slot": "importPack",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "describe_zip": {
+     "$raise": "zip bad"
+    },
+    "apply_zip": {
+     "ok": true,
+     "applied": 3
+    },
+    "import_as_new": {
+     "ok": true,
+     "new": 1
+    },
+    "direction_for": "source",
+    "autosave": ""
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "describe_zip",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"This file can't be read (zip bad).\"}",
+   "events": [
+    [
+     "log",
+     "ERROR",
+     "Export / Import Device: import of C:\\Users\\Pat\\Pack One.gmap failed"
+    ]
+   ],
+   "exporting_after": false
+  },
+  {
+   "name": "preview existing",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{\"items\": [\"a\"], \"targetGuid\": \"{AAA}\"}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "preview_import": {
+     "ok": true,
+     "replaces": []
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "preview_import",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {
+      "items": [
+       "a"
+      ],
+      "targetGuid": "{AAA}"
+     },
+     "{AAA}"
+    ]
+   ],
+   "result": "{\"ok\": true, \"replaces\": []}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview existing no selection",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "preview_import": {
+     "ok": true
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "preview_import",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {},
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview new",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "New",
+    "{\"target\": \"new\"}"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "preview_new": {
+     "ok": true
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "preview_new",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "New",
+     {
+      "target": "new"
+     }
+    ]
+   ],
+   "result": "{\"ok\": true}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview bad selection",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "{x"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {},
+   "calls": [],
+   "result": "{\"ok\": false, \"error\": \"The file or the selection could not be read.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview missing file",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\nope.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [],
+   "fake": {},
+   "calls": [
+    [
+     "is_file",
+     "C:\\nope.gmap"
+    ]
+   ],
+   "result": "{\"ok\": false, \"error\": \"File not found.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview bad selection and missing",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\nope.gmap",
+    "Stick A",
+    "{x"
+   ],
+   "files": [],
+   "fake": {},
+   "calls": [],
+   "result": "{\"ok\": false, \"error\": \"The file or the selection could not be read.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview list selection",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    "[]"
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "preview_import": {
+     "ok": true
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "preview_import",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {},
+     ""
+    ]
+   ],
+   "result": "{\"ok\": true}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "preview raises",
+   "slot": "previewPackImport",
+   "args": [
+    "C:\\Users\\Pat\\Pack One.gmap",
+    "Stick A",
+    ""
+   ],
+   "files": [
+    "C:\\Users\\Pat\\Pack One.gmap"
+   ],
+   "fake": {
+    "preview_import": {
+     "$raise": "pv"
+    }
+   },
+   "calls": [
+    [
+     "is_file",
+     "C:\\Users\\Pat\\Pack One.gmap"
+    ],
+    [
+     "preview_import",
+     "C:\\Users\\Pat\\Pack One.gmap",
+     "Stick A",
+     {},
+     ""
+    ]
+   ],
+   "result": {
+    "$raise": "pv"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "undo plain",
+   "slot": "undoPackImport",
+   "args": [],
+   "fake": {
+    "undo_import": {
+     "ok": true,
+     "report": "Put back."
+    }
+   },
+   "calls": [
+    [
+     "undo_import",
+     false
+    ]
+   ],
+   "result": "{\"ok\": true, \"report\": \"Put back.\"}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "undo ask",
+   "slot": "undoPackImport",
+   "args": [
+    false
+   ],
+   "fake": {
+    "undo_import": {
+     "ok": false,
+     "ask": true,
+     "changed": [
+      "a.json"
+     ]
+    }
+   },
+   "calls": [
+    [
+     "undo_import",
+     false
+    ]
+   ],
+   "result": "{\"ok\": false, \"ask\": true, \"changed\": [\"a.json\"]}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "undo force",
+   "slot": "undoPackImport",
+   "args": [
+    true
+   ],
+   "fake": {
+    "undo_import": {
+     "ok": true
+    }
+   },
+   "calls": [
+    [
+     "undo_import",
+     true
+    ]
+   ],
+   "result": "{\"ok\": true}",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "undo raises",
+   "slot": "undoPackImport",
+   "args": [
+    true
+   ],
+   "fake": {
+    "undo_import": {
+     "$raise": "undo boom"
+    }
+   },
+   "calls": [
+    [
+     "undo_import",
+     true
+    ]
+   ],
+   "result": {
+    "$raise": "undo boom"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "keep",
+   "slot": "keepPackImport",
+   "args": [],
+   "calls": [
+    [
+     "drop_import_undo"
+    ]
+   ],
+   "result": null,
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "drop preview",
+   "slot": "dropPackPreview",
+   "args": [],
+   "calls": [
+    [
+     "drop_preview"
+    ]
+   ],
+   "result": null,
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "can undo yes",
+   "slot": "canUndoPackImport",
+   "args": [],
+   "fake": {
+    "can_undo_import": true
+   },
+   "calls": [
+    [
+     "can_undo_import"
+    ]
+   ],
+   "result": true,
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "can undo no",
+   "slot": "canUndoPackImport",
+   "args": [],
+   "calls": [
+    [
+     "can_undo_import"
+    ]
+   ],
+   "result": false,
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export folder url",
+   "slot": "exportFolderUrl",
+   "args": [],
+   "fake": {
+    "export_dir": "C:\\Users\\Pat\\Pictures\\Gremlin Pics"
+   },
+   "calls": [],
+   "result": "file:///C:/Users/Pat/Pictures/Gremlin%20Pics",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export folder url unc",
+   "slot": "exportFolderUrl",
+   "args": [],
+   "fake": {
+    "export_dir": "\\\\nas\\share\\Gremlin \u00e9"
+   },
+   "calls": [],
+   "result": "file://nas/share/Gremlin%20%C3%A9",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "export folder relative",
+   "slot": "exportFolderUrl",
+   "args": [],
+   "fake": {
+    "export_dir": "pics"
+   },
+   "calls": [],
+   "result": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "default export url",
+   "slot": "defaultExportUrl",
+   "args": [
+    "VKBsim  Gladiator EVO R"
+   ],
+   "state": {
+    "device_guid": "{AAA}"
+   },
+   "fake": {
+    "shown_name_of": "Gladiator (2)",
+    "folder_name_for": "Gladiator (2)"
+   },
+   "calls": [
+    [
+     "shown_name_of",
+     "VKBsim Gladiator EVO R",
+     "{AAA}"
+    ],
+    [
+     "folder_name_for",
+     "Gladiator (2)"
+    ]
+   ],
+   "result": "file:///C:/Users/Pat/Pictures/Gremlin/Gladiator%20%282%29.gmap",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "default export url empty",
+   "slot": "defaultExportUrl",
+   "args": [
+    ""
+   ],
+   "fake": {
+    "folder_name_for": "Device"
+   },
+   "calls": [
+    [
+     "shown_name_of",
+     "Device",
+     ""
+    ],
+    [
+     "folder_name_for",
+     "Device"
+    ]
+   ],
+   "result": "file:///C:/Users/Pat/Pictures/Gremlin/Device.gmap",
+   "events": [],
+   "exporting_after": false
+  },
+  {
+   "name": "default export url accents",
+   "slot": "defaultExportUrl",
+   "args": [
+    "M\u00f6bius #1"
+   ],
+   "fake": {
+    "folder_name_for": "M\u00f6bius #1",
+    "export_dir": "C:\\Users\\Stacie W\u00fc\\Pictures"
+   },
+   "calls": [
+    [
+     "shown_name_of",
+     "M\u00f6bius #1",
+     ""
+    ],
+    [
+     "folder_name_for",
+     "M\u00f6bius #1"
+    ]
+   ],
+   "result": "file:///C:/Users/Stacie%20W%C3%BC/Pictures/M%C3%B6bius%20%231.gmap",
+   "events": [],
+   "exporting_after": false
+  }
+ ],
+ "path_words": [
+  {
+   "text": "",
+   "path": ".",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": null
+  },
+  {
+   "text": "   ",
+   "path": ".",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": null
+  },
+  {
+   "text": "C:\\a\\b.gmap",
+   "path": "C:\\a\\b.gmap",
+   "name": "b.gmap",
+   "suffix": ".gmap",
+   "stem": "b",
+   "uri": "file:///C:/a/b.gmap",
+   "with_suffix": "C:\\a\\b.gmap"
+  },
+  {
+   "text": "C:/a//b/./c.gmap",
+   "path": "C:\\a\\b\\c.gmap",
+   "name": "c.gmap",
+   "suffix": ".gmap",
+   "stem": "c",
+   "uri": "file:///C:/a/b/c.gmap",
+   "with_suffix": "C:\\a\\b\\c.gmap"
+  },
+  {
+   "text": "C:/a/b/",
+   "path": "C:\\a\\b",
+   "name": "b",
+   "suffix": "",
+   "stem": "b",
+   "uri": "file:///C:/a/b",
+   "with_suffix": "C:\\a\\b.gmap"
+  },
+  {
+   "text": "file:///C:/a/b.gmap",
+   "path": "C:\\a\\b.gmap",
+   "name": "b.gmap",
+   "suffix": ".gmap",
+   "stem": "b",
+   "uri": "file:///C:/a/b.gmap",
+   "with_suffix": "C:\\a\\b.gmap"
+  },
+  {
+   "text": "file:///C:/a%20b/c%C3%A9.gmap",
+   "path": "C:\\a b\\c\u00e9.gmap",
+   "name": "c\u00e9.gmap",
+   "suffix": ".gmap",
+   "stem": "c\u00e9",
+   "uri": "file:///C:/a%20b/c%C3%A9.gmap",
+   "with_suffix": "C:\\a b\\c\u00e9.gmap"
+  },
+  {
+   "text": "file:///C%3A/a/b.gmap",
+   "path": "C:\\a\\b.gmap",
+   "name": "b.gmap",
+   "suffix": ".gmap",
+   "stem": "b",
+   "uri": "file:///C:/a/b.gmap",
+   "with_suffix": "C:\\a\\b.gmap"
+  },
+  {
+   "text": "file://server/share/a.gmap",
+   "path": "\\\\server\\share\\a.gmap",
+   "name": "a.gmap",
+   "suffix": ".gmap",
+   "stem": "a",
+   "uri": "file://server/share/a.gmap",
+   "with_suffix": "\\\\server\\share\\a.gmap"
+  },
+  {
+   "text": "file:/C:/a.gmap",
+   "path": "C:\\a.gmap",
+   "name": "a.gmap",
+   "suffix": ".gmap",
+   "stem": "a",
+   "uri": "file:///C:/a.gmap",
+   "with_suffix": "C:\\a.gmap"
+  },
+  {
+   "text": "file:C:/a.gmap",
+   "path": "C:\\a.gmap",
+   "name": "a.gmap",
+   "suffix": ".gmap",
+   "stem": "a",
+   "uri": "file:///C:/a.gmap",
+   "with_suffix": "C:\\a.gmap"
+  },
+  {
+   "text": "file:///",
+   "path": "\\",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": null
+  },
+  {
+   "text": "file:",
+   "path": ".",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": null
+  },
+  {
+   "text": "file:///home/x/y.gmap",
+   "path": "\\home\\x\\y.gmap",
+   "name": "y.gmap",
+   "suffix": ".gmap",
+   "stem": "y",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "\\home\\x\\y.gmap"
+  },
+  {
+   "text": "FILE:///C:/up.gmap",
+   "path": "FILE:\\C:\\up.gmap",
+   "name": "up.gmap",
+   "suffix": ".gmap",
+   "stem": "up",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "FILE:\\C:\\up.gmap"
+  },
+  {
+   "text": "file:///C:/a%23b.gmap",
+   "path": "C:\\a#b.gmap",
+   "name": "a#b.gmap",
+   "suffix": ".gmap",
+   "stem": "a#b",
+   "uri": "file:///C:/a%23b.gmap",
+   "with_suffix": "C:\\a#b.gmap"
+  },
+  {
+   "text": "file:///C:/a?x=1",
+   "path": "C:\\a",
+   "name": "a",
+   "suffix": "",
+   "stem": "a",
+   "uri": "file:///C:/a",
+   "with_suffix": "C:\\a.gmap"
+  },
+  {
+   "text": "file:///C:/a#frag",
+   "path": "C:\\a",
+   "name": "a",
+   "suffix": "",
+   "stem": "a",
+   "uri": "file:///C:/a",
+   "with_suffix": "C:\\a.gmap"
+  },
+  {
+   "text": "\\\\nas\\share\\x\\y.gmap",
+   "path": "\\\\nas\\share\\x\\y.gmap",
+   "name": "y.gmap",
+   "suffix": ".gmap",
+   "stem": "y",
+   "uri": "file://nas/share/x/y.gmap",
+   "with_suffix": "\\\\nas\\share\\x\\y.gmap"
+  },
+  {
+   "text": "\\\\nas\\share",
+   "path": "\\\\nas\\share\\",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": "file://nas/share/",
+   "with_suffix": null
+  },
+  {
+   "text": "C:",
+   "path": "C:",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": null
+  },
+  {
+   "text": "C:x",
+   "path": "C:x",
+   "name": "x",
+   "suffix": "",
+   "stem": "x",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "C:x.gmap"
+  },
+  {
+   "text": "\\x\\y",
+   "path": "\\x\\y",
+   "name": "y",
+   "suffix": "",
+   "stem": "y",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "\\x\\y.gmap"
+  },
+  {
+   "text": "x\\y",
+   "path": "x\\y",
+   "name": "y",
+   "suffix": "",
+   "stem": "y",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "x\\y.gmap"
+  },
+  {
+   "text": ".",
+   "path": ".",
+   "name": "",
+   "suffix": "",
+   "stem": "",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": null
+  },
+  {
+   "text": "..\\a",
+   "path": "..\\a",
+   "name": "a",
+   "suffix": "",
+   "stem": "a",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "..\\a.gmap"
+  },
+  {
+   "text": "a.b.c",
+   "path": "a.b.c",
+   "name": "a.b.c",
+   "suffix": ".c",
+   "stem": "a.b",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "a.b.gmap"
+  },
+  {
+   "text": ".hidden",
+   "path": ".hidden",
+   "name": ".hidden",
+   "suffix": "",
+   "stem": ".hidden",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": ".hidden.gmap"
+  },
+  {
+   "text": "name.",
+   "path": "name.",
+   "name": "name.",
+   "suffix": "",
+   "stem": "name.",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "name..gmap"
+  },
+  {
+   "text": "C:\\dir.d\\file",
+   "path": "C:\\dir.d\\file",
+   "name": "file",
+   "suffix": "",
+   "stem": "file",
+   "uri": "file:///C:/dir.d/file",
+   "with_suffix": "C:\\dir.d\\file.gmap"
+  },
+  {
+   "text": "file://localhost/C:/a.gmap",
+   "path": "\\\\localhost\\C:\\a.gmap",
+   "name": "a.gmap",
+   "suffix": ".gmap",
+   "stem": "a",
+   "uri": "file://localhost/C%3A/a.gmap",
+   "with_suffix": "\\\\localhost\\C:\\a.gmap"
+  },
+  {
+   "text": "file:///C:/a%2Fb",
+   "path": "C:\\a\\b",
+   "name": "b",
+   "suffix": "",
+   "stem": "b",
+   "uri": "file:///C:/a/b",
+   "with_suffix": "C:\\a\\b.gmap"
+  },
+  {
+   "text": "file:///C:/50%.gmap",
+   "path": "C:\\50%.gmap",
+   "name": "50%.gmap",
+   "suffix": ".gmap",
+   "stem": "50%",
+   "uri": "file:///C:/50%25.gmap",
+   "with_suffix": "C:\\50%.gmap"
+  },
+  {
+   "text": "file:///C:/sp ace.gmap",
+   "path": "C:\\sp ace.gmap",
+   "name": "sp ace.gmap",
+   "suffix": ".gmap",
+   "stem": "sp ace",
+   "uri": "file:///C:/sp%20ace.gmap",
+   "with_suffix": "C:\\sp ace.gmap"
+  },
+  {
+   "text": "http://x/y",
+   "path": "http:\\x\\y",
+   "name": "y",
+   "suffix": "",
+   "stem": "y",
+   "uri": {
+    "$raise": "relative path can't be expressed as a file URI"
+   },
+   "with_suffix": "http:\\x\\y.gmap"
+  },
+  {
+   "text": "  C:\\pad.gmap  ",
+   "path": "C:\\pad.gmap",
+   "name": "pad.gmap",
+   "suffix": ".gmap",
+   "stem": "pad",
+   "uri": "file:///C:/pad.gmap",
+   "with_suffix": "C:\\pad.gmap"
+  }
+ ]
+}

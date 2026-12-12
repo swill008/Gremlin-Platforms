@@ -15,6 +15,7 @@ from collections.abc import Iterator
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin.logical_device import LogicalDevice
@@ -28,7 +29,7 @@ _KEEP: list[object] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    yield QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    yield qt_app.app()
 
 
 def test_joystick_step_changed_to_a_button_is_pressed() -> None:

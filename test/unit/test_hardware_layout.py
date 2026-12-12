@@ -21,15 +21,18 @@ from typing import Any
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import history_modules, plugin_manager, shared_state
-from gremlin.modules import store
+from gremlin.modules import hardware, store
 from gremlin.profile import Profile
 from gremlin.signal import signal
 from gremlin.types import InputType
+from gremlin.ui import rust_install
 from test.unit._device_folders import put_module
+from test.unit.hardware_page_helper import HardwarePage
 
 STICK = uuid.UUID("11111111-2222-3333-4444-555555555555")
 GUID = "{11111111-2222-3333-4444-555555555555}"
@@ -43,7 +46,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
     # A bare Qt application: the page's model, not the main window.
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -61,8 +64,6 @@ def _device() -> SimpleNamespace:
 
 @pytest.fixture
 def module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    from gremlin.ui import hardware_layout
-
     folder = tmp_path / "modules"
     folder.mkdir()
     monkeypatch.setattr(store, "folder", lambda: folder)
@@ -84,8 +85,10 @@ def module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
         },
         GUID,
     )
-    monkeypatch.setattr(hardware_layout.hardware, "device_info", lambda guid: _device())
-    monkeypatch.setattr(hardware_layout, "_mapping_for", lambda device: None)
+    monkeypatch.setattr(hardware, "device_info", lambda guid: _device())
+    monkeypatch.setattr(
+        rust_install._HardwareBackend, "mapping_name", lambda self, g, k, h: None
+    )
     monkeypatch.setattr(
         history_modules, "note_write", lambda path, text, old=None: None
     )
@@ -96,15 +99,14 @@ def module(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 @pytest.fixture
 def page(module: Path) -> Iterator[tuple[Any, Profile]]:
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
-
     saved = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
-    model = HardwareLayoutModel()
+    model = HardwarePage()
     model.setDevice(GUID, NAME)
     yield model, profile
     model.endPane()
+    model.delete()
     shared_state.current_profile = saved
 
 
@@ -344,14 +346,15 @@ _QML_BUILD = """
 import sys
 from PySide6 import QtCore, QtGui, QtQml
 app = QtGui.QGuiApplication([])
-import gremlin.ui.hardware_layout  # registers HardwareLayoutModel
-import gremlin.ui.model_factory  # QML makes it through ModelFactory
+from gremlin import rust_ui
+rust_ui.load()
+from gremlin.ui import rust_install
+rust_install.install_hardware_layout()
 engine = QtQml.QQmlEngine()
 component = QtQml.QQmlComponent(engine)
 component.setData(
-    b"import QtQml; import Gremlin.Device; import Gremlin.UI; QtObject {"
-    b" id: root; readonly property HardwareLayoutModel m:"
-    b" ModelFactory.create('HardwareLayoutModel', root);"
+    b"import QtQml; import Gremlin.Backend; QtObject {"
+    b" id: root; readonly property HardwareLayoutModel m: HardwareLayoutModel {};"
     b" property bool made: m !== null; property string k: m.paneKey;"
     b" property bool u: m.canUndo; property var d: m.destChoices;"
     b" Component.onCompleted: m.setDevice('x', 'pJoy Pro') }",
@@ -365,8 +368,7 @@ print("BUILT" if made else "NULL " + component.errorString())
 
 def test_qml_builds_the_model_and_sets_a_device() -> None:
     # A property notified by a base class's signal (paneModelChanged) made
-    # QML crash (access violation) building the model (now through
-    # ModelFactory, plan memory-qml-factory.md); in a child process
+    # QML crash (access violation) building the model; in a child process
     # so a crash fails this test instead of the run.
     import os
     import sys

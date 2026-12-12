@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -43,7 +44,7 @@ Item {
 
     // The one edit lock (06 S13, S82): nothing is edited while the profile runs.
     // Made by ModelFactory (PYSIDE-1407); each lives as long as this page.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root)
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
     readonly property bool _undoKeys: visible && !editorLocked && !actionOpen

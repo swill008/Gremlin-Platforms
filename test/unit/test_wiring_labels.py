@@ -112,10 +112,10 @@ def test_dest_label_reads_actions(modules: None) -> None:
 def test_no_other_file_builds_its_own_destination_text() -> None:
     for rel in (
         "gremlin/binding_summary.py",
-        "gremlin/ui/hardware_layout.py",
         "gremlin/ui/keyboard_layout.py",
         "gremlin/pairing.py",
-        "gremlin/ui/xbox_viewer.py",
+        "native/crates/ui/src/xbox_device_window.rs",
+        "native/crates/ui/src/xbox_device_model.rs",
     ):
         text = (_ROOT / rel).read_text(encoding="utf-8")
         assert 'f"vJoy {vid}' not in text and 'f"vJoy {vjoy_id} {' not in text, rel

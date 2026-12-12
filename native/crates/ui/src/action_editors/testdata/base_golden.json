@@ -1,0 +1,9129 @@
+[
+{
+"name": "base-0",
+"action_label": "My label",
+"mode": "Deactivated",
+"is_root": true,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+},
+"steps": [
+[
+"append",
+"bad",
+"children"
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"drop",
+1,
+1,
+"container",
+true
+],
+[
+"label",
+"Other"
+],
+[
+"behavior"
+],
+[
+"behavior"
+],
+[
+"drop",
+3,
+0,
+"append",
+false
+],
+[
+"label",
+"Other"
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"behavior"
+],
+[
+"press",
+true
+],
+[
+"label",
+"Other"
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"remove",
+5
+],
+[
+"release",
+true
+],
+[
+"release",
+false
+],
+[
+"press",
+false
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"label",
+"Other"
+],
+[
+"label",
+""
+],
+[
+"label",
+""
+],
+[
+"remove",
+0
+],
+[
+"label",
+"Other"
+],
+[
+"release",
+false
+],
+[
+"release",
+true
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"release",
+true
+],
+[
+"remove",
+0
+],
+[
+"release",
+false
+],
+[
+"behavior"
+],
+[
+"release",
+true
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"release",
+true
+],
+[
+"press",
+false
+],
+[
+"label",
+"My label"
+],
+[
+"append",
+"ok",
+"container"
+],
+[
+"press",
+true
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"press",
+true
+]
+],
+"results": [
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.sync_data:"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,None",
+"backend:binding.sync_data:",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-1",
+"action_label": "My label",
+"mode": "Press",
+"is_root": false,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+},
+"steps": [
+[
+"label",
+"My label"
+],
+[
+"remove",
+1
+],
+[
+"press",
+true
+],
+[
+"label",
+"My label"
+],
+[
+"label",
+""
+],
+[
+"behavior"
+],
+[
+"remove",
+1
+],
+[
+"release",
+false
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"press",
+false
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"remove",
+5
+],
+[
+"remove",
+5
+],
+[
+"behavior"
+],
+[
+"remove",
+0
+],
+[
+"press",
+false
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"label",
+"My label"
+],
+[
+"remove",
+5
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+]
+]
+],
+[
+"release",
+true
+],
+[
+"behavior"
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"release",
+false
+],
+[
+"release",
+true
+],
+[
+"remove",
+5
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"release",
+true
+],
+[
+"drop",
+3,
+0,
+"container",
+false
+],
+[
+"press",
+false
+],
+[
+"drop",
+2,
+0,
+"append",
+true
+],
+[
+"drop",
+1,
+1,
+"container",
+false
+],
+[
+"press",
+true
+],
+[
+"remove",
+0
+],
+[
+"drop",
+0,
+4,
+"container",
+false
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"remove",
+1
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,container",
+"backend:binding.sync_data:",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,None",
+"backend:binding.move_action:2,0,None",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.sync_data:"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:0,4,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-2",
+"action_label": "",
+"mode": "Release",
+"is_root": true,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+},
+"steps": [
+[
+"drop",
+1,
+2,
+"children",
+false
+],
+[
+"drop",
+3,
+0,
+"container",
+true
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"press",
+false
+],
+[
+"compat",
+"\"broken\"",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"label",
+"Other"
+],
+[
+"release",
+true
+],
+[
+"release",
+false
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"release",
+true
+],
+[
+"remove",
+5
+],
+[
+"label",
+"My label"
+],
+[
+"press",
+false
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"press",
+false
+],
+[
+"press",
+true
+],
+[
+"press",
+true
+],
+[
+"behavior"
+],
+[
+"behavior"
+],
+[
+"label",
+"My label"
+],
+[
+"behavior"
+],
+[
+"behavior"
+],
+[
+"remove",
+5
+],
+[
+"behavior"
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"behavior"
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"drop",
+3,
+0,
+"container",
+true
+],
+[
+"release",
+false
+],
+[
+"drop",
+1,
+2,
+"append",
+false
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"label",
+"Other"
+],
+[
+"drop",
+2,
+0,
+"container",
+false
+],
+[
+"label",
+""
+],
+[
+"append",
+"ok",
+"container"
+],
+[
+"drop",
+1,
+2,
+"container",
+false
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+]
+],
+"results": [
+{
+"effects": [
+"backend:binding.can_move_action:1,2,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,container",
+"backend:binding.move_action:3,0,container",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Gamma",
+"Delta",
+"Epsilon",
+"Beta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Epsilon",
+"Beta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,container",
+"backend:binding.move_action:3,0,container",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,None",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,container",
+"backend:binding.sync_data:",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Gamma",
+"Epsilon",
+"Beta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-3",
+"action_label": "My label",
+"mode": "Both",
+"is_root": false,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+},
+"steps": [
+[
+"append",
+"pick",
+"container"
+],
+[
+"press",
+false
+],
+[
+"remove",
+1
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"drop",
+2,
+0,
+"container",
+true
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"release",
+true
+],
+[
+"label",
+"My label"
+],
+[
+"remove",
+5
+],
+[
+"drop",
+0,
+4,
+"container",
+true
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"press",
+false
+],
+[
+"append",
+"ok",
+"container"
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"label",
+"My label"
+],
+[
+"label",
+"My label"
+],
+[
+"remove",
+1
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"drop",
+2,
+0,
+"children",
+true
+],
+[
+"release",
+false
+],
+[
+"release",
+true
+],
+[
+"press",
+true
+],
+[
+"label",
+"My label"
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"press",
+true
+],
+[
+"press",
+false
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"remove",
+1
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"release",
+false
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"compat",
+"[]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+]
+]
+],
+[
+"drop",
+2,
+0,
+"append",
+true
+],
+[
+"release",
+false
+]
+],
+"results": [
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,container",
+"backend:binding.move_action:2,0,container",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:0,4,container",
+"backend:binding.move_action:0,4,container",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,children",
+"backend:binding.move_action:2,0,children",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Epsilon",
+"Beta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Gamma",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,None",
+"backend:binding.move_action:2,0,None",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-4",
+"action_label": "",
+"mode": "Disallowed",
+"is_root": true,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+},
+"steps": [
+[
+"behavior"
+],
+[
+"press",
+true
+],
+[
+"remove",
+1
+],
+[
+"drop",
+0,
+4,
+"children",
+true
+],
+[
+"behavior"
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"label",
+""
+],
+[
+"drop",
+1,
+1,
+"children",
+true
+],
+[
+"remove",
+1
+],
+[
+"remove",
+0
+],
+[
+"press",
+true
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"press",
+false
+],
+[
+"behavior"
+],
+[
+"remove",
+1
+],
+[
+"compat",
+"\"broken\"",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"press",
+true
+],
+[
+"release",
+true
+],
+[
+"label",
+""
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"press",
+false
+],
+[
+"drop",
+0,
+4,
+"children",
+true
+],
+[
+"behavior"
+],
+[
+"remove",
+5
+],
+[
+"release",
+true
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"drop",
+1,
+2,
+"children",
+true
+],
+[
+"press",
+true
+],
+[
+"release",
+true
+],
+[
+"press",
+true
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"behavior"
+],
+[
+"label",
+""
+],
+[
+"label",
+"My label"
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"press",
+true
+],
+[
+"label",
+""
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:0,4,children",
+"backend:binding.move_action:0,4,children",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.sync_data:"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Delta",
+"Gamma",
+"Beta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:0,4,children",
+"backend:binding.move_action:0,4,children",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Beta",
+"Epsilon",
+"Gamma"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,children",
+"backend:binding.move_action:1,2,children",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Epsilon",
+"Beta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-5",
+"action_label": "",
+"mode": "Deactivated",
+"is_root": false,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+},
+"steps": [
+[
+"press",
+false
+],
+[
+"release",
+false
+],
+[
+"press",
+true
+],
+[
+"press",
+false
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"label",
+""
+],
+[
+"behavior"
+],
+[
+"compat",
+"[]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"remove",
+0
+],
+[
+"release",
+true
+],
+[
+"remove",
+1
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"drop",
+1,
+1,
+"append",
+true
+],
+[
+"drop",
+1,
+2,
+"container",
+true
+],
+[
+"behavior"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"label",
+""
+],
+[
+"drop",
+1,
+1,
+"append",
+false
+],
+[
+"behavior"
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"behavior"
+],
+[
+"label",
+"Other"
+],
+[
+"press",
+true
+],
+[
+"press",
+true
+],
+[
+"label",
+"My label"
+],
+[
+"remove",
+0
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"label",
+"Other"
+],
+[
+"remove",
+0
+],
+[
+"label",
+""
+],
+[
+"release",
+false
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"label",
+"My label"
+],
+[
+"remove",
+5
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"drop",
+1,
+2,
+"container",
+true
+],
+[
+"behavior"
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Gamma",
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.sync_data:"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,container",
+"backend:binding.move_action:1,2,container",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Delta",
+"Beta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.sync_data:"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Gamma",
+"Beta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,container",
+"backend:binding.move_action:1,2,container",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-6",
+"action_label": "My label",
+"mode": "Press",
+"is_root": true,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+},
+"steps": [
+[
+"compat",
+"\"broken\"",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"remove",
+1
+],
+[
+"release",
+false
+],
+[
+"remove",
+5
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"release",
+true
+],
+[
+"release",
+false
+],
+[
+"label",
+"Other"
+],
+[
+"press",
+false
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"label",
+"Other"
+],
+[
+"compat",
+"\"broken\"",
+[
+[
+"Beta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"drop",
+3,
+0,
+"container",
+false
+],
+[
+"drop",
+1,
+2,
+"container",
+false
+],
+[
+"label",
+""
+],
+[
+"press",
+true
+],
+[
+"remove",
+5
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"label",
+"Other"
+],
+[
+"label",
+"My label"
+],
+[
+"label",
+"Other"
+],
+[
+"press",
+true
+],
+[
+"drop",
+1,
+2,
+"append",
+true
+],
+[
+"release",
+false
+],
+[
+"label",
+"My label"
+],
+[
+"press",
+false
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"behavior"
+],
+[
+"remove",
+5
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"press",
+true
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"append",
+"ok",
+"container"
+],
+[
+"press",
+false
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"label",
+"My label"
+],
+[
+"release",
+true
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,container",
+"backend:binding.sync_data:",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,None",
+"backend:binding.move_action:1,2,None",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Delta",
+"Beta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-7",
+"action_label": "My label",
+"mode": "Release",
+"is_root": false,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+},
+"steps": [
+[
+"label",
+"Other"
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"drop",
+2,
+0,
+"children",
+true
+],
+[
+"release",
+false
+],
+[
+"compat",
+"[]",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"drop",
+0,
+4,
+"container",
+true
+],
+[
+"press",
+false
+],
+[
+"press",
+true
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"remove",
+1
+],
+[
+"label",
+"My label"
+],
+[
+"release",
+true
+],
+[
+"behavior"
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"drop",
+3,
+0,
+"children",
+false
+],
+[
+"behavior"
+],
+[
+"press",
+false
+],
+[
+"release",
+true
+],
+[
+"label",
+"My label"
+],
+[
+"press",
+true
+],
+[
+"drop",
+1,
+2,
+"append",
+true
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"release",
+false
+],
+[
+"release",
+true
+],
+[
+"drop",
+2,
+0,
+"append",
+false
+],
+[
+"remove",
+0
+],
+[
+"remove",
+1
+],
+[
+"release",
+false
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"remove",
+0
+],
+[
+"press",
+false
+],
+[
+"label",
+""
+],
+[
+"compat",
+"[[\"Delta\", true]]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+]
+]
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"release",
+false
+],
+[
+"remove",
+1
+],
+[
+"behavior"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Alpha",
+"root"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"drop",
+0,
+4,
+"container",
+false
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,children",
+"backend:binding.move_action:2,0,children",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Gamma",
+"Delta"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:0,4,container",
+"backend:binding.move_action:0,4,container",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,children",
+"backend:binding.sync_data:",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,None",
+"backend:binding.move_action:1,2,None",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:2,0,None",
+"backend:binding.sync_data:",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Gamma",
+"Beta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:1",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Epsilon",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:0,4,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-8",
+"action_label": "My label",
+"mode": "Both",
+"is_root": true,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+},
+"steps": [
+[
+"label",
+"My label"
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"drop",
+3,
+0,
+"children",
+true
+],
+[
+"behavior"
+],
+[
+"label",
+"Other"
+],
+[
+"compat",
+"\"broken\"",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"remove",
+5
+],
+[
+"behavior"
+],
+[
+"label",
+""
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"release",
+true
+],
+[
+"append",
+"ok",
+"children"
+],
+[
+"release",
+true
+],
+[
+"compat",
+"[]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+]
+]
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"press",
+false
+],
+[
+"behavior"
+],
+[
+"remove",
+0
+],
+[
+"drop",
+1,
+2,
+"container",
+false
+],
+[
+"label",
+"My label"
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"press",
+false
+],
+[
+"behavior"
+],
+[
+"release",
+true
+],
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"release",
+true
+],
+[
+"release",
+false
+],
+[
+"label",
+""
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"press",
+false
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"press",
+true
+],
+[
+"press",
+false
+],
+[
+"compat",
+"\"broken\"",
+[
+[
+"Epsilon",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"remove",
+0
+],
+[
+"press",
+true
+],
+[
+"label",
+"Other"
+],
+[
+"behavior"
+],
+[
+"release",
+false
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,children",
+"backend:binding.move_action:3,0,children",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Gamma",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:5",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Gamma",
+"Epsilon",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": true,
+"mode": "Both",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:1,2,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Gamma",
+"Beta",
+"Delta"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "Other",
+"activateOnPress": true,
+"activateOnRelease": false,
+"mode": "Press",
+"canChangeActivation": true
+}
+}
+]
+},
+{
+"name": "base-9",
+"action_label": "My label",
+"mode": "Disallowed",
+"is_root": false,
+"enumeration_index": 7,
+"state0": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+},
+"steps": [
+[
+"compat",
+"[[\"Beta\", true, 1], 5, [\"Alpha\", 0], [\"Epsilon\", 1], [\"Beta\", 1]]",
+[
+[
+"Beta",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"drop",
+1,
+1,
+"children",
+true
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"behavior"
+],
+[
+"label",
+""
+],
+[
+"append",
+"ok",
+"container"
+],
+[
+"compat",
+"[[\"Gamma\", \"\"], [\"Alpha\", \"x\"], [\"Zeta\", true]]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Epsilon",
+"t"
+]
+]
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"remove",
+0
+],
+[
+"press",
+false
+],
+[
+"remove",
+0
+],
+[
+"behavior"
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"release",
+true
+],
+[
+"release",
+false
+],
+[
+"release",
+true
+],
+[
+"compat",
+"[]",
+[
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Gamma",
+"t"
+]
+]
+],
+[
+"behavior"
+],
+[
+"label",
+"My label"
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"release",
+true
+],
+[
+"release",
+false
+],
+[
+"behavior"
+],
+[
+"append",
+"pick",
+"children"
+],
+[
+"append",
+"bad",
+"children"
+],
+[
+"behavior"
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"compat",
+"[[\"Beta\", true], [\"Alpha\", true], [\"Gamma\", false]]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Alpha",
+"root"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+]
+]
+],
+[
+"label",
+"My label"
+],
+[
+"append",
+"pick",
+"container"
+],
+[
+"drop",
+3,
+0,
+"container",
+true
+],
+[
+"compat",
+"[]",
+[
+[
+"Gamma",
+"t"
+],
+[
+"Delta",
+"t"
+],
+[
+"Epsilon",
+"t"
+],
+[
+"Beta",
+"t"
+],
+[
+"Alpha",
+"root"
+]
+]
+],
+[
+"behavior"
+],
+[
+"release",
+false
+],
+[
+"release",
+false
+],
+[
+"press",
+false
+],
+[
+"append",
+"bad",
+"container"
+],
+[
+"release",
+true
+],
+[
+"append",
+"bad",
+"container"
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": [
+"Epsilon",
+"Beta",
+"Delta",
+"Gamma"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:binding.sync_data:"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:library.create:ok,JoystickButton",
+"backend:data.insert_action:ok,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Beta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:binding.remove_action:0",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Disallowed",
+"canChangeActivation": false
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Delta",
+"Epsilon",
+"Beta",
+"Gamma"
+],
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,children",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Beta",
+"Delta",
+"Epsilon"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:pick,JoystickButton",
+"backend:action.start_new:",
+"backend:data.insert_action:pick,container",
+"backend:binding.sync_data:",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:binding.can_move_action:3,0,container",
+"backend:binding.move_action:3,0,container",
+"program:reloadCurrentInputItem",
+"later:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": [
+"Gamma",
+"Delta",
+"Epsilon",
+"Beta"
+],
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": false,
+"mode": "Deactivated",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+},
+{
+"effects": [
+"backend:library.create:bad,JoystickButton",
+"log:ERROR:Failed to create action of type bad"
+],
+"error": null,
+"ret": null,
+"state": {
+"actionLabel": "My label",
+"activateOnPress": false,
+"activateOnRelease": true,
+"mode": "Release",
+"canChangeActivation": true
+}
+}
+]
+}
+]

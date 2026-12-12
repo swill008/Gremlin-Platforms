@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import Gremlin.Device
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
@@ -22,8 +23,7 @@ Rectangle {
     // Asks again (installed, running, version).
     function reload() { _status.reload() }
 
-    readonly property XboxDriverStatus _status:
-        ModelFactory.create("XboxDriverStatus", _check)
+    readonly property XboxDriverStatus _status: XboxDriverStatus {}
 
     implicitHeight: _driverRow.implicitHeight + Style.dp(20)
     radius: Style.dp(3)

@@ -75,18 +75,23 @@ class _Part:
 
 
 def _logical(j: Journey) -> None:  # noqa: PLR0915 (one page, several parts)
+    import pathlib
+    import sys
+
     from gremlin.config import Configuration
     from gremlin.event_handler import EventListener
     from gremlin.logical_device import LogicalDevice
     from gremlin.types import Event, InputType
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_layout  # pyright: ignore[reportMissingImports]
 
     out = j.out
     state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("logical"))')
     j.wait_until(lambda: state.currentTab == "logical", "the Logical Device page")
     page = j.wait_until(
-        lambda: j.win.findChild(LogicalLayoutModel), "the Logical Device model"
+        lambda: rust_layout.find_model(j.win), "the Logical Device model"
     )
     page.addMany("button", 3, "", "")
     page.addMany("axis", 1, "", "")
@@ -183,17 +188,19 @@ def _logical(j: Journey) -> None:  # noqa: PLR0915 (one page, several parts)
 
 
 def _keyboard(j: Journey) -> None:
+    import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.config import Configuration
     from gremlin.event_handler import EventListener
     from gremlin.types import Event, InputType
-    from gremlin.ui.keyboard_layout import GUID, KeyboardLayoutModel, key_row
+    from gremlin.ui.keyboard_layout import GUID, key_row
 
     out = j.out
     state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(
-        lambda: j.win.findChild(KeyboardLayoutModel), "the Keyboard model"
+        lambda: rust_keyboard_layout.find_in(j.win), "the Keyboard model"
     )
     for scan in KEYS:
         assert page.addKey([(scan, False)], "Default"), f"key {scan} not added"

@@ -32,6 +32,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import (
@@ -43,7 +45,6 @@ from gremlin import (
 )
 from gremlin import device_library as library
 from gremlin.modules import device_zip, module_file, store
-from gremlin.ui import hardware_profile
 from test.unit.test_planes_carry import _png  # pyright: ignore[reportMissingImports]
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
@@ -61,7 +62,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -140,7 +141,7 @@ def _read(where: Path) -> dict:
 def _device_map_save(name: str, guid: str, nodes: list[dict]) -> None:
     """The Device Mapping Editor's Save (07 S12), not in an edit: the pictures are in
     the device's folder already."""
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(guid)
     assert hw.save(name, json.dumps({"nodes": nodes}))
 

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from PySide6 import QtCore
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 
 from test.unit._device_folders import module_path, put_module
 
@@ -107,7 +107,7 @@ def view_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     from gremlin import history, history_modules
     from gremlin.modules import registry, store
 
-    QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    qt_app.app()
     modules = tmp_path / "modules"
     modules.mkdir()
     monkeypatch.setattr(store, "folder", lambda: modules)
@@ -119,8 +119,9 @@ def view_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_vjoy_view_save_uses_that_devices_module_file(view_folder: Path) -> None:
+    import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import device_initialization
-    from gremlin.ui import module_model
 
     vjoy = str(next(iter(device_initialization.vjoy_devices())).device_guid)
     stick = next(iter(device_initialization.physical_devices()))
@@ -129,7 +130,7 @@ def test_vjoy_view_save_uses_that_devices_module_file(view_folder: Path) -> None
         "boundGuidLocal": str(stick.device_guid),
     })
     stick_before = stick_file.read_bytes()
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     # The view is saved into that vJoy's own module file (by name and id)
     # and read back from it.
     assert model.saveViewConfig("vJoy 1", vjoy, json.dumps({"showPads": False}))

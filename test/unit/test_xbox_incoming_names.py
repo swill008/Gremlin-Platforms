@@ -11,9 +11,10 @@ from unittest import mock
 import pytest
 
 import dill
+from gremlin import shared_state
 from gremlin.common import InputType
 from gremlin.logical_device import LogicalDevice
-from gremlin.ui import xbox_device_model
+from gremlin.ui import rust_install
 from vigem.xbox import XboxTarget
 
 
@@ -25,16 +26,19 @@ def reset_logical() -> None:
 
 
 def _incoming(device_id: uuid.UUID, item: SimpleNamespace) -> str:
+    """The "Device · Input" text the Xbox page lists for a source: the Python backend
+    hands the Rust page the device's shown name and the input's readable name."""
     target = list(XboxTarget)[0]
     profile = SimpleNamespace(inputs={device_id: [item]})
     maps = [(1, target.value)]
     with (
-        mock.patch.object(xbox_device_model.shared_state, "current_profile", profile),
-        mock.patch.object(xbox_device_model, "xbox_maps_for_item", return_value=maps),
+        mock.patch.object(shared_state, "current_profile", profile),
+        mock.patch("gremlin.ui.xbox_maps.xbox_maps_for_item", return_value=maps),
     ):
-        sources = xbox_device_model.incoming_list(1, target)
-    assert len(sources) == 1
-    return sources[0]
+        devices = rust_install._XboxBackend.devices()
+    assert len(devices) == 1 and len(devices[0][2]) == 1
+    _guid, name, inputs = devices[0]
+    return f"{name} · {inputs[0][2]}"
 
 
 def test_logical_device_input_shows_its_names() -> None:
@@ -59,5 +63,5 @@ def test_unnamed_logical_input_shows_the_system_name() -> None:
 def test_hardware_input_uses_the_device_name() -> None:
     guid = uuid.uuid4()
     item = SimpleNamespace(input_type=InputType.JoystickAxis, input_id=3)
-    with mock.patch.object(xbox_device_model, "device_label", return_value="Stick"):
+    with mock.patch("gremlin.pairing.device_label", return_value="Stick"):
         assert _incoming(guid, item) == "Stick · Axis 3"

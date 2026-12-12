@@ -35,8 +35,8 @@ from typing import Any
 from unittest import mock
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
-from PySide6 import QtCore
 
 import dill
 from gremlin import (
@@ -57,7 +57,7 @@ from gremlin.types import NO_MODE, Event, HatDirection, InputType
 from test import fake_hardware
 from vjoy import vjoy
 
-_APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_APP = qt_app.app()
 _ROOT = pathlib.Path(__file__).parents[2]
 _STICK = dill.GUID(fake_hardware.raw_guid(is_virtual=False)).uuid
 

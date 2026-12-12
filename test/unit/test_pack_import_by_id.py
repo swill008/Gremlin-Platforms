@@ -16,6 +16,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin import device_initialization, device_pack, shared_state
 from gremlin.modules import store
@@ -36,8 +37,13 @@ def _twins() -> list[SimpleNamespace]:
         # A real device summary's fields: a Home model still alive from an
         # earlier test reads them when the device list changes (seen on CI).
         SimpleNamespace(
-            name=TWIN, device_guid=SimpleNamespace(uuid=uid), button_count=8,
-            axis_count=0, hat_count=0, vendor_id=0x1234, product_id=0x5678,
+            name=TWIN,
+            device_guid=SimpleNamespace(uuid=uid),
+            button_count=8,
+            axis_count=0,
+            hat_count=0,
+            vendor_id=0x1234,
+            product_id=0x5678,
             is_virtual=False,
         )
         for uid in (FIRST, SECOND)
@@ -135,7 +141,7 @@ def test_import_with_the_second_twins_id_changes_the_second(
         "items": ["in.groups", "wire:Default"],
         "targetGuid": str(SECOND),
     }
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     done = json.loads(hw.importPack(_url(pack), TWIN, json.dumps(selection)))
     assert done["ok"], done
     second = _doc(paths["second"])
@@ -157,7 +163,7 @@ def test_the_preview_counts_the_second_twins_wires(
     map_button(target, SECOND, 1, 1)
     map_button(target, SECOND, 2, 2)
     selection = {"items": ["wire:Default"], "targetGuid": str(SECOND)}
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     shown = json.loads(hw.previewPackImport(_url(pack), TWIN, json.dumps(selection)))
     assert shown["ok"], shown
     assert shown["modes"] == [{"name": "Default", "here": 2, "pack": 1}]
@@ -183,7 +189,7 @@ def test_import_without_an_id_goes_by_the_name_as_before(
 
     by_name = device_pack.apply_zip(pack, TWIN, dict(selection))
     expected = changed()
-    hw = hardware_profile.HardwareProfile()
+    hw = DevicePackModel()
     for chosen in (selection, {**selection, "targetGuid": ""}):
         _write_own_files()
         done = json.loads(hw.importPack(_url(pack), TWIN, json.dumps(chosen)))

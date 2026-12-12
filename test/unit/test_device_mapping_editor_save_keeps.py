@@ -18,9 +18,9 @@ import json
 import pathlib
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.modules import module_file, store
-from gremlin.ui import hardware_profile
 from test.unit._device_folders import module_path, put_module
 
 
@@ -51,7 +51,7 @@ def test_save_keeps_calibration_and_other_keys(maps: pathlib.Path) -> None:
         "ui": {},
         "nodes": [{"id": "new"}],
     }
-    assert hardware_profile.HardwareProfile().save("Stick R", json.dumps(payload))
+    assert rust_device_map.HardwareProfile().save("Stick R", json.dumps(payload))
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved["calibration"] == {"1": [-32768, -10, 10, 32767, True]}
     assert saved["layout"]["groups"] == ["G40"]
@@ -81,7 +81,7 @@ def test_cancel_never_writes_the_module_file(
         "write_bytes",
         lambda p, data: (writes.append(p), real(p, data)),
     )
-    profile = hardware_profile.HardwareProfile()
+    profile = rust_device_map.HardwareProfile()
     profile.beginEditFor("Stick R", "")
     assert profile.copyImage(_photo(maps), "Stick R") == "pictures/photo.png"
     assert profile.cancelEdit("Stick R")
@@ -100,7 +100,7 @@ def test_cancel_leaves_a_damaged_module_file_alone(
     monkeypatch.setattr(
         module_file, "report_refused", lambda damaged: told.append(damaged)
     )
-    profile = hardware_profile.HardwareProfile()
+    profile = rust_device_map.HardwareProfile()
     profile.beginEditFor("Stick R", "")
     # A new photo (Import Image) into a damaged file is refused before
     # anything is kept.

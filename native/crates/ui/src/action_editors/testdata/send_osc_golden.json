@@ -1,0 +1,8472 @@
+[
+{
+"name": "osc-0",
+"targets": [],
+"initial": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"state0": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"steps": [
+[
+"max",
+"0.5"
+],
+[
+"remove",
+1
+],
+[
+"max",
+"1.0"
+],
+[
+"max",
+"-1.0"
+],
+[
+"remove",
+1
+],
+[
+"changed"
+],
+[
+"max",
+"-1.0"
+],
+[
+"target",
+"gone"
+],
+[
+"min",
+"1.0"
+],
+[
+"changed"
+],
+[
+"target",
+""
+],
+[
+"min",
+"0.5"
+],
+[
+"remove",
+2
+],
+[
+"target",
+"gone"
+],
+[
+"add"
+],
+[
+"changed"
+],
+[
+"changed"
+],
+[
+"changed"
+],
+[
+"address",
+"/{a,b}"
+],
+[
+"remove",
+0
+],
+[
+"field",
+-1,
+"value",
+"x"
+],
+[
+"choices"
+],
+[
+"field",
+0,
+"value",
+"text"
+],
+[
+"choices"
+],
+[
+"changed"
+],
+[
+"min",
+"-1.0"
+],
+[
+"target",
+""
+],
+[
+"changed"
+],
+[
+"changed"
+],
+[
+"min",
+"0.5"
+],
+[
+"add"
+],
+[
+"remove",
+2
+],
+[
+"remove",
+0
+],
+[
+"target",
+"t2"
+],
+[
+"changed"
+],
+[
+"changed"
+],
+[
+"remove",
+5
+],
+[
+"address",
+"/a/*"
+],
+[
+"changed"
+],
+[
+"add"
+],
+[
+"changed"
+],
+[
+"address",
+"/ok/path"
+],
+[
+"min",
+"0.0"
+],
+[
+"choices"
+],
+[
+"address",
+"/a/b"
+]
+],
+"results": [
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Old name",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "t2",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+}
+]
+},
+{
+"name": "osc-1",
+"targets": [
+{
+"id": "t1",
+"name": "Mixer",
+"host": "127.0.0.1",
+"port": 9000
+}
+],
+"initial": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"state0": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"steps": [
+[
+"min",
+"0.0"
+],
+[
+"min",
+"-1.0"
+],
+[
+"field",
+2,
+"other",
+"bool"
+],
+[
+"target",
+"gone"
+],
+[
+"choices"
+],
+[
+"remove",
+0
+],
+[
+"add"
+],
+[
+"choices"
+],
+[
+"field",
+1,
+"source",
+"auto"
+],
+[
+"max",
+"0.5"
+],
+[
+"target",
+"gone"
+],
+[
+"remove",
+0
+],
+[
+"changed"
+],
+[
+"field",
+0,
+"type",
+"fixed"
+],
+[
+"address",
+"/a//b"
+],
+[
+"field",
+0,
+"type",
+"fixed"
+],
+[
+"min",
+"1.0"
+],
+[
+"min",
+"100.0"
+],
+[
+"field",
+1,
+"value",
+"input"
+],
+[
+"field",
+-1,
+"source",
+"bool"
+],
+[
+"changed"
+],
+[
+"add"
+],
+[
+"remove",
+1
+],
+[
+"min",
+"1.0"
+],
+[
+"field",
+1,
+"other",
+"bool"
+],
+[
+"address",
+"/ok/path"
+],
+[
+"remove",
+2
+],
+[
+"max",
+"0.0"
+],
+[
+"changed"
+],
+[
+"max",
+"0.0"
+],
+[
+"target",
+"t1"
+],
+[
+"field",
+-1,
+"value",
+"float"
+],
+[
+"target",
+"gone"
+],
+[
+"changed"
+],
+[
+"min",
+"1.0"
+],
+[
+"target",
+"t1"
+],
+[
+"target",
+""
+],
+[
+"remove",
+-1
+],
+[
+"choices"
+],
+[
+"choices"
+],
+[
+"changed"
+],
+[
+"max",
+"100.0"
+],
+[
+"choices"
+],
+[
+"min",
+"1.0"
+],
+[
+"choices"
+]
+],
+"results": [
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Old name"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Old name"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "-1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "100.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "100.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "100.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "100.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+}
+]
+},
+{
+"name": "osc-2",
+"targets": [
+{
+"id": "t1",
+"name": "Mixer",
+"host": "127.0.0.1",
+"port": 9000
+},
+{
+"id": "t2",
+"name": "",
+"host": "localhost",
+"port": 9001
+}
+],
+"initial": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"state0": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"steps": [
+[
+"remove",
+5
+],
+[
+"add"
+],
+[
+"max",
+"100.0"
+],
+[
+"field",
+1,
+"value",
+"auto"
+],
+[
+"choices"
+],
+[
+"min",
+"1.0"
+],
+[
+"field",
+0,
+"type",
+"bogus"
+],
+[
+"changed"
+],
+[
+"max",
+"1.0"
+],
+[
+"remove",
+0
+],
+[
+"max",
+"0.0"
+],
+[
+"min",
+"1.0"
+],
+[
+"target",
+"t2"
+],
+[
+"choices"
+],
+[
+"remove",
+2
+],
+[
+"max",
+"-1.0"
+],
+[
+"target",
+"reply"
+],
+[
+"choices"
+],
+[
+"address",
+"/ok/path"
+],
+[
+"max",
+"0.0"
+],
+[
+"min",
+"1.0"
+],
+[
+"field",
+1,
+"value",
+"x"
+],
+[
+"choices"
+],
+[
+"remove",
+2
+],
+[
+"choices"
+],
+[
+"changed"
+],
+[
+"min",
+"1.0"
+],
+[
+"target",
+"gone"
+],
+[
+"add"
+],
+[
+"address",
+" /ok "
+],
+[
+"target",
+""
+],
+[
+"changed"
+],
+[
+"choices"
+],
+[
+"remove",
+-1
+],
+[
+"add"
+],
+[
+"add"
+],
+[
+"changed"
+],
+[
+"add"
+],
+[
+"add"
+],
+[
+"target",
+"t2"
+],
+[
+"max",
+"0.5"
+],
+[
+"address",
+"/a//b"
+],
+[
+"field",
+1,
+"type",
+"x"
+],
+[
+"field",
+2,
+"source",
+"fixed"
+],
+[
+"target",
+"t2"
+]
+],
+"results": [
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+}
+]
+},
+{
+"name": "osc-3",
+"targets": [],
+"initial": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"state0": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"steps": [
+[
+"add"
+],
+[
+"target",
+"gone"
+],
+[
+"add"
+],
+[
+"min",
+"-1.0"
+],
+[
+"address",
+"/ok/path"
+],
+[
+"field",
+0,
+"source",
+"text"
+],
+[
+"changed"
+],
+[
+"changed"
+],
+[
+"target",
+"gone"
+],
+[
+"max",
+"1.0"
+],
+[
+"field",
+2,
+"value",
+"fixed"
+],
+[
+"min",
+"0.0"
+],
+[
+"target",
+"gone"
+],
+[
+"add"
+],
+[
+"field",
+2,
+"value",
+"bogus"
+],
+[
+"add"
+],
+[
+"address",
+"/a/*"
+],
+[
+"address",
+"/a//b"
+],
+[
+"address",
+""
+],
+[
+"choices"
+],
+[
+"field",
+5,
+"type",
+""
+],
+[
+"field",
+5,
+"value",
+"bool"
+],
+[
+"target",
+""
+],
+[
+"changed"
+],
+[
+"max",
+"-1.0"
+],
+[
+"changed"
+],
+[
+"target",
+"t1"
+],
+[
+"target",
+"t1"
+],
+[
+"add"
+],
+[
+"min",
+"1.0"
+],
+[
+"address",
+"/x y"
+],
+[
+"address",
+"/ok/path"
+],
+[
+"address",
+"/{a,b}"
+],
+[
+"max",
+"0.5"
+],
+[
+"target",
+"gone"
+],
+[
+"changed"
+],
+[
+"remove",
+0
+],
+[
+"min",
+"0.0"
+],
+[
+"changed"
+],
+[
+"add"
+],
+[
+"remove",
+5
+],
+[
+"add"
+],
+[
+"min",
+"0.0"
+],
+[
+"field",
+1,
+"other",
+"float"
+],
+[
+"max",
+"0.5"
+]
+],
+"results": [
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "fixed",
+"type": "auto"
+}
+],
+"inputMin": "-1.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "fixed",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "fixed",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "fixed",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a//b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "-1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "bogus",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+}
+]
+},
+{
+"name": "osc-4",
+"targets": [
+{
+"id": "t1",
+"name": "Mixer",
+"host": "127.0.0.1",
+"port": 9000
+}
+],
+"initial": {
+"target": "t1",
+"target_name": "",
+"address": "/x y",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"state0": {
+"target": "t1",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"steps": [
+[
+"min",
+"0.0"
+],
+[
+"max",
+"100.0"
+],
+[
+"changed"
+],
+[
+"field",
+-1,
+"other",
+"bool"
+],
+[
+"choices"
+],
+[
+"field",
+2,
+"value",
+"bogus"
+],
+[
+"remove",
+-1
+],
+[
+"min",
+"0.5"
+],
+[
+"changed"
+],
+[
+"add"
+],
+[
+"changed"
+],
+[
+"min",
+"100.0"
+],
+[
+"address",
+" /ok "
+],
+[
+"target",
+"gone"
+],
+[
+"address",
+"/{a,b}"
+],
+[
+"add"
+],
+[
+"changed"
+],
+[
+"min",
+"1.0"
+],
+[
+"remove",
+-1
+],
+[
+"choices"
+],
+[
+"address",
+""
+],
+[
+"target",
+""
+],
+[
+"field",
+5,
+"type",
+"0.5"
+],
+[
+"add"
+],
+[
+"remove",
+1
+],
+[
+"target",
+"reply"
+],
+[
+"remove",
+-1
+],
+[
+"field",
+1,
+"other",
+"0.5"
+],
+[
+"field",
+5,
+"value",
+"bogus"
+],
+[
+"changed"
+],
+[
+"add"
+],
+[
+"target",
+"gone"
+],
+[
+"add"
+],
+[
+"remove",
+2
+],
+[
+"address",
+"/a/b"
+],
+[
+"min",
+"1.0"
+],
+[
+"remove",
+1
+],
+[
+"remove",
+2
+],
+[
+"min",
+"0.0"
+],
+[
+"choices"
+],
+[
+"max",
+"100.0"
+],
+[
+"remove",
+1
+],
+[
+"field",
+0,
+"value",
+"x"
+],
+[
+"max",
+"1.0"
+],
+[
+"min",
+"0.5"
+]
+],
+"results": [
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [],
+"inputMin": "0.5",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": " /ok ",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "100.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "",
+"addressError": "Enter an address.",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "1.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "gone",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "x",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "x",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMinChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "fixed",
+"value": "x",
+"type": "auto"
+}
+],
+"inputMin": "0.5",
+"inputMax": "1.0"
+}
+}
+]
+},
+{
+"name": "osc-5",
+"targets": [
+{
+"id": "t1",
+"name": "Mixer",
+"host": "127.0.0.1",
+"port": 9000
+},
+{
+"id": "t2",
+"name": "",
+"host": "localhost",
+"port": 9001
+}
+],
+"initial": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"state0": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+},
+"steps": [
+[
+"address",
+"/ok/path"
+],
+[
+"remove",
+2
+],
+[
+"changed"
+],
+[
+"target",
+"gone"
+],
+[
+"target",
+"reply"
+],
+[
+"field",
+2,
+"other",
+"input"
+],
+[
+"max",
+"0.0"
+],
+[
+"address",
+"/x y"
+],
+[
+"add"
+],
+[
+"changed"
+],
+[
+"choices"
+],
+[
+"field",
+2,
+"source",
+"text"
+],
+[
+"remove",
+1
+],
+[
+"choices"
+],
+[
+"target",
+""
+],
+[
+"add"
+],
+[
+"choices"
+],
+[
+"target",
+"reply"
+],
+[
+"max",
+"100.0"
+],
+[
+"add"
+],
+[
+"address",
+"/a/*"
+],
+[
+"changed"
+],
+[
+"remove",
+1
+],
+[
+"field",
+2,
+"source",
+"auto"
+],
+[
+"choices"
+],
+[
+"add"
+],
+[
+"address",
+"/{a,b}"
+],
+[
+"max",
+"0.5"
+],
+[
+"choices"
+],
+[
+"target",
+"t2"
+],
+[
+"max",
+"0.0"
+],
+[
+"max",
+"0.5"
+],
+[
+"target",
+"t1"
+],
+[
+"max",
+"0.5"
+],
+[
+"add"
+],
+[
+"remove",
+1
+],
+[
+"remove",
+5
+],
+[
+"changed"
+],
+[
+"target",
+""
+],
+[
+"add"
+],
+[
+"address",
+"/a/b"
+],
+[
+"changed"
+],
+[
+"field",
+5,
+"other",
+"float"
+],
+[
+"remove",
+5
+],
+[
+"add"
+]
+],
+"results": [
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "gone",
+"target_name": "Old name",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "1.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/ok/path",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+},
+{
+"id": "",
+"name": "Missing target"
+}
+],
+"state": {
+"target": "",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/x y",
+"addressError": "An OSC address can't contain a space.",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/a/*",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "100.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": [
+{
+"id": "t1",
+"name": "Mixer (127.0.0.1:9000)"
+},
+{
+"id": "t2",
+"name": "Target (localhost:9001)"
+},
+{
+"id": "reply",
+"name": "Reply to sender"
+}
+],
+"state": {
+"target": "reply",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.0"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:inputMaxChanged"
+],
+"ret": null,
+"state": {
+"target": "t2",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "t1",
+"target_name": "Mixer",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"edit_noted",
+"program:actionsChanged",
+"sig:targetChanged",
+"sig:cantSendTextChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/{a,b}",
+"addressError": "An address sent out can't be a pattern (* ? [ ] { }).",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:addressChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:targetChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:valuesChanged"
+],
+"ret": null,
+"state": {
+"target": "",
+"target_name": "",
+"address": "/a/b",
+"addressError": "",
+"values": [
+{
+"source": "input",
+"value": "2",
+"type": "int"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+},
+{
+"source": "fixed",
+"value": "1",
+"type": "auto"
+}
+],
+"inputMin": "0.0",
+"inputMax": "0.5"
+}
+}
+]
+}
+]

@@ -28,6 +28,7 @@ from smoke_exit import smoke_exit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "test"))
 spec = importlib.util.spec_from_file_location(
     "fake_hardware", ROOT / "test" / "fake_hardware.py"
 )
@@ -181,8 +182,11 @@ def main() -> None:
         o for o in win.findChildren(QtCore.QObject)
         if o.metaObject().className() == "ViewerDeviceModel"
     )
+    import rust_viewer  # pyright: ignore[reportMissingImports]  (test/)
+
+    viewer = rust_viewer.ViewerDeviceModel.of(model)
     out["available"] = {
-        name: model.available(guid, name)
+        name: viewer.available(guid, name)
         for name, guid in (
             ("vJoy Device 1", ""),
             ("Xbox 360 Controller", ""),

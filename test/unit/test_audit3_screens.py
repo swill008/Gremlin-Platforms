@@ -36,6 +36,8 @@ import tempfile
 import unittest.mock
 from collections.abc import Iterator
 
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+
 _HERE = pathlib.Path(__file__).parent
 _ROOT = _HERE.parents[1]
 
@@ -87,18 +89,21 @@ def _run(part: str, tmp_path: pathlib.Path) -> dict[str, str]:
 if __name__ != "__main__":
     import pytest
     from PySide6 import QtCore
+    from rust_keyboard_layout import (
+        RustKeyboardPage as KeyboardLayoutModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     import dill
     from gremlin import shared_state
     from gremlin.profile import Profile
     from gremlin.types import Event, InputType
-    from gremlin.ui.keyboard_layout import KeyboardLayoutModel, key_row
+    from gremlin.ui.keyboard_layout import key_row
 
     _APPS: list[QtCore.QCoreApplication] = []
 
     @pytest.fixture(scope="module", autouse=True)
     def _app() -> Iterator[QtCore.QCoreApplication]:
-        app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+        app = qt_app.app()
         _APPS.append(app)
         yield app
 
@@ -122,11 +127,9 @@ if __name__ != "__main__":
     @pytest.fixture(autouse=True)
     def _no_held_layout() -> Iterator[None]:
         from gremlin.modules import store
-        from gremlin.ui.keyboard_layout import keyboard_store
 
         yield
         store.discard_pending("")
-        keyboard_store().load()
 
     def _add(model: KeyboardLayoutModel, key: tuple, mode: str = "Default") -> str:
         pressed = Event(InputType.Keyboard, key, dill.UUID_Keyboard, mode)
@@ -680,13 +683,14 @@ def _keyboard(out: pathlib.Path) -> None:
     app, engine, warnings = _engine(out)  # noqa: F841
     import dill
     import gremlin.ui.device  # noqa: F401
-    import gremlin.ui.keyboard_layout  # noqa: F401
     import gremlin.ui.util  # noqa: F401
-    from gremlin import plugin_manager, shared_state
+    from gremlin import plugin_manager, rust_ui, shared_state
     from gremlin.profile import Profile
-    from gremlin.ui import action_models
+    from gremlin.ui import action_models, rust_install
     from gremlin.ui.backend import UIState
 
+    rust_ui.load()
+    rust_install.install_keyboard()  # the Rust KeyboardLayoutModel's Python side
     plugin_manager.PluginManager()
     action_models.register_all()  # the action editors' QML types (the pane)
     shared_state.current_profile = Profile()
@@ -719,13 +723,10 @@ Window {
     win = engine.rootObjects()[0]
     _wait(400)
 
-    from PySide6 import QtQml
 
     from gremlin.types import Event, InputType
     from gremlin.ui.util import InputListenerModel
 
-    context = QtQml.qmlContext(win)
-    model = QtQml.QQmlExpression(context, win, "page.layoutModel").evaluate()[0]
     add_key = win.findChildren(InputListenerModel)[0]
 
     def press(code: int) -> list:
@@ -741,8 +742,9 @@ Window {
     _wait_for(lambda: _js(win, shown) == "A A", "A added")
     _Out.result("added", _js(win, shown))
     # Two keys added from elsewhere.
-    model.addKey(press(16), "Default")  # Q
-    model.addKey(press(17), "Default")  # W
+    # A Rust slot is called through QML, as the page calls it.
+    _js(win, "page.layoutModel.addKey([[16, false]], 'Default')")  # Q
+    _js(win, "page.layoutModel.addKey([[17, false]], 'Default')")  # W
     _wait(300)
     _Out.result("moved", _js(win, shown))
     _report(warnings)

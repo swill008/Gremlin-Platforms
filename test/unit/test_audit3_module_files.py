@@ -23,6 +23,9 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
+import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import device_initialization, history, util
@@ -38,7 +41,7 @@ _CLAIM = {"buttons": [1], "axes": [], "hats": [], "keys": []}
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -121,7 +124,7 @@ def test_renamed_sticks_photo_goes_with_the_file_its_device_mapping_editor_opens
     own = folder / "Old Name"
     picture = tmp_path / "shot.jpg"
     picture.write_bytes(b"\xff\xd8\xff\xd9")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(guid)
 
     # Module Setup's Add Image… on an input module (03 S52,
@@ -135,7 +138,8 @@ def test_renamed_sticks_photo_goes_with_the_file_its_device_mapping_editor_opens
     # device's folder and its module file are untouched (07 Q2, GL-174).
     assert not (own / "pictures" / "device-image.jpg").exists()
     assert module_store.DEVICE_IMAGE_KEY not in json.loads(
-        (own / "module.json").read_text())
+        (own / "module.json").read_text()
+    )
     assert hw.editActiveFor("pJoy Pro", "setup")
     # Cancel drops it: no image.
     assert hw.cancelEditFor("pJoy Pro", "setup")
@@ -146,7 +150,7 @@ def test_renamed_sticks_photo_goes_with_the_file_its_device_mapping_editor_opens
     # which the Device Mapping Editor (old_name.json) never read.
     hw.beginEditFor("pJoy Pro", "setup")
     assert hw.keepImage("pJoy Pro", picture.as_uri()) == rel
-    setup = module_model.DriverInputModel()
+    setup = rust_modules.DriverInputModel()
     try:
         setup.loadDevice(guid, "pJoy Pro")
         assert setup.saveClaim("pJoy Pro", "source", rel)
@@ -171,7 +175,7 @@ def test_renamed_sticks_saved_photo_is_shown(folder: Path) -> None:
     _write(folder, "Old Name", doc)
     (folder / "Old Name" / "pictures").mkdir()
     (folder / "Old Name" / "pictures" / "photo.jpg").write_bytes(b"\xff\xd8\xff\xd9")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(guid)
     # Old: looked in pjoy_pro/ and threw the file's own photo away.
     assert "Old%20Name/pictures/photo.jpg" in hw.profilePhotoUrl("pJoy Pro")
@@ -181,7 +185,7 @@ def test_renamed_sticks_file_counts_as_saved_and_is_the_one_deleted(
     folder: Path,
 ) -> None:
     guid = _renamed(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert model.moduleFileFor(guid, "pJoy Pro") == "Old Name"
     # Old: looked for pjoy_pro.json ("not saved yet").
     assert model.moduleFileExists(guid, "pJoy Pro")
@@ -220,7 +224,7 @@ def test_calibration_and_auto_mapping_tool_open_on_the_cards_file(folder: Path) 
         call = main[start : main.find("})", start)]
         # Old: "initialSlug": card.slug (pjoy_pro): another device was shown.
         assert "moduleFileFor(card.guid" in call
-    assert module_model.ModuleListModel().moduleFileFor(guid, "pJoy Pro") == "Old Name"
+    assert rust_modules.ModuleListModel().moduleFileFor(guid, "pJoy Pro") == "Old Name"
 
 
 # --- Item 8: the Run gate -----------------------------------------------------
@@ -367,10 +371,10 @@ def test_a_module_file_that_is_not_utf8_doesnt_stop_home(folder: Path) -> None:
     path.write_bytes(b'{"device": "pJoy Pro", "x": "\xff\xfe"}')
     # Old: each of these raised UnicodeDecodeError.
     assert module_model._load_module_doc("pJoy Pro", guid) == {}
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     assert json.loads(model.viewConfigJson("pJoy Pro", guid))["layout"]
     assert calibration._load(path) == {}
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.load("pJoy Pro") == ""
     row = next(r for r in model._rows if r.slug == "pjoy_pro")
     assert row.damaged
@@ -390,7 +394,7 @@ def test_a_deleted_devices_place_in_the_card_order_goes(folder: Path) -> None:
             "claim": _CLAIM,
         },
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     module_model._set_order(["gone_stick"] + [r.slug for r in model._rows])
     raw = json.loads(model.deleteDevice("Gone Stick", ""))
     assert raw["ok"], raw
@@ -399,7 +403,7 @@ def test_a_deleted_devices_place_in_the_card_order_goes(folder: Path) -> None:
 
 
 def test_a_drag_keeps_hidden_cards_places(folder: Path) -> None:
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     showing = [r.slug for r in model._rows]
     assert len(showing) >= 2
     module_model._set_order([showing[0], "hidden_one"] + showing[1:])
@@ -413,7 +417,7 @@ def test_a_drag_keeps_hidden_cards_places(folder: Path) -> None:
 
 def test_a_renamed_stick_keeps_its_cards_place(folder: Path) -> None:
     _renamed(folder)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     others = [r.slug for r in model._rows if r.slug != "pjoy_pro"]
     module_model._set_order([others[0], "old_name"] + others[1:])
     model._reload()
@@ -446,18 +450,16 @@ def layout(folder: Path) -> Iterator[Path]:
 def test_a_renamed_stick_keeps_its_cards_size_and_stack(layout: Path) -> None:
     """Todo item 23: the place came along, the size and stack didn't."""
     _renamed(layout)
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     others = [r.slug for r in model._rows if r.slug != "pjoy_pro"]
     module_model._set_order([others[0], "old_name"] + others[1:])
     module_model._set_sizes({"old_name": (400, 300), others[0]: (400, 300)})
-    module_model._write_status(
-        module_model._CFG_STACKS, f"{others[0]}+old_name"
-    )
+    module_model._write_status(module_model._CFG_STACKS, f"{others[0]}+old_name")
     model._reload()
     # Old: pjoy_pro had no size and dropped out of the stack.
     assert module_model._sizes().get("pjoy_pro") == (400, 300)
     assert "old_name" not in module_model._sizes()
-    assert [others[0], "pjoy_pro"] in model._stacks()
+    assert model.pileMembers("pjoy_pro") == [others[0], "pjoy_pro"]
     assert module_model._order_slugs().index("pjoy_pro") == 1
 
 
@@ -472,10 +474,14 @@ def test_a_library_rename_keeps_the_cards_size_stack_and_place(
     _write(
         layout,
         "pJoy Pro",
-        {"device": "pJoy Pro", "direction": "source", "boundGuidLocal": guid,
-         "claim": _CLAIM},
+        {
+            "device": "pJoy Pro",
+            "direction": "source",
+            "boundGuidLocal": guid,
+            "claim": _CLAIM,
+        },
     )
-    model = module_model.ModuleListModel()
+    model = rust_modules.ModuleListModel()
     others = [r.slug for r in model._rows if r.slug != "pjoy_pro"]
     module_model._set_order([others[0], "pjoy_pro"] + others[1:])
     module_model._set_sizes({"pjoy_pro": (400, 300), others[0]: (400, 300)})
@@ -486,7 +492,7 @@ def test_a_library_rename_keeps_the_cards_size_stack_and_place(
         row = next(r for r in model._rows if r.guid == guid)
         assert row.name == "Main Stick"
         assert module_model._sizes().get(row.slug) == (400, 300)
-        assert [others[0], row.slug] in model._stacks()
+        assert model.pileMembers(row.slug) == [others[0], row.slug]
         assert module_model._order_slugs().index(row.slug) == 1
     finally:
         device_aliases.set_alias(guid, "")

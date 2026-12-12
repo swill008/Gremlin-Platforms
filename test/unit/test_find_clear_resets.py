@@ -80,9 +80,9 @@ def story(j: Journey) -> None:
     )
     assert made == "ok", made
     page = j.wait_until(lambda: _find_page(j), "the hosted DeviceBindingsPage")
-    from gremlin.ui.hardware_layout import HardwareLayoutModel
+    from _harness import find_model
 
-    layout = j.wait_until(lambda: page.findChild(HardwareLayoutModel), "the model")
+    layout = j.wait_until(lambda: find_model(page), "the model")
     j.wait_until(lambda: layout.property("parentCount") > 0, "the claimed inputs")
     j.QTest.qWait(300)
     j.out["rowsBefore"] = layout.rowCount()

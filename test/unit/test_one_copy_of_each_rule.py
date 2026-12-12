@@ -37,7 +37,7 @@ def test_only_the_output_layer_lists_vjoy_output_modules() -> None:
         if re.search(r"\bresolve_vjoy_id\(", text)
         and rel not in ("gremlin/modules/registry.py", "gremlin/modules/output.py")
     ]
-    assert sorted(users) == ["gremlin/ui/live_input.py", "gremlin/ui/module_model.py"]
+    assert sorted(users) == ["gremlin/ui/rust_install.py"]
 
 
 def test_one_output_rule() -> None:

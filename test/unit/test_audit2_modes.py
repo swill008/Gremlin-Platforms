@@ -19,6 +19,7 @@ from typing import Any
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import error, plugin_manager, shared_state
@@ -33,7 +34,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -106,7 +107,9 @@ def test_the_pane_of_a_deleted_mode_closes(profile: Profile) -> None:
 
 
 def test_logical_ok_goes_to_the_panes_own_mode(profile: Profile) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().create(InputType.JoystickButton)
     model = LogicalLayoutModel()

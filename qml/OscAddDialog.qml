@@ -13,6 +13,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -64,9 +65,8 @@ Popup {
     padding: Style.dp(20)
     width: Style.dp(860)
 
-    // Made by ModelFactory (PYSIDE-1407); each lives as long as this popup.
-    readonly property OscSettingsInfo _oscInfo:
-        ModelFactory.create("OscSettingsInfo", _root)
+    // The Rust OscSettingsInfo (Gremlin.Backend); lives as long as this popup.
+    readonly property OscSettingsInfo _oscInfo: OscSettingsInfo {}
 
     // Acceleration (09 S164): turning fast multiplies the step or the pulses.
     component AccelBox: RowLayout {

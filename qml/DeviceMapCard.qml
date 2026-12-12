@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -26,18 +27,14 @@ Item {
     function resetView() { _face.resetView() }
     function clampPan() { if (_face.clampPan) _face.clampPan() }
 
-    // Made by ModelFactory, freed with this card (memory-qml-factory.md).
-    // Above the stamps that read them.
-    readonly property PairLiveThrottle _live:
-        ModelFactory.create("PairLiveThrottle", _root, {})
-    readonly property MappedButtonModel _buttons:
-        ModelFactory.create("MappedButtonModel", _root, {})
-    readonly property MappedAxisModel _axes:
-        ModelFactory.create("MappedAxisModel", _root, {})
-    readonly property MappedHatModel _hats:
-        ModelFactory.create("MappedHatModel", _root, {})
-    readonly property HardwareProfile _inventory:
-        ModelFactory.create("HardwareProfile", _root, {})
+    // The Rust PairLiveThrottle, mapped-control models and HardwareProfile
+    // (Gremlin.Backend); they live as long as this card. Above the stamps that read them.
+    readonly property PairLiveThrottle _live: PairLiveThrottle {}
+    // The Rust mapped-control models (Gremlin.Backend); they live as long as this card.
+    readonly property MappedButtonModel _buttons: MappedButtonModel {}
+    readonly property MappedAxisModel _axes: MappedAxisModel {}
+    readonly property MappedHatModel _hats: MappedHatModel {}
+    readonly property HardwareProfile _inventory: HardwareProfile {}
 
     property int axisStamp: _live && _live.axisStamp !== undefined ? _live.axisStamp : (_live ? _live.stamp : 0)
     property int buttonStamp: _live && _live.buttonStamp !== undefined ? _live.buttonStamp : (_live ? _live.stamp : 0)

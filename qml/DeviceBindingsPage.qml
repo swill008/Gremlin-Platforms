@@ -52,7 +52,7 @@ Item {
     property bool _ready: false
 
     // The one edit lock (06 S13, S82): nothing is edited while the profile runs.
-    readonly property EditLock _lock: ModelFactory.create("EditLock", _root, {})
+    readonly property EditLock _lock: EditLock {}
     readonly property bool editorLocked: _lock.locked
 
     // Same rules as the Undo and Redo menu items (S36). A focused text field keeps these keys.
@@ -125,9 +125,8 @@ Item {
     // +---------------------------------------------------------------------
     // | Models
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); the page is the parent, so they go with it.
-    readonly property HardwareLayoutModel _layout: ModelFactory.create("HardwareLayoutModel", _root, {})
+    // The page's rows: the Rust HardwareLayoutModel (Gremlin.Backend).
+    readonly property HardwareLayoutModel _layout: HardwareLayoutModel {}
     Connections {
         target: _layout
         // Its mode was deleted, or the device changed (the model closed the draft).
@@ -162,8 +161,8 @@ Item {
         onObjectRemoved: _root._sticksRev++
     }
 
-    readonly property DeviceLiveState _live:
-        ModelFactory.create("DeviceLiveState", _root, { liveWhileActive: false })
+    // The Rust DeviceLiveState (Gremlin.Backend); it lives as long as this page.
+    readonly property DeviceLiveState _live: DeviceLiveState { liveWhileActive: false }
 
     // The device's inputs by index: the program's current input (uiState)
     // follows the selected row, as the highlight of a pressed input needs

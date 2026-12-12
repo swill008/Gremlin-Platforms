@@ -37,8 +37,12 @@ class Made:
         global _engine
         import gremlin.ui.ui_scale_option  # noqa: F401  (installs the option models)
         from gremlin import rust_ui
+        from gremlin.ui import rust_install
 
         rust_ui.load()
+        # Every page gets its Python backend wherever it loads, not only under
+        # joystick_gremlin.py; a backend a test installed first is kept.
+        rust_install.install_defaults()
         app()
         if _engine is None:
             _engine = QtQml.QQmlEngine()
@@ -122,6 +126,27 @@ def voice_model() -> QtCore.QAbstractListModel:
 
 def process_model() -> QtCore.QAbstractListModel:
     return _wrap(_options_ui().new_process_list_model())  # type: ignore[attr-defined]
+
+
+def find_page_models(root: QtCore.QObject, class_name: str) -> list[QtCore.QObject]:
+    """The binding-page models of one Rust class a QML page made, by class
+    name (`KeyboardLayoutModel`, `HardwareLayoutModel`). Both page helpers
+    (test/rust_keyboard_layout.py, test/journeys/_harness.py) find through it.
+
+    Only the list models under `root` are wrapped. Each found model holds the
+    wrapper of `root`: when the wrapper of a page item that QML made is
+    collected, PySide6 deletes the page, and the model with it ("QAbstractList
+    Model already deleted"), so the item must live as long as its model's
+    wrapper does."""
+    found = [
+        child
+        for child in root.findChildren(QtCore.QAbstractListModel)
+        # (Not metaObject(): a QMetaObject wrapper that goes would delete it.)
+        if child.inherits(class_name)
+    ]
+    for child in found:
+        child._page = root  # type: ignore[attr-defined]
+    return found
 
 
 def role_ids(model: QtCore.QAbstractItemModel) -> dict[str, int]:

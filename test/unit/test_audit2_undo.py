@@ -21,6 +21,7 @@ from typing import Any
 sys.path.append(".")
 
 import pytest
+import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import plugin_manager, shared_state
@@ -34,7 +35,7 @@ _APPS: list[QtCore.QCoreApplication] = []
 
 @pytest.fixture(scope="module", autouse=True)
 def _app() -> Iterator[QtCore.QCoreApplication]:
-    app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+    app = qt_app.app()
     _APPS.append(app)
     yield app
 
@@ -121,7 +122,9 @@ def test_reuse_offers_only_merge_axes_an_input_uses(profile: Profile) -> None:
 
 
 def _logical_model() -> Any:  # noqa: ANN401
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().create(InputType.JoystickButton)
     return LogicalLayoutModel()
@@ -174,21 +177,31 @@ def test_logical_undo_after_the_library_dropped_an_action_still_saves(
 
 
 def test_device_bindings_undo_that_cant_be_played_keeps_its_step(
-    profile: Profile,
+    profile: Profile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from gremlin import error
     from test.unit.hardware_page_helper import close, page_on
 
-    # The Device Bindings page's model; a step whose copy is damaged.
+    # The Device Bindings page's model (Rust): a real step (Delete row), then
+    # the library can't read the step's copy back.
     model = page_on(_STICK)
-    key = (_STICK, InputType.JoystickButton, 1, "Default")
-    layout = model._layout.memento()
-    model._undo.append({
-        "before": layout, "after": layout, "label": "",
-        "links": [{
-            "op": "input", "key": key,
-            "before": {"input": "<not xml", "actions": []}, "after": None,
-        }],
-    })
+    item = profile.get_input_item(
+        _STICK, InputType.JoystickButton, 1, "Default", create_if_missing=True
+    )
+    item.add_item_binding().root_action.insert_action(_vjoy(3), "children")
+    model.reload()
+    assert model.deleteAction("parent:button:1", 0)
+
+    def steps() -> tuple[int, int]:
+        # The page's layoutState: how many Undo and Redo steps it holds.
+        return len(model._undo), len(model._redo)
+
+    assert steps() == (1, 0)
+
+    def damaged(*_args: object, **_kwargs: object) -> None:
+        raise error.ProfileError("damaged copy")
+
+    monkeypatch.setattr(profile.library, "restore", damaged)
     model.undo()
-    assert model._undo and not model._redo
+    assert steps() == (1, 0)
     close(model)
