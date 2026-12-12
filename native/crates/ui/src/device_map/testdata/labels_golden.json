@@ -1,0 +1,2450 @@
+{
+ "profiles": {
+  "tree": {
+   "modes": [
+    {
+     "value": "Default",
+     "parent": ""
+    },
+    {
+     "value": "Zed",
+     "parent": ""
+    },
+    {
+     "value": "Child B",
+     "parent": "Default"
+    },
+    {
+     "value": "Child A",
+     "parent": "Default"
+    },
+    {
+     "value": "Grand",
+     "parent": "Child A"
+    },
+    {
+     "value": "Orphan",
+     "parent": "Nope"
+    }
+   ],
+   "inputs": {
+    "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9": [
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "description",
+         "description": "  Gear up  "
+        },
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "ctrl",
+          "",
+          "g"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 2,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "a"
+         ]
+        }
+       ],
+       [
+        {
+         "tag": "map-to-vjoy",
+         "dest_label": "V1 B3"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "axis",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "response-curve"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "hat",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Cycle",
+         "target_modes": [
+          "A",
+          "B"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Child A",
+      "kind": "btn",
+      "input_id": 2,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Previous",
+         "target_modes": []
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Child A",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Child A",
+      "kind": "axis",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "deadzone"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Grand",
+      "kind": "hat",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Unwind"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Grand",
+      "kind": "btn",
+      "input_id": 3,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Cycle",
+         "target_modes": []
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Grand",
+      "kind": "btn",
+      "input_id": 4,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Switch",
+         "target_modes": [
+          "Zed",
+          "Y"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Grand",
+      "kind": "btn",
+      "input_id": 5,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "change-mode",
+         "change_type": "Switch",
+         "target_modes": []
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Grand",
+      "kind": "btn",
+      "input_id": 6,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "text-to-speech",
+         "text": " hello "
+        }
+       ],
+       [
+        {
+         "tag": "text-to-speech",
+         "text": "  "
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 7,
+      "sequences": [
+       null,
+       [
+        {
+         "tag": "map-to-mouse"
+        },
+        {
+         "tag": "macro"
+        },
+        {
+         "tag": "load-profile"
+        },
+        {
+         "tag": "run-command"
+        },
+        {
+         "tag": "play-sound"
+        },
+        {
+         "tag": "pause-resume"
+        },
+        {
+         "tag": "map-to-logical-device"
+        },
+        {
+         "tag": "send-osc"
+        },
+        {
+         "tag": "unknown-thing"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 8,
+      "sequences": [
+       [
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "x"
+         ]
+        },
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "x"
+         ]
+        },
+        {
+         "tag": "map-to-xbox",
+         "dest_label": "Xbox A"
+        },
+        {
+         "tag": "description",
+         "description": "D1"
+        },
+        {
+         "tag": "description",
+         "description": "D2"
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "key",
+      "input_id": 9,
+      "sequences": [
+       [
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "x"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": "x",
+      "sequences": [
+       [
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "x"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "root"
+        },
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "override"
+         ]
+        }
+       ]
+      ]
+     },
+     {
+      "mode": "Orphan",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "orphan"
+         ]
+        }
+       ]
+      ]
+     }
+    ],
+    "ffffffff-0000-0000-0000-000000000001": [
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "other"
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "no_modes": {
+   "modes": null,
+   "inputs": {
+    "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9": [
+     {
+      "mode": "Default",
+      "kind": "btn",
+      "input_id": 1,
+      "sequences": [
+       [
+        {
+         "tag": "map-to-keyboard",
+         "keys": [
+          "z"
+         ]
+        }
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "empty": {
+   "modes": [],
+   "inputs": {}
+  }
+ },
+ "cases": [
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "D1"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a + V1 B3"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": false,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "x"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": false,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a + V1 B3"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "x + Xbox A + D1 + D2"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": true,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "D1"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": false,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "x"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": false,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "x + Xbox A + D1 + D2"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": true,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "D1"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a + V1 B3"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": false,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "x"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": false,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "a + V1 B3"
+    ],
+    [
+     "hat:1",
+     "Cycle A/B"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "x + Xbox A + D1 + D2"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "D1"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello”"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": false,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse"
+    ],
+    [
+     "btn:8",
+     "x"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello”"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": false,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "x + Xbox A + D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": true,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "orphan"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "orphan"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": false,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "orphan"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": false,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "orphan"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "{0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9}",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": " {0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9} ",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "urn:uuid:0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "junk",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "tree",
+   "guid": "ffffffff-0000-0000-0000-000000000001",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "other"
+    ]
+   ]
+  },
+  {
+   "profile": "tree",
+   "guid": "{{0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9}}",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "override"
+    ],
+    [
+     "btn:2",
+     "Previous mode"
+    ],
+    [
+     "hat:1",
+     "Unwind mode"
+    ],
+    [
+     "btn:7",
+     "Mouse + Macro + Load profile + Run command + Sound + Pause / resume + Logical Device + Send OSC"
+    ],
+    [
+     "btn:8",
+     "D1 + D2"
+    ],
+    [
+     "btn:3",
+     "Cycle modes"
+    ],
+    [
+     "btn:4",
+     "→ Zed/Y"
+    ],
+    [
+     "btn:5",
+     "Change mode"
+    ],
+    [
+     "btn:6",
+     "Say “hello” + Speak"
+    ]
+   ]
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "z"
+    ]
+   ]
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "z"
+    ]
+   ]
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": false,
+   "join": false,
+   "labels": [
+    [
+     "btn:1",
+     "z"
+    ]
+   ]
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": false,
+   "join": true,
+   "labels": [
+    [
+     "btn:1",
+     "z"
+    ]
+   ]
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "{0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9}",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": " {0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9} ",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "urn:uuid:0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "junk",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "ffffffff-0000-0000-0000-000000000001",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "no_modes",
+   "guid": "{{0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9}}",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child A",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Child B",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Zed",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Orphan",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Missing",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": false,
+   "join": false,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "",
+   "prefer": false,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "{0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9}",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": " {0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9} ",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "urn:uuid:0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "junk",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "ffffffff-0000-0000-0000-000000000001",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": "empty",
+   "guid": "{{0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9}}",
+   "mode": "Grand",
+   "prefer": true,
+   "join": true,
+   "labels": []
+  },
+  {
+   "profile": null,
+   "guid": "0a1b2c3d-4e5f-6071-8293-a4b5c6d7e8f9",
+   "mode": "Default",
+   "prefer": true,
+   "join": false,
+   "labels": []
+  }
+ ],
+ "orders": {
+  "tree": [
+   "Default",
+   "Child A",
+   "Grand",
+   "Child B",
+   "Zed"
+  ],
+  "no_modes": [],
+  "empty": [],
+  "none": []
+ },
+ "texts": [
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "description",
+    "description": "  Gear up  "
+   },
+   "text": "Gear up"
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "ctrl",
+     "",
+     "g"
+    ]
+   },
+   "text": "ctrl+g"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "a"
+    ]
+   },
+   "text": "a"
+  },
+  {
+   "action": {
+    "tag": "map-to-vjoy",
+    "dest_label": "V1 B3"
+   },
+   "text": "V1 B3"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "response-curve"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "change-mode",
+    "change_type": "Cycle",
+    "target_modes": [
+     "A",
+     "B"
+    ]
+   },
+   "text": "Cycle A/B"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "change-mode",
+    "change_type": "Previous",
+    "target_modes": []
+   },
+   "text": "Previous mode"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "deadzone"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "change-mode",
+    "change_type": "Unwind"
+   },
+   "text": "Unwind mode"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "change-mode",
+    "change_type": "Cycle",
+    "target_modes": []
+   },
+   "text": "Cycle modes"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "change-mode",
+    "change_type": "Switch",
+    "target_modes": [
+     "Zed",
+     "Y"
+    ]
+   },
+   "text": "→ Zed/Y"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "change-mode",
+    "change_type": "Switch",
+    "target_modes": []
+   },
+   "text": "Change mode"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "text-to-speech",
+    "text": " hello "
+   },
+   "text": "Say “hello”"
+  },
+  {
+   "action": {
+    "tag": "text-to-speech",
+    "text": "  "
+   },
+   "text": "Speak"
+  },
+  {
+   "action": {
+    "tag": "map-to-mouse"
+   },
+   "text": "Mouse"
+  },
+  {
+   "action": {
+    "tag": "macro"
+   },
+   "text": "Macro"
+  },
+  {
+   "action": {
+    "tag": "load-profile"
+   },
+   "text": "Load profile"
+  },
+  {
+   "action": {
+    "tag": "run-command"
+   },
+   "text": "Run command"
+  },
+  {
+   "action": {
+    "tag": "play-sound"
+   },
+   "text": "Sound"
+  },
+  {
+   "action": {
+    "tag": "pause-resume"
+   },
+   "text": "Pause / resume"
+  },
+  {
+   "action": {
+    "tag": "map-to-logical-device"
+   },
+   "text": "Logical Device"
+  },
+  {
+   "action": {
+    "tag": "send-osc"
+   },
+   "text": "Send OSC"
+  },
+  {
+   "action": {
+    "tag": "unknown-thing"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "x"
+    ]
+   },
+   "text": "x"
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "x"
+    ]
+   },
+   "text": "x"
+  },
+  {
+   "action": {
+    "tag": "map-to-xbox",
+    "dest_label": "Xbox A"
+   },
+   "text": "Xbox A"
+  },
+  {
+   "action": {
+    "tag": "description",
+    "description": "D1"
+   },
+   "text": "D1"
+  },
+  {
+   "action": {
+    "tag": "description",
+    "description": "D2"
+   },
+   "text": "D2"
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "x"
+    ]
+   },
+   "text": "x"
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "x"
+    ]
+   },
+   "text": "x"
+  },
+  {
+   "action": {
+    "tag": "root"
+   },
+   "text": ""
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "override"
+    ]
+   },
+   "text": "override"
+  },
+  {
+   "action": {
+    "tag": "map-to-keyboard",
+    "keys": [
+     "orphan"
+    ]
+   },
+   "text": "orphan"
+  }
+ ]
+}

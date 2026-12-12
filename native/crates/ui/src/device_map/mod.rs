@@ -8,6 +8,7 @@
 
 pub mod edit;
 pub mod hardware;
+pub mod labels;
 pub mod options;
 pub mod photo;
 pub mod pictures;
