@@ -378,3 +378,42 @@ class OscInfoBackend:
 
 def set_osc_info_backend(backend: OscInfoBackend) -> None:
     """Installs the Python side of the OSC Add window's Listening text."""
+
+class OscServerBackend:
+    """The object set_osc_server_backend takes
+    (gremlin.ui.rust_install._OscServerBackend). JSON texts carry OSC's file."""
+
+    def read_server(self) -> str: ...
+    def read_targets(self) -> str: ...
+    def write_server(self, settings: str) -> bool: ...
+    def write_targets(self, targets: str) -> bool: ...
+    def new_id(self) -> str: ...
+    def add_sender(self, text: str) -> str:
+        """JSON {ok, why, error}."""
+    def remove_sender(self, entry: str) -> str: ...
+    def apply_discovery(self, key: str, port: str, announce: bool, find: bool) -> bool:
+        """True when the found list must be read again."""
+    def found(self) -> str: ...
+    def discovery_available(self) -> bool: ...
+    def pc_addresses(self) -> str: ...
+    def copy_text(self, text: str) -> bool: ...
+
+def set_osc_server_backend(backend: OscServerBackend) -> None:
+    """Installs the Python side of OSC's Module Setup Server section."""
+
+def osc_server_reload() -> None:
+    """OSC's file changed (Python's notices): every OscServerModel reads it again."""
+
+def osc_server_found() -> None:
+    """Discovery's list changed: every OscServerModel reads it again."""
+
+class OscCompanionBackend:
+    """The object set_osc_companion_backend takes
+    (gremlin.ui.rust_install._OscCompanionBackend)."""
+
+    def check(self) -> str:
+        """The check's lines, a JSON array of {label, ok, warn, fix}."""
+    def trace_lines(self, lines: str) -> None: ...
+
+def set_osc_companion_backend(backend: OscCompanionBackend) -> None:
+    """Installs the Python side of the Companion setup check."""

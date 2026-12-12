@@ -1662,3 +1662,225 @@ def install_osc_info(backend: object | None = None) -> None:
     rust_ui.load().set_osc_info_backend(
         backend if backend is not None else _OscInfoBackend()
     )
+
+
+class _OscServerBackend:
+    """What the Rust OscServerModel needs from Python: OSC's file, the allow-list
+    edits, discovery, this PC's addresses and the clipboard. A failed write is logged
+    and traced here, as the old model did."""
+
+    @staticmethod
+    def read_server() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_server())
+
+    @staticmethod
+    def read_targets() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        return json.dumps(osc_device_file.read_targets())
+
+    @staticmethod
+    def _failed(what: str, exc: BaseException) -> None:
+        import logging
+
+        from gremlin import trace
+
+        logging.getLogger("system").error("OSC: %s not written: %s", what, exc)
+        trace.osc("setup", f"{what} not written: {exc}", warning=True, key="write")
+
+    def write_server(self, settings: str) -> bool:
+        import json
+
+        from gremlin import osc_device_file
+
+        try:
+            osc_device_file.write_server(json.loads(settings), "OSC Module Setup")
+        except OSError as exc:
+            self._failed("server settings", exc)
+            return False
+        return True
+
+    def write_targets(self, targets: str) -> bool:
+        import json
+
+        from gremlin import osc_device_file
+
+        try:
+            osc_device_file.write_targets(json.loads(targets), "OSC Module Setup")
+        except OSError as exc:
+            self._failed("targets", exc)
+            return False
+        return True
+
+    @staticmethod
+    def new_id() -> str:
+        from gremlin import osc_device_file
+
+        return osc_device_file.new_id()
+
+    def add_sender(self, text: str) -> str:
+        import json
+
+        from gremlin.ui import osc_option
+
+        try:
+            ok, why = osc_option.add_sender(text)
+        except OSError as exc:
+            self._failed("allowed senders", exc)
+            return json.dumps({"ok": False, "why": "", "error": True})
+        return json.dumps({"ok": ok, "why": why, "error": False})
+
+    def remove_sender(self, entry: str) -> str:
+        import json
+
+        from gremlin.ui import osc_option
+
+        try:
+            done = osc_option.remove_sender(entry)
+        except OSError as exc:
+            self._failed("allowed senders", exc)
+            return json.dumps({"ok": False, "why": "", "error": True})
+        return json.dumps({"ok": done, "why": "", "error": False})
+
+    @staticmethod
+    def _discovery() -> object | None:
+        try:
+            from gremlin import osc_discovery
+        except ImportError:
+            return None
+        return osc_discovery
+
+    def apply_discovery(self, key: str, port: str, announce: bool, find: bool) -> bool:
+        """Starts or stops discovery at once when its switch (or the port) changes;
+        True when the found list must be read again."""
+        import logging
+
+        from gremlin import trace
+
+        found = self._discovery()
+        if found is None or key not in ("announce", "find_devices", "port"):
+            return False
+        try:
+            if key in ("announce", "port") and hasattr(found, "set_announce"):
+                found.set_announce(announce, int(str(port)))  # type: ignore[attr-defined]
+            if key == "find_devices" and hasattr(found, "set_find"):
+                found.set_find(find)  # type: ignore[attr-defined]
+                return True
+        except Exception:  # noqa: BLE001 - discovery trouble never stops a save
+            logging.getLogger("system").exception("OSC: discovery switch not applied")
+            trace.osc(
+                "setup", "discovery switch not applied", warning=True, key="option"
+            )
+        return False
+
+    def found(self) -> str:
+        import json
+        import logging
+
+        from gremlin import trace
+
+        found = self._discovery()
+        devices: list[dict] = []
+        try:
+            raw = (
+                found.found()  # type: ignore[attr-defined]
+                if found is not None and hasattr(found, "found")
+                else []
+            )
+            for entry in raw or []:
+                if isinstance(entry, dict) and entry.get("host"):
+                    devices.append(
+                        {
+                            "name": str(entry.get("name") or entry.get("host")),
+                            "host": str(entry.get("host")),
+                            "port": int(str(entry.get("port") or 0)),
+                        }
+                    )
+        except Exception:  # noqa: BLE001 - a broken list shows as empty
+            logging.getLogger("system").exception("OSC: found devices not read")
+            trace.osc("setup", "found devices not read", warning=True, key="option")
+        return json.dumps(devices)
+
+    def discovery_available(self) -> bool:
+        found = self._discovery()
+        try:
+            return bool(found is not None and found.available())  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001 - counts as not available
+            return False
+
+    @staticmethod
+    def pc_addresses() -> str:
+        import json
+
+        from gremlin.ui import osc_option
+
+        return json.dumps(osc_option.read_pc_addresses())
+
+    @staticmethod
+    def copy_text(text: str) -> bool:
+        from PySide6 import QtGui
+
+        app = QtCore.QCoreApplication.instance()
+        if not isinstance(app, QtGui.QGuiApplication):
+            return False
+        app.clipboard().setText(str(text))
+        return True
+
+
+_osc_server_connected = False
+
+
+def install_osc_server(backend: object | None = None) -> None:
+    """Connects the Rust OscServerModel (OSC's Module Setup) to OSC's file,
+    discovery and the PC, and Python's OSC file and discovery notices to every
+    live model. `backend` is for tests."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_osc_server_backend(
+        backend if backend is not None else _OscServerBackend()
+    )
+    global _osc_server_connected
+    if not _osc_server_connected:
+        for name in ("oscServerSettingsChanged", "oscDeviceReloaded"):
+            sig = getattr(signal, name, None)
+            if sig is not None:
+                sig.connect(module.osc_server_reload)
+        sig = getattr(signal, "oscDevicesFound", None)
+        if sig is not None:
+            sig.connect(module.osc_server_found)
+        _osc_server_connected = True
+
+
+class _OscCompanionBackend:
+    """What the Rust OscCompanionCheck needs: the check and its Trace lines
+    (gremlin.osc_companion_check)."""
+
+    @staticmethod
+    def check() -> str:
+        import json
+
+        from gremlin import osc_companion_check
+
+        return json.dumps(osc_companion_check.check())
+
+    @staticmethod
+    def trace_lines(lines: str) -> None:
+        import json
+
+        from gremlin import osc_companion_check
+
+        osc_companion_check.trace_lines(json.loads(lines))
+
+
+def install_osc_companion(backend: object | None = None) -> None:
+    """Connects the Rust OscCompanionCheck (OSC's Output tab) to the check."""
+    rust_ui.load().set_osc_companion_backend(
+        backend if backend is not None else _OscCompanionBackend()
+    )

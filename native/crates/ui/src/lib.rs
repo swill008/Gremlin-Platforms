@@ -41,7 +41,9 @@ pub mod history_window; // H12: History window list rules
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules
+pub mod osc_companion_window; // H15: Companion setup check rules
 pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
+pub mod osc_server_window; // H15: OSC Module Setup server section rules
 pub mod py_log; // Rust log records into Python's logging
 pub mod qt_guard;
 pub mod reset_devices; // H6: Reset Devices window rules
@@ -92,7 +94,13 @@ pub mod history_model;
 pub mod osc_card_model;
 
 #[cfg(feature = "qt")]
+pub mod osc_companion_model;
+
+#[cfg(feature = "qt")]
 pub mod osc_monitor_model;
+
+#[cfg(feature = "qt")]
+pub mod osc_server_model;
 
 #[cfg(feature = "qt")]
 mod python;

@@ -1850,6 +1850,233 @@ impl InfoBackend for PyOscBackend {
     }
 }
 
+// ---- H15: OSC Module Setup server section ----------------------------------------------
+
+/// Installs the Python side of OSC's Module Setup Server section: an object with the methods
+/// `read_server() -> json`, `read_targets() -> json`, `write_server(json) -> bool`,
+/// `write_targets(json) -> bool`, `new_id() -> str`, `add_sender(text) -> json`,
+/// `remove_sender(entry) -> json`, `apply_discovery(key, port, announce, find) -> bool`,
+/// `found() -> json`, `discovery_available() -> bool`, `pc_addresses() -> json` and
+/// `copy_text(text) -> bool`. Replaces an earlier one.
+#[pyfunction]
+fn set_osc_server_backend(backend: Py<PyAny>) {
+    crate::osc_server_window::set_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// Python's `oscServerSettingsChanged` / `oscDeviceReloaded`: every `OscServerModel` reads OSC's
+/// file again at the end of the current step.
+#[pyfunction]
+fn osc_server_reload() {
+    crate::osc_server_model::reload_all();
+}
+
+/// Python's `oscDevicesFound`: every `OscServerModel` reads the found list again.
+#[pyfunction]
+fn osc_server_found() {
+    crate::osc_server_model::found_all();
+}
+
+fn json_map(text: &str) -> serde_json::Map<String, serde_json::Value> {
+    serde_json::from_str::<serde_json::Value>(text)
+        .ok()
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn json_maps(text: &str) -> Vec<serde_json::Map<String, serde_json::Value>> {
+    serde_json::from_str::<Vec<serde_json::Value>>(text)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|v| v.as_object().cloned())
+        .collect()
+}
+
+fn sender_result(text: &str) -> crate::osc_server_window::SenderResult {
+    let v = json_map(text);
+    crate::osc_server_window::SenderResult {
+        ok: v
+            .get("ok")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+        why: v
+            .get("why")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .to_owned(),
+        error: v
+            .get("error")
+            .and_then(serde_json::Value::as_bool)
+            .unwrap_or(false),
+    }
+}
+
+impl crate::osc_server_window::ServerBackend for PyOscBackend {
+    fn read_server(&self) -> serde_json::Map<String, serde_json::Value> {
+        let text: String = self.call(
+            "OscServerModel.reload",
+            "{}".to_owned(),
+            |b| b.call_method0("read_server"),
+            |v| v.extract(),
+        );
+        json_map(&text)
+    }
+
+    fn read_targets(&self) -> Vec<serde_json::Map<String, serde_json::Value>> {
+        let text: String = self.call(
+            "OscServerModel.reload",
+            "[]".to_owned(),
+            |b| b.call_method0("read_targets"),
+            |v| v.extract(),
+        );
+        json_maps(&text)
+    }
+
+    fn write_server(&self, settings: &serde_json::Map<String, serde_json::Value>) -> bool {
+        let text = serde_json::Value::Object(settings.clone()).to_string();
+        self.call(
+            "OscServerModel.setValue",
+            false,
+            |b| b.call_method1("write_server", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn write_targets(&self, targets: &[serde_json::Map<String, serde_json::Value>]) -> bool {
+        let text = serde_json::to_string(targets).unwrap_or_default();
+        self.call(
+            "OscServerModel.addTarget",
+            false,
+            |b| b.call_method1("write_targets", (text,)),
+            |v| v.extract(),
+        )
+    }
+
+    fn new_id(&self) -> String {
+        self.call(
+            "OscServerModel.addTarget",
+            String::new(),
+            |b| b.call_method0("new_id"),
+            |v| v.extract(),
+        )
+    }
+
+    fn add_sender(&self, text: &str) -> crate::osc_server_window::SenderResult {
+        let answer: String = self.call(
+            "OscServerModel.addSender",
+            "{}".to_owned(),
+            |b| b.call_method1("add_sender", (text,)),
+            |v| v.extract(),
+        );
+        sender_result(&answer)
+    }
+
+    fn remove_sender(&self, entry: &str) -> crate::osc_server_window::SenderResult {
+        let answer: String = self.call(
+            "OscServerModel.removeSender",
+            "{}".to_owned(),
+            |b| b.call_method1("remove_sender", (entry,)),
+            |v| v.extract(),
+        );
+        sender_result(&answer)
+    }
+
+    fn apply_discovery(&self, key: &str, port: &str, announce: bool, find: bool) -> bool {
+        self.call(
+            "OscServerModel.setValue",
+            false,
+            |b| b.call_method1("apply_discovery", (key, port, announce, find)),
+            |v| v.extract(),
+        )
+    }
+
+    fn found(&self) -> Vec<crate::osc_server_window::Found> {
+        let text: String = self.call(
+            "OscServerModel.refreshFound",
+            "[]".to_owned(),
+            |b| b.call_method0("found"),
+            |v| v.extract(),
+        );
+        json_maps(&text)
+            .iter()
+            .map(|d| crate::osc_server_window::Found {
+                name: d
+                    .get("name")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                host: d
+                    .get("host")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or("")
+                    .to_owned(),
+                port: d
+                    .get("port")
+                    .and_then(serde_json::Value::as_i64)
+                    .unwrap_or(0),
+            })
+            .collect()
+    }
+
+    fn discovery_available(&self) -> bool {
+        self.call(
+            "OscServerModel.discoveryAvailable",
+            false,
+            |b| b.call_method0("discovery_available"),
+            |v| v.extract(),
+        )
+    }
+
+    fn pc_addresses(&self) -> Vec<String> {
+        let text: String = self.call(
+            "OscServerModel.refreshPcAddresses",
+            "[]".to_owned(),
+            |b| b.call_method0("pc_addresses"),
+            |v| v.extract(),
+        );
+        serde_json::from_str(&text).unwrap_or_default()
+    }
+
+    fn copy_text(&self, text: &str) -> bool {
+        self.call(
+            "OscServerModel.copyText",
+            false,
+            |b| b.call_method1("copy_text", (text,)),
+            |v| v.extract(),
+        )
+    }
+}
+
+// ---- H15: OSC Companion setup check -----------------------------------------------------
+
+/// Installs the Python side of the Companion setup check: an object with `check() -> json
+/// list of lines` and `trace_lines(json)`. Replaces an earlier one.
+#[pyfunction]
+fn set_osc_companion_backend(backend: Py<PyAny>) {
+    crate::osc_companion_window::set_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+impl crate::osc_companion_window::CompanionBackend for PyOscBackend {
+    fn check(&self) -> Vec<serde_json::Value> {
+        let text: String = self.call(
+            "OscCompanionCheck.run",
+            "[]".to_owned(),
+            |b| b.call_method0("check"),
+            |v| v.extract(),
+        );
+        serde_json::from_str(&text).unwrap_or_default()
+    }
+
+    fn trace_lines(&self, lines: &[serde_json::Value]) {
+        let text = serde_json::Value::Array(lines.to_vec()).to_string();
+        self.call(
+            "OscCompanionCheck.run",
+            (),
+            |b| b.call_method1("trace_lines", (text,)),
+            |_| Ok(()),
+        );
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -1904,5 +2131,10 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(osc_card_listen_changed, m)?)?;
     m.add_function(wrap_pyfunction!(osc_card_message, m)?)?;
     m.add_function(wrap_pyfunction!(set_osc_info_backend, m)?)?;
+    // H15 (OSC Module Setup server section)
+    m.add_function(wrap_pyfunction!(set_osc_server_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_server_reload, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_server_found, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_companion_backend, m)?)?;
     Ok(())
 }

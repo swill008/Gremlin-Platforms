@@ -14,9 +14,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.ui import osc_option
-from gremlin.ui.osc_option import OscServerModel
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def ips(qapp: object, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[s
     return found
 
 
-def _counts(model: OscServerModel) -> dict[str, int]:
+def _counts(model: rust_osc.OscServerModel) -> dict[str, int]:
     seen = {"pc": 0, "changed": 0}
     model.pcAddressesChanged.connect(lambda: seen.__setitem__("pc", seen["pc"] + 1))
     model.changed.connect(lambda: seen.__setitem__("changed", seen["changed"] + 1))
@@ -39,7 +39,7 @@ def _counts(model: OscServerModel) -> dict[str, int]:
 
 
 def test_refresh_updates_the_list_and_says_so(ips: list[str]) -> None:
-    model = OscServerModel()
+    model = rust_osc.OscServerModel()
     assert model.property("pcAddresses") == ["192.168.1.20"]
     seen = _counts(model)
     ips[:] = ["10.0.0.5", "127.0.0.1"]
@@ -49,7 +49,7 @@ def test_refresh_updates_the_list_and_says_so(ips: list[str]) -> None:
 
 
 def test_no_notice_when_nothing_changed(ips: list[str]) -> None:
-    model = OscServerModel()
+    model = rust_osc.OscServerModel()
     seen = _counts(model)
     model.refreshPcAddresses()
     model.refreshPcAddresses()
@@ -57,7 +57,7 @@ def test_no_notice_when_nothing_changed(ips: list[str]) -> None:
 
 
 def test_settings_reload_does_not_reread_the_addresses(ips: list[str]) -> None:
-    model = OscServerModel()
+    model = rust_osc.OscServerModel()
     seen = _counts(model)
     ips[:] = ["10.0.0.9"]
     model.reload()
@@ -68,7 +68,7 @@ def test_settings_reload_does_not_reread_the_addresses(ips: list[str]) -> None:
 
 
 def test_only_loopback_falls_back_to_it(ips: list[str]) -> None:
-    model = OscServerModel()
+    model = rust_osc.OscServerModel()
     ips[:] = ["127.0.0.1", "0.0.0.0"]
     model.refreshPcAddresses()
     assert model.property("pcAddresses") == ["127.0.0.1"]

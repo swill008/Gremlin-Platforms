@@ -1,0 +1,6429 @@
+{
+ "checks": {
+  "hosts": [
+   {
+    "in": "",
+    "out": ""
+   },
+   {
+    "in": "  ",
+    "out": ""
+   },
+   {
+    "in": "localhost",
+    "out": ""
+   },
+   {
+    "in": "my-pc",
+    "out": ""
+   },
+   {
+    "in": "my_pc",
+    "out": "\"my_pc\" is not an IP address or a computer name."
+   },
+   {
+    "in": "a.b.c",
+    "out": ""
+   },
+   {
+    "in": "192.168.1.5",
+    "out": ""
+   },
+   {
+    "in": "192.168.001.5",
+    "out": "\"192.168.001.5\" is not an IP address or a computer name."
+   },
+   {
+    "in": "256.1.1.1",
+    "out": "\"256.1.1.1\" is not an IP address or a computer name."
+   },
+   {
+    "in": "1.2.3",
+    "out": "\"1.2.3\" is not an IP address or a computer name."
+   },
+   {
+    "in": "1.2.3.4.5",
+    "out": "\"1.2.3.4.5\" is not an IP address or a computer name."
+   },
+   {
+    "in": "123",
+    "out": "\"123\" is not an IP address or a computer name."
+   },
+   {
+    "in": "1.2.3.4.",
+    "out": "\"1.2.3.4.\" is not an IP address or a computer name."
+   },
+   {
+    "in": "host.example.com.",
+    "out": ""
+   },
+   {
+    "in": "-a",
+    "out": "\"-a\" is not an IP address or a computer name."
+   },
+   {
+    "in": "a-",
+    "out": "\"a-\" is not an IP address or a computer name."
+   },
+   {
+    "in": "a-b",
+    "out": ""
+   },
+   {
+    "in": "a b",
+    "out": "\"a b\" is not an IP address or a computer name."
+   },
+   {
+    "in": "::1",
+    "out": ""
+   },
+   {
+    "in": "fe80::1%eth0",
+    "out": ""
+   },
+   {
+    "in": "fe80::1%",
+    "out": "\"fe80::1%\" is not an IP address or a computer name."
+   },
+   {
+    "in": "fe80::1%a%b",
+    "out": "\"fe80::1%a%b\" is not an IP address or a computer name."
+   },
+   {
+    "in": "1.2.3.4%x",
+    "out": "\"1.2.3.4%x\" is not an IP address or a computer name."
+   },
+   {
+    "in": "::ffff:1.2.3.4",
+    "out": ""
+   },
+   {
+    "in": "1::",
+    "out": ""
+   },
+   {
+    "in": "1:2:3:4:5:6:7:8",
+    "out": ""
+   },
+   {
+    "in": "1:2:3:4:5:6:7:8:9",
+    "out": "\"1:2:3:4:5:6:7:8:9\" is not an IP address or a computer name."
+   },
+   {
+    "in": ":::",
+    "out": "\":::\" is not an IP address or a computer name."
+   },
+   {
+    "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "out": ""
+   },
+   {
+    "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "out": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is not an IP address or a computer name."
+   },
+   {
+    "in": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "out": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is not an IP address or a computer name."
+   },
+   {
+    "in": "caf\u00e9",
+    "out": "\"caf\u00e9\" is not an IP address or a computer name."
+   },
+   {
+    "in": "x\ny",
+    "out": "\"x\ny\" is not an IP address or a computer name."
+   },
+   {
+    "in": "x\n",
+    "out": ""
+   },
+   {
+    "in": "a\n.b",
+    "out": ""
+   },
+   {
+    "in": "a-\n.b",
+    "out": "\"a-\n.b\" is not an IP address or a computer name."
+   },
+   {
+    "in": " lead",
+    "out": ""
+   },
+   {
+    "in": "trail ",
+    "out": ""
+   },
+   {
+    "in": "10.0.0.256",
+    "out": "\"10.0.0.256\" is not an IP address or a computer name."
+   },
+   {
+    "in": "0.0.0.0",
+    "out": ""
+   },
+   {
+    "in": "999",
+    "out": "\"999\" is not an IP address or a computer name."
+   },
+   {
+    "in": "1.2.3.a",
+    "out": ""
+   },
+   {
+    "in": "http://x",
+    "out": "\"http://x\" is not an IP address or a computer name."
+   },
+   {
+    "in": "a/b",
+    "out": "\"a/b\" is not an IP address or a computer name."
+   },
+   {
+    "in": "[::1]",
+    "out": "\"[::1]\" is not an IP address or a computer name."
+   },
+   {
+    "in": "1e3",
+    "out": ""
+   }
+  ],
+  "numbers": [
+   {
+    "in": "9000",
+    "port": 9000,
+    "delay": 9000,
+    "rate": 9000
+   },
+   {
+    "in": " 9000 ",
+    "port": 9000,
+    "delay": 9000,
+    "rate": 9000
+   },
+   {
+    "in": "9,000",
+    "port": 9000,
+    "delay": 9000,
+    "rate": 9000
+   },
+   {
+    "in": "+9000",
+    "port": 9000,
+    "delay": 9000,
+    "rate": 9000
+   },
+   {
+    "in": "-1",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "0",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": 0,
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "1",
+    "port": 1,
+    "delay": 1,
+    "rate": 1
+   },
+   {
+    "in": "65535",
+    "port": 65535,
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": 65535
+   },
+   {
+    "in": "65536",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": 65536
+   },
+   {
+    "in": "1_000",
+    "port": 1000,
+    "delay": 1000,
+    "rate": 1000
+   },
+   {
+    "in": "_1",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "1_",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "1__0",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "0x10",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "9000.0",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "abc",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "\u0669\u0660\u0660\u0660",
+    "port": 9000,
+    "delay": 9000,
+    "rate": 9000
+   },
+   {
+    "in": "\u0661\u0662",
+    "port": 12,
+    "delay": 12,
+    "rate": 12
+   },
+   {
+    "in": "10000",
+    "port": 10000,
+    "delay": 10000,
+    "rate": 10000
+   },
+   {
+    "in": "10001",
+    "port": 10001,
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": 10001
+   },
+   {
+    "in": "-0",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": 0,
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "1 000",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "\u00bd",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "\u2460",
+    "port": "A port is a whole number from 1 to 65535.",
+    "delay": "The delay is a whole number of milliseconds (0 to 10000).",
+    "rate": "The rate is a whole number of messages a second (1 or more)."
+   },
+   {
+    "in": "\t12\n",
+    "port": 12,
+    "delay": 12,
+    "rate": 12
+   }
+  ]
+ },
+ "scenarios": [
+  {
+   "name": "settings",
+   "init_calls": [
+    {
+     "m": "pc_addresses",
+     "a": [],
+     "r": [
+      "10.0.0.5",
+      "192.168.1.9"
+     ]
+    },
+    {
+     "m": "read_server",
+     "a": [],
+     "r": {
+      "enabled": true,
+      "host": "",
+      "port": 8001,
+      "autorelease_no_arg": true,
+      "autorelease_delay_ms": 250,
+      "pad_args": false,
+      "output_enabled": true,
+      "reply_to_sender": true,
+      "announce": false,
+      "find_devices": false,
+      "feedback_enabled": true,
+      "resend_run": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "sync_enabled": true,
+      "sync_address": "/gremlin/sync",
+      "feedback_rate": 50,
+      "allow_senders": []
+     }
+    },
+    {
+     "m": "read_targets",
+     "a": [],
+     "r": [
+      {
+       "id": "t0",
+       "name": "Default",
+       "host": "127.0.0.1",
+       "port": 8000
+      }
+     ]
+    },
+    {
+     "m": "found",
+     "a": [],
+     "r": []
+    }
+   ],
+   "init_state": null,
+   "ops": [
+    {
+     "op": "set",
+     "key": "host",
+     "text": "bad host!"
+    },
+    {
+     "op": "set",
+     "key": "host",
+     "text": " studio-pc "
+    },
+    {
+     "op": "set",
+     "key": "host",
+     "text": "studio-pc"
+    },
+    {
+     "op": "set",
+     "key": "host",
+     "text": ""
+    },
+    {
+     "op": "set",
+     "key": "port",
+     "text": "9,123"
+    },
+    {
+     "op": "set",
+     "key": "port",
+     "text": "0"
+    },
+    {
+     "op": "set",
+     "key": "port",
+     "text": "8001"
+    },
+    {
+     "op": "set",
+     "key": "autorelease_delay_ms",
+     "text": "400"
+    },
+    {
+     "op": "set",
+     "key": "autorelease_delay_ms",
+     "text": "10001"
+    },
+    {
+     "op": "set",
+     "key": "feedback_rate",
+     "text": "0"
+    },
+    {
+     "op": "set",
+     "key": "feedback_rate",
+     "text": "25"
+    },
+    {
+     "op": "set",
+     "key": "sync_address",
+     "text": "gremlin/sync"
+    },
+    {
+     "op": "set",
+     "key": "sync_address",
+     "text": " /sync "
+    },
+    {
+     "op": "set",
+     "key": "enabled",
+     "flag": false
+    },
+    {
+     "op": "set",
+     "key": "enabled",
+     "flag": false
+    },
+    {
+     "op": "set",
+     "key": "pad_args",
+     "flag": true
+    },
+    {
+     "op": "set",
+     "key": "nonsense",
+     "flag": true
+    },
+    {
+     "op": "set",
+     "key": "allow_senders",
+     "flag": true
+    },
+    {
+     "op": "set",
+     "key": "announce",
+     "flag": true
+    },
+    {
+     "op": "set",
+     "key": "port",
+     "text": "9000"
+    },
+    {
+     "op": "set",
+     "key": "find_devices",
+     "flag": true
+    },
+    {
+     "op": "set",
+     "key": "find_devices",
+     "flag": false
+    },
+    {
+     "op": "fail_write",
+     "on": true
+    },
+    {
+     "op": "set",
+     "key": "pad_args",
+     "flag": false
+    },
+    {
+     "op": "fail_write",
+     "on": false
+    },
+    {
+     "op": "set",
+     "key": "pad_args",
+     "flag": false
+    }
+   ],
+   "results": [
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "\"bad host!\" is not an IP address or a computer name.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message",
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "studio-pc",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 250,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/gremlin/sync",
+         "feedback_rate": 50,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "studio-pc",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "host",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "studio-pc",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "studio-pc",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 250,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/gremlin/sync",
+         "feedback_rate": 50,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "host",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "",
+         "port": 9123,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 250,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/gremlin/sync",
+         "feedback_rate": 50,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 9123,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "port",
+        "9123",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [
+      [
+       "announce",
+       false,
+       9123
+      ]
+     ],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "9123",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "9123",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "A port is a whole number from 1 to 65535.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message",
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 250,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/gremlin/sync",
+         "feedback_rate": 50,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "port",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [
+      [
+       "announce",
+       false,
+       8001
+      ]
+     ],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/gremlin/sync",
+         "feedback_rate": 50,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "autorelease_delay_ms",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "The delay is a whole number of milliseconds (0 to 10000).",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "The rate is a whole number of messages a second (1 or more).",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message",
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/gremlin/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "feedback_rate",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "An OSC address starts with /.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message",
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": true,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "sync_address",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "enabled",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": true,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": false,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": true,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "pad_args",
+        "8001",
+        false,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 8001,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": true,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": true,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": true,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": true,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "announce",
+        "8001",
+        true,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [
+      [
+       "announce",
+       true,
+       8001
+      ]
+     ],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 9000,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": true,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": true,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 9000,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": true,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": true,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "port",
+        "9000",
+        true,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [
+      [
+       "announce",
+       true,
+       9000
+      ]
+     ],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 9000,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": true,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": true,
+         "find_devices": true,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 9000,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": true,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": true,
+        "find_devices": true,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "find_devices",
+        "9000",
+        true,
+        true
+       ],
+       "r": true
+      },
+      {
+       "m": "found",
+       "a": [],
+       "r": []
+      }
+     ],
+     "discovery": [
+      [
+       "find",
+       true
+      ]
+     ],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": true,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 9000,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": true,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": true,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 9000,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": true,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": true,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "find_devices",
+        "9000",
+        true,
+        false
+       ],
+       "r": true
+      },
+      {
+       "m": "found",
+       "a": [],
+       "r": []
+      }
+     ],
+     "discovery": [
+      [
+       "find",
+       false
+      ]
+     ],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 9000,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": true,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": true,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message",
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "write_server",
+       "a": [
+        {
+         "enabled": false,
+         "host": "",
+         "port": 9000,
+         "autorelease_no_arg": true,
+         "autorelease_delay_ms": 400,
+         "pad_args": false,
+         "output_enabled": true,
+         "reply_to_sender": true,
+         "announce": true,
+         "find_devices": false,
+         "feedback_enabled": true,
+         "resend_run": true,
+         "resend_mode": true,
+         "resend_profile": true,
+         "sync_enabled": true,
+         "sync_address": "/sync",
+         "feedback_rate": 25,
+         "allow_senders": []
+        }
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": false,
+        "host": "",
+        "port": 9000,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 400,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": true,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/sync",
+        "feedback_rate": 25,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      },
+      {
+       "m": "apply_discovery",
+       "a": [
+        "pad_args",
+        "9000",
+        true,
+        false
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": false,
+      "host": "",
+      "port": "9000",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "400",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": true,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "senders",
+   "init_calls": [
+    {
+     "m": "pc_addresses",
+     "a": [],
+     "r": [
+      "10.0.0.5",
+      "192.168.1.9"
+     ]
+    },
+    {
+     "m": "read_server",
+     "a": [],
+     "r": {
+      "enabled": true,
+      "host": "",
+      "port": 8001,
+      "autorelease_no_arg": true,
+      "autorelease_delay_ms": 250,
+      "pad_args": false,
+      "output_enabled": true,
+      "reply_to_sender": true,
+      "announce": false,
+      "find_devices": false,
+      "feedback_enabled": true,
+      "resend_run": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "sync_enabled": true,
+      "sync_address": "/gremlin/sync",
+      "feedback_rate": 50,
+      "allow_senders": []
+     }
+    },
+    {
+     "m": "read_targets",
+     "a": [],
+     "r": [
+      {
+       "id": "t0",
+       "name": "Default",
+       "host": "127.0.0.1",
+       "port": 8000
+      }
+     ]
+    },
+    {
+     "m": "found",
+     "a": [],
+     "r": []
+    }
+   ],
+   "init_state": null,
+   "ops": [
+    {
+     "op": "add_sender",
+     "text": "nope"
+    },
+    {
+     "op": "add_sender",
+     "text": "192.168.1.5"
+    },
+    {
+     "op": "add_sender",
+     "text": "192.168.1.5"
+    },
+    {
+     "op": "add_sender",
+     "text": "10.0.0.7/24"
+    },
+    {
+     "op": "remove_sender",
+     "entry": "10.0.0.0/24"
+    },
+    {
+     "op": "remove_sender",
+     "entry": "10.9.9.9"
+    },
+    {
+     "op": "fail_write",
+     "on": true
+    },
+    {
+     "op": "add_sender",
+     "text": "172.16.0.1"
+    },
+    {
+     "op": "remove_sender",
+     "entry": "192.168.1.5"
+    }
+   ],
+   "results": [
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "add_sender",
+       "a": [
+        "nope"
+       ],
+       "r": {
+        "ok": false,
+        "why": "Type an IP address (192.168.1.5) or a range (192.168.1.0/24).",
+        "error": false
+       }
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Type an IP address (192.168.1.5) or a range (192.168.1.0/24).",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "add_sender",
+       "a": [
+        "192.168.1.5"
+       ],
+       "r": {
+        "ok": true,
+        "why": "",
+        "error": false
+       }
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": [
+         "192.168.1.5"
+        ]
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "add_sender",
+       "a": [
+        "192.168.1.5"
+       ],
+       "r": {
+        "ok": true,
+        "why": "192.168.1.5 is already in the list.",
+        "error": false
+       }
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": [
+         "192.168.1.5"
+        ]
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "192.168.1.5 is already in the list.",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "add_sender",
+       "a": [
+        "10.0.0.7/24"
+       ],
+       "r": {
+        "ok": true,
+        "why": "",
+        "error": false
+       }
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": [
+         "192.168.1.5",
+         "10.0.0.0/24"
+        ]
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5",
+       "10.0.0.0/24"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "remove_sender",
+       "a": [
+        "10.0.0.0/24"
+       ],
+       "r": {
+        "ok": true,
+        "why": "",
+        "error": false
+       }
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": [
+         "192.168.1.5"
+        ]
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed"
+     ],
+     "calls": [
+      {
+       "m": "remove_sender",
+       "a": [
+        "10.9.9.9"
+       ],
+       "r": {
+        "ok": false,
+        "why": "",
+        "error": false
+       }
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": [
+         "192.168.1.5"
+        ]
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "add_sender",
+       "a": [
+        "172.16.0.1"
+       ],
+       "r": {
+        "ok": false,
+        "why": "",
+        "error": true
+       }
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "remove_sender",
+       "a": [
+        "192.168.1.5"
+       ],
+       "r": {
+        "ok": false,
+        "why": "",
+        "error": true
+       }
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [
+       "192.168.1.5"
+      ],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "targets",
+   "init_calls": [
+    {
+     "m": "pc_addresses",
+     "a": [],
+     "r": [
+      "10.0.0.5",
+      "192.168.1.9"
+     ]
+    },
+    {
+     "m": "read_server",
+     "a": [],
+     "r": {
+      "enabled": true,
+      "host": "",
+      "port": 8001,
+      "autorelease_no_arg": true,
+      "autorelease_delay_ms": 250,
+      "pad_args": false,
+      "output_enabled": true,
+      "reply_to_sender": true,
+      "announce": false,
+      "find_devices": false,
+      "feedback_enabled": true,
+      "resend_run": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "sync_enabled": true,
+      "sync_address": "/gremlin/sync",
+      "feedback_rate": 50,
+      "allow_senders": []
+     }
+    },
+    {
+     "m": "read_targets",
+     "a": [],
+     "r": [
+      {
+       "id": "t0",
+       "name": "Default",
+       "host": "127.0.0.1",
+       "port": 8000
+      }
+     ]
+    },
+    {
+     "m": "found",
+     "a": [],
+     "r": []
+    }
+   ],
+   "init_state": null,
+   "ops": [
+    {
+     "op": "add_target",
+     "name": "",
+     "host": "h",
+     "port": "1"
+    },
+    {
+     "op": "add_target",
+     "name": "default",
+     "host": "h",
+     "port": "1"
+    },
+    {
+     "op": "add_target",
+     "name": "Lights",
+     "host": "",
+     "port": "1"
+    },
+    {
+     "op": "add_target",
+     "name": "Lights",
+     "host": "bad host",
+     "port": "1"
+    },
+    {
+     "op": "add_target",
+     "name": "Lights",
+     "host": "10.0.0.2",
+     "port": "x"
+    },
+    {
+     "op": "add_target",
+     "name": " Lights ",
+     "host": " 10.0.0.2 ",
+     "port": "9,001"
+    },
+    {
+     "op": "edit_target",
+     "id": "t0",
+     "name": "LIGHTS",
+     "host": "h",
+     "port": "2"
+    },
+    {
+     "op": "edit_target",
+     "id": "t0",
+     "name": "Default",
+     "host": "10.0.0.3",
+     "port": "2"
+    },
+    {
+     "op": "edit_target",
+     "id": "nope",
+     "name": "x",
+     "host": "h",
+     "port": "2"
+    },
+    {
+     "op": "remove_target",
+     "id": "id1"
+    },
+    {
+     "op": "remove_target",
+     "id": "id1"
+    },
+    {
+     "op": "fail_write",
+     "on": true
+    },
+    {
+     "op": "add_target",
+     "name": "Z",
+     "host": "h",
+     "port": "3"
+    },
+    {
+     "op": "remove_target",
+     "id": "t0"
+    }
+   ],
+   "results": [
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Give the target a name.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "There is already a target named \"default\".",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Type the computer to send to.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "\"bad host\" is not an IP address or a computer name.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "A port is a whole number from 1 to 65535.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id1"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Lights",
+          "host": "10.0.0.2",
+          "port": 9001,
+          "id": "id1"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Lights",
+         "host": "10.0.0.2",
+         "port": 9001,
+         "id": "id1"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target Lights.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Lights",
+        "host": "10.0.0.2",
+        "port": 9001,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "There is already a target named \"LIGHTS\".",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Lights",
+        "host": "10.0.0.2",
+        "port": 9001,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "10.0.0.3",
+          "port": 2
+         },
+         {
+          "name": "Lights",
+          "host": "10.0.0.2",
+          "port": 9001,
+          "id": "id1"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "10.0.0.3",
+         "port": 2
+        },
+        {
+         "name": "Lights",
+         "host": "10.0.0.2",
+         "port": 9001,
+         "id": "id1"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Changed target Default.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       },
+       {
+        "name": "Lights",
+        "host": "10.0.0.2",
+        "port": 9001,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Changed target Default.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       },
+       {
+        "name": "Lights",
+        "host": "10.0.0.2",
+        "port": 9001,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "10.0.0.3",
+          "port": 2
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "10.0.0.3",
+         "port": 2
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Removed target Lights.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Removed target Lights.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Removed target Lights.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id2"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "10.0.0.3",
+          "port": 2
+         },
+         {
+          "name": "Z",
+          "host": "h",
+          "port": 3,
+          "id": "id2"
+         }
+        ]
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        []
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "10.0.0.3",
+        "port": 2
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "companion",
+   "init_calls": [
+    {
+     "m": "pc_addresses",
+     "a": [],
+     "r": [
+      "10.0.0.5",
+      "192.168.1.9"
+     ]
+    },
+    {
+     "m": "read_server",
+     "a": [],
+     "r": {
+      "enabled": true,
+      "host": "",
+      "port": 8001,
+      "autorelease_no_arg": true,
+      "autorelease_delay_ms": 250,
+      "pad_args": false,
+      "output_enabled": true,
+      "reply_to_sender": true,
+      "announce": false,
+      "find_devices": false,
+      "feedback_enabled": true,
+      "resend_run": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "sync_enabled": true,
+      "sync_address": "/gremlin/sync",
+      "feedback_rate": 50,
+      "allow_senders": []
+     }
+    },
+    {
+     "m": "read_targets",
+     "a": [],
+     "r": [
+      {
+       "id": "t0",
+       "name": "Default",
+       "host": "127.0.0.1",
+       "port": 8000
+      }
+     ]
+    },
+    {
+     "m": "found",
+     "a": [],
+     "r": []
+    }
+   ],
+   "init_state": null,
+   "ops": [
+    {
+     "op": "companion"
+    },
+    {
+     "op": "companion"
+    },
+    {
+     "op": "edit_target",
+     "id": "id1",
+     "name": "Companion",
+     "host": "10.0.0.1",
+     "port": "5"
+    },
+    {
+     "op": "companion"
+    },
+    {
+     "op": "fail_write",
+     "on": true
+    },
+    {
+     "op": "remove_target",
+     "id": "id1"
+    },
+    {
+     "op": "fail_write",
+     "on": false
+    },
+    {
+     "op": "remove_target",
+     "id": "id1"
+    },
+    {
+     "op": "fail_write",
+     "on": true
+    },
+    {
+     "op": "companion"
+    }
+   ],
+   "results": [
+    {
+     "events": [
+      "Changed",
+      "Message",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id1"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Companion",
+          "host": "127.0.0.1",
+          "port": 12321,
+          "id": "id1"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Companion",
+         "host": "127.0.0.1",
+         "port": 12321,
+         "id": "id1"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": "Added target Companion (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target Companion (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "127.0.0.1",
+        "port": 12321,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [],
+     "discovery": [],
+     "ret": "Target Companion is ready (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Target Companion is ready (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "127.0.0.1",
+        "port": 12321,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Companion",
+          "host": "10.0.0.1",
+          "port": 5,
+          "id": "id1"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Companion",
+         "host": "10.0.0.1",
+         "port": 5,
+         "id": "id1"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Changed target Companion.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "10.0.0.1",
+        "port": 5,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Companion",
+          "host": "127.0.0.1",
+          "port": 12321,
+          "id": "id1"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Companion",
+         "host": "127.0.0.1",
+         "port": 12321,
+         "id": "id1"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": "Changed target Companion (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Changed target Companion (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "127.0.0.1",
+        "port": 12321,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Changed target Companion (127.0.0.1:12321). In Companion: Settings \u203a OSC \u203a turn on OSC Listener.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "127.0.0.1",
+        "port": 12321,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         }
+        ]
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "127.0.0.1",
+        "port": 12321,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Companion",
+        "host": "127.0.0.1",
+        "port": 12321,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Removed target Companion.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Removed target Companion.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id2"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Companion",
+          "host": "127.0.0.1",
+          "port": 12321,
+          "id": "id2"
+         }
+        ]
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": "Not written. The OSC file could not be saved.",
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Not written. The OSC file could not be saved.",
+      "messageFailed": true,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "found_and_pc",
+   "init_calls": [
+    {
+     "m": "pc_addresses",
+     "a": [],
+     "r": [
+      "10.0.0.5",
+      "192.168.1.9"
+     ]
+    },
+    {
+     "m": "read_server",
+     "a": [],
+     "r": {
+      "enabled": true,
+      "host": "",
+      "port": 8001,
+      "autorelease_no_arg": true,
+      "autorelease_delay_ms": 250,
+      "pad_args": false,
+      "output_enabled": true,
+      "reply_to_sender": true,
+      "announce": false,
+      "find_devices": false,
+      "feedback_enabled": true,
+      "resend_run": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "sync_enabled": true,
+      "sync_address": "/gremlin/sync",
+      "feedback_rate": 50,
+      "allow_senders": []
+     }
+    },
+    {
+     "m": "read_targets",
+     "a": [],
+     "r": [
+      {
+       "id": "t0",
+       "name": "Default",
+       "host": "127.0.0.1",
+       "port": 8000
+      }
+     ]
+    },
+    {
+     "m": "found",
+     "a": [],
+     "r": []
+    }
+   ],
+   "init_state": null,
+   "ops": [
+    {
+     "op": "refresh_found"
+    },
+    {
+     "op": "found",
+     "list": [
+      {
+       "name": "TouchOSC",
+       "host": "10.0.0.8",
+       "port": 8000
+      }
+     ]
+    },
+    {
+     "op": "refresh_found"
+    },
+    {
+     "op": "refresh_found"
+    },
+    {
+     "op": "add_found",
+     "name": "Default",
+     "host": "10.0.0.8",
+     "port": "8000"
+    },
+    {
+     "op": "add_found",
+     "name": "Default",
+     "host": "10.0.0.9",
+     "port": "8000"
+    },
+    {
+     "op": "add_found",
+     "name": "",
+     "host": "10.0.0.10",
+     "port": "8000"
+    },
+    {
+     "op": "add_found",
+     "name": " ",
+     "host": "10.0.0.11",
+     "port": "8000"
+    },
+    {
+     "op": "pc"
+    },
+    {
+     "op": "addresses",
+     "list": [
+      "192.168.1.9"
+     ]
+    },
+    {
+     "op": "pc"
+    },
+    {
+     "op": "pc"
+    },
+    {
+     "op": "addresses",
+     "list": [
+      "127.0.0.1",
+      "0.0.0.0"
+     ]
+    },
+    {
+     "op": "pc"
+    },
+    {
+     "op": "copy",
+     "text": "10.0.0.5"
+    }
+   ],
+   "results": [
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "found",
+       "a": [],
+       "r": []
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Found"
+     ],
+     "calls": [
+      {
+       "m": "found",
+       "a": [],
+       "r": [
+        {
+         "name": "TouchOSC",
+         "host": "10.0.0.8",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "found",
+       "a": [],
+       "r": [
+        {
+         "name": "TouchOSC",
+         "host": "10.0.0.8",
+         "port": 8000
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id1"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Default 2",
+          "host": "10.0.0.8",
+          "port": 8000,
+          "id": "id1"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Default 2",
+         "host": "10.0.0.8",
+         "port": 8000,
+         "id": "id1"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target Default 2.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id2"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Default 2",
+          "host": "10.0.0.8",
+          "port": 8000,
+          "id": "id1"
+         },
+         {
+          "name": "Default 3",
+          "host": "10.0.0.9",
+          "port": 8000,
+          "id": "id2"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Default 2",
+         "host": "10.0.0.8",
+         "port": 8000,
+         "id": "id1"
+        },
+        {
+         "name": "Default 3",
+         "host": "10.0.0.9",
+         "port": 8000,
+         "id": "id2"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target Default 3.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id3"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Default 2",
+          "host": "10.0.0.8",
+          "port": 8000,
+          "id": "id1"
+         },
+         {
+          "name": "Default 3",
+          "host": "10.0.0.9",
+          "port": 8000,
+          "id": "id2"
+         },
+         {
+          "name": "10.0.0.10",
+          "host": "10.0.0.10",
+          "port": 8000,
+          "id": "id3"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Default 2",
+         "host": "10.0.0.8",
+         "port": 8000,
+         "id": "id1"
+        },
+        {
+         "name": "Default 3",
+         "host": "10.0.0.9",
+         "port": 8000,
+         "id": "id2"
+        },
+        {
+         "name": "10.0.0.10",
+         "host": "10.0.0.10",
+         "port": 8000,
+         "id": "id3"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.10.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "Changed",
+      "Message"
+     ],
+     "calls": [
+      {
+       "m": "new_id",
+       "a": [],
+       "r": "id4"
+      },
+      {
+       "m": "write_targets",
+       "a": [
+        [
+         {
+          "id": "t0",
+          "name": "Default",
+          "host": "127.0.0.1",
+          "port": 8000
+         },
+         {
+          "name": "Default 2",
+          "host": "10.0.0.8",
+          "port": 8000,
+          "id": "id1"
+         },
+         {
+          "name": "Default 3",
+          "host": "10.0.0.9",
+          "port": 8000,
+          "id": "id2"
+         },
+         {
+          "name": "10.0.0.10",
+          "host": "10.0.0.10",
+          "port": 8000,
+          "id": "id3"
+         },
+         {
+          "name": "10.0.0.11",
+          "host": "10.0.0.11",
+          "port": 8000,
+          "id": "id4"
+         }
+        ]
+       ],
+       "r": true
+      },
+      {
+       "m": "read_server",
+       "a": [],
+       "r": {
+        "enabled": true,
+        "host": "",
+        "port": 8001,
+        "autorelease_no_arg": true,
+        "autorelease_delay_ms": 250,
+        "pad_args": false,
+        "output_enabled": true,
+        "reply_to_sender": true,
+        "announce": false,
+        "find_devices": false,
+        "feedback_enabled": true,
+        "resend_run": true,
+        "resend_mode": true,
+        "resend_profile": true,
+        "sync_enabled": true,
+        "sync_address": "/gremlin/sync",
+        "feedback_rate": 50,
+        "allow_senders": []
+       }
+      },
+      {
+       "m": "read_targets",
+       "a": [],
+       "r": [
+        {
+         "id": "t0",
+         "name": "Default",
+         "host": "127.0.0.1",
+         "port": 8000
+        },
+        {
+         "name": "Default 2",
+         "host": "10.0.0.8",
+         "port": 8000,
+         "id": "id1"
+        },
+        {
+         "name": "Default 3",
+         "host": "10.0.0.9",
+         "port": 8000,
+         "id": "id2"
+        },
+        {
+         "name": "10.0.0.10",
+         "host": "10.0.0.10",
+         "port": 8000,
+         "id": "id3"
+        },
+        {
+         "name": "10.0.0.11",
+         "host": "10.0.0.11",
+         "port": 8000,
+         "id": "id4"
+        }
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": true,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "pc_addresses",
+       "a": [],
+       "r": [
+        "10.0.0.5",
+        "192.168.1.9"
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "10.0.0.5",
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "PcAddresses"
+     ],
+     "calls": [
+      {
+       "m": "pc_addresses",
+       "a": [],
+       "r": [
+        "192.168.1.9"
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "pc_addresses",
+       "a": [],
+       "r": [
+        "192.168.1.9"
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "192.168.1.9"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [
+      "PcAddresses"
+     ],
+     "calls": [
+      {
+       "m": "pc_addresses",
+       "a": [],
+       "r": [
+        "127.0.0.1"
+       ]
+      }
+     ],
+     "discovery": [],
+     "ret": null,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "127.0.0.1"
+      ],
+      "discoveryAvailable": true
+     }
+    },
+    {
+     "events": [],
+     "calls": [
+      {
+       "m": "copy_text",
+       "a": [
+        "10.0.0.5"
+       ],
+       "r": false
+      }
+     ],
+     "discovery": [],
+     "ret": false,
+     "state": {
+      "enabled": true,
+      "host": "",
+      "port": "8001",
+      "autoreleaseNoArg": true,
+      "autoreleaseDelay": "250",
+      "padArgs": false,
+      "outputEnabled": true,
+      "replyToSender": true,
+      "announce": false,
+      "findDevices": false,
+      "message": "Added target 10.0.0.11.",
+      "messageFailed": false,
+      "allowSenders": [],
+      "targets": [
+       {
+        "id": "t0",
+        "name": "Default",
+        "host": "127.0.0.1",
+        "port": 8000
+       },
+       {
+        "name": "Default 2",
+        "host": "10.0.0.8",
+        "port": 8000,
+        "id": "id1"
+       },
+       {
+        "name": "Default 3",
+        "host": "10.0.0.9",
+        "port": 8000,
+        "id": "id2"
+       },
+       {
+        "name": "10.0.0.10",
+        "host": "10.0.0.10",
+        "port": 8000,
+        "id": "id3"
+       },
+       {
+        "name": "10.0.0.11",
+        "host": "10.0.0.11",
+        "port": 8000,
+        "id": "id4"
+       }
+      ],
+      "foundDevices": [
+       {
+        "name": "TouchOSC",
+        "host": "10.0.0.8",
+        "port": 8000
+       }
+      ],
+      "pcAddresses": [
+       "127.0.0.1"
+      ],
+      "discoveryAvailable": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -161,7 +161,6 @@ if _startup_failure is None:
         import gremlin.osc
         import gremlin.ui.osc_device_model  # noqa: F401
         import gremlin.ui.osc_feedback_model  # noqa: F401
-        import gremlin.ui.osc_companion_model  # noqa: F401
         import gremlin.ui.device_names  # noqa: F401
         import gremlin.ui.highlight_option  # loaded by device_names
         import gremlin.ui.screen_saver_mode_model  # Screen Saver Mode (12)
@@ -1309,6 +1308,8 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         rust_install.install_osc_monitor()
         rust_install.install_osc_card()
         rust_install.install_osc_info()
+        rust_install.install_osc_server()
+        rust_install.install_osc_companion()
         # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
         self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)

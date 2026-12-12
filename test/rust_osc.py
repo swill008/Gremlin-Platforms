@@ -141,3 +141,56 @@ class OscSettingsInfo:
 
     def summary(self) -> str:
         return str(self._made.run("m.summary()"))
+
+
+class OscServerModel:
+    """A Rust OscServerModel made by QML (OSC's Module Setup Server section), with the
+    old model's calling style: `property(name)`, the signals (`changed`,
+    `pcAddressesChanged`, ...) and the slots through QML expressions."""
+
+    def __init__(self, backend: object | None = None) -> None:
+        from gremlin.ui import rust_install
+
+        rust_install.install_osc_server(backend)
+        self._made = rust_models.Made("OscServerModel")
+        self.m: QtCore.QObject = self._made.m
+
+    def property(self, name: str) -> object:
+        return self.m.property(name)
+
+    def deleteLater(self) -> None:  # noqa: N802
+        self.m.deleteLater()
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401
+        if name == "changed" or name.endswith("Changed"):
+            return _Signal(self.m, f"{name}()")
+        if name.startswith("_"):
+            raise AttributeError(name)
+
+        def call(*args: object) -> object:
+            text = ", ".join(json.dumps(a) for a in args)
+            return self._made.run(f"m.{name}({text})")
+
+        return call
+
+
+class OscCompanionCheck:
+    """A Rust OscCompanionCheck made by QML; `run()` and `lines`."""
+
+    def __init__(self) -> None:
+        from gremlin.ui import rust_install
+
+        rust_install.install_osc_companion()
+        self._made = rust_models.Made("OscCompanionCheck")
+        self.m: QtCore.QObject = self._made.m
+
+    @property
+    def lines(self) -> list[dict]:
+        return list(self.m.property("lines") or [])
+
+    @property
+    def linesChanged(self) -> _Signal:  # noqa: N802
+        return _Signal(self.m, "linesChanged()")
+
+    def run(self) -> None:
+        self._made.run("m.run()")
