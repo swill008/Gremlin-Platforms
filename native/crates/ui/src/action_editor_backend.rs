@@ -83,6 +83,25 @@ pub trait EditorWorld: Send + Sync {
     fn editor_objects(&self, at: &BindingAt, nodes: &[usize]) -> Vec<u64>;
 }
 
+static INSTALLED: Mutex<Option<Arc<RustEditorBackend>>> = Mutex::new(None);
+
+/// Installs the backend: the editor models call it (`action_editor_host::install`) and the
+/// binding models open their editors through it ([`installed`]).
+pub fn install(backend: Arc<RustEditorBackend>) {
+    *lock(&INSTALLED) = Some(Arc::clone(&backend));
+    crate::action_editor_host::install(backend);
+}
+
+/// Takes the backend away (program end, tests).
+pub fn uninstall() {
+    lock(&INSTALLED).take();
+}
+
+/// The installed backend; the lock is released before the caller uses it.
+pub fn installed() -> Option<Arc<RustEditorBackend>> {
+    lock(&INSTALLED).clone()
+}
+
 /// One open editor (Python `_Record`).
 #[derive(Debug, Clone)]
 pub struct Record {
@@ -356,6 +375,14 @@ impl RustEditorBackend {
         let tree = BindingTree::new(&*self.port, at.clone());
         lock(&self.trees).insert(at.root.clone(), tree.clone());
         tree
+    }
+
+    /// Builds the binding's tree again from the profile (after an edit made elsewhere: the
+    /// binding model's Treat as).
+    pub fn sync_tree(&self, at: &BindingAt) {
+        let mut tree = self.tree(at);
+        tree.sync_data(&*self.port);
+        self.put_tree(tree);
     }
 
     fn put_tree(&self, tree: BindingTree) {

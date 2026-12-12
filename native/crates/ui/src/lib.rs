@@ -184,8 +184,10 @@ pub mod device_library_model;
 pub mod auto_mapping_tool_modules; // J2-W1A: Rust backend `backends::auto_mapping`
 
 // H20 (Scripts models)
-#[cfg(feature = "pyext")]
-pub mod action_editor_models; // H24 part b: the action editor models
+#[cfg(feature = "qt_base")]
+pub mod action_editor_models; // H24 part b: the action editor models (ACT-HOSTS: no Python adapter inside)
+#[cfg(feature = "qt_base")]
+pub mod action_tree_editors; // ACT-HOSTS: one editor object per action-tree node
 #[cfg(feature = "qt_base")]
 pub mod scripts_model; // J2-W1B: no Python adapter of its own
 
