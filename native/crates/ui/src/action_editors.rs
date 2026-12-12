@@ -14,6 +14,7 @@ use gremlin_core::profile_xml::py_float;
 pub mod axis_pair;
 pub mod base;
 pub mod curve;
+pub mod r#macro;
 pub mod map_to_keyboard;
 pub mod response_curve;
 pub mod send_osc;
