@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import json
 import logging
-import threading
 import time
 import uuid
 from collections.abc import Iterator
@@ -171,29 +170,31 @@ def folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
     monkeypatch.setattr(history, "_pruned", True)
     yield path
     deadline = time.monotonic() + 5
-    while history._writer is not None and time.monotonic() < deadline:
+    while history.writer_running() and time.monotonic() < deadline:
         time.sleep(0.02)
     history.flush()
 
 
 def test_reading_waits_for_the_writer_instead_of_doing_its_work(folder: Path) -> None:
-    """GL-187: queued work runs on the History thread, never on the caller's
-    thread beside the writer."""
-    busy = threading.Event()
-    go = threading.Event()
-    ran_on: list[str] = []
+    """GL-187: queued work (a profile save's comparison) runs on the History
+    writer; a read waits for it, so what was queued is there."""
+    from gremlin import history_profile
 
-    def hold() -> None:
-        busy.set()
-        go.wait(5)
-
-    history.later(hold)
-    assert busy.wait(5)
-    history.later(lambda: ran_on.append(threading.current_thread().name))
-    threading.Timer(0.3, go.set).start()
-    history.entries()
-    assert ran_on, "the queued work was not done before reading"
-    assert ran_on[0] != threading.current_thread().name
+    inputs = "".join(
+        f"<input><device-id>{{00000000-0000-0000-0000-{i:012d}}}</device-id>"
+        f"<input-type>button</input-type><input-id>{i}</input-id>"
+        "<mode>Default</mode></input>"
+        for i in range(300)
+    )
+    history_profile.record_save(
+        folder / "p.xml",
+        "<profile><inputs/></profile>",
+        f"<profile><inputs>{inputs}</inputs></profile>",
+    )
+    found = history.entries("profile")
+    titles = [e["title"] for e in found]
+    assert any(t.startswith("Saved p.xml (300 inputs") for t in titles), titles[:3]
+    assert len(found) == 301
 
 
 def test_only_what_was_appended_is_read_again(
@@ -207,24 +208,19 @@ def test_only_what_was_appended_is_read_again(
         for n in range(50)
     ]
     path.write_text("".join(lines), encoding="utf-8")
-    parsed: list[int] = []
-    real = history._parse
+    from gremlin import rust_ui
 
-    def count(text: str) -> list[dict]:
-        parsed.append(len(text))
-        return real(text)
-
-    monkeypatch.setattr(history, "_parse", count)
+    owner = rust_ui.load()
     assert len(history.entries("settings")) == 50
-    parsed.clear()
+    start = owner.history_parsed_bytes()
     assert len(history.entries("settings")) == 50
-    assert sum(parsed) == 0
+    assert owner.history_parsed_bytes() == start
     extra = json.dumps({"id": "new", "at": 99.0, "area": "settings"}) + "\n"
     with open(path, "a", encoding="utf-8", newline="") as out:
         out.write(extra)
     found = history.entries("settings")
     assert [e["id"] for e in found][:1] == ["new"] and len(found) == 51
-    assert sum(parsed) == len(extra)
+    assert owner.history_parsed_bytes() - start == len(extra)
 
 
 def test_a_file_rewritten_or_cut_is_read_right(folder: Path) -> None:

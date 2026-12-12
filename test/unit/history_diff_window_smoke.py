@@ -55,7 +55,7 @@ def main() -> None:
 
     def settle() -> None:
         deadline = time.monotonic() + 5
-        while history._writer is not None and time.monotonic() < deadline:
+        while history.writer_running() and time.monotonic() < deadline:
             QtTest.QTest.qWait(20)
         history.flush()
 

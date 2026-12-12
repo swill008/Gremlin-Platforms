@@ -98,12 +98,14 @@ generators working).
 | TMP-45 | Python facts and signal forwarding behind the Rust device models | `gremlin/ui/device_models.py` | J3 | open | H25 part b. |
 | TMP-46 | `wrap` / `adopt` of Rust objects made from Python | `gremlin/ui/rust_objects.py` | J3 | open | H25 part b. |
 | TMP-47 | Test shim: the real Backend with stand-ins | `test/unit/backend_fakes.py` | J3 | open | H25 part b. |
+| TMP-48 | Rust facade of History's owner (`History::shared`): the per-call folder, time, `made_by`, quit flag and clean-up limits from Python, the empty window/Restore host, the queued module-file and profile jobs | `native/crates/ui/src/facade/history.rs` | J3 (the switch) | open | J1-F2. The owner (`core/src/history.rs`, `history/files.rs`, `history_modules.rs`, `history_profile.rs`) and `os_win/src/file_identity.rs` are permanent. |
+| TMP-49 | Python facades over History's owner, and `deferred_write.hold` (the History writer's activity lines wait for the log's write as `trace()` off the main thread did) | `gremlin/history.py`, `gremlin/history_modules.py`, `gremlin/history_profile.py`, `gremlin/deferred_write.py` | J3 (the switch) | open | J1-F2; goes with the Python sources. `deferred_write.py` carries the marker at `hold` only. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 47) | 42 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38, 40 to 49) | 44 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

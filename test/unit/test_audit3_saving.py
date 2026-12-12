@@ -55,7 +55,7 @@ def store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
 
 def _settle() -> list[dict]:
     deadline = time.monotonic() + 5
-    while history._writer is not None and time.monotonic() < deadline:
+    while history.writer_running() and time.monotonic() < deadline:
         time.sleep(0.02)
     return history.entries()
 
@@ -180,7 +180,7 @@ def test_quit_goes_on_when_the_history_folder_cant_be_made(
         raise PermissionError("can't make the history folder")
 
     monkeypatch.setattr(util, "history_dir", no_folder)
-    history._queue.put(history._make("settings", "Changed X", {}, {}, {}, "save"))
+    history.record("settings", "Changed X", {}, {}, {})  # queued before quit
     history.close()  # the settings save at quit: queued
     # and recorded once closing (written at once).
     history.record("settings", "Changed Y", {}, {}, {})

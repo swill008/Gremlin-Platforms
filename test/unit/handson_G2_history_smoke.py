@@ -64,7 +64,7 @@ def wait_until(check, what: str, timeout: float = 10.0):  # noqa: ANN001, ANN201
 
 
 def settle() -> None:
-    wait_until(lambda: history._writer is None, "the history writer", 5)
+    wait_until(lambda: not history.writer_running(), "the history writer", 5)
     history.flush()
 
 

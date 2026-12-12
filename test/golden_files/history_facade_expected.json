@@ -1,0 +1,617 @@
+{
+ "parse": [
+  {
+   "id": "a",
+   "at": 1.5,
+   "area": "settings",
+   "title": "Plain"
+  },
+  {
+   "id": "b",
+   "at": 2,
+   "area": "profile",
+   "subject": null
+  },
+  {
+   "id": "h",
+   "at": -99999999999.5
+  },
+  {
+   "id": "j"
+  },
+  {
+   "id": "l",
+   "subject": {
+    "devices": [
+     {
+      "id": "X"
+     }
+    ]
+   },
+   "big": 123456789012345678901234567890
+  },
+  {
+   "id": "m",
+   "kind": "group",
+   "before": [
+    {
+     "subject": {}
+    },
+    {
+     "subject": null
+    }
+   ],
+   "after": null
+  },
+  {
+   "id": "q",
+   "title": "line\u2028para\u2029end",
+   "x": -0.0,
+   "y": 1e-05,
+   "z": 1e+16
+  },
+  {
+   "id": "r",
+   "title": "lone \ud800 surrogate"
+  },
+  {
+   "id": "s",
+   "nan": NaN,
+   "inf": -Infinity,
+   "deep": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  [
+                   [
+                    [
+                     [
+                      [
+                       [
+                        [
+                         [
+                          [
+                           [
+                            [
+                             [
+                              [
+                               [
+                                [
+                                 [
+                                  [
+                                   [
+                                    [
+                                     [
+                                      [
+                                       [
+                                        [
+                                         [
+                                          [
+                                           [
+                                            [
+                                             [
+                                              [
+                                               [
+                                                [
+                                                 [
+                                                  [
+                                                   [
+                                                    [
+                                                     [
+                                                      [
+                                                       [
+                                                        [
+                                                         [
+                                                          [
+                                                           [
+                                                            [
+                                                             [
+                                                              [
+                                                               1
+                                                              ]
+                                                             ]
+                                                            ]
+                                                           ]
+                                                          ]
+                                                         ]
+                                                        ]
+                                                       ]
+                                                      ]
+                                                     ]
+                                                    ]
+                                                   ]
+                                                  ]
+                                                 ]
+                                                ]
+                                               ]
+                                              ]
+                                             ]
+                                            ]
+                                           ]
+                                          ]
+                                         ]
+                                        ]
+                                       ]
+                                      ]
+                                     ]
+                                    ]
+                                   ]
+                                  ]
+                                 ]
+                                ]
+                               ]
+                              ]
+                             ]
+                            ]
+                           ]
+                          ]
+                         ]
+                        ]
+                       ]
+                      ]
+                     ]
+                    ]
+                   ]
+                  ]
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "id": "u2",
+   "at": 3
+  },
+  {
+   "id": "v",
+   "title": "caf\u00e9 \u2603 \ud83d\ude00"
+  },
+  {
+   "id": "x",
+   "at": 5
+  },
+  {
+   "id": "y",
+   "keptFile": "abc.png",
+   "n": [
+    {
+     "keptFile": ""
+    },
+    {
+     "keptFile": 3
+    }
+   ]
+  }
+ ],
+ "parse_crlf": [
+  {
+   "id": "a",
+   "at": 1.5,
+   "area": "settings",
+   "title": "Plain"
+  },
+  {
+   "id": "b",
+   "at": 2,
+   "area": "profile",
+   "subject": null
+  }
+ ],
+ "parse_empty": [],
+ "prune": {
+  "age": {
+   "error": "",
+   "files": {
+    "files/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png": "\ufffdPNG\r\n\u001a\n kept picture",
+    "files/c6077218d0ad9f9beae716fe3650fa9727ab37a1.jpg": "kept this session",
+    "modules.jsonl": "",
+    "settings.jsonl": "{\"id\": \"cleared-old\", \"at\": 1730440000.25, \"area\": \"history\", \"kind\": \"cleared\", \"title\": \"cleared-old\"}\n{\"id\": \"new\", \"at\": 1764913600.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"new\", \"after\": {\"keptFile\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.png\"}}\n"
+   }
+  },
+  "size": {
+   "error": "",
+   "files": {
+    "settings.jsonl": "sha256:1d096109a1b3947c898f39935bde6e9d154fc5000d3f1d625257d3233962fb13 bytes:900423"
+   }
+  },
+  "unchanged": {
+   "error": "",
+   "files": {
+    "profile.jsonl": "{\"id\": \"p1\", \"at\": 1764999995.25, \"area\": \"profile\", \"kind\": \"save\", \"title\": \"p1\"}\n"
+   }
+  },
+  "snapshots": {
+   "error": "",
+   "files": {
+    "profile.jsonl": "sha256:d4ec3a36466124007439cb902dba7c2b50908434c9a5b3c205919277eba2a3bb bytes:8573"
+   }
+  },
+  "damaged": {
+   "error": "",
+   "files": {
+    "device-mapping-editor.jsonl": "{\"id\": \"tail\", \"at\": 1765000000.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"tail\"}\n"
+   }
+  },
+  "unicode": {
+   "error": "",
+   "files": {
+    "settings.jsonl": "{\"id\": \"u\", \"at\": 1764999999.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"caf\u00e9 \u2603\", \"x\": 1e+16, \"y\": -0.0, \"z\": 1e-07}\n{\"id\": \"v\", \"at\": 1764999998.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"v\", \"big\": 123456789012345678901234567890, \"n\": NaN}\n"
+   }
+  },
+  "surrogate": {
+   "error": "UnicodeEncodeError: 'utf-8' codec can't encode character '\\ud800' in position 48: surrogates not allowed",
+   "files": {
+    "settings.jsonl": "{\"id\": \"r\", \"at\": 1764999999.25, \"title\": \"lone \\ud800\"}\n"
+   }
+  }
+ },
+ "clear": {
+  "ok": {
+   "result": {
+    "ok": true,
+    "error": "",
+    "entries": 3,
+    "bytes": 401
+   },
+   "files": {
+    "files/ffffffffffffffffffffffffffffffffffffffff.toolongextension": "x",
+    "files/own notes.txt": "not History's",
+    "history.jsonl": "{\"id\": \"<id>\", \"at\": 1765000000.25, \"area\": \"history\", \"kind\": \"cleared\", \"title\": \"History cleared\", \"subject\": {\"entries\": 3, \"bytes\": 401}, \"before\": null, \"after\": null}\n",
+    "settings.jsonl": "{\"id\": \"c1\", \"at\": 1764999998.25, \"area\": \"history\", \"kind\": \"cleared\", \"title\": \"c1\"}\n"
+   },
+   "told": [
+    "cleared"
+   ]
+  },
+  "refused": {
+   "result": {
+    "ok": false,
+    "error": "Stop the running profile before clearing History.",
+    "entries": 0,
+    "bytes": 0
+   },
+   "files": {
+    "files/dddddddddddddddddddddddddddddddddddddddd.png": "\ufffdPNG\r\n\u001a\n kept picture",
+    "files/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee": "\ufffdPNG\r\n\u001a\n kept picture",
+    "files/ffffffffffffffffffffffffffffffffffffffff.toolongextension": "x",
+    "files/own notes.txt": "not History's",
+    "profile.jsonl": "{\"id\": \"p1\", \"at\": 1764999996.25, \"area\": \"profile\", \"kind\": \"save\", \"title\": \"p1\"}\r\ndamaged line\r\n",
+    "settings.jsonl": "{\"id\": \"s1\", \"at\": 1764999997.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"s1\"}\r\n{\"id\": \"c1\", \"at\": 1764999998.25, \"area\": \"history\", \"kind\": \"cleared\", \"title\": \"c1\"}\r\n{\"id\": \"s2\", \"at\": 1764999999.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"s2\"}\r\n"
+   },
+   "told": []
+  }
+ },
+ "group_entry": [
+  {
+   "at": 1765000000.25,
+   "area": "modules",
+   "kind": "group",
+   "title": "Removed",
+   "subject": {
+    "parts": [
+     "p1",
+     "",
+     "p3",
+     "7"
+    ],
+    "devices": [
+     {
+      "id": "A"
+     },
+     {
+      "id": "B"
+     }
+    ]
+   },
+   "before": [
+    {
+     "area": "modules",
+     "kind": "save",
+     "title": "p1",
+     "subject": {
+      "devices": [
+       {
+        "id": "A"
+       },
+       {
+        "id": "B"
+       }
+      ]
+     },
+     "side": null
+    },
+    {
+     "area": "profile",
+     "kind": "save",
+     "title": null,
+     "subject": {
+      "devices": [
+       {
+        "id": "A"
+       },
+       "x"
+      ]
+     },
+     "side": null
+    },
+    {
+     "area": "settings",
+     "kind": "save",
+     "title": "p3",
+     "subject": null,
+     "side": [
+      1,
+      2
+     ]
+    },
+    {
+     "area": null,
+     "kind": null,
+     "title": 7,
+     "subject": {
+      "devices": "notalist"
+     },
+     "side": null
+    }
+   ],
+   "after": [
+    {
+     "area": "modules",
+     "kind": "save",
+     "title": "p1",
+     "subject": {
+      "devices": [
+       {
+        "id": "A"
+       },
+       {
+        "id": "B"
+       }
+      ]
+     },
+     "side": null
+    },
+    {
+     "area": "profile",
+     "kind": "save",
+     "title": null,
+     "subject": {
+      "devices": [
+       {
+        "id": "A"
+       },
+       "x"
+      ]
+     },
+     "side": null
+    },
+    {
+     "area": "settings",
+     "kind": "save",
+     "title": "p3",
+     "subject": null,
+     "side": {
+      "k": "v"
+     }
+    },
+    {
+     "area": null,
+     "kind": null,
+     "title": 7,
+     "subject": {
+      "devices": "notalist"
+     },
+     "side": null
+    }
+   ]
+  },
+  {
+   "at": 1765000000.25,
+   "area": "modules",
+   "kind": "group",
+   "title": "Removed",
+   "subject": {
+    "parts": [
+     "p1"
+    ],
+    "devices": [
+     {
+      "id": "A"
+     },
+     {
+      "id": "B"
+     }
+    ]
+   },
+   "before": [
+    {
+     "area": "modules",
+     "kind": "save",
+     "title": "p1",
+     "subject": {
+      "devices": [
+       {
+        "id": "A"
+       },
+       {
+        "id": "B"
+       }
+      ]
+     },
+     "side": null
+    }
+   ],
+   "after": [
+    {
+     "area": "modules",
+     "kind": "save",
+     "title": "p1",
+     "subject": {
+      "devices": [
+       {
+        "id": "A"
+       },
+       {
+        "id": "B"
+       }
+      ]
+     },
+     "side": null
+    }
+   ]
+  },
+  {
+   "at": 1765000000.25,
+   "area": "modules",
+   "kind": "group",
+   "title": "Removed",
+   "subject": {
+    "parts": []
+   },
+   "before": [],
+   "after": []
+  }
+ ],
+ "titles": [
+  [
+   "Saved A",
+   "Restored: Saved A",
+   "Reapplied: Saved A",
+   "Restored: Saved A"
+  ],
+  [
+   "Saved A",
+   "Restored: Saved A",
+   "Reapplied: Saved A",
+   "Restored: Saved A"
+  ],
+  [
+   "Saved A",
+   "Restored: Saved A",
+   "Reapplied: Saved A",
+   "Restored: Saved A"
+  ],
+  [
+   "Saved A",
+   "Restored: Saved A",
+   "Reapplied: Saved A",
+   "Restored: Saved A"
+  ],
+  [
+   "Saved A",
+   "Restored: Saved A",
+   "Reapplied: Saved A",
+   "Restored: Saved A"
+  ],
+  [
+   "Saved A (by API)",
+   "Restored: Saved A (by API)",
+   "Reapplied: Saved A (by API)",
+   "Restored: Saved A (by API)"
+  ],
+  [
+   "Saved A (by tool)",
+   "Restored: Saved A (by tool)",
+   "Reapplied: Saved A (by tool)",
+   "Restored: Saved A (by tool)"
+  ],
+  [
+   "",
+   "Restored: ",
+   "Reapplied: ",
+   "Restored: "
+  ],
+  [
+   "12",
+   "Restored: 12",
+   "Reapplied: 12",
+   "Restored: 12"
+  ],
+  [
+   "",
+   "Restored: ",
+   "Reapplied: ",
+   "Restored: "
+  ]
+ ],
+ "restore_word": [
+  "Restored",
+  "Reapplied",
+  "Restored",
+  "Restored"
+ ],
+ "is_restore": [
+  true,
+  false,
+  false,
+  false,
+  true
+ ],
+ "whole": {
+  "583e09d514e7f7572d0e311a3dd39a79cba6ae89.png": [
+   true,
+   true
+  ],
+  "ffffffffffffffffffffffffffffffffffffffff.png": [
+   false,
+   false
+  ],
+  "plain.png": [
+   true,
+   true
+  ],
+  "583e09d514e7f7572d0e311a3dd39a79cba6ae89": [
+   true,
+   true
+  ],
+  "583E09D514E7F7572D0E311A3DD39A79CBA6AE89.png": [
+   true,
+   true
+  ],
+  "583e09d514e7f7572d0e311a3dd39a79cba6ae89.tar.gz": [
+   true,
+   true
+  ],
+  "missing.png": [
+   false,
+   false
+  ]
+ },
+ "writer": {
+  "files": {
+   "history.jsonl": "{\"id\": \"<id 1>\", \"at\": 1765000000.25, \"area\": \"history\", \"kind\": \"save\", \"title\": \"Written now\", \"subject\": {}, \"before\": null, \"after\": null}\n",
+   "modules.jsonl": "{\"id\": \"<id 2>\", \"at\": 1765000000.25, \"area\": \"modules\", \"kind\": \"group\", \"title\": \"Restored: Removed Stick\", \"subject\": {\"parts\": [\"Part one\", \"Part two\"], \"devices\": [{\"id\": 1}]}, \"before\": [{\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part one\", \"subject\": {\"devices\": [{\"id\": 1}]}, \"side\": {\"t\": 1}}, {\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part two\", \"subject\": {\"devices\": [{\"id\": 1.0}, {\"id\": true}]}, \"side\": null}], \"after\": [{\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part one\", \"subject\": {\"devices\": [{\"id\": 1}]}, \"side\": null}, {\"area\": \"modules\", \"kind\": \"save\", \"title\": \"Part two\", \"subject\": {\"devices\": [{\"id\": 1.0}, {\"id\": true}]}, \"side\": {\"t\": 2}}], \"of\": \"orig\", \"restore\": \"before\"}\n",
+   "profile.jsonl": "{\"id\": \"<id 3>\", \"at\": 1765000000.25, \"area\": \"profile\", \"kind\": \"save\", \"title\": \"Saved P (by API)\", \"subject\": {\"profile\": \"p.xml\"}, \"before\": null, \"after\": {\"x\": [1, 2.5]}, \"by\": \"api\"}\n",
+   "settings.jsonl": "{\"id\": \"<id 4>\", \"at\": 1765000000.25, \"area\": \"settings\", \"kind\": \"save\", \"title\": \"Changed A\", \"subject\": {\"k\": 1}, \"before\": 1, \"after\": 2}\n{\"id\": \"<id 5>\", \"at\": 1765000000.25, \"area\": \"settings\", \"kind\": \"reset\", \"title\": \"Changed B\", \"subject\": {\"k\": 2}, \"before\": null, \"after\": null}\n"
+  },
+  "titles": [
+   "Saved P (by API)",
+   "Restored: Removed Stick",
+   "Changed A",
+   "Changed B",
+   "Written now"
+  ]
+ }
+}

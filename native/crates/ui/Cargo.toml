@@ -31,7 +31,7 @@ qt_base = [
 # TEMP (TMP-27): removed at J3 (the switch); the pyext feature and its gates
 # `pyext`: the `gremlin_ui` Python extension module and every Python adapter; lives only
 # while the hybrid does (D-RUST-J-HANDOVER) and is deleted at the switch (J3).
-pyext = ["qt_base", "dep:pyo3"]
+pyext = ["qt_base", "dep:pyo3", "dep:gremlin_os_win"]
 # `qt`: today's build, unchanged (tools/build_ui.py, tools/package_native.py, CI,
 # `cargo test -p gremlin_ui --features qt`): the Qt code plus the Python extension.
 qt = ["qt_base", "pyext"]
@@ -45,6 +45,8 @@ gremlin_core = { path = "../core" }
 gremlin_actions = { path = "../actions" }
 # H8: the Drivers window shares the driver job rules with Gremlin Device Helper.
 gremlin_helper = { path = "../helper" }
+# J1-F2: History's read cache asks which file an area file is (os.stat's st_ino).
+gremlin_os_win = { path = "../os_win", optional = true }
 thiserror.workspace = true
 serde_json.workspace = true
 fancy-regex.workspace = true

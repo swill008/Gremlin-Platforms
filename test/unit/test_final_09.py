@@ -362,14 +362,7 @@ def _history_writer_ended() -> None:
     from gremlin import history
 
     history._settle()
-    with history._start_lock:
-        writer = history._writer
-        if writer is not None:
-            history._stop.set()
-            history._queue.put(lambda: None)  # wakes it to end now
-    if writer is not None:
-        writer.join(2.0)
-        assert not writer.is_alive(), "the History writer did not end"
+    assert history.stop_writer(2.0), "the History writer did not end"
 
 
 # --- S82: Ignore Windows display scaling is read by the next start ----------

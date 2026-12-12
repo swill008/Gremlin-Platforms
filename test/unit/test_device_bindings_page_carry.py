@@ -41,7 +41,6 @@ from gremlin import device_library as library
 from gremlin import (
     device_pack,
     history,
-    history_modules,
     history_restore,
     library_copy,
     library_swap,
@@ -149,7 +148,6 @@ def cfg(lib: dict, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict:
     settle_history()
     monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
     monkeypatch.setattr(history, "_pruned", True)
-    monkeypatch.setattr(history_modules, "_last_pictures", {})
     name = lib["name"]
     module_file.write_json(_own_path(name), _module(name))
     cfg = dict(lib, path=lib["tmp"] / "mine.xml")

@@ -1326,8 +1326,6 @@ def install_hidhide(backend: object | None = None) -> None:
 
 # ---- History window (H12, 08 S12, S12b) ------------------------------------------
 
-_history_connected = False
-
 
 class _HistoryBackend:
     """What the Rust HistoryModel (Tools > History) needs from Python. The
@@ -1477,18 +1475,12 @@ class _HistoryBackend:
 
 @_default_install
 def install_history(backend: object | None = None) -> None:
-    """Connects the Rust HistoryModel (Tools > History) to the History owner
-    and to the writer's "an entry was written" notice. The app does it at
-    start-up, before any QML loads; `backend` is for tests (a fake with the
-    same methods); installing again replaces the backend."""
-    from gremlin import history
-
+    """Connects the Rust HistoryModel (Tools > History) to the History owner.
+    The owner's writer tells the model itself after each write (J1-F2). The
+    app does it at start-up, before any QML loads; `backend` is for tests (a
+    fake with the same methods); installing again replaces the backend."""
     module = rust_ui.load()
     module.set_history_backend(backend if backend is not None else _HistoryBackend())
-    global _history_connected
-    if not _history_connected:
-        history.add_written_listener(module.history_written)
-        _history_connected = True
 
 
 # ---- H14: Tools > Device Library (10) ---------------------------------------

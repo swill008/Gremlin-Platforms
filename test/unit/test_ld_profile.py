@@ -91,7 +91,18 @@ def test_library_change_rollback_restores_logical_rows(modules: Path) -> None:
     assert not LogicalDevice().dirty
 
 
-def test_history_has_no_logical_device_section() -> None:
-    from gremlin import history_profile
+def test_history_has_no_logical_device_section(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A save that changes only the profile's Logical Device part records no
+    section of its own (its module file's History does)."""
+    from gremlin import history, history_profile
 
-    assert "logical-device" not in history_profile.SECTIONS
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
+    history_profile.record_save(
+        tmp_path / "p.xml",
+        "<profile><logical-device/></profile>",
+        "<profile><logical-device><x/></logical-device></profile>",
+    )
+    assert [e["title"] for e in history.entries("profile")] == ["Saved p.xml"]

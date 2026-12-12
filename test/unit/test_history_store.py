@@ -34,7 +34,7 @@ def store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
 
 def _wait_for_writer() -> None:
     deadline = time.monotonic() + 5
-    while history._writer is not None and time.monotonic() < deadline:
+    while history.writer_running() and time.monotonic() < deadline:
         time.sleep(0.02)
 
 
@@ -53,7 +53,7 @@ def test_an_entry_is_appended_and_read_back(store: Path) -> None:
 def test_the_writer_ends_by_itself(store: Path) -> None:
     history.record("settings", "Changed an option", {}, 1, 2)
     _wait_for_writer()
-    assert history._writer is None
+    assert not history.writer_running()
     assert not [t for t in threading.enumerate() if t.name.endswith("History")]
 
 
