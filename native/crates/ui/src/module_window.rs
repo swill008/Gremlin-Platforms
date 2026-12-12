@@ -750,6 +750,30 @@ pub enum Effect {
     SetCardPhoto(String),
     /// `persist_log(line)`: the whole line.
     PersistLog(String),
+    /// `dataChanged.emit(index(first), index(last), roles)` (role ids, `UserRole + n`).
+    DataChanged {
+        first: usize,
+        last: usize,
+        roles: Vec<i32>,
+    },
+    /// `beginResetModel()`.
+    BeginReset,
+    /// `endResetModel()`.
+    EndReset,
+    /// `focusChanged.emit()`.
+    FocusChanged,
+    /// `targetsChanged.emit()`.
+    TargetsChanged,
+    /// `namesChanged.emit()`.
+    NamesChanged,
+    /// `cantSendChanged.emit()`.
+    CantSendChanged,
+    /// `claimsChanged.emit()`.
+    ClaimsChanged,
+    /// `lastChanged.emit()`.
+    LastChanged,
+    /// `_dest_targets = {}` and `_source_claims = {}`: the backend drops its cached claims.
+    ClearClaimCaches,
 }
 
 /// What Home reads and writes outside the rules (see the module note).
@@ -894,6 +918,8 @@ pub struct Home {
     divider_before: Option<Map<String, Value>>,
     steps_profile: Option<u64>,
     effects: Vec<Effect>,
+    /// `_last`: each card's last input line, (friendly, hardware).
+    last: BTreeMap<String, (String, String)>,
 }
 
 impl Home {
@@ -1595,6 +1621,9 @@ impl Home {
         self.redo_steps.iter().map(|s| s.label.clone()).collect()
     }
 }
+
+mod cards;
+pub use cards::*;
 
 #[cfg(test)]
 mod tests;

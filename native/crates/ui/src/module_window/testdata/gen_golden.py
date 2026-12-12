@@ -21,6 +21,7 @@ from gremlin.ui import module_model as mm  # noqa: E402
 from gremlin.ui import window_placement  # noqa: E402
 
 OUT = Path(__file__).with_name("golden.json")
+REAL_READ_DOC = mm.read_doc
 
 DEFAULTS = {
     "hidden-slugs": "",
@@ -789,10 +790,222 @@ def input_cases():
     return {"listed": listed, "by_code": [[s, e, k.name] for (s, e), k in BY_CODE.items()] + [[99, False, "ninety-nine"], [99, True, "ninety-nine"]], "scenarios": out}
 
 
+# ---- The card list itself (ModuleListModel._reload and the refreshes) ----------------------------
+
+def _key(name, guid):
+    return f"{name}|{guid}"
+
+
+def card_scenarios():
+    stick = lambda n, g, v, p, b, a, h: {"name": n, "guid": g, "vendor_id": v, "product_id": p, "button_count": b, "axis_count": a, "hat_count": h}  # noqa: E731
+    base = {
+        "physical": [
+            stick("Alpha Stick", "{AAAAAAAA-0000-0000-0000-00000000000A}", 0x044F, 0xB10A, 32, 6, 1),
+            stick("Beta Pedals", "{BBBBBBBB-0000-0000-0000-00000000000B}", 0x03EB, 0x2, 0, 3, 0),
+            stick("Gamma Throttle", "{CCCCCCCC-0000-0000-0000-00000000000C}", 0x1, 0x2, 12, 4, 2),
+            stick("Renamed New", "{DDDDDDDD-0000-0000-0000-00000000000D}", 0x10, 0x20, 8, 2, 0),
+        ],
+        "vjoy": [
+            {"vjoy_id": 1, "guid": "{11111111-0000-0000-0000-000000000001}", "button_count": 128, "axis_count": 8, "hat_count": 4},
+            {"vjoy_id": 2, "guid": "{22222222-0000-0000-0000-000000000002}", "button_count": 64, "axis_count": 6, "hat_count": 0},
+        ],
+        "saved": [
+            _key("Alpha Stick", "{AAAAAAAA-0000-0000-0000-00000000000A}"),
+            _key("Gamma Throttle", "{CCCCCCCC-0000-0000-0000-00000000000C}"),
+            _key("Keyboard", KB), _key("vJoy 1", "{11111111-0000-0000-0000-000000000001}"),
+            _key("Renamed New", "{DDDDDDDD-0000-0000-0000-00000000000D}"),
+        ],
+        "damaged": {_key("Gamma Throttle", "{CCCCCCCC-0000-0000-0000-00000000000C}"): "bad json", _key("vJoy 1", "{11111111-0000-0000-0000-000000000001}"): "never shown"},
+        "counts": {
+            _key("Alpha Stick", "{AAAAAAAA-0000-0000-0000-00000000000A}"): [5, 2, 1],
+            _key("Gamma Throttle", "{CCCCCCCC-0000-0000-0000-00000000000C}"): [0, 0, 0],
+            _key("Keyboard", KB): [3, 0, 0],
+            _key("vJoy 1", "{11111111-0000-0000-0000-000000000001}"): [10, 4, 2],
+            _key("Renamed New", "{DDDDDDDD-0000-0000-0000-00000000000D}"): [1, 1, 1],
+        },
+        "photos": {_key("Alpha Stick", "{AAAAAAAA-0000-0000-0000-00000000000A}"): "file:///alpha.png", _key("vJoy", ""): "file:///vjoy.png", _key("Keyboard", KB): "file:///kb.png"},
+        "images": [_key("Alpha Stick", "{AAAAAAAA-0000-0000-0000-00000000000A}"), _key("vJoy 1", "{11111111-0000-0000-0000-000000000001}"), _key("Logical Device", "F0AF472F-8E17-493B-A1EB-7333EE8543F2")],
+        "shown": {"{BBBBBBBB-0000-0000-0000-00000000000B}|Beta Pedals": "My Pedals", "osc|OSC": "Open Sound"},
+        "busy": [2],
+        "store_info": {"{DDDDDDDD-0000-0000-0000-00000000000D}": "Old Name"},
+        "wires": [["aaaaaaaa00000000000000000000000a", "vjoy", 1], ["aaaaaaaa00000000000000000000000a", "xbox", 1], ["cccccccc00000000000000000000000c", "vjoy", 2]],
+        "bindings": [{"device_guid": "{AAAAAAAA-0000-0000-0000-00000000000A}", "input_label": "Button 3", "mode": "Default", "text": "vJoy 9 missing"}],
+        "claims": {"alpha-stick": {"friendly": {"button:3": "Fire", "axis:1": "Roll"}}},
+        "osc": {"button:7": "/fire"},
+    }
+    ops_a = [
+        ["reload"], ["setFocus", "beta-pedals"], ["setFocus", "beta-pedals"], ["_follow_names"],
+        ["tables", {"shown": {"{BBBBBBBB-0000-0000-0000-00000000000B}|Beta Pedals": "Pedals Two", "{AAAAAAAA-0000-0000-0000-00000000000A}|Alpha Stick": "Joe's Stick"}}],
+        ["_follow_names"],
+        ["tables", {"wires": [["bbbbbbbb00000000000000000000000b", "vjoy", 1], ["aaaaaaaa00000000000000000000000a", "xbox", 3]]}],
+        ["_refresh_targets"], ["boundLine", "vJoy 1"], ["boundLine", "Alpha Stick"], ["boundLine", "zzz"],
+        ["tables", {"bindings": []}], ["_refresh_cant_send"],
+        ["tables", {"saved": [_key("Gamma Throttle", "{CCCCCCCC-0000-0000-0000-00000000000C}")], "damaged": {}, "photos": {}, "busy": [1]}],
+        ["_refresh_inplace"],
+        ["_apply_joy", {"guid": "{aaaaaaaa-0000-0000-0000-00000000000a}", "type": "button", "identifier": 3}],
+        ["_apply_joy", {"guid": "{aaaaaaaa-0000-0000-0000-00000000000a}", "type": "button", "identifier": 3}],
+        ["_apply_joy", {"guid": "{aaaaaaaa-0000-0000-0000-00000000000a}", "type": "axis", "identifier": 1}],
+        ["_apply_joy", {"guid": "{aaaaaaaa-0000-0000-0000-00000000000a}", "type": "hat", "identifier": 1}],
+        ["_apply_joy", {"guid": "{aaaaaaaa-0000-0000-0000-00000000000a}", "type": "other", "identifier": None}],
+        ["_apply_joy", {"guid": "{aaaaaaaa-0000-0000-0000-00000000000a}", "type": "button", "identifier": "x"}],
+        ["_apply_joy", {"guid": "{11111111-0000-0000-0000-000000000001}", "type": "button", "identifier": 2}],
+        ["_apply_joy", {"guid": KB, "type": "button", "identifier": 7}],
+        ["_apply_joy", {"guid": OSC, "type": "button", "identifier": 7}],
+        ["_apply_joy", {"guid": "{ffffffff-0000-0000-0000-00000000000f}", "type": "button", "identifier": 2}],
+        ["cardMap", "alpha-stick"], ["cardMap", "nobody"], ["firstCardMap", "source"], ["firstCardMap", "dest"], ["firstCardMap", "nothing"],
+        ["focusedCardMap"], ["shownName", "{BBBBBBBB-0000-0000-0000-00000000000B}", "Beta Pedals"], ["shownName", "", "Beta Pedals"], ["shownName", "{x}", "zz"],
+        ["otherDestViews", "vJoy 1"], ["otherDestViews", ""],
+    ]
+    return [
+        {"name": "full reload and refreshes", "tables": base, "config": {"card-order": "gamma-throttle,old-name,alpha-stick", "card-sizes": "old-name=300x200,alpha-stick=250x150", "card-stacks": "old-name+alpha-stick", "hidden-slugs": "nope"}, "ops": ops_a},
+        {"name": "hidden and kept cards", "tables": base, "config": {"hidden-slugs": "beta-pedals,keyboard,vjoy-2", "show-stubs": False, "kept-stubs": "beta-pedals,alpha-stick,renamed-new,gone", "card-order": "x,alpha-stick,y"}, "ops": [["reload"], ["hiddenCards"], ["setFocus", "alpha-stick"], ["reload"], ["firstCardMap", "source"]]},
+        {"name": "empty then inplace", "tables": {**base, "physical": [], "vjoy": []}, "config": {}, "ops": [["_refresh_inplace"], ["focusedCardMap"], ["firstCardMap", "dest"], ["reload"], ["otherDestViews", "x"]]},
+        {"name": "no source saved", "tables": {**base, "saved": [], "counts": {}}, "config": {"card-order": "logical,xbox"}, "ops": [["reload"], ["_refresh_inplace"], ["setFocus", ""], ["setFocus", "xbox"]]},
+    ]
+
+
+def run_card_scenario(scn):
+    tables = json.loads(json.dumps(scn["tables"]))
+    world = World(scn["config"])
+    rec = world.effects
+    rows_ref = []
+    model = make_model(world, rows_ref, {})
+    model._last = {}
+    model._reload = types.MethodType(mm.ModuleListModel._reload, model)
+    # signals the card list emits
+    sig = lambda name: types.SimpleNamespace(emit=lambda: rec.append(name))  # noqa: E731
+    model.focusChanged = sig("FocusChanged")
+    model.targetsChanged = sig("TargetsChanged")
+    model.namesChanged = sig("NamesChanged")
+    model.cantSendChanged = sig("CantSendChanged")
+    model.claimsChanged = sig("ClaimsChanged")
+    model.lastChanged = sig("LastChanged")
+    model.dataChanged = types.SimpleNamespace(emit=lambda a, b, roles: rec.append(["DataChanged", a, b, [int(r) for r in roles]]))
+    model.index = lambda row, col=0: row
+    model.beginResetModel = lambda: rec.append("BeginReset")
+    model.endResetModel = lambda: rec.append("EndReset")
+
+    class Caches:
+        pass
+
+    # `_dest_targets` is assigned {} at the start of a reload and an in-place refresh.
+    Fake._dest_targets = property(lambda self: {}, lambda self, v: rec.append("ClearClaimCaches"))
+    model._source_claims = {}
+    model._joy_pending = {}
+
+    def install():
+        mm.device_initialization = types.SimpleNamespace(
+            physical_devices=lambda: [types.SimpleNamespace(name=d["name"], device_guid=d["guid"], vendor_id=d["vendor_id"], product_id=d["product_id"], button_count=d["button_count"], axis_count=d["axis_count"], hat_count=d["hat_count"]) for d in tables["physical"]],
+            vjoy_devices=lambda: [types.SimpleNamespace(vjoy_id=d["vjoy_id"], device_guid=d["guid"], button_count=d["button_count"], axis_count=d["axis_count"], hat_count=d["hat_count"]) for d in tables["vjoy"]],
+        )
+        info = tables["store_info"]
+        slug = lambda n: n.strip().lower().replace(" ", "-")  # noqa: E731
+        mm.store = types.SimpleNamespace(
+            card_key=slug,
+            dir_of_id=lambda guid: None if info.get(guid) is None else Path(guid),
+            module_file_in=lambda found: found,
+        )
+        mm.read_doc = lambda path: {"boundName": info[str(path)]}
+        mm.module_exists = lambda name, guid="": _key(name, guid) in tables["saved"]
+        mm._shown = lambda key, raw: tables["shown"].get(f"{key}|{raw}", raw) if key else raw
+        mm._module_damage = lambda name, guid="": tables["damaged"].get(_key(name, guid), "")
+
+        def load_doc(name, guid=""):
+            c = tables["counts"].get(_key(name, guid))
+            if c is None:
+                return {}
+            return {"claim": {"buttons": list(range(1, c[0] + 1)), "axes": list(range(1, c[1] + 1)), "hats": list(range(1, c[2] + 1))}}
+
+        mm._load_module_doc = load_doc
+        Fake._photo = lambda self, name, guid: tables["photos"].get(_key(name, guid), "")
+        Fake._has_image = staticmethod(lambda row: mm._takes_image(row) and _key(row.raw_name or row.name, row.guid) in tables["images"])
+        Fake._source_claim = lambda self, row: tables["claims"].get(row.slug, {})
+        mm._osc_address = lambda guid, kind, hid: tables["osc"].get(f"{kind}:{hid}", "") if mm.guid_key(guid) == mm.guid_key(OSC) else ""
+        import gremlin.modules.output as output
+
+        output.vjoy_in_use_elsewhere = lambda n: n in tables["busy"]
+        output.cant_send_bindings = lambda: tables["bindings"]
+        mm._profile_wire_maps = lambda: [tuple(w) for w in tables["wires"]]
+
+    install()
+    steps = []
+    slots = [n for n in mm.ModuleRow.__slots__]
+    for op in scn["ops"]:
+        rec.clear()
+        name, args = op[0], op[1:]
+        ret = None
+        if name == "tables":
+            tables.update(args[0])
+            install()
+        elif name == "reload":
+            model._reload()
+        elif name == "_follow_names":
+            model._follow_names()
+        elif name == "_refresh_targets":
+            model._refresh_targets()
+        elif name == "_refresh_cant_send":
+            model._refresh_cant_send()
+        elif name == "_refresh_inplace":
+            model._refresh_inplace()
+        elif name == "_apply_joy":
+            spec = args[0]
+            ty = {"button": InputType.JoystickButton, "axis": InputType.JoystickAxis, "hat": InputType.JoystickHat, "other": InputType.Keyboard}[spec["type"]]
+            model._apply_joy(types.SimpleNamespace(device_guid=spec["guid"], event_type=ty, identifier=spec["identifier"]))
+        else:
+            ret = getattr(model, name)(*args)
+        steps.append({
+            "op": op, "effects": jsonable(list(rec)), "ret": jsonable(ret),
+            "rows": [{s: getattr(r, s) for s in slots} for r in model._rows],
+            "config": jsonable(world.cfg.values), "focus": model._focus,
+            "hidden_names": model._hidden_names, "last": {k: list(v) for k, v in model._last.items()},
+        })
+    return {**scn, "steps": steps}
+
+
+def view_cases():
+    out = []
+    docs = [None, {}, {"view": {"layout": "x", "extra": 1, "meters": [1]}}, {"view": "bad"}, {"kind": "k", "device": "d"}]
+    incomings = ['{"layout":"grid","newKey":5}', "", "[1]", "not json", "{}"]
+    mm.trace = lambda *a, **k: None
+    mm._plog = lambda *a, **k: None
+    mm.read_doc = REAL_READ_DOC
+    for doc in docs:
+        for inc in incomings:
+            tmp = Path(tempfile.mkdtemp())
+            path = tmp / "module.json"
+            if doc is not None:
+                path.write_text(json.dumps(doc), encoding="utf-8")
+
+            def update_path(p, change, label, tmp=tmp):
+                d = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
+                change(d)
+                p.write_text(json.dumps(d), encoding="utf-8")
+                return True
+
+            mm.store = types.SimpleNamespace(
+                module_file=lambda n, g, path=path: path,
+                module_file_in=lambda d: d / "module.json",
+                ensure_device_dir=lambda n, g, tmp=tmp: tmp,
+                update_path=update_path,
+            )
+            m = Fake()
+            m._last_saved_path = ""
+            m.viewChanged = types.SimpleNamespace(emit=lambda: None)
+            shown = m.viewConfigJson("Dev", "g")
+            ok = m.saveViewConfig("Dev", "g", inc)
+            case = {"doc": doc, "incoming": inc, "name": "Dev", "json": shown, "accepted": ok}
+            if ok:
+                case["written"] = json.loads(path.read_text(encoding="utf-8"))
+            out.append(case)
+    return out
+
+
 def main():
     golden = {"pure": pure_cases()}
     golden.update(carry_and_renamed())
     golden["input"] = input_cases()
+    golden["views"] = view_cases()
+    golden["cards"] = [run_card_scenario(s) for s in card_scenarios()]
     rng = random.Random(22)
     scenarios = HAND + [random_scenario(rng, n) for n in range(60)]
     golden["home"] = [run_scenario(s) for s in scenarios]

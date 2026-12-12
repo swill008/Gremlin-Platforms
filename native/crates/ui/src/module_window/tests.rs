@@ -7,6 +7,8 @@
 
 use std::cell::RefCell;
 
+use gremlin_core::modules::Claim;
+
 use super::*;
 
 fn golden() -> Value {
@@ -401,6 +403,7 @@ fn effect_text(effect: &Effect) -> String {
         Effect::StepsChanged => "StepsChanged".into(),
         Effect::SetCardPhoto(slug) => format!("Photo:{slug}"),
         Effect::PersistLog(line) => line.clone(),
+        other => panic!("effect {other:?} is not part of the layout scenarios"),
     }
 }
 
@@ -550,4 +553,290 @@ fn another_profile_forgets_the_steps() {
     home.forget_steps_on_switch(8);
     assert!(!home.can_undo());
     assert_eq!(home.take_effects(), vec![Effect::StepsChanged]);
+}
+
+// ---- The card list, replayed ------------------------------------------------------------------
+
+fn card_json(c: &Card) -> Value {
+    json!({
+        "slug": c.slug, "name": c.name, "raw_name": c.raw_name, "guid": c.guid,
+        "direction": c.direction, "status": c.status, "bus": c.bus,
+        "buttons": c.buttons, "axes": c.axes, "hats": c.hats, "photo": c.photo,
+        "is_stub": c.is_stub, "is_module": c.is_module, "tab": c.tab, "target": c.target,
+        "vid": c.vid, "pid": c.pid, "last_friendly": c.last_friendly,
+        "last_hardware": c.last_hardware, "damaged": c.damaged, "name_key": c.name_key,
+        "vjoy_id": c.vjoy_id, "cant_send_count": c.cant_send_count,
+        "cant_send_tip": c.cant_send_tip, "has_image": c.has_image,
+    })
+}
+
+fn any_effect_json(effect: &Effect) -> Value {
+    match effect {
+        Effect::DataChanged { first, last, roles } => json!(["DataChanged", first, last, roles]),
+        other => json!(format!("{other:?}")),
+    }
+}
+
+/// The scenario's tables as the backend answers them.
+struct FakeCards {
+    tables: Value,
+}
+
+fn table_key(name: &str, guid: &str) -> String {
+    format!("{name}|{guid}")
+}
+
+fn contains(list: &Value, key: &str) -> bool {
+    list.as_array().unwrap().iter().any(|v| v == key)
+}
+
+impl Cards for FakeCards {
+    fn physical_devices(&self) -> Vec<PhysicalDevice> {
+        self.tables["physical"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| PhysicalDevice {
+                name: s(&d["name"]).into(),
+                guid: s(&d["guid"]).into(),
+                vendor_id: d["vendor_id"].as_i64().unwrap(),
+                product_id: d["product_id"].as_i64().unwrap(),
+                button_count: d["button_count"].as_i64().unwrap(),
+                axis_count: d["axis_count"].as_i64().unwrap(),
+                hat_count: d["hat_count"].as_i64().unwrap(),
+            })
+            .collect()
+    }
+    fn vjoy_devices(&self) -> Vec<VJoyDevice> {
+        self.tables["vjoy"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| VJoyDevice {
+                vjoy_id: d["vjoy_id"].as_i64().unwrap(),
+                guid: s(&d["guid"]).into(),
+                button_count: d["button_count"].as_i64().unwrap(),
+                axis_count: d["axis_count"].as_i64().unwrap(),
+                hat_count: d["hat_count"].as_i64().unwrap(),
+            })
+            .collect()
+    }
+    fn card_key(&self, name: &str) -> String {
+        pytext::lower(pytext::strip(name)).replace(' ', "-")
+    }
+    fn module_exists(&self, name: &str, guid: &str) -> bool {
+        contains(&self.tables["saved"], &table_key(name, guid))
+    }
+    fn shown(&self, key: &str, raw: &str) -> String {
+        if key.is_empty() {
+            return raw.to_string();
+        }
+        self.tables["shown"][table_key(key, raw)]
+            .as_str()
+            .unwrap_or(raw)
+            .to_string()
+    }
+    fn photo(&self, name: &str, guid: &str) -> String {
+        self.tables["photos"][table_key(name, guid)]
+            .as_str()
+            .unwrap_or_default()
+            .to_string()
+    }
+    fn module_damage(&self, name: &str, guid: &str) -> String {
+        self.tables["damaged"][table_key(name, guid)]
+            .as_str()
+            .unwrap_or_default()
+            .to_string()
+    }
+    fn claimed_counts(&self, name: &str, guid: &str) -> (usize, usize, usize) {
+        match self.tables["counts"][table_key(name, guid)].as_array() {
+            Some(c) => (
+                c[0].as_u64().unwrap() as usize,
+                c[1].as_u64().unwrap() as usize,
+                c[2].as_u64().unwrap() as usize,
+            ),
+            None => (0, 0, 0),
+        }
+    }
+    fn has_image(&self, row: &Card) -> bool {
+        takes_image(row) && contains(&self.tables["images"], &table_key(row.raw(), &row.guid))
+    }
+    fn vjoy_in_use_elsewhere(&self, id: i64) -> bool {
+        self.tables["busy"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == id)
+    }
+    fn old_card_key(&self, guid: &str) -> Option<String> {
+        let name = self.tables["store_info"][guid].as_str()?;
+        Some(if pytext::strip(name).is_empty() {
+            String::new()
+        } else {
+            self.card_key(name)
+        })
+    }
+    fn wires(&self) -> Vec<Wire> {
+        wires(&self.tables["wires"])
+    }
+    fn cant_send_bindings(&self) -> Vec<CantSend> {
+        self.tables["bindings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(cant_send_of)
+            .collect()
+    }
+}
+
+fn kind_named(name: &str) -> modules::Kind {
+    match name {
+        "axis" => modules::Kind::Axis,
+        "hat" => modules::Kind::Hat,
+        "key" => modules::Kind::Key,
+        _ => modules::Kind::Button,
+    }
+}
+
+#[test]
+fn every_card_list_scenario_replays_like_python() {
+    let g = golden();
+    let mut steps = 0;
+    for scn in g["cards"].as_array().unwrap() {
+        let st = Fake::new(&scn["config"]);
+        let mut be = FakeCards {
+            tables: scn["tables"].clone(),
+        };
+        let mut home = Home::new();
+        for step in scn["steps"].as_array().unwrap() {
+            let op = step["op"].as_array().unwrap();
+            let arg = |i: usize| s(&op[i + 1]).to_string();
+            let mut ret = Value::Null;
+            match s(&op[0]) {
+                "tables" => {
+                    for (k, v) in op[1].as_object().unwrap() {
+                        be.tables[k] = v.clone();
+                    }
+                }
+                "reload" => home.reload(&st, &be),
+                "setFocus" => home.set_focus(&arg(0)),
+                "_follow_names" => home.follow_names(&be),
+                "_refresh_targets" => home.refresh_targets(&be.wires(), &be.cant_send_bindings()),
+                "_refresh_cant_send" => home.refresh_cant_send(&be.cant_send_bindings()),
+                "_refresh_inplace" => home.refresh_inplace(&st, &be),
+                "_apply_joy" => {
+                    let spec = &op[1];
+                    let kind = match spec["type"].as_str().unwrap() {
+                        "axis" => "axis",
+                        "hat" => "hat",
+                        "other" => "key",
+                        _ => "button",
+                    };
+                    let identifier = match &spec["identifier"] {
+                        Value::Null => Some(0),
+                        Value::Number(n) => n.as_i64(),
+                        _ => None,
+                    };
+                    home.apply_joy(
+                        s(&spec["guid"]),
+                        kind,
+                        identifier,
+                        &|direction| {
+                            let d = if direction.is_empty() {
+                                "source"
+                            } else {
+                                direction
+                            };
+                            !["dest", "target", "output"]
+                                .contains(&pytext::lower(pytext::strip(d)).as_str())
+                        },
+                        &|row, kind, hid| {
+                            let mut doc = Map::new();
+                            if let Some(claim) = be.tables["claims"].get(&row.slug) {
+                                doc.insert("claim".into(), claim.clone());
+                            }
+                            Claim::read(&doc).friendly(kind_named(kind), hid as u32)
+                        },
+                        &|guid, kind, hid| {
+                            if modules::guid_key(guid) == modules::guid_key(&osc_guid()) {
+                                be.tables["osc"][format!("{kind}:{hid}")]
+                                    .as_str()
+                                    .unwrap_or_default()
+                                    .to_string()
+                            } else {
+                                String::new()
+                            }
+                        },
+                    );
+                }
+                "cardMap" => ret = Value::Object(home.card_map(&arg(0))),
+                "firstCardMap" => ret = Value::Object(home.first_card_map(&arg(0))),
+                "focusedCardMap" => ret = Value::Object(home.focused_card_map()),
+                "shownName" => ret = json!(home.shown_name(&arg(0), &arg(1))),
+                "otherDestViews" => ret = json!(home.other_dest_views(&arg(0))),
+                "boundLine" => ret = json!(home.bound_line(&be, &arg(0))),
+                "hiddenCards" => {
+                    ret = json!(home
+                        .hidden_cards(&st)
+                        .iter()
+                        .map(|(s, n)| json!({"slug": s, "name": n}))
+                        .collect::<Vec<_>>())
+                }
+                other => panic!("unknown op {other}"),
+            }
+            steps += 1;
+            let label = format!("{} / {}", scn["name"], step["op"]);
+            let effects: Vec<Value> = home.take_effects().iter().map(any_effect_json).collect();
+            assert_eq!(Value::Array(effects), step["effects"], "effects of {label}");
+            assert_eq!(ret, step["ret"], "result of {label}");
+            let rows: Vec<Value> = home.rows.iter().map(card_json).collect();
+            let want = step["rows"].as_array().unwrap();
+            assert_eq!(rows.len(), want.len(), "row count after {label}");
+            for (got, want) in rows.iter().zip(want) {
+                assert_eq!(got, want, "row after {label}");
+            }
+            assert_eq!(
+                Value::Object(st.values.borrow().clone()),
+                step["config"],
+                "config after {label}"
+            );
+            assert_eq!(home.focus, s(&step["focus"]), "focus after {label}");
+            assert_eq!(
+                json!(home.hidden_names),
+                step["hidden_names"],
+                "hidden names after {label}"
+            );
+            let last: BTreeMap<String, [String; 2]> = home
+                .last
+                .iter()
+                .map(|(k, v)| (k.clone(), [v.0.clone(), v.1.clone()]))
+                .collect();
+            assert_eq!(json!(last), step["last"], "last after {label}");
+        }
+    }
+    assert!(steps > 40, "ran {steps}");
+}
+
+#[test]
+fn the_view_text_matches_python() {
+    let g = golden();
+    for case in g["views"].as_array().unwrap() {
+        let doc = case["doc"].as_object();
+        assert_eq!(view_config_json(doc), s(&case["json"]), "{case}");
+        let incoming = parse_view_incoming(s(&case["incoming"]));
+        assert_eq!(
+            incoming.is_some(),
+            case["accepted"].as_bool().unwrap(),
+            "{case}"
+        );
+        if let Some(incoming) = incoming {
+            let mut written = case["doc"].as_object().cloned().unwrap_or_default();
+            apply_view(&mut written, &incoming, s(&case["name"]));
+            assert_eq!(
+                serde_json::to_string(&Value::Object(written)).unwrap(),
+                serde_json::to_string(&case["written"]).unwrap(),
+                "{case}"
+            );
+        }
+    }
 }
