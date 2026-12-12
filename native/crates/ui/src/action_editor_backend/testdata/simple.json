@@ -3468,16 +3468,19 @@
      "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#0",
      "name": "binding.remove_action",
      "args": [
-      "2"
+      "5"
      ],
      "answer": null,
      "log": [],
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -8073,6 +8076,11 @@
      "name": "shared_with",
      "args": [],
      "answer": [
+      [
+       "Device 11111111",
+       "button 1",
+       "Default"
+      ],
       [
        "Device 11111111",
        "hat 1",
@@ -15665,6 +15673,11 @@
      "answer": [
       [
        "Device 11111111",
+       "button 1",
+       "Default"
+      ],
+      [
+       "Device 11111111",
        "button 3",
        "Combat"
       ]
@@ -16573,9 +16586,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -16650,9 +16666,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -16732,9 +16751,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -16813,9 +16835,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -16890,9 +16915,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -16953,7 +16981,135 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#3",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#2",
+     "name": "simple_write",
+     "args": [
+      {
+       "threshold": 0.6
+      },
+      [],
+      false
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "9cc1acc4-401b-575d-939a-1742f6db081a",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+      "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     ],
+     "props": {
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112": {
+       "threshold": [
+        "float",
+        "0.6"
+       ],
+       "activate-on": [
+        "string",
+        "press"
+       ],
+       "action-label": [
+        "string",
+        "Label tempo & <27>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "deactivated"
+       ]
+      }
+     }
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#2",
+     "name": "simple_state",
+     "args": [
+      [
+       "threshold",
+       "activate_on"
+      ]
+     ],
+     "answer": {
+      "fields": {
+       "threshold": 0.6,
+       "activate_on": "press"
+      },
+      "first_mode": "Default",
+      "enumeration_index": 5
+     },
+     "log": []
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#2",
+     "name": "simple_write",
+     "args": [
+      {
+       "activate_on": "release"
+      },
+      [],
+      false
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "9cc1acc4-401b-575d-939a-1742f6db081a",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+      "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     ],
+     "props": {
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112": {
+       "threshold": [
+        "float",
+        "0.6"
+       ],
+       "activate-on": [
+        "string",
+        "release"
+       ],
+       "action-label": [
+        "string",
+        "Label tempo & <27>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "deactivated"
+       ]
+      }
+     }
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#2",
+     "name": "simple_state",
+     "args": [
+      [
+       "threshold",
+       "activate_on"
+      ]
+     ],
+     "answer": {
+      "fields": {
+       "threshold": 0.6,
+       "activate_on": "release"
+      },
+      "first_mode": "Default",
+      "enumeration_index": 5
+     },
+     "log": []
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#4",
      "name": "simple_write",
      "args": [
       {
@@ -16968,9 +17124,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -16996,7 +17155,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#3",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#4",
      "name": "simple_state",
      "args": [
       [
@@ -17019,6 +17178,155 @@
      "name": "simple_write",
      "args": [
       {
+       "xbox_device_id": 2
+      },
+      [],
+      false
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "9cc1acc4-401b-575d-939a-1742f6db081a",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+      "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     ],
+     "props": {
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db": {
+       "xbox-device-id": [
+        "int",
+        "2"
+       ],
+       "xbox-target": [
+        "string",
+        "b"
+       ],
+       "button-inverted": [
+        "bool",
+        "True"
+       ],
+       "trigger-range": [
+        "string",
+        "full"
+       ],
+       "action-label": [
+        "string",
+        "Label xbox-b & <9>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     }
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#5",
+     "name": "simple_state",
+     "args": [
+      [
+       "xbox_device_id",
+       "button_inverted",
+       "trigger_range"
+      ]
+     ],
+     "answer": {
+      "fields": {
+       "xbox_device_id": 2,
+       "button_inverted": true,
+       "trigger_range": "full"
+      },
+      "first_mode": "Default",
+      "enumeration_index": 5
+     },
+     "log": []
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#5",
+     "name": "simple_write",
+     "args": [
+      {
+       "button_inverted": false,
+       "trigger_range": "upper"
+      },
+      [],
+      false
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "9cc1acc4-401b-575d-939a-1742f6db081a",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+      "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+     ],
+     "props": {
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db": {
+       "xbox-device-id": [
+        "int",
+        "2"
+       ],
+       "xbox-target": [
+        "string",
+        "b"
+       ],
+       "button-inverted": [
+        "bool",
+        "False"
+       ],
+       "trigger-range": [
+        "string",
+        "upper"
+       ],
+       "action-label": [
+        "string",
+        "Label xbox-b & <9>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "release"
+       ]
+      }
+     }
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#5",
+     "name": "simple_state",
+     "args": [
+      [
+       "xbox_device_id",
+       "button_inverted",
+       "trigger_range"
+      ]
+     ],
+     "answer": {
+      "fields": {
+       "xbox_device_id": 2,
+       "button_inverted": false,
+       "trigger_range": "upper"
+      },
+      "first_mode": "Default",
+      "enumeration_index": 5
+     },
+     "log": []
+    },
+    {
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#8",
+     "name": "simple_write",
+     "args": [
+      {
        "operation": "Resume"
       },
       [],
@@ -17029,9 +17337,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17053,7 +17364,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#5",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#8",
      "name": "simple_state",
      "args": [
       [
@@ -17070,7 +17381,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#5",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#8",
      "name": "simple_write",
      "args": [
       {
@@ -17084,9 +17395,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17108,7 +17422,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#5",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#8",
      "name": "simple_state",
      "args": [
       [
@@ -17125,7 +17439,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17139,9 +17453,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17163,7 +17480,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -17182,7 +17499,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17199,9 +17516,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17223,7 +17543,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -17245,7 +17565,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17259,9 +17579,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17283,7 +17606,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -17302,7 +17625,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17318,9 +17641,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17342,7 +17668,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -17361,7 +17687,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17375,9 +17701,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17399,7 +17728,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -17420,7 +17749,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17437,9 +17766,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17461,7 +17793,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -17482,7 +17814,7 @@
      "log": []
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_write",
      "args": [
       {
@@ -17498,9 +17830,12 @@
      "tree": [
       "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+      "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
       "9cc1acc4-401b-575d-939a-1742f6db081a",
-      "00000000-0000-4000-8000-000000000045",
+      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+      "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+      "f5380bc0-e5c4-525a-a2af-657080a53ac5",
       "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
       "18ab5d14-88e9-5e8a-b667-25f1885a0912"
      ],
@@ -17522,7 +17857,7 @@
      }
     },
     {
-     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#6",
+     "who": "9f36fc0b-e362-5169-bd56-084a6cf1db8e#9",
      "name": "simple_state",
      "args": [
       [
@@ -18431,155 +18766,6 @@
        "playback_rate": 0.25,
        "playback_volume": 0.5,
        "playback_pitch": -0.5
-      },
-      "first_mode": "Default",
-      "enumeration_index": 5
-     },
-     "log": []
-    },
-    {
-     "who": "c1fa5804-999e-551d-9458-99666909908e#7",
-     "name": "simple_write",
-     "args": [
-      {
-       "xbox_device_id": 2
-      },
-      [],
-      false
-     ],
-     "answer": null,
-     "log": [],
-     "tree": [
-      "c1fa5804-999e-551d-9458-99666909908e",
-      "0ed00319-e5c7-5786-8c32-3f44efefd830",
-      "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
-      "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
-      "1af9631e-011a-5fe7-9558-a63d7914f9e0",
-      "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
-      "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
-      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
-      "c3bb088e-239e-53d0-8605-cb29158bf54e",
-      "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-     ],
-     "props": {
-      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db": {
-       "xbox-device-id": [
-        "int",
-        "2"
-       ],
-       "xbox-target": [
-        "string",
-        "b"
-       ],
-       "button-inverted": [
-        "bool",
-        "True"
-       ],
-       "trigger-range": [
-        "string",
-        "full"
-       ],
-       "action-label": [
-        "string",
-        "Label xbox-b & <9>"
-       ],
-       "activation-mode": [
-        "activation-mode",
-        "release"
-       ]
-      }
-     }
-    },
-    {
-     "who": "c1fa5804-999e-551d-9458-99666909908e#7",
-     "name": "simple_state",
-     "args": [
-      [
-       "xbox_device_id",
-       "button_inverted",
-       "trigger_range"
-      ]
-     ],
-     "answer": {
-      "fields": {
-       "xbox_device_id": 2,
-       "button_inverted": true,
-       "trigger_range": "full"
-      },
-      "first_mode": "Default",
-      "enumeration_index": 5
-     },
-     "log": []
-    },
-    {
-     "who": "c1fa5804-999e-551d-9458-99666909908e#7",
-     "name": "simple_write",
-     "args": [
-      {
-       "button_inverted": false,
-       "trigger_range": "upper"
-      },
-      [],
-      false
-     ],
-     "answer": null,
-     "log": [],
-     "tree": [
-      "c1fa5804-999e-551d-9458-99666909908e",
-      "0ed00319-e5c7-5786-8c32-3f44efefd830",
-      "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
-      "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
-      "1af9631e-011a-5fe7-9558-a63d7914f9e0",
-      "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
-      "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
-      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
-      "c3bb088e-239e-53d0-8605-cb29158bf54e",
-      "d62efa89-d73c-5fa8-b019-30b71c46c27a"
-     ],
-     "props": {
-      "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db": {
-       "xbox-device-id": [
-        "int",
-        "2"
-       ],
-       "xbox-target": [
-        "string",
-        "b"
-       ],
-       "button-inverted": [
-        "bool",
-        "False"
-       ],
-       "trigger-range": [
-        "string",
-        "upper"
-       ],
-       "action-label": [
-        "string",
-        "Label xbox-b & <9>"
-       ],
-       "activation-mode": [
-        "activation-mode",
-        "release"
-       ]
-      }
-     }
-    },
-    {
-     "who": "c1fa5804-999e-551d-9458-99666909908e#7",
-     "name": "simple_state",
-     "args": [
-      [
-       "xbox_device_id",
-       "button_inverted",
-       "trigger_range"
-      ]
-     ],
-     "answer": {
-      "fields": {
-       "xbox_device_id": 2,
-       "button_inverted": false,
-       "trigger_range": "upper"
       },
       "first_mode": "Default",
       "enumeration_index": 5

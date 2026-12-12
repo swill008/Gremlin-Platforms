@@ -150,7 +150,8 @@ def edits(steps: list[dict[str, Any]], key: str, model: Any) -> Any:  # noqa: AN
     after(steps[-1], model, root.data, new)
     c.call(steps, f"{key}#0", root, "binding.sync_data", "")
     after(steps[-1], model, root.data)
-    # dropAction: can_move, then the move; then removeAction.
+    # dropAction: can_move, then the move; then removeAction of the new
+    # Description (the Tempo stays for its writes).
     root = c.record(model, 0)
     c.call(steps, f"{key}#0", root, "can_move", 1, 3, None)
     c.call(steps, f"{key}#0", root, "can_move", 0, 1, None)
@@ -158,7 +159,7 @@ def edits(steps: list[dict[str, Any]], key: str, model: Any) -> Any:  # noqa: AN
     c.call(steps, f"{key}#0", root, "binding.move_action", "1,3,None")
     after(steps[-1], model, root.data)
     root = c.record(model, 0)
-    c.call(steps, f"{key}#0", root, "binding.remove_action", "2")
+    c.call(steps, f"{key}#0", root, "binding.remove_action", "5")
     after(steps[-1], model, root.data)
     return model
 
