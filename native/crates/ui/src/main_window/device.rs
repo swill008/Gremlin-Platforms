@@ -777,6 +777,11 @@ pub(crate) fn type_from_text(text: &str) -> Result<InputType, PyError> {
     Err(PyError::gremlin("Invalid type in lookup"))
 }
 
+/// `InputType.to_string` for the facts that need the names.
+pub fn type_name_of(t: InputType) -> &'static str {
+    type_text(t)
+}
+
 /// `InputType.value` (the enum's number, used to sort the filter).
 fn type_value(t: InputType) -> i32 {
     match t {
@@ -871,6 +876,17 @@ impl LogicalSelectorRules {
             .iter()
             .map(|t| type_text(*t).to_owned())
             .collect()
+    }
+
+    /// Whether `validTypes = valid_types` changes the filter (and so resets the list); a type
+    /// that does not exist raises first, before anything is reset, as in Python.
+    pub fn types_change(&self, valid_types: &[String]) -> Result<bool, PyError> {
+        let mut list = Vec::new();
+        for entry in valid_types {
+            list.push(type_from_text(entry)?);
+        }
+        list.sort_by_key(|t| type_value(*t));
+        Ok(list != self.valid_types)
     }
 
     /// `validTypes` setter: a new filter is a new list.

@@ -41,6 +41,7 @@ fn main() {
             "src/device_list_model.rs",
             "src/ui_state_model.rs",
             "src/device_model.rs",
+            "src/logical_selector_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -57,6 +58,8 @@ fn main() {
         .cpp_file("src/device_models.cpp")
         .cpp_file("src/ui_state.cpp")
         .cpp_file("src/device_model.cpp")
+        .cpp_file("src/logical_selector.cpp")
+        .cpp_file("src/registry.cpp")
         .include_dir("include")
         .build();
 }

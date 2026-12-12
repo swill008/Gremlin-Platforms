@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import cast
 
 from PySide6 import (
     QtCharts,
@@ -19,17 +18,13 @@ from gremlin import (
     event_handler,
 )
 from gremlin.config import Configuration
-from gremlin.error import GremlinError
-from gremlin.logical_device import LogicalDevice
 from gremlin.modules import hardware
 from gremlin.profile import InputItem
-from gremlin.signal import signal
 from gremlin.types import (
     Event,
     InputType,
     PropertyType,
 )
-from gremlin.ui import input_identifier as ident
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -41,113 +36,6 @@ def _description_from_item(item: InputItem | None) -> str:
     if item is None:
         return ""
     return str(getattr(item, "action_name", "") or "")
-
-
-@ta.QmlElement
-class LogicalDeviceSelectorModel(QtCore.QAbstractListModel):
-    inputsChanged = QtCore.Signal()
-    selectionChanged = QtCore.Signal()
-
-    roles = {
-        QtCore.Qt.ItemDataRole.UserRole + 1: QtCore.QByteArray(b"label"),
-        QtCore.Qt.ItemDataRole.UserRole + 2: QtCore.QByteArray(b"id"),
-        QtCore.Qt.ItemDataRole.UserRole + 3: QtCore.QByteArray(b"type"),
-    }
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-
-        self._logical = LogicalDevice()
-        self._valid_types = []
-        self._current_index = -1
-        self._current_identifier = ident.make(parent=self)
-
-        signal.logicalDeviceModified.connect(self._refresh_model)
-
-    def rowCount(self, parent: ta.ModelIndex = QtCore.QModelIndex()) -> int:
-        return len(self._logical.labels_of_type(self._valid_types))
-
-    def data(
-        self, index: ta.ModelIndex, role: int = QtCore.Qt.ItemDataRole.DisplayRole
-    ) -> str | int | None:
-        if role not in self.roleNames():
-            raise GremlinError(f"Invalid role {role} in LogicalDeviceSelectorModel")
-
-        input = self._logical.inputs_of_type(self._valid_types)[index.row()]
-        match cast(str, self.roles[role]):
-            case "label":
-                return input.choice_label
-            case "id":
-                return input.id
-            case "type":
-                return InputType.to_string(input.type)
-            case _:
-                return None
-
-    def roleNames(self) -> dict[int, QtCore.QByteArray]:
-        return self.roles
-
-    def _get_valid_types(self) -> list[str]:
-        # QML drops a value set on a property it can't read (upstream 855eb31c).
-        return [InputType.to_string(entry) for entry in self._valid_types]
-
-    def _set_valid_types(self, valid_types: list[str]) -> None:
-        type_list = sorted(
-            [InputType.to_enum(entry) for entry in valid_types], key=lambda x: x.value
-        )
-        if type_list != self._valid_types:
-            is_initialized = len(self._valid_types) > 0
-            # The rows are the filtered inputs, so a new filter is a new list.
-            self.beginResetModel()
-            self._valid_types = type_list
-            self.endResetModel()
-            self.inputsChanged.emit()
-            if is_initialized and self.rowCount() > 0:
-                self._set_current_index(0)
-
-    def _get_current_identifier(self) -> QtCore.QObject:
-        return self._current_identifier
-
-    def _set_current_identifier(self, identifier: QtCore.QObject) -> None:
-        if not ident.same(identifier, self._current_identifier):
-            _guid, wanted_type, wanted_id = ident.fields(identifier)
-            # Find the index that would correspond to the given identifier.
-            for i, input in enumerate(self._logical.inputs_of_type(self._valid_types)):
-                if input.type == wanted_type and input.id == wanted_id:
-                    self._set_current_index(i)
-
-    def _get_current_index(self) -> int:
-        return self._current_index
-
-    def _set_current_index(self, index: int) -> None:
-        if index != self._current_index:
-            input = self._logical.inputs_of_type(self._valid_types)[index]
-            self._current_identifier = ident.make(
-                LogicalDevice().device_guid, input.type, input.id, parent=self
-            )
-            self._current_index = index
-            self.selectionChanged.emit()
-
-    @QtCore.Slot()
-    def _refresh_model(self) -> None:
-        # Reset the complete model as the number of entries can have changed.
-        self.beginResetModel()
-        self.endResetModel()
-
-    validTypes = QtCore.Property(
-        list, fget=_get_valid_types, fset=_set_valid_types, notify=inputsChanged
-    )
-
-    currentIdentifier = QtCore.Property(
-        QtCore.QObject,
-        fget=_get_current_identifier,
-        fset=_set_current_identifier,
-        notify=selectionChanged,
-    )
-
-    currentIndex = QtCore.Property(
-        int, fget=_get_current_index, fset=_set_current_index, notify=selectionChanged
-    )
 
 
 @ta.QmlElement

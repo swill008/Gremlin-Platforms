@@ -12,7 +12,8 @@ use gremlin_core::event::InputType;
 use gremlin_core::references::IdKey;
 
 use crate::main_window::device::{
-    DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceRow, DeviceSource,
+    type_name_of, DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceRow, DeviceSource, LogicalFacts,
+    LogicalInput,
 };
 use crate::main_window::PyError;
 use crate::python::with_gil;
@@ -218,4 +219,64 @@ pub fn device_deliver(kind: i32, index: i32) {
 #[pyfunction]
 pub fn device_identifier_address(address: usize, index: i32) -> usize {
     crate::device_model::identifier_address(address, index)
+}
+
+/// The Logical Device's inputs, asked of the Python backend.
+pub struct LogicalFactsPy;
+
+fn names_of(types: &[InputType]) -> Vec<String> {
+    types.iter().map(|t| type_name_of(*t).to_owned()).collect()
+}
+
+impl LogicalFacts for LogicalFactsPy {
+    fn label_count(&self, types: &[InputType]) -> usize {
+        Source::call("logical_label_count", (names_of(types),), |v| v.extract())
+            .map(|n: usize| n)
+            .unwrap_or_else(|e| {
+                report(&e);
+                0
+            })
+    }
+
+    fn inputs_of_type(&self, types: &[InputType]) -> Vec<LogicalInput> {
+        let rows: Result<Vec<(String, i64, String)>, PyError> =
+            Source::call("logical_inputs", (names_of(types),), |v| v.extract());
+        match rows {
+            Ok(rows) => rows
+                .into_iter()
+                .filter_map(|(label, id, kind)| {
+                    Some(LogicalInput {
+                        choice_label: label,
+                        id,
+                        input_type: crate::main_window::device::type_from_text(&kind).ok()?,
+                    })
+                })
+                .collect(),
+            Err(e) => {
+                report(&e);
+                Vec::new()
+            }
+        }
+    }
+
+    fn device_guid(&self) -> String {
+        Source::call("logical_guid", (), |v| v.extract()).unwrap_or_else(|e| {
+            report(&e);
+            String::new()
+        })
+    }
+}
+
+/// A new `LogicalDeviceSelectorModel` as a `QObject*` address, owned by the QObject at `parent`.
+#[pyfunction]
+pub fn new_logical_selector(parent: usize) -> usize {
+    with_gil(|_| crate::logical_selector_model::new_address(parent))
+}
+
+/// Python's signal `kind` for the live objects of a class: `cls` 1 (selectors) with `kind` 0
+/// `logicalDeviceModified`.
+#[pyfunction]
+pub fn registry_deliver(cls: i32, kind: i32) {
+    let _ = kind;
+    crate::logical_selector_model::deliver(cls);
 }

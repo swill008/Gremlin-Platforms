@@ -25,7 +25,6 @@ from gremlin import event_handler
 from gremlin.signal import signal
 from gremlin.ui.device import (
     DeviceAxisSeries,
-    LogicalDeviceSelectorModel,
 )
 from test.unit.metaobject_helper import (
     broken_static_metaobjects,
@@ -36,7 +35,6 @@ from test.unit.metaobject_helper import (
 
 MODELS: dict[str, Callable[[QtCore.QObject | None], QtCore.QObject]] = {
     "DeviceAxisSeries": DeviceAxisSeries,
-    "LogicalDeviceSelectorModel": LogicalDeviceSelectorModel,
 }
 
 

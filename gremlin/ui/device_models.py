@@ -14,7 +14,7 @@ device change event, a profile change, a device names change) through
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import shiboken6
 from PySide6 import QtCore
@@ -22,6 +22,10 @@ from PySide6 import QtCore
 from gremlin import device_initialization, event_handler, rust_ui
 from gremlin.signal import signal
 from gremlin.ui import rust_objects
+
+if TYPE_CHECKING:
+    from gremlin.logical_device import LogicalDevice
+    from gremlin.types import InputType
 
 _device_lists_hooked = False
 
@@ -66,6 +70,32 @@ class _Backend:
     def __init__(self) -> None:
         self._infos: dict[str, Any] = {}
         self._mappings: dict[str, Any] = {}
+
+    def logical_label_count(self, types: list[str]) -> int:
+        return len(self._logical().labels_of_type(self._types(types)))
+
+    def logical_inputs(self, types: list[str]) -> list[tuple[str, int, str]]:
+        from gremlin.types import InputType
+
+        return [
+            (i.choice_label, i.id, InputType.to_string(i.type))
+            for i in self._logical().inputs_of_type(self._types(types))
+        ]
+
+    def logical_guid(self) -> str:
+        return str(self._logical().device_guid)
+
+    @staticmethod
+    def _logical() -> LogicalDevice:
+        from gremlin.logical_device import LogicalDevice
+
+        return LogicalDevice()
+
+    @staticmethod
+    def _types(names: list[str]) -> list[InputType]:
+        from gremlin.types import InputType
+
+        return [InputType.to_enum(n) for n in names]
 
     def device_info(self, guid: str) -> tuple[int, int, int, list[int], str]:
         from gremlin.modules import hardware
@@ -124,6 +154,7 @@ def install() -> None:
     event_handler.EventListener().device_change_event.connect(
         lambda: module.device_deliver(0, 0)
     )
+    signal.logicalDeviceModified.connect(lambda: module.registry_deliver(1, 0))
     signal.profileChanged.connect(lambda: module.device_deliver(1, 0))
     signal.inputItemChanged.connect(lambda index: module.device_deliver(2, index))
 
@@ -159,4 +190,14 @@ def as_model(obj: QtCore.QObject) -> QtCore.QAbstractListModel:
     """A Rust list model QML made (a plain QObject wrapper), as a list model."""
     return rust_objects.adopt(
         int(shiboken6.getCppPointer(obj)[0]), QtCore.QAbstractListModel
+    )
+
+
+def new_logical_selector(
+    parent: QtCore.QObject | None = None,
+) -> QtCore.QAbstractListModel:
+    """A new LogicalDeviceSelectorModel (what QML makes) for Python code and tests."""
+    install()
+    return rust_objects.wrap(
+        rust_ui.load().new_logical_selector, parent, QtCore.QAbstractListModel
     )

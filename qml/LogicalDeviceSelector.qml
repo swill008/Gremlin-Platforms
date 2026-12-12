@@ -34,10 +34,8 @@ Item {
     Component { id: _baseVariant;    Base.TooltipComboBox    {} }
     Component { id: _compactVariant; Compact.TooltipComboBox {} }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); freed with this item.
-    readonly property LogicalDeviceSelectorModel _model:
-        ModelFactory.create("LogicalDeviceSelectorModel", _root, {})
+    // A Rust model (Gremlin.Backend), freed with this item.
+    readonly property LogicalDeviceSelectorModel _model: LogicalDeviceSelectorModel {}
 
     property bool _ready: false
     function _passTypes() {

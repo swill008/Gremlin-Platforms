@@ -89,7 +89,10 @@ def test_pick_is_a_signal_and_the_outside_binding_survives(buttons: list) -> Non
     try:
         selector = host.findChild(QtCore.QObject, "sel")
         assert selector is not None
-        model = selector.findChild(gremlin.ui.device.LogicalDeviceSelectorModel)
+        from gremlin.ui import device_models
+
+        found = selector.findChild(QtCore.QAbstractListModel)
+        model = found and device_models.as_model(found)
         assert model is not None
 
         host.setProperty("value", held[0])

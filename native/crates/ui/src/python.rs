@@ -2512,6 +2512,14 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?)?;
     m.add_function(wrap_pyfunction!(crate::device_models_python::new_device, m)?)?;
     m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_logical_selector,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::registry_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
         crate::device_models_python::device_deliver,
         m
     )?)?;

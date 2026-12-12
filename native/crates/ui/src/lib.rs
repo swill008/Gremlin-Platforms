@@ -81,6 +81,9 @@ pub mod ui_state_model;
 pub mod device_model;
 
 #[cfg(feature = "qt")]
+pub mod logical_selector_model;
+
+#[cfg(feature = "qt")]
 pub mod update_model;
 
 #[cfg(feature = "qt")]
