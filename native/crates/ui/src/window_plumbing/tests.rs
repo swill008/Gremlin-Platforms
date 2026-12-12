@@ -233,3 +233,345 @@ fn window_text_rules_match_python() {
         );
     }
 }
+
+// ---- The system tray (gremlin/ui/system_tray.py) -------------------------------------------
+
+fn n(v: &Value) -> i64 {
+    v.as_i64().expect("number")
+}
+
+fn b(v: &Value) -> bool {
+    v.as_bool().expect("bool")
+}
+
+fn texts(v: &Value) -> Vec<String> {
+    v.as_array()
+        .expect("list")
+        .iter()
+        .map(|t| s(t).to_owned())
+        .collect()
+}
+
+#[test]
+fn tray_constants_match_python() {
+    let g = golden();
+    let c = &g["tray"]["consts"];
+    assert_eq!(n(&c["WM_TRAY"]), i64::from(tray::WM_TRAY));
+    assert_eq!(s(&c["QUIT_REQUEST_NAME"]), tray::QUIT_REQUEST_NAME);
+    assert_eq!(n(&c["QUIT_REQUEST_HANDLED"]), tray::QUIT_REQUEST_HANDLED);
+    let ids: Vec<i64> = c["ids"].as_array().unwrap().iter().map(n).collect();
+    let ours = [
+        tray::ID_SHOW,
+        tray::ID_TOGGLE,
+        tray::ID_QUIT,
+        tray::ID_SSM,
+        tray::ID_DISPLAYS_OFF,
+        tray::ID_START_WITH_WINDOWS,
+    ];
+    assert_eq!(ids, ours.map(i64::from));
+    assert_eq!(n(&c["WM_SHOWWINDOW"]), i64::from(tray::WM_SHOWWINDOW));
+    assert_eq!(
+        n(&c["WM_WINDOWPOSCHANGED"]),
+        i64::from(tray::WM_WINDOWPOSCHANGED)
+    );
+    assert_eq!(n(&c["SWP_SHOWWINDOW"]), i64::from(tray::SWP_SHOWWINDOW));
+    assert_eq!(
+        n(&c["WM_POWERBROADCAST"]),
+        i64::from(tray::WM_POWERBROADCAST)
+    );
+    let pbt: Vec<i64> = c["PBT"].as_array().unwrap().iter().map(n).collect();
+    assert_eq!(
+        pbt,
+        [
+            tray::PBT_APMSUSPEND,
+            tray::PBT_APMRESUMEAUTOMATIC,
+            tray::PBT_POWERSETTINGCHANGE
+        ]
+        .map(|v| v as i64)
+    );
+    assert_eq!(
+        n(&c["NOTIFYICON_VERSION_4"]),
+        i64::from(tray::NOTIFYICON_VERSION_4)
+    );
+}
+
+#[test]
+fn tray_coordinates_match_python() {
+    let g = golden();
+    for row in g["tray"]["coords"].as_array().unwrap() {
+        let (x, y) = tray::screen_coordinates(row[0].as_u64().unwrap());
+        assert_eq!(
+            [i64::from(x), i64::from(y)],
+            [n(&row[1][0]), n(&row[1][1])],
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn tray_menu_matches_python() {
+    let g = golden();
+    let menus = g["tray"]["menus"].as_array().unwrap();
+    assert_eq!(menus.len(), 64);
+    for m in menus {
+        let ssm = match s(&m["ssm"]) {
+            "missing" => None,
+            "on" => Some(true),
+            _ => Some(false), // off, or reading it raised
+        };
+        let items = tray::menu(&tray::MenuState {
+            window_visible: b(&m["visible"]),
+            ssm,
+            gremlin_active: b(&m["active"]),
+            start_with_windows_on: b(&m["start_on"]),
+        });
+        let ours: Vec<Value> = items
+            .iter()
+            .map(|i| serde_json::json!([i.flags, i.id, i.text]))
+            .collect();
+        assert_eq!(&Value::Array(ours), &m["items"], "{m}");
+    }
+}
+
+#[test]
+fn tray_commands_and_icon_reports_match_python() {
+    let g = golden();
+    for row in g["tray"]["commands"].as_array().unwrap() {
+        let name = match tray::command(row[0].as_u64().unwrap()) {
+            Some(tray::Command::ShowHide) => vec!["_toggle_visibility"],
+            Some(tray::Command::RunStop) => vec!["_toggle_run"],
+            Some(tray::Command::ScreenSaverMode) => vec!["_toggle_screen_saver_mode"],
+            Some(tray::Command::DisplaysOff) => vec!["_turn_displays_off_now"],
+            Some(tray::Command::StartWithWindows) => vec!["_toggle_start_with_windows"],
+            Some(tray::Command::Quit) => vec!["_quit_gremlin"],
+            None => vec![],
+        };
+        assert_eq!(texts(&row[1]), name, "{row}");
+        assert_eq!(n(&row[2]), 0);
+        assert!(tray::handles(tray::WM_COMMAND, 0, 0));
+    }
+    for row in g["tray"]["icon_events"].as_array().unwrap() {
+        let seen = row[2].as_array().unwrap();
+        match tray::icon_event(n(&row[0])) {
+            tray::IconEvent::Restore => {
+                assert_eq!(seen.len(), 1, "{row}");
+                assert_eq!(s(&seen[0][1]), tray::CAUSE_TRAY_CLICK);
+            }
+            tray::IconEvent::Menu => {
+                let (x, y) = tray::screen_coordinates(row[1].as_u64().unwrap());
+                assert_eq!(seen[0], serde_json::json!(["menu", x, y]), "{row}");
+            }
+            tray::IconEvent::None => assert!(seen.is_empty(), "{row}"),
+        }
+        assert_eq!(n(&row[3]), 0);
+    }
+}
+
+#[test]
+fn tray_native_filter_matches_python() {
+    let g = golden();
+    let rows = g["tray"]["filter"].as_array().unwrap();
+    assert_eq!(rows.len(), 160);
+    for r in rows {
+        let message = n(&r["message"]) as u32;
+        let lparam: i64 = if r["pos"].is_null() { 0 } else { 0x1000 };
+        let flags = r["pos"].as_u64().unwrap_or(0) as u32;
+        let seen = tray::filter(
+            n(&r["main"]) as u64,
+            0x2000,
+            n(&r["hwnd"]) as u64,
+            message,
+            n(&r["wparam"]) as u64,
+            lparam,
+            flags,
+        );
+        assert_eq!(seen == tray::FilterSeen::Shown, b(&r["shown"]), "{r}");
+        // Never takes a message.
+        assert_eq!(r["result"], serde_json::json!([false, 0]));
+    }
+}
+
+#[test]
+fn tray_power_records_match_python() {
+    let g = golden();
+    for r in g["tray"]["power"].as_array().unwrap() {
+        let display = r["display"].as_u64().map(|d| d as u8);
+        let note = tray::power_note(r["wparam"].as_u64().unwrap(), display);
+        assert_eq!(
+            texts(&r["notes"]),
+            note.into_iter().collect::<Vec<_>>(),
+            "{r}"
+        );
+        assert_eq!(n(&r["answer"]), 1);
+    }
+}
+
+/// The flow's handling of one decision (system_tray_python.rs sync_tray), Qt-free.
+fn replay_sync(r: &Value) -> (Vec<String>, Vec<String>, bool, bool, String, bool) {
+    let state = tray::SyncState {
+        shown: b(&r["shown"]),
+        qt_shown: b(&r["qt_shown"]),
+        icon_present: b(&r["icon"]),
+        trayed: b(&r["trayed"]),
+        hide_asked: b(&r["asked"]),
+        cause: s(&r["cause"]).to_owned(),
+        reason: tray::REASON_VISIBILITY.to_owned(),
+    };
+    let (mut notes, mut warns) = (vec![], vec![]);
+    let mut trayed = state.trayed;
+    let step = tray::sync(&state);
+    if step == tray::SyncStep::NativeShown {
+        return (notes, warns, trayed, true, state.cause, state.hide_asked);
+    }
+    match step {
+        tray::SyncStep::Enter(c) => {
+            if b(&r["enter_ok"]) {
+                trayed = true;
+                notes.push(tray::entered_note(&c));
+            } else {
+                warns.push(tray::enter_failed_warning(&c));
+            }
+        }
+        tray::SyncStep::Leave(c) => {
+            if b(&r["leave_ok"]) {
+                trayed = false;
+                notes.push(tray::left_note(&c));
+            } else {
+                warns.push(tray::leave_failed_warning(&c));
+            }
+        }
+        tray::SyncStep::Skipped => notes.push(tray::SKIPPED_NOTE.to_owned()),
+        _ => {}
+    }
+    (notes, warns, trayed, false, String::new(), false)
+}
+
+#[test]
+fn tray_decision_matches_python() {
+    let g = golden();
+    let rows = g["tray"]["sync"].as_array().unwrap();
+    assert_eq!(rows.len(), 256);
+    for r in rows {
+        let (notes, warns, trayed, native, cause, asked) = replay_sync(r);
+        assert_eq!(notes, texts(&r["notes"]), "{r}");
+        assert_eq!(warns, texts(&r["warns"]), "{r}");
+        assert_eq!(trayed, b(&r["trayed_after"]), "{r}");
+        assert_eq!(native, b(&r["native_shown"]), "{r}");
+        assert_eq!(cause, s(&r["cause_after"]), "{r}");
+        assert_eq!(asked, b(&r["asked_after"]), "{r}");
+    }
+}
+
+#[test]
+fn tray_adoption_matches_python() {
+    let g = golden();
+    for r in g["tray"]["adopt"].as_array().unwrap() {
+        let adopts = tray::adopts(b(&r["shown"]), b(&r["qt_shown"]));
+        let set: Vec<i64> = r["set"].as_array().unwrap().iter().map(n).collect();
+        if adopts {
+            assert_eq!(texts(&r["warns"]), [tray::ADOPT_WARNING], "{r}");
+            assert_eq!(
+                set,
+                [i64::from(tray::adopt_visibility(
+                    b(&r["minimized"]),
+                    n(&r["last"]) as i32
+                ))],
+                "{r}"
+            );
+            assert_eq!(s(&r["cause"]), tray::ADOPT_CAUSE);
+        } else {
+            assert!(
+                set.is_empty() && r["warns"].as_array().unwrap().is_empty(),
+                "{r}"
+            );
+        }
+        assert!(!b(&r["queued"]));
+    }
+}
+
+#[test]
+fn tray_remembered_visibility_matches_python() {
+    let g = golden();
+    for r in g["tray"]["modes"].as_array().unwrap() {
+        let mode = n(&r[0]) as i32;
+        let last = if tray::remembered(mode) {
+            mode
+        } else {
+            tray::WINDOWED
+        };
+        assert_eq!(i64::from(last), n(&r[1]), "{r}");
+        let mut queued = vec!["sync"];
+        if mode == tray::MINIMIZED {
+            queued.push("hide");
+        }
+        assert_eq!(texts(&r[2]), queued, "{r}");
+    }
+}
+
+#[test]
+fn tray_start_with_windows_matches_python() {
+    let g = golden();
+    for r in g["tray"]["start"].as_array().unwrap() {
+        let mut logs: Vec<Value> = vec![];
+        let mut calls: Vec<Value> = vec![];
+        let state = match s(&r["state"]) {
+            "raise" => {
+                logs.push(serde_json::json!(["warning", tray::START_READ_FAILED]));
+                "off"
+            }
+            other => other,
+        };
+        match tray::start_action(state) {
+            tray::StartAction::OpenSettings => {
+                logs.push(serde_json::json!(["info", tray::START_OPENING_SETTINGS]));
+                calls.push(serde_json::json!(["open"]));
+                if !b(&r["open_ok"]) {
+                    logs.push(serde_json::json!(["warning", tray::START_SETTINGS_FAILED]));
+                }
+            }
+            tray::StartAction::Set(on) => {
+                logs.push(serde_json::json!(["info", tray::start_set_line(on)]));
+                calls.push(serde_json::json!(["set", on]));
+                if !b(&r["set_ok"]) {
+                    logs.push(serde_json::json!(["warning", tray::START_NOT_APPLIED]));
+                }
+            }
+        }
+        assert_eq!(Value::Array(logs), r["logs"], "{r}");
+        assert_eq!(Value::Array(calls), r["calls"], "{r}");
+    }
+}
+
+#[test]
+fn tray_screen_saver_items_match_python() {
+    let g = golden();
+    for r in g["tray"]["ssm"].as_array().unwrap() {
+        let fails = b(&r["fails"]);
+        let (trace, failed) = if s(&r["which"]) == "toggle" {
+            (tray::ssm_trace_line(!b(&r["on"])), tray::SSM_TOGGLE_FAILED)
+        } else {
+            (
+                tray::DISPLAYS_OFF_LINE.to_owned(),
+                tray::DISPLAYS_OFF_FAILED,
+            )
+        };
+        assert_eq!(texts(&r["traces"]), [trace], "{r}");
+        let logs: Vec<&str> = if fails { vec![failed] } else { vec![] };
+        assert_eq!(texts(&r["logs"]), logs, "{r}");
+    }
+}
+
+#[test]
+fn tray_texts_match_python() {
+    let g = golden();
+    let warns = texts(&g["tray"]["display_warnings"]);
+    let ours: Vec<String> = [0u32, 5, 1234, 4_294_967_295]
+        .iter()
+        .map(|c| tray::display_notify_warning(*c))
+        .collect();
+    assert_eq!(warns, ours, "one per program start, with the Windows error");
+    assert_eq!(
+        g["tray"]["notice"],
+        serde_json::json!([[tray::NOTICE_TITLE, tray::NOTICE_TEXT]])
+    );
+}

@@ -9646,7 +9646,7 @@ def memory_release_expose(engine: QtCore.QObject) -> QtCore.QObject:
 # unused compiled QML and garbage (release_unused), and Windows is told it
 # may take back the memory pages nothing is using. Showing the window again
 # (leaveTray) loads the pages afresh. The profile keeps running throughout.
-# Whether to enter is the caller's choice (SystemTrayIcon._sync_tray).
+# Whether to enter is the caller's choice (the SystemTray object's sync_tray).
 
 
 def _wrapper_type(obj: object) -> str:
@@ -9884,6 +9884,284 @@ def window_trace_save_state() -> None:
     """Debug > Save Window State (S178): the state to system.log at Warning
     and, while the Window row is on, a WINDOW line. Changes nothing."""
     _window_trace_ready().window_trace_save_state()
+
+
+# The system tray (01 S63, S73, S85, S87, S173-S176, S194, D-01-TRAY-TRUTH).
+# Minimizing or closing hides the main window to the tray when the option is
+# on; the icon's menu shows or hides the window, runs or stops the profile,
+# switches Screen Saver Mode and Start with Windows, and exits. The tray
+# window also takes the installer's quit request and records power messages,
+# and a native filter catches a show Windows made without Qt. The flow is the
+# Rust SystemTray object, the tray window, icon, menu and filters are C++
+# (native/crates/ui/src/system_tray*); this is the Python it reaches.
+
+
+class _SystemTrayBackend:
+    """What one tray needs from Python, for the main window `window`.
+    `backend` (the Backend) and `configuration` are for tests."""
+
+    def __init__(
+        self,
+        window: QtCore.QObject,
+        backend: object | None = None,
+        configuration: Callable[[], Any] | None = None,
+    ) -> None:
+        if backend is None:
+            from gremlin.ui.backend import Backend
+
+            backend = Backend()
+        if configuration is None:
+            from gremlin.config import Configuration
+
+            configuration = Configuration
+        self.window = window
+        self.backend: Any = backend
+        self.configuration = configuration
+
+    def window_type(self) -> str:
+        return _wrapper_type(self.window)
+
+    @staticmethod
+    def icon_paths() -> tuple[str, str]:
+        import gremlin.util
+
+        idle, active = rust_ui.load().system_tray_constants()["ICON_PATHS"]
+        return gremlin.util.resource_path(idle), gremlin.util.resource_path(active)
+
+    @staticmethod
+    def strerror(code: int) -> str:
+        """pywin32's text for a Windows error."""
+        import win32api
+
+        try:
+            return str(win32api.FormatMessage(code)).rstrip()
+        except Exception:
+            return "No error message is available"
+
+    def win_error(self, function: str, code: int) -> BaseException:
+        """The error pywin32 raised for a failed call."""
+        import pywintypes
+
+        return pywintypes.error(code, function, self.strerror(code))
+
+    @staticmethod
+    def log(level: str, text: str, exc: BaseException | None) -> None:
+        getattr(logging.getLogger("system"), level)(text, exc_info=exc)
+
+    @staticmethod
+    def log_raising(level: str, text: str) -> None:
+        getattr(logging.getLogger("system"), level)(text)
+
+    @staticmethod
+    def note(text: str) -> None:
+        """A Window trace step; tracing can never break the tray."""
+        with contextlib.suppress(Exception):
+            from gremlin import window_state
+
+            window_state.note("Main window", text)
+
+    @staticmethod
+    def warn(text: str) -> None:
+        """A "Window:" warning in system.log (01 S175)."""
+        with contextlib.suppress(Exception):
+            from gremlin import window_state
+
+            window_state.warn(text)
+
+    def minimize_to_tray(self) -> bool:
+        key = ("global", "general", "minimize-to-tray")
+        return bool(
+            self.configuration().exists(*key) and self.configuration().value(*key)
+        )
+
+    def notice_due(self) -> bool:
+        cfg = self.configuration()
+        key = ("global", "internal", "tray-notice-shown")
+        return bool(cfg.exists(*key) and not cfg.value(*key))
+
+    def notice_shown(self) -> None:
+        self.configuration().set("global", "internal", "tray-notice-shown", True)
+
+    def gremlin_active(self) -> bool:
+        return bool(self.backend.gremlinActive)
+
+    def toggle_active_state(self) -> None:
+        self.backend.toggleActiveState()
+
+    def quit_requested(self) -> None:
+        self.backend.quitRequested.emit()
+
+    def enter_tray(self) -> bool:
+        return bool(enter_tray(self.window, self.backend.engine))
+
+    def leave_tray(self) -> bool:
+        return bool(leave_tray(self.window))
+
+    def save_window(self) -> None:
+        from PySide6 import QtGui
+
+        from gremlin.ui import window_placement
+
+        window_placement.save_window(cast(QtGui.QWindow, self.window))
+
+    def release_graphics(self) -> None:
+        let_hidden_window_release_graphics(self.window)
+
+    def connect_activity(self, tray: int) -> None:
+        module = rust_ui.load()
+        self.backend.activityChanged.connect(lambda: module.system_tray_activity(tray))
+
+    @staticmethod
+    def set_tray_reader(tray: int) -> None:
+        from gremlin import window_state
+
+        module = rust_ui.load()
+        window_state.set_tray_state_reader(
+            lambda: module.system_tray_get(tray, "trayed") == 1
+        )
+
+    @staticmethod
+    def startup_module() -> None:
+        from gremlin import startup_entry  # noqa: F401
+
+    @staticmethod
+    def startup_state() -> str:
+        from gremlin import startup_entry
+
+        return str(startup_entry.state(store=None))
+
+    @staticmethod
+    def startup_set(on: bool) -> bool:
+        from gremlin import startup_entry
+
+        return bool(startup_entry.set_enabled(on, store=None))
+
+    @staticmethod
+    def startup_open() -> bool:
+        from gremlin import startup_entry
+
+        return bool(startup_entry.open_windows_startup_settings())
+
+    @staticmethod
+    def _ssm_model() -> types.ModuleType | None:
+        try:
+            from gremlin.ui import screen_saver_mode_model as model
+
+            for name in ("ssm_enabled", "set_ssm_enabled", "turn_displays_off_now"):
+                getattr(model, name)
+            return model
+        except (ImportError, AttributeError):
+            return None
+
+    def ssm_available(self) -> bool:
+        return self._ssm_model() is not None
+
+    def ssm_enabled(self) -> bool:
+        return bool(getattr(self._ssm_model(), "ssm_enabled")())
+
+    def ssm_set(self, on: bool) -> None:
+        getattr(self._ssm_model(), "set_ssm_enabled")(on)
+
+    def ssm_off_now(self) -> None:
+        getattr(self._ssm_model(), "turn_displays_off_now")()
+
+    @staticmethod
+    def ssm_trace(text: str) -> None:
+        with contextlib.suppress(Exception):
+            from gremlin import trace
+
+            trace.screen_saver(text)
+
+
+def new_system_tray(
+    window: QtCore.QObject, native: bool = True, backend: object | None = None
+) -> QtCore.QObject:
+    """The tray icon for the main window (a QWindow). Without `native` no
+    tray window or icon is made and every tray call is recorded
+    (system_tray_calls): what tests use. `backend` is a _SystemTrayBackend
+    (tests pass one over fakes). Main thread. Release it at quit
+    (release_system_tray)."""
+    be = backend if backend is not None else _SystemTrayBackend(window)
+    address = rust_ui.load().new_system_tray(_address(window), native, be)
+    return rust_ui.wrap(address)
+
+
+def release_system_tray(tray: QtCore.QObject) -> None:
+    """Takes the tray icon, its window and the native filter away."""
+    rust_ui.load().system_tray_release(_address(tray))
+
+
+def system_tray_message(
+    tray: QtCore.QObject, message: int, wparam: int = 0, lparam: int = 0
+) -> int | None:
+    """A message to the tray window as Windows sends it; its answer, None when
+    the tray window is gone or the message is not one it takes."""
+    return rust_ui.load().system_tray_dispatch(_address(tray), message, wparam, lparam)
+
+
+def system_tray_native_message(
+    tray: QtCore.QObject, hwnd: int, message: int, wparam: int = 0, pos_flags: int = -1
+) -> bool:
+    """The native show filter on a message for `hwnd` (a WINDOWPOS with
+    `pos_flags` when >= 0); whether it took it (never)."""
+    return bool(
+        rust_ui.load().system_tray_filter(
+            _address(tray), hwnd, message, wparam, pos_flags
+        )
+    )
+
+
+def system_tray_close(tray: QtCore.QObject, spontaneous: bool = True) -> bool:
+    """A close of the main window through the tray's event filter (the X
+    when spontaneous); whether the tray took it (and hid the window)."""
+    return bool(rust_ui.load().system_tray_close_event(_address(tray), spontaneous))
+
+
+def system_tray_restore(tray: QtCore.QObject, cause: str = "shown") -> None:
+    """Shows the window as it was, raised and active."""
+    rust_ui.load().system_tray_restore(_address(tray), cause)
+
+
+def system_tray_show_balloon(tray: QtCore.QObject, title: str, text: str) -> None:
+    """A Windows notification from the tray icon."""
+    rust_ui.load().system_tray_show_balloon(_address(tray), title, text)
+
+
+def system_tray_state(tray: QtCore.QObject, key: str) -> int:
+    """"trayed", "icon_present", "last_mode", "adopt_queued", "hide_asked",
+    "main_hwnd", "hwnd", "display", "filter_installed"."""
+    return int(rust_ui.load().system_tray_get(_address(tray), key))
+
+
+def system_tray_calls(tray: QtCore.QObject) -> list[dict]:
+    """The tray calls a tray made without `native` recorded."""
+    import json
+
+    return list(json.loads(rust_ui.load().system_tray_calls(_address(tray))))
+
+
+def system_tray_poke(tray: QtCore.QObject, key: str, value: int) -> None:
+    """Tests: "main_hwnd", "native_state" (bit 0 shown, bit 1 minimized; -2
+    off), "display_handle", "last_error", "fail_create", "fail_add",
+    "clear_calls", "icon_present", "trayed"."""
+    rust_ui.load().system_tray_poke(_address(tray), key, value)
+
+
+def system_tray_poke_next(key: str, value: int) -> None:
+    """Tests: "display_handle", "last_error", "fail_create" or "fail_add"
+    for the next tray made (once); `forget_warning` (any key) also lets the
+    display power warning be given again."""
+    module = rust_ui.load()
+    if key == "forget_warning":
+        module.system_tray_reset_display_warned()
+        return
+    module.system_tray_poke(0, key, value)
+
+
+def system_tray_constants() -> dict:
+    """The tray's message numbers, menu ids and the installer's quit request
+    name and answer (01 S173)."""
+    return dict(rust_ui.load().system_tray_constants())
 
 
 # The control API's window calls (claude/plans/control-api-contract.md; 13

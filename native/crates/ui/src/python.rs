@@ -5659,5 +5659,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::action_editor_python::register(m)?;
     // H26: window plumbing
     crate::window_plumbing_python::register(m)?;
+    crate::system_tray_python::register(m)?;
     Ok(())
 }
