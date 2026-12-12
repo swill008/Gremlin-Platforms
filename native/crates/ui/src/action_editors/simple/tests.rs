@@ -98,6 +98,7 @@ fn matches_the_python_models_step_by_step() {
             .collect();
         let mut e = SimpleEditor::new(spec, data);
         e.first_mode = sc["first_mode"].as_str().unwrap().to_owned();
+        e.enumeration_index = sc["enumeration_index"].as_i64().unwrap();
         compare_state(&e, spec, &sc["state0"], label);
         for (n, (step, want)) in sc["steps"]
             .as_array()

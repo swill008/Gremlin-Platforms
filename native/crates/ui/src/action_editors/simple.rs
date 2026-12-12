@@ -98,6 +98,11 @@ pub enum Rule {
     Curvature,
     /// Axis Sensitivity's output range, the same.
     OutputRange,
+    /// An enum kept by its lower-case stored name (`InputType.to_enum`, `AxisMode.to_enum`):
+    /// the value is lower-cased first; an unknown one is `GremlinError(message)`.
+    LowerEnum(&'static [&'static str], &'static str),
+    /// Map to Xbox's trigger range: "upper", else "full".
+    TriggerRange,
     /// Dual Axis Deadzone's inner limit: at most `outer - 0.01` (rounded to 4 places);
     /// the signal always goes out.
     InnerDeadzone,
@@ -110,6 +115,15 @@ pub enum Rule {
     ReadOnly,
 }
 
+/// What a setter does after the notify signal.
+#[derive(Clone, Copy, Debug)]
+pub enum After {
+    /// Another signal of the model, emitted at once.
+    Signal(&'static str),
+    /// `signal.inputItemChanged.emit(enumeration_index)`: the input's button redraws.
+    Item,
+}
+
 /// One QML property.
 #[derive(Clone, Copy, Debug)]
 pub struct Prop {
@@ -117,14 +131,26 @@ pub struct Prop {
     pub field: &'static str,
     pub signal: &'static str,
     pub rule: Rule,
+    pub after: &'static [After],
 }
 
 const fn p(qml: &'static str, field: &'static str, signal: &'static str, rule: Rule) -> Prop {
+    pa(qml, field, signal, rule, &[])
+}
+
+const fn pa(
+    qml: &'static str,
+    field: &'static str,
+    signal: &'static str,
+    rule: Rule,
+    after: &'static [After],
+) -> Prop {
     Prop {
         qml,
         field,
         signal,
         rule,
+        after,
     }
 }
 
@@ -134,6 +160,8 @@ pub struct ModelSpec {
     /// The action's tag with underscores (the plugin folder).
     pub name: &'static str,
     pub props: &'static [Prop],
+    /// Notify signals of read-only properties that count as edits for the program.
+    pub notifies: &'static [&'static str],
 }
 
 const INVALID_ACTIVATE_ON: &str = "Received invalid activateOn value {value}";
@@ -150,10 +178,12 @@ pub const MODELS: &[ModelSpec] = &[
             "changed",
             Rule::Plain,
         )],
+        notifies: &[],
     },
     ModelSpec {
         name: "smart_toggle",
         props: &[p("delay", "delay", "changed", Rule::Plain)],
+        notifies: &[],
     },
     ModelSpec {
         name: "load_profile",
@@ -163,6 +193,7 @@ pub const MODELS: &[ModelSpec] = &[
             "fileChanged",
             Rule::Str,
         )],
+        notifies: &[],
     },
     ModelSpec {
         name: "description",
@@ -172,6 +203,7 @@ pub const MODELS: &[ModelSpec] = &[
             "descriptionChanged",
             Rule::Str,
         )],
+        notifies: &[],
     },
     ModelSpec {
         name: "pause_resume",
@@ -187,6 +219,7 @@ pub const MODELS: &[ModelSpec] = &[
                 ),
             ),
         )],
+        notifies: &[],
     },
     ModelSpec {
         name: "split_axis",
@@ -196,6 +229,7 @@ pub const MODELS: &[ModelSpec] = &[
             "splitValueChanged",
             Rule::Plain,
         )],
+        notifies: &[],
     },
     ModelSpec {
         name: "double_tap",
@@ -208,6 +242,7 @@ pub const MODELS: &[ModelSpec] = &[
                 Rule::OneOf(&["exclusive", "combined"], INVALID_ACTIVATE_ON),
             ),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "tempo",
@@ -220,6 +255,7 @@ pub const MODELS: &[ModelSpec] = &[
                 Rule::OneOf(&["press", "release"], INVALID_ACTIVATE_ON),
             ),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "play_sound",
@@ -237,6 +273,7 @@ pub const MODELS: &[ModelSpec] = &[
                 Rule::Plain,
             ),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "run_command",
@@ -244,6 +281,7 @@ pub const MODELS: &[ModelSpec] = &[
             p("executable", "executable", "executableChanged", Rule::Str),
             p("arguments", "arguments", "argumentsChanged", Rule::Str),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "text_to_speech",
@@ -269,6 +307,7 @@ pub const MODELS: &[ModelSpec] = &[
                 Rule::Plain,
             ),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "map_to_mouse",
@@ -292,6 +331,7 @@ pub const MODELS: &[ModelSpec] = &[
                 Rule::Plain,
             ),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "axis_sensitivity",
@@ -306,6 +346,7 @@ pub const MODELS: &[ModelSpec] = &[
             p("curvature", "curvature", "changed", Rule::Curvature),
             p("outputRange", "output_range", "changed", Rule::OutputRange),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "dual_axis_deadzone",
@@ -324,6 +365,7 @@ pub const MODELS: &[ModelSpec] = &[
                 Rule::OuterDeadzone,
             ),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "change_mode",
@@ -339,6 +381,7 @@ pub const MODELS: &[ModelSpec] = &[
             ),
             p("targetModes", "target_modes", "modelChanged", Rule::Modes),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "chain",
@@ -346,14 +389,129 @@ pub const MODELS: &[ModelSpec] = &[
             p("timeout", "timeout", "changed", Rule::Plain),
             p("chainCount", "chain_sequences", "changed", Rule::ReadOnly),
         ],
+        notifies: &[],
     },
     ModelSpec {
         name: "hat_buttons",
         props: &[p("buttonCount", "button_count", "changed", Rule::ReadOnly)],
+        notifies: &[],
+    },
+    ModelSpec {
+        name: "map_to_vjoy",
+        props: &[
+            pa(
+                "vjoyDeviceId",
+                "vjoy_device_id",
+                "vjoyDeviceIdChanged",
+                Rule::Plain,
+                &[After::Item],
+            ),
+            pa(
+                "vjoyInputId",
+                "vjoy_input_id",
+                "vjoyInputIdChanged",
+                Rule::Plain,
+                &[After::Item],
+            ),
+            pa(
+                "vjoyInputType",
+                "vjoy_input_type",
+                "inputTypeChanged",
+                Rule::LowerEnum(
+                    &[
+                        "axis",
+                        "button",
+                        "hat",
+                        "key",
+                        "mouse",
+                        "virtual-button",
+                        "invalid",
+                    ],
+                    "Invalid type in lookup",
+                ),
+                &[After::Item],
+            ),
+            p(
+                "axisMode",
+                "axis_mode",
+                "axisModeChanged",
+                Rule::LowerEnum(&["absolute", "relative"], "Invalid AxisMode in lookup"),
+            ),
+            p(
+                "axisScaling",
+                "axis_scaling",
+                "axisScalingChanged",
+                Rule::Plain,
+            ),
+            p(
+                "buttonInverted",
+                "button_inverted",
+                "buttonInvertedChanged",
+                Rule::Plain,
+            ),
+        ],
+        notifies: &[],
+    },
+    ModelSpec {
+        name: "map_to_xbox",
+        props: &[
+            pa(
+                "xboxDeviceId",
+                "xbox_device_id",
+                "xboxDeviceIdChanged",
+                Rule::Plain,
+                &[
+                    After::Signal("targetChoicesChanged"),
+                    After::Signal("cantSendTextChanged"),
+                    After::Item,
+                ],
+            ),
+            pa(
+                "buttonInverted",
+                "button_inverted",
+                "buttonInvertedChanged",
+                Rule::Plain,
+                &[After::Item],
+            ),
+            pa(
+                "triggerRange",
+                "trigger_range",
+                "triggerRangeChanged",
+                Rule::TriggerRange,
+                &[After::Item],
+            ),
+        ],
+        // targetChoices notifies with targetChoicesChanged; cantSendText is display-only.
+        notifies: &["targetChoicesChanged"],
+    },
+    ModelSpec {
+        name: "merge_axis",
+        props: &[
+            p("label", "label", "modelChanged", Rule::Plain),
+            p(
+                "operation",
+                "operation",
+                "modelChanged",
+                Rule::LowerEnum(
+                    &[
+                        "average",
+                        "minimum",
+                        "maximum",
+                        "sum",
+                        "bidirectional",
+                        "closest-to-center",
+                        "maximum-deflection",
+                    ],
+                    "MergeOperation: invalid value in lookup '{value}'",
+                ),
+            ),
+        ],
+        notifies: &[],
     },
     ModelSpec {
         name: "root",
         props: &[],
+        notifies: &[],
     },
 ];
 
@@ -361,6 +519,18 @@ pub const MODELS: &[ModelSpec] = &[
 pub fn spec_of(name: &str) -> Option<&'static ModelSpec> {
     MODELS.iter().find(|m| m.name == name)
 }
+
+/// Merge Axis's `operationList`: (shown name, stored name), in the order the editor shows
+/// them (sorted by the shown name).
+pub const MERGE_OPERATIONS: [(&str, &str); 7] = [
+    ("Average", "average"),
+    ("Bidirectional", "bidirectional"),
+    ("Closest to Center", "closest-to-center"),
+    ("Maximum", "maximum"),
+    ("Maximum Deflection", "maximum-deflection"),
+    ("Minimum", "minimum"),
+    ("Sum", "sum"),
+];
 
 /// Dual Axis Deadzone's `_MIN_GAP`.
 const MIN_GAP: f64 = 0.01;
@@ -394,6 +564,8 @@ pub struct SimpleEditor {
     data: BTreeMap<String, Val>,
     /// `shared_state.current_profile.modes.first_mode` (Change Mode's "add").
     pub first_mode: String,
+    /// The binding's input item's enumeration index (`inputItemChanged`'s argument).
+    pub enumeration_index: i64,
     out: Vec<Effect>,
 }
 
@@ -418,6 +590,7 @@ impl SimpleEditor {
             spec,
             data,
             first_mode: String::new(),
+            enumeration_index: 0,
             out: Vec::new(),
         }
     }
@@ -444,8 +617,21 @@ impl SimpleEditor {
 
     /// A signal as Python delivers it: the program's notice first (the signal notifies a
     /// property), then whoever listens.
+    /// A property's notify signal, then what its setter does after it.
+    fn emit_prop(&mut self, prop: Prop) {
+        self.emit(prop.signal);
+        for after in prop.after {
+            match after {
+                After::Signal(name) => self.emit(name),
+                After::Item => self.out.push(Effect::ItemChanged(self.enumeration_index)),
+            }
+        }
+    }
+
     fn emit(&mut self, signal: &'static str) {
-        if self.spec.props.iter().any(|p| p.signal == signal) {
+        if self.spec.props.iter().any(|p| p.signal == signal)
+            || self.spec.notifies.contains(&signal)
+        {
             self.out.push(Effect::ActionsChanged);
         }
         self.out.push(Effect::Signal(signal));
@@ -506,7 +692,7 @@ impl SimpleEditor {
                 };
                 if value != self.current(field) {
                     self.set_field(field, value);
-                    self.emit(prop.signal);
+                    self.emit_prop(prop);
                 }
             }
             Rule::OneOf(allowed, message) => {
@@ -516,14 +702,14 @@ impl SimpleEditor {
                 }
                 if value != self.current(field) {
                     self.set_field(field, value);
-                    self.emit(prop.signal);
+                    self.emit_prop(prop);
                 }
             }
             Rule::Guarded(allowed) => {
                 let name = s(&value);
                 if allowed.contains(&name.as_str()) && value != self.current(field) {
                     self.set_field(field, value);
-                    self.emit(prop.signal);
+                    self.emit_prop(prop);
                 }
             }
             Rule::EnumLookup(names, unknown) => {
@@ -547,7 +733,7 @@ impl SimpleEditor {
                 };
                 if Val::S(found.clone()) != self.current(field) {
                     self.set_field(field, Val::S(found));
-                    self.emit(prop.signal);
+                    self.emit_prop(prop);
                 }
             }
             Rule::ChangeType(names, default) => {
@@ -567,7 +753,7 @@ impl SimpleEditor {
                         self.set_field("target_modes", Val::L(modes));
                     }
                     self.set_field(field, Val::S(found));
-                    self.emit(prop.signal);
+                    self.emit_prop(prop);
                 }
             }
             Rule::Modes => {
@@ -577,7 +763,28 @@ impl SimpleEditor {
                     };
                     self.check_modes(modes.len())?;
                     self.set_field(field, value);
-                    self.emit(prop.signal);
+                    self.emit_prop(prop);
+                }
+            }
+            Rule::LowerEnum(names, message) => {
+                let lowered = s(&value).to_lowercase();
+                if !names.contains(&lowered.as_str()) {
+                    return Err(SlotError::gremlin(message.replace("{value}", &lowered)));
+                }
+                if Val::S(lowered.clone()) != self.current(field) {
+                    self.set_field(field, Val::S(lowered));
+                    self.emit_prop(prop);
+                }
+            }
+            Rule::TriggerRange => {
+                let kept = if s(&value) == "upper" {
+                    "upper"
+                } else {
+                    "full"
+                };
+                if Val::S(kept.to_owned()) != self.current(field) {
+                    self.set_field(field, Val::S(kept.to_owned()));
+                    self.emit_prop(prop);
                 }
             }
             Rule::Curvature | Rule::OutputRange => {
@@ -589,7 +796,7 @@ impl SimpleEditor {
                 if Val::I(clamped) != self.current(field) {
                     self.set_field(field, Val::I(clamped));
                 }
-                self.emit(prop.signal);
+                self.emit_prop(prop);
             }
             Rule::InnerDeadzone => {
                 let outer = f(&self.current("outer_deadzone"));
@@ -601,7 +808,7 @@ impl SimpleEditor {
                 if Val::F(v) != self.current(field) {
                     self.set_field(field, Val::F(v));
                 }
-                self.emit(prop.signal);
+                self.emit_prop(prop);
             }
             Rule::OuterDeadzone => {
                 let inner = f(&self.current("inner_deadzone"));
@@ -613,7 +820,7 @@ impl SimpleEditor {
                 if Val::F(v) != self.current(field) {
                     self.set_field(field, Val::F(v));
                 }
-                self.emit(prop.signal);
+                self.emit_prop(prop);
             }
         }
         Ok(())

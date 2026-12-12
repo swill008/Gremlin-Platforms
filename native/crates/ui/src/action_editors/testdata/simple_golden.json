@@ -8,6 +8,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "changeThreshold": "0.1"
@@ -944,6 +945,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "changeThreshold": "0.5"
@@ -1865,6 +1867,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "changeThreshold": "0.3"
@@ -2795,6 +2798,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "delay": "0.5"
@@ -3719,6 +3723,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "delay": "0.005"
@@ -4652,6 +4657,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "delay": "1e-09"
@@ -5579,6 +5585,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "profile_filename": "''"
@@ -6518,6 +6525,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "profile_filename": "''"
@@ -7454,6 +7462,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "profile_filename": "''"
@@ -8384,6 +8393,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "description": "''"
@@ -9326,6 +9336,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "description": "'Button'"
@@ -10262,6 +10273,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "description": "''"
@@ -11195,6 +11207,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "operation": "'Pause'"
@@ -12107,6 +12120,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "operation": "'Pause'"
@@ -13021,6 +13035,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "operation": "'Pause'"
@@ -13929,6 +13944,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "splitValue": "0.0"
@@ -14853,6 +14869,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "splitValue": "2.0"
@@ -15789,6 +15806,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "splitValue": "0.5"
@@ -16725,6 +16743,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.5",
@@ -17724,6 +17743,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.25",
@@ -18718,6 +18738,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.5",
@@ -19722,6 +19743,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.5",
@@ -20716,6 +20738,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.005",
@@ -21714,6 +21737,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "threshold": "0.995",
@@ -22726,6 +22750,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "soundFilename": "''",
@@ -23747,6 +23772,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "soundFilename": "'center'",
@@ -24762,6 +24788,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "soundFilename": "'end'",
@@ -25786,6 +25813,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "executable": "''",
@@ -26810,6 +26838,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "executable": "'one-end'",
@@ -27828,6 +27857,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "executable": "'combined'",
@@ -28864,6 +28894,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "text": "''",
@@ -30137,6 +30168,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "text": "''",
@@ -31404,6 +31436,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "text": "'Combat'",
@@ -32668,6 +32701,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "mode": "'Button'",
@@ -33926,6 +33960,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "mode": "'Button'",
@@ -35185,6 +35220,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "mode": "'Button'",
@@ -36443,6 +36479,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "shape": "'center'",
@@ -37589,6 +37626,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "shape": "'center'",
@@ -38756,6 +38794,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "shape": "'end'",
@@ -39905,6 +39944,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "innerDeadzone": "0.0",
@@ -41017,6 +41057,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "innerDeadzone": "0.005",
@@ -42126,6 +42167,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "innerDeadzone": "0.5",
@@ -43234,6 +43276,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "changeType": "'Switch'",
@@ -44295,6 +44338,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "changeType": "'Switch'",
@@ -45322,6 +45366,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "changeType": "'Switch'",
@@ -46388,6 +46433,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "timeout": "0.0",
@@ -47446,6 +47492,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "timeout": "-1.0",
@@ -48501,6 +48548,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "timeout": "0.0",
@@ -49545,6 +49593,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "buttonCount": "4"
@@ -50527,6 +50576,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "buttonCount": "4"
@@ -51509,6 +51559,7 @@
 }
 },
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {
 "buttonCount": "8"
@@ -52483,10 +52534,10375 @@
 ]
 },
 {
+"model": "map_to_vjoy",
+"name": "map_to_vjoy-24-0",
+"initial": {
+"vjoy_device_id": {
+"i": 1
+},
+"vjoy_input_id": {
+"i": 1
+},
+"vjoy_input_type": {
+"s": "axis"
+},
+"axis_mode": {
+"s": "absolute"
+},
+"axis_scaling": {
+"f": "1.0"
+},
+"button_inverted": {
+"b": false
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "1",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "1",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+},
+"steps": [
+[
+"set",
+"vjoyInputId",
+{
+"i": 8
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1.0"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.25"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 0
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.0"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 7
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 8
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "end"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 0
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "a"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 150
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "2.0"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 50
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 7
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 4
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.005"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 7
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "a"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1.0"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "2.0"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 100
+}
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.25",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.25",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "8",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "150",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "150",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "150",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "150",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "150",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "150",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "150",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "150",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "150",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "150",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "1.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "7",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "False"
+}
+}
+}
+]
+},
+{
+"model": "map_to_vjoy",
+"name": "map_to_vjoy-24-1",
+"initial": {
+"vjoy_device_id": {
+"i": 1
+},
+"vjoy_input_id": {
+"i": 50
+},
+"vjoy_input_type": {
+"s": "axis"
+},
+"axis_mode": {
+"s": "absolute"
+},
+"axis_scaling": {
+"f": "0.5"
+},
+"button_inverted": {
+"b": false
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "False"
+}
+},
+"steps": [
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.0"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 0
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "start"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.5"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 7
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": ""
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 50
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 8
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 0
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "press"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "press"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.5"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 4
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "a"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 8
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "release"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 0
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "2.0"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 150
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 0
+}
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:inputTypeChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "100",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "100",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "100",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "100",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "100",
+"vjoyInputId": "50",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "100",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "50",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "4",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "4",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.5",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.5",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "150",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "150",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "100",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "100",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "0",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "2.0",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "0",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "2.0",
+"button_inverted": "True"
+}
+}
+}
+]
+},
+{
+"model": "map_to_vjoy",
+"name": "map_to_vjoy-24-2",
+"initial": {
+"vjoy_device_id": {
+"i": 1
+},
+"vjoy_input_id": {
+"i": 50
+},
+"vjoy_input_type": {
+"s": "axis"
+},
+"axis_mode": {
+"s": "absolute"
+},
+"axis_scaling": {
+"f": "0.995"
+},
+"button_inverted": {
+"b": true
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "50",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+},
+"steps": [
+[
+"set",
+"vjoyInputId",
+{
+"i": 1
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 150
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 4
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "nan"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 100
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.005"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "nan"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 50
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "release"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 8
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 7
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "nan"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 8
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 50
+}
+],
+[
+"set",
+"axisMode",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "center"
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 0
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "0.995"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 7
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "start"
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": -1
+}
+],
+[
+"set",
+"vjoyInputId",
+{
+"i": 150
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"vjoyInputType",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"vjoyDeviceId",
+{
+"i": 7
+}
+],
+[
+"set",
+"axisScaling",
+{
+"f": "1e-09"
+}
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "1",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "1",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "1",
+"vjoyInputId": "150",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "1",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "150",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "150",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "150",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'axis'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'axis'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:inputTypeChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.005",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.005",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "4",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "4",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "50",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "50",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "50",
+"vjoyInputId": "100",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "50",
+"vjoy_input_id": "100",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "50",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "50",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "3",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "3",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "8",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "8",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "50",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid AxisMode in lookup"
+],
+"error": "GremlinError: 'Invalid AxisMode in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "50",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "False"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "False"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "50",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "50",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "50",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "nan",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "nan",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "0",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "0",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "7",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "8",
+"vjoyInputId": "7",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "8",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "-1",
+"vjoyInputId": "7",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "-1",
+"vjoy_input_id": "7",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyInputIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "-1",
+"vjoyInputId": "150",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "-1",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:Invalid type in lookup"
+],
+"error": "GremlinError: 'Invalid type in lookup'",
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "-1",
+"vjoyInputId": "150",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "-1",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "-1",
+"vjoyInputId": "150",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "-1",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "-1",
+"vjoyInputId": "150",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "-1",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:vjoyDeviceIdChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "150",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "0.995",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "0.995",
+"button_inverted": "True"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:axisScalingChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"vjoyDeviceId": "7",
+"vjoyInputId": "150",
+"vjoyInputType": "'button'",
+"axisMode": "'absolute'",
+"axisScaling": "1e-09",
+"buttonInverted": "True"
+},
+"fields": {
+"vjoy_device_id": "7",
+"vjoy_input_id": "150",
+"vjoy_input_type": "'button'",
+"axis_mode": "'absolute'",
+"axis_scaling": "1e-09",
+"button_inverted": "True"
+}
+}
+}
+]
+},
+{
+"model": "map_to_xbox",
+"name": "map_to_xbox-24-0",
+"initial": {
+"xbox_device_id": {
+"i": 1
+},
+"button_inverted": {
+"b": false
+},
+"trigger_range": {
+"s": "full"
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"xboxDeviceId": "1",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "1",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+},
+"steps": [
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "center"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": -1
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": ""
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 150
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": -1
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 50
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "center"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 7
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "press"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "release"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "press"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 3
+}
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "1",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "1",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "1",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "1",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+}
+]
+},
+{
+"model": "map_to_xbox",
+"name": "map_to_xbox-24-1",
+"initial": {
+"xbox_device_id": {
+"i": 50
+},
+"button_inverted": {
+"b": true
+},
+"trigger_range": {
+"s": "combined"
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'combined'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'combined'"
+}
+},
+"steps": [
+[
+"set",
+"triggerRange",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 0
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "center"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "press"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Switch"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": -150
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 7
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": ""
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 50
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 100
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": -150
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "end"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "b c"
+}
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:triggerRangeChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "100",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "100",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+}
+]
+},
+{
+"model": "map_to_xbox",
+"name": "map_to_xbox-24-2",
+"initial": {
+"xbox_device_id": {
+"i": -1
+},
+"button_inverted": {
+"b": false
+},
+"trigger_range": {
+"s": "a"
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "False",
+"triggerRange": "'a'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "False",
+"trigger_range": "'a'"
+}
+},
+"steps": [
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 8
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 50
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 150
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": ""
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 150
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "press"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 4
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "a"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 0
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 8
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 1
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 50
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 4
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "end"
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 150
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 7
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": -1
+}
+],
+[
+"set",
+"xboxDeviceId",
+{
+"i": 3
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": false
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "release"
+}
+],
+[
+"set",
+"buttonInverted",
+{
+"b": true
+}
+],
+[
+"set",
+"triggerRange",
+{
+"s": "exclusive"
+}
+]
+],
+"results": [
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "False",
+"triggerRange": "'a'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "False",
+"trigger_range": "'a'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "8",
+"buttonInverted": "False",
+"triggerRange": "'a'"
+},
+"fields": {
+"xbox_device_id": "8",
+"button_inverted": "False",
+"trigger_range": "'a'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "8",
+"buttonInverted": "True",
+"triggerRange": "'a'"
+},
+"fields": {
+"xbox_device_id": "8",
+"button_inverted": "True",
+"trigger_range": "'a'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'a'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'a'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'a'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'a'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:triggerRangeChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "4",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "4",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "4",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "4",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "0",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "0",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "8",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "8",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "1",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "1",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "50",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "50",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "4",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "4",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "4",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "4",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "150",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "150",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "7",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "7",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "-1",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "-1",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:xboxDeviceIdChanged",
+"program:actionsChanged",
+"sig:targetChoicesChanged",
+"sig:cantSendTextChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "False",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "False",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:buttonInvertedChanged",
+"program:inputItemChanged:7"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"xboxDeviceId": "3",
+"buttonInverted": "True",
+"triggerRange": "'full'"
+},
+"fields": {
+"xbox_device_id": "3",
+"button_inverted": "True",
+"trigger_range": "'full'"
+}
+}
+}
+]
+},
+{
+"model": "merge_axis",
+"name": "merge_axis-24-0",
+"initial": {
+"label": {
+"s": ""
+},
+"operation": {
+"s": "average"
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+},
+"steps": [
+[
+"set",
+"operation",
+{
+"s": "center"
+}
+],
+[
+"set",
+"label",
+{
+"s": "start"
+}
+],
+[
+"set",
+"label",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"label",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"label",
+{
+"s": "a"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "start"
+}
+],
+[
+"set",
+"label",
+{
+"s": "press"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "press"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"label",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"label",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"label",
+{
+"s": ""
+}
+],
+[
+"set",
+"operation",
+{
+"s": ""
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Switch"
+}
+],
+[
+"set",
+"label",
+{
+"s": "center"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "center"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"label",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": ""
+}
+],
+[
+"set",
+"label",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Motion"
+}
+]
+],
+"results": [
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'center'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'start'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'start'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'combined'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'combined'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'b c'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'b c'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'b c'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'b c'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'start'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'start'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'press'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'press'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'press'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'press'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'press'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'press'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Resume'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Resume'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Toggle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Toggle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Toggle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Toggle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Toggle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Toggle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Toggle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Toggle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'b c'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'b c'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Bogus'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Bogus'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'exclusive'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'exclusive'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup ''"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup ''\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'button'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'button'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'switch'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'switch'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'center'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'center'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Cycle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Cycle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'center'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Cycle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Cycle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'motion'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'combat'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combat'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Combat'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Combat'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'default'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Combat'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Combat'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'combined'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combined'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Combat'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Combat'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Combat'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Combat'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup ''"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup ''\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Combat'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Combat'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Resume'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Resume'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'motion'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Resume'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Resume'",
+"operation": "'average'"
+}
+}
+}
+]
+},
+{
+"model": "merge_axis",
+"name": "merge_axis-24-1",
+"initial": {
+"label": {
+"s": ""
+},
+"operation": {
+"s": "average"
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+},
+"steps": [
+[
+"set",
+"operation",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"label",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Switch"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"label",
+{
+"s": "start"
+}
+],
+[
+"set",
+"label",
+{
+"s": "start"
+}
+],
+[
+"set",
+"label",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"label",
+{
+"s": "start"
+}
+],
+[
+"set",
+"label",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"label",
+{
+"s": ""
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "release"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "end"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "center"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"label",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"label",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "release"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Cycle"
+}
+],
+[
+"set",
+"label",
+{
+"s": "release"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "end"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "end"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Combat"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "release"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Cycle"
+}
+]
+],
+"results": [
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'default'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'motion'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'exclusive'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'exclusive'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'exclusive'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'exclusive'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Cycle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Cycle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Cycle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Cycle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'switch'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'switch'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Cycle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Cycle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Cycle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Cycle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'start'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'start'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'start'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'start'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'exclusive'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'exclusive'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'start'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'start'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'b c'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'b c'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'release'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'release'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'a'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'a'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'pause'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'pause'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'button'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'button'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'motion'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'center'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'pause'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'pause'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'motion'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'b c'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'b c'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Toggle'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Toggle'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'one-end'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'one-end'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'release'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'release'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'one-end'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'one-end'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'default'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'one-end'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'one-end'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'one-end'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'one-end'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'exclusive'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'exclusive'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'combat'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combat'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'motion'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'motion'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'release'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'release'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'cycle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'cycle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'release'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'release'",
+"operation": "'average'"
+}
+}
+}
+]
+},
+{
+"model": "merge_axis",
+"name": "merge_axis-24-2",
+"initial": {
+"label": {
+"s": ""
+},
+"operation": {
+"s": "average"
+}
+},
+"first_mode": "Default",
+"enumeration_index": 7,
+"state0": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+},
+"steps": [
+[
+"set",
+"label",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Switch"
+}
+],
+[
+"set",
+"label",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"label",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "press"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"label",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "center"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Pause"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "b c"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"label",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"label",
+{
+"s": "center"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "exclusive"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Resume"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Default"
+}
+],
+[
+"set",
+"label",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"label",
+{
+"s": ""
+}
+],
+[
+"set",
+"label",
+{
+"s": "Motion"
+}
+],
+[
+"set",
+"label",
+{
+"s": "press"
+}
+],
+[
+"set",
+"label",
+{
+"s": "end"
+}
+],
+[
+"set",
+"label",
+{
+"s": "one-end"
+}
+],
+[
+"set",
+"label",
+{
+"s": "a"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Button"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "center"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Switch"
+}
+],
+[
+"set",
+"label",
+{
+"s": "combined"
+}
+],
+[
+"set",
+"label",
+{
+"s": "Bogus"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Toggle"
+}
+],
+[
+"set",
+"operation",
+{
+"s": "Default"
+}
+]
+],
+"results": [
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'exclusive'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'exclusive'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'switch'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'switch'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'a'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'a'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'a'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'a'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'default'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'press'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'press'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'one-end'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'one-end'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'center'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'b c'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'b c'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'bogus'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'bogus'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Pause'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Pause'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'exclusive'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'exclusive'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'center'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'center'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Button'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Button'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'exclusive'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'exclusive'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Button'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Button'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'combined'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'combined'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Button'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Button'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Resume'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Resume'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Default'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Default'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Default'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Default'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'default'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Default'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Default'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'combined'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'combined'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "''",
+"operation": "'average'"
+},
+"fields": {
+"label": "''",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Motion'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Motion'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'press'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'press'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'end'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'end'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'one-end'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'one-end'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'button'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'button'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'center'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'center'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'a'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'a'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Switch'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Switch'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'combined'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'combined'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"program:actionsChanged",
+"sig:modelChanged"
+],
+"error": null,
+"ret": null,
+"state": {
+"props": {
+"label": "'Bogus'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Bogus'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Bogus'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Bogus'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'toggle'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'toggle'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Bogus'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Bogus'",
+"operation": "'average'"
+}
+}
+},
+{
+"effects": [
+"log:ERROR:MergeOperation: invalid value in lookup 'default'"
+],
+"error": "GremlinError: \"MergeOperation: invalid value in lookup 'default'\"",
+"ret": null,
+"state": {
+"props": {
+"label": "'Bogus'",
+"operation": "'average'"
+},
+"fields": {
+"label": "'Bogus'",
+"operation": "'average'"
+}
+}
+}
+]
+},
+{
 "model": "root",
 "name": "root-24-0",
 "initial": {},
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {},
 "fields": {}
@@ -52499,6 +62915,7 @@
 "name": "root-24-1",
 "initial": {},
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {},
 "fields": {}
@@ -52511,6 +62928,7 @@
 "name": "root-24-2",
 "initial": {},
 "first_mode": "Default",
+"enumeration_index": 7,
 "state0": {
 "props": {},
 "fields": {}

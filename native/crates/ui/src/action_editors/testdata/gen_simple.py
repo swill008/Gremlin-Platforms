@@ -170,6 +170,39 @@ MODELS: dict[str, dict[str, Any]] = {
         fields=[("button_count", "i")],
         calls=[("buttonName", ["i"])],
     ),
+    "map_to_vjoy": dict(
+        it=InputType.JoystickAxis,
+        props=[
+            ("vjoyDeviceId", "i"),
+            ("vjoyInputId", "i"),
+            ("vjoyInputType", "s"),
+            ("axisMode", "s"),
+            ("axisScaling", "f"),
+            ("buttonInverted", "b"),
+        ],
+        fields=[
+            ("vjoy_device_id", "i"),
+            ("vjoy_input_id", "i"),
+            ("vjoy_input_type", "it"),
+            ("axis_mode", "am"),
+            ("axis_scaling", "f"),
+            ("button_inverted", "b"),
+        ],
+    ),
+    "map_to_xbox": dict(
+        it=InputType.JoystickButton,
+        props=[("xboxDeviceId", "i"), ("buttonInverted", "b"), ("triggerRange", "s")],
+        fields=[
+            ("xbox_device_id", "i"),
+            ("button_inverted", "b"),
+            ("trigger_range", "s"),
+        ],
+    ),
+    "merge_axis": dict(
+        it=InputType.JoystickAxis,
+        props=[("label", "s"), ("operation", "s")],
+        fields=[("label", "s"), ("operation", "mo")],
+    ),
     "root": dict(it=InputType.JoystickButton, props=[], fields=[]),
 }
 
@@ -200,6 +233,7 @@ POOLS: dict[str, list[Any]] = {
         "Combat",
     ],
     "l": [[], ["Default"], ["A", "B"], ["Default", "Combat", "Extra"]],
+    "b": [True, False],
 }
 
 
@@ -217,8 +251,18 @@ def typed(value: Any) -> dict:
     return {"l": list(value)}
 
 
-def view(value: Any) -> Any:
+def view(value: Any, kind: str = "") -> Any:
     """A field's value as the golden shows it (enums by name; actions by id)."""
+    if kind == "it":
+        return InputType.to_string(value)
+    if kind == "mo":
+        from action_plugins.merge_axis import MergeOperation
+
+        return MergeOperation.to_string(value)
+    if kind == "am":
+        from gremlin.types import AxisMode
+
+        return AxisMode.to_string(value)
     if isinstance(value, enum.Enum):
         # A string enum (Text to Speech's queue mode) by value; the others by name.
         return value.value if isinstance(value, str) else value.name
@@ -260,6 +304,10 @@ class Binding(QtCore.QObject):
         self.rec = rec
         self.behavior_type = it
         self.input_item_binding = SimpleNamespace(input_item=None, library=Library(rec))
+        self._parent = SimpleNamespace(enumeration_index=7)
+
+    def parent(self) -> Any:
+        return self._parent
 
     def sync_data(self) -> None:
         self.rec.append("backend:binding.sync_data:")
@@ -281,6 +329,10 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     logger.handlers = [_Recorder(rec)]
     mod = importlib.import_module(f"action_plugins.{name}")
     model_mod = importlib.import_module(f"action_plugins.{name}.model")
+    # No real vJoy: a profile on a PC without vJoy starts at vJoy 1, input 1.
+    from gremlin import device_initialization
+
+    device_initialization.output_vjoy_devices = lambda: []
     data = mod.create(spec["it"])
     shared_state.current_profile = SimpleNamespace(
         modes=SimpleNamespace(first_mode="Default")
@@ -290,7 +342,7 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     # Start values: a variant gets other numbers than the defaults.
     if variant:
         for field, kind in spec["fields"]:
-            if kind in ("f", "i", "s") and rng.random() < 0.6:
+            if kind in ("f", "i", "s", "b") and rng.random() < 0.6:
                 setattr(data, field, make_value(rng, kind))
         if name == "chain":
             data.chain_sequences = [
@@ -313,15 +365,18 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
     program_signal.actionsChanged.connect(
         lambda *a: rec.append("program:actionsChanged")
     )
+    program_signal.inputItemChanged.connect(
+        lambda i: rec.append(f"program:inputItemChanged:{i}")
+    )
 
     def state() -> dict:
         props = {}
         for qml, _kind in spec["props"] + spec.get("readonly", []):
             props[qml] = repr(view(getattr(model, qml)))
-        fields = {f: repr(view(getattr(data, f))) for f, _ in spec["fields"]}
+        fields = {f: repr(view(getattr(data, f), k)) for f, k in spec["fields"]}
         return {"props": props, "fields": fields}
 
-    initial = {f: typed(view(getattr(data, f))) for f, _ in spec["fields"]}
+    initial = {f: typed(view(getattr(data, f), k)) for f, k in spec["fields"]}
     state0 = state()
     steps = []
     ops = [("set", q, k) for q, k in spec["props"]] + [
@@ -367,6 +422,7 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
         "name": f"{name}-{seed}-{variant}",
         "initial": initial,
         "first_mode": "Default",
+        "enumeration_index": 7,
         "state0": state0,
         "steps": steps,
         "results": results,
