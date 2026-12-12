@@ -42,6 +42,7 @@ use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::py_repr::{str_repr, value_repr, value_str};
 use gremlin_core::references::IdKey;
 use serde_json::Value;
+use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// `MAX_RECENT_PROFILES` in Python: the Recent list keeps this many.
@@ -220,18 +221,18 @@ fn py_bool(value: bool) -> String {
 
 /// `Backend`'s state and rules.
 pub struct BackendRules {
-    pub ui_state: UiStateRules,
-    starting: bool,
-    wanted_active: bool,
-    autoload_held: Option<String>,
-    autoload_missing: BTreeSet<String>,
-    load_problem: String,
-    save_failure: String,
-    save_problem: String,
-    action_state: BTreeMap<(String, i64), bool>,
-    recovery_offer: Option<Value>,
-    command_list_set: bool,
-    command_run_set: bool,
+    ui_state: RefCell<UiStateRules>,
+    starting: Cell<bool>,
+    wanted_active: Cell<bool>,
+    autoload_held: RefCell<Option<String>>,
+    autoload_missing: RefCell<BTreeSet<String>>,
+    load_problem: RefCell<String>,
+    save_failure: RefCell<String>,
+    save_problem: RefCell<String>,
+    action_state: RefCell<BTreeMap<(String, i64), bool>>,
+    recovery_offer: RefCell<Option<Value>>,
+    command_list_set: Cell<bool>,
+    command_run_set: Cell<bool>,
 }
 
 impl Default for BackendRules {
@@ -243,18 +244,18 @@ impl Default for BackendRules {
 impl BackendRules {
     pub fn new() -> Self {
         Self {
-            ui_state: UiStateRules::new(),
-            starting: false,
-            wanted_active: false,
-            autoload_held: None,
-            autoload_missing: BTreeSet::new(),
-            load_problem: String::new(),
-            save_failure: String::new(),
-            save_problem: String::new(),
-            action_state: BTreeMap::new(),
-            recovery_offer: None,
-            command_list_set: false,
-            command_run_set: false,
+            ui_state: RefCell::new(UiStateRules::new()),
+            starting: Cell::new(false),
+            wanted_active: Cell::new(false),
+            autoload_held: RefCell::new(None),
+            autoload_missing: RefCell::new(BTreeSet::new()),
+            load_problem: RefCell::new(String::new()),
+            save_failure: RefCell::new(String::new()),
+            save_problem: RefCell::new(String::new()),
+            action_state: RefCell::new(BTreeMap::new()),
+            recovery_offer: RefCell::new(None),
+            command_list_set: Cell::new(false),
+            command_run_set: Cell::new(false),
         }
     }
 
@@ -262,61 +263,68 @@ impl BackendRules {
 
     /// `_starting`: Run was pressed and `runStarted` is not back yet.
     pub fn starting(&self) -> bool {
-        self.starting
+        self.starting.get()
+    }
+
+    /// The UIState's rules; a borrow is held only for the one call made on it, never across a
+    /// call out to the host, so a handler may read or change it from inside a signal.
+    pub fn ui(&self) -> std::cell::RefMut<'_, UiStateRules> {
+        self.ui_state.borrow_mut()
     }
 
     /// `_wanted_active`: what the last Run or Stop asked for.
     pub fn wanted_active(&self) -> bool {
-        self.wanted_active
+        self.wanted_active.get()
     }
 
-    pub fn set_wanted_active(&mut self, value: bool) {
-        self.wanted_active = value;
+    pub fn set_wanted_active(&self, value: bool) {
+        self.wanted_active.set(value);
     }
 
     /// `_recovery_offer`: the recovery copy waiting to be offered.
-    pub fn recovery_offer(&self) -> Option<&Value> {
-        self.recovery_offer.as_ref()
+    pub fn recovery_offer(&self) -> Option<Value> {
+        self.recovery_offer.borrow().clone()
     }
 
-    pub fn autoload_held(&self) -> Option<&str> {
-        self.autoload_held.as_deref()
+    pub fn autoload_held(&self) -> Option<String> {
+        self.autoload_held.borrow().clone()
     }
 
     pub fn autoload_missing(&self) -> Vec<String> {
-        self.autoload_missing.iter().cloned().collect()
+        self.autoload_missing.borrow().iter().cloned().collect()
     }
 
     /// `_load_problem`: why the last profile load failed (the profile loading, still
     /// Python's, sets it).
-    pub fn load_problem(&self) -> &str {
-        &self.load_problem
+    pub fn load_problem(&self) -> String {
+        self.load_problem.borrow().clone()
     }
 
-    pub fn set_load_problem(&mut self, text: &str) {
-        self.load_problem = text.to_owned();
+    pub fn set_load_problem(&self, text: &str) {
+        *self.load_problem.borrow_mut() = text.to_owned();
     }
 
-    pub fn save_failure(&self) -> &str {
-        &self.save_failure
+    pub fn save_failure(&self) -> String {
+        self.save_failure.borrow().clone()
     }
 
     /// `saveProfile` starts with both cleared; its failure texts are set through these.
-    pub fn set_save_texts(&mut self, problem: &str, failure: &str) {
-        self.save_problem = problem.to_owned();
-        self.save_failure = failure.to_owned();
+    pub fn set_save_texts(&self, problem: &str, failure: &str) {
+        *self.save_problem.borrow_mut() = problem.to_owned();
+        *self.save_failure.borrow_mut() = failure.to_owned();
     }
 
     /// `setCommandBridge(list_fn, run_fn)`: whether each function was handed over.
-    pub fn set_command_bridge(&mut self, list_set: bool, run_set: bool) {
-        self.command_list_set = list_set;
-        self.command_run_set = run_set;
+    pub fn set_command_bridge(&self, list_set: bool, run_set: bool) {
+        self.command_list_set.set(list_set);
+        self.command_run_set.set(run_set);
     }
 
     /// Hands the UIState's signals to the host in order, as Python sends them from inside the
     /// Backend's own methods.
-    pub fn flush_ui(&mut self, host: &mut dyn BackendHost) {
-        for emit in self.ui_state.take_emits() {
+    pub fn flush_ui(&self, host: &mut dyn BackendHost) {
+        let emits = self.ui_state.borrow_mut().take_emits();
+        for emit in emits {
             let name = match emit {
                 UiEmit::DeviceChanged => "ui:deviceChanged",
                 UiEmit::InputChanged => "ui:inputChanged",
@@ -350,14 +358,14 @@ impl BackendRules {
     }
 
     /// `toggleActiveState` (slot).
-    pub fn toggle_active_state(&mut self, host: &mut dyn BackendHost) -> Result<(), PyError> {
-        self.activate_gremlin(host, !self.wanted_active)
+    pub fn toggle_active_state(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+        self.activate_gremlin(host, !self.wanted_active.get())
     }
 
     /// `activate_gremlin(activate)`: Run (true) or Stop (false), sent to the input thread
     /// without waiting. The `finally` block runs even when the body raised.
     pub fn activate_gremlin(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         activate: bool,
     ) -> Result<(), PyError> {
@@ -365,49 +373,50 @@ impl BackendRules {
         let body = self.activate_body(host, activate);
         if !host.input_is_running() || host.input_is_inline() {
             // Done already, on this thread: show it now.
-            self.starting = false;
-            self.wanted_active = host.runner_is_running();
+            self.starting.set(false);
+            let running = host.runner_is_running();
+            self.wanted_active.set(running);
             Self::sync_run_highlight_hold(host);
         }
         host.emit("activityChanged", &[]);
         body
     }
 
-    fn activate_body(&mut self, host: &mut dyn BackendHost, activate: bool) -> Result<(), PyError> {
+    fn activate_body(&self, host: &mut dyn BackendHost, activate: bool) -> Result<(), PyError> {
         if activate {
             host.hold_highlight("run");
             // A copy taken now: edits apply at the next Run (answer 6a).
             let snapshot = host.profile_snapshot()?;
-            self.starting = true;
-            self.wanted_active = true;
-            let mode = self.ui_state.current_mode().to_owned();
+            self.starting.set(true);
+            self.wanted_active.set(true);
+            let mode = self.ui_state.borrow().current_mode().to_owned();
             // Inline: logged and shown by the runner, which has stopped.
             let _ = Self::to_input(host, &InputCommand::Start { snapshot, mode });
             Ok(())
         } else {
-            self.starting = false;
-            self.wanted_active = false;
+            self.starting.set(false);
+            self.wanted_active.set(false);
             Self::to_input(host, &InputCommand::Stop)
         }
     }
 
     /// `_on_run_started(ok, error)`: the input thread has started the Run, or it failed and
     /// stopped.
-    pub fn on_run_started(&mut self, host: &mut dyn BackendHost, ok: bool, error: &str) {
+    pub fn on_run_started(&self, host: &mut dyn BackendHost, ok: bool, error: &str) {
         host.assert_main("Backend._on_run_started");
-        if !ok && self.starting {
-            self.wanted_active = false;
+        if !ok && self.starting.get() {
+            self.wanted_active.set(false);
         }
-        self.starting = false;
+        self.starting.set(false);
         Self::sync_run_highlight_hold(host);
         host.emit("activityChanged", &[]);
         host.emit("runStartHandled", &[py_bool(ok), error.to_owned()]);
     }
 
     /// `_on_run_stopped()`.
-    pub fn on_run_stopped(&mut self, host: &mut dyn BackendHost) {
+    pub fn on_run_stopped(&self, host: &mut dyn BackendHost) {
         host.assert_main("Backend._on_run_stopped");
-        if self.starting {
+        if self.starting.get() {
             // Stop then Run pressed quickly: the Stop's answer came first; the Run's
             // runStarted still follows.
             host.emit("runStopHandled", &[]);
@@ -422,7 +431,7 @@ impl BackendRules {
 
     /// `_device_change`: what a device change does to a running profile
     /// (D-12-SWITCH-OFF-NO-RELOAD).
-    pub fn device_change(&mut self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+    pub fn device_change(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
         if host.devices_switching() {
             host.trace_screen_saver(
                 "device change: profile kept running (devices being \
@@ -434,7 +443,7 @@ impl BackendRules {
         match behavior.as_str() {
             Some("Disable") => self.activate_gremlin(host, false)?,
             Some("Ignore") => {}
-            Some("Reload") if self.wanted_active => {
+            Some("Reload") if self.wanted_active.get() => {
                 self.activate_gremlin(host, false)?;
                 self.activate_gremlin(host, true)?;
             }
@@ -444,16 +453,18 @@ impl BackendRules {
     }
 
     /// `_on_mode_changed(name)`; `None` is Python's `None`.
-    pub fn on_mode_changed(&mut self, host: &mut dyn BackendHost, name: Option<&str>) {
+    pub fn on_mode_changed(&self, host: &mut dyn BackendHost, name: Option<&str>) {
         host.assert_main("Backend._on_mode_changed");
-        self.ui_state.set_current_mode(name.unwrap_or(""));
+        self.ui_state
+            .borrow_mut()
+            .set_current_mode(name.unwrap_or(""));
         self.flush_ui(host);
         host.emit("propertyChanged", &[]);
     }
 
     /// `selectMode(mode_name)`: the toolbar's mode pick.
     pub fn select_mode(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         mode_name: Option<&str>,
     ) -> Result<(), PyError> {
@@ -462,7 +473,7 @@ impl BackendRules {
         if !host.mode_names().iter().any(|n| n == name) {
             return Ok(());
         }
-        self.ui_state.set_current_mode(name);
+        self.ui_state.borrow_mut().set_current_mode(name);
         self.flush_ui(host);
         // The stack changes on the input thread; mode_changed comes back. The command may
         // run here; Python does not catch what it raises.
@@ -477,8 +488,12 @@ impl BackendRules {
     }
 
     /// `_note_missing_once`: the missing-file notice, once per file.
-    fn note_missing_once(&mut self, host: &mut dyn BackendHost, profile_path: &str) {
-        if self.autoload_missing.insert(profile_path.to_owned()) {
+    fn note_missing_once(&self, host: &mut dyn BackendHost, profile_path: &str) {
+        let first = self
+            .autoload_missing
+            .borrow_mut()
+            .insert(profile_path.to_owned());
+        if first {
             host.emit(
                 "notify",
                 &[
@@ -494,7 +509,7 @@ impl BackendRules {
 
     /// `_active_process_changed_cb(path)`: the program in front changed.
     pub fn active_process_changed(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         path: &str,
     ) -> Result<(), PyError> {
@@ -537,7 +552,7 @@ impl BackendRules {
         }
         let Some(profile_path) = profile_path else {
             // Stop the profile, or Keep running (02 S90).
-            if self.wanted_active && Self::no_profile_action(host) != "keep" {
+            if self.wanted_active.get() && Self::no_profile_action(host) != "keep" {
                 self.activate_gremlin(host, false)?;
             }
             return Ok(());
@@ -547,12 +562,13 @@ impl BackendRules {
             if host.has_unsaved_changes() {
                 // The open profile isn't this program's: it stops, as when the file is
                 // missing (GL-150, 04 Q3).
-                if self.wanted_active && Self::no_profile_action(host) != "keep" {
+                if self.wanted_active.get() && Self::no_profile_action(host) != "keep" {
                     self.activate_gremlin(host, false)?;
                 }
                 // Never switch over unsaved edits; say so once per profile.
-                if self.autoload_held.as_deref() != Some(profile_path.as_str()) {
-                    self.autoload_held = Some(profile_path.clone());
+                let held = self.autoload_held.borrow().clone();
+                if held.as_deref() != Some(profile_path.as_str()) {
+                    *self.autoload_held.borrow_mut() = Some(profile_path.clone());
                     host.emit(
                         "notify",
                         &[
@@ -571,13 +587,13 @@ impl BackendRules {
             if own {
                 // A program's own profile opened: notices may show again. Not for the
                 // default, which stands in for a missing file.
-                self.autoload_held = None;
-                self.autoload_missing.clear();
+                *self.autoload_held.borrow_mut() = None;
+                self.autoload_missing.borrow_mut().clear();
             }
             self.activate_gremlin(host, false)?;
             host.load_profile_slot(&profile_path);
         }
-        if !self.wanted_active {
+        if !self.wanted_active.get() {
             self.activate_gremlin(host, true)?;
         }
         Ok(())
@@ -587,7 +603,7 @@ impl BackendRules {
 
     /// `_highlight_input(event)`: the device page that is open moves its highlight to the
     /// input the stick moved.
-    pub fn highlight_input(&mut self, host: &mut dyn BackendHost, event: &HighlightEvent) {
+    pub fn highlight_input(&self, host: &mut dyn BackendHost, event: &HighlightEvent) {
         host.assert_main("Backend._highlight_input");
         if !py_truthy(&host.config_value("ui.general.input-highlighting"))
             || host.suspend_highlight()
@@ -605,16 +621,17 @@ impl BackendRules {
         if !host.should_process() {
             return;
         }
-        if self.ui_state.current_room() == "status" {
+        if self.ui_state.borrow().current_room() == "status" {
             return;
         }
         // Highlighting stays on the device page that is open.
-        let same_device = matches!(self.ui_state.current_input(), CurrentInput::Set(_))
+        let same_device = matches!(self.ui_state.borrow().current_input(), CurrentInput::Set(_))
             && self
                 .ui_state
+                .borrow()
                 .current_input_guid()
                 .is_some_and(|g| guid_key(g) == guid_key(&event.device_guid));
-        if self.ui_state.current_tab() != "physical" || !same_device {
+        if self.ui_state.borrow().current_tab() != "physical" || !same_device {
             return;
         }
         let identifier = InputIdentifier::new(
@@ -637,14 +654,14 @@ impl BackendRules {
 
     /// `_command_bridge`: both functions handed over and callable.
     fn command_bridge(&self, host: &mut dyn BackendHost) -> bool {
-        if !self.command_list_set || !self.command_run_set {
+        if !self.command_list_set.get() || !self.command_run_set.get() {
             return false;
         }
         host.js_callable("list") && host.js_callable("run")
     }
 
     /// `command_list()`: [{id, text, group, window}] in menu order.
-    pub fn command_list(&mut self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, PyError> {
+    pub fn command_list(&self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, PyError> {
         host.assert_main("Backend.command_list");
         if !self.command_bridge(host) {
             return Err(Self::commands_not_ready());
@@ -674,7 +691,7 @@ impl BackendRules {
     /// `run_command_id(command_id)`: runs a menu command by its id; false when it can't be
     /// used now.
     pub fn run_command_id(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         command_id: &str,
     ) -> Result<bool, PyError> {
@@ -708,14 +725,14 @@ impl BackendRules {
     }
 
     /// The control API call `commands`.
-    pub fn api_commands(&mut self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, PyError> {
+    pub fn api_commands(&self, host: &mut dyn BackendHost) -> Result<Vec<CommandRow>, PyError> {
         self.command_list(host)
     }
 
     /// The control API call `command.run` {id}: an id that isn't a main window command is an
     /// error; a known one that can't be used now answers ran false.
     pub fn api_command_run(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         args: Option<&Value>,
     ) -> Result<bool, PyError> {
@@ -756,38 +773,44 @@ impl BackendRules {
     /// `last_save_problem()`: the file a save could not write, or why the profile's own
     /// write failed.
     pub fn last_save_problem(&self) -> String {
-        if !self.save_problem.is_empty() {
-            self.save_problem.clone()
+        let problem = self.save_problem.borrow().clone();
+        if !problem.is_empty() {
+            problem
         } else {
-            self.save_failure.clone()
+            self.save_failure.borrow().clone()
         }
     }
 
     /// `saveProblem()` (slot).
     pub fn save_problem(&self) -> String {
-        self.save_problem.clone()
+        self.save_problem.borrow().clone()
     }
 
     /// `isActionExpanded(uuid_str, index)`: expanded unless it was closed.
     pub fn is_action_expanded(&self, uuid_str: &str, index: i64) -> Result<bool, PyError> {
         let key = (py_uuid(uuid_str)?, index);
-        Ok(self.action_state.get(&key).copied().unwrap_or(true))
+        Ok(self
+            .action_state
+            .borrow()
+            .get(&key)
+            .copied()
+            .unwrap_or(true))
     }
 
     /// `setIsActionExpanded(uuid_str, index, is_expanded)`.
     pub fn set_is_action_expanded(
-        &mut self,
+        &self,
         uuid_str: &str,
         index: i64,
         is_expanded: bool,
     ) -> Result<(), PyError> {
         let key = (py_uuid(uuid_str)?, index);
-        self.action_state.insert(key, is_expanded);
+        self.action_state.borrow_mut().insert(key, is_expanded);
         Ok(())
     }
 
     /// `_record_profile_use(path)`: the profile is the most recently used one.
-    pub fn record_profile_use(&mut self, host: &mut dyn BackendHost, path: &str) {
+    pub fn record_profile_use(&self, host: &mut dyn BackendHost, path: &str) {
         host.config_set(
             "global.internal.last-profile",
             &Value::String(path.to_owned()),
@@ -805,8 +828,8 @@ impl BackendRules {
     // ---- profile files: save, load, new (04 S19, S94, GL-157) -------------------------
 
     /// `_set_recovery_offer(offer)`.
-    fn set_recovery_offer(&mut self, host: &mut dyn BackendHost, offer: Option<Value>) {
-        self.recovery_offer = offer;
+    fn set_recovery_offer(&self, host: &mut dyn BackendHost, offer: Option<Value>) {
+        *self.recovery_offer.borrow_mut() = offer;
         host.emit("recoveryOfferChanged", &[]);
     }
 
@@ -814,13 +837,14 @@ impl BackendRules {
     /// was but another file its Save writes was not, the profile still counts as saved at
     /// the path and the message naming that file is shown and kept in `saveProblem`. Never
     /// raises.
-    pub fn save_profile(&mut self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
-        self.save_problem = String::new();
+    pub fn save_profile(&self, host: &mut dyn BackendHost, qml_url: Option<&str>) -> bool {
+        *self.save_problem.borrow_mut() = String::new();
         // Why the profile itself wasn't written, for last_save_problem only.
-        self.save_failure = String::new();
+        *self.save_failure.borrow_mut() = String::new();
         let path = host.to_local_path(qml_url);
         if path.is_empty() || path == "." {
-            self.save_failure = "The profile wasn't saved: it has no file.".to_owned();
+            *self.save_failure.borrow_mut() =
+                "The profile wasn't saved: it has no file.".to_owned();
             return false;
         }
         // Written first: a save that fails leaves the profile on its file.
@@ -840,7 +864,7 @@ impl BackendRules {
                 } else {
                     reason
                 };
-                self.save_failure = format!("The profile wasn't saved: {reason}.");
+                *self.save_failure.borrow_mut() = format!("The profile wasn't saved: {reason}.");
                 return false;
             }
         }
@@ -851,7 +875,7 @@ impl BackendRules {
                 "Persist profile save failed path=WindowsPath({}) reason='file missing after write'",
                 str_repr(&path.replace('\\', "/"))
             ));
-            self.save_failure =
+            *self.save_failure.borrow_mut() =
                 format!("The profile wasn't saved: '{path}' isn't there after writing.");
             return false;
         }
@@ -859,13 +883,16 @@ impl BackendRules {
         host.recovery_saved(&path);
         host.emit("windowTitleChanged", &[]);
         if let Some((message, failed)) = incomplete {
-            self.save_problem = message;
+            *self.save_problem.borrow_mut() = message;
             let failed = Value::Array(failed.into_iter().map(Value::String).collect());
             host.persist_log(&format!(
                 "Persist profile save incomplete path={path} failed={}",
                 value_repr(&failed)
             ));
-            host.emit("notify", &["Save".to_owned(), self.save_problem.clone()]);
+            host.emit(
+                "notify",
+                &["Save".to_owned(), self.save_problem.borrow().clone()],
+            );
             return false;
         }
         host.persist_log(&format!("Persist profile save ok path={path}"));
@@ -947,7 +974,7 @@ impl BackendRules {
 
     /// `_read_profile(fpath)`: makes the profile at fpath the open one; raises when it can't
     /// be read (the open profile stays then).
-    pub fn read_profile(&mut self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+    pub fn read_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
         host.profile_create_pending();
         host.profile_from_xml(fpath)?;
         let folder = ntpath_dirname(fpath);
@@ -973,14 +1000,14 @@ impl BackendRules {
     /// `_load_profile(fpath, report)`: opens a profile; false if it couldn't. With
     /// `report` false the reason is kept in `load_problem` for the caller to show.
     pub fn load_profile_file(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         fpath: &str,
         report: bool,
     ) -> Result<bool, PyError> {
-        self.load_problem = String::new();
+        *self.load_problem.borrow_mut() = String::new();
         if !host.isfile(fpath) {
-            self.load_problem = "The file isn't there any more.".to_owned();
+            *self.load_problem.borrow_mut() = "The file isn't there any more.".to_owned();
             if report {
                 host.display_error(
                     &format!("Could not load the profile {fpath}: the file does not exist."),
@@ -1011,7 +1038,7 @@ impl BackendRules {
             if !reopened {
                 self.new_profile(host)?;
             }
-            self.load_problem = reason.clone();
+            *self.load_problem.borrow_mut() = reason.clone();
             if report {
                 let tail = if reopened {
                     format!("The profile you had open ({previous}) is open again.")
@@ -1029,7 +1056,7 @@ impl BackendRules {
     }
 
     /// `newProfile()` (slot).
-    pub fn new_profile(&mut self, host: &mut dyn BackendHost) -> Result<(), PyError> {
+    pub fn new_profile(&self, host: &mut dyn BackendHost) -> Result<(), PyError> {
         self.activate_gremlin(host, false)?;
         // The open profile's edits were saved or discarded (or there were none): this
         // session's recovery copies go.
@@ -1046,14 +1073,14 @@ impl BackendRules {
 
     /// `_opened_by_user(path)`: a profile opened after Save / Discard: the copies this
     /// session kept of the one before go, and this one's copy (a crash's) is offered.
-    fn opened_by_user(&mut self, host: &mut dyn BackendHost, path: &str) {
+    fn opened_by_user(&self, host: &mut dyn BackendHost, path: &str) {
         host.recovery_forget_session();
         let offer = host.recovery_offer_for(Some(path));
         self.set_recovery_offer(host, offer);
     }
 
     /// `loadProfile(fpath)` (slot; the real one, not the auto-load seam).
-    pub fn load_profile(&mut self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
+    pub fn load_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<(), PyError> {
         let local = host.to_local_path(Some(fpath));
         if self.load_profile_file(host, &local, true)? {
             self.record_profile_use(host, &local);
@@ -1067,7 +1094,7 @@ impl BackendRules {
     /// `loadRecentProfile(fpath)` (slot): as `load_profile`, but one that doesn't open is
     /// reported through `recentProfileFailed` (GL-157, 04 Q15, S19).
     pub fn load_recent_profile(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         fpath: &str,
     ) -> Result<(), PyError> {
@@ -1078,7 +1105,7 @@ impl BackendRules {
         } else {
             host.emit(
                 "recentProfileFailed",
-                &[local.clone(), self.load_problem.clone()],
+                &[local.clone(), self.load_problem.borrow().clone()],
             );
         }
         host.emit("profileChanged", &[]);
@@ -1089,7 +1116,7 @@ impl BackendRules {
     /// `openLastProfile(fpath)`: at start, open the profile used last; if it won't open,
     /// say why once (`lastProfileFailed`).
     pub fn open_last_profile(
-        &mut self,
+        &self,
         host: &mut dyn BackendHost,
         fpath: &str,
     ) -> Result<(), PyError> {
@@ -1105,7 +1132,7 @@ impl BackendRules {
         } else {
             host.emit(
                 "lastProfileFailed",
-                &[local.clone(), self.load_problem.clone()],
+                &[local.clone(), self.load_problem.borrow().clone()],
             );
         }
         host.emit("profileChanged", &[]);
@@ -1115,11 +1142,7 @@ impl BackendRules {
 
     /// `run_profile(fpath)`: Stop, open the profile at fpath and Run it; false when it
     /// didn't open.
-    pub fn run_profile(
-        &mut self,
-        host: &mut dyn BackendHost,
-        fpath: &str,
-    ) -> Result<bool, PyError> {
+    pub fn run_profile(&self, host: &mut dyn BackendHost, fpath: &str) -> Result<bool, PyError> {
         host.assert_main("Backend.run_profile");
         let local = host.to_local_path(Some(fpath));
         let loaded = self.load_profile_file(host, &local, true)?;
@@ -1135,7 +1158,7 @@ impl BackendRules {
     }
 
     /// `forgetProfile(fpath)`: takes a profile off the start-up and Recent lists.
-    pub fn forget_profile(&mut self, host: &mut dyn BackendHost, fpath: &str) {
+    pub fn forget_profile(&self, host: &mut dyn BackendHost, fpath: &str) {
         let value = host.config_value("global.internal.last-profile");
         let last = if py_truthy(&value) {
             value_str(&value)

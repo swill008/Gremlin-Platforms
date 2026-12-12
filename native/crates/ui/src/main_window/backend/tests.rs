@@ -435,7 +435,7 @@ fn event_of(spec: &Value) -> HighlightEvent {
 fn backend_matches_python_op_by_op() {
     let golden = golden();
     let defaults = golden["defaults"].clone();
-    let mut rules = BackendRules::new();
+    let rules = BackendRules::new();
     let mut persistent: BTreeMap<String, Value> = defaults["config"]
         .as_object()
         .unwrap()
@@ -524,16 +524,16 @@ fn backend_matches_python_op_by_op() {
             }
             "highlight" => rules.highlight_input(&mut host, &event_of(&args[0])),
             "setRoom" => {
-                rules.ui_state.set_current_room(args[0].as_str().unwrap());
+                rules.ui().set_current_room(args[0].as_str().unwrap());
                 rules.flush_ui(&mut host);
             }
             "setTab" => {
-                rules.ui_state.set_current_tab(args[0].as_str().unwrap());
+                rules.ui().set_current_tab(args[0].as_str().unwrap());
                 rules.flush_ui(&mut host);
             }
             "setDevice" => {
                 let guid = args[0].as_str().unwrap();
-                rules.ui_state.set_current_device(guid);
+                rules.ui().set_current_device(guid);
                 kept += 1;
                 let ident = InputIdentifier::new(
                     Some(guid),
@@ -541,7 +541,7 @@ fn backend_matches_python_op_by_op() {
                     Some(IdKey::Num(1)),
                 );
                 rules
-                    .ui_state
+                    .ui()
                     .set_current_input(Some((kept as Handle, ident)), 0);
                 rules.flush_ui(&mut host);
             }
@@ -644,7 +644,7 @@ fn backend_matches_python_op_by_op() {
             "{at}: wanted"
         );
         assert_eq!(
-            rules.autoload_held(),
+            rules.autoload_held().as_deref(),
             state["autoload_held"].as_str(),
             "{at}: held"
         );
@@ -664,22 +664,22 @@ fn backend_matches_python_op_by_op() {
             "{at}"
         );
         assert_eq!(
-            rules.ui_state.current_mode(),
+            rules.ui().current_mode(),
             state["ui_mode"].as_str().unwrap(),
             "{at}"
         );
         assert_eq!(
-            rules.ui_state.current_device(),
+            rules.ui().current_device(),
             state["ui_device"].as_str().unwrap(),
             "{at}"
         );
         assert_eq!(
-            rules.ui_state.current_room(),
+            rules.ui().current_room(),
             state["ui_room"].as_str().unwrap(),
             "{at}"
         );
         assert_eq!(
-            rules.ui_state.current_tab(),
+            rules.ui().current_tab(),
             state["ui_tab"].as_str().unwrap(),
             "{at}"
         );
