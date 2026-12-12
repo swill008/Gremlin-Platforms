@@ -432,11 +432,9 @@ pub fn clean_side(
         return out;
     };
     if let Some(w) = raw.get("width") {
-        let width = pynum::float_of(w)
-            .and_then(pynum::round_half_even)
-            .unwrap_or(0);
-        if width > 0 {
-            out.insert("width".into(), json!(width));
+        let width = pynum::float_of(w).and_then(pynum::round_to_json);
+        if let Some(width) = width.filter(pynum::json_positive) {
+            out.insert("width".into(), width);
         }
     }
     for flag in ["pinned", "open"] {

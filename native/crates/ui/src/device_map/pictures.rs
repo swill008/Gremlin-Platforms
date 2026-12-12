@@ -53,6 +53,11 @@ pub fn path_name(text: &str) -> String {
         .split('/')
         .filter(|p| !p.is_empty() && *p != ".")
         .collect();
+    // A UNC drive ("//server/share") is no part of the name either.
+    if t.starts_with("//") && !t.starts_with("///") {
+        let drop = parts.len().min(2);
+        parts.drain(..drop);
+    }
     // A leading drive ("C:", "C:rel") is not part of the name.
     if let Some(first) = parts.first().copied() {
         let b = first.as_bytes();

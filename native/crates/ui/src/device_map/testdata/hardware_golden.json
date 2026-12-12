@@ -2510,6 +2510,170 @@
    "gone": []
   },
   {
+   "op": "picture_ref",
+   "args": [
+    "//srv/share"
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "//srv/share/"
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "//srv/share/q.png"
+   ],
+   "result": "pictures/q.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "//srv"
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "///a/b.png"
+   ],
+   "result": "pictures/b.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "//srv/share/d/e.png"
+   ],
+   "result": "pictures/e.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "picture_ref",
+   "args": [
+    "//"
+   ],
+   "result": "pictures/",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "//srv/share",
+    "fb.png"
+   ],
+   "result": "fb.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
+   "op": "safe_picture_name",
+   "args": [
+    "//srv",
+    "fb.png"
+   ],
+   "result": "fb.png",
+   "state": {
+    "_device_name": "Dev B",
+    "_device_guid": "",
+    "_owner": "",
+    "_template_error": ""
+   },
+   "staged": [],
+   "log": [],
+   "signals": [],
+   "files": {},
+   "gone": []
+  },
+  {
    "op": "normal_ref",
    "args": [
     "FILE:x"

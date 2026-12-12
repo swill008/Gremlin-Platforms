@@ -52,7 +52,14 @@ pub fn float_of(value: &Value) -> Option<f64> {
     match value {
         Value::Number(n) => n.as_f64(),
         Value::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
-        Value::String(s) => float_of_str(s),
+        Value::String(s) => match gremlin_core::pyjson::held_literal(s) {
+            Some("NaN") => Some(f64::NAN),
+            Some("Infinity") => Some(f64::INFINITY),
+            Some("-Infinity") => Some(f64::NEG_INFINITY),
+            // A held big integer: `float(int)`, an OverflowError (None) beyond the range.
+            Some(digits) => digits.parse::<f64>().ok().filter(|f| f.is_finite()),
+            None => float_of_str(s),
+        },
         _ => None,
     }
 }
@@ -77,5 +84,73 @@ pub fn truthy(value: Option<&Value>) -> bool {
         Some(Value::Array(a)) => !a.is_empty(),
         Some(Value::Object(o)) => !o.is_empty(),
         Some(Value::Bool(true)) => true,
+    }
+}
+
+/// The exact decimal digits of a whole-valued finite float (Python `int(x)` keeps them all).
+pub fn exact_int_digits(x: f64) -> String {
+    let bits = x.abs().to_bits();
+    let exp = ((bits >> 52) & 0x7ff) as i64;
+    let frac = bits & ((1_u64 << 52) - 1);
+    let (mant, shift) = if exp == 0 {
+        (frac, -1074)
+    } else {
+        (frac | (1_u64 << 52), exp - 1075)
+    };
+    // Base 1e9 limbs, least significant first.
+    let mut limbs: Vec<u64> = vec![
+        mant % 1_000_000_000,
+        (mant / 1_000_000_000) % 1_000_000_000,
+        mant / 1_000_000_000_000_000_000,
+    ];
+    while limbs.len() > 1 && limbs.last() == Some(&0) {
+        limbs.pop();
+    }
+    if shift >= 0 {
+        for _ in 0..shift {
+            let mut carry = 0;
+            for l in &mut limbs {
+                let v = *l * 2 + carry;
+                *l = v % 1_000_000_000;
+                carry = v / 1_000_000_000;
+            }
+            if carry > 0 {
+                limbs.push(carry);
+            }
+        }
+    }
+    let mut out = limbs
+        .last()
+        .map_or_else(|| "0".to_owned(), ToString::to_string);
+    for l in limbs.iter().rev().skip(1) {
+        out.push_str(&format!("{l:09}"));
+    }
+    if x < 0.0 {
+        out.insert(0, '-');
+    }
+    out
+}
+
+/// Python `round(x)` as a JSON integer: beyond 64 bits it is held as Python reads a big
+/// integer (`pyjson::parse`). None for NaN and infinity.
+pub fn round_to_json(x: f64) -> Option<Value> {
+    let r = round_half_even_f64(x)?;
+    if r.abs() < 9.0e18 {
+        return Some(Value::from(r as i64));
+    }
+    gremlin_core::pyjson::parse(&exact_int_digits(r)).ok()
+}
+
+fn round_half_even_f64(x: f64) -> Option<f64> {
+    x.is_finite().then(|| x.round_ties_even())
+}
+
+/// Whether a JSON integer (held or not) is above zero.
+pub fn json_positive(v: &Value) -> bool {
+    match v {
+        Value::Number(n) => n.as_f64().is_some_and(|f| f > 0.0),
+        Value::String(s) => gremlin_core::pyjson::held_literal(s)
+            .is_some_and(|d| !d.starts_with('-') && d != "NaN" && d != "-Infinity"),
+        _ => false,
     }
 }

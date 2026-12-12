@@ -182,7 +182,7 @@ fn same_value(rust: &Json, python: &Json) -> bool {
 
 #[test]
 fn every_step_matches_python() {
-    let golden: Json = serde_json::from_str(GOLDEN).unwrap();
+    let golden: Json = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let titles = |key: &str| -> BTreeMap<String, String> {
         golden["titles"][key]
             .as_object()
