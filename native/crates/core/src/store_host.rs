@@ -260,6 +260,31 @@ impl StoreHost {
         self.store.write_file(path, data)
     }
 
+    /// `store.write_text(path, text, who)`: text as it is (History Restore), atomically;
+    /// History keeps a module file. The activity log gets the "write" line and the
+    /// Logical Device and OSC read their own file again when it was theirs.
+    pub fn write_text(
+        &self,
+        path: &Path,
+        text: &str,
+        who: &str,
+    ) -> Result<(), crate::module_file_io::WriteError> {
+        use crate::module_file_io::{encode, Encoding, Newline};
+        let data = encode(text, Encoding::Utf8, Newline::System);
+        self.store
+            .write(path, &data, Some(&text.replace("\r\n", "\n")))?;
+        let who = if who.is_empty() { "Module files" } else { who };
+        self.env.trace("SAVE", who, "write", path, "ok");
+        self.env.reload_internal(path);
+        Ok(())
+    }
+
+    /// Runs `run` over the picture rules of the store, one edit at a time (a picture is
+    /// written while no staged edit runs).
+    pub fn with_pictures<R>(&self, run: impl FnOnce(&PictureWorld<'_>) -> R) -> R {
+        self.pictures(run)
+    }
+
     /// The writer the folder functions and the facade use.
     pub fn store(&self) -> &ModuleStore {
         &self.store
