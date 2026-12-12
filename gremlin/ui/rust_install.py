@@ -4799,36 +4799,14 @@ def install_osc_card(backend: object | None = None) -> None:
     )
 
 
-class _OscInfoBackend:
-    """What the Rust OscSettingsInfo needs: OSC's file (osc_device_file)."""
-
-    @staticmethod
-    def settings() -> str:
-        import json
-
-        from gremlin import osc_device_file
-
-        server = osc_device_file.read_server()
-        return json.dumps(
-            {
-                "host": str(server.get("host") or ""),
-                "enabled": bool(server.get("enabled")),
-                "port": str(server.get("port")),
-                "output_enabled": bool(server.get("output_enabled")),
-                "targets": [
-                    f"{t['name']} {t['host']}:{t['port']}"
-                    for t in osc_device_file.read_targets()
-                ],
-            }
-        )
-
-
 @_default_install
-def install_osc_info(backend: object | None = None) -> None:
-    """Connects the Rust OscSettingsInfo (OSC Add window) to OSC's file."""
-    rust_ui.load().set_osc_info_backend(
-        backend if backend is not None else _OscInfoBackend()
-    )
+def install_osc_info() -> None:
+    """Connects the Rust OscSettingsInfo (OSC Add window) to OSC's file: its
+    Rust backend (native/crates/ui backends/osc_info.rs) reads the file through
+    the same Rust owner as `gremlin.osc_device_file` (J2-W2A)."""
+    from gremlin import osc_device_file
+
+    rust_ui.load().use_rust_osc_info_backend(osc_device_file._files())
 
 
 class _OscServerBackend:

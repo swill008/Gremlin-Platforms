@@ -43,6 +43,7 @@
 pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
 pub mod action_editors; // H24: the action editors' model rules
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
+pub mod backends; // J2: the Rust screen backends (one file per screen)
 pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
@@ -100,11 +101,12 @@ pub mod whats_new_model;
 #[cfg(feature = "pyext")]
 pub mod xbox_setup_model;
 
-// H5 (Calibration window): block kept apart from the other screens' lines.
-#[cfg(feature = "pyext")]
+// H5 (Calibration window): block kept apart from the other screens' lines. J2-W2A: no
+// Python adapter inside the models.
+#[cfg(feature = "qt_base")]
 pub mod axis_calibration_model;
 
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod module_calibration_model;
 
 // H6 (Reset Devices window)
@@ -194,8 +196,8 @@ pub mod xbox_device_model;
 #[cfg(feature = "pyext")]
 pub mod device_pack_model; // H23B
 
-// H15 (OSC Monitor, Home OSC card line, Add window text)
-#[cfg(feature = "pyext")]
+// H15 (OSC Monitor, Home OSC card line, Add window text); J2-W2A: no Python adapter inside
+#[cfg(feature = "qt_base")]
 pub mod osc_card_model;
 
 #[cfg(feature = "pyext")]
@@ -204,8 +206,8 @@ pub mod osc_companion_model;
 #[cfg(feature = "pyext")]
 pub mod osc_feedback_model;
 
-#[cfg(feature = "pyext")]
-pub mod osc_monitor_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_monitor_model; // J2-W2A
 
 #[cfg(feature = "pyext")]
 pub mod osc_server_model;

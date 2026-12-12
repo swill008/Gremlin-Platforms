@@ -881,15 +881,9 @@ def osc_card_message(address: str, first: str, sender: str | None) -> None:
     """A message arrived (main thread); `first` is its first value tagged (""
     for none)."""
 
-class OscInfoBackend:
-    """The object set_osc_info_backend takes
-    (gremlin.ui.rust_install._OscInfoBackend)."""
-
-    def settings(self) -> str:
-        """OSC's server settings and Targets as JSON."""
-
-def set_osc_info_backend(backend: OscInfoBackend) -> None:
-    """Installs the Python side of the OSC Add window's Listening text."""
+def use_rust_osc_info_backend(files: RustOscFiles) -> None:
+    """The OSC Add window's Listening text reads OSC's file through the Rust
+    backend over this owner (J2-W2A)."""
 
 class OscServerBackend:
     """The object set_osc_server_backend takes

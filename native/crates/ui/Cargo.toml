@@ -45,6 +45,8 @@ gremlin_core = { path = "../core" }
 gremlin_actions = { path = "../actions" }
 # H8: the Drivers window shares the driver job rules with Gremlin Device Helper.
 gremlin_helper = { path = "../helper" }
+# J2-W2A: the OSC Monitor and card backends follow the OSC manager's traffic and signals.
+gremlin_os_win = { path = "../os_win" }
 thiserror.workspace = true
 serde_json.workspace = true
 fancy-regex.workspace = true

@@ -746,6 +746,7 @@ dependencies = [
  "gremlin_actions",
  "gremlin_core",
  "gremlin_helper",
+ "gremlin_os_win",
  "gremlin_ui_shim",
  "log",
  "pyo3",

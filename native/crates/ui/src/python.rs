@@ -3454,10 +3454,7 @@ impl crate::device_pack_window::PackBackend for PyPackBackend {
 
 // ---- H15: OSC Monitor, Home OSC card line, Add window text (kept apart from the others) ----
 
-use crate::osc_monitor_window::{
-    CardBackend, Entry as OscEntry, InfoBackend, ListenInfo, MonitorBackend,
-    Settings as OscSettings,
-};
+use crate::osc_monitor_window::{CardBackend, Entry as OscEntry, ListenInfo, MonitorBackend};
 
 /// Installs the Python side of the OSC Monitor (09 S138): one object with the methods
 /// `recent() -> json list of entries`, `listen(on)`, `hold_open(token)`, `release_open(token)`,
@@ -3494,13 +3491,6 @@ fn osc_card_listen_changed() {
 #[pyfunction]
 fn osc_card_message(address: &str, first: &str, sender: Option<&str>) {
     crate::osc_card_model::message(address, first, sender);
-}
-
-/// Installs the Python side of the OSC Add window's Listening text: an object with
-/// `settings() -> json`.
-#[pyfunction]
-fn set_osc_info_backend(backend: Py<PyAny>) {
-    crate::osc_monitor_window::set_info_backend(std::sync::Arc::new(PyOscBackend { backend }));
 }
 
 /// The OSC objects' Python side. A raising call is logged as `<slot> raised: <Type>:
@@ -3615,18 +3605,6 @@ impl CardBackend for PyOscBackend {
             |v| v.extract(),
         );
         ListenInfo::from_json(&text)
-    }
-}
-
-impl InfoBackend for PyOscBackend {
-    fn settings(&self) -> OscSettings {
-        let text: String = self.call(
-            "OscSettingsInfo.summary",
-            "{}".to_owned(),
-            |b| b.call_method0("settings"),
-            |v| v.extract(),
-        );
-        OscSettings::from_json(&text)
     }
 }
 
@@ -5647,7 +5625,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(set_osc_card_backend, m)?)?;
     m.add_function(wrap_pyfunction!(osc_card_listen_changed, m)?)?;
     m.add_function(wrap_pyfunction!(osc_card_message, m)?)?;
-    m.add_function(wrap_pyfunction!(set_osc_info_backend, m)?)?;
     // H15 (OSC Module Setup server section)
     m.add_function(wrap_pyfunction!(set_osc_server_backend, m)?)?;
     m.add_function(wrap_pyfunction!(osc_server_reload, m)?)?;

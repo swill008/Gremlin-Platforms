@@ -24,7 +24,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::osc_files::{self, OscError, OscFiles, OscFilesHooks, OscResult, SaveRows};
-use gremlin_core::owners::{Doc, OscFilesOwner};
+use gremlin_core::owners::{Doc, FileOwner, OscFilesOwner};
 use pyo3::exceptions::{PyOverflowError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use serde_json::Value as Json;
@@ -359,9 +359,92 @@ fn osc_file_read_names(doc: &str) -> PyResult<String> {
     })
 }
 
+/// What a screen backend reads OSC's file through while the hybrid lives: the same owner,
+/// but a Python exception a hook raised during the call is taken out of the facade's slot
+/// (the next facade function would raise it for a call that did not fail) and is the
+/// error's text, `Type: message`, as the Python backend's log line carried it.
+// TEMP (TMP-35): removed at J3 (the switch); the hybrid's reads of the file for a Rust screen backend
+struct UiOscFiles {
+    files: Arc<OscFiles>,
+    raised: Raised,
+}
+
+impl UiOscFiles {
+    fn read<T>(&self, result: OscResult<T>) -> OscResult<T> {
+        let held = self
+            .raised
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        match held {
+            Some(error) => Err(OscError::Hook(with_gil(|py| {
+                let kind = error
+                    .get_type(py)
+                    .name()
+                    .map_or_else(|_| "Exception".to_owned(), |n| n.to_string());
+                format!("{kind}: {}", error.value(py))
+            }))),
+            None => result,
+        }
+    }
+}
+
+impl FileOwner for UiOscFiles {
+    fn owner_name(&self) -> &'static str {
+        self.files.owner_name()
+    }
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        self.files.owned_paths()
+    }
+    fn flush(&self) {
+        self.files.flush();
+    }
+}
+
+impl OscFilesOwner for UiOscFiles {
+    fn read_server(&self) -> OscResult<Doc> {
+        self.read(self.files.read_server())
+    }
+    fn read_targets(&self) -> OscResult<Vec<Doc>> {
+        self.read(self.files.read_targets())
+    }
+    fn read_feedback(&self) -> OscResult<Vec<Doc>> {
+        self.read(self.files.read_feedback())
+    }
+    fn read_inputs(&self) -> OscResult<Vec<Doc>> {
+        self.read(self.files.read_inputs())
+    }
+    fn write_server(&self, settings: &Doc, who: &str) -> OscResult<bool> {
+        self.read(self.files.write_server(settings, who))
+    }
+    fn write_targets(&self, targets: &[Doc], who: &str) -> OscResult<bool> {
+        self.read(self.files.write_targets(targets, who))
+    }
+    fn write_feedback(&self, rows: &[Doc], who: &str) -> OscResult<bool> {
+        self.read(self.files.write_feedback(rows, who))
+    }
+    fn save_if_dirty(&self, who: &str) -> OscResult<bool> {
+        self.read(self.files.save_if_dirty(who))
+    }
+    fn new_id(&self) -> OscResult<String> {
+        self.read(self.files.new_id())
+    }
+}
+
+/// J2-W2A: the OSC Add window's Listening text reads OSC's file through the Rust backend
+/// (`backends::osc_info`) over this owner; Python's `_OscInfoBackend` is gone.
+#[pyfunction]
+fn use_rust_osc_info_backend(files: PyRef<'_, RustOscFiles>) {
+    crate::backends::osc_info::install(Arc::new(UiOscFiles {
+        files: Arc::clone(&files.files),
+        raised: Arc::clone(&files.raised),
+    }));
+}
+
 /// The facade's names in the `gremlin_ui` module (one line in `python.rs`).
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<RustOscFiles>()?;
+    m.add_function(wrap_pyfunction!(use_rust_osc_info_backend, m)?)?;
     m.add_function(wrap_pyfunction!(osc_file_clean_server, m)?)?;
     m.add_function(wrap_pyfunction!(osc_file_clean_senders, m)?)?;
     m.add_function(wrap_pyfunction!(osc_file_sender_entry, m)?)?;
