@@ -61,7 +61,9 @@ def bad(monkeypatch: pytest.MonkeyPatch) -> dict[int, str]:
 
 @pytest.fixture
 def rows(qapp: object, bad: dict) -> Iterator[Any]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     old = shared_state.current_profile
@@ -115,21 +117,28 @@ def test_rows_and_find_tick_follow_the_notice(rows: Any, bad: dict) -> None:  # 
     assert _row(rows, "child")["cantSend"] == ""
 
 
-def test_deleted_rows_drop_the_notice_connection(qapp: object) -> None:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+def test_deleted_rows_leave_no_notice_connection_behind(qapp: object) -> None:
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
+
+    from gremlin.ui import rust_install
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     _flush()
-    before = signal.receivers(_NOTICE)
     model = LogicalLayoutModel()
-    assert signal.receivers(_NOTICE) > before
+    # One connection for all the pages (the hub); more models add none.
+    connected = signal.receivers(_NOTICE)
+    other = LogicalLayoutModel()
+    assert signal.receivers(_NOTICE) == connected
+    assert len(rust_install._logical_backends) >= 2  # noqa: SLF001
+    count = len(rust_install._logical_backends)  # noqa: SLF001
     model.deleteLater()
-    del model
+    other.deleteLater()
+    del model, other
     _flush()
-    assert signal.receivers(_NOTICE) <= before
-
-
-# -- Home card ---------------------------------------------------------------
+    assert len(rust_install._logical_backends) == count - 2  # noqa: SLF001
+    assert signal.receivers(_NOTICE) == connected
 
 
 def _binding(n: int) -> dict:

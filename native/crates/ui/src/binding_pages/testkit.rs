@@ -15,6 +15,9 @@ use super::control_layout::{
     ProfileAccess, Raise, Res, Row,
 };
 
+/// A hook that runs once inside the next `emit_store_changed`.
+pub(crate) type EmitHook = Rc<RefCell<Option<Box<dyn FnMut()>>>>;
+
 pub(crate) type Log = Rc<RefCell<Vec<String>>>;
 
 pub(crate) const GUID: &str = "G-1";
@@ -78,6 +81,8 @@ pub(crate) struct FakePage {
     pub(crate) live: Vec<String>,
     pub(crate) state: State,
     pub(crate) draft: Option<FIn>,
+    /// Runs once inside the next `emit_store_changed` (a test's re-entrant program event).
+    pub(crate) on_emit: EmitHook,
 }
 
 impl FakePage {
@@ -116,6 +121,7 @@ impl FakePage {
             live: Vec::new(),
             state: State::default(),
             draft: None,
+            on_emit: Rc::default(),
         }
     }
 
@@ -248,6 +254,10 @@ impl Page for FakePage {
     }
     fn emit_store_changed(&mut self) {
         self.put("emit_store_changed".into());
+        let hook = self.on_emit.borrow_mut().take();
+        if let Some(mut hook) = hook {
+            hook();
+        }
     }
 
     fn memento(&self) -> Value {

@@ -480,3 +480,11 @@ def layout_notice(name: str, a: str, b: str) -> None:
     _on_devices_changed, _on_input_changed(index), _on_pending(what, device)) for every
     live binding-page model, in creation order, now on the Qt thread, queued from any
     other."""
+def logical_invoke(address: int, name: str, args: list[str]) -> bool:
+    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
+    at `address`."""
+
+def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
+    """The Logical Device page model's Python side (H24 part b): `factory(address)`
+    makes the page backend of the new `LogicalLayoutModel` at `address`
+    (rust_install._LogicalPageBackend)."""

@@ -70,9 +70,8 @@ Item {
 
     function _finishClose() { _pane.finishClose() }
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); the page is the parent, so it goes with it.
-    readonly property LogicalLayoutModel _layout: ModelFactory.create("LogicalLayoutModel", _root, {})
+    // The Rust page model (Gremlin.Backend); QML frees it with the page.
+    readonly property LogicalLayoutModel _layout: LogicalLayoutModel {}
     // Its mode was deleted (the model said so and closed the draft).
     Connections {
         target: _layout

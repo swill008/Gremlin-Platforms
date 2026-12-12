@@ -77,7 +77,9 @@ def _make_xbox() -> object:
 
 
 def _make_logical() -> object:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     return LogicalLayoutModel()
 

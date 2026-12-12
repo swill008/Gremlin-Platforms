@@ -2563,5 +2563,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?)?;
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
     crate::binding_pages::keyboard_python::register(m)?;
+    crate::binding_pages::logical_python::register(m)?; // H24 part b: Logical Device page
     Ok(())
 }

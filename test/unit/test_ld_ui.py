@@ -152,7 +152,9 @@ def test_a_version_14_profile_gives_no_logical_device_note(
 
 @pytest.fixture
 def layout() -> Iterator[Any]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().reset()
     shared_state.current_profile = Profile()

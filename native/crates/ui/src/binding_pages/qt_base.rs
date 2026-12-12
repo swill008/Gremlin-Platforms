@@ -555,6 +555,26 @@ fn raise_line(raise: &Raise, slot: &str) -> String {
     raise.slot_line(slot)
 }
 
+/// An Undo or Redo list for the test helper: each step's label and links (`op`, `key` as
+/// `[device, type name, id, mode]`, `mode`).
+fn steps_json(steps: &[super::control_layout::Step]) -> Value {
+    Value::Array(
+        steps
+            .iter()
+            .map(|step| {
+                json!({
+                    "label": step.label,
+                    "links": step.links.iter().map(|link| json!({
+                        "op": link.op,
+                        "key": link.key.as_ref().map(|k| json!([k.device, k.kind.name(), k.id, k.mode])),
+                        "mode": link.mode,
+                    })).collect::<Vec<_>>(),
+                })
+            })
+            .collect(),
+    )
+}
+
 fn strings(v: Vec<String>) -> Value {
     Value::Array(v.into_iter().map(Value::String).collect())
 }
@@ -697,6 +717,10 @@ impl<P: Page> LayoutDriver for Driver<P> {
                 "selected": e.selected(),
                 "pane_key": e.pane_key(),
                 "pane_shadow_mode": e.pane_shadow_mode(),
+                "pane_whole": e.pane_whole(),
+                "roles": e.role_names(),
+                "undo_steps": steps_json(e.steps().0),
+                "redo_steps": steps_json(e.steps().1),
                 "writing": e.writing(),
             })
         })

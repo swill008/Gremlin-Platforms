@@ -160,7 +160,9 @@ def test_removing_every_action_in_the_pane_then_ok_clears_the_input(
 
 @pytest.fixture
 def logical() -> Iterator[tuple[Any, Profile]]:
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().load_dict({"controls": [], "groups": []})
     profile = Profile()

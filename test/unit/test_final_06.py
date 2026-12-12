@@ -560,10 +560,11 @@ def assign(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
     """The Logical page model, with one stick, the Keyboard and OSC saved as
     input modules (stand-in files), two OSC addresses in OSC's shared list
     and a vJoy device used as output."""
+    import rust_layout  # pyright: ignore[reportMissingImports]
+
     from gremlin import device_initialization
     from gremlin.modules.claim import key_id
     from gremlin.osc import OscDevice
-    from gremlin.ui import logical_layout
     from gremlin.ui.module_model import KEYBOARD_GUID, OSC_GUID
 
     key_a = keyboard.key_from_name("a")
@@ -580,14 +581,10 @@ def assign(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
         "OSC": {"direction": "source", "claim": {"buttons": [7]}},
         "vJoy 1": {"direction": "dest", "claim": {"buttons": [1]}},
     }
-    monkeypatch.setattr(
-        logical_layout,
-        "store",
-        SimpleNamespace(
-            exists=lambda name, _guid: name in docs,
-            read=lambda name, _guid: docs[name],
-        ),
-    )
+    from gremlin.modules import store
+
+    monkeypatch.setattr(store, "exists", lambda name, _guid: name in docs)
+    monkeypatch.setattr(store, "read", lambda name, _guid: docs[name])
     monkeypatch.setattr(
         device_initialization,
         "physical_devices",
@@ -606,7 +603,7 @@ def assign(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
     OscDevice().rows.load_dict({"inputs": []})
     OscDevice().rows.create(InputType.JoystickButton, label="/fire")
     OscDevice().rows.create(InputType.JoystickAxis, label="/throttle")
-    model = logical_layout.LogicalLayoutModel()
+    model = rust_layout.RustLayout()
     yield SimpleNamespace(
         model=model,
         profile=profile,
@@ -615,7 +612,7 @@ def assign(monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
         keyboard_guid=KEYBOARD_GUID,
         osc_guid=OSC_GUID,
     )
-    shiboken6.delete(model)  # no event loop here to run a deleteLater
+    shiboken6.delete(model.m)  # no event loop here to run a deleteLater
     LogicalDevice().reset()
     OscDevice().rows.load_dict({"inputs": []})
     OscDevice().rows.mark_saved()

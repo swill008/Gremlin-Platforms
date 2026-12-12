@@ -209,7 +209,8 @@ def _logical(s, out: pathlib.Path) -> None:  # noqa: ANN001
     from PySide6 import QtCore
 
     app, engine, warnings = s._engine(out)  # noqa: F841
-    import gremlin.ui.logical_layout  # noqa: F401
+    from gremlin.ui import rust_install
+    rust_install.install_logical_layout()
     import gremlin.ui.profile  # noqa: F401
     from gremlin import plugin_manager, shared_state
     from gremlin.common import InputType
@@ -278,9 +279,13 @@ Window {
     field = "findName(findName(_page, 'logicalFind'), 'searchField')"
     s._Out.result("esc", js(f"{field}.text + '|' + {field}.activeFocus"))
 
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    import pathlib
+    import sys
 
-    layout = win.findChildren(LogicalLayoutModel)[0]
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_layout  # pyright: ignore[reportMissingImports]
+
+    layout = rust_layout.find_models(win)[0]
     js("_page._askDeleteRows(['parent:button:2'], 'Button 2'); 1")
     s._wait(200)
     _restore = " | You can restore it from Tools › History."

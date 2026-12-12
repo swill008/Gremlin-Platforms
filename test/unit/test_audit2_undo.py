@@ -121,7 +121,9 @@ def test_reuse_offers_only_merge_axes_an_input_uses(profile: Profile) -> None:
 
 
 def _logical_model() -> Any:  # noqa: ANN401
-    from gremlin.ui.logical_layout import LogicalLayoutModel
+    from rust_layout import (
+        RustLayout as LogicalLayoutModel,  # pyright: ignore[reportMissingImports]
+    )
 
     LogicalDevice().create(InputType.JoystickButton)
     return LogicalLayoutModel()

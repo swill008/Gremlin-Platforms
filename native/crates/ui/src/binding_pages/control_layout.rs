@@ -1089,6 +1089,14 @@ impl<P: Page> ControlLayout<P> {
             self.redo.iter().map(one).collect(),
         )
     }
+    /// The Undo and Redo steps, oldest first (the test helper reads their labels and links).
+    pub fn steps(&self) -> (&[Step], &[Step]) {
+        (&self.undo, &self.redo)
+    }
+    /// `_pane_whole`: the open draft holds the whole input.
+    pub fn pane_whole(&self) -> bool {
+        self.pane.whole
+    }
 
     fn emit(&mut self, event: Event) {
         self.page.event(&event);

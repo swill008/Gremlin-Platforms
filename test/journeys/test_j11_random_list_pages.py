@@ -133,7 +133,6 @@ class _Random:
     def _find(self) -> Any:  # noqa: ANN401
         from _harness import find_model
 
-        from gremlin.ui.logical_layout import LogicalLayoutModel
         from gremlin.ui.osc_layout import OscLayoutModel
 
         item = self.j.ev(PANE_FN[self.page])
@@ -146,11 +145,11 @@ class _Random:
             import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
 
             return rust_keyboard_layout.find_in(item)
-        cls = {
-            "logical": LogicalLayoutModel,
-            "osc": OscLayoutModel,
-        }[self.page]
-        return item.findChild(cls)
+        if self.page == "logical":  # and the Logical page's
+            import rust_layout  # pyright: ignore[reportMissingImports]  (test/)
+
+            return rust_layout.find_model(item)
+        return item.findChild(OscLayoutModel)
 
     def open_page(self, page: str) -> None:
         j = self.j

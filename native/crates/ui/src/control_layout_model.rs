@@ -704,14 +704,14 @@ impl qobject::ControlLayoutModel {
     }
 }
 
-fn int_of(value: &Value) -> i32 {
+pub(crate) fn int_of(value: &Value) -> i32 {
     value
         .as_i64()
         .and_then(|n| i32::try_from(n).ok())
         .unwrap_or(0)
 }
 
-fn strings_of(list: &QStringList) -> Vec<String> {
+pub(crate) fn strings_of(list: &QStringList) -> Vec<String> {
     let list: &QList<QString> = list;
     list.iter().map(ToString::to_string).collect()
 }
@@ -719,7 +719,7 @@ fn strings_of(list: &QStringList) -> Vec<String> {
 // ---- JSON and QVariant ---------------------------------------------------------------------
 
 /// A JSON value as Python's value reached QML (an int fits 32 bits where it can).
-fn variant_of(value: &Value) -> QVariant {
+pub(crate) fn variant_of(value: &Value) -> QVariant {
     match value {
         Value::Null => QVariant::default(),
         Value::Bool(b) => QVariant::from(b),
@@ -736,7 +736,7 @@ fn variant_of(value: &Value) -> QVariant {
     }
 }
 
-fn list_of(items: &[Value]) -> QList<QVariant> {
+pub(crate) fn list_of(items: &[Value]) -> QList<QVariant> {
     let mut list = QList::<QVariant>::default();
     for item in items {
         list.append(variant_of(item));
@@ -744,13 +744,13 @@ fn list_of(items: &[Value]) -> QList<QVariant> {
     list
 }
 
-fn list_value(value: &Value) -> QList<QVariant> {
+pub(crate) fn list_value(value: &Value) -> QList<QVariant> {
     value
         .as_array()
         .map_or_else(QList::default, |items| list_of(items))
 }
 
-fn map_of(map: &Map<String, Value>) -> VariantMap {
+pub(crate) fn map_of(map: &Map<String, Value>) -> VariantMap {
     let mut out = VariantMap::default();
     for (key, item) in map {
         out.insert(QString::from(key.as_str()), variant_of(item));

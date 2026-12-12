@@ -2,7 +2,7 @@
 # ruff: noqa: ANN001, ANN002, ANN003, ANN201, ANN202, ANN204, E501
 """Writes golden.json for binding_pages::logical_layout (H24 part 2).
 
-Drives the real gremlin.ui.logical_layout.LogicalLayoutModel (its hooks, writer rows, Assign
+Drives frozen_logical_layout.LogicalLayoutModel (the Python model as it was, frozen) (its hooks, writer rows, Assign
 Hardware list, links, axis settings and live tint) over fakes for what it reads from the
 program: the Logical Device file, the profile and its actions, devices, claims, the keyboard
 table and OSC. Same method as control_layout's generator (it reuses its fakes).
@@ -20,12 +20,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve()
 sys.path.insert(0, str(HERE.parents[7]))
 sys.path.insert(0, str(HERE.parents[2] / "control_layout" / "testdata"))
+sys.path.append(str(HERE.parent))
 
+import frozen_logical_layout as ll  # noqa: E402
 import gen_golden as base  # noqa: E402
 from PySide6 import QtCore  # noqa: E402
 
 import gremlin.ui.live_follow as lf  # noqa: E402
-import gremlin.ui.logical_layout as ll  # noqa: E402
 from gremlin.types import AxisMode, InputType  # noqa: E402
 
 LOG = base.LOG
@@ -324,6 +325,23 @@ def run_op(m: LPage, op: dict):
     if name == "event":
         m._on_input(FakeEvent(op["event"]))
         return None
+    if name == "reentrant":
+        # An input event reaches the page inside its own write (the program's
+        # logicalDeviceModified is emitted there): the Python model handles it at once.
+        event = FakeEvent(op["event"])
+        fired: list[int] = []
+
+        def emit() -> None:
+            LOG.append("emit_store_changed")
+            if not fired:
+                fired.append(1)
+                m._on_input(event)
+
+        m._emit_store_changed = emit
+        try:
+            return run_op(m, op["then"])
+        finally:
+            del m._emit_store_changed
     if name == "timer_fired":
         m._axis_timer.stop()
         m._bump()
@@ -755,7 +773,34 @@ def scenarios() -> list[dict]:
             },
         ],
     }
-    return [rows, delete, hardware, links, live, empty]
+    during = {
+        "name": "input_during_a_write",
+        "setup": main,
+        "steps": [
+            {
+                "op": "reentrant",
+                "event": ev("button", 1, pressed=True)["event"],
+                "then": {"op": "setUserName", "args": ["parent:button:1", "Trigger"]},
+            },
+            {
+                "op": "reentrant",
+                "event": ev("button", 3, pressed=True)["event"],
+                "then": {"op": "addGroup", "args": ["Fresh"]},
+            },
+            {
+                "op": "reentrant",
+                "event": ev("axis", 1, value=0.25)["event"],
+                "then": {"op": "undo"},
+            },
+            {"op": "timer_fired"},
+            {
+                "op": "reentrant",
+                "event": ev("button", 1, pressed=False)["event"],
+                "then": {"op": "undo"},
+            },
+        ],
+    }
+    return [rows, delete, hardware, links, live, empty, during]
 
 
 def main() -> None:

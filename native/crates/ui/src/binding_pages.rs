@@ -276,6 +276,8 @@ pub(crate) mod keyboard_python; // 05 S128: the Keyboard page's Python backend
 pub mod keyboard_qt; // 05 S128, S131: the Keyboard page's Qt-side core (key events, pending layouts)
 pub mod live_follow; // 05 S131: live tint and follow
 pub mod logical_layout; // 05 S142, S131: the Logical Device page
+#[cfg(feature = "qt")]
+pub(crate) mod logical_python; // 05 S131: the Logical Device page over Python (H24 part b)
 pub mod qt_base; // 05 S142: the pages' shared Qt side (queue, shown rows, Driver)
 
 #[cfg(test)]
