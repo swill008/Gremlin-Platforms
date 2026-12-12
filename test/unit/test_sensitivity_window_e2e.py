@@ -254,6 +254,18 @@ def _gate(guid: object, event_type: object, hid: object, **_: object) -> bool:
 # | The window, written to contract B (agent WINMODEL)
 
 
+def _has(win: Any, name: str) -> bool:  # noqa: ANN401
+    """The Rust model has a property or method of that name (the helper
+    answers every name, so hasattr cannot say)."""
+    meta = win.m.metaObject()
+    if meta.indexOfProperty(name) >= 0:
+        return True
+    return any(
+        bytes(meta.method(i).name().data()).decode() == name
+        for i in range(meta.methodCount())
+    )
+
+
 def _set(win: Any, name: str, value: object) -> None:  # noqa: ANN401
     setter = getattr(win, "set" + name[0].upper() + name[1:], None)
     if callable(setter):
@@ -325,7 +337,9 @@ class Rig:
     # The window.
 
     def open(self, axis: int) -> Any:  # noqa: ANN401
-        from gremlin.ui.sensitivity_window import SensitivityWindowModel
+        from rust_sensitivity import (  # pyright: ignore[reportMissingImports]  (test/)
+            SensitivityWindowModel,
+        )
 
         if self.window is None:
             self.window = SensitivityWindowModel()
@@ -637,7 +651,7 @@ def test_hand_added_action_is_kept_in_order(rig: Rig) -> None:
     """05 S156, S157: the axis's other actions stay, in their order."""
     rig.save_axis(A_Z, precision="held")
     assert out_ids(A_Z) == [A_Z, Z_EXTRA]
-    assert not hasattr(rig.open(A_Z), "otherActions")  # round 4: gone from the window
+    assert not _has(rig.open(A_Z), "otherActions")  # round 4: gone from the window
 
     rig.run()
     a = rig.move(A_Z, RAW, A_Z)
@@ -1045,7 +1059,7 @@ def test_advanced_saved_runs_the_response_curve(rig: Rig) -> None:
     win = rig.open(A_X)
     make_advanced(win, "normal")
     rig.set_precision(win, "held")
-    assert not hasattr(win, "writesSentence")  # round 4: "Save writes" is gone
+    assert not _has(win, "writesSentence")  # round 4: "Save writes" is gone
     assert win.canSave, win.saveProblem
     assert win.save()
     QtCore.QCoreApplication.processEvents()
@@ -1783,7 +1797,9 @@ from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
 
 import gremlin.ui.model_factory  # noqa: E402, F401
 import gremlin.ui.window_placement  # noqa: E402, F401
-import gremlin.ui.sensitivity_window as sw  # noqa: E402, F401
+import gremlin.ui.device  # noqa: E402, F401  (Gremlin.Device, the QML imports it)
+from gremlin.ui import rust_action_editors, rust_install  # noqa: E402
+import shiboken6  # noqa: E402
 import action_plugins.response_curve.model as rc  # noqa: E402, F401
 from gremlin import rust_ui  # noqa: E402
 
@@ -1809,6 +1825,8 @@ QtQml.qmlRegisterSingletonType(
 QtCore.QDir.addSearchPath("core_plugins", str(ROOT / "action_plugins"))
 # The editor's QML types (ResponseCurveModel, Deadzone) are the Rust module's.
 rust_ui.load()
+# The window's Python backend (the model made by the QML needs it).
+rust_install.install_defaults()
 
 
 def settle(ms: int = 200) -> None:
@@ -1839,7 +1857,55 @@ def ev(code):
     return v[0] if isinstance(v, tuple) else v
 
 
-model = ev("_model")
+class _RustModel:
+    """The Rust SensitivityWindowModel the QML made, read as the old Python
+    model was: properties by name, slots through the Rust module, and the
+    few private reaches the script had (undo depth, editors, live value)."""
+
+    def __init__(self, raw):
+        self.__dict__["raw"] = raw
+
+    def _record(self):
+        address = int(shiboken6.getCppPointer(self.raw)[0])
+        return rust_install.sensitivity_records[address]
+
+    def __getattr__(self, name):
+        raw = self.__dict__["raw"]
+        if name == "_undo":
+            return _Depth(raw, "_undoDepth")
+        if name == "_editors":
+            return self._record().editors
+        if name == "_also":
+            return list(raw.property("alsoAxes") or [])
+        if raw.metaObject().indexOfProperty(name) >= 0:
+            return raw.property(name)
+        found = rust_action_editors._meta_method(raw, name)
+        if found is None:
+            raise AttributeError(name)
+        return found
+
+    def __setattr__(self, name, value):
+        raw = self.__dict__["raw"]
+        if name == "_also":
+            rust_action_editors.invoke(raw, "_setAlsoRowsForTest", json.dumps(value))
+        elif name == "_live_pending":
+            rust_action_editors.invoke(raw, "heardAxis", float(value))
+        else:
+            raw.setProperty(name, value)
+
+    def _flush_live(self):
+        rust_action_editors.invoke(self.raw, "flushLive")
+
+
+class _Depth:
+    def __init__(self, raw, name):
+        self.raw, self.name = raw, name
+
+    def __len__(self):
+        return int(rust_action_editors.invoke(self.raw, self.name))
+
+
+model = _RustModel(ev("_model"))
 
 
 def walk(item, out):
@@ -2227,7 +2293,7 @@ def sym_box():
 click_pt(center(find("sensitivityKindAdvanced"))); settle(300)
 outside = MODE == "outside"
 model._also = [{"key": "parent:axis:2", "name": "Y Axis", "ticked": False}]
-model.changed.emit(); settle(300)
+settle(300)
 
 # Undo steps: a click without a move gives none; a drag gives exactly one.
 n0 = len(model._undo)

@@ -82,7 +82,7 @@ Item {
     // until set once. Popping out is never kept: a popped-out Monitor is
     // saved as "open", so it comes back docked and unfolded.
     readonly property WindowPlacement _monitorPlace:
-        ModelFactory.create("WindowPlacement", _root)
+        WindowPlacement {}
     property bool _monitorLoaded: false
 
     function _monitorState() {
@@ -467,8 +467,8 @@ Item {
         _layout.setPatternsOnly(_find.isChecked("patterns"))
     }
 
-    readonly property OscLayoutModel _layout:
-        ModelFactory.create("OscLayoutModel", _root)
+    // The page's rows: the Rust OscLayoutModel (Gremlin.Backend).
+    readonly property OscLayoutModel _layout: OscLayoutModel {}
     Connections {
         target: _layout
         function onPaneLost() { _pane.closeNow() }

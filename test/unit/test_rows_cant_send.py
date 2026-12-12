@@ -249,7 +249,7 @@ def test_osc_rows_and_find_tick(qapp: object, cant: dict, modules: Any) -> None:
         return f"parent:{word}:{row.input_id}"
 
     from gremlin.osc import OSC_DEVICE_UUID, OscDevice, OscRuntime
-    from gremlin.ui.osc_layout import OscLayoutModel
+    from test.rust_osc_layout import OscPage
     from test.unit._osc_page import close_osc_page
 
     OscDevice().rows.reset()
@@ -257,7 +257,7 @@ def test_osc_rows_and_find_tick(qapp: object, cant: dict, modules: Any) -> None:
     saved = shared_state.current_profile
     profile = Profile()
     shared_state.current_profile = profile
-    model = OscLayoutModel()
+    model = OscPage()
     try:
         _add("/bad")
         _add("/good")

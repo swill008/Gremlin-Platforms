@@ -32,11 +32,11 @@ _F = 0x21  # scan code of F
 
 def story(j: Journey) -> None:
     import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
     import dill
     from gremlin.types import InputType
     from gremlin.ui.keyboard_layout import key_row
-    from gremlin.ui.util import InputListenerModel
 
     out = j.out
     state = j.backend.ui_state
@@ -54,7 +54,7 @@ def story(j: Journey) -> None:
         "the Add Key button",
     )
     listener = j.wait_until(
-        lambda: page.findChild(InputListenerModel), "the Add Key listener"
+        lambda: next(iter(rust_listener.find_in(page)), None), "the Add Key listener"
     )
     # Add Key opens its popup, which turns the listener on; then F.
     j.click(add_key)

@@ -149,7 +149,8 @@ def test_model_for_finds_the_editor_by_the_actions_tag(
 
     # Nothing registered yet: the first lookup registers them all.
     assert action_models.model_for(DescriptionData()) is DescriptionModel
-    assert registered
+    # Every editor is on Rust now: none is registered from Python.
+    assert not registered
     unknown = UnknownActionData()
     unknown.tag = "from-a-newer-version"
     assert action_models.model_for(unknown) is UnknownActionModel

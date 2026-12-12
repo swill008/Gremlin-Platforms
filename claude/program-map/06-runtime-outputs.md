@@ -61,7 +61,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 
 **Run/Stop UI**
 - `gremlin/ui/backend.py` (1283), part (from 2026-10-10, F1 AD1: `_load_logical_device` returns the load warnings, shown with `showNotification` through `_load_notes`): `activate_gremlin`, `toggleActiveState`, `gremlinActive`, `gremlinPaused`, device-change behaviour `_device_change`, auto-load `_active_process_changed_cb`, Stop before profile load 670.
-- `gremlin/ui/system_tray.py` (part, owned by page 09): tray icon (running / idle), menu "Run Profile" / "Stop Profile" (`_handle_context_menu_cb`), Exit.
+- the former system_tray module (part, owned by page 09): tray icon (running / idle), menu "Run Profile" / "Stop Profile" (`_handle_context_menu_cb`), Exit.
 - `qml/Main.qml` (part, owned by page 01): toolbar Run/Stop button (`_toggleButton` → `toggleRun`), status bar Running / Stopped / (Paused) / (unsaved changes) (`footer`), `deactivateThenQuit`. `qml/RunningNote.qml`: note shown while running. `editorLocked` in `DeviceBindingsPage.qml`, `KeyboardPage.qml` (batch C; `BindingCatalog.qml` and `KeyboardInputList.qml` removed), `InputConfiguration.qml`, `OscPage.qml` (was `OscDevice.qml`, removed 2026-10-10), `LogicalPage.qml`, and the shared `ActionPane.qml` / `ControlTree.qml` / `ControlFindBar.qml` (`locked`).
 
 **Tests** (main ones)
@@ -114,7 +114,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 | Gremlin's own pad list | `vigem/own_pads.py` (file in the data folder) | `note_device` |
 | Logical Device inputs, groups, order, names, permanent ids | `LogicalDevice` singleton, saved in its own module file by `logical_device_file` (D-04-LD-FILE; was saved in the profile) | `logical_device_file.load` at start (kept across profile loads), Logical page (`logical_layout`), Device Library Restore / Import (page 10), Device Pack (`device_pack._merge_module` and the wire import's `LogicalDevice().create` / `delete`), `macro.LogicalDeviceAction.create` (creates Button 1 when empty) |
 | Logical Device values | `LogicalDevice.Input._value` | Map to Logical Device (input thread and its loop thread; was the main thread before D-06-INPUT-THREAD), macro Logical Device step (macro thread), release callback; reset only when the whole device is reset at profile load |
-| Logical page Undo | `ControlLayoutModel._undo/_redo` (`control_layout.py`, inherited by `LogicalLayoutModel`; in memory, 50) | page actions; kept across profile loads except steps that changed the old profile's actions or links; all dropped on mode delete, Discard and `signal.logicalDeviceReloaded` (`drop_steps`; S83, D-04-LD-FILE) |
+| Logical page Undo | Rust `ControlLayoutModel` `undo` / `redo` (`binding_pages/control_layout.rs`, base of Rust `LogicalLayoutModel`; the Python `control_layout.py` base now serves only `OscLayoutModel`; in memory, 50) | page actions; kept across profile loads except steps that changed the old profile's actions or links; all dropped on mode delete, Discard and `signal.logicalDeviceReloaded` (`drop_steps`; S83, D-04-LD-FILE) |
 | Sound queue | `AudioPlayer._play_list`, `_currently_playing` | Play Sound; cleared at Stop |
 | Speech queue and engine | `TTSManager._queue`, `_engine` | Text to Speech; queue cleared at Stop, engine kept |
 | Script timers | `PeriodicRegistry._registry`, thread | scripts at Run; cleared at Stop |

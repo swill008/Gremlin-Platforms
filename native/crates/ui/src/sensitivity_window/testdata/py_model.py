@@ -1,6 +1,10 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
-"""The Sensitivity window's model (05 S155-S160, S126, S127).
+"""FROZEN COPY of gremlin/ui/sensitivity_window.py as of 2679c069 (the model that made
+golden.json), kept so gen_golden.py can make the file again after the Python class was
+removed. Not part of the program.
+
+The Sensitivity window's model (05 S155-S160, S126, S127).
 
 Opened on one axis row of the Device Bindings page. It reads the axis back
 (its own pieces only, gremlin.sensitivity_shape, S157), lets the user set a
@@ -18,13 +22,11 @@ resetToLinear, revertToSaved) are each a step of their own."""
 from __future__ import annotations
 
 import copy
-import json
 import logging
 import math
 import sys
 import uuid
 from collections.abc import Callable
-from types import SimpleNamespace
 from typing import Any
 
 from PySide6 import QtCore
@@ -43,7 +45,6 @@ from gremlin.binding_summary import editing_locked
 from gremlin.sensitivity_shape import recognise
 from gremlin.types import Event, InputType
 from gremlin.ui.control_layout import parent_key, parse_parent
-from gremlin.ui.rust_action_editors import qml_object
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -237,8 +238,6 @@ class SensitivityWindowModel(QtCore.QObject):
     def __init__(self, parent: ta.OQO = None) -> None:
         super().__init__(parent)
         self._layout: Any = None
-        # The page's device, mode and inputs, read before a write's Undo step.
-        self._held: dict[str, Any] | None = None
         self._key = ""
         self._title = "Sensitivity"
         self._reset_values()
@@ -345,54 +344,16 @@ class SensitivityWindowModel(QtCore.QObject):
         QtCore.QObject, fget=_get_layout, fset=_set_layout, notify=layoutChanged
     )
 
-    # The page's model is the Rust HardwareLayoutModel: its slots, and the
-    # Python backend it asks (the open profile, the edit it runs as a step).
-
-    def _call(self, name: str, *args: object) -> Any:  # noqa: ANN401
-        from gremlin.ui import rust_install
-
-        return rust_install.layout_call(self._layout, name, *args)
-
-    def _backend(self) -> Any:  # noqa: ANN401 - _HardwareBackend | None
-        from gremlin.ui import rust_install
-
-        if self._layout is None:
-            return None
-        return rust_install.hardware_backend_of(self._layout)
-
-    @staticmethod
-    def _page_item(info: dict) -> Any:  # noqa: ANN401 - LayoutItem
-        return SimpleNamespace(
-            type=InputType.to_enum(info["kind"]),
-            id=int(info["id"]),
-            choice_label=str(info["choiceLabel"]),
-        )
-
-    def _device_guid(self) -> uuid.UUID:
-        if self._held is not None:
-            return self._held["guid"]  # type: ignore[no-any-return]
-        return uuid.UUID(str(self._call("deviceUuid")))
-
     def _profile(self) -> Any:  # noqa: ANN401 - Profile | None
-        backend = self._backend()
-        return backend._profile() if backend is not None else None
+        return self._layout._profile() if self._layout is not None else None
 
     def _mode(self) -> str:
-        if self._layout is None:
-            return "Default"
-        if self._held is not None:
-            return str(self._held["mode"])
-        state = json.loads(str(self._call("layoutState")))
-        return str(state.get("mode") or "Default")
+        return str(getattr(self._layout, "_mode", "Default") or "Default")
 
     def _item(self, key: str) -> Any:  # noqa: ANN401 - LayoutItem | None
         if self._layout is None:
             return None
-        if self._held is not None:
-            info = self._held["items"].get(key)
-            return self._page_item(info) if info else None
-        text = str(self._call("itemInfo", key) or "")
-        return self._page_item(json.loads(text)) if text else None
+        return self._layout._item_for(key)
 
     def _real(self, key: str, create: bool = False) -> Any:  # noqa: ANN401
         profile = self._profile()
@@ -400,7 +361,7 @@ class SensitivityWindowModel(QtCore.QObject):
         if profile is None or item is None:
             return None
         return profile.get_input_item(
-            self._device_guid(),
+            self._layout._device_guid(),
             item.type,
             item.id,
             self._mode(),
@@ -445,7 +406,7 @@ class SensitivityWindowModel(QtCore.QObject):
         self._clear_history()
         if trace.window_on():
             self._trace(
-                f"opened: {self._layout.property('deviceName') or ''} "
+                f"opened: {getattr(self._layout, 'deviceName', '')} "
                 f"{self._title.rsplit(' · ', 1)[-1]}"
             )
 
@@ -466,8 +427,8 @@ class SensitivityWindowModel(QtCore.QObject):
             self._emit_all()
             return
         self._axis_id = int(parsed[1])
-        self._device_uuid = self._device_guid()
-        device = str(self._layout.property("deviceName") or "")
+        self._device_uuid = self._layout._device_guid()
+        device = str(getattr(self._layout, "deviceName", "") or "")
         self._title = f"Sensitivity — {device} · {item.choice_label}"
         real = self._real(self._key)
         binding, found = self._ours(real)
@@ -535,8 +496,7 @@ class SensitivityWindowModel(QtCore.QObject):
             return []
         normal_id = found["normal"].id if found is not None else None
         rows = []
-        for info in json.loads(str(self._call("orderedItems"))):
-            item = self._page_item(info)
+        for item in self._layout._store.ordered():
             if item.type != InputType.JoystickAxis:
                 continue
             key = parent_key(item.type, item.id)
@@ -885,21 +845,19 @@ class SensitivityWindowModel(QtCore.QObject):
 
     @QtCore.Property(QtCore.QObject, constant=True)
     def placeholderEditor(self) -> QtCore.QObject:  # noqa: N802
-        return qml_object(self._placeholder)
+        return self._placeholder
 
     @QtCore.Property(QtCore.QObject, notify=changed)
     def normalCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
         """The Advanced editor while Advanced is selected; a Basic curve's
         kept editor stays alive but is not shown."""
-        if self._kind["normal"] != "advanced" or self._editors["normal"] is None:
-            return None
-        return qml_object(self._editors["normal"])
+        return self._editors["normal"] if self._kind["normal"] == "advanced" else None
 
     @QtCore.Property(QtCore.QObject, notify=changed)
     def precisionCurveEditor(self) -> QtCore.QObject | None:  # noqa: N802
-        if self._kind["precision"] != "advanced" or self._editors["precision"] is None:
+        if self._kind["precision"] != "advanced":
             return None
-        return qml_object(self._editors["precision"])
+        return self._editors["precision"]
 
     @QtCore.Slot(str, str, result=bool)
     def setKind(self, curve: str, kind: str) -> bool:  # noqa: N802
@@ -941,8 +899,7 @@ class SensitivityWindowModel(QtCore.QObject):
 
         self._drop_editor(curve)
         self._advanced[curve] = data
-        # The Rust editor's view: its signals and slots by name.
-        editor: Any = ResponseCurveModel.detached(data, self)
+        editor = ResponseCurveModel.detached(data, self)
         self._editors[curve] = editor
         self._seen[curve] = self._fingerprint(data)
         editor.edited.connect(lambda: self._on_curve_edited(curve))
@@ -1397,25 +1354,26 @@ class SensitivityWindowModel(QtCore.QObject):
         """An open action pane on an axis written: closed when it has no
         changes, else the write waits and saveProblem says so until the
         pane closes (the QML closes panes first)."""
+        layout = self._layout
         for key in keys:
-            if not self._call("canDelete", key):
-                if self._call("paneDirty"):
+            if layout._pane_on(key):
+                if layout.paneDirty():
                     self._pane_held = [key]
                     logging.getLogger("system").info(
                         f"Sensitivity: not written: {PANE_OPEN}"
                     )
                     self.changed.emit()
                     return True
-                self._call("endPane")
+                layout.endPane()
         return False
 
     def _pane_holds(self) -> bool:
         """A refused write's pane is still open with changes."""
-        if not self._pane_held or self._layout is None:
+        layout = self._layout
+        if not self._pane_held or layout is None:
             return False
         return any(
-            not self._call("canDelete", key) and self._call("paneDirty")
-            for key in self._pane_held
+            layout._pane_on(key) and layout.paneDirty() for key in self._pane_held
         )
 
     @QtCore.Slot()
@@ -1454,30 +1412,20 @@ class SensitivityWindowModel(QtCore.QObject):
             if old:
                 profile.library.release(old)
 
-        # One Undo step on the page: the page snapshots the input around the
-        # edit (the Rust model's applyEdit runs it through the backend).
-        # While the page's step runs its slots can't be asked: what the edit
-        # reads of the page is read first.
-        backend = self._backend()
-        items = {
-            parent_key(i.type, i.id): i
-            for i in map(self._page_item, json.loads(str(self._call("orderedItems"))))
-        }
-        self._held = {
-            "guid": self._device_guid(),
-            "mode": self._mode(),
-            "items": {
-                k: {"kind": InputType.to_string(v.type), "id": v.id,
-                    "choiceLabel": v.choice_label}
-                for k, v in items.items()
-            },
-        }
-        backend.pending_edit = edit
-        try:
-            return bool(self._call("applyEdit", key, label))
-        finally:
-            backend.pending_edit = None
-            self._held = None
+        return self._layout._apply(lambda: self._links(real, edit), label)
+
+    def _links(self, real: Any, edit: Callable[[], None]) -> list[dict]:  # noqa: ANN401
+        layout = self._layout
+        before = layout._snapshot(real)
+        edit()
+        return [
+            {
+                "op": "input",
+                "key": layout._input_key(real),
+                "before": before,
+                "after": layout._snapshot(real),
+            }
+        ]
 
     def _new_piece(self, real: Any, curve: str, label: str) -> Any:  # noqa: ANN401
         """The slot's action: a Response Curve copied from the private data

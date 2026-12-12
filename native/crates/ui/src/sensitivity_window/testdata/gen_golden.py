@@ -1,7 +1,8 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 """Writes golden.json: what the real Python SensitivityWindowModel
-(gremlin/ui/sensitivity_window.py) does for scripted calls, over a fake page,
+(py_model.py, the frozen copy of the removed
+gremlin/ui/sensitivity_window.py) does for scripted calls, over a fake page,
 so the Rust rules (sensitivity_window.rs) can be compared with it.
 
 Run from the repo root with the Poetry interpreter and a temporary USERPROFILE:
@@ -28,7 +29,18 @@ from PySide6 import QtCore  # noqa: E402
 
 app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 
-import gremlin.ui.sensitivity_window as sw  # noqa: E402
+import importlib.util  # noqa: E402
+
+# The Python model was removed from the program when the window moved to Rust; this is a
+# frozen copy of it (py_model.py, the version that made golden.json) so the file can be
+# made again.
+_spec = importlib.util.spec_from_file_location(
+    "sensitivity_py_model", pathlib.Path(__file__).with_name("py_model.py")
+)
+assert _spec is not None and _spec.loader is not None
+sw = importlib.util.module_from_spec(_spec)
+sys.modules["sensitivity_py_model"] = sw
+_spec.loader.exec_module(sw)
 from gremlin import spline, trace  # noqa: E402
 from gremlin.axis_shaping import basic_to_bezier  # noqa: E402
 from gremlin.types import Event, InputType  # noqa: E402

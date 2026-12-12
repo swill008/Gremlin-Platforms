@@ -2,196 +2,128 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Send OSC's editor (UI side; registered by gremlin.ui.action_models)."""
+"""Send OSC's editor (UI side; registered by gremlin.ui.action_models).
+
+The editor model is Rust (`SendOscModel` in the Rust UI module; the rules are in
+native/crates/ui/src/action_editors/send_osc.rs). This is the data's side: the
+action's fields, the targets of the OSC device file, the can't-send notice,
+writing the editor's changes back, and the two program notices the editor
+follows while it is open (a target renamed in OSC Setup, OSC output on or off)."""
 
 from __future__ import annotations
 
-from typing import (
-    TYPE_CHECKING,
-    cast,
-)
-
 from PySide6 import QtCore
 
-from action_plugins.send_osc import (
-    FIXED,
-    SendOscData,
-    _targets,
-    address_error,
-    clean_values,
-)
-from gremlin import (
-    osc_output,
-)
-from gremlin.base_classes import (
-    AbstractActionData,
-)
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
-
-if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
+from action_plugins.send_osc import SendOscData, _targets, clean_values
+from gremlin.signal import signal
+from gremlin.ui import rust_action_editors
+from gremlin.ui.rust_action_editors import _Record
 
 
-class SendOscModel(ActionModel):
-    targetChanged = QtCore.Signal()
-    addressChanged = QtCore.Signal()
-    valuesChanged = QtCore.Signal()
-    inputMinChanged = QtCore.Signal()
-    inputMaxChanged = QtCore.Signal()
-    cantSendTextChanged = QtCore.Signal()
+def _data(rec: _Record) -> SendOscData:
+    data = rec.data
+    assert isinstance(data, SendOscData)
+    return data
 
-    display_only_signals = frozenset({"cantSendTextChanged"})
 
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-        # A target renamed in OSC Setup while the editor is open
-        # (D-09-SENDOSC-TARGET-NAME).
-        from gremlin.signal import signal
+def _state(rec: _Record) -> dict:
+    """The fields the editor reads, as they are now."""
+    data = _data(rec)
+    return {
+        "target": data.target,
+        "target_name": data.target_name,
+        "address": data.address,
+        "values": [dict(v) for v in data.values],
+        "input_min": data.input_min,
+        "input_max": data.input_max,
+    }
 
-        signal.oscServerSettingsChanged.connect(self._targets_changed)
-        # OSC output on/off, targets gone: the ⚠ follows the output layer's
-        # notice (D-05-CANT-SEND-LIVE).
-        signal.cantSendChanged.connect(self.cantSendTextChanged)
+
+def _target_list(_rec: _Record) -> list[dict]:
+    """Every target of the device file, its fields as the editor shows them."""
+    return [
+        {
+            "id": str(t.get("id")),
+            "name": str(t.get("name") or ""),
+            "host": str(t.get("host")),
+            "port": str(t.get("port")),
+        }
+        for t in _targets()
+    ]
+
+
+def _cant_send(rec: _Record) -> str:
+    """Why this target can't be sent to ("" when it can)."""
+    from gremlin.modules import output
+
+    data = _data(rec)
+    return output.osc_cant_send_text(data.target, name=data.target_name) or ""
+
+
+def _write(rec: _Record, changed: dict) -> None:
+    """What the rule changed, by assignment (which counts the edit as Python's
+    own did); a target through the data's setter, which clears and refreshes
+    its saved name."""
+    data = _data(rec)
+    if "target" in changed:
+        data.target = changed["target"]
+    elif "target_name" in changed:
+        data.target_name = changed["target_name"]
+    if "address" in changed:
+        data.address = changed["address"]
+    if "values" in changed:
+        data.values = clean_values(changed["values"])
+    if "input_min" in changed:
+        data.input_min = float(changed["input_min"])
+    if "input_max" in changed:
+        data.input_max = float(changed["input_max"])
+
+
+def _qml_path(_rec: _Record) -> str:
+    return (
+        "file:///" + QtCore.QFile("core_plugins:send_osc/SendOscAction.qml").fileName()
+    )
+
+
+class _Notices(QtCore.QObject):
+    """The program notices the open editor follows; freed with the editor."""
+
+    def __init__(self, rec: _Record) -> None:
+        super().__init__(rec.qobject)
+        self._rec = rec
 
     @QtCore.Slot()
-    def _targets_changed(self) -> None:
-        self._osc.refresh_target_name()
-        self.targetChanged.emit()
+    def targets_changed(self) -> None:
+        """A target renamed in OSC Setup while the editor is open
+        (D-09-SENDOSC-TARGET-NAME)."""
+        assert self._rec.qobject is not None
+        rust_action_editors.invoke(self._rec.qobject, "_targets_changed")
 
-    @property
-    def _osc(self) -> SendOscData:
-        return cast("SendOscData", self._data)
 
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:send_osc/SendOscAction.qml").fileName()
-        )
-
-    def _action_behavior(self) -> str:
-        return str(
-            self._binding_model.get_action_model_by_sidx(
-                self._parent_sequence_index.index
-            ).actionBehavior
-        )
-
-    @QtCore.Property(list, notify=targetChanged)
-    def targetChoices(self) -> list:
-        """[{id, name}] of every target, then "Reply to sender"; a missing
-        target last, by its saved name (D-09-SENDOSC-TARGET-NAME)."""
-        targets = _targets()
-        self._osc.refresh_target_name(targets)
-        choices = []
-        for t in targets:
-            name = t.get("name") or "Target"
-            where = f"{t.get('host')}:{t.get('port')}"
-            choices.append({"id": str(t["id"]), "name": f"{name} ({where})"})
-        choices.append({"id": osc_output.REPLY, "name": "Reply to sender"})
-        if self._osc.target not in [c["id"] for c in choices]:
-            name = self._osc.target_name or "Missing target"
-            choices.append({"id": self._osc.target, "name": name})
-        return choices
-
-    def _get_target(self) -> str:
-        return self._osc.target
-
-    @QtCore.Property(str, notify=cantSendTextChanged)
-    def cantSendText(self) -> str:
-        """Why this target can't be sent to ("" when it can), for the red ⚠
-        tooltip (D-05-CANT-SEND-ALL)."""
-        from gremlin.modules import output
-
-        return (
-            output.osc_cant_send_text(self._osc.target, name=self._osc.target_name)
-            or ""
-        )
-
-    def _set_target(self, value: str) -> None:
-        if str(value) != self._osc.target:
-            self._osc.target = str(value)
-            self.targetChanged.emit()
-            self.cantSendTextChanged.emit()
-
-    def _get_address(self) -> str:
-        return self._osc.address
-
-    def _set_address(self, value: str) -> None:
-        if str(value) != self._osc.address:
-            self._osc.address = str(value)
-            self.addressChanged.emit()
-
-    def _get_address_error(self) -> str:
-        return address_error(self._osc.address)
-
-    def _get_values(self) -> list:
-        return [dict(v) for v in self._osc.values]
-
-    def _put_values(self, values: list) -> None:
-        cleaned = clean_values(values)
-        if cleaned != self._osc.values:
-            self._osc.values = cleaned
-            self.valuesChanged.emit()
-
-    @QtCore.Slot()
-    def addValue(self) -> None:
-        self._put_values(
-            self._get_values() + [{"source": FIXED, "value": "1", "type": "auto"}]
-        )
-
-    @QtCore.Slot(int)
-    def removeValue(self, index: int) -> None:
-        values = self._get_values()
-        if 0 <= index < len(values):
-            del values[index]
-            self._put_values(values)
-
-    @QtCore.Slot(int, str, str)
-    def setValueField(self, index: int, field: str, text: str) -> None:
-        values = self._get_values()
-        if 0 <= index < len(values) and field in ("source", "value", "type"):
-            values[index][field] = text
-            self._put_values(values)
-
-    def _get_input_min(self) -> float:
-        return self._osc.input_min
-
-    def _set_input_min(self, value: float) -> None:
-        if float(value) != self._osc.input_min:
-            self._osc.input_min = float(value)
-            self.inputMinChanged.emit()
-
-    def _get_input_max(self) -> float:
-        return self._osc.input_max
-
-    def _set_input_max(self, value: float) -> None:
-        if float(value) != self._osc.input_max:
-            self._osc.input_max = float(value)
-            self.inputMaxChanged.emit()
-
-    target = QtCore.Property(
-        str, fget=_get_target, fset=_set_target, notify=targetChanged
-    )
-    address = QtCore.Property(
-        str, fget=_get_address, fset=_set_address, notify=addressChanged
-    )
-    addressError = QtCore.Property(str, fget=_get_address_error, notify=addressChanged)
-    values = QtCore.Property(list, fget=_get_values, notify=valuesChanged)
-    inputMin = QtCore.Property(
-        float, fget=_get_input_min, fset=_set_input_min, notify=inputMinChanged
-    )
-    inputMax = QtCore.Property(
-        float, fget=_get_input_max, fset=_set_input_max, notify=inputMaxChanged
+def _init(rec: _Record) -> None:
+    """OSC output on/off or targets gone: the red warning follows the output
+    layer's notice (D-05-CANT-SEND-LIVE)."""
+    assert rec.qobject is not None
+    notices = _Notices(rec)
+    signal.oscServerSettingsChanged.connect(notices.targets_changed)
+    QtCore.QObject.connect(
+        signal,
+        QtCore.SIGNAL("cantSendChanged()"),
+        rec.qobject,
+        QtCore.SIGNAL("cantSendTextChanged()"),
     )
 
 
-model = SendOscModel
+rust_action_editors.register_tag(
+    "send-osc",
+    {
+        "qml_path": _qml_path,
+        "init": _init,
+        "osc_state": _state,
+        "osc_targets": _target_list,
+        "osc_cant_send": _cant_send,
+        "osc_write": _write,
+    },
+)
+
+model = rust_action_editors.RustModel("send-osc", "SendOscModel")

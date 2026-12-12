@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Stage J0 contract: the notice hub that replaces `gremlin.signal` (`gremlin/signal.py`,
+//! the `Signal` singleton and its 27 Qt signals). This file is the API only; the hub itself
+//! is J1 group B's (`notices/hub.rs`, `notices/tests.rs`). Changing a topic, a payload or a
+//! delivery rule here is a contract change for the lead (claude/plans/rust-port-j0-contract.md).
+//!
+//! Topics keep the Python signal names ([`Topic::python_name`]), so the hybrid's bridge and
+//! QML's `signal.<name>` handlers map one to one. Payloads are the Python signal's arguments
+//! in order. Delivery follows Qt's connection types as the Python program used them: the
+//! `Signal` object lives on the main thread, so a slot of a main-thread object ran at once
+//! when the sender was on the main thread and was queued to the main thread otherwise
+//! ([`Delivery::Auto`]).
+
+use std::sync::Arc;
+
+pub mod hub; // J1-B: the hub
+#[cfg(test)]
+mod tests; // J1-B: the hub's rules and races
+
+/// One `gremlin.signal` signal. Order and names as in `gremlin/signal.py`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Topic {
+    /// `reloadCurrentInputItem()`.
+    ReloadCurrentInputItem,
+    /// `inputItemChanged(int)`.
+    InputItemChanged,
+    /// `setInputIndex(int)`.
+    SetInputIndex,
+    /// `modesChanged()`.
+    ModesChanged,
+    /// `modeRenamed(str old, str new)`.
+    ModeRenamed,
+    /// `modeDeleted(str name)`.
+    ModeDeleted,
+    /// `profileChanged()`.
+    ProfileChanged,
+    /// `logicalDeviceModified()`.
+    LogicalDeviceModified,
+    /// `logicalDeviceReloaded()`: the Logical Device file was read again (D-04-LD-FILE).
+    LogicalDeviceReloaded,
+    /// `oscDeviceModified()`: OSC's address list changed in memory (D-09-OSC-FILE).
+    OscDeviceModified,
+    /// `oscDeviceReloaded()`: OSC's file was read again.
+    OscDeviceReloaded,
+    /// `oscServerSettingsChanged()`.
+    OscServerSettingsChanged,
+    /// `cantSendChanged()`: sent only by the output layer, once per burst, on the main thread
+    /// (D-05-CANT-SEND-LIVE).
+    CantSendChanged,
+    /// `bindingsChanged()`: sent only by `gremlin.pairing`, once per burst, on the main thread
+    /// (D-01-OWNER-NOTICES).
+    BindingsChanged,
+    /// `deviceNamesChanged()`: sent only by `gremlin.device_aliases`, once per burst, on the
+    /// main thread (D-01-OWNER-NOTICES).
+    DeviceNamesChanged,
+    /// `moduleFilesChanged()`: sent only by `gremlin.modules.store`, once per burst, on the
+    /// main thread (D-01-OWNER-NOTICES).
+    ModuleFilesChanged,
+    /// `xboxPadsChanged()`: sent only by `gremlin.modules.output.set_xbox_pad_count`
+    /// (D-XBOX-PADS).
+    XboxPadsChanged,
+    /// `openOscModuleSetup()`.
+    OpenOscModuleSetup,
+    /// `openOscModuleSetupAt(str tab)` (09 S154).
+    OpenOscModuleSetupAt,
+    /// `openOscPage()` (09 S154).
+    OpenOscPage,
+    /// `oscFeedbackChanged()` (D-09-OSC-FEEDBACK).
+    OscFeedbackChanged,
+    /// `oscDevicesFound()` (D-09-OSC-DISCOVERY).
+    OscDevicesFound,
+    /// `actionsChanged()`.
+    ActionsChanged,
+    /// `configChanged()`.
+    ConfigChanged,
+    /// `uiScaleChanged()`.
+    UiScaleChanged,
+    /// `showError(str message, str details)`.
+    ShowError,
+    /// `showNotification(str title, str text)`.
+    ShowNotification,
+}
+
+impl Topic {
+    /// Every topic, in `gremlin/signal.py` order.
+    pub const ALL: [Topic; 27] = [
+        Topic::ReloadCurrentInputItem,
+        Topic::InputItemChanged,
+        Topic::SetInputIndex,
+        Topic::ModesChanged,
+        Topic::ModeRenamed,
+        Topic::ModeDeleted,
+        Topic::ProfileChanged,
+        Topic::LogicalDeviceModified,
+        Topic::LogicalDeviceReloaded,
+        Topic::OscDeviceModified,
+        Topic::OscDeviceReloaded,
+        Topic::OscServerSettingsChanged,
+        Topic::CantSendChanged,
+        Topic::BindingsChanged,
+        Topic::DeviceNamesChanged,
+        Topic::ModuleFilesChanged,
+        Topic::XboxPadsChanged,
+        Topic::OpenOscModuleSetup,
+        Topic::OpenOscModuleSetupAt,
+        Topic::OpenOscPage,
+        Topic::OscFeedbackChanged,
+        Topic::OscDevicesFound,
+        Topic::ActionsChanged,
+        Topic::ConfigChanged,
+        Topic::UiScaleChanged,
+        Topic::ShowError,
+        Topic::ShowNotification,
+    ];
+
+    /// The Python signal's name (the QML `signal.<name>` handler and the hybrid bridge key).
+    pub fn python_name(self) -> &'static str {
+        match self {
+            Topic::ReloadCurrentInputItem => "reloadCurrentInputItem",
+            Topic::InputItemChanged => "inputItemChanged",
+            Topic::SetInputIndex => "setInputIndex",
+            Topic::ModesChanged => "modesChanged",
+            Topic::ModeRenamed => "modeRenamed",
+            Topic::ModeDeleted => "modeDeleted",
+            Topic::ProfileChanged => "profileChanged",
+            Topic::LogicalDeviceModified => "logicalDeviceModified",
+            Topic::LogicalDeviceReloaded => "logicalDeviceReloaded",
+            Topic::OscDeviceModified => "oscDeviceModified",
+            Topic::OscDeviceReloaded => "oscDeviceReloaded",
+            Topic::OscServerSettingsChanged => "oscServerSettingsChanged",
+            Topic::CantSendChanged => "cantSendChanged",
+            Topic::BindingsChanged => "bindingsChanged",
+            Topic::DeviceNamesChanged => "deviceNamesChanged",
+            Topic::ModuleFilesChanged => "moduleFilesChanged",
+            Topic::XboxPadsChanged => "xboxPadsChanged",
+            Topic::OpenOscModuleSetup => "openOscModuleSetup",
+            Topic::OpenOscModuleSetupAt => "openOscModuleSetupAt",
+            Topic::OpenOscPage => "openOscPage",
+            Topic::OscFeedbackChanged => "oscFeedbackChanged",
+            Topic::OscDevicesFound => "oscDevicesFound",
+            Topic::ActionsChanged => "actionsChanged",
+            Topic::ConfigChanged => "configChanged",
+            Topic::UiScaleChanged => "uiScaleChanged",
+            Topic::ShowError => "showError",
+            Topic::ShowNotification => "showNotification",
+        }
+    }
+
+    /// The topic of a Python signal name.
+    pub fn from_python_name(name: &str) -> Option<Topic> {
+        Topic::ALL.into_iter().find(|t| t.python_name() == name)
+    }
+
+    /// The one owner allowed to send this topic (the writer-order rule of
+    /// `gremlin/signal.py`'s comments), or `None` where any owner may send it. Named by the
+    /// Python module until its Rust owner lands; the hub rejects nothing on this, it is the
+    /// contract the J1 owners and their tests keep.
+    pub fn sole_sender(self) -> Option<&'static str> {
+        match self {
+            Topic::CantSendChanged => Some("gremlin.modules.output"),
+            Topic::BindingsChanged => Some("gremlin.pairing"),
+            Topic::DeviceNamesChanged => Some("gremlin.device_aliases"),
+            Topic::ModuleFilesChanged => Some("gremlin.modules.store"),
+            Topic::XboxPadsChanged => Some("gremlin.modules.output.set_xbox_pad_count"),
+            _ => None,
+        }
+    }
+}
+
+/// One notice: a topic with the Python signal's arguments.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A topic whose Python signal has no arguments.
+    Plain(Topic),
+    /// `inputItemChanged(int)`.
+    InputItemChanged(i32),
+    /// `setInputIndex(int)`.
+    SetInputIndex(i32),
+    /// `modeRenamed(old, new)`.
+    ModeRenamed { old: String, new: String },
+    /// `modeDeleted(name)`.
+    ModeDeleted(String),
+    /// `openOscModuleSetupAt(tab)`.
+    OpenOscModuleSetupAt(String),
+    /// `showError(message, details)` (`gremlin.signal.display_error`).
+    ShowError { message: String, details: String },
+    /// `showNotification(title, text)`.
+    ShowNotification { title: String, text: String },
+}
+
+impl Notice {
+    /// The notice's topic.
+    pub fn topic(&self) -> Topic {
+        match self {
+            Notice::Plain(topic) => *topic,
+            Notice::InputItemChanged(_) => Topic::InputItemChanged,
+            Notice::SetInputIndex(_) => Topic::SetInputIndex,
+            Notice::ModeRenamed { .. } => Topic::ModeRenamed,
+            Notice::ModeDeleted(_) => Topic::ModeDeleted,
+            Notice::OpenOscModuleSetupAt(_) => Topic::OpenOscModuleSetupAt,
+            Notice::ShowError { .. } => Topic::ShowError,
+            Notice::ShowNotification { .. } => Topic::ShowNotification,
+        }
+    }
+
+    /// Whether the topic's Python signal takes no arguments (only those go in
+    /// [`Notice::Plain`]).
+    pub fn is_plain(topic: Topic) -> bool {
+        !matches!(
+            topic,
+            Topic::InputItemChanged
+                | Topic::SetInputIndex
+                | Topic::ModeRenamed
+                | Topic::ModeDeleted
+                | Topic::OpenOscModuleSetupAt
+                | Topic::ShowError
+                | Topic::ShowNotification
+        )
+    }
+}
+
+/// How a subscriber is called (Qt's connection types as the Python program used them).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Delivery {
+    /// On the sending thread, before `send` returns (Qt `DirectConnection`).
+    Direct,
+    /// On the main thread: at once when the sender is on the main thread, else queued to the
+    /// main thread in send order (Qt `AutoConnection` to a main-thread object; the default).
+    Auto,
+    /// Always queued to the main thread, in send order, even from the main thread (Qt
+    /// `QueuedConnection`; the screens' `queued = true` notices).
+    Queued,
+}
+
+/// Where a notice came from while the hybrid lives (D-RUST-J-HANDOVER). The bridge
+/// forwards each notice once to the other side and never back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origin {
+    /// Sent by a Rust owner: delivered to Rust subscribers and forwarded to Python's
+    /// `signal` while the hybrid lives.
+    Rust,
+    /// Forwarded from Python's `signal` by the bridge: delivered to Rust subscribers only.
+    Python,
+}
+
+/// A subscriber's callback.
+pub type Handler = Arc<dyn Fn(&Notice) + Send + Sync>;
+
+/// A subscription, for [`NoticeHub::unsubscribe`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct SubscriptionId(pub u64);
+
+/// Runs jobs on the main thread (the Qt GUI thread in the program, `MainJobs` in test
+/// mode). The hub's only way to reach the main thread.
+pub trait MainThread: Send + Sync {
+    /// Whether the caller is on the main thread.
+    fn is_main(&self) -> bool;
+    /// Queues `job` to the main thread, after every job queued before it.
+    fn post(&self, job: Box<dyn FnOnce() + Send>);
+}
+
+/// The notice hub: one per program, held by the app context. Rules every implementation
+/// keeps:
+/// - subscribers of one topic are called in subscription order (Qt's slot order);
+/// - no hub lock is held while a handler runs (a handler may send, subscribe or
+///   unsubscribe);
+/// - a handler that panics is logged and the others still run (a Python slot's exception
+///   was printed and the emit went on);
+/// - a subscriber removed before a queued notice runs is not called.
+pub trait NoticeHub: Send + Sync {
+    /// Adds a subscriber for `topic`.
+    fn subscribe(&self, topic: Topic, delivery: Delivery, handler: Handler) -> SubscriptionId;
+    /// Removes a subscriber; unknown ids are ignored.
+    fn unsubscribe(&self, id: SubscriptionId);
+    /// Sends a notice to the topic's subscribers.
+    fn send(&self, notice: Notice, origin: Origin);
+}
+
+#[cfg(test)]
+mod contract_tests {
+    use super::*;
+
+    #[test]
+    fn python_names_are_unique_and_round_trip() {
+        let mut seen = std::collections::HashSet::new();
+        for topic in Topic::ALL {
+            assert!(seen.insert(topic.python_name()), "{topic:?}");
+            assert_eq!(Topic::from_python_name(topic.python_name()), Some(topic));
+        }
+        assert_eq!(Topic::from_python_name("noSuchSignal"), None);
+    }
+
+    #[test]
+    fn plain_topics_round_trip_and_payload_topics_are_not_plain() {
+        let payload = [
+            Notice::InputItemChanged(0),
+            Notice::SetInputIndex(0),
+            Notice::ModeRenamed {
+                old: String::new(),
+                new: String::new(),
+            },
+            Notice::ModeDeleted(String::new()),
+            Notice::OpenOscModuleSetupAt(String::new()),
+            Notice::ShowError {
+                message: String::new(),
+                details: String::new(),
+            },
+            Notice::ShowNotification {
+                title: String::new(),
+                text: String::new(),
+            },
+        ];
+        for notice in &payload {
+            assert!(!Notice::is_plain(notice.topic()), "{notice:?}");
+        }
+        let plain = Topic::ALL.into_iter().filter(|t| Notice::is_plain(*t));
+        assert_eq!(plain.clone().count() + payload.len(), Topic::ALL.len());
+        for topic in plain {
+            assert_eq!(Notice::Plain(topic).topic(), topic);
+        }
+    }
+}

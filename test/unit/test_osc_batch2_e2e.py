@@ -24,10 +24,7 @@ only. Nothing is sent out: osc_output.send is replaced by a recorder.
    layout model (key feedback:<id>, the input's parent key).
 
 Each part records its own values, so one part failing doesn't hide the
-others. Part 4 needs the batch 2 wave 2 page code (feedback rows on
-OscLayoutModel and its Feedback editor): xfail(strict) while
-gremlin/ui/osc_layout.py has no beginFeedback, so it turns into an
-ordinary test once that lands.
+others.
 
 Spec: 09 (OSC) S147, S148, S153, S157, S158.
 """
@@ -51,19 +48,6 @@ TOGGLE = "/tog"
 FB_ADDRESS = "/fb/tog"
 FB_ID = "b2" * 16
 ON, OFF = 7, 0
-
-_LAYOUT = ROOT / "gremlin" / "ui" / "osc_layout.py"
-_PAGE_FEEDBACK = _LAYOUT.exists() and "def beginFeedback" in _LAYOUT.read_text("utf-8")
-
-# Fails only because the wave 2 page code (feedback rows under an input)
-# is not in yet (strict: the mark must come off once it lands).
-needs_page_feedback = pytest.mark.xfail(
-    not _PAGE_FEEDBACK,
-    reason="needs OSC batch 2 wave 2: feedback rows on the OSC page "
-    "(gremlin/ui/osc_layout.py has no beginFeedback yet)",
-    raises=(AssertionError, JourneyIncomplete),
-    strict=True,
-)
 
 
 # +-------------------------------------------------------------------------
@@ -114,7 +98,11 @@ def _record_sends() -> None:
     from gremlin import osc_output
 
     def send(
-        target: Any, address: str, values: Any, types: Any = None, **_kw: Any  # noqa: ANN401
+        target: Any,  # noqa: ANN401
+        address: str,
+        values: Any,  # noqa: ANN401
+        types: Any = None,  # noqa: ANN401
+        **_kw: Any,  # noqa: ANN401
     ) -> bool:
         _SENT.append((str(target), str(address), list(values or [])))
         return True
@@ -162,14 +150,27 @@ def _parent_key(address: str) -> str:
     return f"parent:{word}:{row.input_id}"
 
 
+def _find_layout(j: Journey) -> Any:  # noqa: ANN401
+    """The OSC page's Rust OscLayoutModel, shown as the Python model."""
+    import pathlib
+    import sys
+
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    found = rust_models.find_page_models(j.win, "OscLayoutModel")
+    if found:
+        return OscPage.wrap(found[0])
+    return None
+
+
 def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
-    from gremlin.ui.osc_layout import OscLayoutModel
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: j.backend.ui_state.currentTab == "osc", "the OSC page")
-    return j.wait_until(
-        lambda: j.win.findChild(OscLayoutModel), "the OSC page's layout model"
-    )
+    return j.wait_until(lambda: _find_layout(j), "the OSC page's layout model")
 
 
 def _add(j: Journey, settings: dict) -> bool:
@@ -222,9 +223,11 @@ def _run(j: Journey) -> Any:  # noqa: ANN401
     # the start (route on, Initial Values sent) goes to the window only, or
     # is overwritten, and the input never moves.
     j.wait_until(
-        lambda: not j.backend.gremlinStarting
-        and j.backend.runner.is_running()
-        and runtime._route(),
+        lambda: (
+            not j.backend.gremlinStarting
+            and j.backend.runner.is_running()
+            and runtime._route()
+        ),
         "the Run taking OSC packets",
         10,
     )
@@ -465,7 +468,6 @@ def test_a_smart_toggle_s_state_drives_its_feedback_row(run: dict) -> None:
     assert _step(run, "3:value-after-stop") is None
 
 
-@needs_page_feedback
 def test_the_feedback_row_shows_under_its_action_s_input_on_the_page(
     run: dict,
 ) -> None:

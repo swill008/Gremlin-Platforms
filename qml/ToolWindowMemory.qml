@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Window
 import Gremlin.UI
 import Gremlin.Style
+import Gremlin.Backend
 
 Item {
     id: _mem
@@ -13,7 +14,7 @@ Item {
     property int defaultWidth: Style.dp(800)
     property int defaultHeight: Style.dp(600)
 
-    readonly property WindowPlacement _place: ModelFactory.create("WindowPlacement", _mem)
+    readonly property WindowPlacement _place: WindowPlacement {}
 
     function restore() {
         if (host && name.length)

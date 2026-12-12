@@ -149,11 +149,9 @@ if _startup_failure is None:
         import gremlin.ui.backend
         import gremlin.ui.device_map_options
         import gremlin.ui.hardware_profile
-        import gremlin.ui.system_tray
         import gremlin.ui.option
         import gremlin.ui.osc_option  # noqa: F401
         import gremlin.ui.log_option  # noqa: F401
-        import gremlin.ui.tools
         import gremlin.ui.ui_scale_option
         import gremlin.ui.windows_scale_option
         import gremlin.ui.update_model  # noqa: E402
@@ -177,9 +175,7 @@ if _startup_failure is None:
         import gremlin.ui.live_debug  # noqa: F401
         import gremlin.ui.trace_model  # noqa: F401
         import gremlin.ui.input_tester_model  # noqa: F401  # Tools › Input Tester…
-        import gremlin.ui.sensitivity_window  # noqa: F401
         import gremlin.ui.search_model  # noqa: F401  # Search (D-01-SEARCH-INDEX)
-        import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
         import gremlin.ui.shell_option  # noqa: F401
         import gremlin.ui.folder_memory  # noqa: F401
@@ -428,6 +424,12 @@ def shutdown_cleanup() -> None:
         output.reset_drivers()
     except Exception:
         log.exception("Shutdown: vJoy / Xbox")
+    try:
+        # The Rust notice hub sends nothing more; notices still queued go,
+        # as Qt's posted calls go with the application (J1-B).
+        gremlin.signal.close_hub()
+    except Exception:
+        log.exception("Shutdown: notice hub")
 
 
 # Longest quitting waits for the Run's Stop on the input thread (01 S95).
@@ -1163,16 +1165,17 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         gremlin.device_initialization.announce_vjoy_problems()
 
         self.main_window = self.engine.rootObjects()[0]
-        from gremlin.ui import window_trace
+        from gremlin.ui import rust_install
 
-        window_trace.install(self.main_window, self.engine)
+        rust_install.window_trace_install(self.main_window, self.engine)
         # Red debug mode: a frame on every window while debugging.
         gremlin.ui.debug_mode.install(self)
         self.tray_icon = None
         # No real tray icon during off-screen runs.
         if not running_offscreen():
-            self.tray_icon = gremlin.ui.system_tray.SystemTrayIcon(self.main_window)
-            self.aboutToQuit.connect(self.tray_icon.release_resources)
+            tray = rust_install.new_system_tray(self.main_window)
+            self.tray_icon = tray
+            self.aboutToQuit.connect(lambda: rust_install.release_system_tray(tray))
         self.syslog.info("Gremlin UI launching")
         self.aboutToQuit.connect(shutdown_cleanup)
 
@@ -1229,15 +1232,6 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.setFont(font)
         if QtGui.QFontDatabase.addApplicationFont(":/BootstrapIcons") < 0:
             self.syslog.error("Failed to load BootstrapIcons")
-        # A text box is left by Esc or a click outside it (01 S134).
-        from gremlin.ui import leave_text
-
-        self.leave_text = leave_text.install(self)
-        # Title bars start with the program name and version (01 S57).
-        from gremlin.ui import window_titles
-
-        self.title_bars = window_titles.install(self)
-
         # The Rust UI module (stage H) on PySide6's own Qt, registered before
         # any QML loads; the program refuses to start otherwise.
         from gremlin import rust_ui
@@ -1249,6 +1243,13 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             raise StartupError(
                 "The program's Rust UI module could not be loaded.", str(e)
             ) from e
+        # A text box is left by Esc or a click outside it (01 S134).
+        self.leave_text = rust_install.install_leave_text(self)
+        # Title bars start with the program name and version (01 S57).
+        self.title_bars = rust_install.install_title_bars(self)
+        # The Rust notice hub joins `signal` (J1-B, D-RUST-J-HANDOVER):
+        # each notice is forwarded once between Python and Rust.
+        gremlin.signal.attach_hub()
 
         self.engine = QtQml.QQmlApplicationEngine(parent=self)
         self.engine.addImportPath(gremlin.util.resource_path("theme"))
@@ -1275,13 +1276,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         )
         self.engine.rootContext().setContextProperty("signal", gremlin.signal.signal)
         # Window tracing (01 S176, S178): windowTrace before Main.qml loads.
-        from gremlin.ui import window_trace
-
-        window_trace.expose(self.engine)
+        rust_install.window_trace_expose(self.engine)
         # Unused QML memory released after unloads and closes (01 S199).
-        from gremlin.ui import memory_release
-
-        memory_release.expose(self.engine)
+        rust_install.memory_release_expose(self.engine)
         # What's New (01 S183): made before UpdateModel, which records the
         # version that ran, so it can still see the previous one.
         self.whats_new = rust_install.new_whats_new_model(self)
@@ -1447,7 +1444,7 @@ def main() -> int:
         # window's calls join, then the pipe opens while the switch is on.
         from gremlin import control_api
         from gremlin.ui import backend as ui_backend
-        from gremlin.ui import control_windows
+        from gremlin.ui import rust_install as ui_rust
 
         def menu_calls(api: object) -> None:
             backend = ui_backend.Backend.instance
@@ -1457,7 +1454,7 @@ def main() -> int:
 
         control_api.attach_ui(
             menu_calls,
-            lambda api: control_windows.register_api_calls(
+            lambda api: ui_rust.register_window_api_calls(
                 api, backend=ui_backend.Backend.instance
             ),
             lambda: ui_backend.Backend.instance,

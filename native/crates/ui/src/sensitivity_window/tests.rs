@@ -72,7 +72,7 @@ impl Harness {
         rules.set_item_present(true);
         let pressed = Rc::new(Cell::new(false));
         let seen = Rc::clone(&pressed);
-        rules.set_button_test(Box::new(move |_works| seen.get()));
+        rules.set_button_test(Box::new(move |_ident, _works| seen.get()));
         Harness { rules, pressed }
     }
 

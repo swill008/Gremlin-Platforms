@@ -11,6 +11,7 @@ Run with the Poetry venv Python and a temporary USERPROFILE:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import random
@@ -26,15 +27,30 @@ sys.path.insert(0, str(ROOT))
 from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.merge_axis as ma_mod  # noqa: E402
-import action_plugins.merge_axis.model as ma_model  # noqa: E402
 from action_plugins.axis_pair import AxisRef  # noqa: E402
 from gremlin import edits  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
-from gremlin.ui.device import InputIdentifier  # noqa: E402
+from test.unit.frozen_input_identifier import InputIdentifier  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+
+
+def _frozen_model() -> Any:  # noqa: ANN401
+    """The Python model, frozen when the editor moved to Rust."""
+    folder = Path(__file__).with_name("frozen_models")
+    sys.path.insert(0, str(folder))
+    spec = importlib.util.spec_from_file_location(
+        "frozen_model_merge_axis", folder / "merge_axis.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ma_model = _frozen_model()
 GUIDS = [uuid.UUID(int=1), uuid.UUID(int=2), None]
 TYPES = [InputType.JoystickAxis, InputType.JoystickButton, None]
 IDS = [1, 2, None]

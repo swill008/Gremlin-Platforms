@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """01 S134 (D-01-LEAVE-TEXT): a text box being typed in is left by Esc or a
-press outside it, keeping what was typed; gremlin/ui/leave_text.py is the
+press outside it, keeping what was typed; the C++ filter (H26,
+window_plumbing.cpp) is the
 one owner for every window.
 
 Needs a QGuiApplication with real (off-screen) windows, which can't share a
@@ -131,9 +132,9 @@ def _child() -> None:
 
     app = QtGui.QGuiApplication(sys.argv)
     if os.environ.get("LEAVE_TEXT_TEST_OFF") != "1":
-        import gremlin.ui.leave_text
+        from gremlin.ui import rust_install
 
-        keep = gremlin.ui.leave_text.install(app)  # noqa: F841
+        keep = rust_install.install_leave_text(app)  # noqa: F841
     app.setQuitOnLastWindowClosed(False)
     engines: list[QtQml.QQmlApplicationEngine] = []
     Qt = QtCore.Qt

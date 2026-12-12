@@ -60,24 +60,19 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "InputTesterLink",
         "ModeHierarchyModel",
         "ModeListModel",
-        "Tools",
         # Stage 2 (section 4)
         "DeviceNames",
         "FolderMemory",
         "HistoryModel",
         "HidHideModel",
-        "InputListenerModel",
         "OscBulkCapture",
         "OscDeviceManagementModel",
-        "OscLayoutModel",
         "OscModuleSetupLink",
         "OutputModuleDevices",
         "OutputVJoyListModel",
         "ProfileSettingsModel",
-        "SensitivityWindowModel",
         "StartupModeModel",
         "VJoyInputOrOutputModel",
-        "WindowPlacement",
     }
 )
 

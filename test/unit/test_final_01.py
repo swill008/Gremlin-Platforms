@@ -717,7 +717,7 @@ def test_s57_the_title_names_the_profile_and_marks_unsaved_changes(
     main_window: dict,
 ) -> None:
     # S57: the window's own title is the profile; the title bar puts the
-    # program name and version first (gremlin/ui/window_titles.py).
+    # program name and version first (native/crates/ui/src/window_plumbing/titles.rs).
     version_json = (_ROOT / "version.json").read_text(encoding="utf-8")
     version = json.loads(version_json)["version"]
     assert main_window["title"] == "Untitled"

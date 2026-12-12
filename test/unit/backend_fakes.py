@@ -1,5 +1,7 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-258): test shim: the real Backend with stand-ins for the program's start-
+#   up: removed at J3 with the Python face.
 
 """A real Backend (the Python face of the Rust object) with stand-ins for what the
 program's start-up would make: the Run, the profile, the configuration, the recovery

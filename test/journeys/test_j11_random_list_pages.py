@@ -133,7 +133,6 @@ class _Random:
     def _find(self) -> Any:  # noqa: ANN401
         from _harness import find_model
 
-        from gremlin.ui.osc_layout import OscLayoutModel
 
         item = self.j.ev(PANE_FN[self.page])
         if item is None:
@@ -149,7 +148,12 @@ class _Random:
             import rust_layout  # pyright: ignore[reportMissingImports]  (test/)
 
             return rust_layout.find_model(item)
-        return item.findChild(OscLayoutModel)
+        # The OSC page's model is Rust too (its page item is kept alive by it).
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+        from _harness import LayoutProxy
+
+        found = rust_models.find_page_models(item, "OscLayoutModel")
+        return LayoutProxy(found[0]) if found else None
 
     def open_page(self, page: str) -> None:
         j = self.j

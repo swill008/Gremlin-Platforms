@@ -119,10 +119,19 @@ def _event(kind: Any, identifier: Any) -> Any:  # noqa: ANN401
     return Event(kind, identifier, dill.UUID_Keyboard, "Default", is_pressed=True)
 
 
+def _plain(events: list[Any]) -> list[dict]:
+    """The recorded events as the listener hands QML (the Rust editors' form)."""
+    from gremlin.ui import rust_install
+
+    return rust_install.plain_events(events)
+
+
 def _set_keys(case: Case, scans: list[int]) -> str:
     from gremlin.types import InputType
 
-    case.model().updateInputs([_event(InputType.Keyboard, (s, False)) for s in scans])
+    case.model().updateInputs(
+        _plain([_event(InputType.Keyboard, (s, False)) for s in scans])
+    )
     settle()
     return case.model().property("keyCombination")
 
@@ -130,7 +139,7 @@ def _set_keys(case: Case, scans: list[int]) -> str:
 def _set_mouse_button(case: Case, button: Any) -> str:  # noqa: ANN401
     from gremlin.types import InputType
 
-    case.model().updateInputs([_event(InputType.Mouse, button)])
+    case.model().updateInputs(_plain([_event(InputType.Mouse, button)]))
     settle()
     return case.model().property("button")
 
@@ -179,6 +188,9 @@ def _new_value(case: Case, name: str, current: Any) -> Any:  # noqa: ANN401
         return "/matrix/field"
     if name == "logicalInputIdentifier":
         return _identifier(_logical_control(case.input_type))
+    if isinstance(current, str):
+        # QML only ever sets text (a text field's `text`), never None.
+        return current + "x"
     if isinstance(current, bool):
         return not current
     if isinstance(current, int):

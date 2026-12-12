@@ -228,14 +228,24 @@ def _part_delete_mode(j: Journey) -> None:
 
 
 def _part_osc_undo(j: Journey) -> None:
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
     from gremlin.ui.osc_device_model import OscDeviceManagementModel
-    from gremlin.ui.osc_layout import OscLayoutModel
 
     out = j.out
     state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
-    page = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the OSC page model")
+
+    def _made() -> Any:  # noqa: ANN401
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+        found = rust_models.find_page_models(j.win, "OscLayoutModel")
+        if found:
+            return OscPage.wrap(found[0])
+        return None
+
+    page = j.wait_until(_made, "the OSC page model")
     adder = j.win.findChild(OscDeviceManagementModel) or OscDeviceManagementModel()
     assert adder.createConfiguredInput({"address": OSC_ADDRESS, "mode": "button"})
     j.settle()

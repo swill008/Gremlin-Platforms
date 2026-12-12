@@ -7,11 +7,13 @@
 //! program says so and ends.
 
 mod axis_refresh;
+mod context; // J0: the app context (owners and their threads)
 mod host;
 mod module_sources;
 mod osc_feedback;
 mod osc_host;
 mod outputs;
+mod runtime; // J0 skeleton: J1 group C
 mod scripts;
 mod server;
 mod ssm;

@@ -24,11 +24,8 @@ drives its own models, as the screens do:
    runtime's hold_open); folding it again or leaving the page lets it go.
 
 Each part records its own values, so one part failing doesn't hide the
-others. Parts that need the batch 1 wave 2 code (the OSC page on the shared
-base: gremlin/ui/osc_layout.py OscLayoutModel and the page QML with the
-docked Monitor) are marked xfail(strict) while that code is missing: they
-then show as XFAIL "needs wave 2", and turn into ordinary tests once it
-lands.
+others. The page's model is the Rust OscLayoutModel (Gremlin.Backend) and
+the page QML has the docked Monitor.
 
 Spec: 09 (OSC) OP1-OP3, OP6, OP8, OP11, OP12; 05 (the shared pane).
 """
@@ -50,22 +47,6 @@ ADDRESS = "/deck/1"
 SECOND = "/deck/2"
 GROUP = "Stream Deck"
 VJOY_BUTTON = 3
-
-_WAVE2_FILES = (
-    ROOT / "gremlin" / "ui" / "osc_layout.py",
-    ROOT / "gremlin" / "ui" / "control_layout.py",
-)
-_WAVE2_MISSING = [str(p.relative_to(ROOT)) for p in _WAVE2_FILES if not p.exists()]
-
-# Fails only because batch 1 wave 2 code is not in yet (strict: the mark
-# must come off once it lands).
-needs_wave2 = pytest.mark.xfail(
-    bool(_WAVE2_MISSING),
-    reason="needs wave 2 (OSC page on the shared base): missing "
-    + ", ".join(_WAVE2_MISSING),
-    raises=(AssertionError, JourneyIncomplete),
-    strict=True,
-)
 
 
 # +-------------------------------------------------------------------------
@@ -176,17 +157,30 @@ def _vjoy_targets(item: Any) -> list[int]:  # noqa: ANN401
     ]
 
 
+def _find_layout(j: Journey) -> Any:  # noqa: ANN401
+    """The OSC page's Rust OscLayoutModel, shown as the Python model."""
+    import pathlib
+    import sys
+
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    found = rust_models.find_page_models(j.win, "OscLayoutModel")
+    if found:
+        return OscPage.wrap(found[0])
+    return None
+
+
 def _open_osc_page(j: Journey) -> Any:  # noqa: ANN401
     """Opens the OSC card's page as a click on its Home card does; returns
     the page's own OscLayoutModel."""
-    from gremlin.ui.osc_layout import OscLayoutModel
 
     state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: state.currentTab == "osc", "the OSC page")
-    return j.wait_until(
-        lambda: j.win.findChild(OscLayoutModel), "the OSC page's layout model"
-    )
+    return j.wait_until(lambda: _find_layout(j), "the OSC page's layout model")
 
 
 def _add_model(j: Journey) -> Any:  # noqa: ANN401
@@ -414,7 +408,6 @@ def _step(out: dict, key: str) -> Any:  # noqa: ANN401
     )
 
 
-@needs_wave2
 def test_new_osc_input_shows_as_a_parent_row_with_its_settings_line(run: dict) -> None:
     assert _step(run, "1:parent-rows") == 1
     assert ADDRESS in str(_step(run, "1:title"))
@@ -424,7 +417,6 @@ def test_new_osc_input_shows_as_a_parent_row_with_its_settings_line(run: dict) -
     assert _step(run, "1:item-before") == []
 
 
-@needs_wave2
 def test_map_to_vjoy_in_the_shared_pane_binds_it_with_undo_and_redo(run: dict) -> None:
     assert _step(run, "1:dirty") is True
     assert _step(run, "1:commit-index") == 0
@@ -437,7 +429,6 @@ def test_map_to_vjoy_in_the_shared_pane_binds_it_with_undo_and_redo(run: dict) -
     assert _step(run, "1:after-redo") == [VJOY_BUTTON]
 
 
-@needs_wave2
 def test_groups_and_order_are_kept_in_osc_json_across_a_reload(run: dict) -> None:
     first = _step(run, "1:key")
     assert GROUP in [g["name"] for g in _step(run, "2:groups")]
@@ -451,7 +442,6 @@ def test_groups_and_order_are_kept_in_osc_json_across_a_reload(run: dict) -> Non
     assert _step(run, "2:profile-has-group") is False
 
 
-@needs_wave2
 def test_a_loopback_osc_packet_fires_map_to_vjoy_while_running(run: dict) -> None:
     assert _step(run, "3:running") is True
     assert _step(run, "3:bound-loopback") is True
@@ -461,7 +451,6 @@ def test_a_loopback_osc_packet_fires_map_to_vjoy_while_running(run: dict) -> Non
     assert _step(run, "3:port-open-after-stop") is False
 
 
-@needs_wave2
 def test_docked_monitor_holds_the_port_only_while_unfolded_on_the_page(
     run: dict,
 ) -> None:

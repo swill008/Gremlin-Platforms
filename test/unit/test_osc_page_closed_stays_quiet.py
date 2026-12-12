@@ -15,12 +15,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import shared_state
 from gremlin.osc import OscDevice
 from gremlin.signal import signal
 from gremlin.ui import osc_device_model
-from gremlin.ui.osc_layout import OscLayoutModel
 from test.unit._osc_page import close_osc_page
 
 
@@ -35,13 +35,14 @@ def test_a_closed_page_ignores_osc_changes_while_still_held(
     monkeypatch.setattr(store, "folder", lambda: folder)
     OscDevice().rows.reset()
     monkeypatch.setattr(shared_state, "current_profile", Profile())
-    held = OscLayoutModel()  # still referenced, as a traceback would
+    held = OscPage()  # still referenced, as a traceback would
     rebuilt: list[int] = []
-    held._rebuild = lambda: rebuilt.append(1)  # type: ignore[method-assign]
+    # A rebuild reads OSC's inputs through the page's backend.
+    real_inputs = held.backend.inputs
+    held.backend.inputs = lambda: rebuilt.append(1) or real_inputs()
     close_osc_page(held)
     monkeypatch.setattr(shared_state, "current_profile", SimpleNamespace(inputs={}))
     signal.oscDeviceModified.emit()
     osc_device_model._emit_modified()
     assert rebuilt == []
     OscDevice().rows.reset()
-

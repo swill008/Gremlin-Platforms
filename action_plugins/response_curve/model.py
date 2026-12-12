@@ -80,8 +80,13 @@ def _curve_state(curve: spline.AbstractCurve, with_lookup: bool = False) -> dict
     return state
 
 
+def _num(value: float | None) -> float:
+    """A coordinate from the Rust editor: a NaN crosses as JSON null."""
+    return float("nan") if value is None else value
+
+
 def _point(values: list | None) -> Point2D | None:
-    return None if values is None else Point2D(values[0], values[1])
+    return None if values is None else Point2D(_num(values[0]), _num(values[1]))
 
 
 def curve_of(state: dict) -> spline.AbstractCurve:
@@ -108,7 +113,7 @@ def _fill(curve: spline.AbstractCurve, state: dict) -> None:
             curve.fit()
     else:
         assert isinstance(curve, (spline.PiecewiseLinear, spline.CubicSpline))
-        curve.points = [Point2D(x, y) for x, y in state["points"]]
+        curve.points = [Point2D(_num(x), _num(y)) for x, y in state["points"]]
         curve.fit()
 
 

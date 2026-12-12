@@ -1,6 +1,8 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-255): the Python face of the Rust InputIdentifier and its facts backend:
+#   removed at J3.
 
 """Python's side of `InputIdentifier`, the identifier of one input item.
 
@@ -116,8 +118,12 @@ def make(
 
 def is_identifier(obj: object) -> bool:
     """obj is one of the Rust identifiers."""
-    return isinstance(obj, QtCore.QObject) and obj.metaObject().className() == (
-        "InputIdentifier"
+    # The Rust class has the `fields` property; a Python class of the same name (a
+    # frozen test reference) does not.
+    return (
+        isinstance(obj, QtCore.QObject)
+        and obj.metaObject().className() == "InputIdentifier"
+        and obj.metaObject().indexOfProperty("fields") >= 0
     )
 
 

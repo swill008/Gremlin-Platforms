@@ -114,3 +114,43 @@ def test_a_failed_bezier_fit_reads_as_python(frozen: ModuleType) -> None:
     rs_again = ResponseCurveModel.detached(rs_data, owner)
     assert _dots(rs_again.controlPoints) == _dots(py_again.controlPoints)
     assert _line(rs_again.linePoints) == _line(py_again.linePoints)
+
+
+def _knots(curve: spline.AbstractCurve) -> list:
+    """A Bezier curve's knots as numbers; a NaN reads as the text "nan"."""
+
+    def num(v: float) -> object:
+        return "nan" if v != v else v  # noqa: PLR0124 - the NaN test
+
+    def xy(p: object) -> object:
+        return None if p is None else (num(p.x), num(p.y))  # type: ignore[attr-defined]
+
+    return [
+        (xy(cp.center), xy(cp.handle_left), xy(cp.handle_right))
+        for cp in curve.control_points()  # type: ignore[attr-defined]
+    ]
+
+
+@pytest.mark.parametrize(
+    "points",
+    [
+        [(-1.0, -1.0), (-0.5, -0.9), (0.5, 0.3), (1.0, 1.0)],
+        [(-1.0, -1.0), (-0.5, float("nan")), (0.5, 0.3), (1.0, 1.0)],
+    ],
+)
+def test_kept_curves_read_as_python_with_none_handles_and_nan(
+    frozen: ModuleType, points: list
+) -> None:
+    from action_plugins.response_curve.model import kept_curves
+
+    owner = QtCore.QObject()
+    py_data, rs_data = _bezier(), _bezier()
+    py_data.curve = spline.CubicBezierSpline(list(points))
+    rs_data.curve = spline.CubicBezierSpline(list(points))
+    py_model = frozen.ResponseCurveModel.detached(py_data, owner)
+    rs_model = ResponseCurveModel.detached(rs_data, owner)
+    py_kept = py_model.keptCurves()
+    rs_kept = kept_curves(rs_model)
+    assert list(rs_kept) == list(py_kept)
+    for name, curve in py_kept.items():
+        assert _knots(rs_kept[name]) == _knots(curve)

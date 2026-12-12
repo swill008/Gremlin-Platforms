@@ -137,11 +137,24 @@ def _page(j: Journey) -> Any:  # noqa: ANN401
 
 
 def _open_page(j: Journey) -> tuple[Any, Any]:  # noqa: ANN401
-    from gremlin.ui.osc_layout import OscLayoutModel
+    import pathlib
+    import sys
+
+
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+    from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]
+
+    def find_layout() -> Any:  # noqa: ANN401
+        import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+
+        found = rust_models.find_page_models(j.win, "OscLayoutModel")
+        if found:
+            return OscPage.wrap(found[0])
+        return None
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
     j.wait_until(lambda: j.backend.ui_state.currentTab == "osc", "the OSC page")
-    layout = j.wait_until(lambda: j.win.findChild(OscLayoutModel), "the layout model")
+    layout = j.wait_until(find_layout, "the layout model")
     page = j.wait_until(lambda: _page(j), "the OscPage item")
     return page, layout
 

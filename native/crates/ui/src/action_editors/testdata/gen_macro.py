@@ -34,7 +34,6 @@ sys.path.insert(0, str(ROOT))
 from PySide6 import QtCore  # noqa: E402
 
 import action_plugins.macro as macro_mod  # noqa: E402
-import action_plugins.macro.model as macro_model  # noqa: E402
 import dill  # noqa: E402
 import gremlin.edits as edits  # noqa: E402
 import gremlin.macro as gmacro  # noqa: E402
@@ -55,9 +54,29 @@ from gremlin.types import (  # noqa: E402
     MouseButton,
 )
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
-from gremlin.ui.device import InputIdentifier  # noqa: E402
+from test.unit.frozen_input_identifier import InputIdentifier  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+
+
+def _frozen_model() -> Any:  # noqa: ANN401
+    """The Python MacroModel as it was before the editor moved to Rust
+    (frozen_models/macro.py, unchanged)."""
+    import importlib.util
+
+    name = "frozen_model_macro"
+    if name in sys.modules:
+        return sys.modules[name]
+    path = Path(__file__).with_name("frozen_models") / "macro.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+macro_model = _frozen_model()
 
 G1 = uuid.UUID("11111111-1111-1111-1111-111111111111")
 G2 = uuid.UUID("22222222-2222-2222-2222-222222222222")

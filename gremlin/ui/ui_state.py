@@ -1,6 +1,7 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-254): the Python face of the Rust UIState: removed at J3.
 
 """Python's handle on `UIState`, the main window's current device, input, mode,
 tab and room (QML: `backend.uiState`).

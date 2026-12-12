@@ -281,13 +281,14 @@ def _joy(synthetic: bool) -> Event:
 
 
 def test_listen_ignores_events_the_program_made() -> None:
-    from gremlin.ui import util
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
     seen = _Seen()
-    model = SimpleNamespace(_event_types=seen)
-    util.InputListenerModel._joy_event_cb(model, _joy(True))
+    relay = rust_listener.RustListener().relay
+    relay._types = seen  # type: ignore[attr-defined]
+    relay._joy_event_cb(_joy(True))  # type: ignore[attr-defined]
     assert seen.asked == 0
-    util.InputListenerModel._joy_event_cb(model, _joy(False))
+    relay._joy_event_cb(_joy(False))  # type: ignore[attr-defined]
     assert seen.asked == 1
 
 
@@ -301,7 +302,10 @@ def test_macro_recording_ignores_events_the_program_made(
         util.QtCore.QTimer, "singleShot", lambda ms, fn: queued.append(fn)
     )
     recorder = SimpleNamespace()
-    util.MacroRecorder._queue_event_recording(recorder, _joy(True))
+    from action_plugins.macro import model as macro_model
+
+    # The Macro editor's recorder (Rust; MacroRecorder before).
+    macro_model._Recorder._queue_event_recording(recorder, _joy(True))  # type: ignore[arg-type]
     assert queued == []
-    util.MacroRecorder._queue_event_recording(recorder, _joy(False))
+    macro_model._Recorder._queue_event_recording(recorder, _joy(False))  # type: ignore[arg-type]
     assert len(queued) == 1

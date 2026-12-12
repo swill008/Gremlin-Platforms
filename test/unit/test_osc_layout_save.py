@@ -16,13 +16,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import rust_models  # pyright: ignore[reportMissingImports]  (test/)
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import osc_device_file, shared_state
 from gremlin.osc import OscDevice, OscRuntime
 from gremlin.profile import Profile
 from gremlin.types import InputType
 from gremlin.ui import osc_device_model
-from gremlin.ui.osc_layout import OscLayoutModel
 from test.unit._device_folders import module_path
 from test.unit._osc_page import close_osc_page
 from test.unit.backend_fakes import fake_backend
@@ -58,7 +59,7 @@ def writes(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 @pytest.fixture
 def setup(
     qapp: object, modules: Path, tmp_path: Path
-) -> Iterator[tuple[OscLayoutModel, Profile, Path]]:
+) -> Iterator[tuple[OscPage, Profile, Path]]:
     OscDevice().rows.reset()
     OscRuntime().reset_live()
     saved = shared_state.current_profile
@@ -71,7 +72,7 @@ def setup(
     osc_device_file.save()
     profile.to_xml(fpath)
     assert not profile.has_unsaved_changes()
-    model = OscLayoutModel()
+    model = OscPage()
     yield model, profile, fpath
     close_osc_page(model)
     OscDevice().rows.reset()
@@ -90,7 +91,29 @@ def _doc(modules: Path) -> dict:
     return json.loads(module_path(modules, "OSC").read_text(encoding="utf-8"))
 
 
-def _group_and_name(page: OscLayoutModel) -> None:
+def _rows(model: OscPage) -> list[dict]:
+    names = {int(k): bytes(v.data()).decode() for k, v in model.roleNames().items()}
+    out = []
+    for r in range(model.rowCount()):
+        index = model.index(r, 0)
+        out.append({name: model.data(index, role) for role, name in names.items()})
+    return out
+
+
+def _groups(model: OscPage) -> list[str]:
+    return [
+        r["title"]
+        for r in _rows(model)
+        if r["rowKind"] == "group" and r["title"] != "Ungrouped"
+    ]
+
+
+def _name_of(model: OscPage, address: str) -> str:
+    [row] = [r for r in _rows(model) if r["key"] == _key(address)]
+    return str(row["userName"])
+
+
+def _group_and_name(page: OscPage) -> None:
     page.addGroup("Stream Deck")
     page.setSelection([_key("/deck/1")])
     page.moveSelected("Stream Deck")
@@ -98,7 +121,7 @@ def _group_and_name(page: OscLayoutModel) -> None:
 
 
 def test_a_layout_change_waits_for_save_and_shows_the_star(
-    setup: tuple[OscLayoutModel, Profile, Path], modules: Path, writes: list[str]
+    setup: tuple[OscPage, Profile, Path], modules: Path, writes: list[str]
 ) -> None:
     page, profile, _ = setup
     before = _doc(modules)
@@ -113,7 +136,7 @@ def test_a_layout_change_waits_for_save_and_shows_the_star(
 
 
 def test_save_writes_layout_and_names_with_the_inputs_once(
-    setup: tuple[OscLayoutModel, Profile, Path], modules: Path, writes: list[str]
+    setup: tuple[OscPage, Profile, Path], modules: Path, writes: list[str]
 ) -> None:
     page, profile, fpath = setup
     _group_and_name(page)
@@ -130,16 +153,16 @@ def test_save_writes_layout_and_names_with_the_inputs_once(
 
     # Read again from the file: the page shows what was saved.
     osc_device_file.load()
-    again = OscLayoutModel()
+    again = OscPage()
     try:
-        assert list(again._layout.group_names()) == ["Stream Deck"]
-        assert again._layout[two].second_name == "Mute"
+        assert _groups(again) == ["Stream Deck"]
+        assert _name_of(again, "/deck/2") == "Mute"
     finally:
         close_osc_page(again)
 
 
 def test_discard_drops_unsaved_layout_changes(
-    setup: tuple[OscLayoutModel, Profile, Path], modules: Path
+    setup: tuple[OscPage, Profile, Path], modules: Path
 ) -> None:
     page, profile, _ = setup
     before = _doc(modules)
@@ -150,13 +173,14 @@ def test_discard_drops_unsaved_layout_changes(
     after = _doc(modules)
     assert "layout" not in after and "claim" not in after
     assert after["inputs"] == before["inputs"]
-    assert page._layout.group_names() == []
-    assert page._layout[OscDevice().find_address("/deck/2").uid].second_name == ""
+    rust_models.settle(0)
+    assert _groups(page) == []
+    assert _name_of(page, "/deck/2") == ""
     assert not profile.has_unsaved_changes()
 
 
 def test_a_save_keeps_names_written_to_the_file_another_way(
-    setup: tuple[OscLayoutModel, Profile, Path], modules: Path
+    setup: tuple[OscPage, Profile, Path], modules: Path
 ) -> None:
     # A Device Pack or Module Setup writes a name straight into OSC's file;
     # the page's next save writes only the names it changed (D-09-OSC-FILE).

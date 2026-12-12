@@ -3,164 +3,117 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """Map to Logical Device's editor (UI side; registered by
-gremlin.ui.action_models)."""
+gremlin.ui.action_models).
+
+The editor model is Rust (`MapToLogicalDeviceModel` in the Rust UI module,
+table-driven: native/crates/ui/src/action_editors/simple.rs); its fields are
+read from and written to the action's data by gremlin.ui.rust_action_editors.
+The control picker stays a Python QObject (it follows the program's Logical
+Device notices): made with the editor and handed to QML by the model's
+`controlPicker`."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
+import shiboken6
 from PySide6 import QtCore
 
 from action_plugins.map_to_logical_device import MapToLogicalDeviceData
 from gremlin.logical_device import LogicalDevice
 from gremlin.modules import output
 from gremlin.signal import signal
-from gremlin.types import AxisMode, InputType
-from gremlin.ui import input_identifier as ident
-from gremlin.ui.action_model import (
-    ActionModel,
-    SequenceIndex,
-)
+from gremlin.types import InputType
+from gremlin.ui import input_identifier, rust_action_editors
 
 if TYPE_CHECKING:
-    from gremlin.base_classes import AbstractActionData
-    from gremlin.ui.profile import InputItemBindingModel
+    from gremlin.ui.rust_action_editors import _Record
 
 
-class MapToLogicalDeviceModel(ActionModel):
-    logicalInputIdentifierChanged = QtCore.Signal()
-    axisModeChanged = QtCore.Signal()
-    axisScalingChanged = QtCore.Signal()
-    buttonInvertedChanged = QtCore.Signal()
+def _qml_path(_rec: object) -> str:
+    return (
+        "file:///"
+        + QtCore.QFile(
+            "core_plugins:map_to_logical_device/MapToLogicalDeviceAction.qml"
+        ).fileName()
+    )
 
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        # Opening an editor changes nothing on the Logical Device: no
-        # logicalDeviceModified here (each one rebuilt the Logical page, 05 RB21).
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-        # Its own object: a list refresh is not an edit of the action
-        # (ActionModel reports every property notify as one).
-        self._picker = ControlPicker(self)
-        self.logicalInputIdentifierChanged.connect(self._picker.refresh)
 
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile(
-                "core_plugins:map_to_logical_device/MapToLogicalDeviceAction.qml"
-            ).fileName()
-        )
+def _data(rec: _Record) -> MapToLogicalDeviceData:
+    return cast(MapToLogicalDeviceData, rec.data)
 
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
 
-    def _get_logical_input_identifier(self) -> QtCore.QObject:
-        return ident.make(
+def _address(obj: QtCore.QObject) -> int:
+    return int(shiboken6.getCppPointer(obj)[0])
+
+
+def _created(rec: _Record) -> None:
+    """The picker is its own object: a list refresh is not an edit of the
+    action (the editor reports every property notify as one). Opening an
+    editor changes nothing on the Logical Device: no logicalDeviceModified
+    here (each one rebuilt the Logical page, 05 RB21)."""
+    assert rec.qobject is not None
+    rec.extra["picker"] = ControlPicker(rec)
+
+
+def _control_picker(rec: _Record) -> int:
+    return _address(cast(QtCore.QObject, rec.extra["picker"]))
+
+
+def _identifier(rec: _Record) -> int:
+    """`logicalInputIdentifier`: a new identifier of the target (the editor
+    owns it), as its address."""
+    data = _data(rec)
+    return _address(
+        input_identifier.make(
             LogicalDevice().device_guid,
-            self._data.logical_input_type,
-            self._data.logical_input_id,
-            parent=self,
+            data.logical_input_type,
+            data.logical_input_id,
+            parent=rec.qobject,
         )
-
-    def _set_logical_input_identifier(self, identifier: QtCore.QObject) -> None:
-        new_identifier = ident.make(
-            LogicalDevice().device_guid,
-            self._data.logical_input_type,
-            self._data.logical_input_id,
-            parent=self,
-        )
-        if not ident.same(new_identifier, identifier):
-            _guid, new_type, new_id = ident.fields(identifier)
-            self._data.logical_input_id = new_id
-            self._data.logical_input_type = new_type
-            self.logicalInputIdentifierChanged.emit()
-
-    def _get_logical_input_type(self) -> str:
-        return InputType.to_string(self._data.logical_input_type)
-
-    def _get_axis_mode(self) -> str:
-        return AxisMode.to_string(self._data.axis_mode)
-
-    def _set_axis_mode(self, axis_mode: str) -> None:
-        axis_mode_tmp = AxisMode.to_enum(axis_mode)
-        if axis_mode_tmp == self._data.axis_mode:
-            return
-        self._data.axis_mode = axis_mode_tmp
-        self.axisModeChanged.emit()
-
-    def _get_axis_scaling(self) -> float:
-        return self._data.axis_scaling
-
-    def _set_axis_scaling(self, axis_scaling: float) -> None:
-        if axis_scaling == self._data.axis_scaling:
-            return
-        self._data.axis_scaling = axis_scaling
-        self.axisScalingChanged.emit()
-
-    def _get_button_inverted(self) -> bool:
-        return self._data.button_inverted
-
-    def _set_button_inverted(self, button_inverted: bool) -> None:
-        if button_inverted == self._data.button_inverted:
-            return
-        self._data.button_inverted = button_inverted
-        self.buttonInvertedChanged.emit()
-
-    logicalInputIdentifier = QtCore.Property(
-        QtCore.QObject,
-        fget=_get_logical_input_identifier,
-        fset=_set_logical_input_identifier,
-        notify=logicalInputIdentifierChanged,
-    )
-    logicalInputType = QtCore.Property(
-        str, fget=_get_logical_input_type, notify=logicalInputIdentifierChanged
-    )
-    axisMode = QtCore.Property(
-        str, fget=_get_axis_mode, fset=_set_axis_mode, notify=axisModeChanged
-    )
-    axisScaling = QtCore.Property(
-        float, fget=_get_axis_scaling, fset=_set_axis_scaling, notify=axisScalingChanged
-    )
-    buttonInverted = QtCore.Property(
-        bool,
-        fget=_get_button_inverted,
-        fset=_set_button_inverted,
-        notify=buttonInvertedChanged,
     )
 
-    def _get_control_picker(self) -> ControlPicker:
-        return self._picker
 
-    controlPicker = QtCore.Property(
-        QtCore.QObject, fget=_get_control_picker, constant=True
+def _object(address: int) -> QtCore.QObject | None:
+    if not address:
+        return None
+    return cast(QtCore.QObject, shiboken6.wrapInstance(address, QtCore.QObject))
+
+
+def _identifier_fields(_rec: _Record, address: int) -> list:
+    """What the identifier at `address` holds, for the editor's rule:
+    [on the Logical Device with a type and a whole-number id, type text, id].
+    Anything else (another device, no type) is `_set_identifier`'s."""
+    guid, kind, ident = input_identifier.fields(_object(address))  # type: ignore[arg-type]
+    if (
+        guid == LogicalDevice().device_guid
+        and isinstance(kind, InputType)
+        and isinstance(ident, int)
+        and not isinstance(ident, bool)
+    ):
+        return [True, InputType.to_string(kind), ident]
+    return [False, None, None]
+
+
+def _set_identifier(rec: _Record, address: int) -> bool:
+    """`logicalInputIdentifier = identifier` as the Python model did it for an
+    identifier the editor's rule does not take; whether the target changed."""
+    data: Any = rec.data
+    identifier = _object(address)
+    if identifier is None:
+        return False  # no identifier given: nothing to take
+    current = input_identifier.make(
+        LogicalDevice().device_guid,
+        data.logical_input_type,
+        data.logical_input_id,
+        parent=rec.qobject,
     )
-
-    def own_control(self) -> tuple[InputType, int] | None:
-        """The Logical Device control this action sits on (None: another
-        device's input)."""
-        item = self._binding_model.input_item_binding.input_item
-        if item is None or item.device_id != LogicalDevice().device_guid:
-            return None
-        if item.input_type is None or not isinstance(item.input_id, int):
-            return None
-        return (item.input_type, item.input_id)
-
-    def set_target(self, input_type: InputType, input_id: int) -> None:
-        """Drive that Logical Device control (as the picker's choice)."""
-        self._set_logical_input_identifier(
-            ident.make(LogicalDevice().device_guid, input_type, input_id)
-        )
-
-    def map_data(self) -> MapToLogicalDeviceData:
-        return cast(MapToLogicalDeviceData, self._data)
+    if not input_identifier.same(current, identifier):
+        _guid, kind, ident = input_identifier.fields(identifier)  # type: ignore[arg-type]
+        data.logical_input_id = ident
+        data.logical_input_type = kind
+        return True
+    return False
 
 
 class ControlPicker(QtCore.QObject):
@@ -173,9 +126,11 @@ class ControlPicker(QtCore.QObject):
 
     SELF_MARK = " (this control: blocked by the loop guard)"
 
-    def __init__(self, owner: MapToLogicalDeviceModel) -> None:
-        super().__init__(owner)
-        self._owner = owner
+    def __init__(self, rec: _Record) -> None:
+        super().__init__(rec.qobject)
+        # The "picker" child the Rust editor's `picker.changed` effect reaches.
+        self.setObjectName("picker")
+        self._rec = rec
         # Choices follow the Logical Device's controls; the ⚠ follows the
         # output layer's can't-be-sent notice (D-05-CANT-SEND-LIVE).
         signal.logicalDeviceModified.connect(self.refresh)
@@ -185,10 +140,20 @@ class ControlPicker(QtCore.QObject):
     def refresh(self) -> None:
         self.changed.emit()
 
+    def own_control(self) -> tuple[InputType, int] | None:
+        """The Logical Device control this action sits on (None: another
+        device's input)."""
+        item = self._rec.binding.input_item_binding.input_item
+        if item is None or item.device_id != LogicalDevice().device_guid:
+            return None
+        if item.input_type is None or not isinstance(item.input_id, int):
+            return None
+        return (item.input_type, item.input_id)
+
     def _choices(self) -> list[tuple[LogicalDevice.Input, str]]:
         """(control, row text): the own control only while it's the target."""
-        own = self._owner.own_control()
-        data = self._owner.map_data()
+        own = self.own_control()
+        data = _data(self._rec)
         kind = data.logical_input_type
         rows = []
         for entry in LogicalDevice().inputs_of_type([kind]):
@@ -202,7 +167,7 @@ class ControlPicker(QtCore.QObject):
         return [label for _, label in self._choices()]
 
     def _get_index(self) -> int:
-        current = self._owner.map_data().logical_input_id
+        current = _data(self._rec).logical_input_id
         for index, (entry, _) in enumerate(self._choices()):
             if entry.id == current:
                 return index
@@ -215,15 +180,24 @@ class ControlPicker(QtCore.QObject):
         if not 0 <= index < len(choices):
             return
         entry = choices[index][0]
-        self._owner.set_target(entry.type, entry.id)
+        self.set_target(entry.type, entry.id)
+
+    def set_target(self, input_type: InputType, input_id: int) -> None:
+        """Drive that Logical Device control (as the picker's choice)."""
+        qobject = self._rec.qobject
+        assert qobject is not None
+        qobject.setProperty(
+            "logicalInputIdentifier",
+            input_identifier.make(LogicalDevice().device_guid, input_type, input_id),
+        )
 
     def _get_cant_send_text(self) -> str:
         """Why the action can't send ("" when it can): its control was
         deleted (D-05-CANT-SEND-ALL)."""
-        return output.logical_cant_send_text(self._owner.map_data()) or ""
+        return output.logical_cant_send_text(_data(self._rec)) or ""
 
     def _get_missing_label(self) -> str:
-        data = self._owner.map_data()
+        data = _data(self._rec)
         return output.logical_control_label(
             data.logical_input_type, data.logical_input_id
         )
@@ -233,5 +207,21 @@ class ControlPicker(QtCore.QObject):
     cantSendText = QtCore.Property(str, fget=_get_cant_send_text, notify=changed)
     missingLabel = QtCore.Property(str, fget=_get_missing_label, notify=changed)
 
+
+rust_action_editors.register_tag(
+    "map-to-logical-device",
+    {
+        "qml_path": _qml_path,
+        "init": _created,
+        "controlPicker": _control_picker,
+        "logicalInputIdentifier": _identifier,
+        "identifierFields": _identifier_fields,
+        "setIdentifier": _set_identifier,
+    },
+)
+
+MapToLogicalDeviceModel = rust_action_editors.RustModel(
+    "map-to-logical-device", "MapToLogicalDeviceModel"
+)
 
 model = MapToLogicalDeviceModel

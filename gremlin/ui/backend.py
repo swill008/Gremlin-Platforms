@@ -1,5 +1,8 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-252): the Python face of the Rust Backend (profile, configuration, Run,
+#   process monitor, recovery copies and health stay Python until the J3 switch), with
+#   its _Relay and _SignalProxy: removed at J3 when the Rust app owns them.
 
 from __future__ import annotations
 

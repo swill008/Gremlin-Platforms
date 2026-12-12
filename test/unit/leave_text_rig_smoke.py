@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import rig_editor_harness as h  # noqa: E402
 from PySide6 import QtCore, QtTest  # noqa: E402
 
-import gremlin.ui.leave_text  # noqa: E402
+from gremlin.ui import rust_install  # noqa: E402
 
 Key = QtCore.Qt.Key
 
@@ -59,7 +59,7 @@ def _start_rename(s: h.Session, name: str, id_: str) -> bool:
 
 def main() -> None:
     s = h.Session(Path(os.environ.get("TEMP", ".")), "leave_text_rig")
-    keep = gremlin.ui.leave_text.install(s.app)  # noqa: F841
+    keep = rust_install.install_leave_text(s.app)  # noqa: F841
     h._load(s, "evo_r")
     blank = s.point(0.5, 0.97)
 

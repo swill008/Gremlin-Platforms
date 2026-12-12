@@ -1,5 +1,7 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-253): what the Rust Backend calls out to in Python: removed at J3 (the
+#   Rust app owns the profile, configuration and Run).
 
 """What the Rust Backend (native/crates/ui/src/backend_model.rs) calls out to:
 one method per call the Backend rules make (native/crates/ui/src/main_window/

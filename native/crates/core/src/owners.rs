@@ -1,0 +1,236 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Stage J0 contract: the owner traits of the files the program writes (one writer per
+//! file, D-RUST-J-HANDOVER). While the hybrid lives, each Python owner becomes a thin facade
+//! over the Rust owner behind one of these traits (`gremlin_ui`, feature `pyext`); after
+//! the switch the app context holds the same owners. The method lists are the calls the
+//! Python facades and the J2 screen backends need; an owner adds inherent methods in its own
+//! files, and a new trait method is a contract change for the lead
+//! (claude/plans/rust-port-j0-contract.md).
+//!
+//! `Config` and `History` exist, so their traits are implemented here by delegation only.
+//! The module store's trait is implemented by J1 group E (`app/src/store_host.rs`), as are
+//! the Logical Device and OSC file traits (`core/src/logical_store.rs`,
+//! `core/src/osc_files.rs`).
+
+use std::path::{Path, PathBuf};
+
+use serde_json::{Map, Value as Json};
+
+use crate::config::{Config, PropertyType, Value};
+use crate::error::Result;
+use crate::history::{Entry, History};
+
+/// An open JSON document (a module file, a memento, OSC server settings), in file order.
+pub type Doc = Map<String, Json>;
+
+/// What every file owner has: a name for logs and the handover table, the files it alone
+/// writes, and the flush the shutdown runs (01 S14-S19 order: after the threads stop).
+pub trait FileOwner: Send + Sync {
+    /// Short owner name ("config", "history", "module_store", "logical_store", "osc_files").
+    fn owner_name(&self) -> &'static str;
+    /// The files or folders only this owner writes.
+    fn owned_paths(&self) -> Vec<PathBuf>;
+    /// Writes everything pending now.
+    fn flush(&self);
+}
+
+/// `configuration.json` (`gremlin.config.Configuration`; owner `core::config::Config`).
+pub trait ConfigOwner: FileOwner {
+    /// `Configuration().value(section, group, name)`.
+    fn value(&self, section: &str, group: &str, name: &str) -> Result<Value>;
+    /// `Configuration().set(section, group, name, value)`.
+    fn set(&self, section: &str, group: &str, name: &str, value: Value) -> Result<()>;
+    /// `Configuration().exists(section, group, name)`.
+    fn exists(&self, section: &str, group: &str, name: &str) -> bool;
+    /// `Configuration().data_type(section, group, name)`.
+    fn data_type(&self, section: &str, group: &str, name: &str) -> Result<PropertyType>;
+}
+
+impl FileOwner for Config {
+    fn owner_name(&self) -> &'static str {
+        "config"
+    }
+
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        vec![self.path().to_path_buf()]
+    }
+
+    fn flush(&self) {
+        Config::flush(self);
+    }
+}
+
+impl ConfigOwner for Config {
+    fn value(&self, section: &str, group: &str, name: &str) -> Result<Value> {
+        Config::value(self, section, group, name)
+    }
+
+    fn set(&self, section: &str, group: &str, name: &str, value: Value) -> Result<()> {
+        Config::set(self, section, group, name, value)
+    }
+
+    fn exists(&self, section: &str, group: &str, name: &str) -> bool {
+        Config::exists(self, section, group, name)
+    }
+
+    fn data_type(&self, section: &str, group: &str, name: &str) -> Result<PropertyType> {
+        Config::data_type(self, section, group, name)
+    }
+}
+
+/// Tools › History (`gremlin.history`; owner `core::history::History::shared`).
+pub trait HistoryOwner: FileOwner {
+    /// `history.entries(area)`.
+    fn entries(&self, area: Option<&str>) -> Vec<Entry>;
+    /// `history.summary()`: what Clear History would delete, (entries, bytes).
+    fn summary(&self) -> (u64, u64);
+    /// `history.clear_all()`.
+    fn clear_all(&self) -> (bool, String, u64, u64);
+    /// `history.begin_group(title, area, extra)`: the group's token.
+    fn begin_group(&self, title: &str, area: &str, extra: Option<Entry>) -> String;
+    /// `history.end_group(token)`.
+    fn end_group(&self, token: &str);
+    /// `history.add_written_listener(callback)`.
+    fn add_written_listener(&self, listener: Box<dyn Fn() + Send>);
+    /// `history.add_cleared_listener(callback)`.
+    fn add_cleared_listener(&self, listener: Box<dyn Fn() + Send>);
+    /// `history.close()`: the last write, after the threads stop.
+    fn close(&self);
+}
+
+impl FileOwner for History {
+    fn owner_name(&self) -> &'static str {
+        "history"
+    }
+
+    /// The History folder is named by the files port `History` was made with; the app
+    /// context (group F) records it, so nothing is listed here.
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+
+    fn flush(&self) {
+        History::flush(self);
+    }
+}
+
+impl HistoryOwner for History {
+    fn entries(&self, area: Option<&str>) -> Vec<Entry> {
+        History::entries(self, area)
+    }
+
+    fn summary(&self) -> (u64, u64) {
+        History::summary(self)
+    }
+
+    fn clear_all(&self) -> (bool, String, u64, u64) {
+        History::clear_all(self)
+    }
+
+    fn begin_group(&self, title: &str, area: &str, extra: Option<Entry>) -> String {
+        History::begin_group(self, title, area, extra)
+    }
+
+    fn end_group(&self, token: &str) {
+        History::end_group(self, token);
+    }
+
+    fn add_written_listener(&self, listener: Box<dyn Fn() + Send>) {
+        History::add_written_listener(self, listener);
+    }
+
+    fn add_cleared_listener(&self, listener: Box<dyn Fn() + Send>) {
+        History::add_cleared_listener(self, listener);
+    }
+
+    fn close(&self) {
+        History::close(self);
+    }
+}
+
+/// The module files (`gremlin.modules.store`; core `module_store::ModuleStore` plus the
+/// app's hooks, J1 group E). Sends [`crate::notices::Topic::ModuleFilesChanged`], the only
+/// owner that may.
+pub trait ModuleStoreOwner: FileOwner {
+    /// `store.read_path(path)`: the file's document; empty when missing or damaged.
+    fn read_path(&self, path: &Path) -> Doc;
+    /// `store.update_path(path, change, who, report=report)`: reads fresh, lets `change`
+    /// edit, writes back unless it returns false. Ok(false): refused or nothing written.
+    fn update_path(
+        &self,
+        path: &Path,
+        change: &mut dyn FnMut(&mut Doc) -> bool,
+        who: &str,
+        report: bool,
+    ) -> Result<bool>;
+}
+
+/// The Logical Device file (`gremlin.logical_device.LogicalDevice`; J1 group E,
+/// `core/src/logical_store.rs`). Inputs are named by label; the store resolves identifiers.
+/// Sends `LogicalDeviceModified` and `LogicalDeviceReloaded`.
+pub trait LogicalStoreOwner: FileOwner {
+    /// `memento()`: the whole state, for Undo.
+    fn memento(&self) -> Doc;
+    /// `restore(memo)`.
+    fn restore(&self, memo: &Doc);
+    /// `create_many(type, count, group, user_label)`: the new inputs' labels.
+    fn create_many(&self, kind: &str, count: u32, group: &str, user_label: &str) -> Vec<String>;
+    /// `set_user_label(label, text)`.
+    fn set_user_label(&self, label: &str, text: &str) -> Result<()>;
+    /// `delete(label)`.
+    fn delete(&self, label: &str) -> Result<()>;
+    /// `delete_group(name)`.
+    fn delete_group(&self, name: &str);
+    /// `place(label, group, before)`.
+    fn place(&self, label: &str, group: &str, before: Option<&str>) -> Result<()>;
+    /// `sort_within(key_name)`.
+    fn sort_within(&self, key_name: &str);
+    /// `sort_groups()`.
+    fn sort_groups(&self);
+}
+
+/// OSC's own file (`gremlin.osc_device_file`; J1 group E, `core/src/osc_files.rs`,
+/// RUST-OSC-FILE-WRITERS). Every writer calls the engine's `osc_file_changed` and sends the
+/// matching notice (`OscServerSettingsChanged`, `OscFeedbackChanged`, `OscDeviceModified`).
+pub trait OscFilesOwner: FileOwner {
+    /// `read_server()`: defaults filled in.
+    fn read_server(&self) -> Doc;
+    /// `read_targets()`.
+    fn read_targets(&self) -> Vec<Doc>;
+    /// `read_feedback()`.
+    fn read_feedback(&self) -> Vec<Doc>;
+    /// `read_inputs()`.
+    fn read_inputs(&self) -> Vec<Doc>;
+    /// `write_server(settings, who)`.
+    fn write_server(&self, settings: &Doc, who: &str) -> bool;
+    /// `write_targets(targets, who)`.
+    fn write_targets(&self, targets: &[Doc], who: &str) -> bool;
+    /// `write_feedback(rows, who)`.
+    fn write_feedback(&self, rows: &[Doc], who: &str) -> bool;
+    /// `save_if_dirty(who)`: the address list.
+    fn save_if_dirty(&self, who: &str) -> bool;
+    /// `new_id()`.
+    fn new_id(&self) -> String;
+}
+
+#[cfg(test)]
+mod contract_tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::clock::VirtualClock;
+
+    #[test]
+    fn config_is_its_file_owner() {
+        let dir = std::env::temp_dir().join("gremlin-owners-contract");
+        let config = Config::open(
+            dir.join("configuration.json"),
+            Arc::new(VirtualClock::starting_now()),
+        );
+        let owner: &dyn ConfigOwner = &config;
+        assert_eq!(owner.owner_name(), "config");
+        assert_eq!(owner.owned_paths(), vec![dir.join("configuration.json")]);
+        assert!(!owner.exists("no", "such", "entry"));
+    }
+}

@@ -1,6 +1,8 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-257): wrap/adopt for Rust objects made in the Python hybrid: removed at J3
+#   (no Python wrappers then).
 
 """Python's handle on a QObject the Rust UI module made (identifiers, list
 models, the UI state).

@@ -46,7 +46,7 @@ Item {
     readonly property XboxDriverStatus _driver: XboxDriverStatus {}
 
     readonly property WindowPlacement _place:
-        ModelFactory.create("WindowPlacement", _root)
+        WindowPlacement {}
 
     function isPadOpen(pad) {
         return !padOpenMap || padOpenMap[String(pad)] !== false

@@ -5,7 +5,7 @@
 """OSC device page list model (D-09-OSC-INPUT, D-09-OSC-FAULTS): per-input
 settings from the Add window, Import suffixes and result text, address
 checks, delete by uid, selection after Sort. Edit Settings goes through the
-OSC page's OscLayoutModel.applySettings (09 S146), the path the page uses.
+OSC page's (Rust) OscLayoutModel.applySettings (09 S146), the path the page uses.
 Slots are called from real QML so the QVariantMap / return types are the
 ones the page uses."""
 
@@ -17,6 +17,7 @@ from typing import Any
 
 import pytest
 from PySide6 import QtCore, QtQml
+from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import shared_state
 from gremlin.osc import OscDevice
@@ -26,7 +27,6 @@ from gremlin.ui.osc_device_model import (
     has_actions,
     settings_of,
 )
-from gremlin.ui.osc_layout import OscLayoutModel
 from test.unit._osc_page import close_osc_page
 
 
@@ -44,7 +44,7 @@ def model(qapp: object) -> Iterator[OscDeviceManagementModel]:
 @pytest.fixture
 def page(
     model: OscDeviceManagementModel, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Iterator[OscLayoutModel]:
+) -> Iterator[OscPage]:
     """The OSC page's model (Edit Settings… applies through it, S146), with
     OSC's module file in a temporary modules folder."""
     from gremlin.modules import store
@@ -54,7 +54,7 @@ def page(
     folder.mkdir()
     monkeypatch.setattr(store, "folder", lambda: folder)
     shared_state.current_profile = Profile()
-    p = OscLayoutModel()
+    p = OscPage()
     yield p
     close_osc_page(p)
 
@@ -80,10 +80,10 @@ def _rows() -> list[Any]:
     return list(OscDevice().rows.rows())
 
 
-def _edit(page: OscLayoutModel, uid: str, settings: str) -> Any:  # noqa: ANN401
+def _edit(page: OscPage, uid: str, settings: dict[str, Any]) -> Any:  # noqa: ANN401
     """Edit Settings… OK on one input, as OscAddDialog sends it: the page's
-    applySettings(keys, changed); "" or the refusal."""
-    return _qml(page, f'm.applySettings([m.keyOfUid("{uid}")], {settings})')
+    applySettings(keys, changed), called as a QML expression; "" or the refusal."""
+    return page.applySettings([page.keyOfUid(uid)], settings)
 
 
 def test_create_configured_input_saves_settings(
@@ -141,24 +141,24 @@ def test_import_suffixes_and_result_text(model: OscDeviceManagementModel) -> Non
 
 
 def test_change_name_checks_the_address(
-    model: OscDeviceManagementModel, page: OscLayoutModel
+    model: OscDeviceManagementModel, page: OscPage
 ) -> None:
     model.createMappedInput("Button", "/one")
     model.createMappedInput("Button", "/two")
     uid = next(r.uid for r in _rows() if r.label == "/one")
-    assert _edit(page, uid, '{address: "   "}') != ""
-    assert _edit(page, uid, '{address: "noslash"}') != ""
-    assert "already" in _edit(page, uid, '{address: "/two"}')
-    assert _edit(page, uid, '{address: "/uno"}') == ""
+    assert _edit(page, uid, {"address": "   "}) != ""
+    assert _edit(page, uid, {"address": "noslash"}) != ""
+    assert "already" in _edit(page, uid, {"address": "/two"})
+    assert _edit(page, uid, {"address": "/uno"}) == ""
     assert OscDevice().rows.by_uid(uid).label == "/uno"
 
 
 def test_edit_settings_applies_to_the_input(
-    model: OscDeviceManagementModel, page: OscLayoutModel
+    model: OscDeviceManagementModel, page: OscPage
 ) -> None:
     model.createMappedInput("Button", "/p")
     uid = _rows()[0].uid
-    assert _edit(page, uid, '{mode: "change", delay_ms: 50}') == ""
+    assert _edit(page, uid, {"mode": "change", "delay_ms": 50}) == ""
     row = OscDevice().rows.by_uid(uid)
     assert (row.mode, row.delay_ms) == ("change", 50)
 
@@ -219,7 +219,7 @@ def test_listen_uses_the_window_settings(model: OscDeviceManagementModel) -> Non
 
 
 def test_type_change_refused_while_the_input_has_actions(
-    model: OscDeviceManagementModel, page: OscLayoutModel
+    model: OscDeviceManagementModel, page: OscPage
 ) -> None:
     from gremlin.osc import OSC_DEVICE_UUID
     from gremlin.profile import InputItemBinding, Profile
@@ -234,11 +234,11 @@ def test_type_change_refused_while_the_input_has_actions(
     )
     item.action_sequences.append(InputItemBinding(item))  # an empty sequence
     assert has_actions(row) is True
-    err = _edit(page, row.uid, '{mode: "axis"}')
+    err = _edit(page, row.uid, {"mode": "axis"})
     assert err.startswith("/held: Remove this input's actions first")
     assert OscDevice().rows.by_uid(row.uid).input_type == InputType.JoystickButton
-    assert _edit(page, row.uid, '{mode: "change"}') == ""
+    assert _edit(page, row.uid, {"mode": "change"}) == ""
     item.action_sequences.clear()
     profile.drop_inputs(OSC_DEVICE_UUID, [item])
     assert has_actions(OscDevice().rows.by_uid(row.uid)) is False
-    assert _edit(page, row.uid, '{mode: "axis"}') == ""
+    assert _edit(page, row.uid, {"mode": "axis"}) == ""

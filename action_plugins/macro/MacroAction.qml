@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import Qt.labs.qmlmodels
 
-import Gremlin.ActionPlugins
+import Gremlin.Backend
 import Gremlin.Base
 import Gremlin.Compact as Compact
 import Gremlin.Profile

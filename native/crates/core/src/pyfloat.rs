@@ -114,6 +114,14 @@ pub fn python_int(text: &str) -> Option<i64> {
 /// script's decimal digits, and ASCII `a`-`f` for base 16) with single `_` between them.
 /// None when Python raises `ValueError` (or the value needs more than 128 bits).
 pub fn python_int_radix(text: &str, base: u32) -> Option<i128> {
+    let (negative, value) = python_int_magnitude(text, base)?;
+    let value = i128::try_from(value).ok()?;
+    Some(if negative { -value } else { value })
+}
+
+/// [`python_int_radix`] as a sign and a magnitude of up to 128 unsigned bits (a UUID's
+/// `int(hex, 16)` reaches the top bit).
+pub fn python_int_magnitude(text: &str, base: u32) -> Option<(bool, u128)> {
     let ascii = to_ascii(text)?;
     let t = strip_ascii_space(&ascii);
     let (negative, t) = match t.strip_prefix('-') {
@@ -130,14 +138,14 @@ pub fn python_int_radix(text: &str, base: u32) -> Option<i128> {
     if t.is_empty() || t.starts_with('_') || t.ends_with('_') || t.contains("__") {
         return None;
     }
-    let mut value: i128 = 0;
+    let mut value: u128 = 0;
     for c in t.chars().filter(|c| *c != '_') {
         let digit = c.to_digit(base)?;
         value = value
-            .checked_mul(i128::from(base))?
-            .checked_add(i128::from(digit))?;
+            .checked_mul(u128::from(base))?
+            .checked_add(u128::from(digit))?;
     }
-    Some(if negative { -value } else { value })
+    Some((negative, value))
 }
 
 /// Python's `float(text)` of a string: the text rules above, one `_` may sit between two

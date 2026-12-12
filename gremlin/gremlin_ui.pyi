@@ -366,6 +366,10 @@ def set_hardware_backend(factory: Callable[[], object]) -> None:
     backend (gremlin.ui.rust_install._HardwareBackend) for each
     HardwareLayoutModel."""
 
+def set_osc_layout_backend(factory: Callable[[], object]) -> None:
+    """The OSC page's Python side: a callable that returns a new backend
+    (gremlin.ui.rust_install._OscLayoutBackend) for each OscLayoutModel."""
+
 # ---- H23: Device Mapping Editor ----------------------------------------------------
 
 class DeviceMapBackend:
@@ -581,6 +585,43 @@ class AutoMappingToolBackend:
 def set_auto_mapping_tool_backend(backend: AutoMappingToolBackend) -> None:
     """Installs the Python side of the Auto Mapping Tool's two lists (08 S90);
     replaces an earlier one. A list that raises is logged and keeps its rows."""
+
+class ToolsBackend:
+    """The object set_tools_backend takes (gremlin.ui.rust_install._ToolsBackend):
+    what the Auto Mapping Tool dialog's Tools object needs (H25)."""
+
+    def profile_open(self) -> bool: ...
+    def run_mapper(
+        self,
+        mode: str,
+        sources: list[str],
+        dests: list[str],
+        overwrite: bool,
+        repeat: bool,
+        claim_outputs: bool,
+        toolbar_mode: str,
+    ) -> str: ...
+    def emit_changed(self) -> None: ...
+    def remember_overwrite(self) -> bool: ...
+    def set_overwrite_used(self, overwrite: bool) -> None: ...
+    def overwrite_used(self) -> bool: ...
+
+def set_tools_backend(backend: ToolsBackend) -> None:
+    """Installs the Python side of Tools (createMappings, lastOverwriteUsedInputs)."""
+
+class PlacementBackend:
+    """The object set_window_placement_backend takes
+    (gremlin.ui.rust_install._PlacementBackend): the program settings
+    WindowPlacement keeps, each value as json.dumps text, and the main window's
+    address (0 when none)."""
+
+    def ensure(self) -> None: ...
+    def value(self, key: str) -> str: ...
+    def set(self, key: str, json_text: str) -> None: ...
+    def main_window_address(self) -> int: ...
+
+def set_window_placement_backend(backend: PlacementBackend) -> None:
+    """Installs the Python side of WindowPlacement (H25)."""
 
 def auto_mapping_tool_changed() -> None:
     """One of Python's notices (profileChanged, configChanged, moduleFilesChanged,
@@ -974,10 +1015,127 @@ def layout_notice(name: str, a: str, b: str) -> None:
     live binding-page model, in creation order, now on the Qt thread, queued from any
     other."""
 def logical_invoke(address: int, name: str, args: list[str]) -> bool:
-    """Calls the slot `name` (0 to 2 string arguments) of the Logical page model
-    at `address`."""
+    """Calls the slot `name` (0 to 2 string arguments) of the Qt object at `address`
+    (the Logical page model; the input listener's `heard`), directly."""
+
+def set_input_listener_backend(factory: Callable[[int], object]) -> None:
+    """The input listener's Python side (screen 25): `factory(address)` makes the
+    relay (`rust_install._ListenerRelay`, a child of the model) of the new
+    `InputListenerModel` at `address`. Replaces an earlier one."""
+
+def new_input_listener_model() -> int:
+    """A new parentless `InputListenerModel`; its `QObject*` address (the caller owns
+    it). Install the backend first."""
 
 def set_logical_layout_backend(factory: Callable[[int], object]) -> None:
     """The Logical Device page model's Python side (H24 part b): `factory(address)`
     makes the page backend of the new `LogicalLayoutModel` at `address`
     (rust_install._LogicalPageBackend)."""
+
+# ---- H26: window plumbing ----
+def window_title(title: str, program: str) -> str:
+    """The title bar text for a window titled `title` (01 S57)."""
+def program_title(version: str) -> str:
+    """"Gremlin-Platforms R2 <version>"."""
+def new_title_bars(app: int, program: str, native: bool, watch_shown: bool) -> int:
+    """A new TitleBars owned by the application at `app`; its address."""
+def title_bars_watch(bars: int, window: int) -> None:
+    """Watches the QWindow at `window` and writes its bar now."""
+def title_bars_last(bars: int) -> str:
+    """The last title bar text written."""
+def set_memory_release_backend(
+    collect: Callable[[], object], note: Callable[[str], object]
+) -> None:
+    """The release's Python side: gc.collect and the Window trace note."""
+def memory_release_unused(engine: int) -> bool:
+    """release_unused(engine) (01 S199)."""
+def memory_release_of(engine: int) -> int:
+    """The engine's MemoryRelease address, 0 when none."""
+def memory_release_expose(engine: int) -> int:
+    """Sets the context property memoryRelease; its address."""
+def install_leave_text(app: int) -> int:
+    """Installs the text box filter (01 S134) on the application; its address."""
+def tray_enter_window(
+    window: int, engine: int, window_type: str, engine_type: str
+) -> bool:
+    """Tells the window it is hidden to the tray; releases 400 ms later."""
+def tray_leave_window(window: int) -> bool:
+    """Tells the window it is shown again."""
+def tray_release_now(window: int, engine: int) -> None:
+    """Drops what the hidden window does not need, now."""
+def trim_working_set() -> None:
+    """Lets Windows take back unused memory pages."""
+def release_hidden_graphics(window: int) -> None:
+    """A hidden QQuickWindow lets go of its scene graph and graphics."""
+def set_window_trace_backend(backend: object) -> None:
+    """The window trace's Python side (rust_install._WindowTraceBackend)."""
+def window_trace_bridge() -> int:
+    """The one WindowTrace's address."""
+def window_trace_attach(window: int, engine: int) -> None:
+    """Connects the main window's taps."""
+def window_trace_state_text() -> str:
+    """The Save Window State block."""
+def window_trace_save_state() -> None:
+    """Debug > Save Window State."""
+def window_trace_poke(what: str, value: float) -> None:
+    """Tests: trayed_at, active_line_at, or active_changed (runs one)."""
+def window_trace_reset() -> None:
+    """Tests: forget the attached window's state."""
+
+
+# J1-B: the hybrid's bridge to the Rust notice hub (facade/notices.rs).
+def notice_open(signal: object) -> None:
+    """Makes the notice hub and its bridge to `gremlin.signal.signal` (once)."""
+
+def notice_send(name: str, args: tuple) -> None:
+    """Python's forwarder: signal `name` was emitted with `args` on this thread."""
+
+def notice_close() -> None:
+    """Program end: the hub sends nothing more and drops queued notices."""
+
+def notice_test_subscribe(name: str, delivery: str, label: str) -> int:
+    """Test seam: a recording Rust subscriber ("auto", "direct" or "queued")."""
+
+def notice_test_unsubscribe(id: int) -> None:  # noqa: A002
+    """Test seam: removes a test subscriber."""
+
+def notice_test_take() -> list[tuple[str, str, list[str], bool]]:
+    """Test seam: (label, name, arguments, on the main thread) seen so far."""
+
+def notice_test_send(name: str, args: tuple) -> bool:
+    """Test seam: a Rust owner sends signal `name` with `args`."""
+
+# The system tray (01 S63, S73, S85, S87, S173-S176, S194; src/system_tray*).
+def new_system_tray(window: int, native: bool, backend: object) -> int:
+    """A tray for the QWindow at `window`; its address. Raises what its
+    start-up raised."""
+def system_tray_alive(tray: int) -> bool:
+    """Whether `tray` is a live tray."""
+def system_tray_release(tray: int) -> None:
+    """Takes the native filter, tray window, icon, class and icons away."""
+def system_tray_dispatch(
+    tray: int, message: int, wparam: int, lparam: int
+) -> int | None:
+    """A message to the tray window; its answer, None when not taken."""
+def system_tray_filter(
+    tray: int, hwnd: int, message: int, wparam: int, pos_flags: int
+) -> bool:
+    """The native filter on a message for `hwnd`; whether it took it."""
+def system_tray_activity(tray: int) -> None:
+    """Backend.activityChanged."""
+def system_tray_close_event(tray: int, spontaneous: bool) -> bool:
+    """A close through the tray's event filter; whether it was taken."""
+def system_tray_restore(tray: int, cause: str) -> None:
+    """Shows the window as it was."""
+def system_tray_show_balloon(tray: int, title: str, text: str) -> None:
+    """A notification from the tray icon."""
+def system_tray_get(tray: int, key: str) -> int:
+    """A state value; -1 when unknown or gone."""
+def system_tray_calls(tray: int) -> str:
+    """The recorded tray calls (a tray made without `native`) as JSON."""
+def system_tray_poke(tray: int, key: str, value: int) -> None:
+    """Tests: a fake knob (tray 0: for the next tray made)."""
+def system_tray_reset_display_warned() -> None:
+    """Tests: the display power warning may be given again."""
+def system_tray_constants() -> dict[str, object]:
+    """The tray's message numbers, menu ids and quit request name/answer."""

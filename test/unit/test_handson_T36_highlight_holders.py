@@ -86,9 +86,9 @@ _KEEP: list[Any] = []
 
 
 def _listen() -> Any:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     _KEEP.append(model)
     model.setProperty("eventTypes", [InputType.to_string(InputType.JoystickButton)])
     model.setProperty("enabled", True)
@@ -96,9 +96,10 @@ def _listen() -> Any:  # noqa: ANN401
 
 
 def _recorder() -> Any:  # noqa: ANN401
-    from gremlin.ui.util import MacroRecorder
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
-    return MacroRecorder(lambda action: None)
+    # The Macro editor's recording (Rust; MacroRecorder before).
+    return rust_macro.Recorder()
 
 
 def test_ending_listen_while_calibration_is_open_keeps_highlighting_paused(

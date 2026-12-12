@@ -195,3 +195,16 @@ fn uuid_text_goes_through_pythons_int_forms() {
     assert_eq!(py_uuid(&five("+", 30)).unwrap(), want);
     assert_eq!(py_uuid(&five("0x_", 28)).unwrap(), want);
 }
+
+#[test]
+fn a_uuid_with_the_top_bit_set_reads() {
+    // `int(hex, 16)` reaches 2**128 - 1; a signed 128-bit read lost these.
+    assert_eq!(
+        py_uuid("99490b5b598f4ce0a84a97ffff6c6f70").unwrap(),
+        "99490b5b-598f-4ce0-a84a-97ffff6c6f70"
+    );
+    assert_eq!(
+        py_uuid("ffffffffffffffffffffffffffffffff").unwrap(),
+        "ffffffff-ffff-ffff-ffff-ffffffffffff"
+    );
+}

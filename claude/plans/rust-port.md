@@ -122,3 +122,25 @@ Rough guess (no timing data): 4-6 months of daily sessions.
   - Stage H: 5a the screen order in claude/plans/rust-port-screen-order.md is the plan (pilot: What's New).
   - Stage F wave 1 started 2026-12-11: S1, S5, S6, S7 (one agent, shared files), S2, S3 + S15, S8 + S14, plus the guard test against new core-to-UI imports.
 
+
+## Progress (2026-12-12, 05:10)
+Stages (claude/audits/2026-12-11-rust-port-study/README.md):
+| Stage | State |
+|---|---|
+| A Decisions | done |
+| B Python-side prep (test commands, behaviour suite, golden files) | done |
+| C Spike (PySide6 + cxx-qt in one process) | done |
+| D Toolchain, crate, CI, guard tests | done |
+| E Rust foundations (threads, clock, logging, fakes, pipe protocol) | done |
+| F Core (drivers, input thread, wiring, action run-time) | done; app-wiring items are listed as RUST-* gaps on map page 14 for stage J |
+| G Script host | done (scripts run in the Rust app, batch 2) |
+| H UI backend, screen by screen (26 screens) | 22 in main; 4 in progress (see below) |
+| I Packaging (programs, installer, updater, Device Helper) | spike done (I-SPIKE.md); build not started |
+| J Parity and switch | parity corpus in CI (0/185 differences at batch 3); the switch to the Rust program not started |
+
+Stage H screens (claude/plans/rust-port-screen-order.md):
+- In main (local commits, not pushed): 1 What's New, 2 Xbox Setup, 3 small option models, 4 Update, 5 Calibration, 6 Reset Devices, 7 Options window, 8 Drivers, 9 HidHide, 10 Search, 11 Health, 12 History, 13 Screen Saver Mode, 14 Device Library, 15 OSC page (except device management and bulk capture), 16 Live Log/Trace/Diagnostics/Debug, 17 Input Viewer and pairing, 18 Auto Mapping Tool, 19 Xbox device page, 20 Scripts, 22 Modules, 23 Device Mapping Editor and Export/Import Device, 24 binding pages (Logical, Keyboard, Device Bindings, OSC layout) and the action editors' shared parts plus 19 editors.
+- In progress: 21 Sensitivity window model (H21B); 24 the remaining 9 action editors (combined, merging next); 25 main window and shell (H25: InputIdentifier, device list, UI state, Device, Logical Device selector done; axis graph and Backend next; H25-TOOLS: tools.py, window_placement.py, InputListenerModel); 26 window plumbing (H26).
+- Waiting: 15's OSC device management and bulk capture (need screen 25's InputIdentifier in main).
+Commits since the last push (620d08ac): batches 4, 5a-5j and a map pass, all local. CI runs once at the end of the port (user, 2026-12-11).
+End of port: stage I build, silent install, live test, one push and one CI run, fix what CI finds.

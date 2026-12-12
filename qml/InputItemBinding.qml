@@ -9,7 +9,6 @@ import QtQml.Models
 
 import QtQuick.Controls.Universal as U
 
-import Gremlin.ActionPlugins
 import Gremlin.Profile
 import Gremlin.Style
 

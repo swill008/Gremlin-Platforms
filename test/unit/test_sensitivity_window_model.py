@@ -26,6 +26,9 @@ import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
 from PySide6 import QtCore
 from rust_response_curve import editor as _ed  # pyright: ignore[reportMissingImports]
+from rust_sensitivity import (  # pyright: ignore[reportMissingImports]  (test/)
+    SensitivityWindowModel,
+)
 
 from gremlin import history_modules, plugin_manager, run_scope, shared_state
 from gremlin.axis_shaping import CURVATURE_MAX, CURVATURE_MIN, sensitivity
@@ -130,8 +133,6 @@ def page(
 
 
 def _window(layout: Any, key: str = X) -> Any:  # noqa: ANN401
-    from gremlin.ui.sensitivity_window import SensitivityWindowModel
-
     window = SensitivityWindowModel()
     _WINDOWS.append(window)
     window.layout = layout.model
@@ -1176,7 +1177,6 @@ def test_editing_the_advanced_curve_refreshes_the_window(
     window = _window(layout)
     before = _profile_xml(profile)
     window.setKind("normal", "advanced")
-    window._dirty = False
     editor = _ed(window.normalCurveEditor)
     _live(window, 0.5)
     seen: list[str] = []
@@ -1200,9 +1200,11 @@ def test_editing_the_advanced_curve_refreshes_the_window(
     # Only the private copy changed: the profile is as it was (Cancel).
     assert _profile_xml(profile) == before
     seen.clear()
-    window._dirty = False
+    # The editor's size is no edit: the window hears nothing (it was dirty
+    # before; the model has no way to clear it, so what is checked is that no
+    # change is announced).
     editor.setWidgetSize(300)
-    assert not window.dirty
+    assert "changed" not in seen
 
 
 def test_save_writes_a_response_curve_and_reopen_reads_it_back(
@@ -1428,14 +1430,14 @@ def test_an_unclaimed_axis_is_not_seeded(
 def test_live_value_is_seeded_again_when_run_starts_or_stops(
     page: Page, cache: dict[int, _CachedAxis], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import sensitivity_window
+    from gremlin import binding_summary
 
     layout, _profile = page
     cache[1] = _CachedAxis(0.0, False)
     window = _window(layout)
     assert math.isnan(window.liveValue)
     cache[1] = _CachedAxis(-0.6, True)
-    monkeypatch.setattr(sensitivity_window, "editing_locked", lambda: True)
+    monkeypatch.setattr(binding_summary, "editing_locked", lambda: True)
     window.refresh()
     assert window.liveValue == pytest.approx(-0.6)
 
@@ -1885,9 +1887,8 @@ def test_placeholder_editor_is_a_constant_straight_line_outside_undo_and_dirty(
     window = _window(layout)
     editor = _ed(window.placeholderEditor)
     assert editor is not None
-    prop = window.metaObject().property(
-        window.metaObject().indexOfProperty("placeholderEditor")
-    )
+    meta = window.m.metaObject()
+    prop = meta.property(meta.indexOfProperty("placeholderEditor"))
     assert prop.isConstant()
     data = editor.action_data
     assert data.deadzone == [-1.0, 0.0, 0.0, 1.0]
@@ -2219,7 +2220,9 @@ def test_round5_undo_restores_the_editors_kept_curve_types(
 
 
 def _shape_of(window: Any) -> bytes:  # noqa: ANN401 - any Curve type
-    return window._fingerprint(window._advanced["normal"])
+    from xml.etree import ElementTree
+
+    return ElementTree.tostring(window._advanced["normal"]._to_xml())
 
 
 def test_round5_each_curve_keeps_its_own_sides(page: Page, shape: None) -> None:
@@ -2272,3 +2275,84 @@ def test_round5_basic_reset_and_copy_keep_the_advanced_side(
     window.copyCurve("normal", "precision")
     assert window.precisionKind == "advanced"
     assert _points(window, "precision") == edited
+
+
+# --- Races (deterministic: each one is made to happen at a fixed point) ---------
+
+
+def test_race_a_page_notice_reaches_the_window_while_it_applies(
+    page: Page, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The page's own step runs inside Save: a notice that reaches the window
+    then (the pane closing, Run state read again, the properties QML reads)
+    is answered from what the window read before the step; nothing breaks, the
+    write is one Undo step and the window reads it back."""
+    from gremlin.ui import rust_install
+
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setNormalCurvature(30)
+    heard: list[tuple[str, bool, bool, str]] = []
+    original = rust_install._HardwareBackend.run_edit
+
+    def run_edit(self: Any) -> None:  # noqa: ANN401
+        original(self)
+        # The page's step is running: the page's own slots can't be asked.
+        window._on_pane_changed()
+        window.refresh()
+        heard.append((window.saveProblem, window.canSave, window.running, window.title))
+
+    monkeypatch.setattr(rust_install._HardwareBackend, "run_edit", run_edit)
+    steps = len(layout._undo)
+    assert window.save()
+    assert len(heard) == 1
+    problem, can_save, running, title = heard[0]
+    assert (problem, can_save, running) == ("", True, False)
+    assert title.startswith("Sensitivity")
+    assert len(layout._undo) == steps + 1
+    found = recognise(_root(profile, 1))
+    assert found is not None and found["normal"].curvature == 30
+    assert window.hasSensitivity and not window.dirty
+
+
+def test_race_window_deleted_with_a_curve_edit_pending(
+    page: Page, shape: None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The editor's edit, then the window goes before the event loop runs:
+    nothing is heard afterwards, nothing is logged."""
+    import logging
+
+    layout, _profile = page
+    window = _window(layout)
+    window.setKind("normal", "advanced")
+    editor = _ed(window.normalCurveEditor)
+    assert editor is not None
+    with caplog.at_level(logging.WARNING):
+        editor.setControlPoint(0.0, 0.2, 1, False)
+        _WINDOWS.remove(window)
+        window.cancelCapture()
+        shiboken6.delete(window)
+        QtCore.QCoreApplication.processEvents()
+        QtCore.QCoreApplication.sendPostedEvents(
+            None, QtCore.QEvent.Type.DeferredDelete
+        )
+        QtCore.QCoreApplication.processEvents()
+    assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
+
+
+def test_race_profile_replaced_while_the_window_is_open(page: Page) -> None:
+    """The open profile changes under an open window: Save writes to the
+    profile that is open now and never touches the old one."""
+    layout, profile = page
+    _vjoy(profile, 1, 1)
+    window = _window(layout)
+    window.setNormalCurvature(30)
+    before = _profile_xml(profile)
+    other = Profile()
+    shared_state.current_profile = other
+    assert window.canSave
+    assert window.save()
+    assert _profile_xml(profile) == before
+    found = recognise(_root(other, 1))
+    assert found is not None and found["normal"].curvature == 30

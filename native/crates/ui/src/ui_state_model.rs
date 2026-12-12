@@ -211,7 +211,13 @@ impl qobject::UIState {
     }
 
     fn get_current_input_guid(&self) -> QString {
-        QString::from(self.rust().rules.borrow().current_input_guid().unwrap_or(""))
+        QString::from(
+            self.rust()
+                .rules
+                .borrow()
+                .current_input_guid()
+                .unwrap_or(""),
+        )
     }
 
     fn get_current_mode(&self) -> QString {
@@ -228,7 +234,9 @@ impl qobject::UIState {
 
     fn set_current_device(mut self: Pin<&mut Self>, device_name: &QString) {
         self.as_mut()
-            .rust().rules.borrow_mut()
+            .rust()
+            .rules
+            .borrow_mut()
             .set_current_device(&device_name.to_string());
         self.flush();
     }
@@ -245,39 +253,56 @@ impl qobject::UIState {
             decode_fields(&fields).map(|rules| (qobject::ui_keep_object(address), rules))
         };
         self.as_mut()
-            .rust().rules.borrow_mut()
+            .rust()
+            .rules
+            .borrow_mut()
             .set_current_input(given, i64::from(index));
         self.flush();
     }
 
     fn clear_keyboard_input(mut self: Pin<&mut Self>) {
-        self.as_mut().rust().rules.borrow_mut().clear_keyboard_input();
+        self.as_mut()
+            .rust()
+            .rules
+            .borrow_mut()
+            .clear_keyboard_input();
         self.flush();
     }
 
     fn set_current_mode(mut self: Pin<&mut Self>, mode_name: &QString) {
         self.as_mut()
-            .rust().rules.borrow_mut()
+            .rust()
+            .rules
+            .borrow_mut()
             .set_current_mode(&mode_name.to_string());
         self.flush();
     }
 
     fn set_current_tab(mut self: Pin<&mut Self>, tab: &QString) {
         self.as_mut()
-            .rust().rules.borrow_mut()
+            .rust()
+            .rules
+            .borrow_mut()
             .set_current_tab(&tab.to_string());
         self.flush();
     }
 
     fn set_current_room(mut self: Pin<&mut Self>, room: &QString) {
         self.as_mut()
-            .rust().rules.borrow_mut()
+            .rust()
+            .rules
+            .borrow_mut()
             .set_current_room(&room.to_string());
         self.flush();
     }
 
     fn device_change(mut self: Pin<&mut Self>) {
-        let result = self.as_mut().rust().rules.borrow_mut().device_change(&Facts);
+        let result = self
+            .as_mut()
+            .rust()
+            .rules
+            .borrow_mut()
+            .device_change(&Facts);
         if let Err(e) = result {
             python::report(&e);
         }
@@ -287,11 +312,20 @@ impl qobject::UIState {
     fn profile_changed(mut self: Pin<&mut Self>) {
         // Two slots in the order they were connected: `_device_change`, then
         // `clearKeyboardInput`; the first raising does not stop the second.
-        let result = self.as_mut().rust().rules.borrow_mut().device_change(&Facts);
+        let result = self
+            .as_mut()
+            .rust()
+            .rules
+            .borrow_mut()
+            .device_change(&Facts);
         if let Err(e) = result {
             python::report(&e);
         }
-        self.as_mut().rust().rules.borrow_mut().clear_keyboard_input();
+        self.as_mut()
+            .rust()
+            .rules
+            .borrow_mut()
+            .clear_keyboard_input();
         self.flush();
     }
 

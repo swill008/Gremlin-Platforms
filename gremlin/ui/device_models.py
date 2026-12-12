@@ -1,6 +1,8 @@
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-256): the Python facts and signal forwarding behind the Rust device
+#   models: removed at J3.
 
 """Python's side of the device models that moved to Rust (H25 part b):
 `DeviceListModel` (native/crates/ui/src/device_list_model.rs, QML module

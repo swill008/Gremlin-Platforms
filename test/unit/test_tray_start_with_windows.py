@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import sys
 import types
+from collections.abc import Iterator
 from types import SimpleNamespace
 
+import fake_tray  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
-
-from gremlin.ui import system_tray
 
 
 @pytest.fixture
@@ -57,106 +57,92 @@ def entry(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return SimpleNamespace(state=state, calls=calls, opened=opened)
 
 
-def _tray() -> system_tray.SystemTrayIcon:
-    tray = system_tray.SystemTrayIcon.__new__(system_tray.SystemTrayIcon)
-    tray._hwnd = 5
-    tray._window = SimpleNamespace(isVisible=lambda: True)
-    tray._backend = SimpleNamespace(gremlinActive=False)
-    return tray
+@pytest.fixture
+def tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[fake_tray.Tray]:
+    t = fake_tray.make(monkeypatch)
+    t.window.show()
+    yield t
+    t.release()
 
 
-def _menu_items(monkeypatch: pytest.MonkeyPatch) -> list[tuple[int, int, str]]:
-    items: list[tuple[int, int, str]] = []
-    gui = system_tray.win32gui
-    monkeypatch.setattr(gui, "CreatePopupMenu", lambda: 9)
-    monkeypatch.setattr(
-        gui,
-        "AppendMenu",
-        lambda _m, flags, ident, text: items.append((flags, ident, text)),
-    )
-    monkeypatch.setattr(gui, "SetForegroundWindow", lambda _h: None)
-    monkeypatch.setattr(gui, "TrackPopupMenu", lambda *a: None)
-    monkeypatch.setattr(gui, "DestroyMenu", lambda _m: None, raising=False)
-    monkeypatch.setattr(gui, "PostMessage", lambda *a: None, raising=False)
-    return items
+_MF_CHECKED = 0x0008
 
 
-def _start_item(items: list[tuple[int, int, str]]) -> tuple[int, int, str]:
-    return next(i for i in items if i[1] == system_tray._ID_START_WITH_WINDOWS)
+def _items(tray: fake_tray.Tray) -> list[list]:
+    tray.right_click()
+    return tray.menu()
+
+
+def _start_item(items: list[list]) -> list:
+    return next(i for i in items if i[1] == fake_tray.consts()["ID_START_WITH_WINDOWS"])
+
+
+def _click(tray: fake_tray.Tray) -> None:
+    tray.command(fake_tray.consts()["ID_START_WITH_WINDOWS"])
 
 
 def test_item_sits_above_the_separator_before_exit(
-    entry: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    entry: SimpleNamespace, tray: fake_tray.Tray
 ) -> None:
-    items = _menu_items(monkeypatch)
-    _tray()._show_menu(0, 0)
+    items = _items(tray)
     ids = [i[1] for i in items]
-    position = ids.index(system_tray._ID_START_WITH_WINDOWS)
+    position = ids.index(fake_tray.consts()["ID_START_WITH_WINDOWS"])
     assert items[position][2] == "Start with Windows"
-    assert ids[position + 1] == 0 and ids[position + 2] == system_tray._ID_QUIT
+    assert ids[position + 1] == 0 and ids[position + 2] == fake_tray.consts()["ID_QUIT"]
 
 
 @pytest.mark.parametrize("on", [False, True])
 def test_tick_follows_the_entry_each_time_the_menu_opens(
-    entry: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, on: bool
+    entry: SimpleNamespace, tray: fake_tray.Tray, on: bool
 ) -> None:
-    import win32con
-
-    items = _menu_items(monkeypatch)
     entry.state["on"] = on
-    _tray()._show_menu(0, 0)
-    assert bool(_start_item(items)[0] & win32con.MF_CHECKED) is on
-    items.clear()
+    assert bool(_start_item(_items(tray))[0] & _MF_CHECKED) is on
     entry.state["on"] = not on
-    _tray()._show_menu(0, 0)
-    assert bool(_start_item(items)[0] & win32con.MF_CHECKED) is (not on)
+    assert bool(_start_item(_items(tray))[0] & _MF_CHECKED) is (not on)
 
 
-def test_click_flips_the_entry_both_ways(entry: SimpleNamespace) -> None:
-    tray = _tray()
-    tray._toggle_start_with_windows()
+def test_click_flips_the_entry_both_ways(
+    entry: SimpleNamespace, tray: fake_tray.Tray
+) -> None:
+    _click(tray)
     assert entry.state["on"] is True
-    tray._toggle_start_with_windows()
+    _click(tray)
     assert entry.state["on"] is False
     assert entry.calls == [True, False]
 
 
 def test_command_id_reaches_the_toggle(
-    entry: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    entry: SimpleNamespace, tray: fake_tray.Tray
 ) -> None:
-    monkeypatch.setattr(system_tray.win32api, "LOWORD", lambda w: w)
-    _tray()._handle_context_menu_cb(5, 0, system_tray._ID_START_WITH_WINDOWS, 0)
+    # Only the low word of WPARAM is the command (the high word: 0 for a menu).
+    tray.command(0x10000 | fake_tray.consts()["ID_START_WITH_WINDOWS"])
     assert entry.state["on"] is True
 
 
 def test_start_up_failures_never_break_the_tray(
-    entry: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    entry: SimpleNamespace, tray: fake_tray.Tray, caplog: pytest.LogCaptureFixture
 ) -> None:
-    import win32con
-
-    items = _menu_items(monkeypatch)
     entry.state["raise_read"] = True
-    _tray()._show_menu(0, 0)
-    assert not _start_item(items)[0] & win32con.MF_CHECKED
-    _tray()._toggle_start_with_windows()  # no exception
+    with caplog.at_level("WARNING", logger="system"):
+        assert not _start_item(_items(tray))[0] & _MF_CHECKED
+        _click(tray)  # no exception
+    assert "Tray: reading the start-with-Windows entry failed" in caplog.text
     entry.state["raise_read"] = False
     entry.state["on"] = False
     entry.state["fail"] = True
-    _tray()._toggle_start_with_windows()
+    with caplog.at_level("WARNING", logger="system"):
+        _click(tray)
     assert entry.state["on"] is False
+    assert "Tray: Start with Windows change was not applied" in caplog.text
 
 
 def test_off_in_windows_shows_unticked_and_click_opens_settings(
-    entry: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    entry: SimpleNamespace, tray: fake_tray.Tray
 ) -> None:
-    import win32con
-
-    items = _menu_items(monkeypatch)
     entry.state["off_in_windows"] = True
-    _tray()._show_menu(0, 0)
-    flags, _ident, text = _start_item(items)
-    assert not flags & win32con.MF_CHECKED
+    flags, _ident, text = _start_item(_items(tray))
+    assert not flags & _MF_CHECKED
     assert text == "Start with Windows"
-    _tray()._toggle_start_with_windows()
+    _click(tray)
     assert entry.opened == [1]
     assert entry.calls == []  # nothing written

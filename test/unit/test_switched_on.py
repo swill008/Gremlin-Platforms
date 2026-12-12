@@ -217,7 +217,7 @@ def test_s161_old_xml_without_the_test_reads_pressed() -> None:
 def test_s161_keyboard_condition_xml_keeps_switched_on() -> None:
     from action_plugins.condition import condition as ca
     from action_plugins.condition.comparator import PressedComparator
-    from action_plugins.condition.model import KeyboardConditionModel
+    from action_plugins.condition.model import condition_model
 
     cond = ca.KeyboardCondition()
     cond._comparator = PressedComparator(True, "switched")
@@ -226,7 +226,7 @@ def test_s161_keyboard_condition_xml_keeps_switched_on() -> None:
     back.from_xml(cond.to_xml())
     assert isinstance(back._comparator, PressedComparator)
     assert back._comparator.test == "switched"
-    assert KeyboardConditionModel(back).comparator.test == "switched"
+    assert condition_model(back).comparator.test == "switched"
 
 
 def test_s161_switched_on_is_offered_for_stick_buttons_and_keys_only() -> None:
@@ -469,7 +469,9 @@ for name, comp, can in [
     ('switched', PressedComparator(True, 'switched'), True),
     ('axis', RangeComparator(), True),
 ]:
-    model = comparator_model(comp)
+    view = comparator_model(comp)
+    keep.append(view)  # the editor goes when its view does
+    model = view.qobject
     keep.append(model)
     component = QtQml.QQmlComponent(engine, url)
     obj = component.createWithInitialProperties(
@@ -488,7 +490,7 @@ for name, comp, can in [
         for c in combos
     ]
     if name == 'button':
-        model.test = 'switched'
+        model.setProperty('test', 'switched')
         QtTest.QTest.qWait(20)
         sel = [c for c in combos if c.objectName() == 'comparatorTestSelector']
         out['button-after'] = sel[0].property('currentIndex') if sel else None

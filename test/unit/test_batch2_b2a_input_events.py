@@ -350,9 +350,9 @@ def test_a_missing_device_database_gives_plain_names(
 
 
 def _listener(kinds: list[InputType], several: bool = False) -> tuple[Any, list]:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     done: list[list] = []
     model.listeningTerminated.connect(lambda inputs: done.append(list(inputs)))
     model.setProperty("eventTypes", [InputType.to_string(k) for k in kinds])
@@ -409,7 +409,7 @@ def test_an_esc_tap_is_the_input_when_keys_are_listened_for(
     try:
         model._kb_event_cb(_esc(True))
         model._kb_event_cb(_esc(False))
-        assert [[e.identifier for e in d] for d in done] == [[(0x01, False)]]
+        assert [[e["identifier"] for e in d] for d in done] == [[[0x01, 0]]]
         _run_events(1.2)
         assert len(done) == 1  # the hold timer was stopped
     finally:
@@ -423,7 +423,7 @@ def test_an_esc_tap_is_the_input_when_keys_are_listened_for(
 def test_listen_ending_does_not_cut_off_a_mouse_recording(
     highlighting_kept: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.util import MacroRecorder
+    import rust_macro  # pyright: ignore[reportMissingImports]  (test/)
 
     hook = windows_event_hook.MouseHook()
     calls: list[str] = []
@@ -432,7 +432,7 @@ def test_listen_ending_does_not_cut_off_a_mouse_recording(
     monkeypatch.setattr(hook, "stop", lambda: calls.append("stop"))
 
     model, done = _listener([InputType.Mouse])
-    recorder = MacroRecorder(lambda action: None)
+    recorder = rust_macro.Recorder()
     recorder.start([InputType.Mouse], False)
     try:
         wheel = Event(
@@ -484,7 +484,7 @@ def test_listen_ignores_vjoy_and_own_xbox_pads(
         model._joy_event_cb(_button(pad))
         assert done == []
         model._joy_event_cb(_button(_STICK))
-        assert [[e.device_guid for e in d] for d in done] == [[_STICK]]
+        assert [[e["deviceGuid"] for e in d] for d in done] == [[str(_STICK)]]
     finally:
         model.setProperty("enabled", False)
 
@@ -497,7 +497,7 @@ def test_listen_takes_a_vjoy_used_as_input(
     model, done = _listener([InputType.JoystickButton])
     try:
         model._joy_event_cb(_button(_VJOY))
-        assert [[e.device_guid for e in d] for d in done] == [[_VJOY]]
+        assert [[e["deviceGuid"] for e in d] for d in done] == [[str(_VJOY)]]
     finally:
         model.setProperty("enabled", False)
 

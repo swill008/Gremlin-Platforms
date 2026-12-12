@@ -2219,3 +2219,42 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PREMERGE-A: action editors group A merged onto 5g (worktree) | agent merge | 45 min | 18 min | 04:04-04:22 |
 | 2026-12-12 | OSC-LAYOUT: merged 5g, null-model cause (test helper delete) fixed, OscFeedbackModel Python class deleted (worktree) | agent page model | 45 min | 27 min | 04:01-04:28 |
 | 2026-12-12 | MERGE-ACTA: action editors group A merged into main; map 05/14 | agent merge | 25 min | 14 min | 04:22-04:36 |
+| 2026-12-12 | H25: Device + LogicalDeviceSelectorModel Rust models; wrapInstance audit list (worktree) | agent screen port | 45 min | 32 min | 04:07-04:39 |
+| 2026-12-12 | MAP-PASS: map pass after batches 5b-5i (gaps, owners, README counts) | agent docs | 20 min | 6 min | 04:40-04:46 |
+| 2026-12-12 | PREMERGE-OSC: OSC layout merged onto 5h (worktree) | agent merge | 30 min | 19 min | 04:31-04:50 |
+| 2026-12-12 | PREMERGE-ACT2: Mouse + LD + group C merged into B+D, bridge regenerated (27 editors) (worktree) | agent merge | 35 min | 43 min | 04:16-04:59 |
+| 2026-12-12 | MERGE-OSC: OSC layout merged into main; map 09/14 | agent merge | 20 min | 14 min | 04:51-05:05 |
+| 2026-12-12 | lead: full port status + rust-port.md progress / screen-order status update | lead docs | 10 min | 8 min | 05:08-05:16 |
+| 2026-12-12 | H25: DeviceAxisSeries Rust (Qt Charts), merged 5i, test_leaks 10 ok, Backend re-entrancy analysis (worktree) | agent screen port | 45 min | 49 min | 04:43-05:32 |
+| 2026-12-12 | PACK-3: package_native.py full layout + check_folder; test_package_manifest (27) (worktree) | agent tooling | 1-2 sessions (plan guess) | 21 min (15 stalled) | 05:11-05:32 |
+| 2026-12-12 | J-PLAN: stage J plan (inventory, groups J0-J3, parity gate, 8 questions) | read-only study (Opus) | 30 min | 12 min | 05:21-05:33 |
+| 2026-12-12 | CRATE-STUDY: Rust crates for updater/OSC discovery/sound/TTS | read-only study | 10 min | ~3 min | 05:34-05:36 |
+| 2026-12-12 | MERGE-PACK: packaging merged (fast-forward), map 14, plan progress, Qt6Charts required | agent merge | 10 min | 4 min | 05:34-05:38 |
+| 2026-12-12 | lead: stage J questions restated, decisions recorded (plan + 01 s12) | lead docs | 5 min | 5 min | 05:40-05:45 |
+| 2026-12-12 | H25-TOOLS: Tools model on Rust committed (worktree) | agent screen port | 60 min | 49 min (incl. freeze) | 05:01-05:50 |
+| 2026-12-12 | H26: window_titles, memory_release, leave_text on Rust/C++ (worktree) | agent screen port (Opus) | 60-90 min (guess) | 49 min (3 of 7 modules) | 05:02-05:51 |
+| 2026-12-12 | H21B: Sensitivity window model on Rust, 102+86+82 tests (worktree) | agent screen port | 60-70 min | 83 min (heavy load) | 04:37-06:00 |
+| 2026-12-12 | PREMERGE-ACTALL: remaining 9 action editors combined onto main, j11 regression fixed (Gremlin.ActionPlugins import) (worktree) | agent merge | 40 min | 62 min (19 min build) | 05:00-06:02 |
+| 2026-12-12 | PREMERGE-ACTALL: editor widths re-run green after the QML fix (worktree) | agent fix | 5 min | 5 min | 06:02-06:07 |
+| 2026-12-12 | J0: stage J contract + skeletons (notices, owners, runtime stubs, feature split) (worktree) | agent design (Opus) | 45-60 min (guess) | 27 min | 05:43-06:10 |
+| 2026-12-12 | H21B follow-up: restored curve keeps data id; kept-curve NaN knot crossing fixed (worktree) | agent fix | 20 min | 16 min | 05:59-06:15 |
+| 2026-12-12 | CRATES: mdns-sd, rodio, windows features (WinHTTP, SpeechSynthesis) + cargo deny ok (worktree) | Rust port agent | 5-10 min | 4 min | 06:12-06:16 |
+| 2026-12-12 | H26: tray_memory + window_trace on Rust/C++ (worktree) | agent screen port (Opus) | 40-60 min (guess) | 25 min | 05:51-06:16 |
+| 2026-12-12 | MERGE-ACTALL: remaining 9 action editors merged into main; map 05/14 | agent merge | 40 min | 10 min | 06:07-06:17 |
+| 2026-12-12 | lead: sccache download (sha256 checked) + setup + rules | lead tooling | 10 min (guess) | 4 min | 06:36-06:40 |
+| 2026-12-12 | H25-TOOLS: Tools + WindowPlacement on Rust (worktree) | agent screen port | 60 min | 95 min (freeze + base check) | 05:01-06:36 |
+| 2026-12-12 | MERGE-H21: Sensitivity window merged into main; map 01/05/14 | agent merge | 25 min | 19 min | 06:18-06:37 |
+| 2026-12-12 | H26: 2 Python-matching fixes + control_windows on Rust/C++ (byte-identical control API) (worktree) | agent screen port (Opus) | 40-60 min (guess) | 26 min | 06:16-06:42 |
+| 2026-12-12 | MERGE-TOOLS: Tools + WindowPlacement merged into main; map 01/04/08/14 | agent merge | 20 min | 11 min | 06:37-06:48 |
+| 2026-12-12 | J1-B: Rust notice hub + gremlin.signal facade (not attached yet), 20 hub tests (worktree) | agent design (Opus) | 60-90 min (guess) | 41 min | 06:09-06:50 |
+| 2026-12-12 | MERGE-H26: window plumbing (6 of 7) merged into main; map 01/09/13/14 | agent merge (sccache) | 20 min | 8 min | 06:49-06:57 |
+| 2026-12-12 | J1-F: settings owner (Configuration facade over core::config) + golden 250 records (worktree) | agent facade | 60-90 min (guess) | 56 min (1 of 3 owners) | 06:16-07:12 |
+| 2026-12-12 | MERGE-J0: stage J contract + crates merged into main; new models onto the feature split; proc_tree fix | agent merge | 20 min | 14 min + 2 | 06:58-07:14 |
+| 2026-12-12 | J1-B follow-up: queued-after-unsubscribe matches PySide, hub live in the hybrid (attach/close), bare-disconnect guard, bisected test_owner_notices_viewers regression to 5e (worktree) | agent fix (Opus) | 30 min | 31 min | 06:50-07:21 |
+| 2026-12-12 | H25-LISTENER: InputListenerModel on Rust (rules + cxx-qt model + Python relay), 11 test files converted, race test (worktree) | agent screen port (Opus; should have been Sonnet) | 40-60 min | 49 min | 06:38-07:27 |
+| 2026-12-12 | J1-F: activity log logs.txt on core::activity_log (CRLF golden, race test); stopped before system/user/event.log for a ruling (worktree) | agent facade (Opus; should have been Sonnet) | 30 min (guess) | 14 min (owner 2 of 3) | 07:12-07:26 |
+| 2026-12-12 | FIX-VIEWER2: viewer double reset (two notice routes; drop direct notice 4) + install-twice test over _DEFAULT_ORDER (34 tests) (main tree) | agent fix (Opus; should have been Sonnet) | 15 min | 6 min | 07:22-07:28 |
+| 2026-12-12 | H25 part b: Backend on Rust + facade; 126-file triage; frozen re-entrancy test; test_leaks green (worktree) | agent screen port (Opus) | 90-120 min | 115 min | 05:32-07:27 |
+| 2026-12-12 | Lead: commit viewer fix d3368926, model rule saved, start MERGE-JB, J1-G, J1-I | lead step | 5 min | 6 min | 07:28-07:30 |
+| 2026-12-12 | H26-TRAY: system_tray on Rust/C++ (rules + Win32 C++ + Rust object), 600+ golden cases, races tested, 12 test files converted (worktree) | agent screen port (Opus; should have been Sonnet) | 45 min | 50 min | 06:44-07:34 |
+| 2026-12-12 | MERGE-JB step 1: fu21-jB (notice hub) merged into main, 2 additive conflicts, targeted tests green | agent merge (Sonnet) | 8-19 min | 13 min | 07:29-07:42 |

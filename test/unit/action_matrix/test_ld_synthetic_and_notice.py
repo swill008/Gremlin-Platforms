@@ -101,7 +101,7 @@ def test_editor_warning_follows_the_cant_send_notice(
     logical.create(InputType.JoystickButton)
     case = matrix.open(TAG, "button", Surface.CONFIG_PAGE)
     picker = case.model().controlPicker
-    data = case.model().map_data()
+    data = case.model().action_data
     target = next(
         c for c in logical.inputs_of_type([InputType.JoystickButton])
         if c.id == data.logical_input_id

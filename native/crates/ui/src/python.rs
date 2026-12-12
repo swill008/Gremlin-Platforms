@@ -223,6 +223,21 @@ fn new_whats_new_model(current: &str, last_run: &str, notes_dir: &str) -> usize 
     crate::whats_new_model::new_address(current, last_run, notes_dir)
 }
 
+/// Installs the factory of the input listener's Python side (screen 25): `factory(address:
+/// int) -> relay` per new `InputListenerModel`, the relay a child of the model
+/// (`rust_install._ListenerRelay`). Replaces an earlier one.
+#[pyfunction]
+fn set_input_listener_backend(factory: Py<PyAny>) {
+    crate::input_listener_model::set_factory(factory);
+}
+
+/// A new parentless `InputListenerModel` (screen 25); returns its `QObject*` address (the
+/// caller owns it). Install the backend first.
+#[pyfunction]
+fn new_input_listener_model() -> usize {
+    crate::input_listener_model::new_address()
+}
+
 /// Installs the output module's side of Xbox Setup (06): `pad_count() -> int`,
 /// `set_pad_count(n)`, `bindings_on_pads(pads: list[int]) -> list[str]`. Replaces an earlier
 /// one.
@@ -5538,78 +5553,10 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(check_qt, m)?)?;
     m.add_function(wrap_pyfunction!(init_qml, m)?)?;
     m.add_function(wrap_pyfunction!(qml_uri, m)?)?;
+    crate::facade::notices::register(m)?; // J1-B
     m.add_function(wrap_pyfunction!(new_whats_new_model, m)?)?;
-    // H25 (main window): InputIdentifier
-    m.add_function(wrap_pyfunction!(
-        crate::input_identifier_python::set_identifier_backend,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::input_identifier_python::new_identifier,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::input_identifier_python::identifiers_names_changed,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::input_identifier_python::delete_later,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::set_device_list_backend,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::new_device_list_model,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::device_list_deliver,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::new_ui_state,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::ui_state_deliver,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::ui_state_call,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(crate::device_models_python::new_device, m)?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::new_logical_selector,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::registry_deliver,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::new_axis_series,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::registry_axis_event,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(crate::device_models_python::new_backend, m)?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::backend_last_error,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::device_deliver,
-        m
-    )?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::device_models_python::device_identifier_address,
-        m
-    )?)?;
+    m.add_function(wrap_pyfunction!(set_input_listener_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_input_listener_model, m)?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_option_backend, m)?)?;
@@ -5669,6 +5616,86 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H18 (Auto Mapping Tool lists)
     m.add_function(wrap_pyfunction!(set_auto_mapping_tool_backend, m)?)?;
     m.add_function(wrap_pyfunction!(auto_mapping_tool_changed, m)?)?;
+    // H25 (main window): InputIdentifier
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::set_identifier_backend,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::new_identifier,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::identifiers_names_changed,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::input_identifier_python::delete_later,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::set_device_list_backend,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_device_list_model,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::device_list_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_ui_state,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::ui_state_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::ui_state_call,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_device,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_logical_selector,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::registry_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_axis_series,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::registry_axis_event,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::new_backend,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::backend_last_error,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::device_deliver,
+        m
+    )?)?;
+    m.add_function(wrap_pyfunction!(
+        crate::device_models_python::device_identifier_address,
+        m
+    )?)?;
+    // H25 (Tools)
+    crate::tools_python::register(m)?;
+    crate::window_placement_python::register(m)?;
     // H20 (Scripts models)
     m.add_function(wrap_pyfunction!(set_scripts_backend, m)?)?;
     m.add_function(wrap_pyfunction!(scripts_changed, m)?)?;
@@ -5728,5 +5755,14 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
     // H24 part b: action editor models
     crate::action_editor_python::register(m)?;
+    m.add_function(wrap_pyfunction!(
+        crate::binding_pages::osc_python::set_osc_layout_backend,
+        m
+    )?)?;
+    // H21 part b (Sensitivity window)
+    crate::sensitivity_python::register(m)?;
+    // H26: window plumbing
+    crate::window_plumbing_python::register(m)?;
+    crate::system_tray_python::register(m)?;
     Ok(())
 }

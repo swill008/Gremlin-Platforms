@@ -10,7 +10,6 @@ import QtQuick.Window
 import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Profile
-import Gremlin.Tools
 import Gremlin.Menus as Menus
 import Gremlin.Style
 import Gremlin.UI
@@ -44,7 +43,7 @@ ApplicationWindow {
     // The Rust lists (Gremlin.Backend); they live as long as this window.
     readonly property AutoMappingToolInputModel _inputModules: AutoMappingToolInputModel {}
     readonly property AutoMappingToolOutputModel _outputModules: AutoMappingToolOutputModel {}
-    readonly property Tools tools: ModelFactory.create("Tools", _mapper, {})
+    readonly property Tools tools: Tools {}
 
     // The open Overwrite question (01 S140), for tests.
     property var _question: null

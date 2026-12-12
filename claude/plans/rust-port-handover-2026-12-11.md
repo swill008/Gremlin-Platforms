@@ -1,5 +1,7 @@
 # Rust port handover, 2026-12-11 19:00
 
+> 2026-12-12 06:55: continued in claude/plans/rust-port-handover-2026-12-12-b.md (read that first).
+
 Written by the lead before a context compaction. Read this first when resuming.
 
 ## Where the repo is
@@ -204,3 +206,17 @@ H24-LAYOUT-MODEL found the engine can't run under Qt as written (ControlLayout h
 - 04:14 TEST-SIGNAL-RECEIVERS-GREW on Merge Axis/Dual Axis Deadzone/Macro helper tests: test-only, Python grows the same (LEAK-EDITORS). A simple owner-delete fixture didn't clear them (HELPER-OWNERS). Parked: revisit in the end-of-port test pass.
 - 04:19 batch 5h committed locally (Device Mapping Editor). Next main merges: fu20-actmain (group A on 5g, PREMERGE-A) -> then action-editor combine (actBD+mouse+ld, actC) -> osclayout -> H25.
 - 04:29 OSC layout done on fu20-osclayout (32e06eec, on 5g). Merge into main after MERGE-ACTA.
+- 04:38 batch 5i committed locally 2c932b76 (action editors group A). H21B started (Sensitivity window model, wt/h21b from 2c932b76).
+- 04:51 flaky under load: test_rust_hardware_profile::test_the_labels_timer_restarts_and_fires_once_after_the_edits (100 ms labels timer). Queue an Opus race check when a slot frees.
+- 05:07 batch 5j committed locally d793d373 (OSC layout). Flake: gremlin_app test_mode::tests::a_macro_osc_step_plays_the_input_through_the_app failed once under load -> RACE-MACROOSC.
+- 05:34 H25 decisions (lead, internal): BackendRules -> Cell/RefCell, no borrow across host calls; setCommandBridge keeps the two QJSValue functions (faithful; the signal redesign would change Main.qml = not done); wrap-point moves to a separate agent later. Merge note: build.rs links Qt Charts (check packaging qt_keep.txt).
+- 05:36 PACK-3 done (fu20-pack): package_native.py full layout + check_folder, manifest test; end build must verify windeployqt --dir, qt.conf, trim on real output, runtime-less PC, fetch_python download. Merge into main with map lines (01/14) and packaging plan progress note.
+- 05:50 queue (one load loop at a time, when builds are few): screen_saver::disabler tests fail under load again ('status reader broke' + wait_idle 10 s), pass alone - a second timing case beyond RACE-DISABLER's fix; plus the paused RACE-LABELS (wt/labels, nearly committed) and RACE-MACROOSC (wt/macroosc).
+- 05:55 InputListenerModel (screen 25) waits for the action editors (PREMERGE-ACTALL) to reach main; then a fresh agent from main: Rust listener + race test, move Keyboard keyCodes + Search listener + ~12 tests to plain maps.
+- 05:57 H26 (fu20-h26 5e146354): 3 of 7 done; continuing tray_memory, window_trace, control_windows; system_tray -> own agent later. Map 01 lines 64/67/69, 184/737/841 in H26 report.
+- 06:16 H21B done (fu20-h21b 0798a3d6): merge into main after MERGE-ACTALL. Map: 05 s2 drop sensitivity_window.py, add sensitivity_model.rs, sensitivity_python.rs, sensitivity_live.cpp, test/rust_sensitivity.py, testdata/py_model.py; 14 entry; 01 rust_install backend.
+- 06:30 disk: deleted 14 finished build folders in C:\Users\Stacie\AppData\Local\Temp (user yes); C: 5.7 -> 127.5 GB free. New rule: every agent CARGO_TARGET_DIR under E:\RustBuild\<name>.
+- 06:32 user pre-approved deleting the C: Temp build folders of the agents still running when each finishes: h26_t, h25tools_t, jF_t, jB_t (and the main tree's own target stays). Delete each when its agent's branch is merged/finished.
+- 06:36 speed-ups applied (lead): direct merges into main, targeted re-runs, load-test checks parked to the end-of-port pass. sccache waits for the user's yes.
+- 06:40 sccache 0.20.1 (GitHub release, sha256 ca500a01…732fa matched) at E:\Tools\sccache; cache E:\RustBuild\sccache-cache; agent rules updated (RUSTC_WRAPPER, SCCACHE_DIR, CARGO_INCREMENTAL=0).
+- 06:43 fu20-h25tools done (0b661a0f Tools, 2002f384 WindowPlacement): merge straight into main after MERGE-H21. test_leaks fails on main base 1f5bef58 (Device/DeviceListModel shells grow) — H25's Rust Device/DeviceListModel passed test_leaks; check after the H25 merge.

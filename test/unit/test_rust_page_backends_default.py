@@ -9,7 +9,6 @@ gave. Before the port the Python models worked wherever their QML loaded."""
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -45,7 +44,11 @@ EXPECTED = {
     "install_xbox", "install_device_pack", "install_osc_monitor",
     "install_osc_card", "install_osc_info", "install_osc_server",
     "install_osc_companion", "install_osc_feedback", "install_viewer",
-    "install_keyboard",
+    "install_keyboard", "install_osc_layout", "install_sensitivity_window",
+    "install_tools",
+    "install_window_placement",
+    "install_memory_release", "install_window_trace",
+    "install_input_listener",
 }
 
 # The app's one explicit install: it passes device_events=True (follows the
@@ -55,13 +58,14 @@ APP_EXPLICIT = {"install_hardware_layout"}
 
 
 def _run() -> dict[str, str]:
+    import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, USERPROFILE=home, QT_QPA_PLATFORM="offscreen",
                    PYTHONUNBUFFERED="1")
-        done = subprocess.run(
+        done = proc_tree.run(
             [sys.executable, "-c",
              SCRIPT.format(root=str(ROOT), test=str(ROOT / "test"))],
-            env=env, cwd=ROOT, capture_output=True, text=True, timeout=120,
+            env=env, cwd=ROOT, text=True, timeout=120,
         )
     lines = dict(
         line.split(" ", 1) for line in done.stdout.splitlines() if " " in line

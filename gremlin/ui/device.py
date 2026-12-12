@@ -17,6 +17,8 @@ QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
 
 
+# TEMP (TMP-251): keeps the QML module Gremlin.Device registered while pages still
+# `import Gremlin.Device`; removed when those imports are cleaned out (J3 latest).
 @ta.QmlElement
 class DeviceModuleMarker(QtCore.QObject):
     """Keeps the QML module Gremlin.Device registered once this file is imported:

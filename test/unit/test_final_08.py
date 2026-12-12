@@ -732,18 +732,24 @@ def test_s90_actions_go_in_the_chosen_mode(
 def test_s96_the_overwrite_choice_is_remembered(
     folder: Path, cfg: config.Configuration, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui import shell_option, tools
+    import rust_models  # pyright: ignore[reportMissingImports]
+
+    from gremlin.ui import shell_option
 
     shell_option.ensure_shell_options()
     cfg.set("auto-mapping-tool", "mapper", "remember-overwrite", True)
     cfg.set("auto-mapping-tool", "mapper", "overwrite-used-inputs", False)
     _auto_mapping_tool_cards(folder)
     new_profile(monkeypatch)
-    window = tools.Tools()
-    window.createMappings("Default", {"pJoy Pro": True}, {"vJoy 1": True}, True, False)
-    assert window.lastOverwriteUsedInputs() is True
-    window.createMappings("Default", {"pJoy Pro": True}, {"vJoy 1": True}, False, False)
-    assert window.lastOverwriteUsedInputs() is False
+    window = rust_models.Made("Tools")
+    make = (
+        'm.createMappings("Default", {"pJoy Pro": true}, {"vJoy 1": true}, '
+        '%s, false, false, "")'
+    )
+    window.run(make % "true")
+    assert window.run("m.lastOverwriteUsedInputs()") is True
+    window.run(make % "false")
+    assert window.run("m.lastOverwriteUsedInputs()") is False
 
 
 def test_s97_the_new_actions_are_in_memory_only(

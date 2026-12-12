@@ -227,7 +227,9 @@ def test_swap_exchanges_the_layout_with_the_setup(
 
 def test_each_page_keeps_its_own_list_appearance() -> None:
     # 05 S125 (AP2): one program setting, an entry per page.
-    placement = window_placement.WindowPlacement()
+    from rust_window_placement import Placement  # pyright: ignore[reportMissingImports]
+
+    placement = Placement()
     try:
         placement.setListAppearance(
             "device-bindings", json.dumps({"rowHeight": 30, "showLeds": False})

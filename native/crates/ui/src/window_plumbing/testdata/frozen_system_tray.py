@@ -23,7 +23,7 @@ from PySide6 import (
 
 import gremlin.util
 from gremlin.config import Configuration
-from gremlin.ui import tray_memory, window_placement
+from gremlin.ui import rust_install, window_placement
 from gremlin.ui.backend import Backend
 
 # Private message the tray icon uses to report activity to the helper window.
@@ -215,7 +215,7 @@ class SystemTrayIcon(QtCore.QObject):
         self._idle_icon = 0
         self._active_icon = 0
         self._display_notify = 0
-        # Hidden to the tray, with its pages unloaded (tray_memory). Set
+        # Hidden to the tray, with its pages unloaded (rust_install.enter_tray). Set
         # only by _sync_tray, and only once the window took the call.
         self._trayed = False
         # Why the window is about to hide or show, for the trace note, and
@@ -236,7 +236,7 @@ class SystemTrayIcon(QtCore.QObject):
             return
 
         self._window.visibilityChanged.connect(self._window_mode_changed_cb)
-        tray_memory.let_hidden_window_release_graphics(self._window)
+        rust_install.let_hidden_window_release_graphics(self._window)
         self._backend.activityChanged.connect(self._gremlin_status_change_cb)
         self._window.installEventFilter(self)
         self._install_native_filter()
@@ -534,13 +534,13 @@ class SystemTrayIcon(QtCore.QObject):
         self._hide_asked = False
         want = self._icon_present and not shown
         if want and not self._trayed:
-            if tray_memory.enter_tray(self._window, self._backend.engine):
+            if rust_install.enter_tray(self._window, self._backend.engine):
                 self._trayed = True
                 _note(f"tray: entered ({cause})")
             else:
                 _warn(f"hiding to the tray failed ({cause}): its pages stay loaded")
         elif not want and self._trayed:
-            if tray_memory.leave_tray(self._window):
+            if rust_install.leave_tray(self._window):
                 self._trayed = False
                 _note(f"tray: left ({cause})")
             else:

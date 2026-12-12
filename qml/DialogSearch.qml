@@ -12,7 +12,6 @@ import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
 import Gremlin.UI
-import Gremlin.Util
 import "confirm.js" as Confirm
 import "helpers.js" as Helpers
 import "search"
@@ -41,7 +40,7 @@ ApplicationWindow {
     }
 
     // Esc is this window's own (clear, then close; stops Listen), in the
-    // box too (gremlin/ui/leave_text.py).
+    // box too (the leave-text filter, window_plumbing.cpp).
     property bool leaveTextOnEscape: false
 
     minimumWidth: Style.fitWidth(Style.dp(640), Screen)

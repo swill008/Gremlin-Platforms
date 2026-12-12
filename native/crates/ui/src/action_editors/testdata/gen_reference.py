@@ -11,6 +11,7 @@ Run with the Poetry venv Python and a temporary USERPROFILE:
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import logging
 import random
@@ -25,7 +26,6 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6 import QtCore  # noqa: E402
 
-import action_plugins.reference.model as rm  # noqa: E402
 from gremlin import edits, references  # noqa: E402
 from gremlin.error import GremlinError  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
@@ -33,6 +33,23 @@ from gremlin.types import InputType  # noqa: E402
 from gremlin.ui.action_model import SequenceIndex  # noqa: E402
 
 _APP = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+
+
+def _frozen_model(name: str) -> Any:  # noqa: ANN401
+    """The Python editor the Rust one replaced (testdata/frozen_models/<name>.py)."""
+    module_name = f"frozen_model_{name}"
+    if module_name in sys.modules:
+        return sys.modules[module_name]
+    path = Path(__file__).with_name("frozen_models") / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[module_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+rm = _frozen_model("reference")
 
 BEHAVIORS = {
     "button": InputType.JoystickButton,

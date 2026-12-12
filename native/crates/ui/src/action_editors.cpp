@@ -85,13 +85,35 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("map-to-xbox")) {
         return made<MapToXboxModel>(handle, parent);
     }
+    if (tag == QStringLiteral("map-to-mouse")) {
+        return made<MapToMouseModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("map-to-keyboard")) {
+        return made<MapToKeyboardModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("send-osc")) {
+        return made<SendOscModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("merge-axis")) {
+        return made<MergeAxisModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("dual-axis-deadzone")) {
+        return made<DualAxisDeadzoneModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("macro")) {
+        return made<MacroModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("map-to-logical-device")) {
+        return made<MapToLogicalDeviceModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("reference")) {
+        return made<ReferenceModel>(handle, parent);
+    }
+    if (tag == QStringLiteral("condition")) {
+        return made<ConditionModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
-}
-
-std::size_t gremlin_ui_editor_variant_address(const QVariant& value)
-{
-    return reinterpret_cast<std::size_t>(value.value<QObject*>());
 }
 
 QVariant gremlin_ui_editor_object_variant(std::size_t address)
@@ -99,16 +121,91 @@ QVariant gremlin_ui_editor_object_variant(std::size_t address)
     return QVariant::fromValue(reinterpret_cast<QObject*>(address));
 }
 
+std::size_t gremlin_ui_editor_variant_object(const QVariant& value)
+{
+    return reinterpret_cast<std::size_t>(qvariant_cast<QObject*>(value));
+}
+
 void gremlin_ui_editor_emit(std::size_t address, const QString& name)
 {
-    QMetaObject::invokeMethod(reinterpret_cast<QObject*>(address), name.toUtf8().constData(),
-                              Qt::DirectConnection);
+    auto* object = reinterpret_cast<QObject*>(address);
+    // "<child>.<signal>": a signal of the editor's child object of that name (Map to
+    // Logical Device's picker, made by Python).
+    const qsizetype dot = name.indexOf(QLatin1Char('.'));
+    if (dot > 0) {
+        auto* child = object->findChild<QObject*>(name.left(dot), Qt::FindDirectChildrenOnly);
+        if (child != nullptr) {
+            QMetaObject::invokeMethod(child, name.mid(dot + 1).toUtf8().constData(),
+                                      Qt::DirectConnection);
+        }
+        return;
+    }
+    QMetaObject::invokeMethod(object, name.toUtf8().constData(), Qt::DirectConnection);
 }
 
 void gremlin_ui_editor_emit_double(std::size_t address, const QString& name, double value)
 {
     QMetaObject::invokeMethod(reinterpret_cast<QObject*>(address), name.toUtf8().constData(),
                               Qt::DirectConnection, Q_ARG(double, value));
+}
+
+namespace {
+
+template <typename Model>
+std::size_t made_ref(std::size_t parent, std::uint64_t handle, std::int64_t key)
+{
+    auto* model = new Model();
+    model->setParent(reinterpret_cast<QObject*>(parent));
+    model->setRef(handle, key);
+    return reinterpret_cast<std::size_t>(static_cast<QObject*>(model));
+}
+
+} // namespace
+
+std::size_t gremlin_ui_new_cond_editor(std::int32_t kind, std::size_t parent,
+                                       std::uint64_t handle, std::int64_t key)
+{
+    switch (kind) {
+    case 0:
+        return made_ref<JoystickConditionModel>(parent, handle, key);
+    case 1:
+        return made_ref<KeyboardConditionModel>(parent, handle, key);
+    case 2:
+        return made_ref<CurrentInputConditionModel>(parent, handle, key);
+    case 3:
+        return made_ref<VJoyConditionModel>(parent, handle, key);
+    case 4:
+        return made_ref<LogicalDeviceConditionModel>(parent, handle, key);
+    default:
+        return 0;
+    }
+}
+
+std::size_t gremlin_ui_new_cmp_editor(std::int32_t kind, std::size_t parent,
+                                      std::uint64_t handle, std::int64_t key)
+{
+    switch (kind) {
+    case 0:
+        return made_ref<RangeComparatorModel>(parent, handle, key);
+    case 1:
+        return made_ref<PressedComparatorModel>(parent, handle, key);
+    case 2:
+        return made_ref<DirectionComparatorModel>(parent, handle, key);
+    default:
+        return 0;
+    }
+}
+
+std::size_t gremlin_ui_new_cond_hat(std::size_t parent, std::uint64_t handle, std::int64_t key)
+{
+    return made_ref<HatDirections>(parent, handle, key);
+}
+
+void gremlin_ui_editor_emit_variant(std::size_t address, const QString& name,
+                                 const QVariant& value)
+{
+    QMetaObject::invokeMethod(reinterpret_cast<QObject*>(address), name.toUtf8().constData(),
+                              Qt::DirectConnection, Q_ARG(QVariant, value));
 }
 
 std::size_t gremlin_ui_new_rc_deadzone(std::size_t parent, std::uint64_t handle)
@@ -175,4 +272,23 @@ QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
     }
     found = false;
     return QVariant();
+}
+
+std::size_t gremlin_ui_new_macro_list(std::size_t parent, std::uint64_t handle)
+{
+    auto* list = new MacroStepList();
+    list->setParent(reinterpret_cast<QObject*>(parent));
+    const auto address = reinterpret_cast<std::size_t>(static_cast<QObject*>(list));
+    list->setList(handle, address);
+    return address;
+}
+
+std::size_t gremlin_ui_new_macro_step(std::size_t parent, std::uint64_t handle, std::uint64_t key,
+                                      const QString& tag)
+{
+    auto* step = new MacroStep();
+    step->setParent(reinterpret_cast<QObject*>(parent));
+    const auto address = reinterpret_cast<std::size_t>(static_cast<QObject*>(step));
+    step->setStep(handle, address, key, tag);
+    return address;
 }

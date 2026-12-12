@@ -104,7 +104,9 @@ def test_scope_empty_is_the_plain_page_store(clean: None) -> None:
 
 
 def test_the_qml_slots(clean: None) -> None:
-    placement = wp.WindowPlacement()
+    from rust_window_placement import Placement  # pyright: ignore[reportMissingImports]
+
+    placement = Placement()
     placement.setListAppearance(PAGE, json.dumps({"rowHeight": 30}))
     assert json.loads(placement.listAppearanceFor(PAGE, DEV_A)) == {
         "rowHeight": 30

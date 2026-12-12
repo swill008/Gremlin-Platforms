@@ -94,7 +94,7 @@ class _Relay(QtCore.QObject):
         QtCore.QMetaObject.invokeMethod(self._model, "cantSendTextChanged")
 
 
-def _created(rec: _Record) -> None:
+def _init(rec: _Record) -> None:
     assert rec.qobject is not None
     rec.extra["relay"] = _Relay(rec.qobject)
 
@@ -103,7 +103,7 @@ rust_action_editors.register_tag(
     "map-to-xbox",
     {
         "qml_path": _qml_path,
-        "created": _created,
+        "init": _init,
         "xboxTarget": lambda rec: _data(rec).xbox_target.value,
         "setXboxTarget": _set_xbox_target,
         "xboxTargetKind": lambda rec: _data(rec).xbox_target.kind,

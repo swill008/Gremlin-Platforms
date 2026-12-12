@@ -4,6 +4,12 @@
 //! it only the Qt-free logic builds (the start-up guard's comparison, the What's New version
 //! choice, the release-notes renderer) and its tests need no Qt.
 //!
+//! Features (stage J0, claude/plans/rust-port-j0-contract.md section 5): `qt` is
+//! `qt_base` (the Qt code) plus `pyext` (the Python extension and its adapters). Every Qt
+//! model below is behind `pyext` today because it still holds a Python adapter; a J2 batch
+//! moves a model to `qt_base` when its Rust backend replaces the adapter, and its
+//! `build.rs` line from `PYEXT_FILES` to `QT_FILES` in the same commit.
+//!
 //! Building the Python module (dev flow, CI and the installer):
 //! `python tools/build_ui.py` runs `cargo build --release -p gremlin_ui --features qt`
 //! (`QMAKE` names the Qt to compile against, the same version as PySide6; `PYO3_PYTHON` is
@@ -46,12 +52,16 @@ pub mod device_pack_window; // H23B: Export / Import Device model rules
 pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
+pub mod facade; // J0: the hybrid facades' error mapping (D-RUST-J-HANDOVER)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
 pub mod history_window; // H12: History window list rules
-pub mod main_window; // H25: the main window's Python models (device.py, backend.py)
+pub mod input_listener; // screen 25: the input listener's rules
 pub mod input_viewer_window; // H17: vJoy Viewer rules
 pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Monitor tabs)
+#[cfg(feature = "qt_base")]
+pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
+pub mod main_window; // H25: the main window's Python models (device.py, backend.py): rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
 pub mod notes;
 pub mod option_models;
@@ -69,179 +79,200 @@ pub mod screen_saver_window; // H13: Screen Saver Mode window rules
 pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
+pub mod tools_window; // H25: Tools (Auto Mapping Tool dialog) rules
 pub mod trace_window; // H16: Trace tab rules
 pub mod update;
 pub mod whats_new;
+pub mod window_placement; // H25: WindowPlacement rules
+pub mod window_plumbing; // H26: window plumbing rules (title bars, ...)
 pub mod xbox_device_window; // H19: Xbox page rules
 pub mod xbox_setup;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod option_models_model;
 
-// H25 (main window): InputIdentifier
-#[cfg(feature = "qt")]
-pub mod input_identifier_model;
-
-#[cfg(feature = "qt")]
-pub mod input_identifier_python;
-
-#[cfg(feature = "qt")]
-pub mod device_list_model;
-
-#[cfg(feature = "qt")]
-pub mod device_models_python;
-
-#[cfg(feature = "qt")]
-pub mod ui_state_model;
-
-#[cfg(feature = "qt")]
-pub mod device_model;
-
-#[cfg(feature = "qt")]
-pub mod logical_selector_model;
-
-#[cfg(feature = "qt")]
-pub mod axis_series_model;
-
-#[cfg(feature = "qt")]
-pub mod backend_model;
-
-#[cfg(feature = "qt")]
-pub mod backend_python;
-
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod update_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod whats_new_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod xbox_setup_model;
 
 // H5 (Calibration window): block kept apart from the other screens' lines.
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod axis_calibration_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod module_calibration_model;
 
 // H6 (Reset Devices window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod reset_devices_model;
 
 // H7 (Options window list models)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod options_window_model;
 
 // H8 (Drivers window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod drivers_model;
 
 // H9 (HidHide window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod hidhide_model;
 // H11 (Health window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 mod action_editor_python;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod health_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 mod health_python;
+// H26: window plumbing (Python entry points, C++ bridge)
+#[cfg(feature = "pyext")]
+mod window_plumbing_python;
+// H26: the system tray (Python entry points, C++ bridge)
+#[cfg(feature = "pyext")]
+mod system_tray_python;
 // H10 (Search window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod search_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 mod search_python;
 // H12 (History window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod history_model;
+// Screen 25 (the input listener)
+#[cfg(feature = "pyext")]
+pub mod input_listener_model;
 // H23 (Device Mapping Editor)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod device_map_options_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod device_photo_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod hardware_profile_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod hardware_store;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod mapped_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod qjson;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod screen_saver_model; // H13
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod device_library_model;
 // H18 (Auto Mapping Tool lists)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod auto_mapping_tool_modules;
 
 // H20 (Scripts models)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod action_editor_models; // H24 part b: the action editor models
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod scripts_model;
 
 // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod debug_mode_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod diagnostics_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod live_debug_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod trace_model;
 
 // H19 (Xbox page)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod xbox_device_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod device_pack_model; // H23B
 
 // H15 (OSC Monitor, Home OSC card line, Add window text)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod osc_card_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod osc_companion_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod osc_feedback_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod osc_monitor_model;
 
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod osc_server_model;
 
 // H17 (vJoy Viewer)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod input_viewer_model;
 
 // H22 (Home status cards, Configure Module's list)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod module_model;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 mod module_python;
 
 // H24 (binding pages)
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod binding_catalog;
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
-#[cfg(feature = "qt")]
+#[cfg(feature = "pyext")]
 pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
+#[cfg(feature = "pyext")]
+pub mod osc_layout_model; // OSC page: the page's QObject
 
-#[cfg(feature = "qt")]
+// H21 part b (Sensitivity window)
+#[cfg(feature = "pyext")]
+pub mod sensitivity_model;
+#[cfg(feature = "pyext")]
+mod sensitivity_python;
+
+// H25 (Tools)
+#[cfg(feature = "pyext")]
+pub mod tools_model;
+#[cfg(feature = "pyext")]
+mod tools_python;
+#[cfg(feature = "pyext")]
+pub mod window_placement_model;
+#[cfg(feature = "pyext")]
+mod window_placement_python;
+
+// H25 part b (the main window's models)
+#[cfg(feature = "pyext")]
+pub mod axis_series_model;
+#[cfg(feature = "pyext")]
+pub mod backend_model;
+#[cfg(feature = "pyext")]
+pub mod backend_python;
+#[cfg(feature = "pyext")]
+pub mod device_list_model;
+#[cfg(feature = "pyext")]
+pub mod device_model;
+#[cfg(feature = "pyext")]
+pub mod device_models_python;
+#[cfg(feature = "pyext")]
+pub mod input_identifier_model;
+#[cfg(feature = "pyext")]
+pub mod input_identifier_python;
+#[cfg(feature = "pyext")]
+pub mod logical_selector_model;
+#[cfg(feature = "pyext")]
+pub mod ui_state_model;
+
+#[cfg(feature = "pyext")]
 mod python;
 
 /// URI of the QML module this crate registers (must match `build.rs`).

@@ -109,11 +109,11 @@ def story(j: Journey) -> None:
     j.save_and_reopen("test-api")
 
     control_api._under_test = lambda: False  # noqa: SLF001
-    from gremlin.ui import backend, control_windows
+    from gremlin.ui import backend, rust_install
 
     control_api.attach_ui(
         lambda api: backend.Backend.instance.register_api_calls(api),
-        lambda api: control_windows.register_api_calls(
+        lambda api: rust_install.register_window_api_calls(
             api, backend=backend.Backend.instance
         ),
         lambda: backend.Backend.instance,

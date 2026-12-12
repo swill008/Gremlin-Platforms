@@ -80,13 +80,16 @@ def _xbox_names() -> list[str]:
 
 def test_count_up_makes_the_pad_modules(folder: Path) -> None:
     told: list[bool] = []
-    signal.xboxPadsChanged.connect(lambda: told.append(True))
+    def tell() -> None:
+        told.append(True)
+
+    signal.xboxPadsChanged.connect(tell)
     try:
         assert output.xbox_pad_count() == 1
         assert output.xbox_pads_on() == [1]
         output.set_xbox_pad_count(3)
     finally:
-        signal.xboxPadsChanged.disconnect()
+        signal.xboxPadsChanged.disconnect(tell)
     assert _xbox_names() == ["Xbox 360 2", "Xbox 360 3", "Xbox 360 Controller"]
     assert output.xbox_pad_count() == 3
     assert output.xbox_pads_on() == [1, 2, 3]
