@@ -23,6 +23,7 @@ from collections.abc import Iterator
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
@@ -159,7 +160,7 @@ def test_checked_controls_are_not_listed_as_replaced() -> None:
 
 
 def test_saving_a_map_without_a_photo_names_no_photo(maps: pathlib.Path) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.save("VKB Gladiator EVO R", json.dumps({"nodes": []}))
     doc = _read(module_path(maps, "VKB Gladiator EVO R"))
     # No background picture, no photo keys (07 S111, S127).
@@ -168,7 +169,7 @@ def test_saving_a_map_without_a_photo_names_no_photo(maps: pathlib.Path) -> None
 
 
 def test_a_stock_photo_reference_finds_nothing(maps: pathlib.Path) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.imageUrl(_GLADIATOR) == ""
     put_module(maps, "VKB EVO R", {"kind": "control.hardware", "image": _GLADIATOR})
     assert hw.profilePhotoUrl("VKB EVO R") == ""
@@ -179,7 +180,7 @@ def test_a_stock_photo_reference_finds_nothing(maps: pathlib.Path) -> None:
 
 
 def test_asking_a_photo_leaves_the_document_alone(maps: pathlib.Path) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     put_module(maps, "Stick A", {"kind": "control.hardware", "nodes": [1]})
     put_module(maps, "Stick B", {"kind": "control.hardware", "nodes": [2]})
     hw.load("Stick A")
@@ -196,14 +197,14 @@ def test_asking_a_photo_leaves_the_document_alone(maps: pathlib.Path) -> None:
 
 
 def test_save_refuses_text_that_is_not_an_object(maps: pathlib.Path) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.save("Test Stick", "[1, 2]") is False
     assert hw.save("Test Stick", "not json") is False
     assert not module_path(maps, "Test Stick").exists()
 
 
 def test_save_stamps_the_one_page_size(maps: pathlib.Path) -> None:
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.save("Test Stick", json.dumps({"nodes": [], "page": 1, "pageW": 2}))
     doc = _read(module_path(maps, "Test Stick"))
     for key, value in hardware_profile.PAGE_SIZE.items():

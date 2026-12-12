@@ -130,7 +130,7 @@ ApplicationWindow {
     Shortcut { sequence: "Enter"; onActivated: {} }
 
     // Made by ModelFactory, freed with this window (memory-qml-factory.md).
-    readonly property HardwareProfile _hw: ModelFactory.create("HardwareProfile", _win, {})
+    readonly property HardwareProfile _hw: HardwareProfile {}
     readonly property DriverInputModel _driver: DriverInputModel {}
     Connections {
         target: _driver

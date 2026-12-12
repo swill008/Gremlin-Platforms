@@ -498,5 +498,6 @@ class DeviceLiveState(QtCore.QObject):
     stamp = QtCore.Property(int, fget=_get_stamp, notify=stampChanged)
 
 
-import gremlin.ui.input_pairing  # noqa: F401
+# gremlin.ui.input_pairing moved to Rust (H23, mapped_model.rs; its frozen copy is
+# device_map/testdata/frozen_input_pairing.py): its import here registered QML types only.
 import gremlin.ui.viewer_devices  # noqa: F401

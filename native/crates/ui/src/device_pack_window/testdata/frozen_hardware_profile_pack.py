@@ -13,16 +13,26 @@ class (a subclass that adds the removed slots) and the imports.
 
 from __future__ import annotations
 
+# The base class is the Python HardwareProfile, moved to Rust (H23): its frozen copy.
+import importlib.util as _util  # noqa: E402
 import json
 import logging
+import sys as _sys  # noqa: E402
 from collections.abc import Callable
 from pathlib import Path
 
 from PySide6 import QtCore, QtGui
 
 from gremlin.modules import store
-from gremlin.ui import hardware_profile as hp
-from gremlin.ui.util import to_local_path
+
+_base = Path(__file__).resolve().parents[2] / "device_map" / "testdata" / "frozen_hardware_profile.py"
+hp = _sys.modules.get("frozen_hardware_profile")
+if hp is None:
+    _spec = _util.spec_from_file_location("frozen_hardware_profile", _base)
+    hp = _util.module_from_spec(_spec)
+    _sys.modules["frozen_hardware_profile"] = hp
+    _spec.loader.exec_module(hp)
+from gremlin.ui.util import to_local_path  # noqa: E402
 
 _match_pack_device = store.match_known_device
 

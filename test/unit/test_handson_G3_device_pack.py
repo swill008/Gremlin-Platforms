@@ -27,7 +27,6 @@ from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImp
 
 from gremlin import device_pack, threads
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 from test.unit import test_stage1_modules
 from test.unit._device_folders import put_picture
 from test.unit.test_stage1_history_pack import _url, new_profile
@@ -254,7 +253,9 @@ def test_s107_the_sync_export_still_writes_the_same_pack(
     hw = DevicePackModel()
     done = json.loads(hw.exportPack("pJoy Pro", _url(tmp_path / "s.gmap"), "{}"))
     assert done["ok"], done
-    resolve = hardware_profile.HardwareProfile()._resolver_for("pJoy Pro", stick_guid())
+    from gremlin.ui.hardware_profile import _resolver_for
+
+    resolve = _resolver_for("pJoy Pro", stick_guid())
     data, info = device_pack.assemble("pJoy Pro", resolve)  # type: ignore[misc]
     assert info["device"] == "pJoy Pro"
     with zipfile.ZipFile(tmp_path / "s.gmap") as zf:

@@ -211,8 +211,9 @@ def test_auto_mapping_tool_list_follows_module_files(
 
 
 def test_device_mapping_editor_chips_follow_the_bindings_notice(qtbot: object) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     hp = HardwareProfile()
     try:
         with qtbot.waitSignal(hp.profileLabelsChanged, timeout=2000):  # type: ignore[attr-defined]

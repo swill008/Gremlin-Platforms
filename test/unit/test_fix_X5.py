@@ -12,9 +12,10 @@ import logging
 import pathlib
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.modules import module_file, store
-from gremlin.ui import hardware_profile, windows_scale_option
+from gremlin.ui import windows_scale_option
 from test.unit._device_folders import put_module
 
 
@@ -47,7 +48,7 @@ def test_a_failed_write_is_false_logged_once_and_the_file_stays(
     payload = {"device": "Stick R", "image": "", "photo": {}, "ui": {"a": 1},
                "nodes": [{"id": "new"}]}
     with caplog.at_level(logging.WARNING, logger="system"):
-        result = getattr(hardware_profile.HardwareProfile(), slot)(
+        result = getattr(rust_device_map.HardwareProfile(), slot)(
             "Stick R", json.dumps(payload)
         )
     assert result is False

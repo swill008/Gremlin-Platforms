@@ -15,11 +15,11 @@ import pathlib
 from collections.abc import Iterator
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 import shiboken6
 from PySide6 import QtCore
 
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 
 NODES = json.dumps([{"id": "b1", "kind": "btn", "hwId": 1}])
 
@@ -27,22 +27,22 @@ NODES = json.dumps([{"id": "b1", "kind": "btn", "hwId": 1}])
 @pytest.fixture
 def profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> Iterator[hardware_profile.HardwareProfile]:
+) -> Iterator[rust_device_map.HardwareProfile]:
     monkeypatch.setattr(store, "folder", lambda: tmp_path / "maps")
-    made = hardware_profile.HardwareProfile()
+    made = rust_device_map.HardwareProfile()
     yield made
     # pytest holds fixture values until the test has ended, so the object
     # (and its gremlin.signal.bindingsChanged connection) would outlive the
     # conftest check. Deleted now: with deleteLater it stayed connected
     # after the test (tried, to-do 133).
-    shiboken6.delete(made)
+    shiboken6.delete(made.m)
 
 
 def _url(path: pathlib.Path) -> str:
     return QtCore.QUrl.fromLocalFile(str(path)).toString()
 
 
-def test_save_list_and_read_back(profile: hardware_profile.HardwareProfile) -> None:
+def test_save_list_and_read_back(profile: rust_device_map.HardwareProfile) -> None:
     assert profile.templates() == []
     assert profile.saveTemplate("Evo: right", NODES, "VKB EVO R")
     assert profile.templateExists("Evo: right")
@@ -54,14 +54,14 @@ def test_save_list_and_read_back(profile: hardware_profile.HardwareProfile) -> N
     assert len(profile.templates()) == 1
 
 
-def test_nothing_to_save(profile: hardware_profile.HardwareProfile) -> None:
+def test_nothing_to_save(profile: rust_device_map.HardwareProfile) -> None:
     assert not profile.saveTemplate("Empty", "[]", "x")
     assert not profile.saveTemplate("   ", NODES, "x")
     assert not profile.saveTemplate("Bad", "not json", "x")
     assert profile.templates() == []
 
 
-def test_rename_and_delete(profile: hardware_profile.HardwareProfile) -> None:
+def test_rename_and_delete(profile: rust_device_map.HardwareProfile) -> None:
     profile.saveTemplate("One", NODES, "x")
     profile.saveTemplate("Two", NODES, "x")
     assert not profile.renameTemplate("One", "Two")  # taken
@@ -73,7 +73,7 @@ def test_rename_and_delete(profile: hardware_profile.HardwareProfile) -> None:
 
 
 def test_export_and_import(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     profile.saveTemplate("Shared", NODES, "x")
     out = tmp_path / "shared.gtemplate"

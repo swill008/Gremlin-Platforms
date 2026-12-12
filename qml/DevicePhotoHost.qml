@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import QtQuick
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.UI
 
@@ -26,8 +27,8 @@ Item {
     readonly property alias renderer: _render
 
     // Look copies (07 S43) and picture sizes (07 S83), as in the editor.
-    // Made by ModelFactory, freed with this host (memory-qml-factory.md).
-    readonly property HardwareProfile _hw: ModelFactory.create("HardwareProfile", _host, {})
+    // The Rust HardwareProfile (Gremlin.Backend); it lives as long as this host.
+    readonly property HardwareProfile _hw: HardwareProfile {}
 
     RigRenderer {
         id: _render

@@ -51,6 +51,8 @@ import gremlin.ui.update_model as um  # noqa: E402
 
 um.startup = lambda *a, **k: None
 
+sys.path.insert(0, str(ROOT / "test"))  # rust_device_map lives in test/
+import rust_device_map  # noqa: E402  # pyright: ignore[reportMissingImports]
 import shiboken6  # noqa: E402
 from PySide6 import QtCore, QtGui, QtQml, QtQuick, QtTest  # noqa: E402
 
@@ -486,7 +488,6 @@ step("setup-discard", setup_discard)
 
 
 def editor_save() -> None:
-    from gremlin.ui import hardware_profile
 
     model = ev(win, "_moduleModel")
     assert model is not None
@@ -494,7 +495,7 @@ def editor_save() -> None:
     settle()
     ref = image_ref()
     out["editor-ref-before"] = ref
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(GUID)
     moved = dict(CHIP, chipFx=0.7)
     out["editor-save-1"] = bool(hw.save(NAME, json.dumps({"nodes": [BG, moved]})))

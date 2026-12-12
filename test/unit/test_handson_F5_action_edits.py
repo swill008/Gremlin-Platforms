@@ -15,12 +15,14 @@ sys.path.append(".")
 
 import pytest
 from PySide6 import QtCore
+from rust_device_map import (
+    HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+)
 
 from gremlin import shared_state
 from gremlin.profile import Profile
 from gremlin.types import ActionActivationMode, InputType
 from gremlin.ui import hardware_profile
-from gremlin.ui.hardware_profile import HardwareProfile
 from gremlin.ui.profile import InputItemBindingModel
 
 _GUID = uuid.UUID("{11111111-2222-3333-4444-555555555555}")

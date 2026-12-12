@@ -19,12 +19,13 @@ from pathlib import Path
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin import device_library as library
 from gremlin import device_pack
 from gremlin.modules import store
-from gremlin.ui import device_photo, hardware_profile
+from gremlin.ui import device_photo
 from test.unit._gmap_files import write_gmap  # pyright: ignore[reportMissingImports]
 from test.unit.test_stage1_modules import (  # noqa: F401  # pyright: ignore[reportMissingImports]
     folder,
@@ -105,8 +106,8 @@ def _device(modules: Path, photo_key: str | None) -> Path:
     return base
 
 
-def _profile() -> hardware_profile.HardwareProfile:
-    hw = hardware_profile.HardwareProfile()
+def _profile() -> rust_device_map.HardwareProfile:
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     return hw
 

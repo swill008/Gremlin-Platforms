@@ -6,7 +6,6 @@ from __future__ import annotations
 from PySide6 import QtCore
 
 import gremlin.ui.highlight_option  # noqa: F401
-import gremlin.ui.input_pairing  # noqa: F401
 import gremlin.ui.type_aliases as ta
 import gremlin.ui.window_placement  # noqa: F401
 from gremlin import rust_ui

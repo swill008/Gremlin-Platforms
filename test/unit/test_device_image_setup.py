@@ -21,10 +21,11 @@ import pathlib
 import sys
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from rust_device_pack import DevicePackModel  # pyright: ignore[reportMissingImports]
 
 from gremlin.modules import module_file, store
-from gremlin.ui import device_photo, hardware_profile
+from gremlin.ui import device_photo
 from test.unit._device_folders import put_module
 
 sys.path.append(str(pathlib.Path(__file__).parent.parent))
@@ -76,7 +77,7 @@ def test_the_photo_is_the_device_image_and_without_it_the_background(
         {"nodes": [_BG], "deviceImage": "pictures/device-image.png"},
         {"photo.jpg": _JPG, "device-image.png": _PNG},
     )
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert _file(hw.profilePhotoUrl("Stick R")) == "device-image.png"
     assert hw.hasDeviceImage("Stick R")
     # Remove Image's preview in Module Setup: the photo without the image.
@@ -86,7 +87,7 @@ def test_the_photo_is_the_device_image_and_without_it_the_background(
 def test_an_unnamed_old_photo_file_is_not_shown(maps: pathlib.Path) -> None:
     # Old: profilePhotoUrl fell back to any pictures/photo.* by glob.
     _stick(maps, {"nodes": []}, {"photo.jpg": _JPG})
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert hw.profilePhotoUrl("Stick R") == ""
     assert not hw.hasDeviceImage("Stick R")
 
@@ -97,7 +98,7 @@ def test_a_named_image_whose_file_is_gone_is_not_an_image(maps: pathlib.Path) ->
         {"nodes": [_BG], "deviceImage": "pictures/device-image.png"},
         {"photo.jpg": _JPG},
     )
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     assert not hw.hasDeviceImage("Stick R")
     assert _file(hw.profilePhotoUrl("Stick R")) == "photo.jpg"
 
@@ -107,7 +108,7 @@ def test_keep_image_waits_in_the_edit_as_device_image(maps: pathlib.Path) -> Non
     pick = maps.parent / "pick" / "shot.png"
     pick.parent.mkdir()
     pick.write_bytes(_PNG)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.beginEditFor("Stick R", "setup")
     ref = hw.keepImage("Stick R", pick.as_uri())
     assert ref == "pictures/device-image.png"
@@ -126,7 +127,7 @@ def test_keep_image_refuses_a_damaged_module_file(
     monkeypatch.setattr(module_file, "report_refused", lambda d: told.append(d))
     pick = maps.parent / "shot.png"
     pick.write_bytes(_PNG)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.beginEditFor("Stick R", "setup")
     assert hw.keepImage("Stick R", pick.as_uri()) == ""
     hw.cancelEditFor("Stick R", "setup")
@@ -159,7 +160,7 @@ def test_the_editors_save_never_writes_the_device_image(
     payload: dict = {"kind": "control.hardware", "device": "Stick R", "nodes": [_BG]}
     if in_editor:
         payload["deviceImage"] = in_editor
-    assert hardware_profile.HardwareProfile().save("Stick R", json.dumps(payload))
+    assert rust_device_map.HardwareProfile().save("Stick R", json.dumps(payload))
     saved = json.loads(path.read_text(encoding="utf-8"))
     assert saved.get("deviceImage") == kept
 
@@ -186,7 +187,7 @@ def test_module_setup_finishing_its_edit_sets_no_background_picture(
     path = _stick(maps, {"nodes": []}, {})
     pick = maps.parent / "shot.png"
     pick.write_bytes(_PNG)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.beginEditFor("Stick R", "setup")
     assert hw.copyImage(pick.as_uri(), "Stick R")
     assert hw.commitEditFor("Stick R", "setup") == ""

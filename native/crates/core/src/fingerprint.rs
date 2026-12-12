@@ -15,7 +15,7 @@ use serde_json::Value;
 use sha1::{Digest, Sha1};
 
 /// Lower-case hex of the SHA-1 of `data`, cut to the first `len` characters.
-fn sha1_hex(data: &[u8], len: usize) -> String {
+pub fn sha1_hex(data: &[u8], len: usize) -> String {
     let digest = Sha1::digest(data);
     let mut text = hex::encode(digest);
     text.truncate(len);

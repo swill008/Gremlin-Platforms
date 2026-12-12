@@ -1286,9 +1286,10 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.engine.rootContext().setContextProperty("whatsNew", self.whats_new)
         # Every Rust page's Python backend, once (gremlin/ui/rust_install.py lists
         # them: Xbox Setup, Calibration, Reset Devices, Drivers, HidHide, History,
-        # Home cards and Configure Module, Screen Saver Mode, Search, Health, Auto
-        # Mapping Tool, Scripts, Live Log, Xbox, Export / Import Device, OSC, vJoy
-        # Viewer, the pages' edit lock, Logical Device, Keyboard); after
+        # Device Mapping Editor, Home cards and Configure Module, Screen Saver
+        # Mode, Search, Health, Auto Mapping Tool, Scripts, Live Log, Xbox,
+        # Export / Import Device, OSC, vJoy Viewer, the pages' edit lock, Logical
+        # Device, Keyboard); after
         # Configuration, as before, and before any QML loads. The Device Bindings
         # page's backend is the one install made here first, because the app
         # passes device_events=True (it follows the input listener's device
@@ -1305,14 +1306,15 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             "deviceLibrary", self.device_library
         )
 
-        # The device's background picture (07 S157): drawn by DevicePhotoHost.qml.
-        from gremlin.ui.device_photo import DevicePhotoMaker
-
-        self.device_photo_maker = DevicePhotoMaker(self)
+        # The device's background picture (07 S157): drawn by DevicePhotoHost.qml,
+        # asked for by the Rust DevicePhotoMaker.
+        self.device_photo_maker = rust_install.new_device_photo_maker(self)
         self.engine.rootContext().setContextProperty(
             "devicePhotoMaker", self.device_photo_maker
         )
-        self.aboutToQuit.connect(self.device_photo_maker.close)
+        self.aboutToQuit.connect(
+            lambda: rust_install.close_device_photo_maker(self.device_photo_maker)
+        )
 
 
 def _check_second_copy() -> tuple[QtCore.QLockFile | None, bool]:

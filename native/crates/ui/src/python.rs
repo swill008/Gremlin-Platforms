@@ -4748,6 +4748,788 @@ fn layout_notice(name: &str, a: &str, b: &str) {
     crate::control_layout_model::deliver_notice(name, a, b);
 }
 
+// ---- H23: Device Mapping Editor (kept apart from the other screens' blocks) -----------------
+
+/// Installs the Python side of the Device Mapping Editor's models: one object whose methods
+/// are the [`Pairing`](crate::device_map::chips::Pairing) trait's, one Python call each
+/// (`_DeviceMapBackend` in `gremlin/ui/rust_install.py`), and its `watch_bindings`, which a
+/// mapped-control model calls when it is made (as the Python model did).
+#[pyfunction]
+fn set_device_map_backend(backend: Py<PyAny>) {
+    let backend = std::sync::Arc::new(PyPairing { backend });
+    let watcher = backend.clone();
+    crate::mapped_model::set_watch(std::sync::Arc::new(move || {
+        watcher.run("watch_bindings", ());
+    }));
+    crate::mapped_model::set_pairing(backend.clone());
+    crate::device_map_options_model::set_host(backend);
+}
+
+/// Installs the Python side of the Rust HardwareProfile (`_ProfileHardwareBackend` in
+/// `gremlin/ui/rust_install.py`): the module store and what the model reads besides it.
+#[pyfunction]
+fn set_hardware_profile_backend(backend: Py<PyAny>) {
+    let store = crate::hardware_store::PyMapStore {
+        backend: with_gil(|py| backend.clone_ref(py)),
+    };
+    crate::hardware_profile_model::set_host(std::sync::Arc::new(PyHardwareHost { store, backend }));
+}
+
+/// A new Rust HardwareProfile (H23 slice a: not a QML type yet), as an address for
+/// `shiboken6.wrapInstance`; the caller owns it.
+#[pyfunction]
+fn new_hardware_profile() -> usize {
+    crate::hardware_profile_model::new_address()
+}
+
+/// Installs the Python side of the Rust DevicePhotoMaker (`_PhotoBackend` in
+/// `gremlin/ui/rust_install.py`).
+#[pyfunction]
+fn set_photo_backend(backend: Py<PyAny>) {
+    crate::device_photo_model::set_host(std::sync::Arc::new(PyPhotoHost { backend }));
+}
+
+/// A new Rust DevicePhotoMaker as an address for `shiboken6.wrapInstance`; the caller owns
+/// it.
+#[pyfunction]
+fn new_device_photo_maker() -> usize {
+    crate::device_photo_model::new_address()
+}
+
+/// `device_photo.want(name, guid)`: the running Rust maker's `request`; false without one.
+#[pyfunction]
+fn device_photo_want(name: String, guid: String) -> bool {
+    crate::device_photo_model::want(&name, &guid)
+}
+
+/// [`PhotoHost`](crate::device_photo_model::PhotoHost) over one Python object.
+struct PyPhotoHost {
+    backend: Py<PyAny>,
+}
+
+impl PyPhotoHost {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::warn!("Device photo: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+
+    fn text(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) -> String {
+        self.call(name, args, String::new(), |v| v.extract())
+    }
+
+    fn status(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> Result<(), String> {
+        let error = self.call(name, args, "failed".to_owned(), |v| v.extract::<String>());
+        if error.is_empty() {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+}
+
+fn path_text(path: &std::path::Path) -> String {
+    path.display().to_string()
+}
+
+impl crate::device_map::photo::PhotoStore for PyPhotoHost {
+    fn device_dir(&self, name: &str, guid: &str) -> Result<std::path::PathBuf, String> {
+        let (ok, text): (bool, String) =
+            self.call("device_dir", (name, guid), (false, String::new()), |v| {
+                v.extract()
+            });
+        if ok {
+            Ok(text.into())
+        } else {
+            Err(text)
+        }
+    }
+    fn device_dirs(&self) -> Vec<std::path::PathBuf> {
+        let dirs: Vec<String> = self.call("device_dirs", (), Vec::new(), |v| v.extract());
+        dirs.into_iter().map(Into::into).collect()
+    }
+    fn read_doc(&self, folder: &std::path::Path) -> serde_json::Value {
+        gremlin_core::pyjson::parse(&self.text("read_doc", (path_text(folder),)))
+            .unwrap_or_else(|_| serde_json::json!({}))
+    }
+    fn background_key(&self, doc: &serde_json::Value, folder: &std::path::Path) -> String {
+        let doc = gremlin_core::pyjson::dumps(doc, &gremlin_core::pyjson::Style::DEFAULT);
+        self.text("background_key", (doc, path_text(folder)))
+    }
+    fn device_photo_key(&self, folder: &std::path::Path) -> String {
+        self.text("device_photo_key", (path_text(folder),))
+    }
+    fn device_photo_exists(&self, folder: &std::path::Path) -> bool {
+        self.call("device_photo_exists", (path_text(folder),), false, |v| {
+            v.extract()
+        })
+    }
+    fn remove_device_photo(&self, folder: &std::path::Path) -> Result<(), String> {
+        self.status("remove_device_photo", (path_text(folder),))
+    }
+    fn notify_module_files(&self) {
+        self.call("notify_module_files", (), (), |_| Ok(()));
+    }
+    fn temp_dir(&self) -> std::path::PathBuf {
+        self.text("temp_dir", ()).into()
+    }
+    fn write_device_photo(&self, folder: &std::path::Path, png: &[u8]) -> Result<(), String> {
+        let error = with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(
+                    "write_device_photo",
+                    (path_text(folder), pyo3::types::PyBytes::new(py, png)),
+                )
+                .and_then(|v| v.extract::<String>())
+                .unwrap_or_else(|e| e.to_string())
+        });
+        if error.is_empty() {
+            Ok(())
+        } else {
+            Err(error)
+        }
+    }
+    fn new_token(&self) -> String {
+        self.text("new_token", ())
+    }
+    fn local_file_url(&self, path: &std::path::Path) -> String {
+        self.text("local_file_url", (path_text(path),))
+    }
+    fn log_exception(&self, text: &str) {
+        self.call("log_exception", (text,), (), |_| Ok(()));
+    }
+    fn warn(&self, text: &str) {
+        self.call("warn", (text,), (), |_| Ok(()));
+    }
+}
+
+impl crate::device_photo_model::PhotoHost for PyPhotoHost {
+    fn start_delay_ms(&self) -> Option<u64> {
+        self.call("start_delay_ms", (), None, |v| v.extract())
+    }
+    fn job_timeout_ms(&self) -> Option<u64> {
+        self.call("job_timeout_ms", (), None, |v| v.extract())
+    }
+    fn with_key(
+        &self,
+        on_black: &std::path::Path,
+        on_white: &std::path::Path,
+        key: &str,
+    ) -> Option<Vec<u8>> {
+        self.call(
+            "with_key",
+            (path_text(on_black), path_text(on_white), key),
+            None,
+            |v| v.extract::<Option<Vec<u8>>>(),
+        )
+    }
+}
+
+/// The clipboard changed: every HardwareProfile counts it and sends clipboardChanged.
+#[pyfunction]
+fn hardware_clipboard_changed() {
+    crate::hardware_profile_model::clipboard_changed();
+}
+
+/// Python's `signal.bindingsChanged`: every HardwareProfile restarts its labels timer.
+#[pyfunction]
+fn hardware_bindings_changed() {
+    crate::hardware_profile_model::bindings_changed();
+}
+
+/// [`HardwareHost`](crate::hardware_profile_model::HardwareHost) over one Python object.
+struct PyHardwareHost {
+    store: crate::hardware_store::PyMapStore,
+    backend: Py<PyAny>,
+}
+
+impl PyHardwareHost {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+
+    fn text(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) -> String {
+        self.call(name, args, String::new(), |v| v.extract())
+    }
+}
+
+impl crate::hardware_profile_model::HardwareHost for PyHardwareHost {
+    fn store(&self) -> &dyn crate::device_map::hardware::MapStore {
+        &self.store
+    }
+    fn now(&self) -> String {
+        self.text("now", ())
+    }
+    fn install_root(&self) -> std::path::PathBuf {
+        self.text("install_root", ()).into()
+    }
+    fn persist_log(&self, message: &str) {
+        self.call("persist_log", (message,), (), |_| Ok(()));
+    }
+    fn to_local_path(&self, url: &str) -> std::path::PathBuf {
+        self.text("to_local_path", (url,)).into()
+    }
+    fn local_image(&self, url: &str) -> Option<std::path::PathBuf> {
+        let found: Option<String> = self.call("local_image", (url,), None, |v| v.extract());
+        found.map(Into::into)
+    }
+    fn pictures_location(&self) -> String {
+        self.text("pictures_location", ())
+    }
+    fn home(&self) -> std::path::PathBuf {
+        self.text("home", ()).into()
+    }
+    fn label_profile(&self, guid: &str) -> serde_json::Value {
+        gremlin_core::pyjson::parse(&self.text("label_profile", (guid,)))
+            .unwrap_or(serde_json::Value::Null)
+    }
+    fn hook_profile_generation(&self) {
+        self.call("hook_profile_generation", (), (), |_| Ok(()));
+    }
+    fn plane(&self) -> &dyn crate::device_map::photo_url::PlaneStore {
+        self
+    }
+    fn picture_files(&self, urls: &serde_json::Value) -> Vec<std::path::PathBuf> {
+        let urls: Vec<String> = match urls {
+            serde_json::Value::Array(items) => items
+                .iter()
+                .map(|v| {
+                    v.as_str()
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| v.to_string())
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
+        let found: Vec<String> = self.call("picture_files", (urls,), Vec::new(), |v| v.extract());
+        found.into_iter().map(Into::into).collect()
+    }
+    fn qrc_size(&self, source: &str) -> (i64, i64) {
+        self.call("qrc_size", (source,), (0, 0), |v| v.extract())
+    }
+    fn export_dir(&self) -> std::path::PathBuf {
+        self.text("export_dir", ()).into()
+    }
+    fn export_template(&self, name: &str, url: &str) -> String {
+        self.call(
+            "export_template",
+            (name, url),
+            "Export failed.".to_owned(),
+            |v| v.extract(),
+        )
+    }
+    fn import_template(&self, url: &str) -> String {
+        self.text("import_template", (url,))
+    }
+    fn hook_clipboard(&self) {
+        self.call("hook_clipboard", (), (), |_| Ok(()));
+    }
+    fn color_at(&self, address: u64, x: f64, y: f64) -> String {
+        self.text("color_at", (address, x, y))
+    }
+    fn start_area_export(
+        &self,
+        raw: &[u8],
+        width: i32,
+        height: i32,
+        url: &str,
+        fmt: &str,
+        setup_json: &str,
+        done: Box<dyn Fn(bool, String) + Send + Sync>,
+    ) -> bool {
+        use pyo3::types::{PyBytes, PyCFunction};
+        with_gil(|py| -> PyResult<bool> {
+            let done = PyCFunction::new_closure(py, None, None, move |args, _| -> PyResult<()> {
+                done(
+                    args.get_item(0)?.extract::<bool>()?,
+                    args.get_item(1)?.extract::<String>()?,
+                );
+                Ok(())
+            })?;
+            self.backend
+                .bind(py)
+                .call_method1(
+                    "start_area_export",
+                    (
+                        PyBytes::new(py, raw),
+                        width,
+                        height,
+                        url,
+                        fmt,
+                        setup_json,
+                        done,
+                    ),
+                )?
+                .extract()
+        })
+        .unwrap_or_else(|e| {
+            log::warn!("Device Mapping Editor: start_area_export failed: {e}");
+            false
+        })
+    }
+    fn print_area(&self, raw: &[u8], width: i32, height: i32, title: &str, setup: &str) -> bool {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(
+                    "print_area",
+                    (
+                        pyo3::types::PyBytes::new(py, raw),
+                        width,
+                        height,
+                        title,
+                        setup,
+                    ),
+                )
+                .and_then(|v| v.extract())
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: print_area failed: {e}");
+                    false
+                })
+        })
+    }
+    fn clipboard_has_image(&self) -> bool {
+        self.call("clipboard_has_image", (), false, |v| v.extract())
+    }
+    fn clipboard_pictures(&self) -> (bool, Vec<std::path::PathBuf>, Option<Vec<u8>>) {
+        let (there, files, png): (bool, Vec<String>, Option<Vec<u8>>) =
+            self.call("clipboard_pictures", (), (false, Vec::new(), None), |v| {
+                v.extract()
+            });
+        (there, files.into_iter().map(Into::into).collect(), png)
+    }
+    fn png_of(&self, raw: &[u8]) -> Option<Vec<u8>> {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1("png_of", (pyo3::types::PyBytes::new(py, raw),))
+                .and_then(|v| v.extract::<Option<Vec<u8>>>())
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: png_of failed: {e}");
+                    None
+                })
+        })
+    }
+    fn adjusted_photo_url(&self, url: &str, look: &serde_json::Value) -> String {
+        let look = gremlin_core::pyjson::dumps(look, &gremlin_core::pyjson::Style::DEFAULT);
+        self.text("adjusted_photo_url", (url, look))
+    }
+    fn default_export_url(&self, device_name: &str, guid: &str) -> String {
+        self.text("default_export_url", (device_name, guid))
+    }
+}
+
+impl crate::device_map::photo_url::PlaneStore for PyHardwareHost {
+    fn makes_device_photo(
+        &self,
+        doc: &serde_json::Value,
+        folder: Option<&std::path::Path>,
+    ) -> bool {
+        let doc = gremlin_core::pyjson::dumps(doc, &gremlin_core::pyjson::Style::DEFAULT);
+        let folder = folder.map(|f| f.display().to_string());
+        self.call("makes_device_photo", (doc, folder), false, |v| v.extract())
+    }
+    fn device_photo_current(&self, folder: &std::path::Path, doc: &serde_json::Value) -> bool {
+        let doc = gremlin_core::pyjson::dumps(doc, &gremlin_core::pyjson::Style::DEFAULT);
+        self.call(
+            "device_photo_current",
+            (folder.display().to_string(), doc),
+            false,
+            |v| v.extract(),
+        )
+    }
+    fn want_device_photo(&self, device_name: &str, guid: &str) {
+        self.call("want_device_photo", (device_name, guid), (), |_| Ok(()));
+    }
+}
+
+/// Python's `signal.configChanged`: every DeviceMapOptions runs `_on_config`.
+#[pyfunction]
+fn options_config_changed() {
+    crate::device_map_options_model::config_changed();
+}
+
+/// Python's `signal.bindingsChanged`: every mapped-control model reads its rows again.
+#[pyfunction]
+fn mapped_bindings_changed() {
+    crate::mapped_model::bindings_changed();
+}
+
+/// [`Pairing`](crate::device_map::chips::Pairing) over one Python object. A raising method is
+/// logged and reads as "nothing there".
+struct PyPairing {
+    backend: Py<PyAny>,
+}
+
+/// One input of the open profile as the backend hands it: (input type value, `int(input_id)`
+/// or None, refs as (role, own, action tag, (target kind, n1, n2, n3, text)), each sequence's
+/// walked (tag, name) or None).
+type ItemTuple = (
+    Option<i64>,
+    Option<i64>,
+    Vec<(String, bool, String, (String, i64, i64, i64, String))>,
+    Vec<Option<Vec<(String, String)>>>,
+);
+
+type IdLists = (Vec<i64>, Vec<i64>, Vec<i64>);
+
+fn item_view(t: ItemTuple) -> crate::device_map::chips::ItemView {
+    use crate::device_map::chips::{ItemKind, ItemView};
+    use gremlin_core::references::{IdKey, Target};
+    use gremlin_core::usages::{Ref, Usage};
+    let kind = match t.0 {
+        Some(1) => ItemKind::Key,
+        Some(2) => ItemKind::Axis,
+        Some(3) => ItemKind::Button,
+        Some(4) => ItemKind::Hat,
+        _ => ItemKind::Mouse,
+    };
+    let refs =
+        t.2.into_iter()
+            .map(|(role, own, tag, (target, n1, n2, n3, text))| Ref {
+                target: match target.as_str() {
+                    "vjoy" => Target::Vjoy(n1, n2, n3),
+                    "xbox" => Target::Xbox(n1, text),
+                    _ => Target::Mode(String::new()),
+                },
+                usage: Usage {
+                    device_guid: String::new(),
+                    device_name: String::new(),
+                    mode: String::new(),
+                    input_type: 0,
+                    input_id: IdKey::Num(0),
+                    input_label: String::new(),
+                    binding_index: 0,
+                    role: if role == "sends-output" {
+                        "sends-output"
+                    } else {
+                        "other"
+                    },
+                    text: String::new(),
+                    path: Vec::new(),
+                    not_found: false,
+                    why: String::new(),
+                    action_tag: tag,
+                    own,
+                    texts: Vec::new(),
+                },
+            })
+            .collect();
+    ItemView {
+        kind,
+        input_id: t.1,
+        refs,
+        sequences: t.3,
+    }
+}
+
+impl PyPairing {
+    fn call<T>(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+        default: T,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    log::warn!("Device Mapping Editor: {name} failed: {e}");
+                    default
+                })
+        })
+    }
+
+    fn text(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) -> String {
+        self.call(name, args, String::new(), |v| v.extract())
+    }
+
+    fn json(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> serde_json::Value {
+        // Python's json.dumps: big integers and NaN / Infinity held as Python reads them.
+        gremlin_core::pyjson::parse(&self.text(name, args)).unwrap_or(serde_json::Value::Null)
+    }
+
+    fn run(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) {
+        self.call(name, args, (), |_| Ok(()));
+    }
+}
+
+/// A setting value as (kind, JSON text) for the backend's `cfg_set` / `cfg_register`.
+fn setting_args(value: &gremlin_core::config::Value) -> (String, String) {
+    use gremlin_core::config::Value as V;
+    let (kind, json) = match value {
+        V::Text(t) => ("text", serde_json::Value::String(t.clone())),
+        V::Path(t) => ("path", serde_json::Value::String(t.clone())),
+        V::Int(i) => ("int", serde_json::Value::from(*i)),
+        V::Float(f) => (
+            "float",
+            serde_json::Number::from_f64(*f)
+                .map_or(serde_json::Value::Null, serde_json::Value::Number),
+        ),
+        V::Bool(b) => ("bool", serde_json::Value::Bool(*b)),
+        V::Hat(h) => ("hat", serde_json::Value::String(h.name().to_owned())),
+        V::Json(j) => ("json", j.clone()),
+    };
+    let style = gremlin_core::pyjson::Style::DEFAULT;
+    (kind.to_owned(), gremlin_core::pyjson::dumps(&json, &style))
+}
+
+/// A stored value as Python holds it, from the JSON text Python dumped: by the value's own
+/// kind (a whole number in a float setting stays an int, as Python's object is).
+fn setting_of(json: serde_json::Value) -> gremlin_core::config::Value {
+    use gremlin_core::config::Value as V;
+    match json {
+        serde_json::Value::Bool(b) => V::Bool(b),
+        serde_json::Value::Number(n) if n.is_i64() => V::Int(n.as_i64().unwrap_or(0)),
+        serde_json::Value::Number(n) if n.is_f64() => V::Float(n.as_f64().unwrap_or(0.0)),
+        serde_json::Value::String(t) if gremlin_core::pyjson::held_literal(&t).is_none() => {
+            V::Text(t)
+        }
+        other => V::Json(other),
+    }
+}
+
+impl PyPairing {
+    /// A settings call: Ok, or the `GremlinError` text Python raised (`exc.value`).
+    fn settings_call(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> gremlin_core::Result<Py<PyAny>> {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .map(Bound::unbind)
+                .map_err(|e| {
+                    let value = e.value(py);
+                    let text = value
+                        .getattr("value")
+                        .and_then(|v| v.extract::<String>())
+                        .or_else(|_| value.str().map(|s| s.to_string()))
+                        .unwrap_or_default();
+                    gremlin_core::error::GremlinError::Gremlin(text)
+                })
+        })
+    }
+}
+
+impl crate::device_map::options::Settings for PyPairing {
+    fn register(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        data_type: gremlin_core::config::PropertyType,
+        initial: gremlin_core::config::Value,
+        description: &str,
+        properties: serde_json::Map<String, serde_json::Value>,
+        expose: bool,
+    ) -> gremlin_core::Result<()> {
+        let (kind, json) = setting_args(&initial);
+        let props = gremlin_core::pyjson::dumps(
+            &serde_json::Value::Object(properties),
+            &gremlin_core::pyjson::Style::DEFAULT,
+        );
+        self.settings_call(
+            "cfg_register",
+            (
+                section,
+                group,
+                name,
+                data_type.name(),
+                (kind, json),
+                description,
+                props,
+                expose,
+            ),
+        )
+        .map(|_| ())
+    }
+
+    fn set(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        value: gremlin_core::config::Value,
+    ) -> gremlin_core::Result<()> {
+        self.settings_call("cfg_set", (section, group, name, setting_args(&value)))
+            .map(|_| ())
+    }
+
+    fn exists(&self, section: &str, group: &str, name: &str) -> bool {
+        self.call("cfg_exists", (section, group, name), false, |v| v.extract())
+    }
+
+    fn value(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+    ) -> gremlin_core::Result<gremlin_core::config::Value> {
+        let got = self.settings_call("cfg_value", (section, group, name))?;
+        let (type_name, text): (String, String) = with_gil(|py| got.bind(py).extract())
+            .map_err(|e: PyErr| gremlin_core::error::GremlinError::Gremlin(e.to_string()))?;
+        let json = gremlin_core::pyjson::parse(&text).unwrap_or(serde_json::Value::Null);
+        // A Path setting holds Python's Path: its text as str(Path) prints it.
+        if type_name == "path" {
+            if let serde_json::Value::String(t) = &json {
+                return Ok(gremlin_core::config::Value::Path(t.clone()));
+            }
+        }
+        Ok(setting_of(json))
+    }
+
+    fn data_type(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+    ) -> gremlin_core::Result<gremlin_core::config::PropertyType> {
+        let got = self.settings_call("cfg_data_type", (section, group, name))?;
+        let name: String = with_gil(|py| got.bind(py).extract()).unwrap_or_default();
+        gremlin_core::config::PropertyType::from_name(&name).ok_or_else(|| {
+            gremlin_core::error::GremlinError::Gremlin(format!("unknown data type {name}"))
+        })
+    }
+}
+
+impl crate::device_map_options_model::OptionsHost for PyPairing {
+    fn settings(&self) -> &dyn crate::device_map::options::Settings {
+        self
+    }
+
+    fn group_title(&self, key: &str) -> String {
+        self.text("group_title", (key,))
+    }
+
+    fn entry_title(&self, name: &str) -> String {
+        self.text("entry_title", (name,))
+    }
+
+    fn config_changed(&self) {
+        self.run("config_changed", ());
+    }
+}
+
+impl crate::device_map::chips::Pairing for PyPairing {
+    fn items_for_guid(&self, guid: &str) -> Vec<crate::device_map::chips::ItemView> {
+        let items: Vec<ItemTuple> =
+            self.call("items_for_guid", (guid,), Vec::new(), |v| v.extract());
+        items.into_iter().map(item_view).collect()
+    }
+
+    fn vjoy_guid(&self, vjoy_id: i64) -> String {
+        self.text("vjoy_guid", (vjoy_id,))
+    }
+
+    fn device_name(&self, guid: &str) -> String {
+        self.text("device_name", (guid,))
+    }
+
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
+        self.text("vjoy_module_name", (vjoy_id,))
+    }
+
+    fn vjoy_claim(&self, vjoy_id: i64) -> serde_json::Value {
+        match self.json("vjoy_claim", (vjoy_id,)) {
+            serde_json::Value::Null => serde_json::json!({}),
+            v => v,
+        }
+    }
+
+    fn gremlin_error(&self, text: &str) {
+        self.run("gremlin_error", (text,));
+    }
+
+    fn read_doc(&self, name: &str, guid: &str) -> serde_json::Map<String, serde_json::Value> {
+        match self.json("read_doc", (name, guid)) {
+            serde_json::Value::Object(map) => map,
+            _ => serde_json::Map::new(),
+        }
+    }
+
+    fn reported_ids(&self, guid: &str) -> IdLists {
+        self.call(
+            "reported_ids",
+            (guid,),
+            (Vec::new(), Vec::new(), Vec::new()),
+            |v| v.extract(),
+        )
+    }
+
+    fn connected_ids(
+        &self,
+        guid: &str,
+    ) -> Option<(
+        std::collections::BTreeSet<i64>,
+        std::collections::BTreeSet<i64>,
+        std::collections::BTreeSet<i64>,
+    )> {
+        let ids: Option<IdLists> = self.call("connected_ids", (guid,), None, |v| v.extract());
+        ids.map(|(b, a, h)| {
+            (
+                b.into_iter().collect(),
+                a.into_iter().collect(),
+                h.into_iter().collect(),
+            )
+        })
+    }
+
+    fn osc_names(&self, guid: &str) -> std::collections::BTreeMap<String, String> {
+        self.call("osc_names", (guid,), Default::default(), |v| v.extract())
+    }
+
+    fn module_stamp(&self, name: &str, guid: &str) -> Option<(i128, u64)> {
+        self.call("module_stamp", (name, guid), None, |v| v.extract())
+    }
+
+    fn profile_generation(&self) -> u64 {
+        self.call("profile_generation", (), 0, |v| v.extract())
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -4860,6 +5642,18 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     )?)?;
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
     crate::binding_pages::keyboard_python::register(m)?;
-    crate::binding_pages::logical_python::register(m)?; // H24 part b: Logical Device page
+    // H24 part b: Logical Device page
+    crate::binding_pages::logical_python::register(m)?;
+    // H23 (Device Mapping Editor)
+    m.add_function(wrap_pyfunction!(set_device_map_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(mapped_bindings_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(options_config_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(set_hardware_profile_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_hardware_profile, m)?)?;
+    m.add_function(wrap_pyfunction!(hardware_bindings_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(hardware_clipboard_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(set_photo_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(new_device_photo_maker, m)?)?;
+    m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
     Ok(())
 }

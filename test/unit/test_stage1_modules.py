@@ -33,6 +33,7 @@ from unittest import mock
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 import rust_modules  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtQml
 
@@ -542,9 +543,16 @@ def test_import_into_a_renamed_stick_goes_into_the_file_it_uses(
     # name before Windows renamed it.
     old = folder / "Old Name"
     old.mkdir()
-    (old / "device.json").write_text(json.dumps({
-        "format": 1, "id": stored_guid_key(stick_guid()), "name": "Old Name",
-    }), encoding="utf-8")
+    (old / "device.json").write_text(
+        json.dumps(
+            {
+                "format": 1,
+                "id": stored_guid_key(stick_guid()),
+                "name": "Old Name",
+            }
+        ),
+        encoding="utf-8",
+    )
     (old / "module.json").write_text(
         json.dumps(stick_doc(device="Old Name")), encoding="utf-8"
     )
@@ -748,7 +756,10 @@ def test_card_menus_leave_out_what_does_not_apply() -> None:
     # S88.
     stick = card_menu("pjoy_pro", "pJoy Pro", "source", "DirectInput", "physical")
     assert {
-        "Module Setup…", "Calibration", "Auto Mapping Tool", "Swap with Another Stick…"
+        "Module Setup…",
+        "Calibration",
+        "Auto Mapping Tool",
+        "Swap with Another Stick…",
     } <= set(stick)
     assert "Swap Device…" not in stick
     assert "Start Fresh…" not in stick
@@ -758,7 +769,10 @@ def test_card_menus_leave_out_what_does_not_apply() -> None:
     assert "Start Fresh…" in damaged
     xbox = card_menu("xbox", "Xbox 360 Controller", "dest", "XInput", "xbox")
     assert not {
-        "Module Setup…", "Calibration", "Auto Mapping Tool", "Swap with Another Stick…"
+        "Module Setup…",
+        "Calibration",
+        "Auto Mapping Tool",
+        "Swap with Another Stick…",
     } & set(xbox)
     vjoy = card_menu("vjoy_1", "vJoy 1", "dest", "DirectInput", "physical")
     assert "Module Setup…" in vjoy
@@ -1022,7 +1036,7 @@ def test_a_damaged_file_keeps_its_photo_on_import_image(
     old = picture_file(folder, "pJoy Pro", "photo.png", stick_guid())
     new = tmp_path / "new.jpg"
     new.write_bytes(b"new")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     assert hw.copyImage(new.as_uri(), "pJoy Pro") == ""
     assert old.read_bytes() == b"old"
@@ -1037,7 +1051,7 @@ def test_a_refused_device_map_save_copies_no_picture(
     _damaged_stick(folder)
     picture = tmp_path / "chosen.png"
     picture.write_bytes(b"picture")
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     payload = {"image": picture.as_uri(), "nodes": []}
     assert not hw.save("pJoy Pro", json.dumps(payload))

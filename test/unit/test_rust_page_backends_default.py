@@ -37,7 +37,8 @@ os._exit(0)
 
 EXPECTED = {
     "install_xbox_setup", "install_calibration", "install_reset_devices",
-    "install_drivers", "install_hidhide", "install_history", "install_modules",
+    "install_drivers", "install_hidhide", "install_history", "install_device_map",
+    "install_modules",
     "install_edit_lock", "install_hardware_layout", "install_logical_layout",
     "install_screen_saver", "install_search", "install_health",
     "install_auto_mapping_tool", "install_scripts", "install_live_log",

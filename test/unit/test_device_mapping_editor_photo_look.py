@@ -15,6 +15,7 @@ sys.path.append(".")
 import pathlib
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin.modules import store
@@ -71,13 +72,13 @@ def test_look_values_clamped_and_neutral_when_missing() -> None:
 @pytest.fixture
 def profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> hardware_profile.HardwareProfile:
+) -> rust_device_map.HardwareProfile:
     monkeypatch.setattr(store, "folder", lambda: tmp_path)
-    return hardware_profile.HardwareProfile()
+    return rust_device_map.HardwareProfile()
 
 
 def test_cached_copy(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     src = tmp_path / "photo.png"
     _photo("#FF0000").save(str(src))
@@ -95,7 +96,7 @@ def test_cached_copy(
 
 
 def test_cache_keeps_only_the_latest(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     src = tmp_path / "photo.png"
     _photo("#00FF00").save(str(src))

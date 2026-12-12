@@ -2206,3 +2206,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PREMERGE-ACT: groups B+D combined, bridge regenerated idempotent (worktree) | agent merge | 30 min | 17 min | 03:43-04:00 |
 | 2026-12-12 | SPACEKEY: DeviceMapSpaceKey on Rust + C++ filter, golden 32 steps (worktree) | agent screen port | 30 min | 23 min | 03:37-04:00 |
 | 2026-12-12 | MERGE-24: binding pages merged into main on 5f; install_defaults 26; j11 5/5 | agent merge | 35 min | 15 min | 03:46-04:01 |
+| 2026-12-12 | OSC-LAYOUT parts 2-5: Rust model, QML switch, osc_layout.py deleted, 26 files converted, 3 race tests; e2e/j11 failing (worktree) | agent page model | 45 min | 68 min | 02:55-04:03 |
+| 2026-12-12 | H24-ACT-MODEL group A done: Map to Xbox (18 table-driven editors total) (worktree) | agent screen port (Opus) | 1.5-2.5 h batch 3 (agent guess) | 10 min (Xbox only; Mouse/LD split off) | 03:52-04:02 |
+| 2026-12-12 | H25: wrapInstance double-delete hazard fixed (rust_objects.py), UIState Rust QObject, 61 files triaged (worktree) | agent screen port | 45 min | 80 min (load) | 02:46-04:06 |
+| 2026-12-12 | LEAK-EDITORS: no editor leak; receiver warnings come from test helpers keeping owners (same as Python) | Opus investigation | 30 min | 5 min | 04:01-04:06 |
+| 2026-12-12 | ACT-MOUSE: Map to Mouse editor on Rust (worktree) | agent screen port | 30 min | 16 min | 03:52-04:08 |
+| 2026-12-12 | ACT-LD: Map to Logical Device editor on Rust (worktree) | agent screen port | 40 min | 19 min | 03:53-04:12 |
+| 2026-12-12 | HELPER-OWNERS: tried freeing kept owners; warnings stayed; reverted, no commit (worktree) | agent fix (Haiku) | 10 min | 6 min | 04:07-04:13 |
+| 2026-12-12 | ACT-LD follow-up: actionLabel None check vs Python; harness fix (worktree) | agent fix | 10 min | 3 min | 04:12-04:15 |
+| 2026-12-12 | MERGE-23: Device Mapping Editor merged into main; install_defaults 27; map 07/09/14 | agent merge | 35 min | 16 min | 04:01-04:17 |

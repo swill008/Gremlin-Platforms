@@ -45,13 +45,13 @@ import gremlin.ui.update_model as um  # noqa: E402
 
 um.startup = lambda *a, **k: None
 
+import rust_device_map  # noqa: E402  # pyright: ignore[reportMissingImports]
 from PySide6 import QtGui, QtTest  # noqa: E402
 from qt_wait import wait_until  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 import dill  # noqa: E402
 import joystick_gremlin  # noqa: E402
 from gremlin.modules import store  # noqa: E402
-from gremlin.ui import hardware_profile  # noqa: E402
 
 NAME = "pJoy Pro"
 GUID = str(dill.GUID(fake.devices[0].device_guid).uuid)
@@ -133,16 +133,19 @@ def main() -> None:
     wait_until(lambda: app.engine.rootObjects(), "the main window")
     out: dict = {"errors": []}
     maker = app.engine.rootContext().contextProperty("devicePhotoMaker")
-    out["maker"] = maker is not None and type(maker).__name__
+    out["maker"] = maker is not None and maker.metaObject().className()
     out["host-ready"] = maker is not None and bool(maker.property("hostReady"))
     wanted: list = []
-    if maker is not None and hasattr(maker, "renderWanted"):
-        maker.renderWanted.connect(lambda *a: wanted.append(list(a)))
+    if maker is not None:
+        # Heard through QML, as DevicePhotoHost.qml hears it (PySide6 can't
+        # read the Rust signal's int argument itself).
+        relay = rust_device_map._PhotoRelay(maker)
+        relay.renderWanted.connect(lambda *a: wanted.append(list(a)))
     # The start-up check (2 s after start): no background, nothing made.
     QtTest.QTest.qWait(2600)
     out["start-file"] = PHOTO.exists()
 
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(GUID)
 
     def save(nodes: list) -> bool:

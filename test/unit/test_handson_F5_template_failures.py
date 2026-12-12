@@ -18,10 +18,10 @@ import stat
 from collections.abc import Iterator
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 
 NODES = json.dumps([{"id": "b1", "kind": "btn", "hwId": 1}])
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
@@ -31,9 +31,9 @@ _QML = _ROOT / "qml" / "DialogDeviceMappingEditor.qml"
 @pytest.fixture
 def profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> hardware_profile.HardwareProfile:
+) -> rust_device_map.HardwareProfile:
     monkeypatch.setattr(store, "folder", lambda: tmp_path / "maps")
-    return hardware_profile.HardwareProfile()
+    return rust_device_map.HardwareProfile()
 
 
 @pytest.fixture
@@ -51,7 +51,7 @@ def _url(path: pathlib.Path) -> str:
 
 
 def test_export_to_a_missing_folder_names_file_folder_and_reason(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     profile.saveTemplate("Shared", NODES, "x")
     out = tmp_path / "nowhere" / "shared.gtemplate"
@@ -63,7 +63,7 @@ def test_export_to_a_missing_folder_names_file_folder_and_reason(
 
 
 def test_export_over_a_read_only_file_says_so(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     tmp_path: pathlib.Path,
     read_only: list[pathlib.Path],
 ) -> None:
@@ -80,7 +80,7 @@ def test_export_over_a_read_only_file_says_so(
 
 
 def test_an_export_that_worked_leaves_no_error(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     profile.saveTemplate("Shared", NODES, "x")
     assert not profile.exportTemplate("Shared", _url(tmp_path / "no" / "a.gtemplate"))
@@ -89,7 +89,7 @@ def test_an_export_that_worked_leaves_no_error(
 
 
 def test_rename_to_a_taken_name_names_the_file_and_folder(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     profile.saveTemplate("One", NODES, "x")
     profile.saveTemplate("Two", NODES, "x")
@@ -102,7 +102,7 @@ def test_rename_to_a_taken_name_names_the_file_and_folder(
 
 
 def test_rename_of_a_read_only_template_names_it_and_keeps_one_copy(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     tmp_path: pathlib.Path,
     read_only: list[pathlib.Path],
 ) -> None:

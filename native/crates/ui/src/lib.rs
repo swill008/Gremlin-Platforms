@@ -39,6 +39,7 @@ pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
 pub mod device_library_window; // H14: Device Library window rules
+pub mod device_map; // H23: Device Mapping Editor rules
 pub mod device_pack_window; // H23B: Export / Import Device model rules
 pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
@@ -118,8 +119,23 @@ mod search_python;
 // H12 (History window)
 #[cfg(feature = "qt")]
 pub mod history_model;
+// H23 (Device Mapping Editor)
+#[cfg(feature = "qt")]
+pub mod device_map_options_model;
+#[cfg(feature = "qt")]
+pub mod device_photo_model;
+#[cfg(feature = "qt")]
+pub mod hardware_profile_model;
+#[cfg(feature = "qt")]
+pub mod hardware_store;
+#[cfg(feature = "qt")]
+pub mod mapped_model;
+#[cfg(feature = "qt")]
+pub mod qjson;
 #[cfg(feature = "qt")]
 pub mod screen_saver_model; // H13
+#[cfg(feature = "qt")]
+pub mod space_key_model; // H23 (Space key filter)
 
 // H14 (Device Library window)
 #[cfg(feature = "qt")]

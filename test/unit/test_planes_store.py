@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtGui
 
 from gremlin.modules import store
@@ -146,7 +147,6 @@ from collections.abc import Iterator  # noqa: E402
 import rust_modules  # noqa: E402  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore  # noqa: E402
 
-from gremlin.ui import hardware_profile  # noqa: E402
 from test.unit.test_stage1_modules import (  # noqa: E402,F401  # pyright: ignore[reportMissingImports]
     folder,
     stick_doc,
@@ -215,8 +215,8 @@ def test_import_keeps_this_devices_background_and_takes_the_foreground(
     assert not (pictures / "theirs.png").exists()
 
 
-def _profile() -> hardware_profile.HardwareProfile:
-    hw = hardware_profile.HardwareProfile()
+def _profile() -> rust_device_map.HardwareProfile:
+    hw = rust_device_map.HardwareProfile()
     hw.setDeviceGuid(stick_guid())
     return hw
 
@@ -294,7 +294,7 @@ def test_module_setup_import_image_on_an_output_sets_the_bottom_picture(
     chosen = tmp_path / "pick" / "new.png"
     _picture(tmp_path / "pick", "x.png", 50, 50)
     (tmp_path / "pick" / store.PICTURES / "x.png").replace(chosen)
-    hw = hardware_profile.HardwareProfile()
+    hw = rust_device_map.HardwareProfile()
     hw.beginEditFor("vJoy 1", "setup")
     rel = hw.keepPhoto("vJoy 1", QtCore.QUrl.fromLocalFile(str(chosen)).toString())
     assert rel

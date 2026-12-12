@@ -366,6 +366,96 @@ def set_hardware_backend(factory: Callable[[], object]) -> None:
     backend (gremlin.ui.rust_install._HardwareBackend) for each
     HardwareLayoutModel."""
 
+# ---- H23: Device Mapping Editor ----------------------------------------------------
+
+class DeviceMapBackend:
+    """The object set_device_map_backend takes
+    (gremlin.ui.rust_install._DeviceMapBackend)."""
+
+    def watch_bindings(self) -> None:
+        """pairing.watch_bindings(): a mapped-control model was made."""
+    def items_for_guid(self, guid: str) -> list[tuple[object, ...]]:
+        """(input type value or None, int(input_id) or None, refs as (role, own,
+        action tag, (kind, n1, n2, n3, text)), each sequence's walked
+        (tag, name) or None) per input of the open profile."""
+    def vjoy_guid(self, vjoy_id: int) -> str: ...
+    def device_name(self, guid: str) -> str: ...
+    def vjoy_module_name(self, vjoy_id: int) -> str: ...
+    def vjoy_claim(self, vjoy_id: int) -> str:
+        """The claim dict as JSON."""
+    def gremlin_error(self, text: str) -> None:
+        """Makes GremlinError(text), which logs it."""
+    def read_doc(self, name: str, guid: str) -> str: ...
+    def reported_ids(self, guid: str) -> tuple[list[int], list[int], list[int]]: ...
+    def connected_ids(
+        self, guid: str
+    ) -> tuple[list[int], list[int], list[int]] | None: ...
+    def osc_names(self, guid: str) -> dict[str, str]: ...
+    def module_stamp(self, name: str, guid: str) -> tuple[int, int] | None: ...
+    def profile_generation(self) -> int: ...
+    # The settings (Python's Configuration stays the one owner); a raise goes
+    # back as its GremlinError text.
+    def cfg_register(
+        self,
+        section: str,
+        group: str,
+        name: str,
+        type_name: str,
+        initial: tuple[str, str],
+        description: str,
+        properties: str,
+        expose: bool,
+    ) -> None: ...
+    def cfg_set(
+        self, section: str, group: str, name: str, value: tuple[str, str]
+    ) -> None: ...
+    def cfg_exists(self, section: str, group: str, name: str) -> bool: ...
+    def cfg_value(self, section: str, group: str, name: str) -> tuple[str, str]:
+        """(data type name, the value as JSON)."""
+    def cfg_data_type(self, section: str, group: str, name: str) -> str: ...
+    def group_title(self, key: str) -> str: ...
+    def entry_title(self, name: str) -> str: ...
+    def config_changed(self) -> None:
+        """signal.configChanged.emit()."""
+
+def set_device_map_backend(backend: DeviceMapBackend) -> None:
+    """Installs the Python side of the Device Mapping Editor's models; replaces
+    an earlier one. A call that raises is logged and reads as nothing."""
+
+def mapped_bindings_changed() -> None:
+    """signal.bindingsChanged: every live mapped-control model reads its rows
+    again, at once on the Qt thread."""
+
+def options_config_changed() -> None:
+    """signal.configChanged: every live DeviceMapOptions runs _on_config at once."""
+
+def set_hardware_profile_backend(backend: object) -> None:
+    """Installs the Python side of the Rust HardwareProfile
+    (gremlin.ui.rust_install._ProfileHardwareBackend: the module store and what the
+    model reads besides it); replaces an earlier one."""
+
+def new_hardware_profile() -> int:
+    """A new Rust HardwareProfile (not a QML type until the H23 switch), as an
+    address for shiboken6.wrapInstance; the caller owns it."""
+
+def hardware_bindings_changed() -> None:
+    """signal.bindingsChanged: every HardwareProfile restarts its labels timer."""
+
+def hardware_clipboard_changed() -> None:
+    """The clipboard changed: every HardwareProfile counts it (clipboardSerial)
+    and sends clipboardChanged, at once, in the order they were made."""
+
+def set_photo_backend(backend: object) -> None:
+    """Installs the Python side of the Rust DevicePhotoMaker
+    (gremlin.ui.rust_install._PhotoBackend)."""
+
+def new_device_photo_maker() -> int:
+    """A new Rust DevicePhotoMaker as an address for shiboken6.wrapInstance;
+    the caller owns it."""
+
+def device_photo_want(name: str, guid: str) -> bool:
+    """device_photo.want: the running Rust maker's request; False without one."""
+
 # ---- H14: Tools > Device Library ---------------------------------------------------
 
 class DeviceLibraryBackend:

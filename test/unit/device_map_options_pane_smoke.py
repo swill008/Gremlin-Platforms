@@ -147,7 +147,10 @@ def main() -> None:
     wait_until(lambda: ev("_opts.paneGroup") == "editing", "the Editing group",
                5000, fail=False)
     out["editing-rows"] = rows()
-    out["kept-group"] = device_map_options.DeviceMapOptions().paneGroup
+    # The group kept in the settings (DeviceMapOptions.paneGroup, Rust since H23).
+    from gremlin.config import Configuration
+
+    out["kept-group"] = str(Configuration().value(*device_map_options._PANE_GROUP))
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         options.grabWindow().save(str(shots / "options-window.png"))

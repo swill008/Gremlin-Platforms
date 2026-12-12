@@ -20,6 +20,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import types
+import typing
 import uuid
 import weakref
 from collections.abc import Callable
@@ -60,7 +61,8 @@ def _default_install(fn: Callable[..., Any]) -> Callable[..., Any]:
 # The order the app has always installed them in.
 _DEFAULT_ORDER = (
     "install_xbox_setup", "install_calibration", "install_reset_devices",
-    "install_drivers", "install_hidhide", "install_history", "install_modules",
+    "install_drivers", "install_hidhide", "install_history", "install_device_map",
+    "install_modules",
     "install_edit_lock", "install_hardware_layout", "install_logical_layout",
     "install_screen_saver", "install_search", "install_health",
     "install_auto_mapping_tool", "install_scripts", "install_live_log",
@@ -985,9 +987,7 @@ class _HidHideBackend:
 
     def photo_begin(self) -> None:
         try:
-            from gremlin.ui.hardware_profile import HardwareProfile
-
-            self._hw = HardwareProfile()
+            self._hw = hardware_profile()
         except Exception:
             self._hw = None
 
@@ -4099,14 +4099,13 @@ class _DevicePackBackend:
         self._next = 1
         self._hardware: object | None = None
 
-    # The pictures' resolver is a HardwareProfile method (it reads a device's own
-    # folder and the program's pictures); one object serves every call.
+    # The pictures' resolver reads a device's own folder and the program's
+    # pictures (hardware_profile._resolver_for; the Python HardwareProfile's
+    # method before H23).
     def _resolver(self, name: str, guid: str):  # noqa: ANN202
-        from gremlin.ui.hardware_profile import HardwareProfile
+        from gremlin.ui.hardware_profile import _resolver_for
 
-        if self._hardware is None:
-            self._hardware = HardwareProfile()
-        return self._hardware._resolver_for(name, guid)  # pyright: ignore[reportAttributeAccessIssue]
+        return _resolver_for(name, guid)
 
     def _hold(self, value: object) -> int:
         with self._lock:
@@ -5686,9 +5685,9 @@ class _ModulesBackend:
     last-input line are kept here, per model."""
 
     def __init__(self) -> None:
-        from gremlin.ui.hardware_profile import HardwareProfile
-
-        self._hw = HardwareProfile()
+        # The Rust HardwareProfile the card photos are read from (made at
+        # first use: H23).
+        self._hw_made: _PythonHardwareProfile | None = None
         # Per model: slug -> (checked at, stamp, claim) / (vJoy id, claim) / snapshot.
         self._source_claims: dict[int, dict] = {}
         self._dest_targets: dict[int, dict] = {}
@@ -5829,8 +5828,10 @@ class _ModulesBackend:
         return mm._shown(key, raw)
 
     def photo(self, name: str, guid: str) -> str:
-        self._hw.setDeviceGuid(guid)
-        return self._hw.profilePhotoUrl(name)
+        if self._hw_made is None:
+            self._hw_made = hardware_profile()
+        self._hw_made.setDeviceGuid(guid)
+        return self._hw_made.profilePhotoUrl(name)
 
     @staticmethod
     def module_damage(name: str, guid: str) -> str:
@@ -8348,3 +8349,1156 @@ def install_logical_layout() -> None:
     LogicalPage.qml) the factory for its Python side. The app does it at
     start-up, before any QML loads; installing again replaces the first."""
     rust_ui.load().set_logical_layout_backend(_make_logical_backend)
+
+
+# ---- H23: the Device Mapping Editor's models ----------------------------------------
+
+_device_map_hooked = False
+_clipboard_hooked = False
+
+
+def _target_tuple(target: object) -> tuple[str, int, int, int, str]:
+    """A use's target as (kind, n1, n2, n3, text) for the Rust Pairing: a vJoy
+    ("vjoy", id, input type value, control), an Xbox ("xbox", pad, 0, 0, the
+    control's value text); anything else ("", 0, 0, 0, "")."""
+    try:
+        kind = target[0]  # type: ignore[index]
+        if kind == "vjoy":
+            kind_value = getattr(target[2], "value", target[2])  # type: ignore[index]
+            return (
+                "vjoy",
+                int(target[1]),  # type: ignore[index]
+                int(kind_value) if isinstance(kind_value, int) else 99,
+                int(target[3]),  # type: ignore[index]
+                "",
+            )
+        if kind == "xbox":
+            value = target[2]  # type: ignore[index]
+            text = str(getattr(value, "value", value) or "")
+            return ("xbox", int(target[1]), 0, 0, text)  # type: ignore[index]
+    except (TypeError, ValueError, IndexError):
+        pass
+    return ("", 0, 0, 0, "")
+
+
+class _DeviceMapBackend:
+    """What the Rust Device Mapping Editor models read live (the Pairing trait
+    in native/crates/ui/src/device_map/chips.rs): the open profile's inputs of
+    a device and their uses (gremlin.pairing, gremlin.usages), the device and
+    vJoy names, the output modules' claims (gremlin.modules.output), and the
+    module store reads the chips stand on."""
+
+    @staticmethod
+    def watch_bindings() -> None:
+        from gremlin import pairing
+
+        pairing.watch_bindings()
+
+    @staticmethod
+    def items_for_guid(guid: str) -> list:
+        from gremlin import pairing
+
+        out = []
+        for item in pairing.items_for_guid(guid):
+            kind = getattr(item, "input_type", None)
+            try:
+                input_id: int | None = int(typing.cast(typing.Any, item).input_id)
+            except Exception:  # noqa: BLE001 - Python skipped such an input
+                input_id = None
+            refs = [
+                (
+                    str(ref.usage.role),
+                    bool(ref.usage.own),
+                    str(ref.usage.action_tag or ""),
+                    _target_tuple(ref.target),
+                )
+                for ref in pairing.item_refs(item)
+            ]
+            seqs = []
+            for seq in getattr(item, "action_sequences", []) or []:
+                root = getattr(seq, "root_action", None)
+                if root is None:
+                    seqs.append(None)
+                    continue
+                seqs.append(
+                    [
+                        (
+                            str(getattr(action, "tag", "") or ""),
+                            str(getattr(action, "name", "") or ""),
+                        )
+                        for action in pairing.walk_actions(root)
+                    ]
+                )
+            value = getattr(kind, "value", None)
+            out.append(
+                (value if isinstance(value, int) else None, input_id, refs, seqs)
+            )
+        return out
+
+    @staticmethod
+    def vjoy_guid(vjoy_id: int) -> str:
+        from gremlin import pairing
+
+        return str(pairing._vjoy_guid(vjoy_id))
+
+    @staticmethod
+    def device_name(guid: str) -> str:
+        from gremlin import pairing
+
+        return str(pairing.device_name(guid))
+
+    @staticmethod
+    def vjoy_module_name(vjoy_id: int) -> str:
+        from gremlin.modules import output
+
+        return str(output.vjoy_module_name(vjoy_id) or "")
+
+    @staticmethod
+    def vjoy_claim(vjoy_id: int) -> str:
+        import json
+
+        from gremlin.modules import output
+
+        return json.dumps(output.vjoy_claim(vjoy_id) or {})
+
+    @staticmethod
+    def gremlin_error(text: str) -> None:
+        from gremlin.error import GremlinError
+
+        GremlinError(text)  # logs it as Python's XboxError did
+
+    @staticmethod
+    def read_doc(name: str, guid: str) -> str:
+        import json
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read(name, guid))
+
+    @staticmethod
+    def reported_ids(guid: str) -> tuple:
+        from gremlin.ui import hardware_profile
+
+        return tuple(list(ids) for ids in hardware_profile._device_input_ids(guid))
+
+    @staticmethod
+    def connected_ids(guid: str) -> tuple | None:
+        from gremlin.modules import store
+
+        found = store.connected_input_ids(guid)
+        return None if found is None else tuple(sorted(ids) for ids in found)
+
+    @staticmethod
+    def osc_names(guid: str) -> dict:
+        from gremlin.ui import hardware_profile
+
+        return dict(hardware_profile._osc_names(guid))
+
+    @staticmethod
+    def module_stamp(name: str, guid: str) -> tuple | None:
+        from gremlin.modules import store
+
+        try:
+            stat = store.module_file(name, guid).stat()
+        except OSError:
+            return None
+        return (stat.st_mtime_ns, stat.st_size)
+
+    @staticmethod
+    def profile_generation() -> int:
+        from gremlin.ui import hardware_profile
+
+        return int(hardware_profile._profile_generation)
+
+    # --- the settings (Settings in native/crates/ui/src/device_map/options.rs) ---
+    # Python's Configuration stays the one owner of configuration.json; a raise
+    # goes back to Rust as its GremlinError text.
+
+    @staticmethod
+    def _setting(pair: tuple[str, str]) -> object:
+        import json
+
+        kind, text = pair
+        value = json.loads(text)
+        if kind == "float":
+            return float(value)
+        if kind == "int":
+            return int(value)
+        if kind == "path":
+            from pathlib import Path
+
+            return Path(value)
+        return value
+
+    @staticmethod
+    def cfg_register(
+        section: str,
+        group: str,
+        name: str,
+        type_name: str,
+        initial: tuple[str, str],
+        description: str,
+        properties: str,
+        expose: bool,
+    ) -> None:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.types import PropertyType
+
+        Configuration().register(
+            section,
+            group,
+            name,
+            PropertyType.to_enum(type_name),
+            _DeviceMapBackend._setting(initial),
+            description,
+            json.loads(properties),
+            expose,
+        )
+
+    @staticmethod
+    def cfg_set(section: str, group: str, name: str, value: tuple[str, str]) -> None:
+        from gremlin.config import Configuration
+
+        Configuration().set(section, group, name, _DeviceMapBackend._setting(value))
+
+    @staticmethod
+    def cfg_exists(section: str, group: str, name: str) -> bool:
+        from gremlin.config import Configuration
+
+        return bool(Configuration().exists(section, group, name))
+
+    @staticmethod
+    def cfg_value(section: str, group: str, name: str) -> tuple[str, str]:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.types import PropertyType
+
+        cfg = Configuration()
+        value = cfg.value(section, group, name)
+        kind = PropertyType.to_string(cfg.data_type(section, group, name))
+        # A Path setting's value is a Path: its text, as str() prints it.
+        return kind, json.dumps(value, default=str)
+
+    @staticmethod
+    def cfg_data_type(section: str, group: str, name: str) -> str:
+        from gremlin.config import Configuration
+        from gremlin.types import PropertyType
+
+        return PropertyType.to_string(Configuration().data_type(section, group, name))
+
+    @staticmethod
+    def group_title(key: str) -> str:
+        from gremlin.settings_layout import group_title
+
+        return str(group_title(key))
+
+    @staticmethod
+    def entry_title(name: str) -> str:
+        from gremlin.settings_layout import entry_title
+
+        return str(entry_title(name))
+
+    @staticmethod
+    def config_changed() -> None:
+        from gremlin.signal import signal
+
+        signal.configChanged.emit()
+
+
+@_default_install
+def install_device_map(backend: object | None = None) -> None:
+    """Connects the Rust Device Mapping Editor models (MappedAxisModel,
+    MappedButtonModel, MappedHatModel, DeviceMapOptions) to the open profile,
+    the settings, "what drives what changed" (signal.bindingsChanged) and
+    signal.configChanged, delivered at once as the Python models' slots ran.
+    The app does it at start-up, before any QML loads; `backend` is for tests;
+    installing again replaces the backend."""
+    from gremlin.signal import signal
+
+    module = rust_ui.load()
+    module.set_device_map_backend(
+        backend if backend is not None else _DeviceMapBackend()
+    )
+    module.set_hardware_profile_backend(_ProfileHardwareBackend())
+    global _device_map_hooked
+    if not _device_map_hooked:
+        signal.bindingsChanged.connect(module.mapped_bindings_changed)
+        signal.configChanged.connect(module.options_config_changed)
+        signal.bindingsChanged.connect(module.hardware_bindings_changed)
+        _device_map_hooked = True
+
+
+class _ProfileHardwareBackend:
+    """The module store calls of the Rust HardwareProfile (MapStore in
+    native/crates/ui/src/device_map/hardware.rs), one Python call each, paths
+    as text. A store error (OSError) goes back as its text. update_path and
+    commit_edit get the Rust change as a callable that edits the document in
+    place, called under the store's own lock as the Python function was."""
+
+    @staticmethod
+    def folder() -> str:
+        from gremlin.modules import store
+
+        return str(store.folder())
+
+    @staticmethod
+    def device_dir(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.device_dir(name, guid))
+
+    @staticmethod
+    def module_file(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.module_file(name, guid))
+
+    @staticmethod
+    def module_file_in(folder: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.module_file_in(Path(folder)))
+
+    @staticmethod
+    def templates_dir() -> str:
+        from gremlin.modules import store
+
+        return str(store.templates_dir())
+
+    @staticmethod
+    def template_dir(name: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.template_dir(name))
+
+    @staticmethod
+    def recovery_path(name: str, guid: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.recovery_path(name, guid))
+
+    @staticmethod
+    def ensure_device_dir(name: str, guid: str) -> str:
+        """ "" when made (or there), else the OSError's text."""
+        from gremlin.modules import store
+
+        try:
+            store.ensure_device_dir(name, guid)
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def module_files() -> list[str]:
+        from gremlin.modules import store
+
+        return [str(p) for p in store.module_files()]
+
+    @staticmethod
+    def read_path(path: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read_path(Path(path)))
+
+    @staticmethod
+    def staged_dir(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.staged_dir(name, guid, owner))
+
+    @staticmethod
+    def stage_picture(
+        name: str, guid: str, src: str | bytes, as_name: str, owner: str
+    ) -> tuple[bool, str]:
+        """(True, reference) or (False, the OSError's text)."""
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        source = src if isinstance(src, bytes) else Path(src)
+        try:
+            return True, store.stage_picture(name, guid, source, as_name, owner)
+        except OSError as exc:
+            return False, str(exc)
+
+    @staticmethod
+    def stage_copied(
+        name: str, guid: str, src_dir: str, refs: list[str], owner: str
+    ) -> tuple[bool, dict | str]:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            moved = store.stage_copied(name, guid, Path(src_dir), refs, owner)
+        except OSError as exc:
+            return False, str(exc)
+        return True, dict(moved)
+
+    @staticmethod
+    def put_picture_at(dest: str, src: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            store.put_picture_at(Path(dest), Path(src))
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def write_bytes(path: str, data: bytes) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import module_file
+
+        try:
+            module_file.write_bytes(Path(path), bytes(data))
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def damage_of(path: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.damage_of(Path(path)))
+
+    @staticmethod
+    def named_refs(doc: str) -> list[str]:
+        import json
+
+        from gremlin.modules import store
+
+        return sorted(store.named_refs(json.loads(doc)))
+
+    @staticmethod
+    def device_image_name(src: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.device_image_name(src))
+
+    @staticmethod
+    def trace(action: str, who: str, function: str, target: str, result: str) -> None:
+        from gremlin.activity_log import trace
+
+        trace(action, who, function, target, result)
+
+    @staticmethod
+    def warn(text: str) -> None:
+        import logging
+
+        logging.getLogger("system").warning(text)
+
+    @staticmethod
+    def report_refused(path: str, reason: str) -> None:
+        from pathlib import Path
+
+        from gremlin.modules import module_file
+
+        module_file.report_refused(module_file.ModuleFileDamaged(Path(path), reason))
+
+    @staticmethod
+    def read_text(path: str) -> str | None:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return store.read_text(Path(path))
+
+    @staticmethod
+    def update_path(path: str, change: object, who: str) -> tuple[bool, bool | str]:
+        """(True, written) or (False, the OSError's text)."""
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            return True, store.update_path(Path(path), change, who)  # type: ignore[arg-type]
+        except OSError as exc:
+            return False, str(exc)
+
+    @staticmethod
+    def commit_edit(name: str, guid: str, change: object, owner: str, who: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.commit_edit(name, guid, change, owner, who))  # type: ignore[arg-type]
+
+    @staticmethod
+    def edit_temp_dir(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.edit_temp_dir(name, guid, owner))
+
+    @staticmethod
+    def begin_edit(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        try:
+            store.begin_edit(name, guid, owner)
+        except OSError as exc:
+            return str(exc)
+        return ""
+
+    @staticmethod
+    def cancel_edit(name: str, guid: str, owner: str) -> None:
+        from gremlin.modules import store
+
+        store.cancel_edit(name, guid, owner)
+
+    @staticmethod
+    def recover_edit(name: str, guid: str, owner: str) -> str:
+        from gremlin.modules import store
+
+        return str(store.recover_edit(name, guid, owner))
+
+    @staticmethod
+    def remove_unused_pictures(name: str, guid: str) -> None:
+        from gremlin.modules import store
+
+        store.remove_unused_pictures(name, guid)
+
+    @staticmethod
+    def picture_size(folder: str | None, ref: str) -> tuple[int, int]:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        width, height = store.picture_size(Path(folder) if folder else None, ref)
+        return int(width), int(height)
+
+    # --- what the HardwareProfile model reads besides the store ---
+
+    @staticmethod
+    def install_root() -> str:
+        import os
+        import sys
+
+        return os.path.normcase(os.path.dirname(os.path.abspath(sys.argv[0])))
+
+    @staticmethod
+    def hook_profile_generation() -> None:
+        from gremlin.ui import hardware_profile
+
+        hardware_profile._hook_profile_generation()
+
+    @staticmethod
+    def now() -> str:
+        from datetime import datetime
+
+        return datetime.now().isoformat(timespec="seconds")
+
+    @staticmethod
+    def persist_log(message: str) -> None:
+        from gremlin.ui import hardware_profile
+
+        hardware_profile.persist_log(message)
+
+    @staticmethod
+    def to_local_path(url: str) -> str:
+        from gremlin.ui.util import to_local_path
+
+        return str(to_local_path(url))
+
+    @staticmethod
+    def local_image(url: str) -> str | None:
+        """HardwareProfile._local_image: the picture file a URL names, or None."""
+        from pathlib import Path
+
+        from gremlin.ui.util import to_local_path
+
+        raw = str(url or "").strip().split("?")[0].split("#")[0]
+        if not raw:
+            return None
+        try:
+            if raw.startswith("file:"):
+                local = QtCore.QUrl(raw).toLocalFile()
+                src = Path(local) if local else Path()
+            else:
+                src = to_local_path(raw)
+        except Exception:  # noqa: BLE001 - as the Python slot read it
+            src = Path(raw)
+        return str(src) if src.is_file() else None
+
+    @staticmethod
+    def pictures_location() -> str:
+        return QtCore.QStandardPaths.writableLocation(
+            QtCore.QStandardPaths.StandardLocation.PicturesLocation
+        )
+
+    @staticmethod
+    def home() -> str:
+        from pathlib import Path
+
+        return str(Path.home())
+
+    @staticmethod
+    def label_profile(guid: str) -> str:
+        """The open profile's modes and, for guid ("" for none), that device's
+        inputs as plain JSON (labels.rs profile_from_json); "null" for no
+        profile. Read as gremlin/ui/device_map_labels.py read the objects."""
+        import json
+        import uuid
+
+        from gremlin import shared_state
+        from gremlin.modules import wiring
+        from gremlin.pairing import walk_actions
+        from gremlin.types import InputType
+
+        profile = shared_state.current_profile
+        if profile is None:
+            return "null"
+        kinds = {
+            InputType.JoystickButton: "btn",
+            InputType.JoystickAxis: "axis",
+            InputType.JoystickHat: "hat",
+        }
+        modes = getattr(profile, "modes", None)
+        mode_rows = None
+        if modes is not None:
+            mode_rows = [
+                {
+                    "value": str(node.value),
+                    "parent": str(
+                        getattr(getattr(node, "parent", None), "value", "") or ""
+                    ),
+                }
+                for node in modes.mode_list()
+            ]
+
+        def action(a: object) -> dict:
+            tag = str(getattr(a, "tag", "") or "")
+            return {
+                "tag": tag,
+                "description": str(getattr(a, "description", "") or ""),
+                "keys": [
+                    str(getattr(k, "name", "") or "") for k in getattr(a, "keys", [])
+                ]
+                if tag == "map-to-keyboard"
+                else [],
+                "dest_label": wiring.dest_label(a, short=True)
+                if tag in ("map-to-vjoy", "map-to-xbox")
+                else "",
+                "change_type": str(
+                    getattr(getattr(a, "change_type", None), "name", "") or ""
+                ),
+                "target_modes": [
+                    str(t) for t in (getattr(a, "target_modes", None) or [])
+                ]
+                if tag == "change-mode"
+                else [],
+                "text": str(getattr(a, "text", "") or ""),
+            }
+
+        inputs: dict[str, list] = {}
+        try:
+            uid = uuid.UUID(str(guid or "").strip().strip("{}"))
+        except ValueError:
+            uid = None
+        for key, items in profile.inputs.items() if uid is not None else []:
+            if key != uid:
+                continue
+            rows = []
+            for item in items or []:
+                try:
+                    input_id: int | None = int(typing.cast(typing.Any, item).input_id)
+                except (TypeError, ValueError):
+                    input_id = None
+                seqs: list = []
+                for seq in getattr(item, "action_sequences", []) or []:
+                    root = getattr(seq, "root_action", None)
+                    seqs.append(
+                        None
+                        if root is None
+                        else [action(a) for a in walk_actions(root)]
+                    )
+                rows.append(
+                    {
+                        "mode": str(getattr(item, "mode", "")),
+                        "kind": typing.cast(dict, kinds).get(
+                            getattr(item, "input_type", None), "other"
+                        ),
+                        "input_id": input_id,
+                        "sequences": seqs,
+                    }
+                )
+            inputs[str(key)] = rows
+        return json.dumps({"modes": mode_rows, "inputs": inputs})
+
+    # --- slice a2: the pictures, the photo and the template files ---
+
+    @staticmethod
+    def picture_files(urls: object) -> list[str]:
+        """_image_files(_as_urls(urls)): the local picture files among them."""
+        from gremlin.ui import hardware_profile
+
+        found = hardware_profile._image_files(hardware_profile._as_urls(urls))
+        return [str(p) for p in found]
+
+    @staticmethod
+    def qrc_size(source: str) -> tuple[int, int]:
+        """Qt's reader of a program resource (qrc:), as pictureSize read it."""
+        from PySide6 import QtGui
+
+        read = QtGui.QImageReader(source).size()
+        ok = read.isValid() and read.width() > 0 and read.height() > 0
+        return (read.width(), read.height()) if ok else (0, 0)
+
+    @staticmethod
+    def export_dir() -> str:
+        from gremlin.util import export_dir
+
+        return str(export_dir())
+
+
+    @staticmethod
+    def makes_device_photo(doc: str, folder: str | None) -> bool:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return bool(
+            store.makes_device_photo(json.loads(doc), Path(folder) if folder else None)
+        )
+
+    @staticmethod
+    def device_photo_current(folder: str, doc: str) -> bool:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return bool(store.device_photo_current(Path(folder), json.loads(doc)))
+
+    @staticmethod
+    def want_device_photo(name: str, guid: str) -> None:
+        from gremlin.ui import device_photo
+
+        device_photo.want(name, guid)
+
+    @staticmethod
+    def export_template(name: str, url: str) -> str:
+        """HardwareProfile.exportTemplate's file part: "" when written, else the
+        template error text (07 S80). The zip is built by device_zip."""
+        from pathlib import Path
+
+        from gremlin.modules import device_zip, module_file, store
+        from gremlin.ui import hardware_profile as hp
+        from gremlin.ui.util import to_local_path
+        from gremlin.write_failure import export_failure
+
+        lead = "Export failed."
+        folder = (
+            store.template_dir(str(name).strip()) if str(name or "").strip() else None
+        )
+        path = folder / hp.TEMPLATE_FILE if folder is not None else None
+        if not path or hp._read_template(path) is None:
+            return hp._missing_template(lead, path, name)
+        out = Path(to_local_path(url))
+        if out.suffix.lower() != device_zip.GTEMPLATE_EXT:
+            out = out.with_name(out.name + device_zip.GTEMPLATE_EXT)
+        try:
+            if not out.parent.is_dir():
+                raise FileNotFoundError(str(out.parent))
+            data = device_zip.build_gtemplate(str(name).strip())
+            if not isinstance(data, (bytes, bytearray)):
+                return export_failure(out, lead, str(data))
+            module_file.write_bytes(out, bytes(data))
+        except OSError:
+            return export_failure(out, lead, fallback=hp._TEMPLATE_FILE_PROBLEM)
+        return ""
+
+    @staticmethod
+    def import_template(url: str) -> str:
+        """HardwareProfile.importTemplate's file part: the template's name, ""
+        when the file is not a template (logged)."""
+        import logging
+        from pathlib import Path
+
+        from gremlin.modules import device_zip
+        from gremlin.ui.util import to_local_path
+
+        try:
+            return str(device_zip.import_gtemplate(Path(to_local_path(url))) or "")
+        except Exception:  # noqa: BLE001 - any unreadable file is "not a template"
+            logging.getLogger("system").exception(f"Template import of {url} failed")
+            return ""
+
+    @staticmethod
+    def default_export_url(device_name: str, guid: str) -> str:
+        """HardwareProfile.defaultExportUrl: <export folder>/<name>.gmap."""
+        from gremlin.modules import store
+        from gremlin.util import export_dir
+
+        name = " ".join(str(device_name or "").split()) or "Device"
+        stem = store.folder_name_for(store.shown_name_of(name, guid))
+        return (export_dir() / f"{stem}.gmap").as_uri()
+
+    # --- slice a4: the pictures Qt makes (the eyedropper, export, print, paste) ---
+    # The Rust slot hands a picture over as its raw pixels (gremlin_ui_image_raw: width,
+    # height, bytes per line and format, then the bits), made again here unchanged.
+
+    @staticmethod
+    def _image(raw: bytes) -> object:
+        import struct
+
+        from PySide6 import QtGui
+
+        if len(raw) < 16:
+            return QtGui.QImage()
+        width, height, per_line, fmt = struct.unpack("<4i", raw[:16])
+        if width <= 0 or height <= 0:
+            return QtGui.QImage()
+        bits = bytes(raw[16:])
+        image = QtGui.QImage(bits, width, height, per_line, QtGui.QImage.Format(fmt))
+        return image.copy()
+
+    @staticmethod
+    def color_at(address: int, x: float, y: float) -> str:
+        import shiboken6
+
+        from gremlin.ui import hardware_profile
+
+        if not address:
+            return ""
+        window = typing.cast(
+            QtCore.QObject, shiboken6.wrapInstance(address, QtCore.QObject)
+        )
+        return hardware_profile.color_at(window, x, y)
+
+    @staticmethod
+    def start_area_export(
+        raw: bytes,
+        width: int,
+        height: int,
+        url: str,
+        fmt: str,
+        setup_json: str,
+        done: object,
+    ) -> bool:
+        from gremlin.ui import hardware_profile
+
+        image = _ProfileHardwareBackend._image(raw)
+        return hardware_profile.start_area_export(
+            image,  # type: ignore[arg-type]
+            width,
+            height,
+            url,
+            fmt,
+            setup_json,
+            done,  # type: ignore[arg-type]
+        )
+
+    @staticmethod
+    def print_area(raw: bytes, width: int, height: int, title: str, setup: str) -> bool:
+        from gremlin.ui import hardware_profile
+
+        image = _ProfileHardwareBackend._image(raw)
+        return hardware_profile.print_area(image, width, height, title, setup)  # type: ignore[arg-type]
+
+    @staticmethod
+    def hook_clipboard() -> None:
+        """The clipboard's dataChanged reaches every Rust HardwareProfile (once)."""
+        global _clipboard_hooked
+        from gremlin.ui import hardware_profile
+
+        clipboard = hardware_profile._clipboard()
+        if clipboard is None or _clipboard_hooked:
+            return
+        clipboard.dataChanged.connect(rust_ui.load().hardware_clipboard_changed)
+        _clipboard_hooked = True
+
+    @staticmethod
+    def clipboard_has_image() -> bool:
+        from gremlin.ui import hardware_profile
+
+        return bool(hardware_profile.clipboard_has_image())
+
+    @staticmethod
+    def clipboard_pictures() -> tuple[bool, list[str], bytes | None]:
+        """(data there, picture files, the picture as savePastedImage's PNG)."""
+        from gremlin.ui import hardware_profile
+
+        there, files, image = hardware_profile.clipboard_pictures()
+        if files or not there:
+            return there, [str(f) for f in files], None
+        return there, [], hardware_profile.png_bytes(image)
+
+    @staticmethod
+    def png_of(raw: bytes) -> bytes | None:
+        from gremlin.ui import hardware_profile
+
+        return hardware_profile.png_bytes(_ProfileHardwareBackend._image(raw))  # type: ignore[arg-type]
+
+    @staticmethod
+    def adjusted_photo_url(url: str, look: str) -> str:
+        import json
+
+        from gremlin.ui import hardware_profile
+
+        return hardware_profile.adjusted_photo_url(url, json.loads(look))
+
+
+class _PhotoBackend:
+    """The module store calls and the picture work of the Rust DevicePhotoMaker
+    (PhotoStore in native/crates/ui/src/device_map/photo.rs), one Python call
+    each. A failing call keeps its exception, so log_exception writes the
+    line syslog.exception wrote inside the Python maker's except."""
+
+    def __init__(self) -> None:
+        self._last: BaseException | None = None
+
+    def device_dir(self, name: str, guid: str) -> tuple[bool, str]:
+        from gremlin.modules import store
+
+        try:
+            return True, str(store.device_dir(name, guid))
+        except Exception as exc:  # noqa: BLE001 - a lookup never stops a page
+            self._last = exc
+            return False, str(exc)
+
+    @staticmethod
+    def device_dirs() -> list[str]:
+        from gremlin.modules import store
+
+        return [str(p) for p in store.device_dirs().values()]
+
+    @staticmethod
+    def read_doc(folder: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return json.dumps(store.read_path(store.module_file_in(Path(folder))))
+
+    @staticmethod
+    def background_key(doc: str, folder: str) -> str:
+        import json
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.background_key(json.loads(doc), Path(folder)))
+
+    @staticmethod
+    def device_photo_key(folder: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return str(store.device_photo_key(Path(folder)))
+
+    @staticmethod
+    def device_photo_exists(folder: str) -> bool:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        return store.device_photo_path(Path(folder)).exists()
+
+    def remove_device_photo(self, folder: str) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            store.remove_device_photo(Path(folder))
+        except OSError as exc:
+            self._last = exc
+            return str(exc) or "error"
+        return ""
+
+    @staticmethod
+    def notify_module_files() -> None:
+        from gremlin.modules import store
+
+        store.notify_module_files()
+
+    @staticmethod
+    def temp_dir() -> str:
+        from gremlin.ui import device_photo
+
+        return str(device_photo._temp_dir())
+
+    def write_device_photo(self, folder: str, png: bytes) -> str:
+        from pathlib import Path
+
+        from gremlin.modules import store
+
+        try:
+            store.write_device_photo(Path(folder), bytes(png))
+        except OSError as exc:
+            self._last = exc
+            return str(exc) or "error"
+        return ""
+
+    @staticmethod
+    def new_token() -> str:
+        import uuid
+
+        return uuid.uuid4().hex
+
+    @staticmethod
+    def local_file_url(path: str) -> str:
+        return QtCore.QUrl.fromLocalFile(path).toString()
+
+    def log_exception(self, text: str) -> None:
+        import logging
+
+        exc, self._last = self._last, None
+        if exc is None:
+            logging.getLogger("system").exception(text)
+        else:
+            logging.getLogger("system").error(
+                text, exc_info=(type(exc), exc, exc.__traceback__)
+            )
+
+    @staticmethod
+    def warn(text: str) -> None:
+        import logging
+
+        logging.getLogger("system").warning(text)
+
+    @staticmethod
+    def start_delay_ms() -> int:
+        from gremlin.ui import device_photo
+
+        return int(device_photo.START_DELAY * 1000)
+
+    @staticmethod
+    def job_timeout_ms() -> int:
+        from gremlin.ui import device_photo
+
+        return int(device_photo.JOB_TIMEOUT * 1000)
+
+    @staticmethod
+    def with_key(on_black: str, on_white: str, key: str) -> bytes | None:
+        from pathlib import Path
+
+        from gremlin.ui import device_photo
+
+        return device_photo._with_key(Path(on_black), Path(on_white), key)
+
+
+def new_device_photo_maker(parent: QtCore.QObject | None = None) -> QtCore.QObject:
+    """The Rust DevicePhotoMaker (07 S157), following the module-files notice
+    (device_photo.signal's moduleFilesChanged, a Qt connection: it ends with
+    the maker). The program's context property devicePhotoMaker; tests make
+    their own."""
+    import shiboken6
+
+    from gremlin.ui import device_photo
+
+    module = rust_ui.load()
+    module.set_photo_backend(_PhotoBackend())
+    maker = typing.cast(
+        QtCore.QObject,
+        shiboken6.wrapInstance(module.new_device_photo_maker(), QtCore.QObject),
+    )
+    if parent is not None:
+        maker.setParent(parent)
+    notices = device_photo.signal
+    QtCore.QObject.connect(notices, *_photo_methods(notices, maker))
+    _photo_notices[id(maker)] = notices
+    return maker
+
+
+# Each maker's notice object (what close disconnects).
+_photo_notices: dict[int, QtCore.QObject] = {}
+
+
+def _photo_methods(
+    notices: QtCore.QObject, maker: QtCore.QObject
+) -> tuple[QtCore.QMetaMethod, QtCore.QObject, QtCore.QMetaMethod]:
+    """moduleFilesChanged -> check_all by meta-method (check_all is an
+    invokable, not a slot: the SLOT() string form warns)."""
+    sent = notices.metaObject()
+    made = maker.metaObject()
+    return (
+        sent.method(sent.indexOfSignal("moduleFilesChanged()")),
+        maker,
+        made.method(made.indexOfMethod("check_all()")),
+    )
+
+
+def close_device_photo_maker(maker: QtCore.QObject) -> None:
+    """DevicePhotoMaker.close(): stops following module files, drops any job."""
+    from gremlin.signal import signal
+
+    notices = _photo_notices.pop(id(maker), signal)
+    with contextlib.suppress(RuntimeError, TypeError):
+        QtCore.QObject.disconnect(notices, *_photo_methods(notices, maker))
+    QtCore.QMetaObject.invokeMethod(maker, "close")
+
+
+class _PythonHardwareProfile:
+    """A Rust HardwareProfile for Python code (Module Setup's card photos, the
+    HidHide page's photos): the two slots it calls, through Qt's meta-object
+    calls (the object has no Python methods of its own). The Python object it
+    replaces kept answering after its Qt side went (its slots were Python): a
+    call after the Rust object was deleted with its parent makes a new one,
+    with this object's device id, so it answers the same."""
+
+    def __init__(self, parent: QtCore.QObject | None = None) -> None:
+        self._guid = ""
+        self.qobject = self._make(parent)
+
+    @staticmethod
+    def _make(parent: QtCore.QObject | None) -> QtCore.QObject:
+        import shiboken6
+
+        module = rust_ui.load()
+        made = typing.cast(
+            QtCore.QObject,
+            shiboken6.wrapInstance(module.new_hardware_profile(), QtCore.QObject),
+        )
+        if parent is not None:
+            made.setParent(parent)
+        return made
+
+    def _object(self) -> QtCore.QObject:
+        import shiboken6
+
+        if not shiboken6.isValid(self.qobject):
+            self.qobject = self._make(None)
+            QtCore.QMetaObject.invokeMethod(
+                self.qobject, "setDeviceGuid", QtCore.Q_ARG(str, self._guid)
+            )
+        return self.qobject
+
+    def setDeviceGuid(self, guid: str) -> None:  # noqa: N802 - the slot's name
+        self._guid = str(guid or "")
+        QtCore.QMetaObject.invokeMethod(
+            self._object(), "setDeviceGuid", QtCore.Q_ARG(str, self._guid)
+        )
+
+    def profilePhotoUrl(self, device_name: str, guid: str | None = None) -> str:  # noqa: N802
+        args = [QtCore.Q_ARG(str, str(device_name or ""))]
+        if guid is not None:
+            self._guid = str(guid)
+            args.append(QtCore.Q_ARG(str, self._guid))
+        return str(
+            QtCore.QMetaObject.invokeMethod(
+                self._object(), "profilePhotoUrl", QtCore.Q_RETURN_ARG(str), *args
+            )
+            or ""
+        )
+
+
+def hardware_profile(parent: QtCore.QObject | None = None) -> _PythonHardwareProfile:
+    """A Rust HardwareProfile for Python code, with parent as its Qt parent."""
+    install_device_map()
+    return _PythonHardwareProfile(parent)

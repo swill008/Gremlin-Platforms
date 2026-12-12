@@ -165,22 +165,18 @@ ApplicationWindow {
     property int gridSize: 8
     property bool saveOk: true
 
-    // The Rust ViewerDeviceModel (Gremlin.Backend); it lives as long as this window.
-    // Made by ModelFactory, freed with this window (memory-qml-factory.md): the others.
+    // The Rust ViewerDeviceModel, HardwareProfile, ModuleFileWatch and
+    // DeviceMapOptions (Gremlin.Backend); they live as long as this window.
     readonly property ViewerDeviceModel _devices: ViewerDeviceModel {}
-    readonly property HardwareProfile _hw:
-        ModelFactory.create("HardwareProfile", _editorWin, {})
-    readonly property ModuleFileWatch _fileWatch:
-        ModuleFileWatch {}
-    readonly property DeviceMapOptions _opts:
-        ModelFactory.create("DeviceMapOptions", _editorWin, {})
+    readonly property HardwareProfile _hw: HardwareProfile {}
+    readonly property ModuleFileWatch _fileWatch: ModuleFileWatch {}
+    readonly property DeviceMapOptions _opts: DeviceMapOptions {}
     Connections {
         target: _opts
         function onChanged() { _editorWin.applyOptionsToEditor() }
     }
     // Space held: the map pans with a left-drag in Edit (07 S14).
-    readonly property DeviceMapSpaceKey _spaceKey:
-        ModelFactory.create("DeviceMapSpaceKey", _editorWin, {})
+    readonly property DeviceMapSpaceKey _spaceKey: DeviceMapSpaceKey {}
     Binding {
         target: _cardLoader.item && _cardLoader.item.editorItem ? _cardLoader.item.editorItem.face : null
         property: "spaceHeld"

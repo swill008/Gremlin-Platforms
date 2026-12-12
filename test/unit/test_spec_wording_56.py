@@ -95,8 +95,9 @@ def test_unplugged_before_module_setup_opened_says_the_same() -> None:
 def test_device_mapping_editor_refusal_names_the_damaged_module_file(
     module_path: pathlib.Path,
 ) -> None:
-    from gremlin.ui.hardware_profile import HardwareProfile
-
+    from rust_device_map import (
+        HardwareProfile,  # pyright: ignore[reportMissingImports]  (test/)
+    )
     guid = _pjoy_guid()
     module_path.write_text('{"device": "pJoy Pro", "nod', encoding="utf-8")
     before = module_path.read_bytes()

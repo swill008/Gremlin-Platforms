@@ -18,10 +18,10 @@ import json
 import pathlib
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtGui
 
 from gremlin.modules import store
-from gremlin.ui import hardware_profile
 
 DEVICE = "Stick R"
 OTHER = "Stick L"
@@ -63,12 +63,14 @@ def _payload(image: str = "", nodes: list | None = None) -> str:
     """The editor's Save: the device's photo is the bottom background
     picture, a node like any other (07 S111, S127)."""
     background = [_background_node(image)] if image else []
-    return json.dumps({
-        "kind": "control.hardware",
-        "device": DEVICE,
-        "ui": {},
-        "nodes": background + (nodes or []),
-    })
+    return json.dumps(
+        {
+            "kind": "control.hardware",
+            "device": DEVICE,
+            "ui": {},
+            "nodes": background + (nodes or []),
+        }
+    )
 
 
 def _picture_node(ref: str, node_id: str = "p1") -> dict:
@@ -80,7 +82,7 @@ def _background_node(ref: str) -> dict:
 
 
 def test_paste_then_cancel_leaves_no_file(maps: pathlib.Path) -> None:
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     image = QtGui.QImage(8, 8, QtGui.QImage.Format.Format_RGB32)
     image.fill(QtGui.QColor("#993366"))
     ref = hp.savePastedImage(image, DEVICE)
@@ -95,7 +97,7 @@ def test_paste_then_cancel_leaves_no_file(maps: pathlib.Path) -> None:
 def test_photo_and_picture_wait_until_save(maps: pathlib.Path) -> None:
     _put_module(DEVICE, {"nodes": []})
     source = _png(maps.parent / "outside" / "red.png", "#993366")
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     photo = hp.copyImage(source.as_uri(), DEVICE)
     picture = hp.copyOverlay(source.as_uri(), DEVICE)
@@ -109,19 +111,20 @@ def test_photo_and_picture_wait_until_save(maps: pathlib.Path) -> None:
     assert not store.edit_temp_dir(DEVICE).exists()
 
 
-def test_save_removes_an_unused_picture_and_keeps_used_ones(
-    maps: pathlib.Path
-) -> None:
-    base = _put_module(DEVICE, {
-        "nodes": [
-            _background_node("pictures/photo.png"),
-            _picture_node("pictures/a.png"),
-            _picture_node("pictures/b.png", "p2"),
-        ],
-    })
+def test_save_removes_an_unused_picture_and_keeps_used_ones(maps: pathlib.Path) -> None:
+    base = _put_module(
+        DEVICE,
+        {
+            "nodes": [
+                _background_node("pictures/photo.png"),
+                _picture_node("pictures/a.png"),
+                _picture_node("pictures/b.png", "p2"),
+            ],
+        },
+    )
     for name in ("photo.png", "a.png", "b.png"):
         _png(base / "pictures" / name)
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     # b.png's picture was deleted from the map in this edit (S106).
     kept = [_picture_node("pictures/a.png")]
@@ -131,17 +134,17 @@ def test_save_removes_an_unused_picture_and_keeps_used_ones(
 
 
 def test_a_missing_picture_is_reported_and_choose_picture_fixes_it(
-    maps: pathlib.Path
+    maps: pathlib.Path,
 ) -> None:
     base = _put_module(DEVICE, {"nodes": [_picture_node("pictures/gone.png")]})
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
-    assert hp._resolve_existing("pictures/gone.png") is None
+    assert hp.imageUrl("pictures/gone.png") == "", "missing: no file found"
     assert hp.imageUrl("pictures/gone.png") == ""
     new = _png(maps.parent / "outside" / "found.png")
     ref = hp.choosePictureFor("pictures/gone.png", new.as_uri())
     assert ref == "pictures/found.png"
-    assert hp._resolve_existing(ref) is not None
+    assert hp.imageUrl(ref) != "", "the chosen picture is found"
     assert hp.save(DEVICE, _payload("", [_picture_node(ref)]))
     saved = json.loads((base / "module.json").read_text(encoding="utf-8"))
     assert saved["nodes"][0]["src"] == "pictures/found.png"
@@ -152,7 +155,7 @@ def test_save_keeps_a_missing_picture_named(maps: pathlib.Path) -> None:
     """A missing picture stays named (the placeholder shows it), as
     pictures/<file name>."""
     base = _put_module(DEVICE, {"nodes": []})
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     gone = (maps.parent / "elsewhere" / "lost.png").as_uri()
     assert hp.save(DEVICE, _payload("", [_picture_node(gone)]))
@@ -161,12 +164,12 @@ def test_save_keeps_a_missing_picture_named(maps: pathlib.Path) -> None:
 
 
 def test_copy_device_mapping_editor_from_device_copies_its_pictures(
-    maps: pathlib.Path
+    maps: pathlib.Path,
 ) -> None:
     other = _put_module(OTHER, {"nodes": [_picture_node("pictures/logo.png")]})
     _png(other / "pictures" / "logo.png", "#00ff00")
     mine = _put_module(DEVICE, {"nodes": []})
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     rows = hp.savedLayouts(DEVICE)
     assert [row["slug"] for row in rows] == [other.name]
@@ -184,7 +187,7 @@ def test_copy_then_cancel_leaves_nothing(maps: pathlib.Path) -> None:
     other = _put_module(OTHER, {"nodes": [_picture_node("pictures/logo.png")]})
     _png(other / "pictures" / "logo.png")
     mine = _put_module(DEVICE, {"nodes": []})
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     assert hp.layoutNodes(other.name, DEVICE)
     hp.cancelEdit(DEVICE)
@@ -197,7 +200,7 @@ def test_a_template_round_trip_carries_its_pictures(
 ) -> None:
     base = _put_module(DEVICE, {"nodes": [_picture_node("pictures/logo.png")]})
     _png(base / "pictures" / "logo.png", "#123456")
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     nodes = json.dumps([_picture_node("pictures/logo.png")])
     assert hp.saveTemplate("Flight Deck", nodes, DEVICE)
@@ -216,7 +219,7 @@ def test_a_template_round_trip_carries_its_pictures(
     assert name == "Flight Deck"
     assert (store.template_dir(name) / "pictures" / "logo.png").is_file()
     # Applying it to another device copies the picture into that device on Save.
-    hp2 = hardware_profile.HardwareProfile()
+    hp2 = rust_device_map.HardwareProfile()
     hp2.load(OTHER)
     applied = json.loads(hp2.templateNodes(name, OTHER))
     assert applied[0]["src"] == "pictures/logo.png"
@@ -226,18 +229,16 @@ def test_a_template_round_trip_carries_its_pictures(
 
 def test_rename_template_moves_its_folder(maps: pathlib.Path) -> None:
     _put_module(DEVICE, {"nodes": []})
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     assert hp.saveTemplate("Old", json.dumps([{"id": "c1", "kind": "chip"}]), DEVICE)
     assert hp.renameTemplate("Old", "New"), hp.templateError()
     assert not store.template_dir("Old").exists()
     assert [row["name"] for row in hp.templates()] == ["New"]
 
 
-def test_recovery_copy_is_kept_in_the_device_folder(
-    maps: pathlib.Path
-) -> None:
+def test_recovery_copy_is_kept_in_the_device_folder(maps: pathlib.Path) -> None:
     base = _put_module(DEVICE, {"nodes": []})
-    hp = hardware_profile.HardwareProfile()
+    hp = rust_device_map.HardwareProfile()
     hp.load(DEVICE)
     assert hp.saveRecovery(DEVICE, json.dumps({"nodes": []}))
     assert (base / "recovery.json").is_file()

@@ -18,11 +18,11 @@ import pathlib
 import zipfile
 
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui
 
 from gremlin import clock
 from gremlin.modules import module_file, store
-from gremlin.ui import hardware_profile
 
 NODES = json.dumps([{"id": "b1", "kind": "btn", "hwId": 1}])
 
@@ -108,9 +108,9 @@ def test_temporary_names_are_unique(
 @pytest.fixture
 def profile(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
-) -> hardware_profile.HardwareProfile:
+) -> rust_device_map.HardwareProfile:
     monkeypatch.setattr(store, "folder", lambda: tmp_path / "maps")
-    return hardware_profile.HardwareProfile()
+    return rust_device_map.HardwareProfile()
 
 
 def _crash_mid_write(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -130,16 +130,17 @@ def _crash_mid_write(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pathlib.Path, "write_text", write_text)
 
 
-def _template_path(
-    profile: hardware_profile.HardwareProfile, name: str
-) -> pathlib.Path:
-    path = profile._template_file(name)
-    assert path is not None
-    return path
+def _template_path(profile: object, name: str) -> pathlib.Path:
+    """The template's file: <templates>/<its folder>/template.json (the
+    store's rule the object uses)."""
+    del profile
+    from gremlin.modules import store
+
+    return store.template_dir(name.strip()) / "template.json"
 
 
 def test_a_template_save_cut_short_keeps_the_old_template(
-    profile: hardware_profile.HardwareProfile, monkeypatch: pytest.MonkeyPatch
+    profile: rust_device_map.HardwareProfile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert profile.saveTemplate("Evo", NODES, "VKB EVO R")
     path = _template_path(profile, "Evo")
@@ -155,7 +156,7 @@ def test_a_template_save_cut_short_keeps_the_old_template(
 
 
 def test_a_template_rename_cut_short_keeps_the_old_template(
-    profile: hardware_profile.HardwareProfile, monkeypatch: pytest.MonkeyPatch
+    profile: rust_device_map.HardwareProfile, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert profile.saveTemplate("One", NODES, "x")
     old = _template_path(profile, "One")
@@ -167,7 +168,7 @@ def test_a_template_rename_cut_short_keeps_the_old_template(
 
 
 def test_a_template_import_cut_short_leaves_no_half_template(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: pathlib.Path,
 ) -> None:
@@ -185,7 +186,7 @@ def test_a_template_import_cut_short_leaves_no_half_template(
 
 
 def test_a_template_export_cut_short_keeps_the_old_file(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: pathlib.Path,
 ) -> None:
@@ -207,7 +208,7 @@ def test_a_template_export_cut_short_keeps_the_old_file(
 
 
 def test_a_cut_short_cache_file_is_not_reused(
-    profile: hardware_profile.HardwareProfile, tmp_path: pathlib.Path
+    profile: rust_device_map.HardwareProfile, tmp_path: pathlib.Path
 ) -> None:
     src = tmp_path / "photo.png"
     image = QtGui.QImage(20, 10, QtGui.QImage.Format.Format_ARGB32)
@@ -224,7 +225,7 @@ def test_a_cut_short_cache_file_is_not_reused(
 
 
 def test_the_cache_is_written_through_the_safe_writer(
-    profile: hardware_profile.HardwareProfile,
+    profile: rust_device_map.HardwareProfile,
     tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

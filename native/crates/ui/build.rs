@@ -24,6 +24,12 @@ fn main() {
             "src/hidhide_model.rs",
             // H12 (History window)
             "src/history_model.rs",
+            // H23 (Device Mapping Editor)
+            "src/mapped_model.rs",
+            "src/device_map_options_model.rs",
+            "src/hardware_profile_model.rs",
+            "src/device_photo_model.rs",
+            "src/space_key_model.rs",
             // H22 (Home status cards, Configure Module's list)
             "src/module_model.rs",
             // H24 (binding pages)
@@ -69,6 +75,9 @@ fn main() {
         .cpp_file("src/whats_new_model.cpp")
         // H7
         .cpp_file("src/options_window.cpp")
+        // H23
+        .cpp_file("src/device_map_live.cpp")
+        .cpp_file("src/space_key.cpp")
         // H22
         .cpp_file("src/module_model_live.cpp")
         // H24
