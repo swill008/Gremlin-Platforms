@@ -1781,6 +1781,14 @@ impl PyViewerBackend {
         extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
     ) -> T {
         with_gil(|py| {
+            // The claimed lists dropped since the last call: Python forgets their devices
+            // first (this call holds the GIL; a live list's entry is never touched).
+            let gone = crate::input_viewer_window::take_dropped();
+            if !gone.is_empty() {
+                if let Err(e) = self.backend.bind(py).call_method1("forget_owners", (gone,)) {
+                    log::error!("vJoy Viewer: forget_owners raised: {}", e.value(py));
+                }
+            }
             run(self.backend.bind(py), py)
                 .and_then(extract)
                 .unwrap_or_else(|e| {

@@ -112,6 +112,10 @@ impl ClaimedList {
         }
     }
 
+    pub fn owner(&self) -> u64 {
+        self.owner
+    }
+
     pub fn guid(&self) -> &str {
         &self.guid
     }

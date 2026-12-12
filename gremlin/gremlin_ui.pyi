@@ -356,6 +356,8 @@ class ViewerBackend:
         self, owner: int, guid: str
     ) -> tuple[list[int], int, int, int] | None:
         """(axis numbers, axis count, button count, hat count), or None."""
+    def forget_owners(self, owners: list[int]) -> None:
+        """The claimed lists that were dropped: forget what they kept."""
     def claim_rows(
         self, owner: int, device_name: str, guid: str
     ) -> list[tuple[str, int, str]] | None:

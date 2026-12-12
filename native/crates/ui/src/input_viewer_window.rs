@@ -159,6 +159,20 @@ pub trait ViewerBackend: Send + Sync {
 pub mod claimed;
 pub mod live_state;
 
+/// Owners (claimed lists) that were dropped: Python forgets what it kept for them at its
+/// next call, which already holds the GIL (no Python call in `Drop`).
+static DROPPED: Mutex<Vec<u64>> = Mutex::new(Vec::new());
+
+/// A claimed list was dropped.
+pub fn owner_dropped(owner: u64) {
+    lock(&DROPPED).push(owner);
+}
+
+/// The dropped owners not yet told to Python.
+pub fn take_dropped() -> Vec<u64> {
+    std::mem::take(&mut *lock(&DROPPED))
+}
+
 /// The roles of `ViewerDeviceModel`.
 pub const VIEWER_ROLES: [&str; 4] = ["guid", "name", "pairLabel", "mapped"];
 

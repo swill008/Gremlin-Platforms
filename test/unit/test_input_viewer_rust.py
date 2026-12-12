@@ -246,3 +246,59 @@ def test_the_guard_sees_the_thread_the_slot_runs_on(
         QtCore.QCoreApplication.processEvents()
     ours = [on_main for what, on_main in ran if what == "PairLiveThrottle._on_event"]
     assert ours == [True]
+
+
+def _claimed_fakes(monkeypatch: pytest.MonkeyPatch) -> None:
+    from gremlin.modules import hardware
+
+    device = types.SimpleNamespace(
+        axis_map=[], axis_count=0, button_count=2, hat_count=0
+    )
+    monkeypatch.setattr(hardware, "device_info", lambda guid: device)
+    import gremlin.input_cache as input_cache
+
+    monkeypatch.setattr(
+        input_cache,
+        "DeviceDatabase",
+        lambda: types.SimpleNamespace(get_mapping=lambda d: None),
+    )
+    rust_install._ViewerBackend._claimed_devices.clear()
+
+
+def test_a_hundred_live_claimed_lists_keep_their_devices(
+    qapp: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A live list's device is never evicted (the Python model kept its own until it
+    # died).
+    _claimed_fakes(monkeypatch)
+    models = []
+    try:
+        for n in range(100):
+            model = rust_viewer.ModuleClaimedInputModel()
+            model.guid = f"{{00000000-0000-0000-0000-{n:012d}}}"
+            models.append(model)
+        assert all(model._device for model in models)
+        assert len(rust_install._ViewerBackend._claimed_devices) == 100
+    finally:
+        for model in models:
+            model.delete()
+
+
+def test_a_dropped_claimed_list_is_forgotten_at_the_next_call(
+    qapp: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _claimed_fakes(monkeypatch)
+    keep = rust_viewer.ModuleClaimedInputModel()
+    gone = rust_viewer.ModuleClaimedInputModel()
+    try:
+        keep.guid = "{00000000-0000-0000-0000-000000000001}"
+        gone.guid = "{00000000-0000-0000-0000-000000000002}"
+        assert len(rust_install._ViewerBackend._claimed_devices) == 2
+        gone.delete()
+        # Nothing yet: no Python call in the drop.
+        assert len(rust_install._ViewerBackend._claimed_devices) == 2
+        keep.deviceName = "x"  # a backend call
+        assert len(rust_install._ViewerBackend._claimed_devices) == 1
+        assert keep._device
+    finally:
+        keep.delete()

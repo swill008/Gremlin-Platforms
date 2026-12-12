@@ -1042,6 +1042,14 @@ impl Default for ModuleClaimedInputModelRust {
     }
 }
 
+impl Drop for ModuleClaimedInputModelRust {
+    fn drop(&mut self) {
+        // No Python call here: the owner goes on a list the next backend call works off.
+        let owner = self.list.lock().unwrap_or_else(|e| e.into_inner()).owner();
+        win::owner_dropped(owner);
+    }
+}
+
 impl cxx_qt::Initialize for qobject::ModuleClaimedInputModel {
     fn initialize(self: Pin<&mut Self>) {
         qobject::viewer_register_claimed(&self);

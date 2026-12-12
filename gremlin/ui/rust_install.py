@@ -1545,9 +1545,8 @@ class _ViewerBackend:
     # ---- the claimed inputs (ModuleClaimedInputModel) ----
 
     # The device and its input names each claimed list read, by the list ("owner"): kept
-    # for that list's `claim_rows` and `description` as the Python model kept them.
-    # Lists that are gone leave their entry; the oldest go past 64 (a page makes one
-    # or two).
+    # for that list's `claim_rows` and `description` as the Python model kept them,
+    # until the list is dropped (the Rust side tells `forget_owners` at its next call).
     _claimed_devices: dict = {}
 
     @classmethod
@@ -1567,14 +1566,18 @@ class _ViewerBackend:
             return None
         cls._claimed_devices.pop(owner, None)
         cls._claimed_devices[owner] = (device, mapping)
-        while len(cls._claimed_devices) > 64:
-            cls._claimed_devices.pop(next(iter(cls._claimed_devices)))
         return (
             [int(axis.axis_index) for axis in device.axis_map],
             int(device.axis_count),
             int(device.button_count),
             int(device.hat_count),
         )
+
+    @classmethod
+    def forget_owners(cls, owners: list[int]) -> None:
+        """The claimed lists that were dropped: what they kept goes with them."""
+        for owner in owners:
+            cls._claimed_devices.pop(owner, None)
 
     @classmethod
     def claim_rows(
