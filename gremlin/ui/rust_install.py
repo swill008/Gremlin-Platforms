@@ -1544,10 +1544,16 @@ class _ViewerBackend:
 
     # ---- the claimed inputs (ModuleClaimedInputModel) ----
 
+    # The device and its input names each claimed list read, by the list ("owner"): kept
+    # for that list's `claim_rows` and `description` as the Python model kept them.
+    # Lists that are gone leave their entry; the oldest go past 64 (a page makes one
+    # or two).
     _claimed_devices: dict = {}
 
     @classmethod
-    def read_device(cls, guid: str) -> tuple[list[int], int, int, int] | None:
+    def read_device(
+        cls, owner: int, guid: str
+    ) -> tuple[list[int], int, int, int] | None:
         """The device and its input names, read now and kept for `claim_rows` and
         `description`: (axis numbers, axis count, button count, hat count)."""
         from gremlin.input_cache import DeviceDatabase
@@ -1557,9 +1563,12 @@ class _ViewerBackend:
             device = hardware.device_info(guid)
             mapping = DeviceDatabase().get_mapping(device)
         except Exception:
-            cls._claimed_devices.pop(guid, None)
+            cls._claimed_devices.pop(owner, None)
             return None
-        cls._claimed_devices[guid] = (device, mapping)
+        cls._claimed_devices.pop(owner, None)
+        cls._claimed_devices[owner] = (device, mapping)
+        while len(cls._claimed_devices) > 64:
+            cls._claimed_devices.pop(next(iter(cls._claimed_devices)))
         return (
             [int(axis.axis_index) for axis in device.axis_map],
             int(device.axis_count),
@@ -1569,7 +1578,7 @@ class _ViewerBackend:
 
     @classmethod
     def claim_rows(
-        cls, device_name: str, guid: str
+        cls, owner: int, device_name: str, guid: str
     ) -> list[tuple[str, int, str]] | None:
         from gremlin import common
         from gremlin.modules import store
@@ -1584,7 +1593,7 @@ class _ViewerBackend:
         if not doc:
             return None
         claim = read_claim(doc)
-        mapping = cls._claimed_devices.get(guid, (None, None))[1]
+        mapping = cls._claimed_devices.get(owner, (None, None))[1]
         out: list[tuple[str, int, str]] = []
         for kind in ("axis", "button", "hat"):
             for hid in claim_ids(claim, kind):
@@ -1603,12 +1612,14 @@ class _ViewerBackend:
         return out
 
     @classmethod
-    def description(cls, guid: str, kind: str, hw_id: int, mode: str) -> str:
+    def description(
+        cls, owner: int, guid: str, kind: str, hw_id: int, mode: str
+    ) -> str:
         from gremlin import shared_state
         from gremlin.modules.claim import type_of
         from gremlin.ui.device import _description_from_item
 
-        device = cls._claimed_devices.get(guid, (None, None))[0]
+        device = cls._claimed_devices.get(owner, (None, None))[0]
         profile = shared_state.current_profile
         if device is None or profile is None:
             return ""
@@ -1701,6 +1712,17 @@ class _ViewerBackend:
         return out
 
     @staticmethod
+    def assert_main(what: str) -> str | None:
+        """`threads.assert_main(what)`: what it raised ("Type: message"), else None."""
+        from gremlin import threads
+
+        try:
+            threads.assert_main(what)
+        except Exception as e:
+            return f"{type(e).__name__}: {e}"
+        return None
+
+    @staticmethod
     def runtime_active() -> bool:
         from gremlin import shared_state
 
@@ -1721,7 +1743,9 @@ def _hat_xy(direction: object) -> tuple[int, int]:
 
 def live_event_args(
     event: object,
-) -> tuple[str, str, str, int | None, float | None, bool, int, int]:
+) -> tuple[
+    str, str, str, int | None, str, float, str, float | None, bool, int, int
+]:
     """An input module event as the Rust DeviceLiveState takes it: the device key, the
     device as a lower-case UUID text ("" when it is none), "axis" / "button" / "hat" /
     "other", its number (None when it is not one), an axis value (None when none
@@ -1759,6 +1783,16 @@ def live_event_args(
                 value = float(number)
             except (TypeError, ValueError):
                 value = None
+    # A button's or hat's row is `axis_count + identifier - 1`: how that reads.
+    number_kind, number, number_error = "int", 0.0, ""
+    raw_number = getattr(event, "identifier", None)
+    try:
+        probe = 0 + raw_number - 1  # type: ignore[operator]
+        if isinstance(raw_number, float):
+            number_kind, number = "float", float(raw_number)
+        del probe
+    except Exception as e:
+        number_kind, number_error = "error", f"{type(e).__name__}: {e}"
     pressed = bool(getattr(event, "is_pressed", False)) if word == "button" else False
     hat = _hat_xy(getattr(event, "value", None)) if word == "hat" else (0, 0)
     return (
@@ -1766,6 +1800,9 @@ def live_event_args(
         device_uuid,
         word,
         identifier,
+        number_kind,
+        number,
+        number_error,
         value,
         pressed,
         hat[0],
@@ -1858,14 +1895,27 @@ def _viewer_state_forward(module: object) -> object:
     from gremlin import input_thread
 
     def forward(event: object) -> None:
-        (key, device_uuid, word, identifier, value, pressed, hat_x, hat_y) = (
-            live_event_args(event)
-        )
+        (
+            key,
+            device_uuid,
+            word,
+            identifier,
+            number_kind,
+            number,
+            number_error,
+            value,
+            pressed,
+            hat_x,
+            hat_y,
+        ) = live_event_args(event)
         module.viewer_live_event(  # type: ignore[attr-defined]
             key,
             device_uuid,
             word,
             identifier,
+            number_kind,
+            number,
+            number_error,
             value,
             pressed,
             hat_x,

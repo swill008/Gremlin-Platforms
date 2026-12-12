@@ -148,16 +148,18 @@ void gremlin_ui_viewer_event(const QString& device_key, const QString& kind,
 }
 
 void gremlin_ui_viewer_live_event(const QString& device_key, const QString& device_uuid,
-                                  const QString& kind, const QString& identifier, double value,
-                                  bool has_value, bool pressed, int32_t hat_x, int32_t hat_y,
-                                  bool queued)
+                                  const QString& kind, const QString& identifier,
+                                  const QString& number_kind, double number,
+                                  const QString& number_error, double value, bool has_value,
+                                  bool pressed, int32_t hat_x, int32_t hat_y, bool queued)
 {
     const auto type = queued ? Qt::QueuedConnection : Qt::AutoConnection;
     for (const auto& p : copy(states())) {
         if (QObject* o = p.data()) {
             QMetaObject::invokeMethod(
                 o, "_onEvent", type, Q_ARG(QString, device_key), Q_ARG(QString, device_uuid),
-                Q_ARG(QString, kind), Q_ARG(QString, identifier), Q_ARG(double, value),
+                Q_ARG(QString, kind), Q_ARG(QString, identifier), Q_ARG(QString, number_kind),
+                Q_ARG(double, number), Q_ARG(QString, number_error), Q_ARG(double, value),
                 Q_ARG(bool, has_value), Q_ARG(bool, pressed), Q_ARG(int, hat_x),
                 Q_ARG(int, hat_y));
         }

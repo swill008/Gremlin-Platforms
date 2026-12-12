@@ -41,9 +41,10 @@ void gremlin_ui_viewer_event(const QString& device_key, const QString& kind,
 // One input module event for every DeviceLiveState (`identifier` as text, "" when it has
 // none; `device_uuid` the event's device as UUID text, "" when it has none); `queued` as above.
 void gremlin_ui_viewer_live_event(const QString& device_key, const QString& device_uuid,
-                                  const QString& kind, const QString& identifier, double value,
-                                  bool has_value, bool pressed, int32_t hat_x, int32_t hat_y,
-                                  bool queued);
+                                  const QString& kind, const QString& identifier,
+                                  const QString& number_kind, double number,
+                                  const QString& number_error, double value, bool has_value,
+                                  bool pressed, int32_t hat_x, int32_t hat_y, bool queued);
 
 // A Run started or stopped: every DeviceLiveState asks again whether it is locked.
 void gremlin_ui_viewer_run(bool queued);

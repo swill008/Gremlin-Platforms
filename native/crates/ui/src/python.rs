@@ -1724,16 +1724,21 @@ fn viewer_event(
 
 /// An input module event for the live device states (any thread): the event's device key
 /// (`guid_key`), its device as UUID text ("" when it has none), "axis" / "button" / "hat" /
-/// other, its number (None when it is not one), an axis value (None when none), a button's
-/// state, a hat's (x, y) and whether the connection is a queued one.
+/// other, its number as `int()` reads it (None when it is not one), the number as arithmetic
+/// reads it ("int", "float" with its value, or "error" with Python's `Type: message`), an
+/// axis value (None when none), a button's state, a hat's (x, y) and whether the connection
+/// is a queued one.
 #[pyfunction]
-#[pyo3(signature = (device_key, device_uuid, kind, identifier, value, pressed, hat_x, hat_y, queued = false))]
+#[pyo3(signature = (device_key, device_uuid, kind, identifier, number_kind, number, number_error, value, pressed, hat_x, hat_y, queued = false))]
 #[allow(clippy::too_many_arguments)]
 fn viewer_live_event(
     device_key: &str,
     device_uuid: &str,
     kind: &str,
     identifier: Option<i64>,
+    number_kind: &str,
+    number: f64,
+    number_error: &str,
     value: Option<f64>,
     pressed: bool,
     hat_x: i64,
@@ -1745,6 +1750,7 @@ fn viewer_live_event(
         device_uuid,
         kind,
         identifier,
+        (number_kind, number, number_error),
         value,
         pressed,
         (hat_x, hat_y),
@@ -1916,11 +1922,11 @@ impl ViewerBackend for PyViewerBackend {
         )
     }
 
-    fn read_device(&self, guid: &str) -> Option<DeviceShape> {
+    fn read_device(&self, owner: u64, guid: &str) -> Option<DeviceShape> {
         self.call(
             "read_device",
             None,
-            |b, _| b.call_method1("read_device", (guid,)),
+            |b, _| b.call_method1("read_device", (owner, guid)),
             |v| {
                 v.extract::<Option<(Vec<i64>, i64, i64, i64)>>()
                     .map(|shape| {
@@ -1937,20 +1943,25 @@ impl ViewerBackend for PyViewerBackend {
         )
     }
 
-    fn claim_rows(&self, device_name: &str, guid: &str) -> Option<Vec<(String, i64, String)>> {
+    fn claim_rows(
+        &self,
+        owner: u64,
+        device_name: &str,
+        guid: &str,
+    ) -> Option<Vec<(String, i64, String)>> {
         self.call(
             "claim_rows",
             None,
-            |b, _| b.call_method1("claim_rows", (device_name, guid)),
+            |b, _| b.call_method1("claim_rows", (owner, device_name, guid)),
             |v| v.extract(),
         )
     }
 
-    fn description(&self, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
+    fn description(&self, owner: u64, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
         self.call(
             "description",
             String::new(),
-            |b, _| b.call_method1("description", (guid, kind, hw_id, mode)),
+            |b, _| b.call_method1("description", (owner, guid, kind, hw_id, mode)),
             |v| v.extract(),
         )
     }
@@ -2017,6 +2028,15 @@ impl ViewerBackend for PyViewerBackend {
                             .collect()
                     })
             },
+        )
+    }
+
+    fn assert_main(&self, what: &str) -> Option<String> {
+        self.call(
+            "assert_main",
+            None,
+            |b, _| b.call_method1("assert_main", (what,)),
+            |v| v.extract(),
         )
     }
 

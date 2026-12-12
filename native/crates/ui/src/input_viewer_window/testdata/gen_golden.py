@@ -263,16 +263,34 @@ def snapshot(live, emitted):
     }
 
 
+def at_pair(live):
+    """What a reader sees at the moment of a signal."""
+    return [
+        live._stamp, live._axis_stamp, live._button_stamp, live._hat_stamp,
+        [live.axisValue(i) for i in PROBES_AXIS],
+        [live.buttonValue(i) for i in PROBES_BUTTON],
+        [live.vjoyAxisValue(g, i) for g, i in PROBES_VJOY],
+        [live.vjoyButtonValue(g, i) for g, i in PROBES_VJOY],
+    ]
+
+
 def run_scenario(steps):
     live = pl.PairLiveThrottle()
     emitted: list[str] = []
-    live.stampChanged.connect(lambda: emitted.append("stamp"))
-    live.axisStampChanged.connect(lambda: emitted.append("axis"))
-    live.buttonStampChanged.connect(lambda: emitted.append("button"))
-    live.hatStampChanged.connect(lambda: emitted.append("hat"))
+    seen_at: list = []
+
+    def tell(name):
+        emitted.append(name)
+        seen_at.append([name, at_pair(live)])
+
+    live.stampChanged.connect(lambda: tell("stamp"))
+    live.axisStampChanged.connect(lambda: tell("axis"))
+    live.buttonStampChanged.connect(lambda: tell("button"))
+    live.hatStampChanged.connect(lambda: tell("hat"))
     out = []
     for step in steps:
         emitted.clear()
+        seen_at.clear()
         op = step["op"]
         rec = {"op": op}
         if op == "world":
@@ -300,6 +318,7 @@ def run_scenario(steps):
             live._on_event(event)
             rec["event"] = adapt(event)
         rec["after"] = snapshot(live, emitted)
+        rec["after"]["at"] = [list(x) for x in seen_at]
         out.append(rec)
     live.deleteLater()
     return out
@@ -571,14 +590,22 @@ def claimed_snapshot(model, emitted):
 def run_claimed(steps):
     model = mi.ModuleClaimedInputModel()
     emitted: list[str] = []
-    model.guidChanged.connect(lambda: emitted.append("guid"))
-    model.deviceNameChanged.connect(lambda: emitted.append("deviceName"))
-    model.countChanged.connect(lambda: emitted.append("count"))
-    model.modelReset.connect(lambda: emitted.append("reset"))
-    model.dataChanged.connect(lambda *a: emitted.append("data"))
+    seen_at: list = []
+
+    def tell(name):
+        emitted.append(name)
+        seen_at.append([name, model.count, model._guid, model._device_name])
+
+    model.guidChanged.connect(lambda: tell("guid"))
+    model.deviceNameChanged.connect(lambda: tell("deviceName"))
+    model.countChanged.connect(lambda: tell("count"))
+    model.modelAboutToBeReset.connect(lambda: tell("aboutToReset"))
+    model.modelReset.connect(lambda: tell("reset"))
+    model.dataChanged.connect(lambda *a: tell("data"))
     out = []
     for step in steps:
         emitted.clear()
+        seen_at.clear()
         op = step["op"]
         rec = {"op": op}
         if op == "world":
@@ -606,6 +633,7 @@ def run_claimed(steps):
         elif op == "reload":
             model.reload()
         rec["after"] = claimed_snapshot(model, emitted)
+        rec["after"]["at"] = [list(x) for x in seen_at]
         # What Python's labels were for every claimed id, as the backend hands them over.
         rec["claim_rows"] = None
         doc = DOC.get(model._device_name, {}) if model._device_name else {}
@@ -755,11 +783,21 @@ def live_snapshot(live, emitted):
 def run_live(steps):
     live = ls.DeviceLiveState()
     emitted: list[str] = []
+    seen_at: list = []
+
+    def tell(name):
+        emitted.append(name)
+        seen_at.append(
+            [name, live._guid, live._stamp, bool(live.property("driven")),
+             [live.valueAt(i) for i in range(8)], live._poll.isActive()]
+        )
+
     for name in ("guid", "deviceName", "liveWhileActive", "stamp", "locked", "driven"):
-        getattr(live, f"{name}Changed").connect(lambda name=name: emitted.append(name))
+        getattr(live, f"{name}Changed").connect(lambda name=name: tell(name))
     out = [{"op": "start", "locked": bool(live.property("locked")), "after": live_snapshot(live, [])}]
     for step in steps:
         emitted.clear()
+        seen_at.clear()
         op = step["op"]
         rec = {"op": op}
         if op == "world":
@@ -796,7 +834,10 @@ def run_live(steps):
             rec["value"] = step["value"]
         elif op == "event":
             event = live_raw_event(step["e"])
-            live._on_event(event)
+            try:
+                live._on_event(event)
+            except Exception as e:  # what the Python slot raised
+                rec["raised"] = f"{type(e).__name__}: {e}"
             rec["event"] = list(ri.live_event_args(event))
         elif op == "flush":
             live._timer.stop()
@@ -806,6 +847,7 @@ def run_live(steps):
         elif op == "run":
             live._on_run_started(True, "")
         rec["after"] = live_snapshot(live, emitted)
+        rec["after"]["at"] = [list(x) for x in seen_at]
         out.append(rec)
     live._poll.stop()
     live.deleteLater()
@@ -857,6 +899,16 @@ LIVE = {
         ev(S1, "hat", 3, value=[1, 1]),
         ev(S1, "hat", 2, value=None),
         ev(S1, "other", 1),
+        ev(S1, "button", "2", pressed=True),
+        ev(S1, "button", None, pressed=True),
+        ev(S1, "button", 2.0, pressed=True),
+        ev(S1, "button", 99.0, pressed=True),
+        ev(S1, "button", True, pressed=True),
+        ev(S1, "hat", "1", value=[1, 0]),
+        ev(S1, "hat", 4.0, value=[1, 0]),
+        ev(S1, "hat", 1.0, value=[1, 0]),
+        ev(S1, "hat", 2.5, value=[1, 0]),
+        ev(S1, "axis", 1.0, value=0.5),
         ev(SX, "button", 1, pressed=True),
         {"op": "world", **{k: v for k, v in world(runtime=True).items() if k != "op"}},
         ev(S1, "button", 2, pressed=True),

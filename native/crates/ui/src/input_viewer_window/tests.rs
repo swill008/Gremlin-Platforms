@@ -70,13 +70,18 @@ impl ViewerBackend for Fake {
     fn plugged_in(&self, _guid: &str, _name: &str) -> bool {
         true
     }
-    fn read_device(&self, _guid: &str) -> Option<claimed::DeviceShape> {
+    fn read_device(&self, _owner: u64, _guid: &str) -> Option<claimed::DeviceShape> {
         self.shape.lock().unwrap().clone()
     }
-    fn claim_rows(&self, _device_name: &str, _guid: &str) -> Option<Vec<(String, i64, String)>> {
+    fn claim_rows(
+        &self,
+        _owner: u64,
+        _device_name: &str,
+        _guid: &str,
+    ) -> Option<Vec<(String, i64, String)>> {
         self.claim.lock().unwrap().clone()
     }
-    fn description(&self, _guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
+    fn description(&self, _owner: u64, _guid: &str, kind: &str, hw_id: i64, mode: &str) -> String {
         // The golden fixture's item: none for button 3.
         if kind == "button" && hw_id == 3 {
             String::new()
@@ -103,6 +108,9 @@ impl ViewerBackend for Fake {
     }
     fn runtime_active(&self) -> bool {
         *self.runtime.lock().unwrap()
+    }
+    fn assert_main(&self, _what: &str) -> Option<String> {
+        None
     }
 }
 
@@ -298,29 +306,41 @@ fn live_event(v: &Value) -> LiveEvent {
     }
 }
 
-fn emitted(fx: &Effects) -> Vec<&'static str> {
-    let mut out = Vec::new();
-    if fx.stamp {
-        out.push("stamp");
-    }
-    if fx.axis {
-        out.push("axis");
-    }
-    if fx.button {
-        out.push("button");
-    }
-    if fx.hat {
-        out.push("hat");
-    }
-    out
-}
-
 fn floats(v: &Value) -> Vec<f64> {
     v.as_array()
         .unwrap()
         .iter()
         .map(|x| x.as_f64().unwrap())
         .collect()
+}
+
+const PAIR_SIGNALS: [(Note, &str); 4] = [
+    (Note::Stamp, "stamp"),
+    (Note::Axis, "axis"),
+    (Note::Button, "button"),
+    (Note::Hat, "hat"),
+];
+
+/// What a reader sees at the moment of a signal (the generator's `at_pair`).
+fn at_pair(st: &Mutex<PairLive>, axis: &[i64], button: &[i64], vjoy: &[(String, i64)]) -> Value {
+    let s = st.lock().unwrap();
+    serde_json::json!([
+        s.stamp(),
+        s.axis_stamp(),
+        s.button_stamp(),
+        s.hat_stamp(),
+        axis.iter().map(|i| s.axis_value(*i)).collect::<Vec<_>>(),
+        button
+            .iter()
+            .map(|i| s.button_value(*i))
+            .collect::<Vec<_>>(),
+        vjoy.iter()
+            .map(|(g, i)| s.vjoy_axis_value(g, *i))
+            .collect::<Vec<_>>(),
+        vjoy.iter()
+            .map(|(g, i)| s.vjoy_button_value(g, *i))
+            .collect::<Vec<_>>(),
+    ])
 }
 
 #[test]
@@ -344,14 +364,27 @@ fn the_live_values_follow_python_step_by_step() {
         .collect();
     for (name, steps) in g["pair_live"].as_object().unwrap() {
         let fake = Fake::default();
-        let mut live = PairLive::new();
+        let st = Mutex::new(PairLive::default());
         // What a started flush timer and poll timer are, as the model keeps them.
-        let mut flush_on = false;
-        let mut poll_on = false;
+        let flush_on = std::cell::Cell::new(false);
+        let poll_on = std::cell::Cell::new(false);
         for (n, step) in steps.as_array().unwrap().iter().enumerate() {
             let at = format!("{name} step {n} ({})", s(&step["op"]));
             let after = &step["after"];
-            let fx = match step["op"].as_str().unwrap() {
+            let mut seen: Vec<(&'static str, Value)> = Vec::new();
+            let mut emit = |note: Note| match note {
+                Note::StartFlush => {
+                    assert!(!flush_on.get(), "{at}: a second start of the running step");
+                    flush_on.set(true);
+                }
+                Note::PollStart => poll_on.set(true),
+                Note::PollStop => poll_on.set(false),
+                _ => {
+                    let word = PAIR_SIGNALS.iter().find(|(n, _)| *n == note).unwrap().1;
+                    seen.push((word, at_pair(&st, &axis_ids, &button_ids, &vjoy)));
+                }
+            };
+            match step["op"].as_str().unwrap() {
                 "world" => {
                     *fake.running.lock().unwrap() = step["running"].as_bool().unwrap();
                     let mut state = HashMap::new();
@@ -365,47 +398,50 @@ fn the_live_values_follow_python_step_by_step() {
                         state.insert(vid.parse::<i64>().unwrap(), rows);
                     }
                     *fake.state.lock().unwrap() = state;
-                    Effects::default()
                 }
                 "set_guid" => {
                     *fake.hardware.lock().unwrap() = step["hardware"].as_str().map(String::from);
                     *fake.watched.lock().unwrap() = watched_of(after);
-                    live.set_guid(&fake, &s(&step["guid"]))
+                    pair_set_guid(&st, &fake, &s(&step["guid"]), &mut emit);
                 }
                 "refresh" => {
                     *fake.watched.lock().unwrap() = watched_of(after);
-                    live.refresh_vjoy_ids(&fake)
+                    pair_refresh_vjoy_ids(&st, &fake, &mut emit);
                 }
-                "poll" => live.poll_vjoy(&fake),
+                "poll" => pair_poll_vjoy(&st, &fake, &mut emit),
                 "flush" => {
-                    flush_on = false;
-                    live.flush()
+                    flush_on.set(false);
+                    pair_flush(&st, &mut emit);
                 }
-                "event" => live.on_event(&live_event(&step["event"])),
+                "event" => pair_on_event(&st, &live_event(&step["event"]), &mut emit),
                 other => panic!("unknown step {other}"),
-            };
-            if fx.start_flush {
-                assert!(!flush_on, "{at}: a second start of the running step");
-                flush_on = true;
             }
-            match fx.poll {
-                Poll::Start => poll_on = true,
-                Poll::Stop => poll_on = false,
-                Poll::Keep => {}
-            }
-            let want_emitted: Vec<String> =
-                after["emitted"].as_array().unwrap().iter().map(s).collect();
-            assert_eq!(emitted(&fx), want_emitted, "{at}: signals");
+            let want: Vec<String> = after["emitted"].as_array().unwrap().iter().map(s).collect();
             assert_eq!(
-                flush_on,
+                seen.iter()
+                    .map(|(w, _)| (*w).to_string())
+                    .collect::<Vec<_>>(),
+                want,
+                "{at}: signals"
+            );
+            for ((_, state), want_at) in seen.iter().zip(after["at"].as_array().unwrap()) {
+                assert_eq!(
+                    state, &want_at[1],
+                    "{at}: what a reader sees at {}",
+                    want_at[0]
+                );
+            }
+            assert_eq!(
+                flush_on.get(),
                 after["flush"].as_bool().unwrap(),
                 "{at}: flush timer"
             );
             assert_eq!(
-                poll_on,
+                poll_on.get(),
                 after["poll"].as_bool().unwrap(),
                 "{at}: poll timer"
             );
+            let live = st.lock().unwrap();
             let stamps = after["stamps"].as_array().unwrap();
             assert_eq!(
                 [
@@ -477,22 +513,25 @@ fn watched_of(after: &Value) -> Vec<(String, i64)> {
 fn an_empty_guid_asks_for_no_vjoy_devices() {
     let fake = Fake::default();
     *fake.watched.lock().unwrap() = vec![("k".into(), 1)];
-    let mut live = PairLive::new();
-    let fx = live.set_guid(&fake, "");
-    assert_eq!(fx.poll, Poll::Stop);
-    assert!(fx.stamp);
-    let fx = live.set_guid(&fake, "{x}");
-    assert_eq!(fx.poll, Poll::Start);
+    let st = Mutex::new(PairLive::default());
+    let mut notes = Vec::new();
+    pair_set_guid(&st, &fake, "", &mut |n| notes.push(n));
+    assert_eq!(notes, [Note::PollStop, Note::Stamp]);
+    notes.clear();
+    pair_set_guid(&st, &fake, "{x}", &mut |n| notes.push(n));
+    assert_eq!(notes, [Note::PollStart, Note::Stamp]);
     // Already polling: nothing to start again.
-    assert_eq!(live.refresh_vjoy_ids(&fake).poll, Poll::Keep);
+    notes.clear();
+    pair_refresh_vjoy_ids(&st, &fake, &mut |n| notes.push(n));
+    assert!(notes.is_empty());
 }
 
 #[test]
 fn a_hat_event_without_a_pair_of_numbers_lights_the_hat() {
     let fake = Fake::default();
     *fake.hardware.lock().unwrap() = Some("abc".into());
-    let mut live = PairLive::new();
-    live.set_guid(&fake, "abc");
+    let st = Mutex::new(PairLive::default());
+    pair_set_guid(&st, &fake, "abc", &mut |_| {});
     let hat = |value| LiveEvent {
         device_key: "abc".into(),
         kind: EventKind::Hat,
@@ -501,15 +540,16 @@ fn a_hat_event_without_a_pair_of_numbers_lights_the_hat() {
         pressed: None,
         hat: Some(value),
     };
-    assert!(
-        live.on_event(&hat(HatValue::Pair(Some((0.0, f64::NAN)))))
-            .hat
-    );
-    assert_eq!(live.hat_value(1), 1.0);
-    live.on_event(&hat(HatValue::Pair(Some((0.0, 0.0)))));
-    assert_eq!(live.hat_value(1), 0.0);
-    live.on_event(&hat(HatValue::Pair(None)));
-    assert_eq!(live.hat_value(1), 1.0);
+    let mut notes = Vec::new();
+    pair_on_event(&st, &hat(HatValue::Pair(Some((0.0, f64::NAN)))), &mut |n| {
+        notes.push(n)
+    });
+    assert_eq!(notes, [Note::Hat]);
+    assert_eq!(st.lock().unwrap().hat_value(1), 1.0);
+    pair_on_event(&st, &hat(HatValue::Pair(Some((0.0, 0.0)))), &mut |_| {});
+    assert_eq!(st.lock().unwrap().hat_value(1), 0.0);
+    pair_on_event(&st, &hat(HatValue::Pair(None)), &mut |_| {});
+    assert_eq!(st.lock().unwrap().hat_value(1), 1.0);
 }
 
 #[test]
@@ -545,17 +585,15 @@ fn the_editor_device_list_is_python_s_order() {
     }
 }
 
-fn claimed_notes(notes: &[claimed::Note]) -> Vec<&'static str> {
-    notes
-        .iter()
-        .map(|n| match n {
-            claimed::Note::Reset => "reset",
-            claimed::Note::Count => "count",
-            claimed::Note::Guid => "guid",
-            claimed::Note::DeviceName => "deviceName",
-            claimed::Note::Data => "data",
-        })
-        .collect()
+fn claimed_word(note: claimed::Note) -> &'static str {
+    match note {
+        claimed::Note::BeginReset => "aboutToReset",
+        claimed::Note::EndReset => "reset",
+        claimed::Note::Count => "count",
+        claimed::Note::Guid => "guid",
+        claimed::Note::DeviceName => "deviceName",
+        claimed::Note::Data => "data",
+    }
 }
 
 fn shape_of(v: &Value) -> Option<claimed::DeviceShape> {
@@ -580,7 +618,7 @@ fn the_claimed_list_follows_python_step_by_step() {
     let g = golden();
     for (name, steps) in g["claimed"].as_object().unwrap() {
         let fake = Fake::default();
-        let mut list = claimed::ClaimedList::default();
+        let st = Mutex::new(claimed::ClaimedList::new(1));
         for (n, step) in steps.as_array().unwrap().iter().enumerate() {
             let at = format!("{name} step {n} ({})", s(&step["op"]));
             *fake.shape.lock().unwrap() = shape_of(&step["device_shape"]);
@@ -589,19 +627,42 @@ fn the_claimed_list_follows_python_step_by_step() {
                     .map(|r| (s(&r[0]), r[1].as_i64().unwrap(), s(&r[2])))
                     .collect()
             });
-            let notes = match step["op"].as_str().unwrap() {
-                "world" => Vec::new(),
-                "guid" => list.set_guid(&fake, &s(&step["value"])),
-                "name" => list.set_device_name(&fake, &s(&step["value"])),
-                "mode" => list.set_mode(&fake, &s(&step["value"])),
-                "devlist" => list.device_list_changed(&fake),
-                "item" => list.refresh_one(),
-                "reload" => list.reload(&fake),
-                other => panic!("unknown step {other}"),
+            let mut seen: Vec<(&'static str, Value)> = Vec::new();
+            let mut emit = |note: claimed::Note| {
+                let l = st.lock().unwrap();
+                seen.push((
+                    claimed_word(note),
+                    serde_json::json!([l.count(), l.guid(), l.device_name()]),
+                ));
             };
+            match step["op"].as_str().unwrap() {
+                "world" => {}
+                "guid" => claimed::set_guid(&st, &fake, &s(&step["value"]), &mut emit),
+                "name" => claimed::set_device_name(&st, &fake, &s(&step["value"]), &mut emit),
+                "mode" => claimed::set_mode(&st, &fake, &s(&step["value"]), &mut emit),
+                "devlist" => claimed::device_list_changed(&st, &fake, &mut emit),
+                "item" => claimed::refresh_one(&st, &mut emit),
+                "reload" => claimed::reload(&st, &fake, &mut emit),
+                other => panic!("unknown step {other}"),
+            }
             let after = &step["after"];
             let want: Vec<String> = after["emitted"].as_array().unwrap().iter().map(s).collect();
-            assert_eq!(claimed_notes(&notes), want, "{at}: signals");
+            assert_eq!(
+                seen.iter()
+                    .map(|(w, _)| (*w).to_string())
+                    .collect::<Vec<_>>(),
+                want,
+                "{at}: signals"
+            );
+            for ((_, state), want_at) in seen.iter().zip(after["at"].as_array().unwrap()) {
+                let want_state = serde_json::json!([want_at[1], want_at[2], want_at[3]]);
+                assert_eq!(
+                    state, &want_state,
+                    "{at}: what a reader sees at {}",
+                    want_at[0]
+                );
+            }
+            let list = st.lock().unwrap();
             let rows = after["rows"].as_array().unwrap();
             assert_eq!(list.count(), rows.len(), "{at}: count");
             assert_eq!(
@@ -662,20 +723,17 @@ fn uuids_are_extracted_as_python_does() {
     }
 }
 
-fn live_notes(notes: &[live_state::Note]) -> Vec<&'static str> {
+fn live_word(note: live_state::Note) -> Option<&'static str> {
     use live_state::Note::*;
-    notes
-        .iter()
-        .filter_map(|n| match n {
-            Guid => Some("guid"),
-            DeviceName => Some("deviceName"),
-            LiveWhileActive => Some("liveWhileActive"),
-            Stamp => Some("stamp"),
-            Locked => Some("locked"),
-            Driven => Some("driven"),
-            StartFlush | PollStart | PollStop => None,
-        })
-        .collect()
+    match note {
+        Guid => Some("guid"),
+        DeviceName => Some("deviceName"),
+        LiveWhileActive => Some("liveWhileActive"),
+        Stamp => Some("stamp"),
+        Locked => Some("locked"),
+        Driven => Some("driven"),
+        StartFlush | PollStart | PollStop => None,
+    }
 }
 
 fn live_device_of(v: &Value) -> live_state::LiveDevice {
@@ -701,24 +759,47 @@ fn live_device_of(v: &Value) -> live_state::LiveDevice {
 
 #[test]
 fn the_live_state_follows_python_step_by_step() {
-    use live_state::{Kind as EKind, LiveEvent as LEvent, LiveState, Note};
+    use live_state::{Kind as EKind, LiveEvent as LEvent, LiveState, Note, Number};
     let g = golden();
     for (name, steps) in g["live_state"].as_object().unwrap() {
         let fake = Fake::default();
-        let mut live = LiveState::new(&fake);
-        let mut flush_on = false;
-        let mut poll_on = false;
+        let st = Mutex::new(LiveState::default());
+        live_state::start(&st, &fake);
+        let flush_on = std::cell::Cell::new(false);
+        let poll_on = std::cell::Cell::new(false);
         for (n, step) in steps.as_array().unwrap().iter().enumerate() {
             let op = s(&step["op"]);
             let at = format!("{name} step {n} ({op})");
-            let notes = match op.as_str() {
+            let mut seen: Vec<(&'static str, Value)> = Vec::new();
+            let mut raised: Option<String> = None;
+            let mut emit = |note: Note| match note {
+                Note::StartFlush => {
+                    assert!(!flush_on.get(), "{at}: the step started twice");
+                    flush_on.set(true);
+                }
+                Note::PollStart => poll_on.set(true),
+                Note::PollStop => poll_on.set(false),
+                other => {
+                    let l = st.lock().unwrap();
+                    seen.push((
+                        live_word(other).unwrap(),
+                        serde_json::json!([
+                            l.guid(),
+                            l.stamp(),
+                            l.driven(),
+                            (0..8).map(|i| l.value_at(i)).collect::<Vec<_>>(),
+                            // Whether the poll timer is on is the test's flag.
+                        ]),
+                    ));
+                }
+            };
+            match op.as_str() {
                 "start" => {
                     assert_eq!(
-                        live.locked(&fake),
+                        live_state::locked(&st, &fake),
                         step["locked"].as_bool().unwrap(),
                         "{at}"
                     );
-                    Vec::new()
                 }
                 "world" => {
                     *fake.running.lock().unwrap() = step["running"].as_bool().unwrap();
@@ -742,15 +823,23 @@ fn the_live_state_follows_python_step_by_step() {
                             present: true,
                         })
                         .collect();
-                    Vec::new()
                 }
                 "set_guid" => {
                     *fake.live_dev.lock().unwrap() = step.get("device").map(live_device_of);
-                    live.set_guid(&fake, &s(&step["value"]))
+                    live_state::set_guid(&st, &fake, &s(&step["value"]), &mut emit);
                 }
-                "set_name" => live.set_device_name(&fake, &s(&step["value"])),
-                "set_live" => live.set_live_while_active(&fake, step["value"].as_bool().unwrap()),
-                "set_locked" => live.set_locked(&fake, step["value"].as_bool().unwrap()),
+                "set_name" => {
+                    live_state::set_device_name(&st, &fake, &s(&step["value"]), &mut emit)
+                }
+                "set_live" => live_state::set_live_while_active(
+                    &st,
+                    &fake,
+                    step["value"].as_bool().unwrap(),
+                    &mut emit,
+                ),
+                "set_locked" => {
+                    live_state::set_locked(&st, &fake, step["value"].as_bool().unwrap(), &mut emit)
+                }
                 "event" => {
                     let e = &step["event"];
                     let kind = match e[2].as_str().unwrap() {
@@ -759,65 +848,78 @@ fn the_live_state_follows_python_step_by_step() {
                         "hat" => EKind::Hat,
                         _ => EKind::Other,
                     };
-                    live.on_event(
-                        &fake,
-                        &LEvent {
-                            device_key: s(&e[0]),
-                            device_uuid: s(&e[1]),
-                            kind,
-                            identifier: e[3].as_i64(),
-                            value: e[4].as_f64(),
-                            pressed: e[5].as_bool().unwrap(),
-                            hat: (e[6].as_i64().unwrap(), e[7].as_i64().unwrap()),
-                        },
-                    )
+                    let number = match e[4].as_str().unwrap() {
+                        "float" => Number::Float(e[5].as_f64().unwrap()),
+                        "error" => Number::Error(s(&e[6])),
+                        _ => Number::Int(e[3].as_i64().unwrap_or(0)),
+                    };
+                    let ev = LEvent {
+                        device_key: s(&e[0]),
+                        device_uuid: s(&e[1]),
+                        kind,
+                        identifier: e[3].as_i64(),
+                        number,
+                        value: e[7].as_f64(),
+                        pressed: e[8].as_bool().unwrap(),
+                        hat: (e[9].as_i64().unwrap(), e[10].as_i64().unwrap()),
+                    };
+                    raised = live_state::on_event(&st, &fake, &ev, &mut emit).err();
                 }
-                "flush" => live.flush_axes(&fake),
-                "poll" => live.poll_output(&fake),
+                "flush" => {
+                    flush_on.set(false);
+                    live_state::flush_axes(&st, &fake, &mut emit);
+                }
+                "poll" => live_state::poll_output(&st, &fake, &mut emit),
                 "devlist" => {
                     *fake.live_dev.lock().unwrap() = step.get("device").map(live_device_of);
-                    live.device_list_changed(&fake)
+                    live_state::device_list_changed(&st, &fake, &mut emit);
                 }
-                "run" => live.notify_locked(&fake),
+                "run" => live_state::notify_locked(&st, &fake, &mut emit),
                 other => panic!("unknown step {other}"),
-            };
-            if op == "flush" {
-                flush_on = false;
             }
-            for note in &notes {
-                match note {
-                    Note::StartFlush => {
-                        assert!(!flush_on, "{at}: the step started twice");
-                        flush_on = true;
-                    }
-                    Note::PollStart => poll_on = true,
-                    Note::PollStop => poll_on = false,
-                    _ => {}
-                }
-            }
+            assert_eq!(
+                raised.as_deref(),
+                step["raised"].as_str(),
+                "{at}: what Python raised"
+            );
             let after = &step["after"];
             let want: Vec<String> = after["emitted"].as_array().unwrap().iter().map(s).collect();
-            assert_eq!(live_notes(&notes), want, "{at}: signals");
             assert_eq!(
-                flush_on,
+                seen.iter()
+                    .map(|(w, _)| (*w).to_string())
+                    .collect::<Vec<_>>(),
+                want,
+                "{at}: signals"
+            );
+            let no_signals = Vec::new();
+            let at_list = after["at"].as_array().unwrap_or(&no_signals);
+            for ((_, state), want_at) in seen.iter().zip(at_list) {
+                let want_state =
+                    serde_json::json!([want_at[1], want_at[2], want_at[3], want_at[4]]);
+                assert_eq!(
+                    state, &want_state,
+                    "{at}: what a reader sees at {}",
+                    want_at[0]
+                );
+            }
+            assert_eq!(
+                flush_on.get(),
                 after["flush"].as_bool().unwrap(),
                 "{at}: flush timer"
             );
             assert_eq!(
-                poll_on,
+                poll_on.get(),
                 after["poll"].as_bool().unwrap(),
                 "{at}: poll timer"
             );
+            let locked = live_state::locked(&st, &fake);
+            let live = st.lock().unwrap();
             assert_eq!(
                 i64::from(live.stamp()),
                 after["stamp"].as_i64().unwrap(),
                 "{at}: stamp"
             );
-            assert_eq!(
-                live.locked(&fake),
-                after["locked"].as_bool().unwrap(),
-                "{at}: locked"
-            );
+            assert_eq!(locked, after["locked"].as_bool().unwrap(), "{at}: locked");
             assert_eq!(
                 live.driven(),
                 after["driven"].as_bool().unwrap(),

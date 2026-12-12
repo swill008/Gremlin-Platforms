@@ -200,3 +200,49 @@ def test_a_notice_from_another_thread_reaches_the_models_queued(
         assert resets == [threading.main_thread().ident]
     finally:
         devices.delete()
+
+
+def test_a_wrong_thread_ends_the_slot_and_is_logged(
+    card: rust_viewer.PairLiveThrottle,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Python's slot started with threads.assert_main; with the guard raising (tests),
+    # the slot ended there: nothing changes and the error is logged
+    # (RUST-H8-SLOT-RAISE).
+    from gremlin import threads
+
+    def guard(what: str) -> None:
+        if what == "PairLiveThrottle._on_event":
+            raise threads.WrongThread(f"{what} must run on the main thread")
+
+    monkeypatch.setattr(threads, "assert_main", guard)
+    input_thread.set_inline(True)
+    InputModuleRuntime().event.emit(_event(5))
+    assert card.buttonValue(5) == 0.0
+    assert any(
+        "_onEvent raised: WrongThread: PairLiveThrottle._on_event must run on the main"
+        in record.getMessage()
+        for record in caplog.records
+    )
+
+
+def test_the_guard_sees_the_thread_the_slot_runs_on(
+    card: rust_viewer.PairLiveThrottle, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gremlin import threads
+
+    ran: list[tuple[str, bool]] = []
+    monkeypatch.setattr(
+        threads,
+        "assert_main",
+        lambda what: ran.append(
+            (what, threading.current_thread() is threading.main_thread())
+        ),
+    )
+    input_thread.set_inline(False)
+    _emit_from_worker(_event(6))
+    for _ in range(3):
+        QtCore.QCoreApplication.processEvents()
+    ours = [on_main for what, on_main in ran if what == "PairLiveThrottle._on_event"]
+    assert ours == [True]

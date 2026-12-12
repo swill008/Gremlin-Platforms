@@ -128,14 +128,19 @@ pub trait ViewerBackend: Send + Sync {
     fn viewer_device_rows(&self) -> Vec<ViewerRow>;
     /// Whether a device map can show now (`hardware.plugged_in`).
     fn plugged_in(&self, guid: &str, name: &str) -> bool;
-    /// The shape of a device for the claimed list (`hardware.device_info`), `None` when it
-    /// cannot be read (unplugged).
-    fn read_device(&self, guid: &str) -> Option<claimed::DeviceShape>;
+    /// The shape of a device for the claimed list of model `owner` (`hardware.device_info`),
+    /// kept for that model's later calls; `None` when it cannot be read (unplugged).
+    fn read_device(&self, owner: u64, guid: &str) -> Option<claimed::DeviceShape>;
     /// The claimed inputs of a module file with their shown names, in the order axes,
     /// buttons, hats: (kind, number, name); `None` when the module file has no content.
-    fn claim_rows(&self, device_name: &str, guid: &str) -> Option<Vec<(String, i64, String)>>;
+    fn claim_rows(
+        &self,
+        owner: u64,
+        device_name: &str,
+        guid: &str,
+    ) -> Option<Vec<(String, i64, String)>>;
     /// The description of one claimed input in a mode ("" when it has none).
-    fn description(&self, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String;
+    fn description(&self, owner: u64, guid: &str, kind: &str, hw_id: i64, mode: &str) -> String;
     /// The device a live state follows (`guid` as given, `incoming` its UUID text), `None`
     /// when it cannot be read.
     fn live_device(&self, guid: &str, incoming: &str) -> Option<live_state::LiveDevice>;
@@ -147,6 +152,8 @@ pub trait ViewerBackend: Send + Sync {
     fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<live_state::StateEntry>;
     /// Whether a profile is running (`shared_state.runtime_active`).
     fn runtime_active(&self) -> bool;
+    /// `threads.assert_main(what)`: `Some("Type: message")` when it raised (a test's guard).
+    fn assert_main(&self, what: &str) -> Option<String>;
 }
 
 pub mod claimed;
@@ -346,28 +353,28 @@ impl MappedList {
     }
 }
 
-/// What the model must do after a step: signals to emit and timers to start or stop.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Effects {
-    pub stamp: bool,
-    pub axis: bool,
-    pub button: bool,
-    pub hat: bool,
+/// What happens in a step, in the order Python did it: the signal or timer action at the
+/// point it came (a reader of the model sees the state of that point).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Note {
+    Stamp,
+    Axis,
+    Button,
+    Hat,
     /// Start the single-shot 50 ms axis repaint step.
-    pub start_flush: bool,
-    pub poll: Poll,
+    StartFlush,
+    /// Start the vJoy poll timer.
+    PollStart,
+    /// Stop the vJoy poll timer.
+    PollStop,
 }
 
-/// The vJoy poll timer.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Poll {
-    #[default]
-    Keep,
-    Start,
-    Stop,
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// One card's live values (`PairLiveThrottle`).
+/// One card's live values (`PairLiveThrottle`). Steps are free functions over the shared
+/// state so that no lock is held while a signal is sent or Python is called.
 #[derive(Debug, Clone, Default)]
 pub struct PairLive {
     guid: String,
@@ -389,10 +396,6 @@ pub struct PairLive {
 }
 
 impl PairLive {
-    pub fn new() -> PairLive {
-        PairLive::default()
-    }
-
     pub fn guid(&self) -> &str {
         &self.guid
     }
@@ -411,138 +414,6 @@ impl PairLive {
 
     pub fn hat_stamp(&self) -> i32 {
         self.hat_stamp
-    }
-
-    /// The guid is set (always, even to the same text): values are forgotten, the vJoy devices
-    /// looked up again and the stamp bumped.
-    pub fn set_guid(&mut self, be: &dyn ViewerBackend, text: &str) -> Effects {
-        self.guid = text.to_string();
-        self.hardware = be.hardware_key(&self.guid);
-        self.hw_axis.clear();
-        self.hw_button.clear();
-        self.hw_hat.clear();
-        self.vj_axis.clear();
-        self.vj_button.clear();
-        self.watch = if self.guid.is_empty() {
-            None
-        } else {
-            Some(guid_key(&self.guid))
-        };
-        let mut fx = self.refresh_vjoy_ids(be);
-        self.stamp += 1;
-        fx.stamp = true;
-        fx
-    }
-
-    /// The vJoy devices this source's wires send to, polled while there are any.
-    pub fn refresh_vjoy_ids(&mut self, be: &dyn ViewerBackend) -> Effects {
-        self.vjoy_ids = if self.guid.is_empty() {
-            Vec::new()
-        } else {
-            be.watched_vjoy(&self.guid)
-        };
-        let mut fx = Effects::default();
-        if self.vjoy_ids.is_empty() {
-            self.poll_active = false;
-            fx.poll = Poll::Stop;
-        } else if !self.poll_active {
-            self.poll_active = true;
-            fx.poll = Poll::Start;
-        }
-        fx
-    }
-
-    /// One tick of the vJoy poll.
-    pub fn poll_vjoy(&mut self, be: &dyn ViewerBackend) -> Effects {
-        let mut axes: HashMap<(String, i64), f64> = HashMap::new();
-        let mut buttons: HashMap<(String, i64), f64> = HashMap::new();
-        if be.gremlin_running() {
-            for (key, vid) in self.vjoy_ids.clone() {
-                for (kind, ident, value) in be.vjoy_state(vid) {
-                    let target = if kind == "axis" {
-                        &mut axes
-                    } else {
-                        &mut buttons
-                    };
-                    target.insert((key.clone(), ident), value);
-                }
-            }
-        }
-        let mut fx = Effects::default();
-        if axes != self.vj_axis {
-            self.vj_axis = axes;
-            self.axis_stamp += 1;
-            fx.axis = true;
-        }
-        if buttons != self.vj_button {
-            self.vj_button = buttons;
-            self.button_stamp += 1;
-            fx.button = true;
-        }
-        fx
-    }
-
-    /// The repaint step ran: one repaint for the axis values that came meanwhile.
-    pub fn flush(&mut self) -> Effects {
-        self.flush_active = false;
-        let mut fx = Effects::default();
-        if self.axis_dirty {
-            self.axis_dirty = false;
-            self.axis_stamp += 1;
-            fx.axis = true;
-        }
-        fx
-    }
-
-    /// One input module event.
-    pub fn on_event(&mut self, ev: &LiveEvent) -> Effects {
-        let mut fx = Effects::default();
-        if self.watch.as_deref() != Some(ev.device_key.as_str()) {
-            return fx;
-        }
-        if self.hardware.as_deref() != Some(ev.device_key.as_str()) {
-            return fx;
-        }
-        match ev.kind {
-            EventKind::Axis => {
-                let (Some(value), Some(ident)) = (ev.value, ev.identifier) else {
-                    return fx;
-                };
-                self.hw_axis.insert(ident, value);
-                self.axis_dirty = true;
-                if !self.flush_active {
-                    self.flush_active = true;
-                    fx.start_flush = true;
-                }
-            }
-            EventKind::Button => {
-                let (Some(ident), Some(pressed)) = (ev.identifier, ev.pressed) else {
-                    return fx;
-                };
-                self.hw_button
-                    .insert(ident, if pressed { 1.0 } else { 0.0 });
-                self.button_stamp += 1;
-                fx.button = true;
-            }
-            EventKind::Hat => {
-                let Some(ident) = ev.identifier else {
-                    return fx;
-                };
-                let on = match &ev.hat {
-                    Some(HatValue::Pair(Some((a, b)))) => *a != 0.0 || *b != 0.0,
-                    Some(HatValue::Pair(None)) => true,
-                    Some(HatValue::Single { neutral }) => !*neutral,
-                    // `getattr(event, "value", None)`: no value at all is None, which is
-                    // neutral.
-                    None => false,
-                };
-                self.hw_hat.insert(ident, if on { 1.0 } else { 0.0 });
-                self.hat_stamp += 1;
-                fx.hat = true;
-            }
-            EventKind::Other => {}
-        }
-        fx
     }
 
     pub fn axis_value(&self, identifier: i64) -> f64 {
@@ -569,6 +440,183 @@ impl PairLive {
             .get(&(guid_key(vjoy_guid), identifier))
             .copied()
             .unwrap_or(0.0)
+    }
+}
+
+/// The guid is set (always, even to the same text): values are forgotten, the vJoy devices
+/// looked up again and the stamp bumped.
+pub fn pair_set_guid(
+    st: &Mutex<PairLive>,
+    be: &dyn ViewerBackend,
+    text: &str,
+    emit: &mut dyn FnMut(Note),
+) {
+    let hardware = be.hardware_key(text);
+    {
+        let mut s = lock(st);
+        s.guid = text.to_string();
+        s.hardware = hardware;
+        s.hw_axis.clear();
+        s.hw_button.clear();
+        s.hw_hat.clear();
+        s.vj_axis.clear();
+        s.vj_button.clear();
+        s.watch = if text.is_empty() {
+            None
+        } else {
+            Some(guid_key(text))
+        };
+    }
+    pair_refresh_vjoy_ids(st, be, emit);
+    lock(st).stamp += 1;
+    emit(Note::Stamp);
+}
+
+/// The vJoy devices this source's wires send to, polled while there are any.
+pub fn pair_refresh_vjoy_ids(
+    st: &Mutex<PairLive>,
+    be: &dyn ViewerBackend,
+    emit: &mut dyn FnMut(Note),
+) {
+    let guid = lock(st).guid.clone();
+    let ids = if guid.is_empty() {
+        Vec::new()
+    } else {
+        be.watched_vjoy(&guid)
+    };
+    let note = {
+        let mut s = lock(st);
+        s.vjoy_ids = ids;
+        if s.vjoy_ids.is_empty() {
+            s.poll_active = false;
+            Some(Note::PollStop)
+        } else if !s.poll_active {
+            s.poll_active = true;
+            Some(Note::PollStart)
+        } else {
+            None
+        }
+    };
+    if let Some(n) = note {
+        emit(n);
+    }
+}
+
+/// One tick of the vJoy poll.
+pub fn pair_poll_vjoy(st: &Mutex<PairLive>, be: &dyn ViewerBackend, emit: &mut dyn FnMut(Note)) {
+    let ids = lock(st).vjoy_ids.clone();
+    let mut axes: HashMap<(String, i64), f64> = HashMap::new();
+    let mut buttons: HashMap<(String, i64), f64> = HashMap::new();
+    if be.gremlin_running() {
+        for (key, vid) in ids {
+            for (kind, ident, value) in be.vjoy_state(vid) {
+                let target = if kind == "axis" {
+                    &mut axes
+                } else {
+                    &mut buttons
+                };
+                target.insert((key.clone(), ident), value);
+            }
+        }
+    }
+    let axis_changed = {
+        let mut s = lock(st);
+        if axes != s.vj_axis {
+            s.vj_axis = axes;
+            s.axis_stamp += 1;
+            true
+        } else {
+            false
+        }
+    };
+    if axis_changed {
+        emit(Note::Axis);
+    }
+    let button_changed = {
+        let mut s = lock(st);
+        if buttons != s.vj_button {
+            s.vj_button = buttons;
+            s.button_stamp += 1;
+            true
+        } else {
+            false
+        }
+    };
+    if button_changed {
+        emit(Note::Button);
+    }
+}
+
+/// The repaint step ran: one repaint for the axis values that came meanwhile.
+pub fn pair_flush(st: &Mutex<PairLive>, emit: &mut dyn FnMut(Note)) {
+    let dirty = {
+        let mut s = lock(st);
+        s.flush_active = false;
+        if s.axis_dirty {
+            s.axis_dirty = false;
+            s.axis_stamp += 1;
+            true
+        } else {
+            false
+        }
+    };
+    if dirty {
+        emit(Note::Axis);
+    }
+}
+
+/// One input module event.
+pub fn pair_on_event(st: &Mutex<PairLive>, ev: &LiveEvent, emit: &mut dyn FnMut(Note)) {
+    let note = {
+        let mut s = lock(st);
+        if s.watch.as_deref() != Some(ev.device_key.as_str())
+            || s.hardware.as_deref() != Some(ev.device_key.as_str())
+        {
+            return;
+        }
+        match ev.kind {
+            EventKind::Axis => {
+                let (Some(value), Some(ident)) = (ev.value, ev.identifier) else {
+                    return;
+                };
+                s.hw_axis.insert(ident, value);
+                s.axis_dirty = true;
+                if s.flush_active {
+                    None
+                } else {
+                    s.flush_active = true;
+                    Some(Note::StartFlush)
+                }
+            }
+            EventKind::Button => {
+                let (Some(ident), Some(pressed)) = (ev.identifier, ev.pressed) else {
+                    return;
+                };
+                s.hw_button.insert(ident, if pressed { 1.0 } else { 0.0 });
+                s.button_stamp += 1;
+                Some(Note::Button)
+            }
+            EventKind::Hat => {
+                let Some(ident) = ev.identifier else {
+                    return;
+                };
+                let on = match &ev.hat {
+                    Some(HatValue::Pair(Some((a, b)))) => *a != 0.0 || *b != 0.0,
+                    Some(HatValue::Pair(None)) => true,
+                    Some(HatValue::Single { neutral }) => !*neutral,
+                    // `getattr(event, "value", None)`: no value at all is None, which is
+                    // neutral.
+                    None => false,
+                };
+                s.hw_hat.insert(ident, if on { 1.0 } else { 0.0 });
+                s.hat_stamp += 1;
+                Some(Note::Hat)
+            }
+            EventKind::Other => None,
+        }
+    };
+    if let Some(n) = note {
+        emit(n);
     }
 }
 

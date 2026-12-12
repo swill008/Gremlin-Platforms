@@ -352,13 +352,17 @@ class ViewerBackend:
     def viewer_device_rows(self) -> list[tuple[str, str, str, bool]]:
         """(guid, name, pair label, wired) of each Device Mapping Editor device."""
     def plugged_in(self, guid: str, name: str) -> bool: ...
-    def read_device(self, guid: str) -> tuple[list[int], int, int, int] | None:
+    def read_device(
+        self, owner: int, guid: str
+    ) -> tuple[list[int], int, int, int] | None:
         """(axis numbers, axis count, button count, hat count), or None."""
     def claim_rows(
-        self, device_name: str, guid: str
+        self, owner: int, device_name: str, guid: str
     ) -> list[tuple[str, int, str]] | None:
         """(kind, number, shown name) of each claimed input; None without a file."""
-    def description(self, guid: str, kind: str, hw_id: int, mode: str) -> str: ...
+    def description(
+        self, owner: int, guid: str, kind: str, hw_id: int, mode: str
+    ) -> str: ...
     def live_device(
         self, guid: str, incoming: str
     ) -> tuple[int, list[int], list[tuple[int, int]], int, int, str] | None:
@@ -370,6 +374,8 @@ class ViewerBackend:
     ) -> list[tuple[str, int, float, int, int, bool]]:
         """(kind, number, value, hat x, hat y, present) of the vJoy output module."""
     def runtime_active(self) -> bool: ...
+    def assert_main(self, what: str) -> str | None:
+        """`threads.assert_main(what)`: what it raised, else None."""
 
 def set_viewer_backend(backend: ViewerBackend) -> None:
     """Installs the Python side of the vJoy Viewer (03 S122); replaces an earlier one. A
@@ -402,6 +408,9 @@ def viewer_live_event(
     device_uuid: str,
     kind: str,
     identifier: int | None,
+    number_kind: str,
+    number: float,
+    number_error: str,
     value: float | None,
     pressed: bool,
     hat_x: int,
