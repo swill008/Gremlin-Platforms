@@ -121,6 +121,25 @@ pub trait ModulePicturesOwner: ModuleStoreOwner {
         guid: &str,
         used_refs: Option<&[String]>,
     ) -> Vec<PathBuf>;
+
+    // ---- J2-W9B: what the Device Map editor's store and the photo maker also call ----
+
+    /// `store.folder()`: the modules folder.
+    fn folder(&self) -> PathBuf;
+    /// `store.device_dir(name, guid)`: the device's folder (it may not exist yet).
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf;
+    /// `store.edit_temp_dir(name, guid, owner)`.
+    fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
+    /// `store.staged_dir(name, guid, owner)`: the edit's `added/` folder.
+    fn staged_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
+    /// `store.put_picture_at(dest, src)`.
+    fn put_picture_at(&self, dest: &Path, src: &PictureSrc) -> crate::error::Result<()>;
+    /// `store.named_refs(doc)`: the pictures a module document names, as stored.
+    fn named_refs(&self, doc: &Value) -> BTreeSet<String>;
+    /// `store.remove_device_photo(folder)`: a file that can't go is logged and left.
+    fn remove_device_photo(&self, folder: &Path);
+    /// `store.module_files()`: every device's module file, by folder name.
+    fn module_files(&self) -> Vec<PathBuf>;
 }
 
 // ---- pure rules -------------------------------------------------------------------------
@@ -313,6 +332,30 @@ fn same_bytes(left: &Path, right: &Path) -> bool {
     matches!((fs::read(left), fs::read(right)), (Ok(a), Ok(b)) if a == b)
 }
 
+/// `store.DEVICE_IMAGE_STEM`.
+pub const DEVICE_IMAGE_STEM: &str = "device-image";
+/// `store.IMAGE_EXT`.
+pub const IMAGE_EXT: [&str; 5] = [".png", ".jpg", ".jpeg", ".webp", ".bmp"];
+
+/// `store.device_image_name(src)`: "device-image" and the picked file's extension (one of
+/// `IMAGE_EXT`, else ".jpg"). J2-W9B.
+pub fn device_image_name(src: &str) -> String {
+    let (_, suffix) = stem_suffix(&path_name(src));
+    let suffix = suffix.to_lowercase();
+    let ext = if IMAGE_EXT.contains(&suffix.as_str()) {
+        suffix.as_str()
+    } else {
+        ".jpg"
+    };
+    format!("{DEVICE_IMAGE_STEM}{ext}")
+}
+
+/// `store.read_text(path)`: a module file's text as it is on disk; None when it is missing or
+/// not UTF-8 (damaged). J2-W9B.
+pub fn read_text(path: &Path) -> Option<String> {
+    String::from_utf8(fs::read(path).ok()?).ok()
+}
+
 /// `store.module_file_in(path)`: `<device folder>/module.json`.
 pub fn module_file_in(dir: &Path) -> PathBuf {
     dir.join(MODULE_FILE)
@@ -494,6 +537,16 @@ impl<'a> PictureWorld<'a> {
 
     fn read_path(&self, path: &Path) -> Doc {
         read_doc(path, self.env)
+    }
+
+    /// `store.module_files()`: `<folder>/module.json` of every device folder that has one,
+    /// by folder name (reserved folders left out).
+    pub fn module_files(&self) -> Vec<PathBuf> {
+        modules::read_folders(self.folder)
+            .into_iter()
+            .map(|f| f.path.join(MODULE_FILE))
+            .filter(|p| p.is_file())
+            .collect()
     }
 
     /// `store.device_dirs()`.

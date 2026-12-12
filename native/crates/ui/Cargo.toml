@@ -61,5 +61,8 @@ cxx-qt-build = { workspace = true, optional = true }
 
 [dev-dependencies]
 sha2.workspace = true
+# J2-W9B: the map store golden file lists pictures as a SHA-1 and replays hex bytes.
+sha1.workspace = true
+hex.workspace = true
 # H10: the Search golden file holds float scores that must read back exactly.
 serde_json = { workspace = true, features = ["float_roundtrip"] }
