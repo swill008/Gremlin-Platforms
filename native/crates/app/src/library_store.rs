@@ -15,14 +15,14 @@
 //! OSC. Those have no Rust owner yet (the Logical Device's rows move with the Logical
 //! layout screen in J2 wave 3, OSC's rows with the OSC model), so they are one seam; the
 //! module-store rules are all here.
-// TEMP (TMP-54): removed at J3 (the switch): the `allow(dead_code)` below goes at J3 (the switch): the Library's store
+// TEMP (TMP-59): removed at J3 (the switch): the `allow(dead_code)` below goes at J3 (the switch): the Library's store
 // ports are built and tested here, and `AppContext` builds `LibraryStore` over the real
 // owners at J3.
 #![cfg_attr(
     not(test),
     allow(
         dead_code,
-        reason = "built over the real owners at the switch (J3), TMP-54"
+        reason = "built over the real owners at the switch (J3), TMP-59"
     )
 )]
 
