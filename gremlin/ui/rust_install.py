@@ -1405,3 +1405,260 @@ def install_history(backend: object | None = None) -> None:
     if not _history_connected:
         history.add_written_listener(module.history_written)
         _history_connected = True
+
+
+# ---- OSC Monitor, Home OSC card line, Add window text (H15, 09 S138) -----------
+
+
+def _osc_arg(value: object) -> list[object]:
+    """One message value in the tagged form osc_monitor_window.rs reads:
+    ["b", bool], ["i", int], ["f", repr], ["s", text], ["y", length, float
+    of the bytes or null] or ["o", str(value)]."""
+    if isinstance(value, bool):
+        return ["b", value]
+    if isinstance(value, int):
+        if -(2**63) <= value < 2**63:
+            return ["i", value]
+        return ["o", str(value)]
+    if isinstance(value, float):
+        return ["f", repr(value)]
+    if isinstance(value, str):
+        return ["s", value]
+    if isinstance(value, (bytes, bytearray)):
+        try:
+            number: str | None = repr(float(value))
+        except (TypeError, ValueError):
+            number = None
+        return ["y", len(value), number]
+    return ["o", str(value)]
+
+
+def osc_entry_json(entry: dict) -> str:
+    """One osc_traffic entry as the JSON the Rust Monitor reads."""
+    import json
+    import time
+
+    stamp = float(entry.get("time", 0.0))
+    return json.dumps(
+        {
+            "seq": int(entry.get("seq", 0)),
+            "time": stamp,
+            "utc_offset": int(time.localtime(stamp).tm_gmtoff or 0),
+            "direction": entry.get("direction", "in"),
+            "address": str(entry.get("address", "")),
+            "args": [_osc_arg(v) for v in list(entry.get("args") or [])],
+            "peer": str(entry.get("peer", "")),
+            "matched": [str(m) for m in list(entry.get("matched") or [])],
+        }
+    )
+
+
+def osc_listen_json(info: dict) -> str:
+    """OscRuntime.listenInfo() as the JSON the Rust card reads (texts)."""
+    import json
+
+    reason = info.get("reason")
+    return json.dumps(
+        {
+            "state": info.get("state"),
+            "host": str(info.get("host") or ""),
+            "port": str(info.get("port")),
+            "reason": str(reason) if reason else None,
+        }
+    )
+
+
+def osc_first_value_json(payload: object) -> str:
+    """The first value of an incoming message, tagged for the Rust card: "" for
+    none, ["f", repr], ["y", length] or ["t", str(value)]."""
+    import json
+
+    values = tuple(payload) if isinstance(payload, (tuple, list)) else ()
+    if not values:
+        return ""
+    value = values[0]
+    if isinstance(value, float):
+        return json.dumps(["f", repr(value)])
+    if isinstance(value, (bytes, bytearray)):
+        return json.dumps(["y", len(value)])
+    return json.dumps(["t", str(value)])
+
+
+def _osc_runtime() -> object | None:
+    """OscRuntime(), or None when OSC can't load (traced once, like the old
+    Monitor model)."""
+    import logging
+
+    from gremlin import trace
+
+    try:
+        from gremlin.osc import OscRuntime
+
+        return OscRuntime()
+    except Exception as err:  # noqa: BLE001
+        text = f"Monitor: OSC not loaded ({type(err).__name__}: {err})"
+        trace.log_limited("system", "osc-monitor-runtime", logging.DEBUG, text)
+        trace.osc("setup", text, warning=True, key="monitor-runtime")
+        return None
+
+
+class _OscMonitorBackend:
+    """What the Rust OscMonitorModel needs from Python: the traffic log, the
+    OSC runtime's port holder, the trace and the Allowed senders file."""
+
+    def __init__(self) -> None:
+        self._listening = 0
+
+    @staticmethod
+    def recent() -> str:
+        import json
+
+        from gremlin import osc_traffic
+
+        entries = [json.loads(osc_entry_json(e)) for e in osc_traffic.recent()]
+        return json.dumps(entries)
+
+    def listen(self, on: bool) -> None:
+        from gremlin import osc_traffic
+
+        if on:
+            self._listening += 1
+            if self._listening == 1:
+                osc_traffic.add_listener(self._note)
+        else:
+            self._listening = max(0, self._listening - 1)
+            if self._listening == 0:
+                osc_traffic.remove_listener(self._note)
+
+    @staticmethod
+    def _note(entry: dict) -> None:
+        rust_ui.load().osc_monitor_note(osc_entry_json(entry))
+
+    @staticmethod
+    def hold_open(token: str) -> None:
+        hold = getattr(_osc_runtime(), "hold_open", None)
+        if callable(hold):
+            hold(token)
+
+    @staticmethod
+    def release_open(token: str) -> None:
+        release = getattr(_osc_runtime(), "release_open", None)
+        if callable(release):
+            release(token)
+
+    @staticmethod
+    def paused_note(address: str) -> None:
+        from gremlin import trace
+
+        trace.osc(
+            "setup",
+            f"Monitor paused: {address} not shown",
+            rate=True,
+            key="monitor-paused",
+        )
+
+    @staticmethod
+    def clear() -> None:
+        from gremlin import osc_traffic
+
+        osc_traffic.clear()
+
+    @staticmethod
+    def allow_sender(host: str) -> str:
+        from gremlin.ui import osc_option
+
+        try:
+            ok, why = osc_option.add_sender(host)
+        except OSError:
+            return "Not written. The OSC file could not be saved."
+        return "" if ok else why
+
+
+def install_osc_monitor(backend: object | None = None) -> None:
+    """Connects the Rust OscMonitorModel (OSC Monitor panel and window) to the
+    traffic log, OSC's runtime and the Allowed senders file. The app does it at
+    start-up, before any QML loads; `backend` is for tests."""
+    rust_ui.load().set_osc_monitor_backend(
+        backend if backend is not None else _OscMonitorBackend()
+    )
+
+
+class _OscCardRelay(QtCore.QObject):
+    """Lives on the main thread: the runtime's signals run here, then reach the
+    Rust OscCardStatus models."""
+
+    def __init__(self, runtime: QtCore.QObject) -> None:
+        super().__init__()
+        runtime.listenChanged.connect(self.listen_changed)  # type: ignore[attr-defined]
+        runtime.incoming.connect(self.message)  # type: ignore[attr-defined]
+
+    @QtCore.Slot()
+    def listen_changed(self) -> None:
+        rust_ui.load().osc_card_listen_changed()
+
+    @QtCore.Slot(str, object, object)
+    def message(self, address: str, payload: object, peer: object) -> None:
+        sender = None
+        if isinstance(peer, (tuple, list)) and peer:
+            sender = str(peer[0])
+        rust_ui.load().osc_card_message(address, osc_first_value_json(payload), sender)
+
+
+class _OscCardBackend:
+    """What the Rust OscCardStatus needs from Python: OscRuntime().listenInfo(),
+    and its listenChanged and incoming signals (connected at the first read,
+    as the old model's constructor did)."""
+
+    def __init__(self, runtime: QtCore.QObject | None = None) -> None:
+        self._runtime = runtime
+        self._relay: _OscCardRelay | None = None
+
+    def listen_info(self) -> str:
+        if self._runtime is None:
+            from gremlin.osc import OscRuntime
+
+            self._runtime = OscRuntime()
+        if self._relay is None:
+            self._relay = _OscCardRelay(self._runtime)
+            app = QtCore.QCoreApplication.instance()
+            if app is not None and self._relay.thread() is not app.thread():
+                self._relay.moveToThread(app.thread())
+        return osc_listen_json(self._runtime.listenInfo())  # type: ignore[attr-defined]
+
+
+def install_osc_card(backend: object | None = None) -> None:
+    """Connects the Rust OscCardStatus (Home OSC card line) to the OSC runtime."""
+    rust_ui.load().set_osc_card_backend(
+        backend if backend is not None else _OscCardBackend()
+    )
+
+
+class _OscInfoBackend:
+    """What the Rust OscSettingsInfo needs: OSC's file (osc_device_file)."""
+
+    @staticmethod
+    def settings() -> str:
+        import json
+
+        from gremlin import osc_device_file
+
+        server = osc_device_file.read_server()
+        return json.dumps(
+            {
+                "host": str(server.get("host") or ""),
+                "enabled": bool(server.get("enabled")),
+                "port": str(server.get("port")),
+                "output_enabled": bool(server.get("output_enabled")),
+                "targets": [
+                    f"{t['name']} {t['host']}:{t['port']}"
+                    for t in osc_device_file.read_targets()
+                ],
+            }
+        )
+
+
+def install_osc_info(backend: object | None = None) -> None:
+    """Connects the Rust OscSettingsInfo (OSC Add window) to OSC's file."""
+    rust_ui.load().set_osc_info_backend(
+        backend if backend is not None else _OscInfoBackend()
+    )

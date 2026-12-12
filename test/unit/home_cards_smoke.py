@@ -197,7 +197,9 @@ def main() -> None:
 
     import gremlin.ui.device  # noqa: F401  (Gremlin.Device)
     import gremlin.ui.folder_memory  # noqa: F401  (FilePicker)
-    import gremlin.ui.osc_card_status  # noqa: F401  (OscCardStatus)
+    from gremlin.ui import rust_install
+
+    rust_install.install_osc_card()  # the Rust OscCardStatus (Gremlin.Backend)
     import inert_drivers  # pyright: ignore[reportMissingImports]  (test/)
 
     def result(name: str, value: object) -> None:

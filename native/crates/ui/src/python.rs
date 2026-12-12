@@ -1672,6 +1672,183 @@ impl HistoryBackend for PyHistoryBackend {
     }
 }
 
+// ---- H15: OSC Monitor, Home OSC card line, Add window text (kept apart from the others) ----
+
+use crate::osc_monitor_window::{
+    CardBackend, Entry as OscEntry, InfoBackend, ListenInfo, MonitorBackend,
+    Settings as OscSettings,
+};
+
+/// Installs the Python side of the OSC Monitor (09 S138): one object with the methods
+/// `recent() -> json list of entries`, `listen(on)`, `hold_open(token)`, `release_open(token)`,
+/// `paused_note(address)`, `clear()` and `allow_sender(host) -> str`. Replaces an earlier one.
+#[pyfunction]
+fn set_osc_monitor_backend(backend: Py<PyAny>) {
+    crate::osc_monitor_window::set_monitor_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// The OSC traffic log noted a message (the Python listener, on the main thread): `entry` is
+/// its JSON; every active `OscMonitorModel` takes it.
+#[pyfunction]
+fn osc_monitor_note(entry: &str) {
+    if let Some(entry) = OscEntry::from_json(entry) {
+        crate::osc_monitor_model::note(&entry);
+    }
+}
+
+/// Installs the Python side of the Home OSC card line: an object with `listen_info() -> json`.
+#[pyfunction]
+fn set_osc_card_backend(backend: Py<PyAny>) {
+    crate::osc_monitor_window::set_card_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// The OSC runtime's listen state changed (`listenChanged`, main thread).
+#[pyfunction]
+fn osc_card_listen_changed() {
+    crate::osc_card_model::listen_changed();
+}
+
+/// A message arrived (`incoming`, main thread): its address, the first value tagged
+/// (`osc_first_value_json`; "" for none) and the sender's host.
+#[pyfunction]
+fn osc_card_message(address: &str, first: &str, sender: Option<&str>) {
+    crate::osc_card_model::message(address, first, sender);
+}
+
+/// Installs the Python side of the OSC Add window's Listening text: an object with
+/// `settings() -> json`.
+#[pyfunction]
+fn set_osc_info_backend(backend: Py<PyAny>) {
+    crate::osc_monitor_window::set_info_backend(std::sync::Arc::new(PyOscBackend { backend }));
+}
+
+/// The OSC objects' Python side. A raising call is logged as `<slot> raised: <Type>:
+/// <message>` and reads as nothing (RUST-H8-SLOT-RAISE: the slot ends, the model keeps its
+/// state, like a PySide slot that raised).
+struct PyOscBackend {
+    backend: Py<PyAny>,
+}
+
+impl PyOscBackend {
+    fn call<T>(
+        &self,
+        name: &str,
+        default: T,
+        run: impl for<'py> FnOnce(&Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>>,
+        extract: impl FnOnce(Bound<'_, PyAny>) -> PyResult<T>,
+    ) -> T {
+        with_gil(|py| {
+            run(self.backend.bind(py))
+                .and_then(extract)
+                .unwrap_or_else(|e| {
+                    if is_guard(py, &e) {
+                        panic!("{}", e.value(py));
+                    }
+                    let kind = e
+                        .get_type(py)
+                        .name()
+                        .map_or_else(|_| "Exception".to_owned(), |n| n.to_string());
+                    log::error!("{name} raised: {kind}: {}", e.value(py));
+                    default
+                })
+        })
+    }
+}
+
+impl MonitorBackend for PyOscBackend {
+    fn recent(&self) -> Vec<OscEntry> {
+        let text: String = self.call(
+            "OscMonitorModel.active",
+            "[]".to_owned(),
+            |b| b.call_method0("recent"),
+            |v| v.extract(),
+        );
+        serde_json::from_str::<Vec<serde_json::Value>>(&text)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|v| OscEntry::from_json(&v.to_string()))
+            .collect()
+    }
+
+    fn listen(&self, on: bool) {
+        self.call(
+            "OscMonitorModel.active",
+            (),
+            |b| b.call_method1("listen", (on,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn hold_open(&self, token: &str) {
+        self.call(
+            "OscMonitorModel.active",
+            (),
+            |b| b.call_method1("hold_open", (token,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn release_open(&self, token: &str) {
+        self.call(
+            "OscMonitorModel.active",
+            (),
+            |b| b.call_method1("release_open", (token,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn paused_note(&self, address: &str) {
+        self.call(
+            "OscMonitorModel._on_note",
+            (),
+            |b| b.call_method1("paused_note", (address,)),
+            |_| Ok(()),
+        );
+    }
+
+    fn clear(&self) {
+        self.call(
+            "OscMonitorModel.clear",
+            (),
+            |b| b.call_method0("clear"),
+            |_| Ok(()),
+        );
+    }
+
+    fn allow_sender(&self, host: &str) -> String {
+        self.call(
+            "OscMonitorModel.allowSender",
+            String::new(),
+            |b| b.call_method1("allow_sender", (host,)),
+            |v| v.extract(),
+        )
+    }
+}
+
+impl CardBackend for PyOscBackend {
+    fn listen_info(&self) -> ListenInfo {
+        let text: String = self.call(
+            "OscCardStatus._on_listen",
+            "{}".to_owned(),
+            |b| b.call_method0("listen_info"),
+            |v| v.extract(),
+        );
+        ListenInfo::from_json(&text)
+    }
+}
+
+impl InfoBackend for PyOscBackend {
+    fn settings(&self) -> OscSettings {
+        let text: String = self.call(
+            "OscSettingsInfo.summary",
+            "{}".to_owned(),
+            |b| b.call_method0("settings"),
+            |v| v.extract(),
+        );
+        OscSettings::from_json(&text)
+    }
+}
+
 #[pymodule]
 fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     crate::py_log::install();
@@ -1719,5 +1896,12 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H12 (History window)
     m.add_function(wrap_pyfunction!(set_history_backend, m)?)?;
     m.add_function(wrap_pyfunction!(history_written, m)?)?;
+    // H15 (OSC Monitor, card line, Add window text)
+    m.add_function(wrap_pyfunction!(set_osc_monitor_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_monitor_note, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_card_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_card_listen_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(osc_card_message, m)?)?;
+    m.add_function(wrap_pyfunction!(set_osc_info_backend, m)?)?;
     Ok(())
 }

@@ -130,6 +130,8 @@ impl Driver {
                     self.events.push("active".into());
                 }
             }
+            // The listener is removed on release: an inactive model hears nothing.
+            "note" if !self.st.active() => {}
             "note" => {
                 let e = entry_of(&op["entry"]);
                 let address = e.address.clone();

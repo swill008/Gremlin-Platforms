@@ -108,17 +108,20 @@ def _rows(model: object) -> list[dict]:
 def test_model_notes_filter_pause_clear_outgoing_and_hold_open(
     monkeypatch,  # noqa: ANN001
 ) -> None:
+    import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import osc_traffic
-    from gremlin.ui import osc_monitor_model as mm
 
     _app()
     runtime = FakeRuntime()
-    monkeypatch.setattr(mm, "_runtime", lambda: runtime)
+    rust_osc.patch_runtime(monkeypatch, runtime)
     osc_traffic.clear()
     osc_traffic.note("in", "/old", [1], ("h", 1), ["OSC Button 1"])
-    model = mm.OscMonitorModel()
+    model = rust_osc.OscMonitorModel()
     model.active = True
-    assert runtime.calls == [("hold", model._token)]
+    assert [c[0] for c in runtime.calls] == ["hold"]
+    token = runtime.calls[0][1]
+    assert token.startswith("osc-monitor-")
     assert [r["address"] for r in _rows(model)] == ["/old"]
 
     osc_traffic.note("in", "/fader/1", [0.25], ("10.0.0.5", 8000), [])
@@ -149,7 +152,7 @@ def test_model_notes_filter_pause_clear_outgoing_and_hold_open(
     assert model.rowCount() == 0 and osc_traffic.recent() == []
 
     model.active = False
-    assert runtime.calls[-1] == ("release", model._token)
+    assert runtime.calls[-1] == ("release", token)
     osc_traffic.note("in", "/after/close", [], None, [])
     _pump(lambda: False, 0.1)
     assert model.rowCount() == 0
@@ -157,17 +160,18 @@ def test_model_notes_filter_pause_clear_outgoing_and_hold_open(
 
 
 def test_add_settings_for_no_input_rows_only(monkeypatch) -> None:  # noqa: ANN001
+    import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import osc_traffic
-    from gremlin.ui import osc_monitor_model as mm
 
     _app()
-    monkeypatch.setattr(mm, "_runtime", lambda: None)
+    rust_osc.patch_runtime(monkeypatch, None)
     osc_traffic.clear()
     osc_traffic.note("in", "/fader/2", [-0.5], None, [])
     osc_traffic.note("in", "/btn/3", [1], None, [])
     osc_traffic.note("in", "/scene", ["go"], None, [])
     osc_traffic.note("in", "/known", [1], None, ["OSC Button 2"])
-    model = mm.OscMonitorModel()
+    model = rust_osc.OscMonitorModel()
     model.active = True
     try:
         axis = model.addSettings(0)
@@ -185,17 +189,28 @@ def test_add_settings_for_no_input_rows_only(monkeypatch) -> None:  # noqa: ANN0
         osc_traffic.clear()
 
 
-def test_hover_text_has_the_whole_row() -> None:
-    from gremlin.ui import osc_monitor_model as mm
+def test_hover_text_has_the_whole_row(monkeypatch) -> None:  # noqa: ANN001
+    import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 
-    address = "/custom-variable/gremlin_mode_with_a_long_name/value"
-    out = mm.hover_text({"direction": "out", "address": address,
-                         "args": ["Flight"], "peer": "127.0.0.1:12321"})
-    assert out.splitlines() == [address, "Values: Flight", "To: 127.0.0.1:12321"]
-    got = mm.hover_text({"direction": "in", "address": "/x", "args": [3],
-                         "peer": "10.0.0.9:8000", "matched": []})
-    assert got.splitlines() == ["/x", "Values: 3", "From: 10.0.0.9:8000",
-                                f"Input: {mm.NO_INPUT}"]
+    from gremlin import osc_traffic
+
+    _app()
+    rust_osc.patch_runtime(monkeypatch, None)
+    osc_traffic.clear()
+    model = rust_osc.OscMonitorModel()
+    model.active = True
+    try:
+        address = "/custom-variable/gremlin_mode_with_a_long_name/value"
+        osc_traffic.note("out", address, ["Flight"], ("127.0.0.1", 12321), None)
+        osc_traffic.note("in", "/x", [3], ("10.0.0.9", 8000), [])
+        _pump(lambda: model.rowCount() == 2)
+        out, got = (r["hoverText"] for r in _rows(model))
+        assert out.splitlines() == [address, "Values: Flight", "To: 127.0.0.1:12321"]
+        assert got.splitlines() == ["/x", "Values: 3", "From: 10.0.0.9:8000",
+                                    "Input: no input"]
+    finally:
+        model.active = False
+        osc_traffic.clear()
 
 
 # -- the windows, off-screen in a child process ----------------------------
@@ -216,10 +231,10 @@ def _smoke() -> None:
     from qt_wait import wait_until  # pyright: ignore[reportMissingImports]
 
     from gremlin import osc_traffic
-    from gremlin.ui import osc_monitor_model as mm
+    from gremlin.ui import rust_install
 
     runtime = FakeRuntime()
-    mm._runtime = lambda: runtime  # type: ignore[assignment]
+    rust_install._osc_runtime = lambda: runtime  # type: ignore[assignment]
 
     calls: list[list[object]] = []
 
@@ -249,11 +264,6 @@ def _smoke() -> None:
 
     class FakeSignal(QtCore.QObject):
         inputItemChanged = QtCore.Signal(int)
-
-    class OscSettingsInfo(QtCore.QObject):
-        @QtCore.Slot(result=str)
-        def summary(self) -> str:
-            return "Listening on port 8001."
 
     class OscBulkCapture(QtCore.QObject):
         @QtCore.Slot("QVariant", "QVariant")
@@ -300,7 +310,7 @@ def _smoke() -> None:
         QtCore.QUrl.fromLocalFile(str(_ROOT / "qml" / "Style.qml")),
         "Gremlin.Style", 1, 0, "Style",
     )
-    stand_ins = (OscDeviceManagementModel, OscSettingsInfo, OscBulkCapture)
+    stand_ins = (OscDeviceManagementModel, OscBulkCapture)
     for cls in stand_ins:
         QtQml.qmlRegisterType(cls, "Gremlin.Device", 1, 0, cls.__name__)
     # QML makes them with ModelFactory.create (Gremlin.UI), which looks the
@@ -312,6 +322,10 @@ def _smoke() -> None:
         ta.QML_TYPES[cls.__name__] = cls
     QtQml.qmlRegisterType(WindowPlacement, "Gremlin.UI", 1, 0, "WindowPlacement")
     ta.QML_TYPES["WindowPlacement"] = WindowPlacement
+    # The Rust OSC models (Gremlin.Backend) over the real traffic log and file.
+    rust_install.install_osc_monitor()
+    rust_install.install_osc_card()
+    rust_install.install_osc_info()
     engine = QtQml.QQmlApplicationEngine()
     engine.addImportPath(str(_ROOT / "theme"))
     backend = FakeBackend()

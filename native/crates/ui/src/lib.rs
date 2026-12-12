@@ -87,6 +87,13 @@ pub mod hidhide_model;
 #[cfg(feature = "qt")]
 pub mod history_model;
 
+// H15 (OSC Monitor, Home OSC card line, Add window text)
+#[cfg(feature = "qt")]
+pub mod osc_card_model;
+
+#[cfg(feature = "qt")]
+pub mod osc_monitor_model;
+
 #[cfg(feature = "qt")]
 mod python;
 

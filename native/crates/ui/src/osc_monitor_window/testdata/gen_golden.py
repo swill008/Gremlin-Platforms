@@ -1,5 +1,6 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# ruff: noqa: E501, ANN001, ANN201, ANN202, ANN204, ANN401, PLR0915, C901
 
 """Makes golden.json for osc_monitor_window/tests.rs: what the Python OSC Monitor
 model, Home OSC card line and Add window text (frozen copies in this folder:
@@ -240,7 +241,10 @@ def scenarios() -> list[dict]:
                     traffic.recent_list = list(op.get("recent", []))
                     model.active = op["on"]
                 elif kind == "note":
-                    model._on_note(op["entry"])
+                    # The traffic listener is added on activation and removed on release:
+                    # an inactive model hears nothing.
+                    if model.active:
+                        model._on_note(op["entry"])
                 elif kind == "filter":
                     model.filterText = op["text"]
                 elif kind == "show_out":

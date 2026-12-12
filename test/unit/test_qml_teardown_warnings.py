@@ -58,7 +58,7 @@ class _FakeRuntime:
 def story(j: Journey) -> None:
     from PySide6 import QtCore
 
-    from gremlin.ui import osc_monitor_model as mm
+    from gremlin.ui import rust_install
 
     messages: list[str] = []
     previous = None
@@ -72,7 +72,7 @@ def story(j: Journey) -> None:
     QtCore.QLoggingCategory.setFilterRules("qt.qml.binding.removal.info=true")
 
     runtime = _FakeRuntime()
-    mm._runtime = lambda: runtime  # type: ignore[assignment]
+    rust_install._osc_runtime = lambda: runtime  # type: ignore[assignment]
 
     # 1. The OSC Monitor panel, unfolded (holds the port), then destroyed.
     made = j.ev(

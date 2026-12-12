@@ -24,6 +24,9 @@ fn main() {
             "src/hidhide_model.rs",
             // H12 (History window)
             "src/history_model.rs",
+            // H15 (OSC Monitor, card line, Add window text)
+            "src/osc_monitor_model.rs",
+            "src/osc_card_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
