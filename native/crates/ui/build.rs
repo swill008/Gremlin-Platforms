@@ -13,6 +13,11 @@
 const QT_FILES: &[&str] = &[
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
+    // J2-W1A
+    "src/xbox_setup_model.rs",
+    "src/auto_mapping_tool_modules.rs",
+    "src/search_model.rs",
+    "src/health_model.rs",
 ];
 
 /// C++ files of those models.
@@ -28,7 +33,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/option_models_model.rs",
     "src/update_model.rs",
     "src/whats_new_model.rs",
-    "src/xbox_setup_model.rs",
     // H5 (Calibration window)
     "src/axis_calibration_model.rs",
     "src/module_calibration_model.rs",
@@ -61,12 +65,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/device_library_model.rs",
     // H13 (Screen Saver Mode window)
     "src/screen_saver_model.rs",
-    // H10 (Search window)
-    "src/search_model.rs",
-    // H11 (Health window)
-    "src/health_model.rs",
-    // H18 (Auto Mapping Tool lists)
-    "src/auto_mapping_tool_modules.rs",
     // H20 (Scripts models)
     "src/scripts_model.rs",
     // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
