@@ -176,6 +176,9 @@ def _new_value(case: Case, name: str, current: Any) -> Any:  # noqa: ANN401
         return "/matrix/field"
     if name == "logicalInputIdentifier":
         return _identifier(_logical_control(case.input_type))
+    if isinstance(current, str):
+        # QML only ever sets text (a text field's `text`), never None.
+        return current + "x"
     if isinstance(current, bool):
         return not current
     if isinstance(current, int):
