@@ -20,6 +20,7 @@ mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
 mod module_sources;
+mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;

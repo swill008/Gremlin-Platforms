@@ -1038,6 +1038,11 @@ impl Engine {
         // The Logical Device Loop notice, once per Run (logged and kept: test mode has no
         // notifications, as in Python).
         wiring.set_notice_sink(self.told.wiring_sink());
+        // The Input Monitor (Live Log Reader): each event and the bindings it matched.
+        wiring.set_monitor(Arc::new(crate::monitor_tap::EngineMonitorTap::new(
+            Arc::clone(&self.monitor),
+            self.output.clone(),
+        )));
         wiring.run_scope().set_host(Arc::new(self.input.clone()));
         let weak = self.me.clone();
         wiring.run_scope().set_runner(Arc::new(move || {
@@ -2709,6 +2714,64 @@ mod tests {
         high_button.replace_range(value..value + "<value>5</value>".len(), "<value>99</value>");
         open("button99.xml", &high_button);
         assert_eq!(health(&engine), json!(1), "button 99 is not there");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The Input Monitor (Live Log Reader): while it is on, each input the Run handles is
+    /// recorded with the actions its binding ran, Map to vJoy with where it sends
+    /// (`EventHandler.process_event` -> `input_monitor.record`).
+    #[test]
+    fn the_input_monitor_records_each_input_with_its_bindings_actions() {
+        const PROFILE: &str =
+            include_str!("../../../../test/behaviour/profiles/avjoy_map_to_vjoy.xml");
+        const MODULE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/module.json"
+        );
+        const DEVICE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/vJoy 1/device.json"
+        );
+        const STICK_MODULE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/module.json"
+        );
+        const STICK_DEVICE: &str = include_str!(
+            "../../../../test/behaviour/user/Gremlin Platforms/modules/Test Stick/device.json"
+        );
+        let (engine, dir) = engine("monitor");
+        for (folder, module_json, device_json) in [
+            ("vJoy 1", MODULE, DEVICE),
+            ("Test Stick", STICK_MODULE, STICK_DEVICE),
+        ] {
+            let module = dir.join("modules").join(folder);
+            fs::create_dir_all(&module).unwrap();
+            fs::write(module.join("module.json"), module_json).unwrap();
+            fs::write(module.join("device.json"), device_json).unwrap();
+        }
+        let path = dir.join("p.xml");
+        fs::write(&path, PROFILE).unwrap();
+        engine.open_here(path.to_str().unwrap()).unwrap();
+        engine.run_start().unwrap();
+        let send = |pressed: bool| {
+            let args: Map<String, Value> = serde_json::from_value(json!({
+                "device": "Test Stick", "kind": "button", "id": 1, "value": pressed
+            }))
+            .unwrap();
+            engine.send_input(&args).unwrap();
+        };
+        // Off: nothing is recorded.
+        send(true);
+        send(false);
+        assert!(engine.input_monitor().entries().is_empty());
+        engine.input_monitor().set_enabled(true);
+        send(true);
+        let entries = engine.input_monitor().entries();
+        assert_eq!(entries.len(), 1, "{entries:?}");
+        assert!(
+            entries[0].1.contains("Map to vJoy (vJoy 1 B5"),
+            "{:?}",
+            entries[0].1
+        );
+        engine.run_stop().unwrap();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
