@@ -36,7 +36,17 @@ _ROOT = pathlib.Path(__file__).parents[1]
 # Where the program's Python lives (and joystick_gremlin.py at the top).
 _CODE = ["gremlin", "action_plugins", "vjoy", "vigem", "dill", "test"]
 _QML = ["qml", "theme"]
-_TESTS = ["test/unit", "test/action_interaction", "test/integration", "test/behaviour"]
+_TESTS = [
+    "test/unit", "test/action_interaction", "test/integration", "test/behaviour",
+    "test/qml",
+]
+# The Qt Quick Test runner of the stand-alone QML piece tests (test/qml): any QML
+# or theme file, the tests themselves and the C++ they build in re-run it.
+_QML_PIECES = "test/qml/test_qml_pieces.py"
+_QML_PIECES_FILES = (
+    "native/crates/ui/src/leave_text.cpp",
+    "native/crates/ui/include/gremlin_ui_leave_text.h",
+)
 # Imported by nearly everything: not searched through.
 _HUBS = {"joystick_gremlin", "test.unit.conftest", "test.conftest"}
 # Steps from a changed module to the tests that use it.
@@ -188,6 +198,8 @@ def choose(changed: list[str]) -> tuple[list[str], list[str]]:
     for rel in changed:
         name = rel.split("/")[-1]
         crate = rust_crate_of(rel)
+        if rel.startswith(("qml/", "theme/", "test/qml/")) or rel in _QML_PIECES_FILES:
+            pick(_QML_PIECES, f"{rel} changed")
         if crate is not None:
             # A Rust change: run_tests.py runs cargo test for that crate
             # ("native:<package>"), or the whole workspace ("native").
