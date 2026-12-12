@@ -31,11 +31,10 @@ class AxisRef(EditNoted):
         """A copy of any input identifier (an InputIdentifier from a page)."""
         if source is None:
             return cls()
-        return cls(
-            getattr(source, "device_guid", None),
-            getattr(source, "input_type", None),
-            getattr(source, "input_id", None),
-        )
+        # The one reader of an identifier QObject (others give their attributes).
+        from gremlin.ui import input_identifier
+
+        return cls(*input_identifier.fields(source))
 
     @property
     def is_valid(self) -> bool:

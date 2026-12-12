@@ -61,6 +61,13 @@ pub mod xbox_setup;
 #[cfg(feature = "qt")]
 pub mod option_models_model;
 
+// H25 (main window): InputIdentifier
+#[cfg(feature = "qt")]
+pub mod input_identifier_model;
+
+#[cfg(feature = "qt")]
+pub mod input_identifier_python;
+
 #[cfg(feature = "qt")]
 pub mod update_model;
 

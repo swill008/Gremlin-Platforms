@@ -42,11 +42,11 @@ from gremlin.types import (
     InputType,
     MouseButton,
 )
+from gremlin.ui import input_identifier as ident
 from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.util import MacroRecorder
 
 if TYPE_CHECKING:
@@ -248,30 +248,31 @@ class LogicalDeviceActionModel(AbstractActionModel):
     def _action_type(self) -> str:
         return "logical-device"
 
-    def _get_logical_input_identifier(self) -> InputIdentifier:
+    def _get_logical_input_identifier(self) -> QtCore.QObject:
         input_type, input_id = _shown_logical(
             self._action, self._action.input_type, self._action.input_id
         )
-        return InputIdentifier(
+        return ident.make(
             LogicalDevice.device_guid, input_type, input_id, parent=self
         )
 
-    def _set_logical_input_identifier(self, identifier: InputIdentifier) -> None:
+    def _set_logical_input_identifier(self, identifier: QtCore.QObject) -> None:
+        _guid, new_type, new_id = ident.fields(identifier)
         # The step points at the chosen control's permanent id (D-04-LD-FILE).
-        uid = LogicalDevice().uid_of(identifier.input_type, identifier.input_id)
+        uid = LogicalDevice().uid_of(new_type, new_id)
         if (
-            (identifier.input_type != self._action.input_type)
-            or (identifier.input_id != self._action.input_id)
+            (new_type != self._action.input_type)
+            or (new_id != self._action.input_id)
             or (uid != getattr(self._action, "uid", None))
         ):
-            self._action.input_id = identifier.input_id
-            if identifier.input_type != self._action.input_type:
-                self._action.input_type = identifier.input_type
-                if identifier.input_type == InputType.JoystickAxis:
+            self._action.input_id = new_id
+            if new_type != self._action.input_type:
+                self._action.input_type = new_type
+                if new_type == InputType.JoystickAxis:
                     self._action.value = 0.0
-                elif identifier.input_type == InputType.JoystickButton:
+                elif new_type == InputType.JoystickButton:
                     self._action.value = True  # starts on Pressed (05 S116)
-                elif identifier.input_type == InputType.JoystickHat:
+                elif new_type == InputType.JoystickHat:
                     self._action.value = HatDirection.Center
             _store_logical_uid(self._action, uid)
             self.changed.emit()
@@ -330,7 +331,7 @@ class LogicalDeviceActionModel(AbstractActionModel):
             self.changed.emit()
 
     logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_logical_input_identifier,
         fset=_set_logical_input_identifier,
         notify=changed,

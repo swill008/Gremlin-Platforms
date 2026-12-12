@@ -19,7 +19,6 @@ from gremlin.ui.action_model import (
     SequenceIndex,
 )
 from gremlin.ui.axis_pair_view import AxisView
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import LabelValueSelectionModel
 
 if TYPE_CHECKING:
@@ -75,16 +74,17 @@ class DualAxisDeadzoneModel(ActionModel):
         )
         return self._deadzone_action_list
 
-    def _get_axis(self, idx: int) -> InputIdentifier:
+    def _get_axis(self, idx: int) -> QtCore.QObject:
         return self._axis_views[idx].show(
             self._data.axis1 if idx == 1 else self._data.axis2
         )
 
-    def _set_axis(self, idx: int, value: InputIdentifier) -> None:
+    def _set_axis(self, idx: int, value: QtCore.QObject) -> None:
         # A copy: the page's current input changes after this.
         name = "axis1" if idx == 1 else "axis2"
-        if value != getattr(self._data, name):
-            setattr(self._data, name, AxisRef.of(value))
+        ref = AxisRef.of(value)
+        if ref != getattr(self._data, name):
+            setattr(self._data, name, ref)
             self.modelChanged.emit()
 
     def _get_deadzone(self) -> str:
@@ -128,14 +128,14 @@ class DualAxisDeadzoneModel(ActionModel):
         self.modelChanged.emit()
 
     axis1 = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: DualAxisDeadzoneModel._get_axis(c, 1),
         fset=lambda c, x: DualAxisDeadzoneModel._set_axis(c, 1, x),
         notify=modelChanged,
     )
 
     axis2 = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: DualAxisDeadzoneModel._get_axis(c, 2),
         fset=lambda c, x: DualAxisDeadzoneModel._set_axis(c, 2, x),
         notify=modelChanged,

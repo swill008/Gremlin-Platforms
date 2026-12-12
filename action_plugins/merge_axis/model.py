@@ -18,7 +18,6 @@ from gremlin.ui.action_model import (
     SequenceIndex,
 )
 from gremlin.ui.axis_pair_view import AxisView
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import (
     LabelValueSelectionModel,
     reuse_or_replace_selection_model,
@@ -100,16 +99,17 @@ class MergeAxisModel(ActionModel):
         """Shows the merge action with that id (string UUID) here."""
         axis_pair_view.switch_instance(self, uuid_str, ("axis_in1", "axis_in2"))
 
-    def _get_axis(self, idx: int) -> InputIdentifier:
+    def _get_axis(self, idx: int) -> QtCore.QObject:
         return self._axis_views[idx].show(
             self._data.axis_in1 if idx == 1 else self._data.axis_in2
         )
 
-    def _set_axis(self, idx: int, value: InputIdentifier) -> None:
+    def _set_axis(self, idx: int, value: QtCore.QObject) -> None:
         # A copy: the page's current input changes after this.
         name = "axis_in1" if idx == 1 else "axis_in2"
-        if value != getattr(self._data, name):
-            setattr(self._data, name, AxisRef.of(value))
+        ref = AxisRef.of(value)
+        if ref != getattr(self._data, name):
+            setattr(self._data, name, ref)
             self.modelChanged.emit()
 
     def _get_operation(self) -> str:
@@ -136,14 +136,14 @@ class MergeAxisModel(ActionModel):
     )
 
     firstAxis = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: MergeAxisModel._get_axis(c, 1),
         fset=lambda c, x: MergeAxisModel._set_axis(c, 1, x),
         notify=modelChanged,
     )
 
     secondAxis = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=lambda c: MergeAxisModel._get_axis(c, 2),
         fset=lambda c, x: MergeAxisModel._set_axis(c, 2, x),
         notify=modelChanged,

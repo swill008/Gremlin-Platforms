@@ -11,9 +11,11 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING, Any, cast
 
+from PySide6 import QtCore
+
 from action_plugins.axis_pair import AxisRef, next_label
 from gremlin import util
-from gremlin.ui.device import InputIdentifier
+from gremlin.ui import input_identifier as ident
 from gremlin.ui.profile import (
     LabelValueSelectionModel,
     reuse_or_replace_selection_model,
@@ -28,18 +30,14 @@ class AxisView:
     kept up to date (a new QObject on every read would pile up)."""
 
     def __init__(self, parent: ActionModel) -> None:
-        self._view = InputIdentifier(parent=parent)
+        self._view = ident.make(parent=parent)
 
-    def show(self, ref: Any) -> InputIdentifier:  # noqa: ANN401
-        fields = (
-            getattr(ref, "device_guid", None),
-            getattr(ref, "input_type", None),
-            getattr(ref, "input_id", None),
-        )
+    def show(self, ref: Any) -> QtCore.QObject:  # noqa: ANN401
+        fields = ident.fields(ref)
         view = self._view
-        if (view.device_guid, view.input_type, view.input_id) != fields:
-            view.device_guid, view.input_type, view.input_id = fields
-            view.changed.emit()
+        if ident.fields(view) != fields:
+            # Sets the three parts and sends `changed` once.
+            ident.set_fields(view, *fields)
         return view
 
 

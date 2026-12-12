@@ -16,11 +16,11 @@ from gremlin.logical_device import LogicalDevice
 from gremlin.modules import output
 from gremlin.signal import signal
 from gremlin.types import AxisMode, InputType
+from gremlin.ui import input_identifier as ident
 from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 
 if TYPE_CHECKING:
     from gremlin.base_classes import AbstractActionData
@@ -62,24 +62,25 @@ class MapToLogicalDeviceModel(ActionModel):
             self._parent_sequence_index.index
         ).actionBehavior
 
-    def _get_logical_input_identifier(self) -> InputIdentifier:
-        return InputIdentifier(
+    def _get_logical_input_identifier(self) -> QtCore.QObject:
+        return ident.make(
             LogicalDevice().device_guid,
             self._data.logical_input_type,
             self._data.logical_input_id,
             parent=self,
         )
 
-    def _set_logical_input_identifier(self, identifier: InputIdentifier) -> None:
-        new_identifier = InputIdentifier(
+    def _set_logical_input_identifier(self, identifier: QtCore.QObject) -> None:
+        new_identifier = ident.make(
             LogicalDevice().device_guid,
             self._data.logical_input_type,
             self._data.logical_input_id,
             parent=self,
         )
-        if new_identifier != identifier:
-            self._data.logical_input_id = identifier.input_id
-            self._data.logical_input_type = identifier.input_type
+        if not ident.same(new_identifier, identifier):
+            _guid, new_type, new_id = ident.fields(identifier)
+            self._data.logical_input_id = new_id
+            self._data.logical_input_type = new_type
             self.logicalInputIdentifierChanged.emit()
 
     def _get_logical_input_type(self) -> str:
@@ -114,7 +115,7 @@ class MapToLogicalDeviceModel(ActionModel):
         self.buttonInvertedChanged.emit()
 
     logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_logical_input_identifier,
         fset=_set_logical_input_identifier,
         notify=logicalInputIdentifierChanged,
@@ -155,7 +156,7 @@ class MapToLogicalDeviceModel(ActionModel):
     def set_target(self, input_type: InputType, input_id: int) -> None:
         """Drive that Logical Device control (as the picker's choice)."""
         self._set_logical_input_identifier(
-            InputIdentifier(LogicalDevice().device_guid, input_type, input_id)
+            ident.make(LogicalDevice().device_guid, input_type, input_id)
         )
 
     def map_data(self) -> MapToLogicalDeviceData:

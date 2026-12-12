@@ -370,11 +370,11 @@ def test_s32_another_profile_clears_the_selected_key(
 ) -> None:
     """S32: loading another profile clears the Keyboard page's selected key
     (a stick's selected input stays)."""
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
     state = real_backend.ui_state
-    key = InputIdentifier(dill.UUID_Keyboard, InputType.Keyboard, 30)
-    stick = InputIdentifier(_STICK, InputType.JoystickButton, 1)
+    key = input_identifier.make(dill.UUID_Keyboard, InputType.Keyboard, 30)
+    stick = input_identifier.make(_STICK, InputType.JoystickButton, 1)
     _KEEP.extend([key, stick])
     state.setCurrentInput(key, 0)
     state.setCurrentInput(stick, 0)

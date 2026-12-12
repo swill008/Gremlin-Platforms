@@ -26,10 +26,10 @@ from gremlin.osc_rows import OscRow, OscRows
 from gremlin.profile import InputItem
 from gremlin.signal import signal
 from gremlin.types import InputType
+from gremlin.ui import input_identifier as ident
 from gremlin.ui.device import (
     QML_IMPORT_MAJOR_VERSION,
     QML_IMPORT_NAME,
-    InputIdentifier,
     _description_from_item,
 )
 
@@ -637,7 +637,7 @@ class OscDeviceManagementModel(QtCore.QAbstractListModel):
         self._capture: dict[str, Any] = {}
         # Bulk capture listens (osc_bulk.start_bulk sets it).
         self._bulk = False
-        self._identifiers: dict[tuple[InputType, int] | None, InputIdentifier] = {}
+        self._identifiers: dict[tuple[InputType, int] | None, QtCore.QObject] = {}
         runtime = OscRuntime()
         runtime.learned.connect(self._on_learned)
         runtime.listenChanged.connect(self.listenChanged)
@@ -896,8 +896,8 @@ class OscDeviceManagementModel(QtCore.QAbstractListModel):
             case _:
                 return ""
 
-    @QtCore.Slot(int, result=InputIdentifier)
-    def inputIdentifier(self, index: int) -> InputIdentifier:
+    @QtCore.Slot(int, result=QtCore.QObject)
+    def inputIdentifier(self, index: int) -> QtCore.QObject:
         # One per input, kept for the model's life (see Device.inputIdentifier).
         key: tuple[InputType, int] | None = None
         if 0 <= index < self.rowCount():
@@ -905,10 +905,12 @@ class OscDeviceManagementModel(QtCore.QAbstractListModel):
             key = (item.type, item.id)
         identifier = self._identifiers.get(key)
         if identifier is None:
-            identifier = InputIdentifier(parent=self)
-            if key is not None:
-                identifier.device_guid = self._osc.device_guid
-                identifier.input_type, identifier.input_id = key
+            if key is None:
+                identifier = ident.make(parent=self)
+            else:
+                identifier = ident.make(
+                    self._osc.device_guid, key[0], key[1], parent=self
+                )
             self._identifiers[key] = identifier
         return identifier
 

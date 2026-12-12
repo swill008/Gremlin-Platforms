@@ -44,11 +44,11 @@ from gremlin.types import (
     InputType,
     LogicalOperator,
 )
+from gremlin.ui import input_identifier as ident
 from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.profile import HatDirectionModel
 
 if TYPE_CHECKING:
@@ -423,17 +423,18 @@ class LogicalDeviceConditionModel(AbstractConditionModel):
     def _logical(self) -> ca.LogicalDeviceCondition:
         return cast(ca.LogicalDeviceCondition, self._condition)
 
-    def _get_logical_input_identifier(self) -> InputIdentifier:
+    def _get_logical_input_identifier(self) -> QtCore.QObject:
         input_type, input_id = self._logical().logical_input
-        return InputIdentifier(
+        return ident.make(
             LogicalDevice().device_guid, input_type, input_id, parent=self
         )
 
-    def _set_logical_input_identifier(self, identifier: InputIdentifier) -> None:
-        self._logical().set_logical_input(identifier.input_type, identifier.input_id)
+    def _set_logical_input_identifier(self, identifier: QtCore.QObject) -> None:
+        _guid, input_type, input_id = ident.fields(identifier)
+        self._logical().set_logical_input(input_type, input_id)
 
     logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_logical_input_identifier,
         fset=_set_logical_input_identifier,
         notify=logicalInputIdentifierChanged,

@@ -2469,6 +2469,10 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(init_qml, m)?)?;
     m.add_function(wrap_pyfunction!(qml_uri, m)?)?;
     m.add_function(wrap_pyfunction!(new_whats_new_model, m)?)?;
+    // H25 (main window): InputIdentifier
+    m.add_function(wrap_pyfunction!(crate::input_identifier_python::set_identifier_backend, m)?)?;
+    m.add_function(wrap_pyfunction!(crate::input_identifier_python::new_identifier, m)?)?;
+    m.add_function(wrap_pyfunction!(crate::input_identifier_python::identifiers_names_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_xbox_backend, m)?)?;
     m.add_function(wrap_pyfunction!(xbox_pads_changed, m)?)?;
     m.add_function(wrap_pyfunction!(set_option_backend, m)?)?;

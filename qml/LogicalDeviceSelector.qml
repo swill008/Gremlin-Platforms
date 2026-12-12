@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Base as Base
 import Gremlin.Compact as Compact
 import Gremlin.Device

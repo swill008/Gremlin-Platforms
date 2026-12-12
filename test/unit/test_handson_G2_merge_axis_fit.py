@@ -77,7 +77,10 @@ def story(j: Journey) -> None:
     merge.firstAxis = current
     merge.secondAxis = current
     j.QTest.qWait(400)
-    out["labels"] = [merge.firstAxis.label, merge.secondAxis.label]
+    out["labels"] = [
+        merge.firstAxis.property("label"),
+        merge.secondAxis.property("label"),
+    ]
     out["page-width"] = page.width()
     out["pane-units"] = j.ev("paneUnits", page)
     out["wide"] = next(

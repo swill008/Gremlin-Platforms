@@ -736,7 +736,7 @@ fn type_text(t: InputType) -> &'static str {
 }
 
 /// `InputType.to_enum(text)`: case-insensitive; a `GremlinError` for anything else.
-fn type_from_text(text: &str) -> Result<InputType, PyError> {
+pub(crate) fn type_from_text(text: &str) -> Result<InputType, PyError> {
     let lower = gremlin_core::pytext::lower(text);
     for t in [
         InputType::JoystickAxis,

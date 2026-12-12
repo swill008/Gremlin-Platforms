@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Factory and direct delivery for InputIdentifier (src/input_identifier_model.rs).
+#include "gremlin_ui_identifier.h"
+#include "gremlin_ui/src/input_identifier_model.cxxqt.h"
+
+#include <QtCore/QMetaObject>
+#include <QtCore/QPointer>
+
+#include <algorithm>
+#include <mutex>
+#include <vector>
+
+namespace {
+std::mutex g_lock;
+
+std::vector<QPointer<QObject>>& live()
+{
+    static std::vector<QPointer<QObject>> list;
+    return list;
+}
+} // namespace
+
+InputIdentifier* gremlin_ui_new_identifier(std::size_t parent)
+{
+    auto* identifier = new InputIdentifier();
+    if (parent != 0) {
+        identifier->setParent(reinterpret_cast<QObject*>(parent));
+    }
+    return identifier;
+}
+
+void gremlin_ui_identifier_register(const InputIdentifier& identifier)
+{
+    std::lock_guard<std::mutex> hold(g_lock);
+    auto& list = live();
+    list.erase(std::remove_if(list.begin(), list.end(),
+                              [](const QPointer<QObject>& e) { return e.isNull(); }),
+               list.end());
+    list.push_back(QPointer<QObject>(const_cast<InputIdentifier*>(&identifier)));
+}
+
+void gremlin_ui_identifiers_names_changed()
+{
+    std::vector<QPointer<QObject>> copy;
+    {
+        std::lock_guard<std::mutex> hold(g_lock);
+        copy = live();
+    }
+    for (const auto& entry : copy) {
+        // A handler for an earlier identifier may have deleted this one: the QPointer says so.
+        if (QObject* object = entry.data()) {
+            QMetaObject::invokeMethod(object, "changed", Qt::DirectConnection);
+        }
+    }
+}

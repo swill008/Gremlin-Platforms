@@ -32,8 +32,8 @@ from gremlin.types import (
     Event,
     InputType,
     PropertyType,
-    ScanCode,
 )
+from gremlin.ui import input_identifier as ident
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -45,108 +45,6 @@ def _description_from_item(item: InputItem | None) -> str:
     if item is None:
         return ""
     return str(getattr(item, "action_name", "") or "")
-
-
-@ta.QmlElement
-class InputIdentifier(QtCore.QObject):
-    """Stores the identifier of a single input item."""
-
-    changed = QtCore.Signal()
-
-    def __init__(
-        self,
-        device_guid: uuid.UUID | None = None,
-        input_type: InputType | None = None,
-        input_id: int | ScanCode | None = None,
-        parent: ta.OQO = None,
-    ) -> None:
-        super().__init__(parent)
-
-        self.device_guid = device_guid
-        self.input_type = input_type
-        self.input_id = input_id
-        # The label carries the device's shown name (D-01-OWNER-NOTICES)
-        # and Options > Input names (D-05-UPSTREAM-B2): both send this notice.
-        signal.deviceNamesChanged.connect(self.changed)
-
-    @QtCore.Property(str, notify=changed)
-    def label(self) -> str:
-        if self.isValid:
-            from gremlin import osc_persist
-            from gremlin.osc import OSC_DEVICE_UUID
-
-            if self.device_guid == OSC_DEVICE_UUID:
-                return osc_persist.osc_label(self.input_type, int(self.input_id))
-            if self.device_guid == dill.UUID_LogicalDevice:
-                dev_name = "Logical Device"
-            elif self.device_guid == dill.UUID_Keyboard:
-                dev_name = "Keyboard"
-            else:
-                # The one shown name (alias, twin name, vJoy number; GL-124).
-                from gremlin.device_aliases import shown_name
-
-                dev_name = shown_name(self.device_guid)
-            # The one input naming (02 S10, D-05-UPSTREAM-B2).
-            from gremlin import references
-
-            control = references.input_label(
-                self.input_type, self.input_id, self.device_guid
-            )
-            return f"{dev_name} - {control}"
-        else:
-            return "No input"
-
-    @QtCore.Property(bool, notify=changed)
-    def isValid(self) -> bool:
-        return (
-            self.device_guid is not None
-            and self.input_type is not None
-            and self.input_id is not None
-        )
-
-    @property
-    def linear_index(self) -> int:
-        """Returns the linear index of the input item.
-
-        The linear index is computed based on the device information and
-        the input type and id.
-
-        Returns:
-            The linear index of the input item
-        """
-        if not self.isValid:
-            raise GremlinError("Cannot compute linear index of invalid input")
-
-        from gremlin import osc_persist
-        from gremlin.osc import OSC_DEVICE_UUID
-
-        if self.device_guid == OSC_DEVICE_UUID:
-            return osc_persist.osc_linear_index(self.input_id)
-
-        device_info = hardware.device_info(self.device_guid)
-        match self.input_type:
-            case InputType.JoystickAxis:
-                for i, axis in enumerate(device_info.axis_map):
-                    if axis.axis_index == self.input_id:
-                        return i
-                raise GremlinError("Invalid axis id for device")
-            case InputType.JoystickButton:
-                return device_info.axis_count + (self.input_id - 1)
-            case InputType.JoystickHat:
-                return (
-                    device_info.axis_count
-                    + device_info.button_count
-                    + (self.input_id - 1)
-                )
-            case _:
-                raise GremlinError("Invalid input type for device")
-
-    def __eq__(self, other: InputIdentifier) -> bool:
-        return (
-            self.device_guid == other.device_guid
-            and self.input_type == other.input_type
-            and self.input_id == other.input_id
-        )
 
 
 @ta.QmlElement
@@ -313,7 +211,7 @@ class Device(QtCore.QAbstractListModel):
         # The device asked for, kept while it isn't connected.
         self._wanted = ""
         self._identifiers: dict[
-            tuple[uuid.UUID, InputType, int], InputIdentifier
+            tuple[uuid.UUID, InputType, int], QtCore.QObject
         ] = {}
 
         signal.profileChanged.connect(self._profile_changed_cb)
@@ -413,8 +311,8 @@ class Device(QtCore.QAbstractListModel):
             return 0
         return int(self._convert_index(index)[1])
 
-    @QtCore.Slot(int, result=InputIdentifier)
-    def inputIdentifier(self, index: int) -> InputIdentifier:
+    @QtCore.Slot(int, result=QtCore.QObject)
+    def inputIdentifier(self, index: int) -> QtCore.QObject:
         """Returns the InputIdentifier for input with the specified index.
 
         Args:
@@ -433,7 +331,7 @@ class Device(QtCore.QAbstractListModel):
         key = (guid, input_type, input_id)
         identifier = self._identifiers.get(key)
         if identifier is None:
-            identifier = InputIdentifier(guid, input_type, input_id, parent=self)
+            identifier = ident.make(guid, input_type, input_id, parent=self)
             self._identifiers[key] = identifier
         return identifier
 
@@ -483,7 +381,7 @@ class LogicalDeviceSelectorModel(QtCore.QAbstractListModel):
         self._logical = LogicalDevice()
         self._valid_types = []
         self._current_index = -1
-        self._current_identifier = InputIdentifier(parent=self)
+        self._current_identifier = ident.make(parent=self)
 
         signal.logicalDeviceModified.connect(self._refresh_model)
 
@@ -528,17 +426,15 @@ class LogicalDeviceSelectorModel(QtCore.QAbstractListModel):
             if is_initialized and self.rowCount() > 0:
                 self._set_current_index(0)
 
-    def _get_current_identifier(self) -> InputIdentifier:
+    def _get_current_identifier(self) -> QtCore.QObject:
         return self._current_identifier
 
-    def _set_current_identifier(self, identifier: InputIdentifier) -> None:
-        if identifier != self._current_identifier:
+    def _set_current_identifier(self, identifier: QtCore.QObject) -> None:
+        if not ident.same(identifier, self._current_identifier):
+            _guid, wanted_type, wanted_id = ident.fields(identifier)
             # Find the index that would correspond to the given identifier.
             for i, input in enumerate(self._logical.inputs_of_type(self._valid_types)):
-                if (
-                    input.type == identifier.input_type
-                    and input.id == identifier.input_id
-                ):
+                if input.type == wanted_type and input.id == wanted_id:
                     self._set_current_index(i)
 
     def _get_current_index(self) -> int:
@@ -547,7 +443,7 @@ class LogicalDeviceSelectorModel(QtCore.QAbstractListModel):
     def _set_current_index(self, index: int) -> None:
         if index != self._current_index:
             input = self._logical.inputs_of_type(self._valid_types)[index]
-            self._current_identifier = InputIdentifier(
+            self._current_identifier = ident.make(
                 LogicalDevice().device_guid, input.type, input.id, parent=self
             )
             self._current_index = index
@@ -564,7 +460,7 @@ class LogicalDeviceSelectorModel(QtCore.QAbstractListModel):
     )
 
     currentIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_current_identifier,
         fset=_set_current_identifier,
         notify=selectionChanged,

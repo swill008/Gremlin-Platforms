@@ -47,8 +47,8 @@ from gremlin.signal import (
     signal,
 )
 from gremlin.types import Event
+from gremlin.ui import input_identifier as ident
 from gremlin.ui import rust_install, ui_scale_option
-from gremlin.ui.device import InputIdentifier
 from gremlin.ui.hardware_profile import persist_log
 from gremlin.ui.util import (
     to_local_path,
@@ -124,13 +124,19 @@ class UIState(QtCore.QObject):
             self.deviceChanged.emit()
             self.inputChanged.emit()
 
-    @QtCore.Slot(InputIdentifier, int)
-    def setCurrentInput(self, input: InputIdentifier, index: int) -> None:
+    @QtCore.Slot(QtCore.QObject, int)
+    def setCurrentInput(self, input: QtCore.QObject, index: int) -> None:
         if input is None:
             return
-        value = (input, index)
-        if value != self._current_input.get(input.device_guid, None):
-            self._current_input[input.device_guid] = value
+        key = ident.device_guid(input)
+        existing = self._current_input.get(key, None)
+        # The identifier compares by its three parts, then the index.
+        if (
+            existing is None
+            or not ident.same(existing[0], input)
+            or existing[1] != index
+        ):
+            self._current_input[key] = (input, index)
             self.inputChanged.emit()
 
     @QtCore.Slot()
@@ -164,13 +170,15 @@ class UIState(QtCore.QObject):
     def currentDevice(self) -> str:
         return str(self._current_device).upper()
 
-    @QtCore.Property(InputIdentifier, notify=inputChanged)
-    def currentInput(self) -> InputIdentifier:
-        return self._current_input.get(self._current_device, (InputIdentifier(), 0))[0]
+    @QtCore.Property(QtCore.QObject, notify=inputChanged)
+    def currentInput(self) -> QtCore.QObject:
+        found = self._current_input.get(self._current_device)
+        return found[0] if found is not None else ident.make()
 
     @QtCore.Property(int, notify=inputChanged)
     def currentInputIndex(self) -> int:
-        return self._current_input.get(self._current_device, (InputIdentifier(), 0))[1]
+        found = self._current_input.get(self._current_device)
+        return found[1] if found is not None else 0
 
     @QtCore.Property(str, notify=modeChanged)
     def currentMode(self) -> str:
@@ -185,13 +193,9 @@ class UIState(QtCore.QObject):
         return self._current_room
 
     def __str__(self) -> str:
-        cur_input = self._current_input.get(
-            self._current_device, (InputIdentifier(), 0)
-        )
-        return (
-            f"{self._current_device} {cur_input[0].input_id} "
-            + f"{cur_input[1]}  {self._current_tab}"
-        )
+        found = self._current_input.get(self._current_device)
+        input_id, index = (ident.input_id(found[0]), found[1]) if found else (None, 0)
+        return f"{self._current_device} {input_id} {index}  {self._current_tab}"
 
 
 def _open_folder(folder: str) -> None:
@@ -506,15 +510,15 @@ class Backend(QtCore.QObject):
         current_input = self.ui_state.currentInput
         same_device = (
             current_input is not None
-            and current_input.device_guid == event.device_guid
+            and ident.device_guid(current_input) == event.device_guid
         )
         if self.ui_state.currentTab != "physical" or not same_device:
             return
         try:
-            new_input = InputIdentifier(
+            new_input = ident.make(
                 event.device_guid, event.event_type, event.identifier
             )
-            signal.setInputIndex.emit(new_input.linear_index)
+            signal.setInputIndex.emit(ident.linear_index(new_input))
         except Exception:
             return
 

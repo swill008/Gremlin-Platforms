@@ -36,6 +36,8 @@ fn main() {
             "src/auto_mapping_tool_modules.rs",
             // H20 (Scripts models)
             "src/scripts_model.rs",
+            // H25 (main window)
+            "src/input_identifier_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -47,6 +49,8 @@ fn main() {
         .cpp_file("src/screen_saver_live.cpp")
         // H20
         .cpp_file("src/scripts.cpp")
+        // H25
+        .cpp_file("src/input_identifier.cpp")
         .include_dir("include")
         .build();
 }
