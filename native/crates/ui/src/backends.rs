@@ -51,6 +51,13 @@ pub mod osc_server; // J2-W3A
 #[cfg(test)]
 pub(crate) mod osc_test_files; // J2-W3A: OSC's file in memory, for the tests
 
+// J2-W5 (Live Log, Trace, Save Diagnostics, red debug mode, Screen Saver Mode): one block of its own.
+pub mod debug_mode; // J2-W5
+pub mod diagnostics; // J2-W5
+pub mod live_log; // J2-W5
+pub mod screen_saver;
+pub mod trace; // J2-W5 // J2-W5
+
 // J2-W6 (Modules, Xbox page, Device Map and photo maker, the pages' edit lock): one block.
 pub mod device_map_pairing; // J2-W6
 pub mod edit_lock; // J2-W6
