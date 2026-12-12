@@ -201,7 +201,7 @@ class Client:
         self.call_timeout_s = call_timeout_s
         self.program_version = ""
 
-    def call(self, name: str, **args: Any) -> Any:  # noqa: ANN401
+    def call(self, name: str, /, **args: Any) -> Any:  # noqa: ANN401
         """Makes one call; returns its result or raises CallError or
         StoppedAnswering (no answer within call_timeout_s, or the program
         closed the pipe during the call)."""

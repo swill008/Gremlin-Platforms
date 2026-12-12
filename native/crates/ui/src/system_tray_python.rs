@@ -1030,6 +1030,15 @@ fn system_tray_calls(tray: u64) -> String {
     String::from(&ffi::st_calls(tray))
 }
 
+/// `test.read_tray` (13 S46): the tray's state as JSON (`window_plumbing::tray::read_state`).
+#[pyfunction]
+fn system_tray_read(tray: u64) -> String {
+    let calls: serde_json::Value =
+        serde_json::from_str(&String::from(&ffi::st_calls(tray))).unwrap_or_default();
+    let get = |key: &str| ffi::st_get(tray, &QString::from(key)) == 1;
+    crate::window_plumbing::tray::read_state(&calls, get("icon_present"), get("trayed")).to_string()
+}
+
 /// Tests: a fake knob (see gremlin_ui_st_poke).
 #[pyfunction]
 fn system_tray_poke(tray: u64, key: &str, value: i64) {
@@ -1078,6 +1087,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(system_tray_show_balloon, m)?)?;
     m.add_function(wrap_pyfunction!(system_tray_get, m)?)?;
     m.add_function(wrap_pyfunction!(system_tray_calls, m)?)?;
+    m.add_function(wrap_pyfunction!(system_tray_read, m)?)?;
     m.add_function(wrap_pyfunction!(system_tray_poke, m)?)?;
     m.add_function(wrap_pyfunction!(system_tray_reset_display_warned, m)?)?;
     m.add_function(wrap_pyfunction!(system_tray_constants, m)?)?;

@@ -44,10 +44,7 @@ pub const COMMANDS: [(&str, &str); 14] = [
     ("trace", "turn tracing on or off, or show it"),
     ("log", "the last lines of the system or trace log"),
     ("windows", "the program's windows"),
-    (
-        "window",
-        "open, close, read, screenshot, press or type in a window",
-    ),
+    ("window", "open, close, read, screenshot or act in a window"),
     ("call", "make any call by name (args as a JSON object)"),
     ("help", "this help: the commands and what they do"),
 ];
@@ -79,7 +76,19 @@ fn positionals(command: &str) -> &'static [Pos] {
         "window" => &[
             (
                 "action",
-                &["open", "close", "read", "screenshot", "press", "type"],
+                &[
+                    "open",
+                    "close",
+                    "read",
+                    "screenshot",
+                    "press",
+                    "type",
+                    "key",
+                    "click",
+                    "drag",
+                    "resize",
+                    "set",
+                ],
                 true,
                 false,
             ),
@@ -422,6 +431,31 @@ fn parse_value(text: &str) -> Value {
     gremlin_core::pyjson::parse(text).unwrap_or_else(|_| Value::String(text.to_string()))
 }
 
+/// `_where`: an item's name, or a point "X,Y" as [x, y] (Python's `int` or `float` of each:
+/// a part with a dot is a float).
+fn where_value(text: &str) -> Value {
+    let parts: Vec<&str> = text.split(',').collect();
+    if let [a, b] = parts.as_slice() {
+        let num = |s: &str| -> Option<Value> {
+            if s.contains('.') {
+                gremlin_core::pyfloat::python_float(s).map(Value::from)
+            } else {
+                gremlin_core::pyfloat::python_int(s).map(Value::from)
+            }
+        };
+        if let (Some(x), Some(y)) = (num(a), num(b)) {
+            return Value::Array(vec![x, y]);
+        }
+    }
+    Value::String(text.to_string())
+}
+
+/// `_whole`: a whole number or the usage error naming `what`.
+fn whole(text: &str, what: &str) -> Result<i64, UsageError> {
+    gremlin_core::pyfloat::python_int(text)
+        .ok_or_else(|| UsageError(format!("{what} must be a whole number: {}", py_repr(text))))
+}
+
 /// Python `str(Path(p).resolve())`: absolute and normalised, symlinks
 /// resolved when the path exists.
 fn resolve(path: &str) -> String {
@@ -526,31 +560,71 @@ fn build_request(args: &Args) -> Result<Request, UsageError> {
             let action = get(0).unwrap_or("");
             let target = get(1).unwrap_or("");
             let rest = &v[v.len().min(2)..];
-            let need = match action {
-                "screenshot" | "press" => 1,
-                "type" => 2,
-                _ => 0,
+            // Each action's words after the window: (fewest, most) (13 S10, S39-S44).
+            let (low, high) = match action {
+                "screenshot" | "press" => (1, 1),
+                "type" | "drag" | "resize" | "set" => (2, 2),
+                "read" => (0, 1),
+                "key" => (1, 2),
+                "click" => (1, 3),
+                _ => (0, 0),
             };
-            if rest.len() != need {
+            if rest.len() < low || rest.len() > high {
+                let counts = if low == high {
+                    format!("{}", low + 1)
+                } else {
+                    format!("{}-{}", low + 1, high + 1)
+                };
                 return Err(UsageError(format!(
-                    "window {action} takes {} argument(s)",
-                    need + 1
+                    "window {action} takes {counts} argument(s)"
                 )));
             }
             if action == "open" {
                 return Ok(("window.open".into(), obj(&[("id", text(target))])));
             }
             let mut call_args = obj(&[("window", text(target))]);
+            let mut put = |k: &str, value: Value| {
+                call_args.insert(k.into(), value);
+            };
             match action {
-                "screenshot" => {
-                    call_args.insert("path".into(), Value::String(resolve(&rest[0])));
-                }
-                "press" => {
-                    call_args.insert("button".into(), text(&rest[0]));
-                }
+                "screenshot" => put("path", Value::String(resolve(&rest[0]))),
+                "press" => put("button", text(&rest[0])),
                 "type" => {
-                    call_args.insert("field".into(), text(&rest[0]));
-                    call_args.insert("text".into(), text(&rest[1]));
+                    put("field", text(&rest[0]));
+                    put("text", text(&rest[1]));
+                }
+                "read" if !rest.is_empty() => {
+                    if rest[0] != "details" {
+                        return Err(UsageError("window read takes only the word details".into()));
+                    }
+                    put("details", Value::Bool(true));
+                }
+                "key" => {
+                    put("keys", text(&rest[0]));
+                    if let Some(item) = rest.get(1) {
+                        put("item", text(item));
+                    }
+                }
+                "click" => {
+                    put("at", where_value(&rest[0]));
+                    if let Some(button) = rest.get(1) {
+                        put("button", text(button));
+                    }
+                    if let Some(count) = rest.get(2) {
+                        put("count", Value::from(whole(count, "COUNT")?));
+                    }
+                }
+                "drag" => {
+                    put("from", where_value(&rest[0]));
+                    put("to", where_value(&rest[1]));
+                }
+                "resize" => {
+                    put("width", Value::from(whole(&rest[0], "WIDTH")?));
+                    put("height", Value::from(whole(&rest[1], "HEIGHT")?));
+                }
+                "set" => {
+                    put("item", text(&rest[0]));
+                    put("value", parse_value(&rest[1]));
                 }
                 _ => {}
             }

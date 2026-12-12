@@ -188,36 +188,7 @@ fn read_vjoy(w: &mut DriversWindow, fake: &Fake) {
     }
 }
 
-static LINES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-
-struct Capture;
-
-impl log::Log for Capture {
-    fn enabled(&self, _: &log::Metadata) -> bool {
-        true
-    }
-    fn log(&self, record: &log::Record) {
-        LINES
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .push(format!("{}: {}", record.level(), record.args()));
-    }
-    fn flush(&self) {}
-}
-
-/// Logged lines are kept (tests share them: look for your own text).
-fn capture_logs() {
-    let _ = log::set_logger(&Capture);
-    log::set_max_level(log::LevelFilter::Trace);
-}
-
-fn logged(line: &str) -> bool {
-    LINES
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .iter()
-        .any(|l| l == line)
-}
+use crate::test_log::{capture_logs, logged};
 
 const ALL: [&str; 8] = ["x", "y", "z", "rx", "ry", "rz", "sl0", "sl1"];
 

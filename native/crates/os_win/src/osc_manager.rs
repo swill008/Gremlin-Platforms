@@ -253,8 +253,15 @@ impl OscManager {
         let notes = std::mem::take(&mut lock(&self.inner.state).notes);
         for note in notes {
             match note {
-                Note::ListenChanged => self.inner.host.listen_changed(),
-                Note::PortChanged(info) => self.inner.host.port_changed(&info),
+                Note::ListenChanged => {
+                    self.inner.host.listen_changed();
+                    self.inner.shared.signals().emit_listen_changed();
+                }
+                Note::PortChanged(info) => {
+                    self.inner.host.port_changed(&info);
+                    // Python's `_port_changed` emits `listenChanged` too.
+                    self.inner.shared.signals().emit_listen_changed();
+                }
                 Note::ShowError(title, detail) => self.inner.host.show_error(&title, &detail),
             }
         }
@@ -1500,6 +1507,34 @@ mod tests {
         let receive = details(&tr, "Receive");
         assert!(receive.iter().any(|d| d.ends_with(" /zzz (no values)")));
         m.release_open("monitor");
+    }
+
+    #[test]
+    fn listen_changed_reaches_the_host_and_the_signal_listeners_in_that_order() {
+        // `OscRuntime.listenChanged` (J2-W2A) comes from Listen and from a port change; the
+        // host is told first, then the listeners, once each.
+        let fake = fake_with_port0();
+        let (m, _tr) = manager("signal", &fake);
+        let heard = Arc::new(Mutex::new(Vec::<usize>::new()));
+        let (sink, host) = (Arc::clone(&heard), Arc::clone(&fake));
+        let id = m.shared().signals().on_listen_changed(Arc::new(move || {
+            let told = *lock(&host.changes) as usize + lock(&host.infos).len();
+            lock(&sink).push(told);
+        }));
+        assert!(m.listen_once(false, Some(7)));
+        let first = lock(&heard).clone();
+        assert!(!first.is_empty(), "Listen and the opening port were heard");
+        for (n, told) in first.iter().enumerate() {
+            assert!(*told > n, "call {n}: the host was told before the listener");
+        }
+        m.shared().signals().remove(id);
+        let before = lock(&heard).len();
+        m.cancel_listen(Some(7));
+        assert_eq!(
+            lock(&heard).len(),
+            before,
+            "a removed listener hears nothing"
+        );
     }
 
     #[test]

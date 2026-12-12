@@ -405,6 +405,26 @@ def card_cases() -> dict:
     return {"listen": listen, "messages": msg_cases, "scenarios": scenarios_out}
 
 
+def _info_settings() -> str:
+    """The Python backend this golden came from (`rust_install._OscInfoBackend.settings`,
+    before J2-W2A moved it to Rust), kept here as the reference."""
+    from gremlin import osc_device_file
+
+    server = osc_device_file.read_server()
+    return json.dumps(
+        {
+            "host": str(server.get("host") or ""),
+            "enabled": bool(server.get("enabled")),
+            "port": str(server.get("port")),
+            "output_enabled": bool(server.get("output_enabled")),
+            "targets": [
+                f"{t['name']} {t['host']}:{t['port']}"
+                for t in osc_device_file.read_targets()
+            ],
+        }
+    )
+
+
 def summary_cases() -> list[dict]:
     from gremlin import osc_device_file
 
@@ -421,7 +441,7 @@ def summary_cases() -> list[dict]:
         for tgt in targets:
             osc_device_file.read_server = lambda server=server: dict(server)
             osc_device_file.read_targets = lambda tgt=tgt: list(tgt)
-            settings = json.loads(rust_install._OscInfoBackend.settings())
+            settings = json.loads(_info_settings())
             out.append({"settings": settings, "text": SI.OscSettingsInfo().summary()})
     return out
 

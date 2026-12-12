@@ -1221,6 +1221,10 @@ impl OscFilesOwner for OscFiles {
     fn new_id(&self) -> OscResult<String> {
         self.hooks.new_id()
     }
+
+    fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
+        OscFiles::ensure_companion_target(self, who)
+    }
 }
 
 #[cfg(test)]

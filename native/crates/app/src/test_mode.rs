@@ -93,6 +93,36 @@ pub fn requested(args: &[String], env: Option<&str>) -> bool {
     args.iter().any(|a| a == FLAG) || env.is_some_and(|v| v.trim() == "1")
 }
 
+/// The GUID seed of the next `test.plug` stick (the Test Stick is 1), as Python's.
+static NEXT_PLUG_SEED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(2);
+
+/// `test.set_driver` {driver, state} (13 S47): the driver checks read this state.
+fn set_driver(args: &Map<String, Value>) -> Result<Value, CallError> {
+    use gremlin_core::test_drivers;
+    let name = args
+        .get("driver")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let state_text = args
+        .get("state")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    let key = test_drivers::driver_key(name).ok_or_else(|| {
+        CallError::new(
+            format!("No driver '{name}'; use hidhide, vjoy or vigem."),
+            Code::BadArgs,
+        )
+    })?;
+    let state = test_drivers::State::parse(state_text).ok_or_else(|| {
+        CallError::new(
+            format!("No state '{state_text}'; use installed, missing or old."),
+            Code::BadArgs,
+        )
+    })?;
+    test_drivers::set(key, state);
+    Ok(json!({"driver": name, "state": state_text}))
+}
+
 /// A GUID as Python's `str(uuid)`: lower case, dashes, no braces.
 pub fn guid_text(guid: &Guid) -> String {
     let d = guid.data4;
@@ -610,6 +640,17 @@ impl Engine {
             // Refused (and counted) while no Run is on, as any input then.
             let _ = input.deliver(event);
         })
+    }
+
+    /// The connected devices, their twin names and aliases, as the module store's folder
+    /// rules read them (`store.device_dir`, `sync_dir_name`).
+    pub(crate) fn device_context(&self) -> gremlin_core::modules::DeviceContext {
+        self.sources.gate_sources().context()
+    }
+
+    /// `output.refresh()`: Run's output claims are read again (after a module file changed).
+    pub(crate) fn refresh_output(&self) {
+        self.output.refresh();
     }
 
     /// What other threads hand to the main thread (speech); the loop in `main` runs it.
@@ -1185,6 +1226,55 @@ impl Engine {
         handled
     }
 
+    /// Waits (real time, bounded by [`INPUT_WAIT`]) until the module layer's device list
+    /// has (`present`) or hasn't the device: the pump has handed the driver's event on.
+    fn wait_listed(&self, guid: Guid, present: bool) -> bool {
+        let step = Duration::from_millis(10);
+        let mut left = INPUT_WAIT;
+        loop {
+            self.pump_done_signal.clear();
+            let listed = self.sources.devices().iter().any(|d| d.device_guid == guid);
+            if listed == present {
+                return true;
+            }
+            if left.is_zero() {
+                return false;
+            }
+            self.pump_wake.set();
+            self.pump_done_signal.wait_timeout(step);
+            left = left.saturating_sub(step);
+        }
+    }
+
+    /// `test.plug` {name, axes, buttons, hats} (13 S47): a new fake stick, as a hot plug.
+    fn plug(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
+        let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
+        let count = |key: &str| {
+            args.get(key)
+                .and_then(Value::as_u64)
+                .and_then(|n| u32::try_from(n).ok())
+                .unwrap_or(0)
+        };
+        let seed = NEXT_PLUG_SEED.fetch_add(1, Ordering::SeqCst);
+        let guid = self
+            .source
+            .plug(name, seed, count("axes"), count("buttons"), count("hats"));
+        let listed = self.wait_listed(guid, true);
+        Ok(json!({"device": guid_text(&guid), "listed": listed}))
+    }
+
+    /// `test.unplug` {device} (13 S47): the device goes, as unplugging it.
+    fn unplug(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
+        let device = args
+            .get("device")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let guid = self.find_device(device)?;
+        self.source.unplug(guid);
+        let listed = !self.wait_listed(guid, false);
+        Ok(json!({"device": guid_text(&guid), "listed": listed}))
+    }
+
     fn send_input(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         let device = args
             .get("device")
@@ -1745,6 +1835,56 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
         "test.reset",
         CallSpec::new("Test mode: forgets sent keys and mouse input; fake devices at rest."),
         |e, _| Ok(e.reset()),
+    );
+    // The test rig (13 S47, D-RUST-J-WINDOW-TOOLS). The window ones (S45, S46, S48, S49)
+    // come with the program's windows (13 gap RUST-WINDOW-TOOLS).
+    let count = |help: &str, max: f64| {
+        Arg::new(ArgType::Int)
+            .required()
+            .help(help)
+            .min(0.0)
+            .max(max)
+    };
+    add(
+        "test.plug",
+        CallSpec::new("Test mode: plugs in a fake stick {name, axes, buttons, hats}.")
+            .arg(
+                "name",
+                Arg::new(ArgType::Str).required().help("Its shown name."),
+            )
+            .arg("axes", count("Axes, 0-8.", 8.0))
+            .arg("buttons", count("Buttons, 0-128.", 128.0))
+            .arg("hats", count("Hats, 0-4.", 4.0)),
+        Engine::plug,
+    );
+    add(
+        "test.unplug",
+        CallSpec::new("Test mode: unplugs a device {device} (the Test Stick too).").arg(
+            "device",
+            Arg::new(ArgType::Str)
+                .required()
+                .help("The device's id or shown name."),
+        ),
+        Engine::unplug,
+    );
+    add(
+        "test.set_driver",
+        CallSpec::new("Test mode: a driver's state as the driver checks read it {driver, state}.")
+            .arg(
+                "driver",
+                Arg::new(ArgType::Str)
+                    .required()
+                    .help("hidhide, vjoy or vigem.")
+                    .choices(vec![json!("hidhide"), json!("vjoy"), json!("vigem")]),
+            )
+            .arg(
+                "state",
+                Arg::new(ArgType::Str)
+                    .required()
+                    .help("installed, missing or old.")
+                    .choices(vec![json!("installed"), json!("missing"), json!("old")]),
+            ),
+        |_, args| set_driver(args),
     );
 }
 
@@ -2411,6 +2551,63 @@ mod tests {
         .unwrap();
         let engine = Arc::clone(runtime.engine().unwrap());
         (runtime, engine, dir)
+    }
+
+    /// `test.plug` / `test.unplug` (13 S47): a new stick is listed and takes input; unplugged,
+    /// it is gone. `test.set_driver` sets the state the driver checks read.
+    #[test]
+    fn plug_unplug_and_driver_states_through_the_test_calls() {
+        let (runtime, engine, dir) = runtime_engine("plug");
+        let api = control_api(&engine);
+        let plugged = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": "Twin Stick", "axes": 3, "buttons": 12, "hats": 1})),
+        );
+        let id = plugged["result"]["device"].as_str().unwrap().to_owned();
+        assert_eq!(plugged["result"]["listed"], json!(true), "{plugged}");
+        let summary = engine
+            .sources
+            .devices()
+            .into_iter()
+            .find(|d| guid_text(&d.device_guid) == id)
+            .unwrap();
+        assert_eq!(device_name(&summary), "Twin Stick");
+        assert_eq!(
+            (summary.axis_count, summary.button_count, summary.hat_count),
+            (3, 12, 1)
+        );
+        assert_eq!(summary.axis_map[2].axis_index, 3);
+        assert_eq!(summary.axis_map[3].axis_index, 0);
+        let sent = api.dispatch(
+            "test.send_input",
+            Some(&json!({"device": "Twin Stick", "kind": "button", "id": 2, "value": true})),
+        );
+        assert_eq!(sent["ok"], json!(true), "{sent}");
+        let gone = api.dispatch("test.unplug", Some(&json!({"device": id})));
+        assert_eq!(gone["result"]["listed"], json!(false), "{gone}");
+        let again = api.dispatch("test.unplug", Some(&json!({"device": "Twin Stick"})));
+        assert_eq!(again["code"], json!("not_found"), "{again}");
+        let bad = api.dispatch(
+            "test.plug",
+            Some(&json!({"name": "X", "axes": 9, "buttons": 0, "hats": 0})),
+        );
+        assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        let set = api.dispatch(
+            "test.set_driver",
+            Some(&json!({"driver": "vigem", "state": "old"})),
+        );
+        assert_eq!(set["result"], json!({"driver": "vigem", "state": "old"}));
+        assert_eq!(
+            gremlin_core::test_drivers::get("vigembus"),
+            Some(gremlin_core::test_drivers::State::Old)
+        );
+        let wrong = api.dispatch(
+            "test.set_driver",
+            Some(&json!({"driver": "dill", "state": "old"})),
+        );
+        assert_eq!(wrong["code"], json!("bad_args"));
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
     }
 
     /// `EventListener.device_change_event` (Python): the input modules read again and the

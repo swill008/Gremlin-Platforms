@@ -26,12 +26,18 @@ mod profile_host; // J1-D2: the open profile's owner
 mod runtime; // J1 group C
 mod scripts;
 mod server;
+// TEMP (TMP-52): removed at J3 (main wires the shell)
+#[allow(
+    dead_code,
+    reason = "called by the switch (J3); main's normal mode is off until then"
+)]
+mod shell; // J1-A: the second-copy check, start, quit order and qt.log
 mod ssm;
+mod store_env; // J1-E finish: what the module store's owner asks of the app
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
-mod store_host; // J1-E: the module files' owner (ModuleStoreOwner)
 mod test_mode;
 
 use std::path::{Path, PathBuf};

@@ -1,0 +1,535 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The control API's window tools, Qt half (see include/gremlin_window_tools_shim.h).
+#include "gremlin_window_tools_shim.h"
+#include "gremlin_ui_shim/src/window_tools_ffi.cxx.h"
+
+#include <QtCore/QCoreApplication>
+#include <QtCore/QJsonArray>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QPointer>
+#include <QtCore/QSet>
+#include <QtCore/QTimer>
+#include <QtCore/QUrl>
+#include <QtGui/QClipboard>
+#include <QtGui/QColor>
+#include <QtGui/QGuiApplication>
+#include <QtGui/QWindow>
+#include <QtQml/QQmlApplicationEngine>
+#include <QtQml/QQmlEngine>
+#include <QtQuick/QQuickItem>
+#include <QtQuick/QQuickWindow>
+
+#include <cmath>
+#include <vector>
+
+QT_BEGIN_NAMESPACE
+// Qt Gui's in-process window-system entry points (exported; declared by QtTest's headers):
+// the event is queued to the window as the platform would queue it and delivered at once on
+// this thread. Nothing goes through the operating system.
+Q_GUI_EXPORT void qt_handleKeyEvent(QWindow* w, QEvent::Type t, int k,
+                                    Qt::KeyboardModifiers mods, const QString& text,
+                                    bool autorep, ushort count);
+Q_GUI_EXPORT void qt_handleMouseEvent(QWindow* window, const QPointF& local,
+                                      const QPointF& global, Qt::MouseButtons state,
+                                      Qt::MouseButton button, QEvent::Type type,
+                                      Qt::KeyboardModifiers mods, int timestamp);
+QT_END_NAMESPACE
+
+namespace gremlin_window_tools {
+
+namespace {
+
+// The class bits of window_plumbing::windows::class (1-64) and tools::class (128-1024).
+const std::pair<const char*, int> kClasses[] = {
+    {"QQuickAbstractButton", 1}, {"QQuickMouseArea", 2},  {"QQuickTextInput", 4},
+    {"QQuickTextEdit", 8},       {"QQuickText", 16},      {"QQuickSpinBox", 32},
+    {"QQuickLoader", 64},        {"QQuickComboBox", 128}, {"QQuickSlider", 256},
+    {"QQuickTabBar", 512},       {"QQuickPopupItem", 1024}};
+
+std::vector<QPointer<QQuickItem>> g_items;
+int g_clock = 100000;  // the mouse events' clock (ms)
+
+QString qtext(rust::Str s)
+{
+    return QString::fromUtf8(s.data(), static_cast<qsizetype>(s.size()));
+}
+
+rust::String rtext(const QString& s)
+{
+    return rust::String(s.toStdString());
+}
+
+rust::String compact(const QJsonValue& v)
+{
+    if (v.isNull())
+        return rust::String("null");
+    const QJsonDocument doc = v.isArray() ? QJsonDocument(v.toArray()) : QJsonDocument(v.toObject());
+    return rust::String(doc.toJson(QJsonDocument::Compact).toStdString());
+}
+
+QQuickWindow* window_of(std::size_t address)
+{
+    for (QWindow* w : QGuiApplication::topLevelWindows()) {
+        if (reinterpret_cast<std::size_t>(w) == address)
+            return qobject_cast<QQuickWindow*>(w);
+    }
+    return nullptr;
+}
+
+QQuickItem* item_of(std::int32_t id)
+{
+    if (id < 0 || static_cast<std::size_t>(id) >= g_items.size())
+        return nullptr;
+    return g_items[static_cast<std::size_t>(id)].data();
+}
+
+QJsonValue string_or_null(const QVariant& value)
+{
+    return value.metaType().id() == QMetaType::QString ? QJsonValue(value.toString()) : QJsonValue();
+}
+
+QString colour_name(const QVariant& value)
+{
+    if (value.metaType().id() != QMetaType::QColor)
+        return QString();
+    const QColor c = value.value<QColor>();
+    if (!c.isValid())
+        return QString();
+    return c.alpha() == 255 ? c.name(QColor::HexRgb) : c.name(QColor::HexArgb);
+}
+
+// The item's own colour, else its background's (a Control's).
+QString colour_of(const QQuickItem* item)
+{
+    const QString own = colour_name(item->property("color"));
+    if (!own.isEmpty())
+        return own;
+    const auto* background = item->property("background").value<QQuickItem*>();
+    return background != nullptr ? colour_name(background->property("color")) : QString();
+}
+
+// An attached object (they are the item's QObject children) of class `cls`.
+QObject* attached(const QQuickItem* item, const char* cls)
+{
+    for (QObject* child : item->children()) {
+        if (child->inherits(cls))
+            return child;
+    }
+    return nullptr;
+}
+
+bool selected_of(const QQuickItem* item)
+{
+    for (const char* name : {"selected", "highlighted"}) {
+        const QVariant v = item->property(name);
+        if (v.metaType().id() == QMetaType::Bool)
+            return v.toBool();
+    }
+    if (QObject* view = attached(item, "QQuickItemViewAttached"))
+        return view->property("isCurrentItem").toBool();
+    return false;
+}
+
+QString tooltip_of(const QQuickItem* item)
+{
+    QObject* tip = attached(item, "QQuickToolTipAttached");
+    return tip != nullptr ? tip->property("text").toString() : QString();
+}
+
+QJsonValue value_of(const QQuickItem* item, int classes)
+{
+    if (classes & 128)
+        return item->property("currentText").toString();
+    if (classes & 32)
+        return item->property("value").toInt();
+    if (classes & 256)
+        return item->property("value").toDouble();
+    if (classes & 512) {
+        const auto* current = item->property("currentItem").value<QQuickItem*>();
+        return current != nullptr ? current->property("text").toString() : QString();
+    }
+    return QJsonValue();
+}
+
+// Python's _walk (window_plumbing.cpp cw_node) with the details: an item hidden (or of
+// opacity 0) is left out with everything under it.
+QJsonValue node(QQuickItem* item)
+{
+    if (!item->isVisible() || item->opacity() <= 0)
+        return QJsonValue();
+    const int id = static_cast<int>(g_items.size());
+    g_items.emplace_back(item);
+    int classes = 0;
+    for (const auto& [name, bit] : kClasses) {
+        if (item->inherits(name))
+            classes |= bit;
+    }
+    QJsonArray children;
+    for (QQuickItem* child : item->childItems()) {
+        const QJsonValue n = node(child);
+        if (!n.isNull())
+            children.append(n);
+    }
+    const QRectF r = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+    QJsonObject o;
+    o.insert(QStringLiteral("id"), id);
+    o.insert(QStringLiteral("ptr"), QString::number(reinterpret_cast<quintptr>(item)));
+    o.insert(QStringLiteral("classes"), classes);
+    o.insert(QStringLiteral("objectName"), item->objectName());
+    o.insert(QStringLiteral("text"), string_or_null(item->property("text")));
+    o.insert(QStringLiteral("readOnly"), item->property("readOnly").toBool());
+    o.insert(QStringLiteral("checkable"), item->property("checkable").toBool());
+    o.insert(QStringLiteral("checked"), item->property("checked").toBool());
+    o.insert(QStringLiteral("enabled"), item->isEnabled());
+    o.insert(QStringLiteral("placeholder"), string_or_null(item->property("placeholderText")));
+    o.insert(QStringLiteral("x"), std::round(r.x()));
+    o.insert(QStringLiteral("y"), std::round(r.y()));
+    o.insert(QStringLiteral("width"), std::round(r.width()));
+    o.insert(QStringLiteral("height"), std::round(r.height()));
+    o.insert(QStringLiteral("focus"), item->hasActiveFocus());
+    o.insert(QStringLiteral("color"), colour_of(item));
+    o.insert(QStringLiteral("selected"), selected_of(item));
+    o.insert(QStringLiteral("tooltip"), tooltip_of(item));
+    if (classes & 1024) {
+        const QObject* popup = item->parent();
+        const QString name = popup != nullptr ? popup->objectName() : QString();
+        o.insert(QStringLiteral("popup"), name.isEmpty() ? QStringLiteral("popup") : name);
+    }
+    o.insert(QStringLiteral("value"), value_of(item, classes));
+    o.insert(QStringLiteral("children"), children);
+    return o;
+}
+
+Qt::MouseButton button_of(std::int32_t bit)
+{
+    switch (bit) {
+    case 2:
+        return Qt::RightButton;
+    case 4:
+        return Qt::MiddleButton;
+    default:
+        return Qt::LeftButton;
+    }
+}
+
+// Lets queued events (activation, geometry) arrive; never user input from elsewhere.
+void settle()
+{
+    QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+}
+
+bool offscreen()
+{
+    return QGuiApplication::platformName() == QLatin1String("offscreen");
+}
+
+}  // namespace
+
+rust::String windows_json()
+{
+    QJsonArray out;
+    for (QWindow* w : QGuiApplication::topLevelWindows()) {
+        auto* quick = qobject_cast<QQuickWindow*>(w);
+        if (quick == nullptr)
+            continue;
+        bool is_main = false;
+        if (auto* engine = qobject_cast<QQmlApplicationEngine*>(qmlEngine(quick))) {
+            const QList<QObject*> roots = engine->rootObjects();
+            is_main = !roots.isEmpty() && roots.first() == quick;
+        }
+        out.append(QJsonObject{{QStringLiteral("ptr"), QString::number(reinterpret_cast<quintptr>(quick))},
+                               {QStringLiteral("title"), quick->title()},
+                               {QStringLiteral("visible"), quick->isVisible()},
+                               {QStringLiteral("main"), is_main}});
+    }
+    return compact(out);
+}
+
+rust::String items_json(std::size_t window)
+{
+    g_items.clear();
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String("null");
+    QQuickItem* content = w->contentItem();
+    QQuickItem* root = content->parentItem() != nullptr ? content->parentItem() : content;
+    return compact(node(root));
+}
+
+rust::String window_geometry(std::size_t window)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String("null");
+    return compact(QJsonObject{{QStringLiteral("x"), w->x()},
+                               {QStringLiteral("y"), w->y()},
+                               {QStringLiteral("width"), w->width()},
+                               {QStringLiteral("height"), w->height()}});
+}
+
+std::int32_t focused_id(std::size_t window)
+{
+    QQuickWindow* w = window_of(window);
+    QQuickItem* focus = w != nullptr ? w->activeFocusItem() : nullptr;
+    if (focus == nullptr)
+        return -1;
+    for (std::size_t i = 0; i < g_items.size(); ++i) {
+        if (g_items[i].data() == focus)
+            return static_cast<std::int32_t>(i);
+    }
+    return -1;
+}
+
+void activate(std::size_t window)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr || QGuiApplication::focusWindow() == w)
+        return;
+    w->requestActivate();
+    settle();
+}
+
+bool focus_item(std::int32_t id)
+{
+    QQuickItem* item = item_of(id);
+    if (item == nullptr)
+        return false;
+    item->forceActiveFocus(Qt::OtherFocusReason);
+    return true;
+}
+
+void key(std::size_t window, std::int32_t key, std::int32_t modifiers, rust::Str text,
+         bool press)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return;
+    qt_handleKeyEvent(w, press ? QEvent::KeyPress : QEvent::KeyRelease, key,
+                      Qt::KeyboardModifiers(modifiers), qtext(text), false, 1);
+}
+
+void mouse(std::size_t window, std::int32_t kind, double x, double y, std::int32_t button,
+           std::int32_t held, std::int32_t gap_ms)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return;
+    g_clock += gap_ms > 0 ? gap_ms : 1;
+    const QPointF local(x, y);
+    const QPointF global = w->mapToGlobal(local);
+    const QEvent::Type type = kind == 0   ? QEvent::MouseButtonPress
+                              : kind == 1 ? QEvent::MouseButtonRelease
+                                          : QEvent::MouseMove;
+    Qt::MouseButtons state;
+    for (int bit : {1, 2, 4}) {
+        if (held & bit)
+            state |= button_of(bit);
+    }
+    qt_handleMouseEvent(w, local, global, state, kind == 2 ? Qt::NoButton : button_of(button),
+                        type, Qt::NoModifier, g_clock);
+}
+
+rust::String resize(std::size_t window, std::int32_t width, std::int32_t height)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return rust::String("null");
+    const QSize low = w->minimumSize();
+    const QSize high = w->maximumSize();
+    w->resize(qBound(low.width(), int(width), high.width()),
+              qBound(low.height(), int(height), high.height()));
+    settle();
+    return rtext(QStringLiteral("%1x%2").arg(w->width()).arg(w->height()));
+}
+
+rust::String set_value(std::int32_t id, std::int32_t kind, rust::Str text, double number,
+                       bool by_index)
+{
+    QQuickItem* item = item_of(id);
+    if (item == nullptr)
+        return rust::String("null");
+    const QString want = qtext(text);
+    const auto missing = [] { return compact(QJsonObject{{QStringLiteral("missing"), true}}); };
+    if (kind == 1 || kind == 4) {
+        const int count = item->property("count").toInt();
+        int index = -1;
+        if (by_index) {
+            index = static_cast<int>(number);
+        } else {
+            // Exact first, then any case (the tools' name rule).
+            for (const Qt::CaseSensitivity cs : {Qt::CaseSensitive, Qt::CaseInsensitive}) {
+                for (int i = 0; i < count && index < 0; ++i) {
+                    QString shown;
+                    if (kind == 1) {
+                        QMetaObject::invokeMethod(item, "textAt", Q_RETURN_ARG(QString, shown),
+                                                  Q_ARG(int, i));
+                    } else {
+                        QQuickItem* tab = nullptr;
+                        QMetaObject::invokeMethod(item, "itemAt", Q_RETURN_ARG(QQuickItem*, tab),
+                                                  Q_ARG(int, i));
+                        shown = tab != nullptr ? tab->property("text").toString() : QString();
+                    }
+                    if (QString::compare(shown.simplified(), want.simplified(), cs) == 0)
+                        index = i;
+                }
+                if (index >= 0)
+                    break;
+            }
+        }
+        if (index < 0 || index >= count)
+            return missing();
+        item->setProperty("currentIndex", index);
+        if (kind == 1)
+            QMetaObject::invokeMethod(item, "activated", Q_ARG(int, index));
+    } else if (kind == 2) {
+        item->setProperty("value", static_cast<int>(std::lround(number)));
+        QMetaObject::invokeMethod(item, "valueModified");
+    } else if (kind == 3) {
+        item->setProperty("value", number);
+        QMetaObject::invokeMethod(item, "moved");
+    } else {
+        return rust::String("null");
+    }
+    int classes = 0;
+    for (const auto& [name, bit] : kClasses) {
+        if (item->inherits(name))
+            classes |= bit;
+    }
+    return compact(QJsonObject{{QStringLiteral("value"), value_of(item, classes)}});
+}
+
+rust::String platform_name()
+{
+    return rtext(QGuiApplication::platformName());
+}
+
+bool clipboard_text(rust::String& out)
+{
+    if (!offscreen() || qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
+        return false;
+    out = rtext(QGuiApplication::clipboard()->text());
+    return true;
+}
+
+bool clipboard_set_text(rust::Str text)
+{
+    if (!offscreen() || qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
+        return false;
+    QGuiApplication::clipboard()->setText(qtext(text));
+    return true;
+}
+
+namespace {
+
+// Every object under the window (its own and its content item's children, once each).
+QList<QPointer<QObject>> objects_under(QQuickWindow* w, const char* cls)
+{
+    QSet<QObject*> seen;
+    QList<QPointer<QObject>> out;
+    for (QObject* root : {static_cast<QObject*>(w), static_cast<QObject*>(w->contentItem())}) {
+        if (root == nullptr)
+            continue;
+        for (QObject* o : root->findChildren<QObject*>()) {
+            if (o->inherits(cls) && !seen.contains(o)) {
+                seen.insert(o);
+                out.append(QPointer<QObject>(o));
+            }
+        }
+    }
+    return out;
+}
+
+// Answers each shown QML FileDialog / FolderDialog once (test mode).
+class DialogWatch : public QObject {
+public:
+    explicit DialogWatch(QObject* parent) : QObject(parent)
+    {
+        m_timer.setInterval(100);
+        QObject::connect(&m_timer, &QTimer::timeout, this, [this] { scan(); });
+        m_timer.start();
+    }
+
+private:
+    void scan()
+    {
+        // Answered dialogs that have closed may be answered again when they open again.
+        for (auto it = m_answered.begin(); it != m_answered.end();) {
+            if (it->isNull() || !(*it)->property("visible").toBool())
+                it = m_answered.erase(it);
+            else
+                ++it;
+        }
+        for (QWindow* top : QGuiApplication::topLevelWindows()) {
+            auto* w = qobject_cast<QQuickWindow*>(top);
+            if (w == nullptr)
+                continue;
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickAbstractDialog")) {
+                if (dialog.isNull() || !dialog->property("visible").toBool())
+                    continue;
+                bool done = false;
+                for (const QPointer<QObject>& seen : m_answered)
+                    done = done || seen == dialog;
+                if (done)
+                    continue;
+                const bool folder = dialog->inherits("QQuickFolderDialog");
+                if (!folder && !dialog->inherits("QQuickFileDialog"))
+                    continue;
+                const QString answer = QString::fromStdString(
+                    std::string(take_dialog_answer(folder ? "folder" : "file")));
+                if (answer.isEmpty() || answer == QStringLiteral("\x01")) {
+                    QMetaObject::invokeMethod(dialog.data(), "reject");
+                } else {
+                    dialog->setProperty(folder ? "selectedFolder" : "selectedFile",
+                                        QUrl::fromLocalFile(answer));
+                    // done(Accepted), not accept(): the file and folder dialogs' accept()
+                    // takes the selection back from their own (unused) view.
+                    if (!QMetaObject::invokeMethod(dialog.data(), "done", Q_ARG(int, 1)))
+                        QMetaObject::invokeMethod(dialog.data(), "accept");
+                }
+                // One still shown after its answer isn't answered again until it closes;
+                // one that closed is answered afresh when it opens again, however soon.
+                if (!dialog.isNull() && dialog->property("visible").toBool())
+                    m_answered.append(dialog);
+            }
+        }
+    }
+
+    QTimer m_timer;
+    QList<QPointer<QObject>> m_answered;
+};
+
+}  // namespace
+
+std::int32_t fire_timers(std::size_t window, rust::Str name)
+{
+    QQuickWindow* w = window_of(window);
+    if (w == nullptr)
+        return -1;
+    const QString want = qtext(name);
+    std::int32_t fired = 0;
+    for (const QPointer<QObject>& timer : objects_under(w, "QQmlTimer")) {
+        if (timer.isNull() || !timer->property("running").toBool())
+            continue;
+        if (!want.isEmpty() && timer->objectName() != want)
+            continue;
+        // As QQmlTimer's own timeout: a one-shot timer stops first, a repeating one goes on.
+        if (timer->property("repeat").toBool())
+            QMetaObject::invokeMethod(timer.data(), "restart");
+        else
+            timer->setProperty("running", false);
+        if (!timer.isNull())
+            QMetaObject::invokeMethod(timer.data(), "triggered");
+        ++fired;
+    }
+    return fired;
+}
+
+void dialog_watch_install()
+{
+    static QPointer<QObject> watch;
+    if (watch.isNull() && QCoreApplication::instance() != nullptr)
+        watch = new DialogWatch(QCoreApplication::instance());
+}
+
+}  // namespace gremlin_window_tools

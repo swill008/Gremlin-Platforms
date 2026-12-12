@@ -195,6 +195,19 @@ pub trait ModuleStoreOwner: FileOwner {
         who: &str,
         report: bool,
     ) -> Result<bool>;
+    /// `store.delete_path(path, who)`: deletes one file (a module file is kept by History
+    /// once it is gone, 08 S12). A missing file is fine; an `Io` error is the OS error.
+    fn delete_path(&self, path: &Path, who: &str) -> Result<()>;
+    /// `store.delete(name, guid, pictures=, who=)`: deletes the device's module file, or with
+    /// `pictures` its whole folder. The reason it failed, or "" (Python's own text).
+    fn delete(&self, name: &str, guid: &str, pictures: bool, who: &str) -> String;
+    /// `store.ensure_device_dir(name, guid)`: the device's folder, made when missing, with its
+    /// `device.json` (id and shown name). An `Io` error is the OS error.
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> Result<PathBuf>;
+    /// `store.sync_dir_name(name, guid)`: after a device scan or a names change the device's
+    /// folder takes its shown name when it differs; a failure is logged and tried again at
+    /// the next one. Main thread.
+    fn sync_dir_name(&self, name: &str, guid: &str);
 }
 
 /// The Logical Device file (`gremlin.logical_device.LogicalDevice`; J1 group E,
@@ -244,6 +257,30 @@ pub trait OscFilesOwner: FileOwner {
     fn save_if_dirty(&self, who: &str) -> OscResult<bool>;
     /// `new_id()`.
     fn new_id(&self) -> OscResult<String>;
+    /// `ensure_companion_target(who)`: the Companion target, added (127.0.0.1:12321) when
+    /// there is none (J2-W3A: the Feedback section and the OSC page ask the owner, as
+    /// Python's `osc_device_file.ensure_companion_target` did).
+    fn ensure_companion_target(&self, who: &str) -> OscResult<Doc> {
+        let targets = self.read_targets()?;
+        if let Some(found) = crate::osc_files::find_companion_target(&targets) {
+            return Ok(found);
+        }
+        let mut target = Doc::new();
+        target.insert("id".into(), Json::String(self.new_id()?));
+        target.insert(
+            "name".into(),
+            Json::String(crate::osc_files::COMPANION_TARGET.into()),
+        );
+        target.insert(
+            "host".into(),
+            Json::String(crate::osc_files::COMPANION_HOST.into()),
+        );
+        target.insert("port".into(), Json::from(crate::osc_files::COMPANION_PORT));
+        let mut all = targets;
+        all.push(target.clone());
+        self.write_targets(&all, who)?;
+        Ok(crate::osc_files::find_companion_target(&self.read_targets()?).unwrap_or(target))
+    }
 }
 
 #[cfg(test)]

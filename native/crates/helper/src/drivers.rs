@@ -121,6 +121,14 @@ pub fn uninstall_entry(prefix: &str, reg: &dyn Registry) -> Option<(String, [Str
 
 /// The installed version of a driver; empty when it is not installed.
 pub fn installed_version(key: &str, reg: &dyn Registry, vigembus_sys: &str) -> String {
+    // Test mode's fake state (13 S47, set only by `test.set_driver`) before the registry.
+    if let Some(state) = gremlin_core::test_drivers::get(key) {
+        let bundled = DRIVERS
+            .iter()
+            .find(|d| d.key == key)
+            .map_or("", |d| d.bundled_version);
+        return gremlin_core::test_drivers::version(state, bundled);
+    }
     match key {
         "vjoy" => reg
             .value(VJOY_UNINSTALL, "DisplayVersion")

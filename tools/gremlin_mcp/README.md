@@ -41,9 +41,14 @@ One tool per API call. Each returns the call's result as JSON text.
 | gremlin_windows | window.list | |
 | gremlin_window_open | window.open | command |
 | gremlin_window_close | window.close | window |
-| gremlin_window_read | window.read | window |
+| gremlin_window_read | window.read | window, details (optional) |
 | gremlin_window_screenshot | window.screenshot | window, path (made absolute) |
 | gremlin_window_press | window.press | window, button |
 | gremlin_window_type | window.type | window, field, text |
+| gremlin_window_key | window.key | window, keys, item (optional) |
+| gremlin_window_click | window.click | window, at (an item or [x, y]), button, count (optional) |
+| gremlin_window_drag | window.drag | window, start and end (sent as from and to), button (optional) |
+| gremlin_window_resize | window.resize | window, width, height |
+| gremlin_window_set | window.set | window, item, value |
 
 Tests: `test/unit/test_gremlin_mcp.py`.

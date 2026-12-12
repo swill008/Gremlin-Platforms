@@ -815,6 +815,17 @@ def print_area(
             if page.width() > page.height()
             else QtGui.QPageLayout.Orientation.Portrait
         )
+    from gremlin import test_api
+
+    if test_api.enabled():
+        # Test mode (13 S48): no dialog; the queued answer prints to that PDF
+        # file, or cancels (as no answer does).
+        answer = test_api.take_dialog_answer("print")
+        if answer is None:
+            return False
+        printer.setOutputFormat(QtPrintSupport.QPrinter.OutputFormat.PdfFormat)
+        printer.setOutputFileName(answer)
+        return print_image(printer, page)
     dialog = QtPrintSupport.QPrintDialog(printer)
     dialog.setWindowTitle("Print Device Map")
     if dialog.exec() != QtPrintSupport.QPrintDialog.DialogCode.Accepted:

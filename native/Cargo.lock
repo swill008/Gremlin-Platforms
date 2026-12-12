@@ -637,6 +637,7 @@ dependencies = [
  "gremlin_drivers",
  "gremlin_os_win",
  "gremlin_scripting",
+ "gremlin_ui_shim",
  "log",
  "serde_json",
 ]
@@ -763,6 +764,7 @@ dependencies = [
  "cxx-qt",
  "cxx-qt-build",
  "cxx-qt-lib",
+ "log",
  "serde_json",
  "sha2",
 ]
