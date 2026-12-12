@@ -240,7 +240,7 @@ def names() -> Iterator[None]:
     yield
     cfg.set(device_aliases.SECTION, device_aliases.GROUP, device_aliases.NAME, kept)
     device_aliases._load()
-    device_aliases._ANNOUNCED_RAW = device_aliases._stored_raw()
+    device_aliases._announce_stored()
 
 
 def test_renames_in_a_burst_give_one_device_names_changed(
@@ -288,9 +288,21 @@ def test_a_device_scan_announces_only_a_changed_shown_name(
     qtbot: object, names: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     device_aliases.watch_names()
+    from types import SimpleNamespace
+
+    from gremlin import device_initialization
+
     shown = {_STICK: "T.16000M"}
-    monkeypatch.setattr(device_aliases, "_scan_names", lambda: dict(shown))
-    monkeypatch.setattr(device_aliases, "_SCAN_NAMES", dict(shown))
+    # The plugged-in devices and their own shown names (the scan reads both).
+    monkeypatch.setattr(
+        device_initialization,
+        "joystick_devices",
+        lambda: [SimpleNamespace(device_guid=SimpleNamespace(uuid=u)) for u in shown],
+    )
+    monkeypatch.setattr(
+        device_initialization, "shown_name", lambda uid: shown[str(uid).upper()]
+    )
+    device_aliases._scanned()
     _settle(qtbot)
     seen = _Count(signal.deviceNamesChanged)
     shown["0000AAAA-0000-4000-8000-000000000001"] = "New stick"  # plugged in

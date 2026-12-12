@@ -1,97 +1,82 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
+# TEMP (TMP-38): removed at J3 (the switch)
 
 """Remove from Library forgets the device's settings (10 S52,
 D-10-REMOVE-ALL): its friendly name, its Home card settings and the
 calibration kept in the program settings. Its module file (with the
-calibration saved in it) goes with Delete Device. Not UI."""
+calibration saved in it) goes with Delete Device. Not UI.
+
+The rules are Rust (core::device_forget, through gremlin_ui.device_forget_run;
+stage J1-D1): what is forgotten, the order of the steps and the one History
+entry. This module keeps the public name and the seams the program and the
+tests replace (Configuration, device_aliases, store, history)."""
 
 from __future__ import annotations
 
-import uuid
+import json
 from typing import Any
 
 from gremlin import device_aliases, history
 from gremlin.config import Configuration
 from gremlin.modules import store
 
-# The Home card settings (gremlin.ui.module_model keeps them by card key):
-# section, group and the keys holding a card.
-_CARD_SECTION = "display"
-_CARD_GROUP = "status"
-_HIDDEN = "hidden-slugs"
-_ORDER = "card-order"
-_SIZES = "card-sizes"
-_STACKS = "card-stacks"
-_KEPT_STUBS = "kept-stubs"
 
-_CALIBRATION = "calibration"
+def _rust() -> Any:  # noqa: ANN401
+    """The Rust UI module (gremlin_ui), loaded once: it holds the owner."""
+    from gremlin import rust_ui
+
+    return rust_ui.load()
 
 
-def _device_id(guid: str) -> str:
-    """The id as settings store it (upper case, dashes), or "" for none."""
-    try:
-        return str(uuid.UUID(str(guid or "").strip().strip("{}"))).upper()
-    except ValueError:
-        return ""
+class _Hooks:
+    """What the owner calls back. Each looks this module's current name up on
+    every call, so a test's replacement takes effect at once."""
 
+    def card_key(self, name: str) -> str:
+        return store.card_key(name)
 
-def _without(raw: str, slug: str) -> str:
-    """A comma list (hidden, order, kept) without slug."""
-    return ",".join(
-        p.strip() for p in raw.split(",") if p.strip() and p.strip() != slug
-    )
+    def exists(self, section: str, group: str, name: str) -> bool:
+        return Configuration().exists(section, group, name)
 
+    def value(self, section: str, group: str, name: str) -> str:
+        return json.dumps(Configuration().value(section, group, name), default=str)
 
-def _without_size(raw: str, slug: str) -> str:
-    """Card sizes (slug=WxH,...) without slug's."""
-    return ",".join(
-        p.strip()
-        for p in raw.split(",")
-        if p.strip() and p.split("=", 1)[0].strip() != slug
-    )
+    def entries(self, section: str, group: str) -> list[str]:
+        return list(Configuration().entries(section, group, only_exposed=False))
 
+    def set(self, section: str, group: str, name: str, value: str) -> None:
+        Configuration().set(section, group, name, json.loads(value))
 
-def _without_stacked(raw: str, slug: str) -> str:
-    """Stacks (a+b|c+d) without slug; a stack left with one card ends."""
-    groups = []
-    for part in raw.split("|"):
-        group = [
-            s.strip() for s in part.split("+") if s.strip() and s.strip() != slug
-        ]
-        if len(group) > 1:
-            groups.append("+".join(group))
-    return "|".join(groups)
+    def alias_rows(self) -> str:
+        device_aliases._ensure()  # noqa: SLF001
+        key = (device_aliases.SECTION, device_aliases.GROUP, device_aliases.NAME)
+        rows = Configuration().value(*key) or []
+        return json.dumps(
+            [list(r) if isinstance(r, list) else r for r in rows], default=str
+        )
 
+    def alias_forget(self, device_id: str) -> bool:
+        return device_aliases.forget(lambda uid: uid == device_id)
 
-_CARD_EDITS = {
-    _HIDDEN: _without,
-    _ORDER: _without,
-    _KEPT_STUBS: _without,
-    _SIZES: _without_size,
-    _STACKS: _without_stacked,
-}
+    def history_title(self, keys: list[str]) -> str:
+        from gremlin.config import settings_history_title
 
+        return settings_history_title(keys)
 
-def _changes(
-    cfg: Configuration, slug: str, device_id: str
-) -> dict[tuple[str, str, str], Any]:
-    """Every setting forgetting the device changes, with its new value."""
-    out: dict[tuple[str, str, str], Any] = {}
-    if slug:
-        for name, edit in _CARD_EDITS.items():
-            if not cfg.exists(_CARD_SECTION, _CARD_GROUP, name):
-                continue
-            raw = str(cfg.value(_CARD_SECTION, _CARD_GROUP, name) or "")
-            new = edit(raw, slug)
-            if new != raw:
-                out[(_CARD_SECTION, _CARD_GROUP, name)] = new
-    if device_id:
-        default = [-32768, 0, 0, 32767, True]
-        for axis in cfg.entries(_CALIBRATION, device_id, only_exposed=False):
-            if list(cfg.value(_CALIBRATION, device_id, axis) or []) != default:
-                out[(_CALIBRATION, device_id, axis)] = list(default)
-    return out
+    def history_record(
+        self, title: str, keys: list[str], before: str, after: str
+    ) -> None:
+        # These settings aren't shown in Options, so a save leaves them out of
+        # History (config._view_entry): recorded here.
+        history.record(
+            "settings", title, {"keys": keys}, json.loads(before), json.loads(after)
+        )
+
+    def config_changed(self) -> None:
+        from gremlin.signal import signal
+
+        signal.configChanged.emit()
 
 
 def forget_device(name: str, guid: str) -> None:
@@ -99,35 +84,4 @@ def forget_device(name: str, guid: str) -> None:
     hidden, stack, kept card) and stored calibration; other devices' stay.
     Recorded as one settings entry in Tools > History (inside Remove's
     group it joins that entry), whose Restore puts them back."""
-    cfg = Configuration()
-    slug = store.card_key(name) if str(name or "").strip() else ""
-    device_id = _device_id(guid)
-    alias_key = (device_aliases.SECTION, device_aliases.GROUP, device_aliases.NAME)
-
-    def alias_rows() -> list:
-        device_aliases._ensure()
-        rows = cfg.value(*alias_key) or []
-        return [list(r) if isinstance(r, list) else r for r in rows]
-
-    before: dict[str, Any] = {}
-    after: dict[str, Any] = {}
-    old_aliases = alias_rows()
-    if device_id and device_aliases.forget(lambda uid: uid == device_id):
-        before["/".join(alias_key)] = old_aliases
-        after["/".join(alias_key)] = alias_rows()
-    for key, value in _changes(cfg, slug, device_id).items():
-        old = cfg.value(*key)
-        before["/".join(key)] = list(old) if isinstance(old, (list, tuple)) else old
-        after["/".join(key)] = value
-        cfg.set(*key, value)
-    if not before:
-        return
-    keys = sorted(before)
-    from gremlin.config import settings_history_title
-    from gremlin.signal import signal
-
-    # These settings aren't shown in Options, so a save leaves them out of
-    # History (config._view_entry): recorded here.
-    title = settings_history_title(keys)
-    history.record("settings", title, {"keys": keys}, before, after)
-    signal.configChanged.emit()
+    _rust().device_forget_run(_Hooks(), str(name or ""), str(guid or ""))

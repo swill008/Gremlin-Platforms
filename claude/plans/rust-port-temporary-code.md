@@ -86,12 +86,14 @@ generators working).
 
 | TMP-35 | Rust facades of the J1-E store owners (OSC files, Logical Device file) and what they share (Python store hooks, `PySignals`) | `native/crates/ui/src/facade/logical_store.rs`, `native/crates/ui/src/facade/osc_files.rs`, `native/crates/ui/src/facade/py_bridge.rs` | J3 (the switch) | open | J1 group E. The owners (`core/src/logical_store.rs`, `osc_files.rs`, `module_store.rs`) are permanent. The facades keep `PySignals` (Python's `signal` as the notice hub): swapping it for the J1-B hub is not a straight swap, because the hub reaches Python only after `attach_hub()` and the facade tests run without it. |
 | TMP-36 | Python facades over the store owners | `gremlin/modules/store_bridge.py`, `gremlin/logical_device_file.py`, `gremlin/osc_device_file.py`, `gremlin/modules/store.py` | J3 (the switch) | open | J1 group E; goes with the Python sources. |
+| TMP-37 | Rust facades of the J1-D1 owners (device names, forgetting a device, pairing) and what they share (the Python hooks, the Qt event loop for the burst notice) | `native/crates/ui/src/facade/device_aliases.rs`, `native/crates/ui/src/facade/device_forget.rs`, `native/crates/ui/src/facade/pairing.rs`, `native/crates/ui/src/facade/hooks.rs` | J3 (the switch) | open | J1 group D part 1. The owners (`core/src/device_aliases.rs`, `device_forget.rs`, `pairing.rs`, `burst.rs`) are permanent; so is `gremlin_ui_next_turn` in `main_thread_qt.{cpp,h,rs}` (the zero-length timer behind `Turns::next_turn`). The facades reach Python's settings, device list, module store, output claims and the open profile through hooks until those owners move (J1 D2, E, G; J3). |
+| TMP-38 | Python facades over the J1-D1 owners | `gremlin/device_aliases.py`, `gremlin/device_forget.py`, `gremlin/pairing.py` | J3 (the switch) | open | J1 group D part 1; goes with the Python sources. `device_aliases` keeps the test seams `_app_instance`, `_snapshot`, `_restore`, `_drop_cache`, `_announce_stored`; `pairing` keeps `_app_instance`. |
 ## Summary
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
 | J2 screen backends (TMP-25, 26) | 2 | 0 | 0 |
-| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 36) | 32 | 0 | 0 |
+| J3 (the switch) (TMP-1 to 24, 27 to 30, 33 to 38) | 34 | 0 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final

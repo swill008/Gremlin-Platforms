@@ -231,12 +231,12 @@ def aliases() -> Iterator[None]:
     before = Configuration().value(
         device_names.SECTION, device_names.GROUP, device_names.NAME
     )
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
     yield
     Configuration().set(
         device_names.SECTION, device_names.GROUP, device_names.NAME, before
     )
-    device_aliases._CACHE = None
+    device_aliases._drop_cache()
 
 
 def test_one_shown_name_twin_vjoy_number_and_alias(

@@ -1,0 +1,3889 @@
+[
+ {
+  "name": "no application: readers, rename, forget",
+  "app": false,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "load"
+   ],
+   [
+    "display_name",
+    "11111111-1111-1111-1111-111111111111",
+    "Stick A"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "My Stick"
+   ],
+   [
+    "display_name",
+    "11111111-1111-1111-1111-111111111111",
+    "Stick A"
+   ],
+   [
+    "display_name",
+    "{11111111-1111-1111-1111-111111111111}",
+    "default"
+   ],
+   [
+    "load"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "My Stick"
+   ],
+   [
+    "set_alias",
+    "22222222-2222-2222-2222-222222222222",
+    "  Two  "
+   ],
+   [
+    "set_alias",
+    "keyboard",
+    "Typing"
+   ],
+   [
+    "set_alias",
+    "55555555-5555-5555-5555-555555555555",
+    "Fixed Keys"
+   ],
+   [
+    "set_alias",
+    "44444444-4444-4444-4444-444444444444",
+    "Left vJoy"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    ""
+   ],
+   [
+    "set_alias",
+    "",
+    "nothing"
+   ],
+   [
+    "forget",
+    [
+     "22222222-2222-2222-2222-222222222222"
+    ]
+   ],
+   [
+    "forget",
+    [
+     "11111111-1111-1111-1111-111111111111",
+     "22222222-2222-2222-2222-222222222222",
+     "55555555-5555-5555-5555-555555555555"
+    ]
+   ],
+   [
+    "forget",
+    []
+   ],
+   [
+    "watch"
+   ],
+   [
+    "notify"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "register",
+    "devices",
+    "display",
+    "aliases",
+    "List",
+    [],
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    []
+   ],
+   [
+    "op",
+    "display_name",
+    "11111111-1111-1111-1111-111111111111",
+    "Stick A"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "Stick A"
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "My Stick"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "My Stick"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "display_name",
+    "11111111-1111-1111-1111-111111111111",
+    "Stick A"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "My Stick"
+   ],
+   [
+    "op",
+    "display_name",
+    "{11111111-1111-1111-1111-111111111111}",
+    "default"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "My Stick"
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ]
+    ]
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "My Stick"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "22222222-2222-2222-2222-222222222222",
+    "  Two  "
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222",
+    "Two"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "keyboard",
+    "Typing"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ],
+     [
+      "keyboard",
+      "Typing"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "55555555-5555-5555-5555-555555555555",
+    "Fixed Keys"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "55555555-5555-5555-5555-555555555555"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ],
+     [
+      "keyboard",
+      "Typing"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed Keys"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "44444444-4444-4444-4444-444444444444",
+    "Left vJoy"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "My Stick"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ],
+     [
+      "keyboard",
+      "Typing"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed Keys"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Left vJoy"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    ""
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "Stick A"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ],
+     [
+      "keyboard",
+      "Typing"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed Keys"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Left vJoy"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "",
+    "nothing"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ],
+     [
+      "keyboard",
+      "Typing"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed Keys"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Left vJoy"
+     ],
+     [
+      "",
+      "nothing"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "forget"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "keyboard",
+      "Typing"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed Keys"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Left vJoy"
+     ],
+     [
+      "",
+      "nothing"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "forget"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "keyboard",
+      "Typing"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Left vJoy"
+     ],
+     [
+      "",
+      "nothing"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "forget"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    false
+   ],
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "result",
+    false
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    null
+   ]
+  ]
+ },
+ {
+  "name": "no application: a folder rename is refused or fails",
+  "app": false,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {
+      "11111111-1111-1111-1111-111111111111": [
+       "no",
+       "Folder is in use."
+      ],
+      "22222222-2222-2222-2222-222222222222": [
+       "no",
+       ""
+      ],
+      "33333333-3333-3333-3333-333333333333": [
+       "raise",
+       "disk full"
+      ]
+     },
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Blocked"
+   ],
+   [
+    "set_alias",
+    "22222222-2222-2222-2222-222222222222",
+    "Blocked too"
+   ],
+   [
+    "set_alias",
+    "33333333-3333-3333-3333-333333333333",
+    "Raises"
+   ],
+   [
+    "load"
+   ],
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {
+      "11111111-1111-1111-1111-111111111111": [
+       "ok",
+       ""
+      ]
+     },
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Allowed"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Allowed"
+   ],
+   [
+    "load"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Blocked"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "register",
+    "devices",
+    "display",
+    "aliases",
+    "List",
+    [],
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "Blocked"
+   ],
+   [
+    "log",
+    "WARNING",
+    "Rename refused: Folder is in use."
+   ],
+   [
+    "result",
+    "Folder is in use."
+   ],
+   [
+    "op",
+    "set_alias",
+    "22222222-2222-2222-2222-222222222222",
+    "Blocked too"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222",
+    "Blocked too"
+   ],
+   [
+    "log",
+    "WARNING",
+    "Rename refused: The device's folder could not be renamed to Blocked too."
+   ],
+   [
+    "result",
+    "The device's folder could not be renamed to Blocked too."
+   ],
+   [
+    "op",
+    "set_alias",
+    "33333333-3333-3333-3333-333333333333",
+    "Raises"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "dev",
+    "device_name",
+    "33333333-3333-3333-3333-333333333333"
+   ],
+   [
+    "store",
+    "rename",
+    "Gone Stick",
+    "33333333-3333-3333-3333-333333333333",
+    "Raises"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Device folder of Raises not renamed"
+   ],
+   [
+    "log",
+    "WARNING",
+    "Rename refused: The device's folder could not be renamed to Raises (disk full)."
+   ],
+   [
+    "result",
+    "The device's folder could not be renamed to Raises (disk full)."
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    []
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Allowed"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "Allowed"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Allowed"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Allowed"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Allowed"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Allowed"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "no application: keys that differ in case, braces, junk rows",
+  "app": false,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "set_rows",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Upper"
+     ],
+     [
+      "{22222222-2222-2222-2222-222222222222}",
+      "Braced"
+     ],
+     [
+      "x"
+     ],
+     "junk",
+     [
+      " keyboard ",
+      " K "
+     ],
+     [
+      "",
+      "empty key"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      ""
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   ],
+   [
+    "load"
+   ],
+   [
+    "display_name",
+    "11111111-1111-1111-1111-111111111111",
+    "d"
+   ],
+   [
+    "display_name",
+    "22222222-2222-2222-2222-222222222222",
+    "d"
+   ],
+   [
+    "display_name",
+    "keyboard",
+    "d"
+   ],
+   [
+    "display_name",
+    "1",
+    "d"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Lower"
+   ],
+   [
+    "load"
+   ],
+   [
+    "forget",
+    [
+     "22222222-2222-2222-2222-222222222222",
+     "33333333-3333-3333-3333-333333333333"
+    ]
+   ],
+   [
+    "load"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Upper"
+     ],
+     [
+      "{22222222-2222-2222-2222-222222222222}",
+      "Braced"
+     ],
+     [
+      "keyboard",
+      "K"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      ""
+     ],
+     [
+      "1",
+      "2"
+     ]
+    ]
+   ],
+   [
+    "op",
+    "display_name",
+    "11111111-1111-1111-1111-111111111111",
+    "d"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "Upper"
+   ],
+   [
+    "op",
+    "display_name",
+    "22222222-2222-2222-2222-222222222222",
+    "d"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "Braced"
+   ],
+   [
+    "op",
+    "display_name",
+    "keyboard",
+    "d"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "K"
+   ],
+   [
+    "op",
+    "display_name",
+    "1",
+    "d"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    "2"
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Lower"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "Lower"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "{22222222-2222-2222-2222-222222222222}",
+      "Braced"
+     ],
+     [
+      "keyboard",
+      "K"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Lower"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "{22222222-2222-2222-2222-222222222222}",
+      "Braced"
+     ],
+     [
+      "keyboard",
+      "K"
+     ],
+     [
+      "33333333-3333-3333-3333-333333333333",
+      ""
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Lower"
+     ]
+    ]
+   ],
+   [
+    "op",
+    "forget"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "keyboard",
+      "K"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Lower"
+     ]
+    ]
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "keyboard",
+      "K"
+     ],
+     [
+      "1",
+      "2"
+     ],
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Lower"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "application: a burst sends once on the next turn",
+  "app": true,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "watch"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "One"
+   ],
+   [
+    "set_alias",
+    "22222222-2222-2222-2222-222222222222",
+    "Two"
+   ],
+   [
+    "notify"
+   ],
+   [
+    "notify"
+   ],
+   [
+    "load"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "register",
+    "devices",
+    "display",
+    "aliases",
+    "List",
+    [],
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "listener",
+    "connect"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "One"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "One"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "One"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "set_alias",
+    "22222222-2222-2222-2222-222222222222",
+    "Two"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222",
+    "Two"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "One"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "notify"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "One"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Two"
+     ]
+    ]
+   ]
+  ]
+ },
+ {
+  "name": "application: a put-back and Options > Input names announce",
+  "app": true,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "input_names",
+    "Numerical"
+   ],
+   [
+    "watch"
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Back B"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "emit_config"
+   ],
+   [
+    "input_names",
+    "Label"
+   ],
+   [
+    "emit_config"
+   ],
+   [
+    "emit_config"
+   ],
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {
+      "22222222-2222-2222-2222-222222222222": "boom"
+     },
+     "listener": true
+    }
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Raises on sync"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Virtual"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "put_back",
+    []
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "register",
+    "devices",
+    "display",
+    "aliases",
+    "List",
+    [],
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "listener",
+    "connect"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "sync",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Back B"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "sync",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "sync",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "emit_config"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "op",
+    "emit_config"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "emit_config"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Raises on sync"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "sync",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Device folder of Stick B not checked"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "dev",
+    "device_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "store",
+    "sync",
+    "Stick B",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Device folder of Stick B not checked"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "55555555-5555-5555-5555-555555555555",
+      "Fixed"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "55555555-5555-5555-5555-555555555555"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "55555555-5555-5555-5555-555555555555"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ],
+     [
+      "44444444-4444-4444-4444-444444444444",
+      "Virtual"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Back A"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "44444444-4444-4444-4444-444444444444"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "put_back",
+    []
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "sync",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ]
+  ]
+ },
+ {
+  "name": "application: a device scan announces a changed shown name only",
+  "app": true,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "watch"
+   ],
+   [
+    "scanned"
+   ],
+   [
+    "scanned"
+   ],
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (3)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "scanned"
+   ],
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "scanned"
+   ],
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "22222222-2222-2222-2222-222222222222",
+      "11111111-1111-1111-1111-111111111111"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "scanned"
+   ],
+   [
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Renamed"
+   ],
+   [
+    "scanned"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "register",
+    "devices",
+    "display",
+    "aliases",
+    "List",
+    [],
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "listener",
+    "connect"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "op",
+    "set_alias",
+    "11111111-1111-1111-1111-111111111111",
+    "Renamed"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "is_fixed_id",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_for_uuid",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "dev",
+    "device_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "store",
+    "rename",
+    "Stick A",
+    "11111111-1111-1111-1111-111111111111",
+    "Renamed"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Renamed"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "result",
+    ""
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ]
+  ]
+ },
+ {
+  "name": "application: no device listener, a scan that cannot be read",
+  "app": true,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": false
+    }
+   ],
+   [
+    "watch"
+   ],
+   [
+    "world",
+    {
+     "devices": {},
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "not-a-device"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "scanned"
+   ],
+   [
+    "scanned"
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "register",
+    "devices",
+    "display",
+    "aliases",
+    "List",
+    [],
+    false
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "log",
+    "DEBUG",
+    "Device names notice: no device listener"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "not-a-device"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Device names: scan not read"
+   ],
+   [
+    "result",
+    null
+   ],
+   [
+    "op",
+    "scanned"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "not-a-device"
+   ],
+   [
+    "log",
+    "ERROR",
+    "Device names: scan not read"
+   ],
+   [
+    "result",
+    null
+   ]
+  ]
+ },
+ {
+  "name": "application: forget announces once, reload after a stale cache",
+  "app": true,
+  "ops": [
+   [
+    "world",
+    {
+     "devices": {
+      "11111111-1111-1111-1111-111111111111": {
+       "name": "Stick A",
+       "shown": "Stick A",
+       "virtual": false
+      },
+      "22222222-2222-2222-2222-222222222222": {
+       "name": "Stick B",
+       "shown": "Stick B (2)",
+       "virtual": false
+      },
+      "33333333-3333-3333-3333-333333333333": {
+       "name": "",
+       "shown": "Gone Stick",
+       "virtual": null
+      },
+      "44444444-4444-4444-4444-444444444444": {
+       "name": "vJoy Device",
+       "shown": "vJoy 1",
+       "virtual": true
+      },
+      "55555555-5555-5555-5555-555555555555": {
+       "name": "Keyboard",
+       "shown": "Keyboard",
+       "virtual": false
+      }
+     },
+     "fixed": [
+      "55555555-5555-5555-5555-555555555555"
+     ],
+     "plugged": [
+      "11111111-1111-1111-1111-111111111111",
+      "22222222-2222-2222-2222-222222222222"
+     ],
+     "rename": {},
+     "sync": {},
+     "listener": true
+    }
+   ],
+   [
+    "set_rows",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Keep"
+     ],
+     [
+      "22222222-2222-2222-2222-222222222222",
+      "Drop"
+     ]
+    ]
+   ],
+   [
+    "watch"
+   ],
+   [
+    "forget",
+    [
+     "22222222-2222-2222-2222-222222222222"
+    ]
+   ],
+   [
+    "drop_cache"
+   ],
+   [
+    "load"
+   ],
+   [
+    "forget",
+    []
+   ]
+  ],
+  "events": [
+   [
+    "op",
+    "watch"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "dev",
+    "joystick_devices"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "dev",
+    "shown_name",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "listener",
+    "connect"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "op",
+    "forget"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "set",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Keep"
+     ]
+    ]
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "cfg",
+    "value",
+    "display-mode"
+   ],
+   [
+    "result",
+    true
+   ],
+   [
+    "notice",
+    "deviceNamesChanged"
+   ],
+   [
+    "op",
+    "drop_cache"
+   ],
+   [
+    "op",
+    "load"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    [
+     [
+      "11111111-1111-1111-1111-111111111111",
+      "Keep"
+     ]
+    ]
+   ],
+   [
+    "op",
+    "forget"
+   ],
+   [
+    "cfg",
+    "exists"
+   ],
+   [
+    "cfg",
+    "value",
+    "aliases"
+   ],
+   [
+    "result",
+    false
+   ]
+  ]
+ }
+]

@@ -5556,6 +5556,10 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // J1-E: the stores' facades
     crate::facade::osc_files::register(m)?;
     crate::facade::logical_store::register(m)?;
+    // J1-D1: the names, forgetting and pairing facades
+    crate::facade::device_forget::register(m)?;
+    crate::facade::device_aliases::register(m)?;
+    crate::facade::pairing::register(m)?;
     m.add_function(wrap_pyfunction!(emit_log, m)?)?;
     m.add_function(wrap_pyfunction!(rust_qt, m)?)?;
     m.add_function(wrap_pyfunction!(check_qt, m)?)?;
