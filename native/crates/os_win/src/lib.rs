@@ -4,6 +4,7 @@
 
 pub mod codepage;
 pub mod console;
+pub mod crash_dump;
 pub mod device_reset;
 pub mod device_watch_win;
 pub mod diagnostics;
@@ -11,6 +12,7 @@ pub mod event_hook;
 pub mod file_identity;
 pub mod hid_report_scan;
 pub mod http;
+pub mod instance_win;
 pub mod key_layout;
 pub mod launcher;
 pub mod osc_discovery;
@@ -27,3 +29,4 @@ pub mod sendinput;
 pub mod sound;
 pub mod speech;
 pub mod startup_entry;
+pub mod stderr_pipe;

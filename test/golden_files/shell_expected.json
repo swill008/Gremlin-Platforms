@@ -1,0 +1,1334 @@
+{
+ "scaling": [
+  {
+   "name": "missing",
+   "text": null,
+   "disabled": false
+  },
+  {
+   "name": "true",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": true}}}}",
+   "disabled": true
+  },
+  {
+   "name": "false",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": false}}}}",
+   "disabled": false
+  },
+  {
+   "name": "string 1",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": \"1\"}}}}",
+   "disabled": true
+  },
+  {
+   "name": "string Yes",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": \" Yes \"}}}}",
+   "disabled": true
+  },
+  {
+   "name": "string TRUE",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": \"TRUE\"}}}}",
+   "disabled": true
+  },
+  {
+   "name": "string no",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": \"no\"}}}}",
+   "disabled": false
+  },
+  {
+   "name": "number 1",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": 1}}}}",
+   "disabled": true
+  },
+  {
+   "name": "number 0",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": 0}}}}",
+   "disabled": false
+  },
+  {
+   "name": "null",
+   "text": "{\"ui\": {\"general\": {\"disable-windows-scaling\": {\"value\": null}}}}",
+   "disabled": false
+  },
+  {
+   "name": "no key",
+   "text": "{\"ui\": {\"general\": {}}}",
+   "disabled": false
+  },
+  {
+   "name": "no section",
+   "text": "{}",
+   "disabled": false
+  },
+  {
+   "name": "not an object",
+   "text": "[1, 2]",
+   "disabled": false
+  },
+  {
+   "name": "damaged",
+   "text": "{\"ui\": ",
+   "disabled": false
+  },
+  {
+   "name": "empty",
+   "text": "",
+   "disabled": false
+  }
+ ],
+ "off_screen": [
+  {
+   "argv": [],
+   "env": "",
+   "off_screen": false
+  },
+  {
+   "argv": [],
+   "env": "offscreen",
+   "off_screen": true
+  },
+  {
+   "argv": [],
+   "env": "Offscreen",
+   "off_screen": true
+  },
+  {
+   "argv": [],
+   "env": "offscreen;minimal",
+   "off_screen": true
+  },
+  {
+   "argv": [],
+   "env": "minimal;offscreen",
+   "off_screen": false
+  },
+  {
+   "argv": [],
+   "env": "offscreen:configfile=x",
+   "off_screen": true
+  },
+  {
+   "argv": [],
+   "env": "windows",
+   "off_screen": false
+  },
+  {
+   "argv": [],
+   "env": "  offscreen ",
+   "off_screen": true
+  },
+  {
+   "argv": [
+    "-platform",
+    "offscreen"
+   ],
+   "env": "windows",
+   "off_screen": true
+  },
+  {
+   "argv": [
+    "--platform",
+    "windows"
+   ],
+   "env": "offscreen",
+   "off_screen": false
+  },
+  {
+   "argv": [
+    "-platform"
+   ],
+   "env": "offscreen",
+   "off_screen": true
+  },
+  {
+   "argv": [
+    "--profile",
+    "x.xml",
+    "-platform",
+    "offscreen:foo"
+   ],
+   "env": "",
+   "off_screen": true
+  }
+ ],
+ "dialogs": {
+  "second_copy": [
+   {
+    "lock_held": true,
+    "windows": [],
+    "pids": [],
+    "not_closed": false,
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: unknown\nAnother copy of Gremlin-Platforms is using its lock file.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   },
+   {
+    "lock_held": true,
+    "windows": [],
+    "pids": [
+     4242
+    ],
+    "not_closed": false,
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 4242\nA Gremlin-Platforms process is running with no visible window. It may be hung.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   },
+   {
+    "lock_held": false,
+    "windows": [
+     "Gremlin-Platforms R2 1.2.3 - Profile"
+    ],
+    "pids": [
+     4242,
+     77
+    ],
+    "not_closed": false,
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 4242, 77\nOpen window:\n- Gremlin-Platforms R2 1.2.3 - Profile\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   },
+   {
+    "lock_held": false,
+    "windows": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f"
+    ],
+    "pids": [
+     1,
+     2,
+     3
+    ],
+    "not_closed": false,
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 1, 2, 3\nOpen window:\n- a\n- b\n- c\n- d\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   },
+   {
+    "lock_held": true,
+    "windows": [],
+    "pids": [
+     4242
+    ],
+    "not_closed": true,
+    "text": "The other copy could not be closed.\nProcess IDs: 4242\nA Gremlin-Platforms process is running with no visible window. It may be hung.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   },
+   {
+    "lock_held": false,
+    "windows": [],
+    "pids": [
+     31337
+    ],
+    "not_closed": false,
+    "text": "Another Gremlin-Platforms window is already running.\nProcess IDs: 31337\nA Gremlin-Platforms process is running with no visible window. It may be hung.\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   },
+   {
+    "lock_held": true,
+    "windows": [
+     "w"
+    ],
+    "pids": [],
+    "not_closed": true,
+    "text": "The other copy could not be closed.\nProcess IDs: unknown\nOpen window:\n- w\n\nOnly one copy can own vJoy.\n\nYes = Close the other process(es) and start this copy. Changes not saved in the other copy are lost.\nNo = Start this copy anyway. vJoy mapping may not respond.\nCancel = Do not start this copy.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 51,
+    "answers": {
+     "6": "close_others",
+     "7": "continue",
+     "2": "quit",
+     "1": "quit",
+     "0": "quit"
+    }
+   }
+  ],
+  "could_not_start": [
+   {
+    "summary": "The main window could not be loaded.",
+    "details": "line one\nline two",
+    "text": "Gremlin-Platforms could not start.\n\nThe main window could not be loaded.\n\nline one\nline two\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 16
+   },
+   {
+    "summary": "KeyError: 'x'",
+    "details": "trace line 0\ntrace line 1\ntrace line 2\ntrace line 3\ntrace line 4\ntrace line 5\ntrace line 6\ntrace line 7\ntrace line 8\ntrace line 9\ntrace line 10\ntrace line 11\ntrace line 12\ntrace line 13\ntrace line 14\ntrace line 15\ntrace line 16\ntrace line 17\ntrace line 18\ntrace line 19",
+    "text": "Gremlin-Platforms could not start.\n\nKeyError: 'x'\n\ntrace line 8\ntrace line 9\ntrace line 10\ntrace line 11\ntrace line 12\ntrace line 13\ntrace line 14\ntrace line 15\ntrace line 16\ntrace line 17\ntrace line 18\ntrace line 19\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 16
+   },
+   {
+    "summary": "Short",
+    "details": "",
+    "text": "Gremlin-Platforms could not start.\n\nShort\n\n\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 16
+   },
+   {
+    "summary": "Blank lines",
+    "details": "a\n\n   \nb\n\n",
+    "text": "Gremlin-Platforms could not start.\n\nBlank lines\n\na\nb\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 16
+   },
+   {
+    "summary": "Exactly twelve",
+    "details": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11",
+    "text": "Gremlin-Platforms could not start.\n\nExactly twelve\n\nl0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 16
+   },
+   {
+    "summary": "Thirteen",
+    "details": "l0\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12",
+    "text": "Gremlin-Platforms could not start.\n\nThirteen\n\nl1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\n\nThe log files are in:\nC:\\Users\\x\\Gremlin Platforms\\logs\n\nPress Ctrl+C to copy this message.",
+    "title": "Gremlin-Platforms R2",
+    "flags": 16
+   }
+  ],
+  "failure_log": [
+   {
+    "summary": "S",
+    "details": "d1\nd2",
+    "message": "Could not start: S\nd1\nd2"
+   },
+   {
+    "summary": "S",
+    "details": "",
+    "message": "Could not start: S\n"
+   }
+  ],
+  "default_logs_folder_tail": "Gremlin Platforms\\logs"
+ },
+ "second_copy": [
+  {
+   "script": {
+    "locks": [
+     "L"
+    ],
+    "titles": [],
+    "pids": [
+     []
+    ],
+    "answers": []
+   },
+   "calls": [
+    [
+     "acquire",
+     "L"
+    ],
+    [
+     "windows",
+     []
+    ]
+   ],
+   "lock": "L",
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "clean start"
+  },
+  {
+   "script": {
+    "locks": [
+     null
+    ],
+    "titles": [],
+    "pids": [
+     [
+      4242
+     ]
+    ],
+    "answers": [
+     "quit"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     null
+    ],
+    [
+     "windows",
+     []
+    ],
+    [
+     "pids",
+     [
+      4242
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      4242
+     ],
+     false,
+     "quit"
+    ]
+   ],
+   "lock": null,
+   "start": false,
+   "scan_cache_cleared": true,
+   "name": "lock held, cancel"
+  },
+  {
+   "script": {
+    "locks": [
+     "L"
+    ],
+    "titles": [
+     "Gremlin-Platforms R2 - x"
+    ],
+    "pids": [
+     [
+      9
+     ]
+    ],
+    "answers": [
+     "continue"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     "L"
+    ],
+    [
+     "windows",
+     [
+      "Gremlin-Platforms R2 - x"
+     ]
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     false,
+     [
+      "Gremlin-Platforms R2 - x"
+     ],
+     [
+      9
+     ],
+     false,
+     "continue"
+    ]
+   ],
+   "lock": "L",
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "window open, continue"
+  },
+  {
+   "script": {
+    "locks": [
+     null
+    ],
+    "titles": [],
+    "pids": [
+     [
+      9
+     ]
+    ],
+    "answers": [
+     "continue"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     null
+    ],
+    [
+     "windows",
+     []
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9
+     ],
+     false,
+     "continue"
+    ]
+   ],
+   "lock": null,
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "lock held, continue"
+  },
+  {
+   "script": {
+    "locks": [
+     null,
+     "L2"
+    ],
+    "titles": [],
+    "pids": [
+     [
+      9,
+      10
+     ]
+    ],
+    "answers": [
+     "close_others"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     null
+    ],
+    [
+     "windows",
+     []
+    ],
+    [
+     "pids",
+     [
+      9,
+      10
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9,
+      10
+     ],
+     false,
+     "close_others"
+    ],
+    [
+     "terminate",
+     [
+      9,
+      10
+     ]
+    ],
+    [
+     "acquire",
+     "L2"
+    ]
+   ],
+   "lock": "L2",
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "close others works"
+  },
+  {
+   "script": {
+    "locks": [
+     "L",
+     "L2"
+    ],
+    "titles": [
+     "w"
+    ],
+    "pids": [
+     [
+      9
+     ]
+    ],
+    "answers": [
+     "close_others"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     "L"
+    ],
+    [
+     "windows",
+     [
+      "w"
+     ]
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     false,
+     [
+      "w"
+     ],
+     [
+      9
+     ],
+     false,
+     "close_others"
+    ],
+    [
+     "terminate",
+     [
+      9
+     ]
+    ],
+    [
+     "acquire",
+     "L2"
+    ]
+   ],
+   "lock": "L2",
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "window open, close others works"
+  },
+  {
+   "script": {
+    "locks": [
+     null,
+     null
+    ],
+    "titles": [],
+    "pids": [
+     [
+      9
+     ],
+     [
+      9
+     ]
+    ],
+    "answers": [
+     "close_others",
+     "continue"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     null
+    ],
+    [
+     "windows",
+     []
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9
+     ],
+     false,
+     "close_others"
+    ],
+    [
+     "terminate",
+     [
+      9
+     ]
+    ],
+    [
+     "acquire",
+     null
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9
+     ],
+     true,
+     "continue"
+    ]
+   ],
+   "lock": null,
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "close others fails then continue"
+  },
+  {
+   "script": {
+    "locks": [
+     null,
+     null
+    ],
+    "titles": [],
+    "pids": [
+     [
+      9
+     ],
+     [
+      9
+     ]
+    ],
+    "answers": [
+     "close_others",
+     "quit"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     null
+    ],
+    [
+     "windows",
+     []
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9
+     ],
+     false,
+     "close_others"
+    ],
+    [
+     "terminate",
+     [
+      9
+     ]
+    ],
+    [
+     "acquire",
+     null
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9
+     ],
+     true,
+     "quit"
+    ]
+   ],
+   "lock": null,
+   "start": false,
+   "scan_cache_cleared": true,
+   "name": "close others fails then cancel"
+  },
+  {
+   "script": {
+    "locks": [
+     null,
+     null,
+     "L3"
+    ],
+    "titles": [],
+    "pids": [
+     [
+      9
+     ],
+     [
+      9,
+      11
+     ]
+    ],
+    "answers": [
+     "close_others",
+     "close_others"
+    ]
+   },
+   "calls": [
+    [
+     "acquire",
+     null
+    ],
+    [
+     "windows",
+     []
+    ],
+    [
+     "pids",
+     [
+      9
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9
+     ],
+     false,
+     "close_others"
+    ],
+    [
+     "terminate",
+     [
+      9
+     ]
+    ],
+    [
+     "acquire",
+     null
+    ],
+    [
+     "pids",
+     [
+      9,
+      11
+     ]
+    ],
+    [
+     "confirm",
+     true,
+     [],
+     [
+      9,
+      11
+     ],
+     true,
+     "close_others"
+    ],
+    [
+     "terminate",
+     [
+      9,
+      11
+     ]
+    ],
+    [
+     "acquire",
+     "L3"
+    ]
+   ],
+   "lock": "L3",
+   "start": true,
+   "scan_cache_cleared": true,
+   "name": "close others fails twice then works"
+  }
+ ],
+ "second_copy_test_mode": {
+  "lock": null,
+  "start": true,
+  "message": "Test mode: second-copy check skipped (no instance lock)"
+ },
+ "command_line": {
+  "args": [
+   "powershell",
+   "-NoProfile",
+   "-Command",
+   "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'gremlin_platforms.exe' -or $_.Name -eq 'joystick_gremlin.exe' -or (($_.Name -eq 'python.exe' -or $_.Name -eq 'pythonw.exe') -and $_.CommandLine -and ($_.CommandLine -match 'joystick_gremlin\\.py'))} | ForEach-Object { $_.ProcessId }"
+  ],
+  "timeout": 4,
+  "creationflags": 134217728,
+  "parse": [
+   {
+    "stdout": "123\r\n  45 \nabc\n\n6x\n7\n",
+    "pids": [
+     7,
+     45,
+     123
+    ]
+   },
+   {
+    "stdout": "",
+    "pids": []
+   },
+   {
+    "stdout": "\n\n",
+    "pids": []
+   },
+   {
+    "stdout": "0\n99999999999\n",
+    "pids": [
+     0,
+     99999999999
+    ]
+   }
+  ]
+ },
+ "shutdown_cleanup": {
+  "order": [
+   "event listener terminate",
+   "stop the run",
+   "process monitor stop",
+   "osc close always",
+   "osc discovery shutdown",
+   "text to speech close",
+   "screen saver mode shutdown",
+   "control api stop",
+   "device helper stop",
+   "output reset drivers",
+   "notice hub close"
+  ],
+  "second_call": [],
+  "when_every_step_fails": [
+   "event listener terminate",
+   "stop the run",
+   "process monitor stop",
+   "osc close always",
+   "osc discovery shutdown",
+   "text to speech close",
+   "screen saver mode shutdown",
+   "control api stop",
+   "device helper stop",
+   "output reset drivers",
+   "notice hub close"
+  ],
+  "failure_messages": [
+   "Shutdown: event listener",
+   "Shutdown: Stop",
+   "Shutdown: backend",
+   "Shutdown: OSC",
+   "Shutdown: OSC discovery",
+   "Shutdown: text to speech",
+   "Shutdown: Screen Saver Mode",
+   "Shutdown: control API",
+   "Shutdown: device helper",
+   "Shutdown: vJoy / Xbox",
+   "Shutdown: notice hub"
+  ]
+ },
+ "main_order": [
+  {
+   "case": {},
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check",
+    "qt.log install",
+    "app built",
+    "osc discovery start",
+    "osc open always",
+    "screen saver mode start",
+    "control api attach",
+    "control api start",
+    "event loop",
+    "shutdown cleanup (S3-S13)",
+    "threads shutdown None",
+    "flush deferred writes",
+    "history close",
+    "flush deferred writes",
+    "instance lock unlock",
+    "start pending installer",
+    "release qt",
+    "process exit 0"
+   ],
+   "result": "exit 0",
+   "messages": [
+    "Terminating Gremlin"
+   ],
+   "env_after": "0",
+   "name": "normal quit"
+  },
+  {
+   "case": {
+    "cancel": true
+   },
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check"
+   ],
+   "result": 0,
+   "messages": [],
+   "env_after": "0",
+   "name": "cancelled at the second-copy question"
+  },
+  {
+   "case": {
+    "startup_failure": [
+     "ImportError: x",
+     "tb"
+    ]
+   },
+   "steps": [
+    "log start failure",
+    "could-not-start box",
+    "logging shutdown",
+    "end at once 1"
+   ],
+   "result": "exit 1",
+   "messages": [],
+   "env_after": "0",
+   "name": "modules failed to load"
+  },
+  {
+   "case": {
+    "app_error": "startup"
+   },
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check",
+    "qt.log install",
+    "app built",
+    "log start failure",
+    "could-not-start box",
+    "flush deferred writes",
+    "threads shutdown 1.0",
+    "logging shutdown",
+    "end at once 1"
+   ],
+   "result": "exit 1",
+   "messages": [],
+   "env_after": "0",
+   "name": "app build fails with a start error"
+  },
+  {
+   "case": {
+    "app_error": "other"
+   },
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check",
+    "qt.log install",
+    "app built",
+    "log start failure",
+    "could-not-start box",
+    "flush deferred writes",
+    "threads shutdown 1.0",
+    "logging shutdown",
+    "end at once 1"
+   ],
+   "result": "exit 1",
+   "messages": [],
+   "env_after": "0",
+   "name": "app build fails with another error"
+  },
+  {
+   "case": {
+    "installing": true,
+    "restart": true
+   },
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check",
+    "qt.log install",
+    "app built",
+    "osc discovery start",
+    "osc open always",
+    "screen saver mode start",
+    "control api attach",
+    "control api start",
+    "event loop",
+    "shutdown cleanup (S3-S13)",
+    "threads shutdown None",
+    "flush deferred writes",
+    "history close",
+    "flush deferred writes",
+    "instance lock unlock",
+    "start pending installer",
+    "release qt",
+    "process exit 0"
+   ],
+   "result": "exit 0",
+   "messages": [
+    "Terminating Gremlin"
+   ],
+   "env_after": "0",
+   "name": "installer started"
+  },
+  {
+   "case": {
+    "restart": true,
+    "launch_scaling": null
+   },
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check",
+    "qt.log install",
+    "app built",
+    "osc discovery start",
+    "osc open always",
+    "screen saver mode start",
+    "control api attach",
+    "control api start",
+    "event loop",
+    "shutdown cleanup (S3-S13)",
+    "threads shutdown None",
+    "flush deferred writes",
+    "history close",
+    "flush deferred writes",
+    "instance lock unlock",
+    "start pending installer",
+    "restart command",
+    "restart start: highdpi=None",
+    "release qt",
+    "process exit 0"
+   ],
+   "result": "exit 0",
+   "messages": [
+    "Terminating Gremlin",
+    "Restarting: prog.exe ['--x']"
+   ],
+   "env_after": null,
+   "name": "restart, launch scaling unset"
+  },
+  {
+   "case": {
+    "restart": true,
+    "launch_scaling": "1"
+   },
+   "steps": [
+    "no hooks off-screen",
+    "second-copy check",
+    "qt.log install",
+    "app built",
+    "osc discovery start",
+    "osc open always",
+    "screen saver mode start",
+    "control api attach",
+    "control api start",
+    "event loop",
+    "shutdown cleanup (S3-S13)",
+    "threads shutdown None",
+    "flush deferred writes",
+    "history close",
+    "flush deferred writes",
+    "instance lock unlock",
+    "start pending installer",
+    "restart command",
+    "restart start: highdpi='1'",
+    "release qt",
+    "process exit 0"
+   ],
+   "result": "exit 0",
+   "messages": [
+    "Terminating Gremlin",
+    "Restarting: prog.exe ['--x']"
+   ],
+   "env_after": "1",
+   "name": "restart, launch scaling set"
+  }
+ ],
+ "about_to_quit": {
+  "when_the_main_window_loaded": [
+   "rust_install.close_device_photo_maker",
+   "rust_install.release_system_tray",
+   "shutdown_cleanup"
+  ],
+  "when_devices_failed_to_start": [
+   "rust_install.close_device_photo_maker",
+   "shutdown_cleanup"
+  ]
+ },
+ "qt_log": {
+  "marker": "qt.log: capturing Qt messages",
+  "name": "qt.log",
+  "max_bytes": 1000000,
+  "cap_bytes": 5000000,
+  "stamp": "2026-12-12 09:30:05 ",
+  "messages": [
+   {
+    "name": "one message",
+    "messages": [
+     "qt.qml.binding.removal: x"
+    ],
+    "cap": 5000000,
+    "file": "2026-12-12 09:30:05 qt.qml.binding.removal: x\n"
+   },
+   {
+    "name": "marker",
+    "messages": [
+     "qt.log: capturing Qt messages"
+    ],
+    "cap": 5000000,
+    "file": "2026-12-12 09:30:05 qt.log: capturing Qt messages\n"
+   },
+   {
+    "name": "three messages",
+    "messages": [
+     "a",
+     "b b",
+     "c"
+    ],
+    "cap": 5000000,
+    "file": "2026-12-12 09:30:05 a\n2026-12-12 09:30:05 b b\n2026-12-12 09:30:05 c\n"
+   },
+   {
+    "name": "empty message",
+    "messages": [
+     "",
+     "x"
+    ],
+    "cap": 5000000,
+    "file": "2026-12-12 09:30:05 \n2026-12-12 09:30:05 x\n"
+   },
+   {
+    "name": "cap reached",
+    "messages": [
+     "aaaaaaaaaa",
+     "bbbbbbbbbb",
+     "cc",
+     "dd"
+    ],
+    "cap": 80,
+    "file": "2026-12-12 09:30:05 aaaaaaaaaa\n2026-12-12 09:30:05 bbbbbbbbbb\n2026-12-12 09:30:05 [qt.log is full for this session]\n"
+   },
+   {
+    "name": "cap exactly",
+    "messages": [
+     "x"
+    ],
+    "cap": 22,
+    "file": "2026-12-12 09:30:05 x\n"
+   },
+   {
+    "name": "cap one short",
+    "messages": [
+     "x"
+    ],
+    "cap": 21,
+    "file": "2026-12-12 09:30:05 [qt.log is full for this session]\n"
+   },
+   {
+    "name": "non-ascii",
+    "messages": [
+     "Größe — 日本"
+    ],
+    "cap": 5000000,
+    "file": "2026-12-12 09:30:05 Größe — 日本\n"
+   }
+  ],
+  "carriage_returns": "2026-12-12 09:30:05 one\n2026-12-12 09:30:05 two\n",
+  "unfinished_last_line": "2026-12-12 09:30:05 done\n2026-12-12 09:30:05 no newline at the end\n",
+  "rotation": [
+   {
+    "size": 99,
+    "limit": 100,
+    "moved": false,
+    "left": true
+   },
+   {
+    "size": 100,
+    "limit": 100,
+    "moved": false,
+    "left": true
+   },
+   {
+    "size": 101,
+    "limit": 100,
+    "moved": true,
+    "left": false
+   },
+   {
+    "size": 101,
+    "limit": 100,
+    "replaces_old": true
+   }
+  ]
+ },
+ "lock": {
+  "first_locks": true,
+  "second_locks_while_held": false,
+  "second_waited_at_least_100ms": true,
+  "file_removed_by_unlock": true,
+  "content_line_count_at_least": 4,
+  "pid_line_is_this_process": true,
+  "info_pid_is_this_process": true,
+  "app_name_line": "python",
+  "host_line_is_computername": true,
+  "id_line_is_machine_guid": true,
+  "boot_line_is_empty": true,
+  "ends_with_one_newline_after_boot": true,
+  "leftover": {
+   "dead pid": true,
+   "live pid, same name, fresh": false,
+   "live pid, same name, old": true,
+   "live pid, other name": true,
+   "live pid, empty name": true,
+   "dead pid, other host": false,
+   "live pid, other host, fresh": false,
+   "live pid, other host, old": true,
+   "live pid, same name, own machine id": false,
+   "live pid, same name, other machine id, fresh": false,
+   "dead pid, other machine id, fresh": false,
+   "live pid, same name, a boot id": true,
+   "not a lock file, fresh": false,
+   "not a lock file, old": true
+  },
+  "stale_time_ms": 30000,
+  "wait_ms": 100
+ }
+}

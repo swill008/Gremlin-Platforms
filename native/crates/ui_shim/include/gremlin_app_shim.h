@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The Qt application of the program (stage J1 group A): the QApplication (Qt6Widgets stays
+// in the package, D-RUST-J-TRAY), its names, font and icon, the event loop, the Qt tear-down
+// and Qt's message handler. Defined in src/app.cpp; the bridge is src/app_ffi.rs. Every call
+// is made on the thread that made the application.
+#pragma once
+#include <cstddef>
+#include "rust/cxx.h"
+
+namespace gremlin_app_shim {
+
+// Makes the QApplication from `args` (the arguments Qt keeps; argv[0] first). Before it,
+// inside Qt's own environment: QT_ENABLE_HIGHDPI_SCALING=0 when `windows_scaling_off`, and
+// QT_QPA_PLATFORM=`platform` when that is not empty. Its address, or 0 when an application
+// exists already.
+std::size_t app_create(const rust::Vec<rust::String>& args, bool windows_scaling_off,
+                       rust::Str platform);
+// `QGuiApplication::platformName()`; "" without an application.
+rust::String app_platform_name();
+// Python `initialize_qt`'s Qt part: logging rules, native text, AppUserModelID, window icon,
+// names, font, and the icon font file ("" skips it). "" when all took, else the text of what
+// failed ("Failed to load BootstrapIcons").
+rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::Str display_name,
+                       rust::Str organization, rust::Str domain, rust::Str name,
+                       rust::Str font_family, int font_pixel_size, rust::Str icons_font_path);
+// `QApplication::exec()`.
+int app_exec();
+// Asks the event loop to quit once it runs (a queued `quit`).
+void app_quit_later();
+// Every top-level window hides and is destroyed.
+void app_hide_and_destroy_windows();
+// `sendPostedEvents(nullptr, QEvent::DeferredDelete)`.
+void app_send_deferred_deletes();
+// `object->deleteLater()` for a QObject at that address; false when it is 0.
+bool object_delete_later(std::size_t object);
+// Deletes the application made by app_create.
+void app_delete();
+
+// Qt's message handler: each message, formatted as Qt writes it to the error stream, goes to
+// `sink(text, length)` (UTF-8, no newline). `sink` is called on any thread.
+void message_handler_install(std::size_t sink);
+void message_handler_remove();
+// `qInfo()` with this text, through the installed handler.
+void qt_info(rust::Str text);
+
+}

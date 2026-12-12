@@ -12,6 +12,11 @@
 #[cfg(feature = "qt")]
 mod ffi;
 
+// J1-A: the program's Qt application (QApplication, names, font, event loop, tear-down, the
+// message handler behind qt.log).
+#[cfg(feature = "qt")]
+pub mod app_ffi;
+
 #[cfg(feature = "qt")]
 pub use ffi::shim::{qt_build_version, qt_version, qtcore_path, set_context_property};
 

@@ -425,6 +425,10 @@ fn the_seams_refuse_any_platform_but_offscreen() {
 /// application exists, and the clipboard and the window need that same thread.
 #[test]
 fn pictures_match_python() {
+    crate::app_ffi::test_app::with_app(run_pictures);
+}
+
+fn run_pictures() {
     offscreen_app();
     local_paths_read_as_pathlib_writes_them();
     exact_page_matches_python();
