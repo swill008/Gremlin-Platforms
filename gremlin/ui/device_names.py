@@ -6,11 +6,12 @@ from __future__ import annotations
 from PySide6 import QtCore
 
 import gremlin.ui.highlight_option  # noqa: F401
-import gremlin.ui.live_input  # noqa: F401
+import gremlin.ui.input_pairing  # noqa: F401
 import gremlin.ui.type_aliases as ta
 import gremlin.ui.window_placement  # noqa: F401
 import gremlin.ui.xbox_device_model  # noqa: F401
 import gremlin.ui.xbox_output_list  # noqa: F401  # the Xbox Output View's list
+import gremlin.ui.xbox_viewer  # noqa: F401
 from gremlin import rust_ui
 from gremlin.device_aliases import (  # noqa: F401 - the names live there now
     GROUP,

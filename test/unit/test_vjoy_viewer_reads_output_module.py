@@ -10,46 +10,69 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest import mock
 
+import pytest
+import rust_viewer  # pyright: ignore[reportMissingImports]  (test/)
+
+from gremlin import device_initialization
 from gremlin.modules import output
-from gremlin.ui import pair_live
+from gremlin.ui import rust_install
 
 
-def _card() -> SimpleNamespace:
-    card = SimpleNamespace(
-        _vjoy_ids={"vjoy3": 3},
-        _vj_axis={},
-        _vj_button={},
-        bumps=[],
-    )
-    card._bump_axis = lambda: card.bumps.append("axis")
-    card._bump_button = lambda: card.bumps.append("button")
-    return card
+class _Backend(rust_install._ViewerBackend):
+    """The real backend with the vJoy device the card watches given."""
+
+    @staticmethod
+    def hardware_key(guid: str) -> str | None:
+        return None
+
+    @staticmethod
+    def watched_vjoy(guid: str) -> list[tuple[str, int]]:
+        return [("vjoy3", 3)]
 
 
-def test_values_come_from_the_output_module() -> None:
-    card = _card()
+@pytest.fixture
+def card() -> rust_viewer.PairLiveThrottle:
+    live = rust_viewer.PairLiveThrottle(_Backend())
+    live.guid = "{11111111-2222-3333-4444-555555555555}"
+    yield live
+    live.delete()
+
+
+def test_values_come_from_the_output_module(
+    card: rust_viewer.PairLiveThrottle,
+) -> None:
     state = {("axis", 1): 0.5, ("button", 7): 1.0}
+    bumps: list[str] = []
+    card.axisStampChanged.connect(lambda: bumps.append("axis"))
+    card.buttonStampChanged.connect(lambda: bumps.append("button"))
     with (
-        mock.patch.object(pair_live, "_gremlin_running", return_value=True),
+        mock.patch.object(rust_install, "_gremlin_running", return_value=True),
         mock.patch.object(output, "vjoy_state", return_value=state) as read,
     ):
-        pair_live.PairLiveThrottle._poll_vjoy(card)
-    read.assert_called_once_with(3)
-    assert card._vj_axis == {("vjoy3", 1): 0.5}
-    assert card._vj_button == {("vjoy3", 7): 1.0}
-    assert card.bumps == ["axis", "button"]
+        card._poll_vjoy()
+    # The card's own 50 ms poll may run too while the event loop turns: the same read.
+    read.assert_called_with(3)
+    assert card.vjoyAxisValue("vjoy3", 1) == 0.5
+    assert card.vjoyButtonValue("vjoy3", 7) == 1.0
+    assert bumps == ["axis", "button"]
 
 
-def test_nothing_shown_while_gremlin_is_off() -> None:
-    card = _card()
-    card._vj_button = {("vjoy3", 7): 1.0}
+def test_nothing_shown_while_gremlin_is_off(
+    card: rust_viewer.PairLiveThrottle,
+) -> None:
     with (
-        mock.patch.object(pair_live, "_gremlin_running", return_value=False),
+        mock.patch.object(rust_install, "_gremlin_running", return_value=True),
+        mock.patch.object(output, "vjoy_state", return_value={("button", 7): 1.0}),
+    ):
+        card._poll_vjoy()
+    assert card.vjoyButtonValue("vjoy3", 7) == 1.0
+    with (
+        mock.patch.object(rust_install, "_gremlin_running", return_value=False),
         mock.patch.object(output, "vjoy_state") as read,
     ):
-        pair_live.PairLiveThrottle._poll_vjoy(card)
+        card._poll_vjoy()
     read.assert_not_called()
-    assert card._vj_button == {}
+    assert card.vjoyButtonValue("vjoy3", 7) == 0.0
 
 
 def test_a_device_without_a_guid_is_skipped() -> None:
@@ -61,7 +84,5 @@ def test_a_device_without_a_guid_is_skipped() -> None:
         SimpleNamespace(vjoy_id=2, device_guid=guid),
         SimpleNamespace(device_guid=guid),
     ]
-    with mock.patch.object(
-        pair_live.device_initialization, "vjoy_devices", return_value=devices
-    ):
-        assert list(pair_live._vjoy_ids_by_guid().values()) == [2]
+    with mock.patch.object(device_initialization, "vjoy_devices", return_value=devices):
+        assert list(rust_install._vjoy_ids_by_guid().values()) == [2]

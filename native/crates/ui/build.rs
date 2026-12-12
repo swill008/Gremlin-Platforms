@@ -43,6 +43,9 @@ fn main() {
             "src/osc_server_model.rs",
             "src/osc_companion_model.rs",
             "src/osc_feedback_model.rs",
+
+            // H17 (vJoy Viewer)
+            "src/input_viewer_model.rs",
         ])
         .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
@@ -57,6 +60,9 @@ fn main() {
 
         // H15
         .cpp_file("src/osc_live.cpp")
+
+        // H17
+        .cpp_file("src/input_viewer.cpp")
         .include_dir("include")
         .build();
 }

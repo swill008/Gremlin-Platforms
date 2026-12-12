@@ -6,6 +6,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
@@ -161,8 +162,8 @@ Item {
         onObjectRemoved: _root._sticksRev++
     }
 
-    readonly property DeviceLiveState _live:
-        ModelFactory.create("DeviceLiveState", _root, { liveWhileActive: false })
+    // The Rust DeviceLiveState (Gremlin.Backend); it lives as long as this page.
+    readonly property DeviceLiveState _live: DeviceLiveState { liveWhileActive: false }
 
     // The device's inputs by index: the program's current input (uiState)
     // follows the selected row, as the highlight of a pressed input needs

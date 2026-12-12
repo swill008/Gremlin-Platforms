@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -37,9 +38,8 @@ ApplicationWindow {
     Shortcut { sequence: "Return"; onActivated: {} }
     Shortcut { sequence: "Enter"; onActivated: {} }
 
-    // Made by ModelFactory, freed with this window (memory-qml-factory.md).
-    readonly property ModulePairDeviceModel _devices:
-        ModelFactory.create("ModulePairDeviceModel", _inputViewer, {})
+    // The Rust ModulePairDeviceModel (Gremlin.Backend); it lives as long as this window.
+    readonly property ModulePairDeviceModel _devices: ModulePairDeviceModel {}
 
     Component.onCompleted: () => {
         if (_devices)

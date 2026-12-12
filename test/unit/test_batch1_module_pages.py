@@ -155,7 +155,11 @@ def test_twin_cards_keep_their_own_counts_and_are_looked_up_by_id(
 
 
 def test_pairing_and_module_inputs_read_the_twins_own_file(twins: Path) -> None:
-    from gremlin.ui import module_inputs, module_pairing
+    from rust_viewer import (
+        ModuleClaimedInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
+    from gremlin.ui import module_pairing
 
     _two_twin_files(twins)
     # Each twin's claim, looked up by its id (GL-076).
@@ -164,10 +168,11 @@ def test_pairing_and_module_inputs_read_the_twins_own_file(twins: Path) -> None:
     assert (one["buttons"], two["buttons"]) == ([1], [1, 2, 3])
     counts = []
     for name, guid in (("pJoy Pro", _first_guid()), ("pJoy Pro (2)", _twin_guid())):
-        model = module_inputs.ModuleClaimedInputModel()
-        model._device_name = name
-        model._set_guid(guid)
+        model = ModuleClaimedInputModel()
+        model.deviceName = name
+        model.guid = guid
         counts.append(model.rowCount())
+        model.delete()
     assert counts == [1, 3]
 
 

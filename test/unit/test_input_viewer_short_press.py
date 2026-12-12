@@ -28,7 +28,10 @@ spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 from PySide6 import QtCore, QtGui, QtQml, QtQuick
 app = QtGui.QGuiApplication([sys.argv[0]])
-from gremlin.ui import backend, module_pairing, pair_live  # noqa
+from gremlin import rust_ui  # noqa
+from gremlin.ui import backend, module_pairing, rust_install  # noqa
+rust = rust_ui.load()
+rust.set_viewer_backend(rust_install._ViewerBackend())
 GUID = "{11111111-2222-3333-4444-555555555555}"
 module_pairing._module_pair_rows = lambda guid, name, kind: (
     [{"identifier": 3, "label": "3", "vjoyId": 1, "vjoyInput": 3,
@@ -61,7 +64,12 @@ root.setParentItem(window.contentItem())
 for _ in range(20):
     app.processEvents()
 chip = next(i for i in walk(root) if i.objectName() == "vjoyViewerChip")
-live = root.findChildren(pair_live.PairLiveThrottle)[0]
+KEY = "11111111222233334444555555555555"
+
+
+def press(down):
+    # The input module feed's event, as the card gets it (a direct call on this thread).
+    rust.viewer_event(KEY, "button", 3, None, down, "neutral", 0.0, 0.0, False)
 
 
 def pump(ms):
@@ -75,10 +83,8 @@ out = {"minimum": root.property("minimumVisibleMs"),
        "before": chip.property("hwShown")}
 # A tap: pressed and released with no event loop turn between them.
 t0 = time.monotonic()
-live._hw_button[3] = 1.0
-live._bump_button()
-live._hw_button[3] = 0.0
-live._bump_button()
+press(True)
+press(False)
 out["hwOn"] = chip.property("hwOn")
 out["right_after"] = chip.property("hwShown")
 pump(50)
@@ -92,12 +98,10 @@ while time.monotonic() - t0 < 1.0:
     time.sleep(0.002)
 out["gone_ms"] = gone
 # A held press stays lit as long as it is held.
-live._hw_button[3] = 1.0
-live._bump_button()
+press(True)
 pump(250)
 out["held_250ms"] = chip.property("hwShown")
-live._hw_button[3] = 0.0
-live._bump_button()
+press(False)
 pump(250)
 out["released_250ms"] = chip.property("hwShown")
 print("RESULT " + json.dumps(out), flush=True)

@@ -520,7 +520,9 @@ def test_s119_auto_mapping_tool_lists_claiming_inputs_once_and_one_output_per_vj
 def test_s121_device_bindings_list_shows_claimed_controls_the_device_has(
     modules: Path,
 ) -> None:
-    from gremlin.ui.module_inputs import ModuleClaimedInputModel
+    from rust_viewer import (
+        ModuleClaimedInputModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
 
     write_module(
         modules,
@@ -547,7 +549,10 @@ def test_s121_device_bindings_list_shows_claimed_controls_the_device_has(
 def test_s122_vjoy_viewer_lists_wired_devices_and_marks_unclaimed_outputs(
     modules: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from gremlin.ui.module_pairing import ModulePairButtonModel, ModulePairDeviceModel
+    from rust_viewer import (  # pyright: ignore[reportMissingImports]  (test/)
+        ModulePairButtonModel,
+        ModulePairDeviceModel,
+    )
 
     setup_cards(modules)  # vJoy 1 claims button 1 only
     profile = Profile()
