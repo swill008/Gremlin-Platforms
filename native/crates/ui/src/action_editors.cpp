@@ -82,6 +82,9 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("chain")) {
         return made<ChainModel>(handle, parent);
     }
+    if (tag == QStringLiteral("map-to-mouse")) {
+        return made<MapToMouseModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
 }

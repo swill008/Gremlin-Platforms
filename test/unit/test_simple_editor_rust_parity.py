@@ -128,7 +128,40 @@ CASES: dict[str, tuple[InputType, list[tuple[str, list[Any]]]]] = {
             ("read:chainCount", [()]),
         ],
     ),
+    "map_to_mouse": (
+        InputType.JoystickButton,
+        [
+            # An enum kept by its name (MapToMouseMode).
+            ("mode", ["Motion", "Motion", "Button", "Nope"]),
+            ("direction", [90, 90, 270]),
+            ("minSpeed", [10, 10, 400]),
+            ("maxSpeed", [800, 800, 1200]),
+            ("timeToMaxSpeed", [2.5, 2.5, 0.0]),
+            # The recorded buttons (a MouseButton, kept by name): only the first is
+            # kept, none (Esc held) keeps it; every button once.
+            ("call:updateInputs", [([n],) for n in (1, 2, 3, 4, 5, 10, 11)]),
+            ("call:updateInputs", [([], ), ([2, 1],), ([11, 10],)]),
+            ("read:button", [()]),
+        ],
+    ),
 }
+
+
+def _call_args(folder: str, slot: str, value: tuple, rust: bool) -> tuple:
+    """The slot's arguments as the model takes them: the recorded mouse buttons
+    are Events for the Python model and the listener's plain maps for Rust."""
+    if (folder, slot) != ("map_to_mouse", "updateInputs"):
+        return value
+    import uuid
+
+    from gremlin.types import Event, MouseButton
+    from gremlin.ui.util import InputListenerModel
+
+    events = [
+        Event(InputType.Mouse, MouseButton(n), uuid.uuid4(), "Default")
+        for n in value[0]
+    ]
+    return (InputListenerModel().plain(events) if rust else events,)
 
 
 class _Binding(QtCore.QObject):
@@ -200,7 +233,10 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
     owner = QtCore.QObject()
     index = SequenceIndex(None, None, 0)
     runs = []
-    for make in (_frozen(folder).model, action_models.model_for(package.create(it))):
+    for rust, make in (
+        (False, _frozen(folder).model),
+        (True, action_models.model_for(package.create(it))),
+    ):
         data = package.create(it)
         binding = _Binding(it)
         model = make(data, binding, index, index, owner)
@@ -220,7 +256,9 @@ def test_the_rust_editor_reads_and_writes_as_the_python_model(
             for value in settings:
                 if prop.startswith("call:"):
                     try:
-                        got = getattr(model, prop[5:])(*value)
+                        got = getattr(model, prop[5:])(
+                            *_call_args(folder, prop[5:], value, rust)
+                        )
                     except Exception as e:  # noqa: BLE001 - Python raised it
                         # The Rust slot logs it (RUST-H8-SLOT-RAISE) and gives
                         # the type's default.

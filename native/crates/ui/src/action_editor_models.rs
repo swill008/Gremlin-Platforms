@@ -2190,6 +2190,129 @@ pub mod qobject {
         #[cxx_name = "removeSequence"]
         fn remove_sequence(self: Pin<&mut ChainModel>, a0: i32);
         // END EDITOR ChainModel
+        // BEGIN EDITOR MapToMouseModel (gen_bridge.py)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, button, cxx_name = "button", READ = button_get, NOTIFY = changed)]
+        #[qproperty(QString, mode, cxx_name = "mode", READ = mode_get, WRITE = mode_set, NOTIFY = changed)]
+        #[qproperty(i32, direction, cxx_name = "direction", READ = direction_get, WRITE = direction_set, NOTIFY = changed)]
+        #[qproperty(i32, min_speed, cxx_name = "minSpeed", READ = min_speed_get, WRITE = min_speed_set, NOTIFY = changed)]
+        #[qproperty(i32, max_speed, cxx_name = "maxSpeed", READ = max_speed_get, WRITE = max_speed_set, NOTIFY = changed)]
+        #[qproperty(f64, time_to_max_speed, cxx_name = "timeToMaxSpeed", READ = time_to_max_speed_get, WRITE = time_to_max_speed_set, NOTIFY = changed)]
+        // BEGIN BASE MapToMouseModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type MapToMouseModel = super::MapToMouseModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut MapToMouseModel>);
+
+        fn input_type_get(self: &MapToMouseModel) -> i32;
+
+        fn name_get(self: &MapToMouseModel) -> QString;
+
+        fn qml_path_get(self: &MapToMouseModel) -> QString;
+
+        fn icon_get(self: &MapToMouseModel) -> QString;
+
+        fn user_feedback_get(self: &MapToMouseModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &MapToMouseModel) -> QString;
+
+        fn is_valid_get(self: &MapToMouseModel) -> bool;
+
+        fn id_get(self: &MapToMouseModel) -> QString;
+
+        fn sequence_index_get(self: &MapToMouseModel) -> i32;
+
+        fn root_action_id_get(self: &MapToMouseModel) -> QString;
+
+        fn last_in_container_get(self: &MapToMouseModel) -> bool;
+
+        fn can_change_activation_get(self: &MapToMouseModel) -> bool;
+
+        fn action_behavior_get(self: &MapToMouseModel) -> QString;
+
+        fn compatible_actions_get(self: &MapToMouseModel) -> QStringList;
+
+        fn action_label_get(self: &MapToMouseModel) -> QString;
+        fn action_label_set(self: Pin<&mut MapToMouseModel>, value: &QString);
+
+        fn activate_on_press_get(self: &MapToMouseModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut MapToMouseModel>, value: bool);
+
+        fn activate_on_release_get(self: &MapToMouseModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut MapToMouseModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &MapToMouseModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut MapToMouseModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(self: Pin<&mut MapToMouseModel>, source: i32, target: i32, method: &QString);
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut MapToMouseModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut MapToMouseModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut MapToMouseModel>, handle: u64, address: usize);
+        // END BASE MapToMouseModel
+
+        #[qsignal]
+        #[cxx_name = "changed"]
+        fn changed(self: Pin<&mut MapToMouseModel>);
+
+        fn button_get(self: &MapToMouseModel) -> QString;
+
+        fn mode_get(self: &MapToMouseModel) -> QString;
+        fn mode_set(self: Pin<&mut MapToMouseModel>, value: &QString);
+
+        fn direction_get(self: &MapToMouseModel) -> i32;
+        fn direction_set(self: Pin<&mut MapToMouseModel>, value: i32);
+
+        fn min_speed_get(self: &MapToMouseModel) -> i32;
+        fn min_speed_set(self: Pin<&mut MapToMouseModel>, value: i32);
+
+        fn max_speed_get(self: &MapToMouseModel) -> i32;
+        fn max_speed_set(self: Pin<&mut MapToMouseModel>, value: i32);
+
+        fn time_to_max_speed_get(self: &MapToMouseModel) -> f64;
+        fn time_to_max_speed_set(self: Pin<&mut MapToMouseModel>, value: f64);
+
+        #[qinvokable]
+        #[cxx_name = "updateInputs"]
+        fn update_inputs(self: Pin<&mut MapToMouseModel>, a0: &QList_QVariant);
+        // END EDITOR MapToMouseModel
         // EDITORS END (gen_bridge.py)
     }
 }
@@ -4145,4 +4268,74 @@ impl qobject::ChainModel {
     }
 }
 // END IMPL ChainModel
+// BEGIN IMPL MapToMouseModel (gen_bridge.py)
+/// Rust state behind `MapToMouseModel` (table-driven: action_editors/simple.rs).
+#[derive(Default)]
+pub struct MapToMouseModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for MapToMouseModelRust {}
+
+action_base!(MapToMouseModel);
+
+impl qobject::MapToMouseModel {
+    fn button_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_mouse", "button"))
+    }
+    fn mode_get(&self) -> QString {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_qstring(simple_get(h, "map_to_mouse", "mode"))
+    }
+    fn mode_set(self: Pin<&mut Self>, value: &QString) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "mode", Val::S(value.to_string()));
+    }
+    fn direction_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_mouse", "direction"))
+    }
+    fn direction_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "direction", Val::I(i64::from(value)));
+    }
+    fn min_speed_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_mouse", "minSpeed"))
+    }
+    fn min_speed_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "minSpeed", Val::I(i64::from(value)));
+    }
+    fn max_speed_get(&self) -> i32 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_i32(simple_get(h, "map_to_mouse", "maxSpeed"))
+    }
+    fn max_speed_set(self: Pin<&mut Self>, value: i32) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "maxSpeed", Val::I(i64::from(value)));
+    }
+    fn time_to_max_speed_get(&self) -> f64 {
+        let (h, _a) = (self.handle(), self.rust().address);
+        val_f64(simple_get(h, "map_to_mouse", "timeToMaxSpeed"))
+    }
+    fn time_to_max_speed_set(self: Pin<&mut Self>, value: f64) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_set(h, a, "map_to_mouse", "timeToMaxSpeed", Val::F(value));
+    }
+    fn update_inputs(self: Pin<&mut Self>, a0: &QList<QVariant>) {
+        let (h, a) = (self.handle(), self.rust().address);
+        simple_call(
+            h,
+            a,
+            "map_to_mouse",
+            "updateInputs",
+            &[py_val(h, "buttonNames", vec![json_of(&QVariant::from(a0))])
+                .unwrap_or(Val::L(Vec::new()))],
+        );
+    }
+}
+// END IMPL MapToMouseModel
 // IMPLS END (gen_bridge.py)

@@ -142,6 +142,7 @@ EDITORS: list[tuple[str, str, str]] = [
     ("ChangeModeModel", "change_mode", "simple"),
     ("HatButtonsModel", "hat_buttons", "simple"),
     ("ChainModel", "chain", "simple"),
+    ("MapToMouseModel", "map_to_mouse", "simple"),
 ]
 
 # (model, property or slot) -> Rust expression for a member the editor table does not
@@ -151,6 +152,12 @@ OVERRIDES: dict[tuple[str, str], str] = {
     ("AxisSensitivityModel", "graphValues"): 'simple_graph(h, "axis_sensitivity")',
     ("HatButtonsModel", "actionsDroppedBy"): (
         'val_i32(py_val(h, "actionsDroppedBy", vec![json!(a0)]))'
+    ),
+    # The recorded mouse buttons: the Python data side turns each plain event's button
+    # number into the button's name, which the table's rules take.
+    ("MapToMouseModel", "updateInputs"): (
+        'simple_call(h, a, "map_to_mouse", "updateInputs", &[py_val(h, "buttonNames",'
+        " vec![json_of(&QVariant::from(a0))]).unwrap_or(Val::L(Vec::new()))])"
     ),
     # A setter ("set:<property>"; the value is `value`) the table leaves to Python.
     ("HatButtonsModel", "set:buttonCount"): (

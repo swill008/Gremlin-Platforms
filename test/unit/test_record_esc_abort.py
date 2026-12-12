@@ -57,12 +57,46 @@ def _action(model_cls: Any, data: Any) -> Any:  # noqa: ANN401
 
 def test_map_to_mouse_keeps_button_on_esc() -> None:
     from action_plugins.map_to_mouse import MapToMouseData
-    from action_plugins.map_to_mouse.model import MapToMouseModel
+    from gremlin.ui import action_models
+    from gremlin.ui.action_model import SequenceIndex
 
     data = MapToMouseData(InputType.JoystickButton)
     data.button = MouseButton.Right
-    _esc_held(_action(MapToMouseModel, data).updateInputs)
+    binding = _Binding()
+    owner = QtCore.QObject()
+    index = SequenceIndex(None, None, 0)
+    model = action_models.model_for(data)(
+        data, cast(Any, binding), index, index, owner
+    )
+    _KEEP.extend([binding, owner, model])
+    _esc_held_plain(model.qobject, "updateInputs")
     assert data.button == MouseButton.Right
+
+
+def test_map_to_mouse_keeps_the_first_recorded_button() -> None:
+    """The listener's plain events (a mouse button as its number) reach the
+    Rust editor as the button's name; only the first is kept."""
+    from action_plugins.map_to_mouse import MapToMouseData
+    from gremlin.ui import action_models
+    from gremlin.ui.action_model import SequenceIndex
+    from gremlin.ui.util import InputListenerModel
+
+    data = MapToMouseData(InputType.JoystickButton)
+    binding = _Binding()
+    owner = QtCore.QObject()
+    index = SequenceIndex(None, None, 0)
+    model = action_models.model_for(data)(
+        data, cast(Any, binding), index, index, owner
+    )
+    listener = InputListenerModel()
+    _KEEP.extend([binding, owner, model, listener])
+    events = [
+        Event(InputType.Mouse, MouseButton.WheelUp, uuid.uuid4(), "Default"),
+        Event(InputType.Mouse, MouseButton.Left, uuid.uuid4(), "Default"),
+    ]
+    model.updateInputs(listener.plain(events))
+    assert data.button == MouseButton.WheelUp
+    assert model.button == "Wheel Up"
 
 
 def test_map_to_keyboard_keeps_keys_on_esc() -> None:
