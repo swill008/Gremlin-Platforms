@@ -17,12 +17,12 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 import gremlin
 from gremlin import action_state, osc, osc_feedback, osc_pattern
 from gremlin import osc_device_file as odf
 from gremlin.ui import osc_feedback_model as fbm
-from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 
 class FakeOutput(types.ModuleType):
@@ -231,7 +231,7 @@ def test_feedback_row_address_refuses_patterns(model: SimpleNamespace) -> None:
     m = model.m
     for address in ("/fader/*", "/f?", "/f/[12]", "/f/{a,b}"):
         assert m.setRowValue(0, "address", address) is False
-        assert m.message == osc_pattern.NO_PATTERN
+        assert m.property("message") == osc_pattern.NO_PATTERN
         assert fbm.check_address(address) == osc_pattern.NO_PATTERN
     assert model.store["rows"][0]["address"] == "/m"
     assert len(model.store["rows"]) == 1

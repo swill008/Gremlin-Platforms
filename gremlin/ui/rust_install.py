@@ -8395,7 +8395,9 @@ class _OscLayoutBackend(_LayoutProfileBackend):
             out.append(
                 {
                     "uid": r.uid,
-                    "kind": "axis" if r.input_type == InputType.JoystickAxis else "button",
+                    "kind": (
+                        "axis" if r.input_type == InputType.JoystickAxis else "button"
+                    ),
                     "id": r.input_id,
                     "label": r.label,
                     "mode": r.mode,
@@ -8621,7 +8623,8 @@ class _OscLayoutBackend(_LayoutProfileBackend):
         from gremlin import shared_state
         from gremlin.config import Configuration
 
-        return bool(Configuration().value("ui", "general", "input-highlighting")) and not (
+        on = bool(Configuration().value("ui", "general", "input-highlighting"))
+        return on and not (
             shared_state.suspend_input_highlighting() or shared_state.runtime_active()
         )
 

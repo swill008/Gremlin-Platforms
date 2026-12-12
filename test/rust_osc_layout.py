@@ -77,6 +77,14 @@ class OscPage(rust_hardware_layout.RustLayout):
         super().__init__()
         self.backend = made[-1]
 
+    def delete(self) -> None:
+        """Deletes the model now: only one this helper made. A model the app's
+        page made (`wrap`) belongs to its page; a dropped wrapper must not
+        delete it (that left the page with a null model)."""
+        if isinstance(self._made, rust_hardware_layout._Bound):
+            return
+        super().delete()
+
     def property(self, name: str) -> Any:  # noqa: ANN401
         """`QObject.property` of the model."""
         return self.model.property(name)

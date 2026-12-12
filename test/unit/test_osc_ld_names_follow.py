@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import cast
 
 import pytest
+import rust_osc  # pyright: ignore[reportMissingImports]  (test/)
 from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]  (test/)
 
@@ -107,6 +108,7 @@ def test_choices_announce_a_logical_device_change(
     seen: list[int] = []
     model.changed.connect(lambda: seen.append(1))
     signal.logicalDeviceModified.emit()
+    rust_osc.pump()
     assert seen
 
 

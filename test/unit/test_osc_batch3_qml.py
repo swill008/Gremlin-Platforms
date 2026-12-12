@@ -140,7 +140,6 @@ def _open_page(j: Journey) -> tuple[Any, Any]:  # noqa: ANN401
     import pathlib
     import sys
 
-    from PySide6 import QtCore
 
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
     from rust_osc_layout import OscPage  # pyright: ignore[reportMissingImports]

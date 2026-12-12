@@ -288,6 +288,7 @@ def watch_maker(monkeypatch: pytest.MonkeyPatch) -> Iterator[object]:
 class _Stub(QtCore.QObject):
     mode_changed = QtCore.Signal(str)
     joystick_event = QtCore.Signal(object)
+    device_change_event = QtCore.Signal()
 
 
 @pytest.fixture
@@ -295,8 +296,11 @@ def listeners(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple]:
     """The Feedback section's model and a feedback runtime listening to the
     real signals (mode/input sources stubbed: no keyboard hook, no
     hardware thread)."""
+    from rust_osc import (
+        OscFeedbackModel,  # pyright: ignore[reportMissingImports]  (test/)
+    )
+
     from gremlin import event_handler, mode_manager, osc_feedback
-    from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
     stub = _Stub()
     monkeypatch.setattr(mode_manager, "ModeManager", lambda: stub)
@@ -314,12 +318,26 @@ def listeners(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple]:
         runtime.deleteLater()
 
 
+def _model_rows(model: object) -> list[str]:
+    """The ids of the Rust Feedback model's rows."""
+    return [r["id"] for r in model.property("rows")]  # type: ignore[attr-defined]
+
+
+def _model_targets(model: object) -> list[str]:
+    """The ids of the targets the Rust Feedback model offers (not "reply")."""
+    return [
+        c["value"]
+        for c in model.property("targetChoices")  # type: ignore[attr-defined]
+        if c["value"] != "reply"
+    ]
+
+
 def _assert_listeners_a(model: object, runtime: object) -> None:
     for _ in range(20):
         QtCore.QCoreApplication.processEvents()
-    assert model._rows == FB_A  # type: ignore[attr-defined]
-    assert model._targets == TARGETS_A  # type: ignore[attr-defined]
-    assert model._server["feedback_enabled"] is False  # type: ignore[attr-defined]
+    assert _model_rows(model) == [r["id"] for r in FB_A]
+    assert _model_targets(model) == [t["id"] for t in TARGETS_A]
+    assert model.property("feedbackEnabled") is False  # type: ignore[attr-defined]
     assert runtime._rows == FB_A  # type: ignore[attr-defined]
     assert runtime._settings["sync_address"] == "/sim/sync"  # type: ignore[attr-defined]
     assert runtime._settings["feedback_rate"] == 7  # type: ignore[attr-defined]
@@ -467,7 +485,7 @@ def test_device_pack_carries_new_parts_and_undo_reverts(
     for _ in range(20):
         QtCore.QCoreApplication.processEvents()
     model, runtime = listeners
-    assert model._rows == FB_B and runtime._rows == FB_B
+    assert _model_rows(model) == [r["id"] for r in FB_B] and runtime._rows == FB_B
 
 
 # --- (4) History restore -----------------------------------------------------
@@ -488,8 +506,8 @@ def test_history_restore_of_targets_or_feedback(
     model, runtime = listeners
     for _ in range(20):
         QtCore.QCoreApplication.processEvents()
-    assert (model._targets if key == "targets" else runtime._rows) != (
-        TARGETS_A if key == "targets" else FB_A
+    assert (_model_targets(model) if key == "targets" else runtime._rows) != (
+        [t["id"] for t in TARGETS_A] if key == "targets" else FB_A
     )
     entries = watch.entries()
     assert len(entries) == 1, entries

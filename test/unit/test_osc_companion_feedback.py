@@ -18,13 +18,13 @@ from typing import Any
 
 import pytest
 from PySide6 import QtTest
+from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 import gremlin
 from gremlin import osc_device_file as odf
 from gremlin import osc_feedback
 from gremlin.modules import output
 from gremlin.ui import osc_feedback_model
-from rust_osc import OscFeedbackModel  # pyright: ignore[reportMissingImports]  (test/)
 
 
 @pytest.fixture
