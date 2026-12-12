@@ -72,6 +72,7 @@ _DEFAULT_ORDER = (
     "install_keyboard", "install_osc_layout", "install_sensitivity_window",
     "install_tools", "install_window_placement",
     "install_memory_release", "install_window_trace",
+    "install_input_listener",
 )
 
 
@@ -2501,15 +2502,20 @@ class _SearchBackend:
         """Enables the input listener (a stick control, a key); true when OSC
         is listening too (its messages are forwarded)."""
         from gremlin import osc
-        from gremlin.ui.util import InputListenerModel
 
         if self._listener is None:
-            listener = InputListenerModel(self._owner)
+            listener = rust_ui.wrap(
+                rust_ui.load().new_input_listener_model(), self._owner
+            )
             listener.setProperty("eventTypes", ["axis", "button", "hat", "key"])
             listener.setProperty("multipleInputs", False)
-            listener.listeningTerminated.connect(self._on_listened)
+            QtCore.QObject.connect(
+                listener,
+                QtCore.SIGNAL("listeningTerminated(QVariant)"),
+                self._on_listened,
+            )
             self._listener = listener
-        self._listener.enabled = True  # type: ignore[attr-defined]
+        self._listener.setProperty("enabled", True)
         try:
             runtime = osc.OscRuntime()
             on = runtime.listenInfo().get("state") == "listening"
@@ -2522,7 +2528,7 @@ class _SearchBackend:
 
     def listen_stop(self, unhook_osc: bool) -> None:
         if self._listener is not None:
-            self._listener.enabled = False  # type: ignore[attr-defined]
+            self._listener.setProperty("enabled", False)
         if unhook_osc:
             from gremlin import osc
 
@@ -2539,8 +2545,15 @@ class _SearchBackend:
 
         heard = []
         for event in inputs[:1]:
-            kind = getattr(event, "event_type", None)
-            ident = getattr(event, "identifier", None)
+            # The listener's plain map: `deviceGuid`, `eventType` (the type's name) and
+            # `identifier` (a key's scan code and extended flag, or the input's number).
+            kind = InputType.to_enum(str(event.get("eventType", "")))
+            numbers = event.get("identifier") or []
+            ident: object = (
+                (int(numbers[0]), bool(numbers[1]))
+                if kind == InputType.Keyboard and len(numbers) > 1
+                else (numbers[0] if numbers else None)
+            )
             try:
                 label = common.input_to_ui_string(kind, ident)  # type: ignore[arg-type]
             except Exception:  # noqa: BLE001 - an input with no ui string
@@ -2549,7 +2562,7 @@ class _SearchBackend:
             device = (
                 ""
                 if is_key
-                else pairing.device_label(str(getattr(event, "device_guid", "") or ""))
+                else pairing.device_label(str(event.get("deviceGuid") or ""))
             )
             heard.append((is_key, label, device))
         rust_ui.load().search_listened(heard)
@@ -11729,3 +11742,271 @@ def _named(fn: Callable[..., Any], name: str) -> Callable[..., Any]:
 
     run.__name__ = name
     return run
+
+
+# ---- Input listener (screen 25) ------------------------------------------------------
+
+# The relay of each live Rust `InputListenerModel`, by the model's address (tests
+# read it).
+_listener_relays: dict[int, _ListenerRelay] = {}
+
+
+def plain_events(events: list) -> list[dict]:
+    """Recorded events as plain maps (what the Rust listener emits): `deviceGuid`,
+    `eventType` (the input type's name) and `identifier` (a list: a key's scan code and
+    extended flag, or the input's number)."""
+    from gremlin.types import InputType
+
+    out = []
+    for event in events:
+        ident = event.identifier
+        out.append(
+            {
+                "deviceGuid": str(event.device_guid),
+                "eventType": InputType.to_string(event.event_type),
+                "identifier": [int(i) for i in ident]
+                if isinstance(ident, tuple)
+                # A mouse button is a MouseButton member: its number.
+                else [int(getattr(ident, "value", ident))],
+            }
+        )
+    return out
+
+
+class _ListenerRelay(QtCore.QObject):
+    """The program's side of one Rust `InputListenerModel` (a child of it): connects
+    to the event signals while it listens, applies the filters that need the program
+    (events the program made, its own outputs, a stick's noise, the 1 s Esc timer, the
+    shared mouse hook, input highlighting) and forwards each event that passed to the
+    model's `heard` on the Qt thread. The signals reach it queued from the input
+    thread, as they reached Python's `InputListenerModel` (the relay is a QObject of
+    the main thread). The rules are Rust's (native/crates/ui input_listener.rs)."""
+
+    def __init__(self, address: int) -> None:
+        import shiboken6
+
+        from gremlin.ui import util
+
+        super().__init__()
+        self._address = address
+        self._types: list = []
+        # Esc held 1 s cancels listening (a main-thread timer: it touches Qt signals and
+        # the mouse hook).
+        self._abort_timer: Any = None
+        # Whether this listener holds the shared mouse hook.
+        self._mouse_hooked = False
+        # Whether its signals are connected (listening right now).
+        self._listening = False
+        # Its name in the input highlighting holds (03 S114, 09 S33).
+        self._highlight_holder = f"listen-{next(util._holder_ids)}"
+        # The wrapper of the model stays as long as the relay: when a wrapper goes,
+        # PySide6 marks the wrappers of its children gone too.
+        self._model: QtCore.QObject = shiboken6.wrapInstance(  # type: ignore[assignment]
+            address, QtCore.QObject
+        )
+        self.setParent(self._model)
+        _listener_relays[address] = self
+        self.destroyed.connect(lambda *_: _listener_relays.pop(address, None))
+
+    # -- what the Rust model asks of the program ------------------------------------
+
+    def set_event_types(self, names: list[str]) -> None:
+        from gremlin.types import InputType
+
+        self._types = [InputType.to_enum(n) for n in names]
+
+    def hold(self) -> None:
+        from gremlin import shared_state
+
+        shared_state.hold_input_highlighting(self._highlight_holder)
+
+    def release(self) -> None:
+        from gremlin import shared_state
+        from gremlin.ui import util
+
+        shared_state.release_input_highlighting(
+            self._highlight_holder, util.LISTEN_RELEASE_DELAY
+        )
+
+    def connect_listeners(self) -> None:
+        from gremlin import event_handler, windows_event_hook
+        from gremlin.types import InputType
+
+        # Start listening to user inputs.
+        event_listener = event_handler.EventListener()
+        self._listening = True
+        # Keyboard events are always listened to in order to catch the ESC key to abort
+        # input listening.
+        event_listener.keyboard_event.connect(self._kb_event_cb)
+        if (
+            InputType.JoystickAxis in self._types
+            or InputType.JoystickButton in self._types
+            or InputType.JoystickHat in self._types
+        ):
+            event_listener.joystick_event.connect(self._joy_event_cb)
+        if InputType.Mouse in self._types:
+            windows_event_hook.MouseHook().acquire()
+            self._mouse_hooked = True
+            event_listener.mouse_event.connect(self._mouse_event_cb)
+
+    def disconnect_listeners(self) -> None:
+        from gremlin import event_handler, windows_event_hook
+        from gremlin.types import InputType
+
+        if not self._listening:
+            return
+        self._listening = False
+        event_listener = event_handler.EventListener()
+        event_listener.keyboard_event.disconnect(self._kb_event_cb)
+        if (
+            InputType.JoystickAxis in self._types
+            or InputType.JoystickButton in self._types
+            or InputType.JoystickHat in self._types
+        ):
+            try:
+                event_listener.joystick_event.disconnect(self._joy_event_cb)
+            except RuntimeError:
+                pass
+        if InputType.Mouse in self._types:
+            try:
+                event_listener.mouse_event.disconnect(self._mouse_event_cb)
+            except RuntimeError:
+                pass
+
+        # Let go of the shared mouse hook; macro Record may still use it.
+        if self._mouse_hooked:
+            self._mouse_hooked = False
+            windows_event_hook.MouseHook().release()
+
+    def cancel_abort(self) -> None:
+        if self._abort_timer is not None:
+            self._abort_timer.cancel()
+            self._abort_timer = None
+
+    def _abort_listening(self) -> None:
+        """The Esc timer ran out: stops all listening activities."""
+        import shiboken6
+
+        self._abort_timer = None
+        if not shiboken6.isValid(self):
+            # The model went with its page first; its connections went with it.
+            return
+        self.disconnect_listeners()
+        self._send("aborted", None)
+
+    # -- events -------------------------------------------------------------------
+
+    def _send(
+        self,
+        kind: str,
+        event: Any,  # noqa: ANN401
+        pressed: bool = False,
+        esc: bool = False,
+    ) -> None:
+        """Passes what the rules need of an event to the model, now (Qt thread)."""
+        import json
+
+        import shiboken6
+
+        from gremlin.types import InputType
+
+        if not shiboken6.isValid(self):
+            return
+        spec: dict[str, Any] = {"p": pressed, "esc": esc}
+        if event is not None:
+            ident = event.identifier
+            spec.update(
+                g=str(event.device_guid),
+                t=InputType.to_string(event.event_type),
+                id=[int(i) for i in ident]
+                if isinstance(ident, tuple)
+                else [int(getattr(ident, "value", ident))],
+            )
+        rust_ui.load().logical_invoke(self._address, "heard", [kind, json.dumps(spec)])
+
+    @QtCore.Slot(object)
+    def _joy_event_cb(self, event: Any) -> None:  # noqa: ANN401
+        """Processes a joystick event."""
+        import dill
+        from gremlin import device_helpers, shared_state
+        from gremlin.types import HatDirection, InputType
+        from gremlin.ui import util
+
+        # Ignore events from non-physical devices and ones the program made (macro
+        # steps, refresh axes, Hat as Buttons: GL-244).
+        if getattr(event, "synthetic", False):
+            return
+        if event.device_guid in (dill.UUID_LogicalDevice, dill.UUID_Virtual):
+            return
+
+        # Only react to events we're interested in.
+        if event.event_type not in self._types:
+            return
+
+        # Nor the program's own outputs: while a profile runs, a press comes back from
+        # vJoy or the Xbox pad too (02 S63, G22).
+        if util._is_output_device(event.device_guid):
+            return
+
+        # Ensure input highlighting is turned off, even if input request dialogs are
+        # spawned in quick succession.
+        shared_state.hold_input_highlighting(self._highlight_holder)
+
+        match event.event_type:
+            case InputType.JoystickButton:
+                self._send("button", event, pressed=bool(event.is_pressed))
+            case InputType.JoystickAxis:
+                if device_helpers.JoystickInputSignificant().should_process(event):
+                    self._send("single", event)
+            case InputType.JoystickHat:
+                if event.value != HatDirection.Center:
+                    self._send("single", event)
+
+    @QtCore.Slot(object)
+    def _kb_event_cb(self, event: Any) -> None:  # noqa: ANN401
+        """Processes a keyboard event."""
+        from gremlin import keyboard, threads
+
+        # Special handling for the ESC key, to abort listening if it is held.
+        is_esc = keyboard.key_from_code(*event.identifier) == keyboard.key_from_name(
+            "esc"
+        )
+        if is_esc:
+            # Only a 1 s hold cancels; letting go sooner is no cancel, also when keys
+            # are not being listened for (decision D-02-Q9).
+            if event.is_pressed:
+                if self._abort_timer is None or not self._abort_timer.is_alive():
+                    self._abort_timer = threads.main_timer(
+                        "input listening abort", 1.0, self._abort_listening
+                    )
+            else:
+                self.cancel_abort()
+        self._send("key", event, pressed=bool(event.is_pressed), esc=is_esc)
+
+    @QtCore.Slot(object)
+    def _mouse_event_cb(self, event: Any) -> None:  # noqa: ANN401
+        """Processes a mouse event."""
+        from gremlin.types import MouseButton
+
+        # Only react to events we're interested in.
+        if event.event_type not in self._types:
+            return
+        if event.identifier in [MouseButton.WheelUp, MouseButton.WheelDown]:
+            self._send("single", event)
+        else:
+            self._send("button", event, pressed=bool(event.is_pressed))
+
+
+@_default_install
+def install_input_listener() -> None:
+    """Gives the Rust `InputListenerModel` (`InputListener.qml`, the Keyboard page's Add
+    Key, Search's Listen) the factory for its Python side. The app does it at start-up,
+    before any QML loads; installing again replaces the first."""
+    rust_ui.load().set_input_listener_backend(_ListenerRelay)
+
+
+def listener_relay_of(model: QtCore.QObject) -> _ListenerRelay | None:
+    """The relay of a Rust `InputListenerModel` (tests feed events through it)."""
+    import shiboken6
+
+    return _listener_relays.get(int(shiboken6.getCppPointer(model)[0]))

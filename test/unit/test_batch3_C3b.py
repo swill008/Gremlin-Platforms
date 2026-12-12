@@ -281,13 +281,14 @@ def _joy(synthetic: bool) -> Event:
 
 
 def test_listen_ignores_events_the_program_made() -> None:
-    from gremlin.ui import util
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
     seen = _Seen()
-    model = SimpleNamespace(_event_types=seen)
-    util.InputListenerModel._joy_event_cb(model, _joy(True))
+    relay = rust_listener.RustListener().relay
+    relay._types = seen  # type: ignore[attr-defined]
+    relay._joy_event_cb(_joy(True))  # type: ignore[attr-defined]
     assert seen.asked == 0
-    util.InputListenerModel._joy_event_cb(model, _joy(False))
+    relay._joy_event_cb(_joy(False))  # type: ignore[attr-defined]
     assert seen.asked == 1
 
 

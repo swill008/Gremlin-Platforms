@@ -7,7 +7,7 @@ import QtQuick.Layouts
 
 import QtQml.StateMachine as DSM
 
-import Gremlin.Util
+import Gremlin.Backend
 import Gremlin.Compact as Compact
 import Gremlin.Style
 import Gremlin.UI
@@ -21,17 +21,14 @@ Item {
     property bool multipleInputs: false
     property alias text: _name.text
     property var callback
-    // The recorded events as plain maps (deviceGuid, eventType, identifier) for the
-    // callback: what the Rust script models read.
-    property bool plainEvents: false
     signal listenFinished()
 
     implicitWidth: _button.implicitWidth
     implicitHeight: _button.implicitHeight
 
-    // Made by ModelFactory (PySide6 never frees QML-made Python objects,
-    // PYSIDE-1407); freed with this item.
-    readonly property InputListenerModel _listener: ModelFactory.create("InputListenerModel", _root, {})
+    // The Rust model (Gremlin.Backend); it goes with this item. Its recorded inputs
+    // reach the callback as plain maps (deviceGuid, eventType, identifier).
+    readonly property InputListenerModel _listener: InputListenerModel {}
     Binding { target: _listener; property: "eventTypes"; value: _root.eventTypes }
     Binding { target: _listener; property: "multipleInputs"; value: _root.multipleInputs }
     Connections {
@@ -39,7 +36,7 @@ Item {
 
         function onListeningTerminated(inputs) {
             if (_root.callback) {
-                _root.callback(_root.plainEvents ? _listener.plain(inputs) : inputs)
+                _root.callback(inputs)
             }
             _root.listenFinished()
         }

@@ -10,7 +10,6 @@ import QtQuick.Window
 import Gremlin.Backend
 import Gremlin.Profile
 import Gremlin.Style
-import Gremlin.Util
 import "../../qml"
 import "../../qml/helpers.js" as Helpers
 
@@ -210,7 +209,6 @@ Item {
                             modelData.updateFromUserInput(inputs)
                         }
                         multipleInputs: true
-                        plainEvents: true
                         eventTypes: ["axis", "button", "hat"]
                     }
 
@@ -259,7 +257,6 @@ Item {
                             modelData.updateFromUserInput(inputs)
                         }
                         multipleInputs: true
-                        plainEvents: true
                         eventTypes: ["key"]
                     }
 

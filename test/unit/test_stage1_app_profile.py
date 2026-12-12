@@ -913,9 +913,9 @@ def highlighting_kept() -> Iterator[None]:
 
 
 def _listener(kinds: list[InputType], several: bool = False) -> tuple[Any, list]:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     _KEEP.append(model)
     done: list[list] = []
     model.listeningTerminated.connect(lambda inputs: done.append(list(inputs)))
@@ -939,7 +939,7 @@ def test_listen_single_input_ends_at_the_first_press(highlighting_kept: None) ->
     model, done = _listener([InputType.JoystickButton])
     assert shared_state.suspend_input_highlighting()  # paused while listening
     model._joy_event_cb(_button(3, True))
-    assert [[e.identifier for e in d] for d in done] == [[3]]
+    assert [[e["identifier"] for e in d] for d in done] == [[[3]]]
 
 
 def test_listen_several_inputs_ends_at_the_first_release(
@@ -950,7 +950,7 @@ def test_listen_several_inputs_ends_at_the_first_release(
     model._joy_event_cb(_button(5, True))
     assert done == []
     model._joy_event_cb(_button(3, False))
-    assert sorted(e.identifier for e in done[0]) == [3, 5]
+    assert sorted(e["identifier"][0] for e in done[0]) == [3, 5]
 
 
 def test_listen_ignores_logical_and_virtual_inputs_and_a_centred_hat(
@@ -968,7 +968,7 @@ def test_listen_ignores_logical_and_virtual_inputs_and_a_centred_hat(
         InputType.JoystickHat, 1, _STICK, "Default", value=HatDirection.North
     )
     model._joy_event_cb(north)
-    assert [e.value for e in done[0]] == [HatDirection.North]
+    assert [e["eventType"] for e in done[0]] == ["hat"]
 
 
 def test_listen_takes_the_mouse_wheel_at_once(highlighting_kept: None) -> None:
@@ -978,7 +978,7 @@ def test_listen_takes_the_mouse_wheel_at_once(highlighting_kept: None) -> None:
         is_pressed=True,
     )
     model._mouse_event_cb(wheel)
-    assert [e.identifier for e in done[0]] == [MouseButton.WheelUp]
+    assert [e["identifier"] for e in done[0]] == [[MouseButton.WheelUp.value]]
 
 
 def test_holding_esc_cancels_listen(highlighting_kept: None) -> None:

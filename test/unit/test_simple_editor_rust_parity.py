@@ -216,13 +216,13 @@ def _call_args(folder: str, slot: str, value: tuple, rust: bool) -> tuple:
     import uuid
 
     from gremlin.types import Event, MouseButton
-    from gremlin.ui.util import InputListenerModel
+    from gremlin.ui import rust_install
 
     events = [
         Event(InputType.Mouse, MouseButton(n), uuid.uuid4(), "Default")
         for n in value[0]
     ]
-    return (InputListenerModel().plain(events) if rust else events,)
+    return (rust_install.plain_events(events) if rust else events,)
 
 
 class _Binding(QtCore.QObject):

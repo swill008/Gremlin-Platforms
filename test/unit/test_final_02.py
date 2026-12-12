@@ -582,9 +582,9 @@ def mouse_hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def _listen(kinds: list[InputType], several: bool = False) -> tuple[Any, list]:  # noqa: ANN401
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = InputListenerModel()
+    model = rust_listener.RustListener()
     done: list[list] = []
     model.listeningTerminated.connect(lambda inputs: done.append(list(inputs)))
     model.setProperty("eventTypes", [InputType.to_string(k) for k in kinds])
@@ -628,7 +628,7 @@ def test_s62_listen_takes_an_axis_only_after_a_big_enough_move(
         model._joy_event_cb(Event(
             InputType.JoystickAxis, 1, _STICK, "Default", value=0.7
         ))
-        assert [[e.identifier for e in d] for d in done] == [[1]]
+        assert [[e["identifier"] for e in d] for d in done] == [[[1]]]
     finally:
         model.setProperty("enabled", False)
         significant.reset()

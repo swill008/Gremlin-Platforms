@@ -39,9 +39,9 @@ class _Binding(QtCore.QObject):
 
 def _esc_held(slot: Any) -> None:  # noqa: ANN401
     """Starts the real listener feeding `slot`, then aborts it as Esc does."""
-    from gremlin.ui.util import InputListenerModel
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    listener = InputListenerModel()
+    listener = rust_listener.RustListener()
     _KEEP.append(listener)
     listener.listeningTerminated.connect(slot)
     listener._abort_listening()
@@ -78,9 +78,8 @@ def test_map_to_mouse_keeps_the_first_recorded_button() -> None:
     """The listener's plain events (a mouse button as its number) reach the
     Rust editor as the button's name; only the first is kept."""
     from action_plugins.map_to_mouse import MapToMouseData
-    from gremlin.ui import action_models
+    from gremlin.ui import action_models, rust_install
     from gremlin.ui.action_model import SequenceIndex
-    from gremlin.ui.util import InputListenerModel
 
     data = MapToMouseData(InputType.JoystickButton)
     binding = _Binding()
@@ -89,13 +88,12 @@ def test_map_to_mouse_keeps_the_first_recorded_button() -> None:
     model = action_models.model_for(data)(
         data, cast(Any, binding), index, index, owner
     )
-    listener = InputListenerModel()
-    _KEEP.extend([binding, owner, model, listener])
+    _KEEP.extend([binding, owner, model])
     events = [
         Event(InputType.Mouse, MouseButton.WheelUp, uuid.uuid4(), "Default"),
         Event(InputType.Mouse, MouseButton.Left, uuid.uuid4(), "Default"),
     ]
-    model.updateInputs(listener.plain(events))
+    model.updateInputs(rust_install.plain_events(events))
     assert data.button == MouseButton.WheelUp
     assert model.button == "Wheel Up"
 
@@ -103,30 +101,26 @@ def test_map_to_mouse_keeps_the_first_recorded_button() -> None:
 def test_map_to_keyboard_keeps_keys_on_esc() -> None:
     from action_plugins.map_to_keyboard import MapToKeyboardData
     from action_plugins.map_to_keyboard.model import model as make_model
-    from gremlin.ui.util import InputListenerModel
 
     data = MapToKeyboardData(InputType.JoystickButton)
     keys = [keyboard.key_from_name("leftshift"), keyboard.key_from_name("a")]
     data.keys = list(keys)
     editor = _action(make_model, data)
-    plain = InputListenerModel()
-    _KEEP.append(plain)
-    # As InputListener.qml's plainEvents hands the editor.
-    _esc_held(lambda inputs: editor.updateInputs(plain.plain(inputs)))
+    # As InputListener.qml hands the editor: the recorded inputs as plain maps.
+    _esc_held(editor.updateInputs)
     assert data.keys == keys
 
 
 def _esc_held_plain(model: Any, slot: str) -> None:  # noqa: ANN401
-    """As ScriptConfiguration.qml: the listener's events as plain maps (what
-    InputListener.qml's plainEvents hands the callback) to a Rust model's slot."""
+    """As ScriptConfiguration.qml: the listener's inputs as plain maps (what
+    InputListener.qml hands the callback) to a Rust model's slot."""
+    import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
     import rust_scripts  # pyright: ignore[reportMissingImports]  (test/)
 
-    from gremlin.ui.util import InputListenerModel
-
-    listener = InputListenerModel()
+    listener = rust_listener.RustListener()
     _KEEP.append(listener)
     listener.listeningTerminated.connect(
-        lambda inputs: rust_scripts.call(model, slot, listener.plain(inputs))
+        lambda inputs: rust_scripts.call(model, slot, inputs)
     )
     listener._abort_listening()
 

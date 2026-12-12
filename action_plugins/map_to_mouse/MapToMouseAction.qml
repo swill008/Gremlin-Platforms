@@ -85,7 +85,6 @@ Item {
             InputListener {
                 callback: (inputs) => { _root.action.updateInputs(inputs) }
                 multipleInputs: false
-                plainEvents: true
                 eventTypes: ["mouse"]
 
                 text: _root.action.button
