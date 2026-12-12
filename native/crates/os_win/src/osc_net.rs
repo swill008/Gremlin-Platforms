@@ -117,6 +117,8 @@ pub struct OscShared {
     received: Arc<Mutex<HashMap<String, Vec<Kind>>>>,
     /// The Monitor's traffic log (`osc_traffic`): in, blocked and out.
     traffic: OscTraffic,
+    /// The runtime's signals the Home OSC card follows (`incoming`, `listenChanged`).
+    signals: OscSignals,
 }
 
 impl OscShared {
@@ -136,6 +138,11 @@ impl OscShared {
     /// The Monitor's traffic log, shared by the listener, the manager and the sender.
     pub fn traffic(&self) -> &OscTraffic {
         &self.traffic
+    }
+
+    /// The runtime's signals (J2-W2A: the OSC card's `incoming` and `listenChanged`).
+    pub fn signals(&self) -> &OscSignals {
+        &self.signals
     }
 
     fn note_received(&self, address: &str, args: &[Value]) {
@@ -158,6 +165,91 @@ impl OscShared {
     pub fn reset(&self) {
         *lock(&self.last_sender) = None;
         lock(&self.received).clear();
+    }
+}
+
+/// Hears every message the listener receives, before the sender allow-list and the inputs
+/// (`OscRuntime.incoming`, emitted from `_from_thread`): address (casefolded), values, sender.
+pub type IncomingListener = Arc<dyn Fn(&str, &[Value], SocketAddr) + Send + Sync>;
+/// Hears that the port's state changed (`OscRuntime.listenChanged`).
+pub type ListenListener = Arc<dyn Fn() + Send + Sync>;
+
+#[derive(Default)]
+struct SignalLists {
+    next: u64,
+    incoming: Vec<(u64, IncomingListener)>,
+    listen: Vec<(u64, ListenListener)>,
+}
+
+/// The OSC runtime's two Qt signals as listener lists (Python `OscRuntime.incoming` and
+/// `.listenChanged`). Listeners run on the emitting thread (the listener's thread for
+/// `incoming`, the thread that changed the port for `listen_changed`), never under the
+/// lock; one that panics is logged and the rest still hear. Clones share the lists.
+#[derive(Clone, Default)]
+pub struct OscSignals {
+    lists: Arc<Mutex<SignalLists>>,
+}
+
+impl std::fmt::Debug for OscSignals {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("OscSignals")
+    }
+}
+
+impl OscSignals {
+    /// Adds an `incoming` listener; the id is for [`remove`](Self::remove).
+    pub fn on_incoming(&self, listener: IncomingListener) -> u64 {
+        let mut lists = lock(&self.lists);
+        lists.next += 1;
+        let id = lists.next;
+        lists.incoming.push((id, listener));
+        id
+    }
+
+    /// Adds a `listenChanged` listener.
+    pub fn on_listen_changed(&self, listener: ListenListener) -> u64 {
+        let mut lists = lock(&self.lists);
+        lists.next += 1;
+        let id = lists.next;
+        lists.listen.push((id, listener));
+        id
+    }
+
+    /// Removes a listener of either kind; an unknown id is ignored.
+    pub fn remove(&self, id: u64) {
+        let mut lists = lock(&self.lists);
+        lists.incoming.retain(|(i, _)| *i != id);
+        lists.listen.retain(|(i, _)| *i != id);
+    }
+
+    pub(crate) fn emit_incoming(&self, address: &str, args: &[Value], peer: SocketAddr) {
+        let listeners: Vec<IncomingListener> = lock(&self.lists)
+            .incoming
+            .iter()
+            .map(|(_, l)| Arc::clone(l))
+            .collect();
+        for listener in listeners {
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                listener(address, args, peer);
+            }))
+            .is_err()
+            {
+                log::error!("OSC incoming listener failed");
+            }
+        }
+    }
+
+    pub(crate) fn emit_listen_changed(&self) {
+        let listeners: Vec<ListenListener> = lock(&self.lists)
+            .listen
+            .iter()
+            .map(|(_, l)| Arc::clone(l))
+            .collect();
+        for listener in listeners {
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener())).is_err() {
+                log::error!("OSC listenChanged listener failed");
+            }
+        }
     }
 }
 
@@ -574,6 +666,10 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
                         trace_noop(tracer_of(&ctx.tracer), peer);
                     } else {
                         trace_blocked_sender(tracer_of(&ctx.tracer), peer.ip());
+                        // Python's `incoming` comes before the allow-list (`_from_thread`).
+                        ctx.shared
+                            .signals()
+                            .emit_incoming(&address, &timed.message.args, peer);
                         // The Monitor still shows it, as blocked (S160).
                         ctx.shared.traffic().note(
                             Direction::In,
@@ -596,6 +692,9 @@ fn handle_datagram(data: &[u8], peer: SocketAddr, ctx: &ReceiveContext) {
                     continue; // keep-alive
                 }
                 ctx.shared.note_received(&address, &timed.message.args);
+                ctx.shared
+                    .signals()
+                    .emit_incoming(&address, &timed.message.args, peer);
                 let item = Received {
                     address,
                     args: timed.message.args,
@@ -1891,6 +1990,51 @@ mod tests {
         c.send_to(&message("/c", vec![]), l.local_addr())
             .expect("send");
         assert_eq!(l.recv_timeout(WAIT).expect("everyone").address, "/c");
+    }
+
+    #[test]
+    fn incoming_signal_comes_for_allowed_and_blocked_senders_but_not_keep_alives() {
+        // `OscRuntime.incoming`: every message but /noop, before the allow-list (J2-W2A).
+        let l = listener();
+        let heard: Arc<Mutex<Vec<(String, usize, IpAddr)>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let id = l
+            .shared()
+            .signals()
+            .on_incoming(Arc::new(move |address, args, peer| {
+                lock(&sink).push((address.to_owned(), args.len(), peer.ip()));
+            }));
+        let c = client();
+        c.send_to(&message("/noop", vec![]), l.local_addr())
+            .expect("send");
+        c.send_to(&message("/A", vec![Value::Int(1)]), l.local_addr())
+            .expect("send");
+        assert_eq!(l.recv_timeout(WAIT).expect("allowed").address, "/a");
+        l.set_allow_senders(&["10.0.0.0/8".to_owned()]);
+        c.send_to(
+            &message("/b", vec![Value::Int(2), Value::Int(3)]),
+            l.local_addr(),
+        )
+        .expect("send");
+        let deadline = SystemClock.monotonic() + WAIT;
+        while l.blocked_count() < 1 && SystemClock.monotonic() < deadline {
+            let _ = l.recv_timeout(Duration::from_millis(20));
+        }
+        let loopback = IpAddr::V4(Ipv4Addr::LOCALHOST);
+        assert_eq!(
+            *lock(&heard),
+            vec![
+                ("/a".to_owned(), 1, loopback),
+                ("/b".to_owned(), 2, loopback)
+            ],
+            "the blocked one too, the keep-alive not"
+        );
+        l.shared().signals().remove(id);
+        l.set_allow_senders(&[]);
+        c.send_to(&message("/c", vec![]), l.local_addr())
+            .expect("send");
+        assert_eq!(l.recv_timeout(WAIT).expect("everyone").address, "/c");
+        assert_eq!(lock(&heard).len(), 2, "a removed listener hears nothing");
     }
 
     #[test]

@@ -43,7 +43,7 @@
 pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
 pub mod action_editors; // H24: the action editors' model rules
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
-pub mod backends; // J2: the screens' Rust backends over the J1 owners
+pub mod backends; // J2: the Rust screen backends (one file per screen)
 pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
 pub mod device_library_ops; // H14: Device Library changes, plans and Undo steps
@@ -80,6 +80,8 @@ pub mod screen_saver_window; // H13: Screen Saver Mode window rules
 pub mod scripts_window; // H20: Scripts window model rules
 pub mod search_window; // H10: Search window rules
 pub mod sensitivity_window; // H21: Sensitivity window rules
+#[cfg(test)]
+pub(crate) mod test_log; // J2-W3A: the one log capture of the tests
 pub mod tools_window; // H25: Tools (Auto Mapping Tool dialog) rules
 pub mod trace_window; // H16: Trace tab rules
 pub mod update;
@@ -102,11 +104,12 @@ pub mod whats_new_model;
 #[cfg(feature = "pyext")]
 pub mod xbox_setup_model;
 
-// H5 (Calibration window): block kept apart from the other screens' lines.
-#[cfg(feature = "pyext")]
+// H5 (Calibration window): block kept apart from the other screens' lines. J2-W2A: no
+// Python adapter inside the models.
+#[cfg(feature = "qt_base")]
 pub mod axis_calibration_model;
 
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod module_calibration_model;
 
 // H6 (Reset Devices window)
@@ -196,21 +199,21 @@ pub mod xbox_device_model;
 #[cfg(feature = "pyext")]
 pub mod device_pack_model; // H23B
 
-// H15 (OSC Monitor, Home OSC card line, Add window text)
-#[cfg(feature = "pyext")]
+// H15 (OSC Monitor, Home OSC card line, Add window text); J2-W2A: no Python adapter inside
+#[cfg(feature = "qt_base")]
 pub mod osc_card_model;
 
-#[cfg(feature = "pyext")]
-pub mod osc_companion_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_companion_model; // J2-W3A: no Python adapter inside
 
-#[cfg(feature = "pyext")]
-pub mod osc_feedback_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_feedback_model; // J2-W3A: no Python adapter inside
 
-#[cfg(feature = "pyext")]
-pub mod osc_monitor_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_monitor_model; // J2-W2A
 
-#[cfg(feature = "pyext")]
-pub mod osc_server_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_server_model; // J2-W3A: no Python adapter inside
 
 // H17 (vJoy Viewer)
 #[cfg(feature = "pyext")]

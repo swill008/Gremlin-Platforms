@@ -17,6 +17,16 @@ const QT_FILES: &[&str] = &[
     "src/option_models_model.rs",
     "src/options_window_model.rs",
     "src/scripts_model.rs",
+    // J2-W2A (OSC Monitor, Home OSC card line and its Add window text: Rust backends)
+    "src/osc_monitor_model.rs",
+    "src/osc_card_model.rs",
+    // J2-W2A (Calibration window)
+    "src/axis_calibration_model.rs",
+    "src/module_calibration_model.rs",
+    // J2-W3A (OSC Server section, Companion check, Feedback section: Rust backends)
+    "src/osc_server_model.rs",
+    "src/osc_companion_model.rs",
+    "src/osc_feedback_model.rs",
 ];
 
 /// C++ files of those models.
@@ -27,6 +37,10 @@ const QT_CPP: &[&str] = &[
     // J2-W1B
     "src/options_window.cpp",
     "src/scripts.cpp",
+    // J2-W2A
+    "src/osc_monitor_live.cpp",
+    // J2-W3A
+    "src/osc_live.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -36,9 +50,6 @@ const PYEXT_FILES: &[&str] = &[
     "src/update_model.rs",
     "src/whats_new_model.rs",
     "src/xbox_setup_model.rs",
-    // H5 (Calibration window)
-    "src/axis_calibration_model.rs",
-    "src/module_calibration_model.rs",
     // H6 (Reset Devices window)
     "src/reset_devices_model.rs",
     // H8 (Drivers window)
@@ -82,11 +93,6 @@ const PYEXT_FILES: &[&str] = &[
     // H23B (Export / Import Device)
     "src/device_pack_model.rs",
     // H15 (OSC Monitor, card line, Add window text)
-    "src/osc_monitor_model.rs",
-    "src/osc_card_model.rs",
-    "src/osc_server_model.rs",
-    "src/osc_companion_model.rs",
-    "src/osc_feedback_model.rs",
     // H17 (vJoy Viewer)
     "src/input_viewer_model.rs",
     // H24 part b (action editor models)
@@ -134,8 +140,6 @@ const PYEXT_CPP: &[&str] = &[
     "src/live_log.cpp",
     // H19
     "src/xbox_live.cpp",
-    // H15
-    "src/osc_live.cpp",
     // H17
     "src/input_viewer.cpp",
     // H24 part b

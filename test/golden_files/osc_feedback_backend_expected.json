@@ -1,0 +1,8807 @@
+{
+ "by_address": {
+  "before": {
+   "feedback": [],
+   "server": {
+    "allow_senders": [],
+    "announce": false,
+    "autorelease_delay_ms": 250,
+    "autorelease_no_arg": true,
+    "enabled": true,
+    "feedback_enabled": true,
+    "feedback_rate": 50,
+    "find_devices": false,
+    "host": "",
+    "output_enabled": true,
+    "pad_args": false,
+    "port": 8001,
+    "reply_to_sender": true,
+    "resend_mode": true,
+    "resend_profile": true,
+    "resend_run": true,
+    "sync_address": "/gremlin/sync",
+    "sync_enabled": true
+   },
+   "targets": [
+    {
+     "host": "127.0.0.1",
+     "id": "cccccccccccccccccccccccccccccccc",
+     "name": "Bitfocus",
+     "port": 12321
+    }
+   ]
+  },
+  "ops": [
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_server",
+    "result": {
+     "allow_senders": [],
+     "announce": false,
+     "autorelease_delay_ms": 250,
+     "autorelease_no_arg": true,
+     "enabled": true,
+     "feedback_enabled": true,
+     "feedback_rate": 50,
+     "find_devices": false,
+     "host": "",
+     "output_enabled": true,
+     "pad_args": false,
+     "port": 8001,
+     "reply_to_sender": true,
+     "resend_mode": true,
+     "resend_profile": true,
+     "resend_run": true,
+     "sync_address": "/gremlin/sync",
+     "sync_enabled": true
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_feedback",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_targets",
+    "result": [
+     {
+      "host": "127.0.0.1",
+      "id": "cccccccccccccccccccccccccccccccc",
+      "name": "Bitfocus",
+      "port": 12321
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000065",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000066",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/*"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     ""
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "Enter an address.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     " /x "
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/{b,c}"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a//b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "//"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a?"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/[ab]"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/b/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/\u00fcn\u00ef"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a\tb"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/#bundle"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain #.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a,b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a b/c"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/**"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a*b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      1,
+      3,
+      5
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     3,
+     5
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      2
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     2
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "raises"
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "logical_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "u1"
+     },
+     {
+      "text": "Button 2",
+      "value": "u2"
+     },
+     {
+      "text": "u3",
+      "value": "u3"
+     },
+     {
+      "text": "u4",
+      "value": "u4"
+     },
+     {
+      "text": "6",
+      "value": "5"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "osc_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "o1"
+     },
+     {
+      "text": "o2",
+      "value": "o2"
+     },
+     {
+      "text": "o3",
+      "value": "o3"
+     },
+     {
+      "text": "7",
+      "value": "o4"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "no profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [
+     {
+      "text": "Button 1 \u00b7 Default \u00b7 Smart Toggle",
+      "value": "11111111-1111-1111-1111-111111111111"
+     },
+     {
+      "text": "Button 2 \u00b7 Mode \u00b7 Tempo",
+      "value": "22222222-2222-2222-2222-222222222222"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "cccccccccccccccccccccccccccccccc",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "cccccccccccccccccccccccccccccccc",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "cccccccccccccccccccccccccccccccc",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: Companion target not written: disk full"
+    ],
+    "op": "companion_target",
+    "result": "",
+    "traces": [
+     [
+      "Companion target not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [
+     "OSC: feedback settings not written: disk full"
+    ],
+    "op": "write_server",
+    "result": false,
+    "traces": [
+     [
+      "feedback settings not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: feedback rows not written: disk full"
+    ],
+    "op": "write_feedback",
+    "result": false,
+    "traces": [
+     [
+      "feedback rows not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_enabled": true,
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [],
+    "op": "write_server",
+    "result": true,
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "00000000000000000000000000000067",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "cccccccccccccccccccccccccccccccc",
+       "name": "Bitfocus",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "write_feedback",
+    "result": true,
+    "traces": []
+   }
+  ],
+  "stubs": {
+   "actions": [
+    [
+     "11111111-1111-1111-1111-111111111111",
+     "Button 1 \u00b7 Default \u00b7 Smart Toggle"
+    ],
+    [
+     "22222222-2222-2222-2222-222222222222",
+     "Button 2 \u00b7 Mode \u00b7 Tempo"
+    ]
+   ],
+   "controls": [
+    {
+     "label": "Button 1",
+     "uid": "u1",
+     "user-label": "Fire"
+    },
+    {
+     "label": "Button 2",
+     "uid": "u2"
+    },
+    {
+     "uid": "u3"
+    },
+    {
+     "label": "No uid",
+     "uid": ""
+    },
+    {
+     "label": "No uid key"
+    },
+    {
+     "label": "",
+     "uid": "u4",
+     "user-label": ""
+    },
+    {
+     "label": 6,
+     "uid": 5
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Fire",
+     "uid": "o1"
+    },
+    {
+     "uid": "o2"
+    },
+    {
+     "label": "x",
+     "uid": ""
+    },
+    {
+     "label": "no uid"
+    },
+    {
+     "label": null,
+     "uid": "o3"
+    },
+    {
+     "label": 7,
+     "uid": "o4"
+    }
+   ]
+  }
+ },
+ "defaults": {
+  "before": {
+   "feedback": [],
+   "server": {
+    "allow_senders": [],
+    "announce": false,
+    "autorelease_delay_ms": 250,
+    "autorelease_no_arg": true,
+    "enabled": true,
+    "feedback_enabled": true,
+    "feedback_rate": 50,
+    "find_devices": false,
+    "host": "",
+    "output_enabled": true,
+    "pad_args": false,
+    "port": 8001,
+    "reply_to_sender": true,
+    "resend_mode": true,
+    "resend_profile": true,
+    "resend_run": true,
+    "sync_address": "/gremlin/sync",
+    "sync_enabled": true
+   },
+   "targets": [
+    {
+     "host": "127.0.0.1",
+     "id": "296f02b125fa584ea2f77f94cd8de38d",
+     "name": "Default",
+     "port": 8000
+    }
+   ]
+  },
+  "ops": [
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_server",
+    "result": {
+     "allow_senders": [],
+     "announce": false,
+     "autorelease_delay_ms": 250,
+     "autorelease_no_arg": true,
+     "enabled": true,
+     "feedback_enabled": true,
+     "feedback_rate": 50,
+     "find_devices": false,
+     "host": "",
+     "output_enabled": true,
+     "pad_args": false,
+     "port": 8001,
+     "reply_to_sender": true,
+     "resend_mode": true,
+     "resend_profile": true,
+     "resend_run": true,
+     "sync_address": "/gremlin/sync",
+     "sync_enabled": true
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_feedback",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_targets",
+    "result": [
+     {
+      "host": "127.0.0.1",
+      "id": "296f02b125fa584ea2f77f94cd8de38d",
+      "name": "Default",
+      "port": 8000
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000065",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000066",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/*"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     ""
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "Enter an address.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     " /x "
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/{b,c}"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a//b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "//"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a?"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/[ab]"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/b/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/\u00fcn\u00ef"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a\tb"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/#bundle"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain #.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a,b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a b/c"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/**"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a*b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     [
+      1,
+      3,
+      5
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     3,
+     5
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     [
+      2
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     2
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "raises"
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "logical_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "u1"
+     },
+     {
+      "text": "Button 2",
+      "value": "u2"
+     },
+     {
+      "text": "u3",
+      "value": "u3"
+     },
+     {
+      "text": "u4",
+      "value": "u4"
+     },
+     {
+      "text": "6",
+      "value": "5"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "osc_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "o1"
+     },
+     {
+      "text": "o2",
+      "value": "o2"
+     },
+     {
+      "text": "o3",
+      "value": "o3"
+     },
+     {
+      "text": "7",
+      "value": "o4"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "no profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [
+     {
+      "text": "Button 1 \u00b7 Default \u00b7 Smart Toggle",
+      "value": "11111111-1111-1111-1111-111111111111"
+     },
+     {
+      "text": "Button 2 \u00b7 Mode \u00b7 Tempo",
+      "value": "22222222-2222-2222-2222-222222222222"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "00000000000000000000000000000067",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "00000000000000000000000000000067",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "00000000000000000000000000000067",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: Companion target not written: disk full"
+    ],
+    "op": "companion_target",
+    "result": "",
+    "traces": [
+     [
+      "Companion target not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [
+     "OSC: feedback settings not written: disk full"
+    ],
+    "op": "write_server",
+    "result": false,
+    "traces": [
+     [
+      "feedback settings not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: feedback rows not written: disk full"
+    ],
+    "op": "write_feedback",
+    "result": false,
+    "traces": [
+     [
+      "feedback rows not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_enabled": true,
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [],
+    "op": "write_server",
+    "result": true,
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "00000000000000000000000000000068",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "296f02b125fa584ea2f77f94cd8de38d",
+       "name": "Default",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "write_feedback",
+    "result": true,
+    "traces": []
+   }
+  ],
+  "stubs": {
+   "actions": [
+    [
+     "11111111-1111-1111-1111-111111111111",
+     "Button 1 \u00b7 Default \u00b7 Smart Toggle"
+    ],
+    [
+     "22222222-2222-2222-2222-222222222222",
+     "Button 2 \u00b7 Mode \u00b7 Tempo"
+    ]
+   ],
+   "controls": [
+    {
+     "label": "Button 1",
+     "uid": "u1",
+     "user-label": "Fire"
+    },
+    {
+     "label": "Button 2",
+     "uid": "u2"
+    },
+    {
+     "uid": "u3"
+    },
+    {
+     "label": "No uid",
+     "uid": ""
+    },
+    {
+     "label": "No uid key"
+    },
+    {
+     "label": "",
+     "uid": "u4",
+     "user-label": ""
+    },
+    {
+     "label": 6,
+     "uid": 5
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Fire",
+     "uid": "o1"
+    },
+    {
+     "uid": "o2"
+    },
+    {
+     "label": "x",
+     "uid": ""
+    },
+    {
+     "label": "no uid"
+    },
+    {
+     "label": null,
+     "uid": "o3"
+    },
+    {
+     "label": 7,
+     "uid": "o4"
+    }
+   ]
+  }
+ },
+ "no_companion": {
+  "before": {
+   "feedback": [],
+   "server": {
+    "allow_senders": [],
+    "announce": false,
+    "autorelease_delay_ms": 250,
+    "autorelease_no_arg": true,
+    "enabled": true,
+    "feedback_enabled": true,
+    "feedback_rate": 50,
+    "find_devices": false,
+    "host": "",
+    "output_enabled": true,
+    "pad_args": false,
+    "port": 8001,
+    "reply_to_sender": true,
+    "resend_mode": true,
+    "resend_profile": true,
+    "resend_run": true,
+    "sync_address": "/gremlin/sync",
+    "sync_enabled": true
+   },
+   "targets": [
+    {
+     "host": "10.0.0.9",
+     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "name": "Other",
+     "port": 8000
+    }
+   ]
+  },
+  "ops": [
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_server",
+    "result": {
+     "allow_senders": [],
+     "announce": false,
+     "autorelease_delay_ms": 250,
+     "autorelease_no_arg": true,
+     "enabled": true,
+     "feedback_enabled": true,
+     "feedback_rate": 50,
+     "find_devices": false,
+     "host": "",
+     "output_enabled": true,
+     "pad_args": false,
+     "port": 8001,
+     "reply_to_sender": true,
+     "resend_mode": true,
+     "resend_profile": true,
+     "resend_run": true,
+     "sync_address": "/gremlin/sync",
+     "sync_enabled": true
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_feedback",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_targets",
+    "result": [
+     {
+      "host": "10.0.0.9",
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "name": "Other",
+      "port": 8000
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000065",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000066",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/*"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     ""
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "Enter an address.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     " /x "
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/{b,c}"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a//b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "//"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a?"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/[ab]"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/b/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/\u00fcn\u00ef"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a\tb"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/#bundle"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain #.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a,b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a b/c"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a/**"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "/a*b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     [
+      1,
+      3,
+      5
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     3,
+     5
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     [
+      2
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     2
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "raises"
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "logical_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "u1"
+     },
+     {
+      "text": "Button 2",
+      "value": "u2"
+     },
+     {
+      "text": "u3",
+      "value": "u3"
+     },
+     {
+      "text": "u4",
+      "value": "u4"
+     },
+     {
+      "text": "6",
+      "value": "5"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "osc_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "o1"
+     },
+     {
+      "text": "o2",
+      "value": "o2"
+     },
+     {
+      "text": "o3",
+      "value": "o3"
+     },
+     {
+      "text": "7",
+      "value": "o4"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "no profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    },
+    "args": [
+     "profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [
+     {
+      "text": "Button 1 \u00b7 Default \u00b7 Smart Toggle",
+      "value": "11111111-1111-1111-1111-111111111111"
+     },
+     {
+      "text": "Button 2 \u00b7 Mode \u00b7 Tempo",
+      "value": "22222222-2222-2222-2222-222222222222"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "00000000000000000000000000000067",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "00000000000000000000000000000067",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "00000000000000000000000000000067",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: Companion target not written: disk full"
+    ],
+    "op": "companion_target",
+    "result": "",
+    "traces": [
+     [
+      "Companion target not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [
+     "OSC: feedback settings not written: disk full"
+    ],
+    "op": "write_server",
+    "result": false,
+    "traces": [
+     [
+      "feedback settings not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 50,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: feedback rows not written: disk full"
+    ],
+    "op": "write_feedback",
+    "result": false,
+    "traces": [
+     [
+      "feedback rows not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_enabled": true,
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [],
+    "op": "write_server",
+    "result": true,
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "00000000000000000000000000000068",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "10.0.0.9",
+       "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+       "name": "Other",
+       "port": 8000
+      },
+      {
+       "host": "127.0.0.1",
+       "id": "00000000000000000000000000000067",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "write_feedback",
+    "result": true,
+    "traces": []
+   }
+  ],
+  "stubs": {
+   "actions": [
+    [
+     "11111111-1111-1111-1111-111111111111",
+     "Button 1 \u00b7 Default \u00b7 Smart Toggle"
+    ],
+    [
+     "22222222-2222-2222-2222-222222222222",
+     "Button 2 \u00b7 Mode \u00b7 Tempo"
+    ]
+   ],
+   "controls": [
+    {
+     "label": "Button 1",
+     "uid": "u1",
+     "user-label": "Fire"
+    },
+    {
+     "label": "Button 2",
+     "uid": "u2"
+    },
+    {
+     "uid": "u3"
+    },
+    {
+     "label": "No uid",
+     "uid": ""
+    },
+    {
+     "label": "No uid key"
+    },
+    {
+     "label": "",
+     "uid": "u4",
+     "user-label": ""
+    },
+    {
+     "label": 6,
+     "uid": 5
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Fire",
+     "uid": "o1"
+    },
+    {
+     "uid": "o2"
+    },
+    {
+     "label": "x",
+     "uid": ""
+    },
+    {
+     "label": "no uid"
+    },
+    {
+     "label": null,
+     "uid": "o3"
+    },
+    {
+     "label": 7,
+     "uid": "o4"
+    }
+   ]
+  }
+ },
+ "with_rows": {
+  "before": {
+   "feedback": [
+    {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "ffffffffffffffffffffffffffffffff",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    }
+   ],
+   "server": {
+    "allow_senders": [],
+    "announce": false,
+    "autorelease_delay_ms": 250,
+    "autorelease_no_arg": true,
+    "enabled": true,
+    "feedback_enabled": false,
+    "feedback_rate": 20,
+    "find_devices": false,
+    "host": "10.0.0.2",
+    "output_enabled": true,
+    "pad_args": false,
+    "port": 8001,
+    "reply_to_sender": true,
+    "resend_mode": true,
+    "resend_profile": true,
+    "resend_run": true,
+    "sync_address": "/gremlin/sync",
+    "sync_enabled": true
+   },
+   "targets": [
+    {
+     "host": "127.0.0.1",
+     "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "name": "Companion",
+     "port": 12321
+    }
+   ]
+  },
+  "ops": [
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_server",
+    "result": {
+     "allow_senders": [],
+     "announce": false,
+     "autorelease_delay_ms": 250,
+     "autorelease_no_arg": true,
+     "enabled": true,
+     "feedback_enabled": false,
+     "feedback_rate": 20,
+     "find_devices": false,
+     "host": "10.0.0.2",
+     "output_enabled": true,
+     "pad_args": false,
+     "port": 8001,
+     "reply_to_sender": true,
+     "resend_mode": true,
+     "resend_profile": true,
+     "resend_run": true,
+     "sync_address": "/gremlin/sync",
+     "sync_enabled": true
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_feedback",
+    "result": [
+     {
+      "address": "/gremlin/mode",
+      "enabled": true,
+      "id": "ffffffffffffffffffffffffffffffff",
+      "max": 1.0,
+      "min": 0.0,
+      "source": {
+       "device": null,
+       "input": null,
+       "kind": "mode"
+      },
+      "target": "reply",
+      "type": "auto"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "read_targets",
+    "result": [
+     {
+      "host": "127.0.0.1",
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "name": "Companion",
+      "port": 12321
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000065",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "new_row",
+    "result": {
+     "address": "/gremlin/mode",
+     "enabled": true,
+     "id": "00000000000000000000000000000066",
+     "max": 1.0,
+     "min": 0.0,
+     "source": {
+      "device": null,
+      "input": null,
+      "kind": "mode"
+     },
+     "target": "reply",
+     "type": "auto"
+    },
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/*"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "fire"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     ""
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "Enter an address.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     " /x "
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address starts with /.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/{b,c}"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a//b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "//"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a?"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/[ab]"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/b/"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/\u00fcn\u00ef"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a\tb"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/#bundle"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain #.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a,b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a b/c"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An OSC address can't contain a space.",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a/**"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "/a*b"
+    ],
+    "logs": [],
+    "op": "check_pattern",
+    "result": "An address sent out can't be a pattern (* ? [ ] { }).",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      1,
+      3,
+      5
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     3,
+     5
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      2
+     ]
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     2
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "raises"
+    ],
+    "logs": [],
+    "op": "vjoy_ids",
+    "result": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "logical_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "u1"
+     },
+     {
+      "text": "Button 2",
+      "value": "u2"
+     },
+     {
+      "text": "u3",
+      "value": "u3"
+     },
+     {
+      "text": "u4",
+      "value": "u4"
+     },
+     {
+      "text": "6",
+      "value": "5"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [],
+    "logs": [],
+    "op": "osc_choices",
+    "result": [
+     {
+      "text": "Fire",
+      "value": "o1"
+     },
+     {
+      "text": "o2",
+      "value": "o2"
+     },
+     {
+      "text": "o3",
+      "value": "o3"
+     },
+     {
+      "text": "7",
+      "value": "o4"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "no profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     "profile"
+    ],
+    "logs": [],
+    "op": "action_choices",
+    "result": [
+     {
+      "text": "Button 1 \u00b7 Default \u00b7 Smart Toggle",
+      "value": "11111111-1111-1111-1111-111111111111"
+     },
+     {
+      "text": "Button 2 \u00b7 Mode \u00b7 Tempo",
+      "value": "22222222-2222-2222-2222-222222222222"
+     }
+    ],
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [],
+    "op": "companion_target",
+    "result": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: Companion target not written: disk full"
+    ],
+    "op": "companion_target",
+    "result": "",
+    "traces": [
+     [
+      "Companion target not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [
+     "OSC: feedback settings not written: disk full"
+    ],
+    "op": "write_server",
+    "result": false,
+    "traces": [
+     [
+      "feedback settings not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": false,
+      "feedback_rate": 20,
+      "find_devices": false,
+      "host": "10.0.0.2",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     []
+    ],
+    "logs": [
+     "OSC: feedback rows not written: disk full"
+    ],
+    "op": "write_feedback",
+    "result": false,
+    "traces": [
+     [
+      "feedback rows not written: disk full",
+      true,
+      "write"
+     ]
+    ],
+    "write_fails": true
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "ffffffffffffffffffffffffffffffff",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     {
+      "feedback_enabled": true,
+      "feedback_rate": 9
+     }
+    ],
+    "logs": [],
+    "op": "write_server",
+    "result": true,
+    "traces": []
+   },
+   {
+    "after": {
+     "feedback": [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "00000000000000000000000000000067",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ],
+     "server": {
+      "allow_senders": [],
+      "announce": false,
+      "autorelease_delay_ms": 250,
+      "autorelease_no_arg": true,
+      "enabled": true,
+      "feedback_enabled": true,
+      "feedback_rate": 9,
+      "find_devices": false,
+      "host": "",
+      "output_enabled": true,
+      "pad_args": false,
+      "port": 8001,
+      "reply_to_sender": true,
+      "resend_mode": true,
+      "resend_profile": true,
+      "resend_run": true,
+      "sync_address": "/gremlin/sync",
+      "sync_enabled": true
+     },
+     "targets": [
+      {
+       "host": "127.0.0.1",
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "name": "Companion",
+       "port": 12321
+      }
+     ]
+    },
+    "args": [
+     [
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      },
+      {
+       "address": "/gremlin/mode",
+       "enabled": true,
+       "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+       "max": 1.0,
+       "min": 0.0,
+       "source": {
+        "device": null,
+        "input": null,
+        "kind": "mode"
+       },
+       "target": "reply",
+       "type": "auto"
+      }
+     ]
+    ],
+    "logs": [],
+    "op": "write_feedback",
+    "result": true,
+    "traces": []
+   }
+  ],
+  "stubs": {
+   "actions": [
+    [
+     "11111111-1111-1111-1111-111111111111",
+     "Button 1 \u00b7 Default \u00b7 Smart Toggle"
+    ],
+    [
+     "22222222-2222-2222-2222-222222222222",
+     "Button 2 \u00b7 Mode \u00b7 Tempo"
+    ]
+   ],
+   "controls": [
+    {
+     "label": "Button 1",
+     "uid": "u1",
+     "user-label": "Fire"
+    },
+    {
+     "label": "Button 2",
+     "uid": "u2"
+    },
+    {
+     "uid": "u3"
+    },
+    {
+     "label": "No uid",
+     "uid": ""
+    },
+    {
+     "label": "No uid key"
+    },
+    {
+     "label": "",
+     "uid": "u4",
+     "user-label": ""
+    },
+    {
+     "label": 6,
+     "uid": 5
+    }
+   ],
+   "inputs": [
+    {
+     "label": "Fire",
+     "uid": "o1"
+    },
+    {
+     "uid": "o2"
+    },
+    {
+     "label": "x",
+     "uid": ""
+    },
+    {
+     "label": "no uid"
+    },
+    {
+     "label": null,
+     "uid": "o3"
+    },
+    {
+     "label": 7,
+     "uid": "o4"
+    }
+   ]
+  }
+ }
+}

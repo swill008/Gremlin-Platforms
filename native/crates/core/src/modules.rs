@@ -490,7 +490,7 @@ pub fn xbox_pad_of(name: &str) -> u32 {
 }
 
 /// Keyboard, OSC and the Logical Device by folder name (`device_class.is_internal_input`).
-fn is_internal_input_name(name: &str) -> bool {
+pub fn is_internal_input_name(name: &str) -> bool {
     let plain = name.split_whitespace().collect::<Vec<_>>().join(" ");
     matches!(
         plain.to_lowercase().as_str(),
