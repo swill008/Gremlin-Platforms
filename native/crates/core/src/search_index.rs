@@ -1009,7 +1009,7 @@ impl SearchIndex {
         }
     }
 
-    /// Waits (bounded, real time) for a build to end; true when it has.
+    /// Waits (bounded, real time) for a build to end and its listeners to be told; true when it has.
     pub fn wait(&self, timeout: Duration) -> bool {
         self.idle.wait_timeout(timeout)
     }
@@ -1243,14 +1243,24 @@ impl SearchIndex {
 
     /// The build's `finally`: ready again, unless a newer build has started.
     fn finish(&self, generation: u64) {
-        {
+        let ended = {
             let mut state = lock(&self.state);
-            if generation == state.generation {
+            let ended = generation == state.generation;
+            if ended {
                 state.state = "ready";
+            }
+            ended
+        };
+        self.notify();
+        if ended {
+            // Idle only once the listeners have been told, so a `wait` that returns is not
+            // followed by a late change notice. A newer build may have started meanwhile
+            // (it clears `idle`): look again under the lock before setting it.
+            let state = lock(&self.state);
+            if generation == state.generation {
                 self.idle.set();
             }
         }
-        self.notify();
     }
 
     fn run_parts(&self, generation: u64, sources: &[(String, Lister)], stop: &Event) {

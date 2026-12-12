@@ -21,6 +21,7 @@ Pure file reading; no Qt."""
 
 from __future__ import annotations
 
+import functools
 import os
 import re
 from collections.abc import Iterator
@@ -88,19 +89,27 @@ def _scan_files() -> Iterator[Path]:
                     yield path
 
 
-def _markers() -> list[tuple[Path, int, str]]:
+@functools.cache
+def _markers() -> tuple[tuple[Path, int, str], ...]:
+    """Every TEMP marker line. Cached: the three tests share one scan of about
+    36 MB of source; it is read as bytes and decoded only where a marker is,
+    which keeps it from outrunning the test runner's stall watch under load."""
     found = []
     for path in _scan_files():
         try:
-            text = path.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
+            raw = path.read_bytes()
+        except OSError:
             continue
-        if "TEMP (TMP-" not in text:
+        if b"TEMP (TMP-" not in raw:
+            continue
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
             continue
         for number, line in enumerate(text.splitlines(), 1):
             if _ANY.search(line):
                 found.append((path, number, line))
-    return found
+    return tuple(found)
 
 
 def test_tracker_table_is_well_formed() -> None:

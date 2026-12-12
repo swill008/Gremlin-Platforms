@@ -925,5 +925,43 @@ pub fn claim_mismatch(written: &Value, input: &SaveInput) -> Option<&'static str
     None
 }
 
+/// The `SaveInput` [`save_input_json`] wrote.
+pub fn save_input_of(value: &Value) -> SaveInput {
+    let ids = |key: &str| -> Vec<i64> {
+        value[key]
+            .as_array()
+            .map(|a| a.iter().filter_map(Value::as_i64).collect())
+            .unwrap_or_default()
+    };
+    SaveInput {
+        buttons: ids("buttons"),
+        axes: ids("axes"),
+        hats: ids("hats"),
+        keys: ids("keys"),
+        edited: value["edited"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .map(|p| {
+                        (
+                            p[0].as_str().unwrap_or("").to_string(),
+                            p[1].as_str().unwrap_or("").to_string(),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        claimed_keys: value["claimed_keys"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect()
+            })
+            .unwrap_or_default(),
+    }
+}
+
 #[cfg(test)]
 mod tests;

@@ -64,6 +64,7 @@ pub mod live_log_window; // H16: Live Log Reader rules (Config, Debug, Input Mon
 pub mod main_thread_qt; // J1-B: the notice hub's way to the Qt main thread
 pub mod main_window; // H25: the main window's Python models (device.py, backend.py): rules
 pub mod module_window; // H22: Home status cards (ModuleListModel) rules
+pub mod modules_backend; // J2-W9A: the module models' backend trait (Qt-free)
 pub mod notes;
 pub mod option_models;
 pub mod options_window; // H7: Options window list-model rules
@@ -146,8 +147,8 @@ mod system_tray_python;
 pub mod search_model; // J2-W1A: Rust backend `backends::search`, no Python adapter
 #[cfg(feature = "pyext")]
 mod search_python;
-// H12 (History window)
-#[cfg(feature = "pyext")]
+// H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
+#[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener)
 #[cfg(feature = "pyext")]

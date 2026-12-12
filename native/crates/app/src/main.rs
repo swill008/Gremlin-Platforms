@@ -22,6 +22,7 @@ mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
 mod outputs;
+mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")

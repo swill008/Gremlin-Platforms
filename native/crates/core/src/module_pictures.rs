@@ -12,6 +12,7 @@
 //! [`PictureProbe`] (no Qt in core). `StoreHost` implements [`ModulePicturesOwner`] over this
 //! and serialises the edit functions with one lock (Python ran them on the main thread).
 
+mod device_image;
 mod probe;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -33,6 +34,10 @@ use crate::owners::{Doc, ModuleStoreOwner};
 use crate::py_repr::value_str;
 use crate::store_host::{read_doc, StoreEnv};
 
+pub use device_image::{
+    background_picture_node, background_picture_node_with_id, device_image_name, fit_in_box,
+    DEVICE_IMAGE_KEY, DEVICE_IMAGE_STEM, IMAGE_EXT, PAGE_H, PAGE_W, PHOTO_FRAME,
+};
 pub use probe::{png_text, size_of, HeaderProbe, PictureProbe};
 
 /// `store.PICTURES`.
@@ -121,21 +126,43 @@ pub trait ModulePicturesOwner: ModuleStoreOwner {
         guid: &str,
         used_refs: Option<&[String]>,
     ) -> Vec<PathBuf>;
-
-    // ---- J2-W9B: what the Device Map editor's store and the photo maker also call ----
-
+    // ---- MOD-PICS-LEFT (J2-W9A): the device photo and Device Image writers ----
     /// `store.folder()`: the modules folder.
     fn folder(&self) -> PathBuf;
-    /// `store.device_dir(name, guid)`: the device's folder (it may not exist yet).
-    fn device_dir(&self, name: &str, guid: &str) -> PathBuf;
     /// `store.edit_temp_dir(name, guid, owner)`.
     fn edit_temp_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
-    /// `store.staged_dir(name, guid, owner)`: the edit's `added/` folder.
-    fn staged_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
     /// `store.put_picture_at(dest, src)`.
     fn put_picture_at(&self, dest: &Path, src: &PictureSrc) -> crate::error::Result<()>;
-    /// `store.named_refs(doc)`: the pictures a module document names, as stored.
+    /// `store.remove_picture_files(paths)`: stops at the first one that can't go.
+    fn remove_picture_files(&self, paths: &[PathBuf]) -> crate::error::Result<()>;
+    /// `store.named_refs(doc)`.
     fn named_refs(&self, doc: &Value) -> BTreeSet<String>;
+    /// `store.device_dir(name, guid)`: the device's folder (it may not exist yet).
+    fn device_dir(&self, name: &str, guid: &str) -> PathBuf;
+    /// `store.id_key(name, guid)`: the key the device's folder is found by.
+    fn id_key(&self, name: &str, guid: &str) -> String;
+    /// `store.module_file(name, guid)`: `<device folder>/module.json` (it may not exist).
+    fn module_file(&self, name: &str, guid: &str) -> PathBuf;
+    /// `store.photo_files(name, guid)`.
+    fn photo_files(&self, name: &str, guid: &str) -> Vec<PathBuf>;
+    /// `store.set_device_photo(doc, ref, folder)`.
+    fn set_device_photo(&self, doc: &mut Doc, reference: &str, folder: Option<&Path>);
+    /// `store.shown_photo_ref(doc, exists)`.
+    fn shown_photo_ref(&self, doc: &Value, exists: &dyn Fn(&str) -> bool) -> String;
+    /// `store.set_device_image(name, guid, src, who, as_name)`: the new ref, "" when nothing
+    /// was written.
+    fn set_device_image(
+        &self,
+        name: &str,
+        guid: &str,
+        src: &PictureSrc,
+        who: &str,
+        as_name: &str,
+    ) -> String;
+    /// `store.remove_device_image(name, guid, who)`. An `Io` error is the OS error.
+    fn remove_device_image(&self, name: &str, guid: &str, who: &str) -> crate::error::Result<bool>;
+    /// `store.staged_dir(name, guid, owner)`: the edit's `added/` folder.
+    fn staged_dir(&self, name: &str, guid: &str, owner: &str) -> PathBuf;
     /// `store.remove_device_photo(folder)`: a file that can't go is logged and left.
     fn remove_device_photo(&self, folder: &Path);
     /// `store.module_files()`: every device's module file, by folder name.
@@ -168,7 +195,7 @@ fn casefold(text: &str) -> String {
 
 /// `store._local_path`: a `file:` URL (or a plain path) as a local path; empty when it names
 /// no local file.
-fn local_path(text: &str) -> PathBuf {
+pub fn local_path(text: &str) -> PathBuf {
     let text = text.trim();
     let Some(rest) = text
         .get(..5)
@@ -330,24 +357,6 @@ fn same_bytes(left: &Path, right: &Path) -> bool {
         return false;
     }
     matches!((fs::read(left), fs::read(right)), (Ok(a), Ok(b)) if a == b)
-}
-
-/// `store.DEVICE_IMAGE_STEM`.
-pub const DEVICE_IMAGE_STEM: &str = "device-image";
-/// `store.IMAGE_EXT`.
-pub const IMAGE_EXT: [&str; 5] = [".png", ".jpg", ".jpeg", ".webp", ".bmp"];
-
-/// `store.device_image_name(src)`: "device-image" and the picked file's extension (one of
-/// `IMAGE_EXT`, else ".jpg"). J2-W9B.
-pub fn device_image_name(src: &str) -> String {
-    let (_, suffix) = stem_suffix(&path_name(src));
-    let suffix = suffix.to_lowercase();
-    let ext = if IMAGE_EXT.contains(&suffix.as_str()) {
-        suffix.as_str()
-    } else {
-        ".jpg"
-    };
-    format!("{DEVICE_IMAGE_STEM}{ext}")
 }
 
 /// `store.read_text(path)`: a module file's text as it is on disk; None when it is missing or
