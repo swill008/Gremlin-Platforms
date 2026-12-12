@@ -336,7 +336,43 @@ impl AppProgram {
             &self.clock,
         );
         // WIRE-4: Reset Devices + Drivers + HidHide + Update
-        self.install_device_tools(runtime, config, profile);
+        self.install_device_tools(runtime, config, profile.clone());
+        // WIRE-3: Xbox page + Xbox Setup + Auto Mapping, over the same open profile.
+        let auto_mapping = profile.as_ref().and_then(|profile| {
+            crate::xbox_wiring::install_program(
+                runtime,
+                notices,
+                Arc::clone(profile),
+                &self.user_folder,
+                self.test_mode(),
+            )
+        });
+        // `InputModuleRuntime().event`: the Xbox page's live pad view (queued to its models).
+        if let Some(engine) = runtime.engine() {
+            engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
+                let (kind, value, pressed) = match &event.value {
+                    gremlin_core::event::InputValue::Axis(v) => ("axis", Some(*v), false),
+                    gremlin_core::event::InputValue::Button(p) => ("button", None, *p),
+                    _ => ("other", None, false),
+                };
+                let identifier = match event.identifier {
+                    gremlin_core::event::InputId::Index(i) => Some(i64::from(i)),
+                    gremlin_core::event::InputId::Key { .. } => None,
+                };
+                gremlin_ui::xbox_device_model::live_event(
+                    &event.device_guid,
+                    identifier,
+                    kind,
+                    value,
+                    pressed,
+                    true,
+                );
+            }));
+        }
+        // `device_change_event`: Auto Mapping lists the devices again.
+        if let (Some(sink), Some(engine)) = (auto_mapping, runtime.engine()) {
+            engine.follow_device_changes(Arc::new(move || sink.changed()));
+        }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return;
         };
@@ -426,11 +462,8 @@ const NOT_INSTALLED: &[&str] = &[
     "Calibration",
     "OSC Server",
     "OSC Feedback",
-    "Xbox Setup",
-    "Auto Mapping",
     "What's New",
     "edit lock",
-    "Xbox page",
     "Device Map pairing",
     "Device Library",
     "vJoy Viewer",

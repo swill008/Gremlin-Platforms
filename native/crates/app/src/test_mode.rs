@@ -384,6 +384,8 @@ impl MonitorNames for EngineNames {
 
 /// A listener of `device_change_event` (any thread).
 pub(crate) type DeviceListener = Arc<dyn Fn() + Send + Sync>;
+/// A listener of the input module feed (`InputModuleRuntime().event`; the pump thread).
+pub(crate) type ModuleEventListener = Arc<dyn Fn(&Event) + Send + Sync>;
 
 /// Starts the low-level keyboard hook (normal mode, Python `KeyboardHook`): every key it hears
 /// goes where the fake send function's keys go (`heard`: the hook queue, drained on the input
@@ -462,6 +464,8 @@ pub struct Engine {
     hot_plug: Mutex<Option<Arc<HotPlug>>>,
     /// `device_change_event`'s listeners besides the engine's own (Health follows it).
     device_listeners: Mutex<Vec<DeviceListener>>,
+    /// The input module feed's listeners (`follow_module_events`).
+    module_listeners: Mutex<Vec<ModuleEventListener>>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
@@ -703,6 +707,7 @@ impl Engine {
             main,
             hot_plug: Mutex::new(None),
             device_listeners: Mutex::new(Vec::new()),
+            module_listeners: Mutex::new(Vec::new()),
             feedback,
             osc,
             osc_manager,
@@ -883,6 +888,42 @@ impl Engine {
     /// `output.refresh()`: Run's output claims are read again (after a module file changed).
     pub(crate) fn refresh_output(&self) {
         self.output.refresh();
+    }
+
+    /// What Search, Health and the Xbox page ask the running program (read live, each time).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn program_facts(self: &Arc<Self>) -> Arc<EngineFacts> {
+        Arc::new(EngineFacts(Arc::downgrade(self)))
+    }
+
+    /// The Xbox bus (the fake ViGEm in test mode): the Xbox page reads each pad's last report.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn xbox_bus(&self) -> Arc<dyn XboxDriver> {
+        Arc::clone(&self.xbox)
+    }
+
+    /// `output.vjoy_modules()`: the vJoy output modules by vJoy number, read fresh.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn vjoy_modules(&self) -> Vec<(u32, gremlin_core::modules::Module)> {
+        self.output.vjoy_modules()
     }
 
     /// OSC's port manager (the OSC screens follow it, J3).
@@ -1337,6 +1378,12 @@ impl Engine {
             ) {
                 continue;
             }
+            // `InputModuleRuntime().event`: the screens that show live input (from the pump
+            // thread, not the input thread: their models queue it).
+            let listeners: Vec<ModuleEventListener> = lock(&self.module_listeners).clone();
+            for listener in listeners {
+                listener(&event);
+            }
             // Refused while no Run is on: the event is dropped, as in Python.
             let _ = self.input.deliver(event);
         }
@@ -1640,22 +1687,25 @@ impl Engine {
         lock(&self.device_listeners).push(listener);
     }
 
+    /// Follows the input module feed (`InputModuleRuntime().event.connect`): each joystick
+    /// event its module lets through, on the pump thread.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
+    )]
+    pub(crate) fn follow_module_events(&self, listener: ModuleEventListener) {
+        lock(&self.module_listeners).push(listener);
+    }
+
     /// The listeners, called with no lock held.
     fn tell_device_listeners(&self) {
         let listeners: Vec<DeviceListener> = lock(&self.device_listeners).clone();
         for listener in listeners {
             listener();
         }
-    }
-
-    /// What Search and Health ask the running program (the permanent form of
-    /// `health_facts`): read live, each time.
-    #[cfg_attr(
-        not(feature = "qt"),
-        allow(dead_code, reason = "Search and Health (feature qt)")
-    )]
-    pub(crate) fn program_facts(self: &Arc<Self>) -> Arc<EngineFacts> {
-        Arc::new(EngineFacts(Arc::downgrade(self)))
     }
 
     /// The event listener's hot-plug: the driver's device events reach it.
@@ -2017,14 +2067,20 @@ impl gremlin_core::usages::UsageFacts for TestFacts<'_> {
 /// (quitting) every answer is "nothing".
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "Search and Health (feature qt)")
+    allow(
+        dead_code,
+        reason = "the screens installed by the Qt program (feature qt)"
+    )
 )]
 pub(crate) struct EngineFacts(Weak<Engine>);
 
 impl EngineFacts {
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "Search and Health (feature qt)")
+        allow(
+            dead_code,
+            reason = "the screens installed by the Qt program (feature qt)"
+        )
     )]
     fn ask<T>(&self, none: T, f: impl FnOnce(&TestFacts<'_>) -> T) -> T {
         match self.0.upgrade() {

@@ -56,9 +56,14 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
-mod tool_hosts;
+mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 #[cfg(feature = "qt")]
-mod trace_targets; // J3: what the Trace tab reads from the program // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
+mod trace_targets; // J3: what the Trace tab reads from the program
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
+)]
+mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};
