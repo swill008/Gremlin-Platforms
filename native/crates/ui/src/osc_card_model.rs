@@ -17,7 +17,7 @@ pub mod qobject {
     unsafe extern "C++" {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
-        include!("gremlin_ui_osc.h");
+        include!("gremlin_ui_osc_monitor.h");
 
         /// Lists a card for direct delivery (`osc_live.cpp`).
         #[cxx_name = "gremlin_ui_osc_card_register"]

@@ -25,7 +25,7 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qhash.h");
         type QHash_i32_QByteArray = cxx_qt_lib::QHash<cxx_qt_lib::QHashPair_i32_QByteArray>;
-        include!("gremlin_ui_osc.h");
+        include!("gremlin_ui_osc_monitor.h");
 
         /// Lists a model for direct delivery (`osc_live.cpp`).
         #[cxx_name = "gremlin_ui_osc_monitor_register"]
