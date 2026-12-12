@@ -21,6 +21,8 @@ struct Fake {
     calls: Mutex<Vec<String>>,
     create: Mutex<Value>,
     can_move: Mutex<bool>,
+    /// A detached editor: no root action to read.
+    detached: Mutex<bool>,
 }
 
 impl EditorBackend for Fake {
@@ -31,12 +33,21 @@ impl EditorBackend for Fake {
             .unwrap()
             .push(format!("{handle}:{name}({})", args_text.join(",")));
         Ok(match name {
-            "base_state" => json!([
-                *self.activation.lock().unwrap(),
-                *self.label.lock().unwrap(),
-                true,
-                7
-            ]),
+            "base_state" => {
+                let detached = *self.detached.lock().unwrap();
+                json!([
+                    *self.activation.lock().unwrap(),
+                    *self.label.lock().unwrap(),
+                    !detached,
+                    7,
+                    if detached {
+                        json!("'_DetachedBinding' object has no attribute 'root_action'")
+                    } else {
+                        Value::Null
+                    },
+                    detached
+                ])
+            }
             "set_label" => {
                 *self.label.lock().unwrap() = args[0].as_str().unwrap().to_owned();
                 Value::Null
@@ -250,4 +261,21 @@ fn edit_noted_is_not_replayed_and_errors_come_after_the_effects() {
     assert_eq!(finish(3, "slot", outcome, &mut sink), None);
     assert_eq!(*f.calls.lock().unwrap(), ["3:note_edit()"]);
     assert_eq!(sink.seen, ["sig:changed", "sig:point.changed[2]"]);
+}
+
+#[test]
+fn a_detached_label_edit_says_edited_then_raises_python_s_attribute_error() {
+    let _g = serial();
+    let f = fake();
+    *f.detached.lock().unwrap() = true;
+    let mut sink = rec();
+    set_action_label(3, "new", &mut sink);
+    // `_action_edited` is the editor's `edited`, then QML's actionChanged; the label is
+    // already written when the root read raises.
+    assert_eq!(sink.seen, ["sig:edited", "sig:actionChanged"]);
+    assert_eq!(*f.label.lock().unwrap(), "new");
+    assert_eq!(
+        *f.calls.lock().unwrap(),
+        ["3:base_state()", "3:set_label(\"new\")"]
+    );
 }

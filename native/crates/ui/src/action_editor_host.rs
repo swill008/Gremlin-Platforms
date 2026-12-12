@@ -179,17 +179,57 @@ pub fn trace_on(handle: Handle) -> bool {
 
 // ---- the base editor (`ActionModel`) ---------------------------------------------------------
 
+/// What the base flows need beyond the rules' state.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BaseExtra {
+    /// Reading the binding's root action raises (a detached editor's stand-in binding has
+    /// none): Python's `AttributeError` text.
+    pub root_error: Option<String>,
+    /// The editor is detached (Response Curve in the Sensitivity window): its
+    /// `_action_edited` emits `edited` instead of the program's `actionsChanged`.
+    pub detached: bool,
+}
+
 /// The base rules on the data as it is now: `base_state` gives the activation's name, the
-/// label, whether the action is its binding's root and the input's enumeration index.
-pub fn base_rules(handle: Handle, what: &str) -> Option<ActionBase> {
+/// label, whether the action is its binding's root, the input's enumeration index, the
+/// root read's error (or null) and whether the editor is detached.
+pub fn base_state(handle: Handle, what: &str) -> Option<(ActionBase, BaseExtra)> {
     let state = call(handle, what, "base_state", Vec::new());
     let activation = Activation::from_name(state.get(0)?.as_str()?)?;
-    Some(ActionBase::new(
+    let base = ActionBase::new(
         activation,
         state.get(1)?.as_str()?.to_owned(),
         state.get(2)?.as_bool()?,
         state.get(3)?.as_i64()?,
-    ))
+    );
+    let extra = BaseExtra {
+        root_error: state.get(4).and_then(Value::as_str).map(str::to_owned),
+        detached: state.get(5).and_then(Value::as_bool).unwrap_or(false),
+    };
+    Some((base, extra))
+}
+
+/// The base rules alone (property reads).
+pub fn base_rules(handle: Handle, what: &str) -> Option<ActionBase> {
+    base_state(handle, what).map(|(base, _)| base)
+}
+
+/// Plays a base flow's outcome: a detached editor's `_action_edited` is its `edited` signal.
+fn finish_base(
+    handle: Handle,
+    slot: &str,
+    mut outcome: Outcome,
+    extra: &BaseExtra,
+    sink: &mut dyn Sink,
+) {
+    if extra.detached {
+        for effect in &mut outcome.effects {
+            if *effect == Effect::ActionsChanged {
+                *effect = Effect::Signal("edited");
+            }
+        }
+    }
+    finish(handle, slot, outcome, sink);
 }
 
 /// A base property read through the backend (`base_get`).
@@ -199,14 +239,18 @@ pub fn base_get(handle: Handle, property: &str) -> Value {
 
 /// `actionLabel = value`: the data's label is written before the signals go out.
 pub fn set_action_label(handle: Handle, value: &str, sink: &mut dyn Sink) {
-    let Some(mut base) = base_rules(handle, "actionLabel") else {
+    let Some((mut base, extra)) = base_state(handle, "actionLabel") else {
         return;
     };
-    let outcome = base.set_action_label(value);
+    let mut outcome = base.set_action_label(value);
     if !outcome.effects.is_empty() {
         call(handle, "actionLabel", "set_label", vec![json!(value)]);
+        // `self._data == self._binding_model.root_action` raises after the signal.
+        if let Some(text) = &extra.root_error {
+            outcome.result = Err(SlotError::new("AttributeError", text.clone()));
+        }
     }
-    finish(handle, "actionLabel", outcome, sink);
+    finish_base(handle, "actionLabel", outcome, &extra, sink);
 }
 
 /// `activateOnPress = value` (`press`) or `activateOnRelease = value`.
@@ -216,7 +260,7 @@ pub fn set_activation(handle: Handle, press: bool, value: bool, sink: &mut dyn S
     } else {
         "activateOnRelease"
     };
-    let Some(mut base) = base_rules(handle, what) else {
+    let Some((mut base, extra)) = base_state(handle, what) else {
         return;
     };
     let outcome = if press {
@@ -232,21 +276,21 @@ pub fn set_activation(handle: Handle, press: bool, value: bool, sink: &mut dyn S
             vec![json!(base.activation().name())],
         );
     }
-    finish(handle, what, outcome, sink);
+    finish_base(handle, what, outcome, &extra, sink);
 }
 
 /// The binding's `behaviorChanged`.
 pub fn behavior_changed(handle: Handle, sink: &mut dyn Sink) {
-    if let Some(mut base) = base_rules(handle, "behaviorChanged") {
+    if let Some((mut base, extra)) = base_state(handle, "behaviorChanged") {
         let outcome = base.behavior_changed();
-        finish(handle, "behaviorChanged", outcome, sink);
+        finish_base(handle, "behaviorChanged", outcome, &extra, sink);
     }
 }
 
 /// `appendAction(name, selector)`: `library.create` runs first (its answer decides the
 /// rest), then the rule's lines in order.
 pub fn append_action(handle: Handle, name: &str, selector: &str, sink: &mut dyn Sink) {
-    let Some(mut base) = base_rules(handle, "appendAction") else {
+    let Some((mut base, extra)) = base_state(handle, "appendAction") else {
         return;
     };
     let made = match try_call(handle, "library_create", vec![json!(name)]) {
@@ -269,12 +313,12 @@ pub fn append_action(handle: Handle, name: &str, selector: &str, sink: &mut dyn 
             .unwrap_or(false),
     });
     let outcome = base.append_action(name, selector, &behavior, created.as_ref());
-    finish(handle, "appendAction", outcome, sink);
+    finish_base(handle, "appendAction", outcome, &extra, sink);
 }
 
 /// `dropAction(source, target, method)`.
 pub fn drop_action(handle: Handle, source: i64, target: i64, method: &str, sink: &mut dyn Sink) {
-    let Some(mut base) = base_rules(handle, "dropAction") else {
+    let Some((mut base, extra)) = base_state(handle, "dropAction") else {
         return;
     };
     let can_move = if source == target {
@@ -298,14 +342,14 @@ pub fn drop_action(handle: Handle, source: i64, target: i64, method: &str, sink:
         }
     };
     let outcome = base.drop_action(source, target, method, can_move);
-    finish(handle, "dropAction", outcome, sink);
+    finish_base(handle, "dropAction", outcome, &extra, sink);
 }
 
 /// `removeAction(index)`.
 pub fn remove_action(handle: Handle, index: i64, sink: &mut dyn Sink) {
-    if let Some(mut base) = base_rules(handle, "removeAction") {
+    if let Some((mut base, extra)) = base_state(handle, "removeAction") {
         let outcome = base.remove_action(index);
-        finish(handle, "removeAction", outcome, sink);
+        finish_base(handle, "removeAction", outcome, &extra, sink);
     }
 }
 

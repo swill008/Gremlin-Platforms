@@ -341,6 +341,16 @@ impl CubicBezierSpline {
         Ok(spline)
     }
 
+    /// A lookup Python already built (each segment's 101 `(x, y)` points), as a Python
+    /// curve object holds it after a failed `fit` left it behind: for
+    /// [`Self::eval_with_centers`] only.
+    pub fn from_lookup(lookup: Vec<Vec<(f64, f64)>>) -> Self {
+        Self {
+            controls: Vec::new(),
+            lookup,
+        }
+    }
+
     /// `fit`: sorted by x, the lookup built; nothing changes when it fails.
     fn fit(&mut self) -> Result<(), String> {
         let mut ordered = self.controls.clone();

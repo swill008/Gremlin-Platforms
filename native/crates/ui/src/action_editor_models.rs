@@ -702,7 +702,27 @@ fn rc_curve_of(v: &Value) -> Option<Curve> {
                 .collect()
         })
         .unwrap_or_default();
-    Some(Curve::from_parts(kind, symmetric, points, knots))
+    // A Bezier curve's lookup as the Python object holds it (a failed fit left the old one).
+    let lookup: Option<Vec<Vec<(f64, f64)>>> =
+        v.get("lookup").and_then(Value::as_array).map(|segs| {
+            segs.iter()
+                .map(|seg| {
+                    seg.as_array()
+                        .map(|pts| {
+                            pts.iter()
+                                .map(|p| (rc_num(&p[0]).v, rc_num(&p[1]).v))
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                })
+                .collect()
+        });
+    Some(match (kind, lookup) {
+        (Kind::CubicBezierSpline, Some(lookup)) => {
+            Curve::from_parts_with_lookup(kind, symmetric, knots, lookup)
+        }
+        _ => Curve::from_parts(kind, symmetric, points, knots),
+    })
 }
 
 fn rc_num_json(n: Num) -> Value {

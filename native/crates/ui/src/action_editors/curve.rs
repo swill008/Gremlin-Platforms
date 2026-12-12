@@ -184,6 +184,24 @@ impl Curve {
         }
     }
 
+    /// [`Curve::from_parts`] with the lookup the Python curve object holds (`_lookup`, each
+    /// segment's `(x, y)` points), which a failed fit left as it was: evaluation reads it, as
+    /// Python's `__call__` did.
+    pub fn from_parts_with_lookup(
+        kind: Kind,
+        symmetric: bool,
+        knots: Vec<Knot>,
+        lookup: Vec<Vec<(f64, f64)>>,
+    ) -> Curve {
+        Curve {
+            kind,
+            symmetric,
+            points: Vec::new(),
+            knots,
+            fitted: Some(CubicBezierSpline::from_lookup(lookup)),
+        }
+    }
+
     /// Whether `fit()` builds the lookup from the points now (the point curves always do).
     pub fn fits(&self) -> bool {
         if self.kind != Kind::CubicBezierSpline {

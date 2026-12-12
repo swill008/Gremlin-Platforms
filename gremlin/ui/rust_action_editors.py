@@ -113,11 +113,27 @@ def _behavior(rec: _Record) -> str:
 
 
 def _base_state(rec: _Record) -> list:
+    """The base rules' state, the AttributeError text reading the binding's
+    root action gives (a detached editor's stand-in binding has none) and
+    whether the editor is detached."""
     data, binding = rec.data, rec.binding
-    is_root = data == getattr(binding, "root_action", None)
+    root_error: str | None = None
+    try:
+        is_root = data == binding.root_action
+    except AttributeError as e:
+        is_root, root_error = False, str(e)
     parent = binding.parent() if hasattr(binding, "parent") else None
     index = getattr(parent, "enumeration_index", 0) if parent is not None else 0
-    return [data.activation_mode.name, data.action_label, bool(is_root), int(index)]
+    own = _TAG_CALLS.get(rec.tag, {}).get("detached")
+    detached = bool(own(rec)) if own is not None else False
+    return [
+        data.activation_mode.name,
+        data.action_label,
+        bool(is_root),
+        int(index),
+        root_error,
+        detached,
+    ]
 
 
 def _base_get(rec: _Record, name: str) -> object:

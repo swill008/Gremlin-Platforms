@@ -54,8 +54,9 @@ def _xy(point: object) -> list:
     return [point.x, point.y]
 
 
-def _curve_state(curve: spline.AbstractCurve) -> dict:
-    """The curve as the Rust editor reads it: its points as they are."""
+def _curve_state(curve: spline.AbstractCurve, with_lookup: bool = False) -> dict:
+    """The curve as the Rust editor reads it: its points as they are (and a
+    Bezier curve's lookup when asked)."""
     state: dict[str, Any] = {
         "kind": _CURVE_NAMES[type(curve)],
         "symmetric": bool(curve.is_symmetric),
@@ -69,6 +70,11 @@ def _curve_state(curve: spline.AbstractCurve) -> dict:
             ]
             for cp in curve.control_points()
         ]
+        if with_lookup:
+            # The lookup the object holds: after a failed fit it is the old one,
+            # and evaluation reads it (as Python's __call__ does).
+            lookup = curve._lookup  # noqa: SLF001
+            state["lookup"] = [[_xy(p) for _t, p in segment] for segment in lookup]
     else:
         state["points"] = [_xy(p) for p in curve.control_points()]
     return state
@@ -113,8 +119,11 @@ def _data(rec: _Record) -> ResponseCurveData:
 
 
 def _snapshot(data: ResponseCurveData) -> tuple:
+    """The data as the editor last saw it: the curve object, its points, the
+    deadzone and the lookup list object (a fit makes a new one)."""
     curve = data.curve
-    return (curve, _curve_state(curve), list(data.deadzone))
+    lookup = getattr(curve, "_lookup", None)
+    return (curve, _curve_state(curve), list(data.deadzone), lookup)
 
 
 def _rc_state(rec: _Record) -> dict | None:
@@ -128,11 +137,12 @@ def _rc_state(rec: _Record) -> dict | None:
         and snap[0] is now[0]
         and snap[1] == now[1]
         and snap[2] == now[2]
+        and snap[3] is now[3]
     ):
         return None
     rec.extra["snap"] = now
     return {
-        "curve": now[1],
+        "curve": _curve_state(now[0], with_lookup=True),
         "deadzone": now[2],
         "new_object": not isinstance(snap, tuple) or snap[0] is not now[0],
         "detached": isinstance(rec.binding, _DetachedBinding),
@@ -248,6 +258,7 @@ rust_action_editors.register_tag(
         "rc_write": _rc_write,
         "rc_connect_feed": _connect_feed,
         "dispose": _dispose,
+        "detached": lambda rec: isinstance(rec.binding, _DetachedBinding),
     },
 )
 
