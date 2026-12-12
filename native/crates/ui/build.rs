@@ -97,6 +97,8 @@ const PYEXT_FILES: &[&str] = &[
     "src/window_plumbing_python.rs",
     // Screen 25 (the input listener)
     "src/input_listener_model.rs",
+    // H26 (system tray)
+    "src/system_tray_python.rs",
 ];
 
 /// C++ files of those models.
@@ -139,6 +141,7 @@ const PYEXT_CPP: &[&str] = &[
     "src/window_plumbing.cpp",
     // Screen 25
     "src/input_listener_model.cpp",
+    "src/system_tray.cpp",
 ];
 
 /// The `pyext` lists, or none without `pyext`.

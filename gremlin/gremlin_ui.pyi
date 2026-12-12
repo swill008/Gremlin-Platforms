@@ -1092,3 +1092,38 @@ def notice_test_take() -> list[tuple[str, str, list[str], bool]]:
 
 def notice_test_send(name: str, args: tuple) -> bool:
     """Test seam: a Rust owner sends signal `name` with `args`."""
+
+# The system tray (01 S63, S73, S85, S87, S173-S176, S194; src/system_tray*).
+def new_system_tray(window: int, native: bool, backend: object) -> int:
+    """A tray for the QWindow at `window`; its address. Raises what its
+    start-up raised."""
+def system_tray_alive(tray: int) -> bool:
+    """Whether `tray` is a live tray."""
+def system_tray_release(tray: int) -> None:
+    """Takes the native filter, tray window, icon, class and icons away."""
+def system_tray_dispatch(
+    tray: int, message: int, wparam: int, lparam: int
+) -> int | None:
+    """A message to the tray window; its answer, None when not taken."""
+def system_tray_filter(
+    tray: int, hwnd: int, message: int, wparam: int, pos_flags: int
+) -> bool:
+    """The native filter on a message for `hwnd`; whether it took it."""
+def system_tray_activity(tray: int) -> None:
+    """Backend.activityChanged."""
+def system_tray_close_event(tray: int, spontaneous: bool) -> bool:
+    """A close through the tray's event filter; whether it was taken."""
+def system_tray_restore(tray: int, cause: str) -> None:
+    """Shows the window as it was."""
+def system_tray_show_balloon(tray: int, title: str, text: str) -> None:
+    """A notification from the tray icon."""
+def system_tray_get(tray: int, key: str) -> int:
+    """A state value; -1 when unknown or gone."""
+def system_tray_calls(tray: int) -> str:
+    """The recorded tray calls (a tray made without `native`) as JSON."""
+def system_tray_poke(tray: int, key: str, value: int) -> None:
+    """Tests: a fake knob (tray 0: for the next tray made)."""
+def system_tray_reset_display_warned() -> None:
+    """Tests: the display power warning may be given again."""
+def system_tray_constants() -> dict[str, object]:
+    """The tray's message numbers, menu ids and quit request name/answer."""

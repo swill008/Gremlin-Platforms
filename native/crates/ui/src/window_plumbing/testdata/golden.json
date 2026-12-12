@@ -1243,5 +1243,10415 @@
     false
    ]
   ]
+ },
+ "tray": {
+  "consts": {
+   "WM_TRAY": 1044,
+   "QUIT_REQUEST_NAME": "GremlinPlatformsQuitRequest",
+   "QUIT_REQUEST_HANDLED": 1,
+   "ids": [
+    1023,
+    1024,
+    1025,
+    1026,
+    1027,
+    1028
+   ],
+   "WM_SHOWWINDOW": 24,
+   "WM_WINDOWPOSCHANGED": 71,
+   "SWP_SHOWWINDOW": 64,
+   "WM_POWERBROADCAST": 536,
+   "PBT": [
+    4,
+    18,
+    32787
+   ],
+   "NOTIFYICON_VERSION_4": 4
+  },
+  "coords": [
+   [
+    0,
+    [
+     0,
+     0
+    ]
+   ],
+   [
+    1,
+    [
+     1,
+     0
+    ]
+   ],
+   [
+    32767,
+    [
+     32767,
+     0
+    ]
+   ],
+   [
+    32768,
+    [
+     -32768,
+     0
+    ]
+   ],
+   [
+    65535,
+    [
+     -1,
+     0
+    ]
+   ],
+   [
+    65536,
+    [
+     0,
+     1
+    ]
+   ],
+   [
+    6553650,
+    [
+     50,
+     100
+    ]
+   ],
+   [
+    4294934528,
+    [
+     -32768,
+     -1
+    ]
+   ],
+   [
+    305463295,
+    [
+     -1,
+     4660
+    ]
+   ],
+   [
+    2147450881,
+    [
+     -32767,
+     32767
+    ]
+   ],
+   [
+    1099511627781,
+    [
+     5,
+     0
+    ]
+   ]
+  ],
+  "menus": [
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "missing",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "on",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "off",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": false,
+    "ssm": "raise",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Show Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "missing",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      1,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      1,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "on",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      8,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "off",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": false,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": false,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Run Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": true,
+    "start_on": true,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      8,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   },
+   {
+    "visible": true,
+    "ssm": "raise",
+    "active": true,
+    "start_on": false,
+    "items": [
+     [
+      0,
+      1023,
+      "Hide Gremlin-Platforms"
+     ],
+     [
+      0,
+      1026,
+      "Screen Saver Mode"
+     ],
+     [
+      0,
+      1027,
+      "Turn displays off now"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1024,
+      "Stop Profile"
+     ],
+     [
+      0,
+      1028,
+      "Start with Windows"
+     ],
+     [
+      2048,
+      0,
+      ""
+     ],
+     [
+      0,
+      1025,
+      "Exit Gremlin-Platforms"
+     ]
+    ]
+   }
+  ],
+  "commands": [
+   [
+    1023,
+    [
+     "_toggle_visibility"
+    ],
+    0
+   ],
+   [
+    1024,
+    [
+     "_toggle_run"
+    ],
+    0
+   ],
+   [
+    1025,
+    [
+     "_quit_gremlin"
+    ],
+    0
+   ],
+   [
+    1026,
+    [
+     "_toggle_screen_saver_mode"
+    ],
+    0
+   ],
+   [
+    1027,
+    [
+     "_turn_displays_off_now"
+    ],
+    0
+   ],
+   [
+    1028,
+    [
+     "_toggle_start_with_windows"
+    ],
+    0
+   ],
+   [
+    0,
+    [],
+    0
+   ],
+   [
+    999,
+    [],
+    0
+   ],
+   [
+    1029,
+    [],
+    0
+   ],
+   [
+    328704,
+    [
+     "_toggle_run"
+    ],
+    0
+   ],
+   [
+    66563,
+    [
+     "_turn_displays_off_now"
+    ],
+    0
+   ]
+  ],
+  "icon_events": [
+   [
+    514,
+    0,
+    [
+     [
+      "restore",
+      "tray click"
+     ]
+    ],
+    0
+   ],
+   [
+    517,
+    6553650,
+    [
+     [
+      "menu",
+      50,
+      100
+     ]
+    ],
+    0
+   ],
+   [
+    517,
+    4294934528,
+    [
+     [
+      "menu",
+      -32768,
+      -1
+     ]
+    ],
+    0
+   ],
+   [
+    512,
+    0,
+    [],
+    0
+   ],
+   [
+    513,
+    0,
+    [],
+    0
+   ],
+   [
+    197122,
+    0,
+    [
+     [
+      "restore",
+      "tray click"
+     ]
+    ],
+    0
+   ],
+   [
+    1024,
+    0,
+    [],
+    0
+   ],
+   [
+    123,
+    0,
+    [],
+    0
+   ],
+   [
+    -65534,
+    0,
+    [],
+    0
+   ]
+  ],
+  "filter": [
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 0,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 24,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 71,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": true
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 5,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 1234,
+    "message": 70,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 24,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 71,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 5,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 0,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": null,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 0,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 64,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 1,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   },
+   {
+    "main": 1234,
+    "hwnd": 99,
+    "message": 70,
+    "wparam": 1,
+    "pos": 80,
+    "result": [
+     false,
+     0
+    ],
+    "shown": false
+   }
+  ],
+  "power": [
+   {
+    "wparam": 4,
+    "display": null,
+    "notes": [
+     "sleeping"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 18,
+    "display": null,
+    "notes": [
+     "resumed"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": null,
+    "notes": [],
+    "answer": 1
+   },
+   {
+    "wparam": 10,
+    "display": null,
+    "notes": [],
+    "answer": 1
+   },
+   {
+    "wparam": 7,
+    "display": null,
+    "notes": [],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": 0,
+    "notes": [
+     "displays off"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": 1,
+    "notes": [
+     "displays on"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": 2,
+    "notes": [
+     "displays dimmed"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": 3,
+    "notes": [
+     "displays on"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": 255,
+    "notes": [
+     "displays on"
+    ],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": null,
+    "notes": [],
+    "answer": 1
+   },
+   {
+    "wparam": 32787,
+    "display": null,
+    "notes": [],
+    "answer": 1
+   }
+  ],
+  "sync": [
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (visibility): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [
+     "hiding to the tray failed (X): its pages stay loaded"
+    ],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: entered (X)"
+    ],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": false,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": false,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": true,
+    "native_shown": true,
+    "cause_after": "X",
+    "asked_after": true
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": false,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": false,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: enter skipped (window visible)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": false,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (visibility): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (visibility)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": false,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": false,
+    "notes": [],
+    "warns": [
+     "leaving the tray failed (X): its pages did not load"
+    ],
+    "trayed_after": true,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   },
+   {
+    "shown": true,
+    "qt_shown": true,
+    "icon": true,
+    "trayed": true,
+    "asked": true,
+    "cause": "X",
+    "enter_ok": true,
+    "leave_ok": true,
+    "notes": [
+     "tray: left (X)"
+    ],
+    "warns": [],
+    "trayed_after": false,
+    "native_shown": false,
+    "cause_after": "",
+    "asked_after": false
+   }
+  ],
+  "adopt": [
+   {
+    "shown": false,
+    "minimized": false,
+    "qt_shown": false,
+    "last": 2,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": false,
+    "qt_shown": false,
+    "last": 4,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": false,
+    "qt_shown": false,
+    "last": 5,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": false,
+    "qt_shown": true,
+    "last": 2,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": false,
+    "qt_shown": true,
+    "last": 4,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": false,
+    "qt_shown": true,
+    "last": 5,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": true,
+    "qt_shown": false,
+    "last": 2,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": true,
+    "qt_shown": false,
+    "last": 4,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": true,
+    "qt_shown": false,
+    "last": 5,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": true,
+    "qt_shown": true,
+    "last": 2,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": true,
+    "qt_shown": true,
+    "last": 4,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": false,
+    "minimized": true,
+    "qt_shown": true,
+    "last": 5,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": false,
+    "qt_shown": false,
+    "last": 2,
+    "warns": [
+     "shown by Windows while hidden to the tray; showing it and loading its pages"
+    ],
+    "set": [
+     2
+    ],
+    "cause": "Windows showed it",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": false,
+    "qt_shown": false,
+    "last": 4,
+    "warns": [
+     "shown by Windows while hidden to the tray; showing it and loading its pages"
+    ],
+    "set": [
+     4
+    ],
+    "cause": "Windows showed it",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": false,
+    "qt_shown": false,
+    "last": 5,
+    "warns": [
+     "shown by Windows while hidden to the tray; showing it and loading its pages"
+    ],
+    "set": [
+     5
+    ],
+    "cause": "Windows showed it",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": false,
+    "qt_shown": true,
+    "last": 2,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": false,
+    "qt_shown": true,
+    "last": 4,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": false,
+    "qt_shown": true,
+    "last": 5,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": true,
+    "qt_shown": false,
+    "last": 2,
+    "warns": [
+     "shown by Windows while hidden to the tray; showing it and loading its pages"
+    ],
+    "set": [
+     3
+    ],
+    "cause": "Windows showed it",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": true,
+    "qt_shown": false,
+    "last": 4,
+    "warns": [
+     "shown by Windows while hidden to the tray; showing it and loading its pages"
+    ],
+    "set": [
+     3
+    ],
+    "cause": "Windows showed it",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": true,
+    "qt_shown": false,
+    "last": 5,
+    "warns": [
+     "shown by Windows while hidden to the tray; showing it and loading its pages"
+    ],
+    "set": [
+     3
+    ],
+    "cause": "Windows showed it",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": true,
+    "qt_shown": true,
+    "last": 2,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": true,
+    "qt_shown": true,
+    "last": 4,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   },
+   {
+    "shown": true,
+    "minimized": true,
+    "qt_shown": true,
+    "last": 5,
+    "warns": [],
+    "set": [],
+    "cause": "",
+    "queued": false
+   }
+  ],
+  "modes": [
+   [
+    0,
+    2,
+    [
+     "sync"
+    ]
+   ],
+   [
+    1,
+    2,
+    [
+     "sync"
+    ]
+   ],
+   [
+    2,
+    2,
+    [
+     "sync"
+    ]
+   ],
+   [
+    3,
+    2,
+    [
+     "sync",
+     "hide"
+    ]
+   ],
+   [
+    4,
+    4,
+    [
+     "sync"
+    ]
+   ],
+   [
+    5,
+    5,
+    [
+     "sync"
+    ]
+   ]
+  ],
+  "start": [
+   {
+    "state": "on",
+    "set_ok": false,
+    "open_ok": false,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows off"
+     ],
+     [
+      "warning",
+      "Tray: Start with Windows change was not applied"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      false
+     ]
+    ]
+   },
+   {
+    "state": "on",
+    "set_ok": false,
+    "open_ok": true,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows off"
+     ],
+     [
+      "warning",
+      "Tray: Start with Windows change was not applied"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      false
+     ]
+    ]
+   },
+   {
+    "state": "on",
+    "set_ok": true,
+    "open_ok": false,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows off"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      false
+     ]
+    ]
+   },
+   {
+    "state": "on",
+    "set_ok": true,
+    "open_ok": true,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows off"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      false
+     ]
+    ]
+   },
+   {
+    "state": "off",
+    "set_ok": false,
+    "open_ok": false,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ],
+     [
+      "warning",
+      "Tray: Start with Windows change was not applied"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "off",
+    "set_ok": false,
+    "open_ok": true,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ],
+     [
+      "warning",
+      "Tray: Start with Windows change was not applied"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "off",
+    "set_ok": true,
+    "open_ok": false,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "off",
+    "set_ok": true,
+    "open_ok": true,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "off_in_windows",
+    "set_ok": false,
+    "open_ok": false,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows is off in Windows, opening settings"
+     ],
+     [
+      "warning",
+      "Tray: could not open Windows Startup Apps settings"
+     ]
+    ],
+    "calls": [
+     [
+      "open"
+     ]
+    ]
+   },
+   {
+    "state": "off_in_windows",
+    "set_ok": false,
+    "open_ok": true,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows is off in Windows, opening settings"
+     ]
+    ],
+    "calls": [
+     [
+      "open"
+     ]
+    ]
+   },
+   {
+    "state": "off_in_windows",
+    "set_ok": true,
+    "open_ok": false,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows is off in Windows, opening settings"
+     ],
+     [
+      "warning",
+      "Tray: could not open Windows Startup Apps settings"
+     ]
+    ],
+    "calls": [
+     [
+      "open"
+     ]
+    ]
+   },
+   {
+    "state": "off_in_windows",
+    "set_ok": true,
+    "open_ok": true,
+    "logs": [
+     [
+      "info",
+      "Tray: Start with Windows is off in Windows, opening settings"
+     ]
+    ],
+    "calls": [
+     [
+      "open"
+     ]
+    ]
+   },
+   {
+    "state": "raise",
+    "set_ok": false,
+    "open_ok": false,
+    "logs": [
+     [
+      "warning",
+      "Tray: reading the start-with-Windows entry failed"
+     ],
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ],
+     [
+      "warning",
+      "Tray: Start with Windows change was not applied"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "raise",
+    "set_ok": false,
+    "open_ok": true,
+    "logs": [
+     [
+      "warning",
+      "Tray: reading the start-with-Windows entry failed"
+     ],
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ],
+     [
+      "warning",
+      "Tray: Start with Windows change was not applied"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "raise",
+    "set_ok": true,
+    "open_ok": false,
+    "logs": [
+     [
+      "warning",
+      "Tray: reading the start-with-Windows entry failed"
+     ],
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "state": "raise",
+    "set_ok": true,
+    "open_ok": true,
+    "logs": [
+     [
+      "warning",
+      "Tray: reading the start-with-Windows entry failed"
+     ],
+     [
+      "info",
+      "Tray: Start with Windows on"
+     ]
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   }
+  ],
+  "ssm": [
+   {
+    "which": "toggle",
+    "on": false,
+    "fails": false,
+    "logs": [],
+    "traces": [
+     "Tray: Screen Saver Mode on"
+    ],
+    "calls": [
+     [
+      "set",
+      true
+     ]
+    ]
+   },
+   {
+    "which": "toggle",
+    "on": false,
+    "fails": true,
+    "logs": [
+     "Tray: Screen Saver Mode toggle failed"
+    ],
+    "traces": [
+     "Tray: Screen Saver Mode on"
+    ],
+    "calls": []
+   },
+   {
+    "which": "toggle",
+    "on": true,
+    "fails": false,
+    "logs": [],
+    "traces": [
+     "Tray: Screen Saver Mode off"
+    ],
+    "calls": [
+     [
+      "set",
+      false
+     ]
+    ]
+   },
+   {
+    "which": "toggle",
+    "on": true,
+    "fails": true,
+    "logs": [
+     "Tray: Screen Saver Mode toggle failed"
+    ],
+    "traces": [
+     "Tray: Screen Saver Mode off"
+    ],
+    "calls": []
+   },
+   {
+    "which": "off",
+    "on": false,
+    "fails": false,
+    "logs": [],
+    "traces": [
+     "Tray: turn displays off now"
+    ],
+    "calls": [
+     [
+      "off"
+     ]
+    ]
+   },
+   {
+    "which": "off",
+    "on": false,
+    "fails": true,
+    "logs": [
+     "Tray: turn displays off now failed"
+    ],
+    "traces": [
+     "Tray: turn displays off now"
+    ],
+    "calls": []
+   },
+   {
+    "which": "off",
+    "on": true,
+    "fails": false,
+    "logs": [],
+    "traces": [
+     "Tray: turn displays off now"
+    ],
+    "calls": [
+     [
+      "off"
+     ]
+    ]
+   },
+   {
+    "which": "off",
+    "on": true,
+    "fails": true,
+    "logs": [
+     "Tray: turn displays off now failed"
+    ],
+    "traces": [
+     "Tray: turn displays off now"
+    ],
+    "calls": []
+   }
+  ],
+  "display_warnings": [
+   "display power report registration failed (Windows error 0); the displays off/on lines are missing until the next start",
+   "display power report registration failed (Windows error 5); the displays off/on lines are missing until the next start",
+   "display power report registration failed (Windows error 1234); the displays off/on lines are missing until the next start",
+   "display power report registration failed (Windows error 4294967295); the displays off/on lines are missing until the next start"
+  ],
+  "notice": [
+   [
+    "Gremlin-Platforms is still running",
+    "It is in the system tray. Exit from the tray icon's menu."
+   ]
+  ]
  }
 }

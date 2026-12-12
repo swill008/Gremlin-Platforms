@@ -49,13 +49,18 @@ def test_it_asks_the_program_to_quit_and_never_kills_it() -> None:
 
 def test_it_sends_the_programs_own_quit_request_to_its_tray_window() -> None:
     # Hidden in the tray every window is hidden; the tray window is always
-    # there (to-do 139). Same name and answer as gremlin/ui/system_tray.py.
-    from gremlin.ui import system_tray
+    # there (to-do 139). Same name, answer and window class as the tray
+    # (native/crates/ui/src/window_plumbing/tray.rs, src/system_tray.cpp).
+    from gremlin.ui import rust_install
 
+    consts = rust_install.system_tray_constants()
     iss = _iss()
-    assert f"QuitRequestName = '{system_tray.QUIT_REQUEST_NAME}';" in iss
-    assert f"QuitRequestHandled = {system_tray.QUIT_REQUEST_HANDLED};" in iss
+    assert f"QuitRequestName = '{consts['QUIT_REQUEST_NAME']}';" in iss
+    assert f"QuitRequestHandled = {consts['QUIT_REQUEST_HANDLED']};" in iss
     assert "TrayWindowClass = 'JoystickGremlinSystemTray';" in iss
+    cpp_path = _ISS.parents[1] / "native/crates/ui/src/system_tray.cpp"
+    cpp = cpp_path.read_text(encoding="utf-8")
+    assert 'L"JoystickGremlinSystemTray"' in cpp
     ask = _routine(iss, "procedure AskToClose(")
     assert "RegisterWindowMessage(QuitRequestName)" in ask
     assert "(ClassOf(Wnd) = TrayWindowClass)" in ask

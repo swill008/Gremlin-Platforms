@@ -217,7 +217,11 @@ def test_pages_load_only_while_needed() -> None:
         assert "&& _root._configLive" in part, loader
     assert "sourceComponent: XboxDevice {" in main
     assert main.count("&& _root._configLive") == 6
-    tray = (_ROOT / "gremlin" / "ui" / "system_tray.py").read_text(encoding="utf-8")
-    assert "rust_install.enter_tray" in tray and "rust_install.leave_tray" in tray
+    tray = (_ROOT / "gremlin" / "ui" / "rust_install.py").read_text(encoding="utf-8")
+    assert "return bool(enter_tray(self.window, self.backend.engine))" in tray
+    assert "return bool(leave_tray(self.window))" in tray
     # One truth for the tray flag (01 S174): every change goes through it.
-    assert "def _sync_tray" in tray
+    flow_path = _ROOT / "native/crates/ui/src/system_tray_python.rs"
+    flow = flow_path.read_text(encoding="utf-8")
+    assert flow.count('"enter_tray"') == 1 and flow.count('"leave_tray"') == 1
+    assert "fn sync_tray" in flow

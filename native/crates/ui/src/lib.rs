@@ -131,6 +131,9 @@ mod health_python;
 // H26: window plumbing (Python entry points, C++ bridge)
 #[cfg(feature = "pyext")]
 mod window_plumbing_python;
+// H26: the system tray (Python entry points, C++ bridge)
+#[cfg(feature = "pyext")]
+mod system_tray_python;
 // H10 (Search window)
 #[cfg(feature = "pyext")]
 pub mod search_model;

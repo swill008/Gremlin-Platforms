@@ -149,7 +149,6 @@ if _startup_failure is None:
         import gremlin.ui.backend
         import gremlin.ui.device_map_options
         import gremlin.ui.hardware_profile
-        import gremlin.ui.system_tray
         import gremlin.ui.option
         import gremlin.ui.osc_option  # noqa: F401
         import gremlin.ui.log_option  # noqa: F401
@@ -1174,8 +1173,9 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.tray_icon = None
         # No real tray icon during off-screen runs.
         if not running_offscreen():
-            self.tray_icon = gremlin.ui.system_tray.SystemTrayIcon(self.main_window)
-            self.aboutToQuit.connect(self.tray_icon.release_resources)
+            tray = rust_install.new_system_tray(self.main_window)
+            self.tray_icon = tray
+            self.aboutToQuit.connect(lambda: rust_install.release_system_tray(tray))
         self.syslog.info("Gremlin UI launching")
         self.aboutToQuit.connect(shutdown_cleanup)
 
