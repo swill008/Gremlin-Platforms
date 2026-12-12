@@ -380,4 +380,247 @@ mod tests {
         );
         assert_eq!(vid_pid("ROOT\\HIDCLASS\\0000"), None);
     }
+
+    // Ports of the remaining tests in `test/unit/test_controller_activity.py`, with the
+    // Python test names. The fake driver's "pJoy Pro" (0x5678 / 0xFACE) is "phys".
+
+    fn make_phys(
+        calls: Option<Arc<Mutex<Vec<String>>>>,
+    ) -> (Arc<ControllerActivity>, VirtualClock) {
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let describe: Describe = Box::new(move |id: &str| {
+            if let Some(calls) = &calls {
+                calls.lock().unwrap().push(id.to_owned());
+                return Some(ControllerInfo {
+                    name: "Pad".into(),
+                    vendor_id: 1,
+                    product_id: 2,
+                    own: false,
+                });
+            }
+            match id {
+                "phys" => Some(ControllerInfo {
+                    name: "pJoy Pro".into(),
+                    vendor_id: 0x5678,
+                    product_id: 0xFACE,
+                    own: false,
+                }),
+                "vjoy" => Some(ControllerInfo {
+                    name: "vJoy Device".into(),
+                    vendor_id: 0x1234,
+                    product_id: 0xBEAD,
+                    own: true,
+                }),
+                _ => None,
+            }
+        });
+        let activity = Arc::new(ControllerActivity::new(Arc::new(clock.clone()), describe));
+        (activity, clock)
+    }
+
+    fn ms(clock: &VirtualClock, millis: u64) {
+        clock.step(Duration::from_millis(millis));
+    }
+
+    #[test]
+    fn test_resting_throttle_never_counts() {
+        let (a, c) = make_phys(None);
+        for _ in 0..100 {
+            a.note_axis("d", 2, 0.73, "Throttle");
+            ms(&c, 50);
+        }
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn test_slow_drift_never_counts() {
+        // 2 % of the range per second: never 5 % within 1 s.
+        let (a, c) = make_phys(None);
+        let mut v = -1.0;
+        for _ in 0..400 {
+            a.note_axis("d", 0, v, "Stick");
+            ms(&c, 100);
+            v += 0.004;
+        }
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn test_five_percent_within_one_second_counts() {
+        let (a, c) = make_phys(None);
+        a.note_axis("d", 0, 0.0, "Stick");
+        ms(&c, 500);
+        a.note_axis("d", 0, 0.09, "Stick"); // 4.5 %
+        assert!(!a.in_use().0);
+        ms(&c, 400);
+        a.note_axis("d", 0, 0.1, "Stick"); // 5 %
+        assert_eq!(a.in_use(), (true, "Stick".into()));
+    }
+
+    #[test]
+    fn test_move_after_old_anchor_reanchors() {
+        let (a, c) = make_phys(None);
+        a.note_axis("d", 0, 0.0, "Stick");
+        ms(&c, 1500);
+        a.note_axis("d", 0, 0.5, "Stick"); // anchor too old: re-anchors only
+        assert!(!a.in_use().0);
+        ms(&c, 200);
+        a.note_axis("d", 0, 0.62, "Stick");
+        assert!(a.in_use().0);
+    }
+
+    #[test]
+    fn test_button_press_and_hold_expiry() {
+        let (a, c) = make_phys(None);
+        a.configure(5, 60);
+        a.note_press("d", "Pad");
+        assert_eq!(a.in_use(), (true, "Pad".into()));
+        ms(&c, 59_900);
+        assert!(a.in_use().0);
+        ms(&c, 100);
+        assert_eq!(a.in_use(), (false, String::new()));
+    }
+
+    #[test]
+    fn test_configure_clamps() {
+        let (a, _c) = make_phys(None);
+        a.configure(0, 5);
+        assert_eq!(
+            (a.movement_pct(), a.hold_s()),
+            (MOVEMENT_MIN_PCT, HOLD_MIN_S)
+        );
+        a.configure(99, 99_999);
+        assert_eq!(
+            (a.movement_pct(), a.hold_s()),
+            (MOVEMENT_MAX_PCT, HOLD_MAX_S)
+        );
+        a.configure(12, 600);
+        assert_eq!((a.movement_pct(), a.hold_s()), (12, 600));
+    }
+
+    #[test]
+    fn test_movement_setting_used() {
+        let (a, c) = make_phys(None);
+        a.configure(20, 300);
+        a.note_axis("d", 0, 0.0, "Stick");
+        ms(&c, 100);
+        a.note_axis("d", 0, 0.3, "Stick"); // 15 %
+        assert!(!a.in_use().0);
+        ms(&c, 100);
+        a.note_axis("d", 0, 0.4, "Stick"); // 20 % from the anchor
+        assert!(a.in_use().0);
+    }
+
+    #[test]
+    fn test_slot_button_on_physical_device() {
+        let (a, _c) = make_phys(None);
+        a.on_event("phys", ControllerEvent::Button { pressed: false });
+        assert!(!a.in_use().0);
+        a.on_event("phys", ControllerEvent::Button { pressed: true });
+        assert_eq!(a.in_use(), (true, "pJoy Pro".into()));
+    }
+
+    #[test]
+    fn test_slot_hat_off_centre() {
+        let (a, _c) = make_phys(None);
+        a.on_event("phys", ControllerEvent::Hat { centred: true });
+        assert!(!a.in_use().0);
+        a.on_event("phys", ControllerEvent::Hat { centred: false });
+        assert!(a.in_use().0);
+    }
+
+    #[test]
+    fn test_slot_axis() {
+        let (a, c) = make_phys(None);
+        a.on_event(
+            "phys",
+            ControllerEvent::Axis {
+                axis: 1,
+                value: 0.0,
+            },
+        );
+        ms(&c, 200);
+        a.on_event(
+            "phys",
+            ControllerEvent::Axis {
+                axis: 1,
+                value: 0.2,
+            },
+        );
+        assert_eq!(a.in_use(), (true, "pJoy Pro".into()));
+    }
+
+    #[test]
+    fn test_slot_vjoy_never_counts() {
+        let (a, c) = make_phys(None);
+        a.on_event("vjoy", ControllerEvent::Button { pressed: true });
+        a.on_event("vjoy", ControllerEvent::Hat { centred: false });
+        a.on_event(
+            "vjoy",
+            ControllerEvent::Axis {
+                axis: 1,
+                value: -1.0,
+            },
+        );
+        ms(&c, 100);
+        a.on_event(
+            "vjoy",
+            ControllerEvent::Axis {
+                axis: 1,
+                value: 1.0,
+            },
+        );
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn test_slot_ignored_vid_pid() {
+        let (a, _c) = make_phys(None);
+        a.set_ignored(&["HID\\VID_5678&PID_FACE&MI_02\\8&1a2b3c&0&0000".into()]);
+        a.on_event("phys", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0);
+        a.set_ignored(&["HID\\VID_28DE&PID_1142&MI_02\\x".into(), "not an id".into()]);
+        a.on_event("phys", ControllerEvent::Button { pressed: true });
+        assert!(a.in_use().0);
+    }
+
+    #[test]
+    fn test_slot_vigem_own_pad_never_counts() {
+        // Python patches `is_vigem_xbox_summary`; here the driver's own flag says so.
+        let (a, _c) = make_phys(None);
+        a.on_event("vjoy", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn test_slot_unknown_device_ignored() {
+        let (a, _c) = make_phys(None);
+        a.on_event("unknown", ControllerEvent::Button { pressed: true });
+        assert!(!a.in_use().0);
+    }
+
+    #[test]
+    fn test_device_looked_up_once() {
+        let calls = Arc::new(Mutex::new(Vec::new()));
+        let (a, _c) = make_phys(Some(calls.clone()));
+        for _ in 0..5 {
+            a.on_event("phys", ControllerEvent::Button { pressed: true });
+        }
+        assert_eq!(*calls.lock().unwrap(), vec!["phys".to_owned()]);
+    }
+
+    #[test]
+    fn test_attach_detach_idempotent() {
+        // The flag half only; connecting to the event listener is the UI layer's.
+        let (a, _c) = make_phys(None);
+        assert!(!a.attached());
+        a.attach();
+        a.attach();
+        assert!(a.attached());
+        a.detach();
+        a.detach();
+        assert!(!a.attached());
+        a.attach();
+        assert!(a.attached());
+    }
 }

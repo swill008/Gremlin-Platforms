@@ -276,7 +276,7 @@ def test_quit_closes_history_between_the_two_writes() -> None:
         "gremlin.deferred_write.flush_all",
         "gremlin.history.close",
         "gremlin.deferred_write.flush_all",
-        "update_model.start_pending_install",
+        "gremlin.ui.update_model.start_pending_install",
     ]
     seen = [n for n in after_exec if n in wanted]
     assert seen == wanted
@@ -286,35 +286,33 @@ def test_quit_closes_history_between_the_two_writes() -> None:
 def test_quit_to_install_saves_the_pending_update_first(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, no_history: None
 ) -> None:
+    import rust_update  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin import updater
     from gremlin.ui import update_model
 
     settings = tmp_path / "configuration.json"
     monkeypatch.setattr(config, "_config_file_path", str(settings))
     monkeypatch.setattr(updater, "updates_dir", lambda: tmp_path)
-    setup = tmp_path / "Gremlin-Platforms-R2-9.9.9-Setup.exe"
-    setup.write_bytes(b"x")
-    model = update_model.UpdateModel()
+    update, backend = rust_update.ready_with_real_settings(tmp_path, "9.9.9")
+    setup = tmp_path / updater.setup_name("9.9.9")
     # The scheduled save is a timer in the program: it never runs at quit.
-    monkeypatch.setattr(model._config, "save", lambda *args: None)
-    model._ready_path = setup
-    model._release = types.SimpleNamespace(version="9.9.9")
-    model.setInstallOnExit(True)
+    monkeypatch.setattr(backend._config, "save", lambda *args: None)
+    update.run("updater.setInstallOnExit(true)")
     on_disk: list[dict] = []
 
-    def start(*_args: object) -> bool:
+    def start(program: str, args: list[str], cwd: str) -> bool:
         on_disk.append(json.loads(settings.read_text(encoding="utf-8")))
         return True
 
-    monkeypatch.setattr(QtCore.QProcess, "startDetached", start)
+    monkeypatch.setattr(backend, "start_detached", start)
     try:
-        assert model.start_pending_install() is True
+        assert update_model.start_pending_install() is True
         internal = on_disk[0]["global"]["internal"]
         assert internal["update-pending-version"]["value"] == "9.9.9"
         assert internal["update-pending-setup"]["value"] == str(setup)
     finally:
-        model._config.set("global", "internal", "update-pending-version", "")
-        model._config.set("global", "internal", "update-pending-setup", "")
+        backend.set_pending("", "")
 
 
 @pytest.mark.parametrize("mode", ["rotate", "session"])

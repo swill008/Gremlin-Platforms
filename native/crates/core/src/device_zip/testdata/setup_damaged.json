@@ -1,0 +1,14 @@
+{
+ "order": [
+  "gmap.json",
+  "module.json",
+  "exact/device.json",
+  "exact/module.json"
+ ],
+ "files": {
+  "gmap.json": "{\n  \"format\": \"gremlin-device\",\n  \"version\": 1,\n  \"device\": \"Broken stick\",\n  \"deviceName\": \"Broken stick\",\n  \"id\": \"BBBBBBBB000011112222333344445555\",\n  \"direction\": \"source\",\n  \"exportedAt\": \"2026-01-02T03:04:05\",\n  \"app\": \"9.9.9-test\",\n  \"parts\": [\n    \"folder\"\n  ],\n  \"madeBy\": \"\",\n  \"note\": \"\",\n  \"modes\": [],\n  \"damaged\": \"it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))\"\n}\n",
+  "module.json": "{ this is not json",
+  "exact/device.json": "{\n  \"format\": 1,\n  \"id\": \"BBBBBBBB000011112222333344445555\",\n  \"name\": \"Broken stick\"\n}\n",
+  "exact/module.json": "{ this is not json"
+ }
+}

@@ -85,7 +85,7 @@ def test_broken_main_window_raises_with_the_qml_errors(tmp_path: pathlib.Path) -
         "spec.loader.exec_module(fake_hardware)\n"
         "fake_hardware.install()\n"
         "import gremlin.ui.update_model as um\n"
-        "um.UpdateModel.startup = lambda self, *a, **k: None\n"
+        "um.startup = lambda *a, **k: None\n"
         "import joystick_gremlin, gremlin.util\n"
         "real = gremlin.util.resource_path\n"
         f"broken = {str(broken)!r}\n"

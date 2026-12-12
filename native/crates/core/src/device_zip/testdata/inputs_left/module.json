@@ -1,0 +1,53 @@
+{
+  "kind": "control.hardware",
+  "device": "Left stick",
+  "direction": "source",
+  "boundGuidLocal": "{97B77B40-07D8-11F0-8028-444553540000}",
+  "boundName": "Left stick",
+  "claim": {
+    "buttons": [
+      1,
+      2
+    ],
+    "axes": [],
+    "hats": [],
+    "keys": [],
+    "friendly": {
+      "button:1": "Gr\u00f6\u00dfe \u65e5\u672c \ud83d\ude00"
+    }
+  },
+  "deviceImage": "pictures/device-image.png",
+  "view": {
+    "zoom": 1.5,
+    "pan": [
+      0.0,
+      1e-05
+    ]
+  },
+  "nodes": [
+    {
+      "kind": "draw",
+      "shape": "image",
+      "plane": "background",
+      "src": "pictures/photo.png"
+    },
+    {
+      "kind": "image",
+      "shape": "image",
+      "src": "Left stick/chip.png"
+    },
+    {
+      "kind": "group",
+      "children": [
+        {
+          "kind": "image",
+          "src": "C:/outside/skip.png"
+        }
+      ]
+    },
+    {
+      "kind": "btn",
+      "hwId": 1
+    }
+  ]
+}

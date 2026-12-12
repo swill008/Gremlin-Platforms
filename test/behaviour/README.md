@@ -115,6 +115,8 @@ stopped, loads the next profile (a copy in a temporary folder), calls
 | `test_load_profile.py` | new | switch during a Run, the new profile runs, a missing file leaves the Run |
 | `test_description_reference.py` | new | Description changes no output; one action on two inputs (what Reference makes) |
 | `test_own_keys_and_stop_rest.py` | new | a key the program sends comes back as keyboard input (`profiles/key_loopback.xml`); Stop rests vJoy through recorded writes, which appear in `changes` |
+| `test_state.py` | new | the `state` keys in Python's order, and Screen Saver Mode off; 2 tests |
+| `test_scripts.py` | new (G-APP, 2026-12-11) | a profile's `<script>` callbacks drive vJoy and switch the mode, and a periodic callback runs on the clock (`profiles/script_callbacks.xml`, `scripts/follow_and_tick.py`); 3 tests |
 
 ## Not ported
 

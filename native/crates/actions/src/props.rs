@@ -112,7 +112,7 @@ pub(crate) mod testkit {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, SystemTime};
 
-    use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+    use gremlin_core::clock::VirtualClock;
     use gremlin_core::error::Result;
     use gremlin_core::event::Value;
     use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
@@ -232,6 +232,7 @@ pub(crate) mod testkit {
 
     pub fn factory(register: fn(&mut ActionFactory)) -> ActionFactory {
         let mut factory = ActionFactory::new();
+        factory.set_key_layout(std::sync::Arc::new(crate::testkit::FakeKeyLayout));
         register(&mut factory);
         factory
     }
@@ -306,12 +307,10 @@ pub(crate) mod testkit {
         }
 
         fn until_sleeping(&self) {
-            let real = SystemClock;
-            let end = real.monotonic() + LONG;
-            while self.clock.sleeping() < 1 {
-                assert!(real.monotonic() < end, "the input thread never slept");
-                real.sleep(Duration::from_millis(1));
-            }
+            assert!(
+                self.thread.wait_idle(LONG),
+                "the input thread never went idle"
+            );
         }
 
         pub fn send(&self, event: Event) {

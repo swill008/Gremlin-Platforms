@@ -20,7 +20,6 @@ import sys
 sys.path.append(".")
 
 import time
-import types
 
 import pytest
 
@@ -88,27 +87,3 @@ def test_output_claims_are_read_again_after_the_cache_time(
     output._refresh_claims()
     assert len(reads) == 2
 
-
-def test_calibration_undo_merges_steps_inside_the_window(stepper: _Stepper) -> None:
-    from gremlin.ui.device import AxisCalibration
-
-    model = types.SimpleNamespace(
-        _last_step=None,
-        _undo=[],
-        _redo=[],
-        UNDO_STEPS=AxisCalibration.UNDO_STEPS,
-        _MERGE_SECONDS=AxisCalibration._MERGE_SECONDS,
-        _limits=lambda index: (index,),
-        undoChanged=types.SimpleNamespace(emit=lambda: None),
-    )
-
-    def step() -> None:
-        AxisCalibration._step(model, 0, "low")  # type: ignore[arg-type]
-
-    step()
-    stepper.value += AxisCalibration._MERGE_SECONDS / 2
-    step()
-    assert len(model._undo) == 1  # one drag, one undo step
-    stepper.value += AxisCalibration._MERGE_SECONDS * 2
-    step()
-    assert len(model._undo) == 2

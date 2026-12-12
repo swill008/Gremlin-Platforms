@@ -6,6 +6,7 @@
 //! Work goes in through one bounded queue, run in the order it was put there: calls
 //! ([`InputThread::call`], [`InputThread::call_wait`]) and input events
 //! ([`InputThread::deliver`], handed to the handler set with [`InputThread::set_handler`]).
+//! The idle wait for the next work is a real bounded wait ([`BEAT`]), never a `Clock` sleep.
 //! Timers ([`InputThread::timer`]) wait on the [`Clock`] and run their function on this
 //! thread; under a `VirtualClock` a step fires them in time order and returns after each has
 //! run. The loop bumps a heartbeat every [`BEAT`] ([`InputThread::silent_for`]).
@@ -130,7 +131,9 @@ impl<E: Send + 'static> Shared<E> {
             if self.stopping.load(Ordering::SeqCst) {
                 break;
             }
-            self.clock.wait_timeout(&self.wake, BEAT);
+            // Real time, as Python's loop blocks in Qt's event loop: waiting for the next
+            // event is not time the program measures, so the Clock is not involved.
+            self.wake.wait_timeout(BEAT);
         }
         *lock(&self.thread) = None;
         self.beat.store(0, Ordering::SeqCst);
@@ -361,6 +364,13 @@ impl<E: Send + 'static> InputThread<E> {
         })
     }
 
+    /// Waits until everything queued before this call has run (the queue is drained and the
+    /// loop is idle), at most `timeout`. True when it got there. A sync point for tests and
+    /// callers that must see the effect of earlier calls and events; not a clock wait.
+    pub fn wait_idle(&self, timeout: Duration) -> bool {
+        self.call_wait(|| (), timeout).is_ok()
+    }
+
     /// Hands an input event to the handler on the input thread, in order with the calls.
     /// Refused when the thread does not run (and not inline).
     pub fn deliver(&self, event: E) -> Result<()> {
@@ -483,18 +493,31 @@ mod tests {
         assert!(t.stop(LONG).unwrap());
     }
 
-    /// Waits (real time, bounded) until the loop sleeps on the clock.
-    fn until_sleeping(clock: &VirtualClock) {
-        let real = SystemClock;
-        let end = real.monotonic() + LONG;
-        while clock.sleeping() < 1 {
-            assert!(real.monotonic() < end, "the loop never slept");
-            real.sleep(ms(1));
-        }
-    }
-
     fn sync(t: &InputThread<u32>) {
         t.call_wait(|| (), LONG).unwrap();
+    }
+
+    #[test]
+    fn the_idle_loop_does_not_sleep_on_a_virtual_clock() {
+        let (clock, t) = virtual_thread();
+        let real = SystemClock;
+        // Idle for longer than one BEAT: the loop never registers a sleep on the clock.
+        real.sleep(BEAT + ms(100));
+        assert_eq!(clock.sleeping(), 0);
+        // An event wakes it promptly (well inside a BEAT), with no clock step.
+        let got = Arc::new(Event::new());
+        let g = Arc::clone(&got);
+        t.set_handler(Some(Box::new(move |_| g.set())));
+        let began = real.monotonic();
+        t.deliver(1).unwrap();
+        assert!(got.wait_timeout(LONG));
+        assert!(real.monotonic() - began < BEAT);
+        assert!(t.wait_idle(LONG));
+        // Shutdown is bounded, again with no step.
+        let began = real.monotonic();
+        assert!(t.stop(STOP_LIMIT).unwrap());
+        assert!(real.monotonic() - began < BEAT);
+        assert_eq!(clock.sleeping(), 0);
     }
 
     #[test]
@@ -803,8 +826,9 @@ mod tests {
     fn the_heartbeat_follows_the_clock_and_stops_while_a_call_is_stuck() {
         let (clock, t) = virtual_thread();
         assert_eq!(t.last_beat(), Some(Duration::from_secs(100)));
-        until_sleeping(&clock);
         clock.step(Duration::from_secs(3));
+        // The idle loop wakes in real time; a call makes it beat at the stepped time.
+        sync(&t);
         assert_eq!(t.last_beat(), Some(Duration::from_secs(103)));
         assert_eq!(t.silent_for(), Duration::ZERO);
         let (stuck, release) = (Arc::new(Event::new()), Arc::new(Event::new()));

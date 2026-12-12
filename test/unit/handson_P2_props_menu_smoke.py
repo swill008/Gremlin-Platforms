@@ -36,7 +36,7 @@ fake = fake_hardware.install()
 
 import gremlin.ui.update_model as um  # noqa: E402
 
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 
 from PySide6 import QtCore, QtQml, QtTest  # noqa: E402
 

@@ -21,7 +21,7 @@ import pytest
 from PySide6 import QtCore
 
 from gremlin import config, event_handler, history, shared_state
-from gremlin.modules import auto_mapping_tool, calibration, ids, output, store
+from gremlin.modules import auto_mapping_tool, calibration, hardware, ids, output, store
 from gremlin.modules.runtime import InputModuleRuntime
 from gremlin.profile import Profile
 from gremlin.types import InputType
@@ -391,30 +391,26 @@ def test_s85_reset_size_reset_all_and_reset_card_layout(modules: Path) -> None:
 
 
 def _calibration_window(monkeypatch: pytest.MonkeyPatch):  # noqa: ANN202
-    from gremlin.ui import device as ui_device
+    import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
 
-    model = ui_device.AxisCalibration()
-    model.moduleSlug = "pJoy Pro"
-    assert model.rowCount() == 6
+    model = rust_calibration.Axes("pJoy Pro")
+    assert model.rows() == 6
     return model
 
 
 def test_s100_calibration_lists_only_connected_sticks_with_an_input_module(
     modules: Path,
 ) -> None:
-    from gremlin.ui.module_calibration import CalibrationModuleModel
+    import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
 
     setup_cards(modules)  # pJoy Pro, Keyboard, OSC and vJoy 1 have files
-    model = CalibrationModuleModel()
-    assert model.moduleCount == 1
-    assert model.data(model.index(0, 0), QtCore.Qt.ItemDataRole.UserRole + 2) == (
-        "pJoy Pro"
-    )
+    model = rust_calibration.Sticks()
+    assert model.count() == 1
+    assert model.get(0, "slug") == "pJoy Pro"
     module_path(modules, "pJoy Pro").unlink()
     model.reload()
     # None: the window says "No connected input module."
-    assert model.moduleCount == 0
-    model.deleteLater()
+    assert model.count() == 0
 
 
 def test_s102_only_one_capture_runs_at_a_time(
@@ -422,13 +418,21 @@ def test_s102_only_one_capture_runs_at_a_time(
 ) -> None:
     write_module(modules, "pjoy_pro", stick_doc())
     model = _calibration_window(monkeypatch)
-    model.calibrateCenter(0, True)
-    model.calibrateExtrema(0, True)
-    assert model._active_calibrations[0]["extrema"] is True
-    assert model._active_calibrations[0]["center"] is False
-    model.calibrateCenter(0, True)
-    assert model._active_calibrations[0]["extrema"] is False
-    model.deleteLater()
+    guid = stick_uid()
+    axis = 1
+    model.call("calibrateCenter(0, true)")
+    model.call("calibrateExtrema(0, true)")
+    # Only the range follows the stick now: the centre limits stay put.
+    model.axis_event(guid, axis, 700)
+    model.axis_event(guid, axis, -300)
+    assert (model.get(0, "low"), model.get(0, "high")) == (-300, 700)
+    assert (model.get(0, "centerLow"), model.get(0, "centerHigh")) == (0, 0)
+    model.call("calibrateCenter(0, true)")
+    model.axis_event(guid, axis, 50)
+    model.axis_event(guid, axis, 900)
+    # The range capture stopped: its limits stay put.
+    assert (model.get(0, "low"), model.get(0, "high")) == (-300, 700)
+    assert (model.get(0, "centerLow"), model.get(0, "centerHigh")) == (50, 900)
 
 
 def test_s99_s108_a_saved_axis_is_used_at_once_before_any_action_sees_it(
@@ -438,13 +442,10 @@ def test_s99_s108_a_saved_axis_is_used_at_once_before_any_action_sees_it(
     listener = event_handler.EventListener()
     monkeypatch.setattr(listener, "_calibrations", dict(listener._calibrations))
     model = _calibration_window(monkeypatch)
-    roles = {bytes(v.data()).decode(): k for k, v in model.roles.items()}
-    index = model.index(0, 0)
-    model.setData(index, -1000, roles["low"])
-    model.setData(index, 1000, roles["high"])
-    assert model.save(0)
-    device = model._device
-    assert device is not None
+    assert model.set(0, "low", -1000)
+    assert model.set(0, "high", 1000)
+    assert model.call("save(0)")
+    device = hardware.device_info(str(stick_uid()))
     raw = types.SimpleNamespace(
         device_guid=device.device_guid,
         input_index=device.axis_map[0].axis_index,
@@ -452,7 +453,6 @@ def test_s99_s108_a_saved_axis_is_used_at_once_before_any_action_sees_it(
     )
     # The listener (which gives every action its axis value) uses it now.
     assert listener._apply_calibration(raw) == pytest.approx(1.0)
-    model.deleteLater()
 
 
 def test_s111_old_program_calibration_is_used_until_the_module_file_has_one(

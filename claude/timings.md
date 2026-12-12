@@ -1930,3 +1930,30 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | R-LIBCOPY: Library Copy/Restore/Change vJoy Output/Undo/Swap in Rust (38 tests, vs Python bytes; worktree) | Rust port agent | 5-10 min | 19 min | 17:10-17:29 |
 | 2026-12-11 | Build (Rust UI release + PyInstaller + installer) | build | 1-7 min | 2 min | 17:28-17:30 |
 | 2026-12-11 | Silent install + live test (state, Xbox Setup, What's New, Options, Run start/stop, test call refused, logs) | live test | ~5 min | 2 min | 17:30-17:32 |
+| 2026-12-11 | Commit 99410d75 + push | lead commit | ~3 min | 2 min | 17:31-17:32 |
+| 2026-12-11 | H4: Update dialog on Rust UpdateModel (worktree) | Stage H screen (big) | 10-25 min | ~44 min | 16:50-17:34 |
+| 2026-12-11 | Merge 6 copies + Rust checks on merged tree | lead merge + checks | no data | 4 min | 17:33-17:37 |
+| 2026-12-11 | R-WAKEPC: Wake PC device list in Rust (worktree) | Rust port agent | 5-10 min | ~2 min (+ first build) | ~17:31-17:36 |
+| 2026-12-11 | R-APP3: app state.screen_saver_mode + tracing (worktree) | Rust port agent | 5-10 min | 5 min | 17:35-17:40 |
+| 2026-12-11 | W-MAP25: map merged follow-ups (KEYS-LOAD, IDLE-CORE, SSM-TESTS, R-SSMWIN, R-LIBCOPY, H5) | agent docs | 3-8 min | 4 min | 17:33-17:37 |
+| 2026-12-11 | H4 follow-up: Update model matches Python; retry-flag bug fixed with a failing-first test | agent fix | 5-10 min | 5 min | ~17:38-17:43 |
+| 2026-12-11 | R-GMAP: .gmap build chain in Rust (15 tests vs Python entries; worktree) | Rust port agent | 5-10 min | 10 min | 17:33-17:43 |
+| 2026-12-11 | CI Qt step fix (qt_fetch skips missing add-ons) commit 2637c3c7 + push | lead CI fix | ~5 min | 6 min | 17:46-17:52 |
+| 2026-12-11 | R-LIBPROFILES: library_profiles in Rust (12 tests, Python bytes; worktree) | Rust port agent | 5-10 min | 5 min | 17:40-17:45 |
+| 2026-12-11 | R-BUILDWIRE: .gmap build wired into Library (BuildPort, user save, current_pack, read-back check; worktree) | Rust port agent | 5-10 min | 3 min | 17:46-17:49 |
+| 2026-12-11 | W-MAP26: map H4, R-GMAP, R-LIBPROFILES, R-WAKEPC (R-APP3 missing from tree) | agent docs | 3-8 min | 5 min | 17:46-17:51 |
+| 2026-12-11 | W-MAP27: map R-APP3 + R-BUILDWIRE | agent docs | 3-8 min | 1 min | 17:52-17:53 |
+| 2026-12-11 | R-PACKIMPORT: Device Pack import in Rust (25 tests, 3 Python golden scenarios; worktree) | Rust port agent | 5-10 min | ~39 min (incl. first build) | ~17:15-17:54 |
+| 2026-12-11 | R-PACKIMPORT follow-up: zip order + hwId as Python | agent fix | 3-8 min | ~5 min | ~17:54-17:59 |
+| 2026-12-11 | H6: Reset Devices on Rust UI backend (worktree) | Stage H screen | 10-25 min | 10 min | 17:46-17:56 |
+| 2026-12-11 | W-DEFENDER: Defender scan step in release workflow | agent docs/CI | no data | 1 min | 17:56-17:56 |
+| 2026-12-11 | G-APP: script host hooked into the Rust app (worktree) | Rust port agent | 5-10 min | 8 min | 17:49-17:57 |
+| 2026-12-11 | CI fix 2: qt_fetch unpacks into the Qt folder (48400c11) | lead CI fix | ~5 min | 8 min | 17:59-18:07 |
+| 2026-12-11 | RIG-REMAKE: 9 rig editor golden PNGs re-made (5 scenarios), file passes 31/31 | agent fix | 3-8 min | 6 min | 17:55-18:01 |
+| 2026-12-11 | FIX-PERIODIC: periodic script callbacks fire strictly after the deadline as Python | agent fix | 3-8 min | ~7 min | ~17:55-18:02 |
+| 2026-12-11 | Re-run of the 88 failed after the UI module rebuild: all pass | test run | ~1 min | 2 min | 18:01-18:03 |
+| 2026-12-11 | W-MAP28: map H6, G-APP, R-PACKIMPORT, Defender step | agent docs | 3-8 min | 4 min | 18:01-18:05 |
+| 2026-12-11 | I-SPIKE: packaging trial (embedded Python ._pth verified, sizes, draft package_native.py; worktree) | packaging spike (Opus) | 30-60 min guess | 11 min | 17:55-18:06 |
+| 2026-12-11 | LINT-FIX2: four new generators lint-clean, output unchanged | agent fix | 3-8 min | 3 min | 18:04-18:07 |
+| 2026-12-11 | PKG-GUARD: packaging allow-lists + 10 guard tests (worktree) | Rust port agent | 5-10 min | ~3 min | ~18:07-18:10 |
+| 2026-12-11 | Batch 2 build + silent install + live test (state, Calibration, Update, Run start/stop, logs) | build + live test | 1-7 min + ~5 min | 4 min | 18:07-18:11 |

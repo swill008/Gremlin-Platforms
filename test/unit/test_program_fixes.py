@@ -22,6 +22,7 @@ from __future__ import annotations
 import sys
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
+import rust_update  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
 sys.path.append(".")
@@ -148,62 +149,45 @@ def updates(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> pathlib.
 def test_the_update_being_installed_is_noted(
     monkeypatch: pytest.MonkeyPatch, updates: pathlib.Path
 ) -> None:
+    from gremlin import updater
     from gremlin.ui import update_model
 
-    monkeypatch.setattr(QtCore.QProcess, "startDetached", lambda *args: True)
-    setup = updates / "Gremlin-Platforms-R2-99.0.0-Setup.exe"
-    setup.write_bytes(b"x")
-    model = update_model.UpdateModel()
-    model._release = SimpleNamespace(version="99.0.0")
-    model._ready_path = setup
-    model.setInstallOnExit(True)
-    assert model.start_pending_install()
-    assert model._config.value(*update_model._PENDING) == "99.0.0"
-    assert model._config.value(*update_model._PENDING_SETUP) == str(setup)
+    update, backend = rust_update.ready_with_real_settings(updates)
+    update.run("updater.setInstallOnExit(true)")
+    assert update_model.start_pending_install()
+    setup = updates / updater.setup_name("99.0.0")
+    assert backend.pending() == ("99.0.0", str(setup))  # type: ignore[attr-defined]
+    assert backend._config.value(*update_model._PENDING) == "99.0.0"  # type: ignore[attr-defined]
 
 
 def test_a_failed_update_is_told_with_try_again(updates: pathlib.Path) -> None:
-    from gremlin.ui import update_model
+    from gremlin import updater
 
-    model = update_model.UpdateModel()
-    setup = updates / "Gremlin-Platforms-R2-99.0.0-Setup.exe"
-    model._config.set(*update_model._PENDING, "99.0.0")
-    model._config.set(*update_model._PENDING_SETUP, str(setup))
-    offered = []
-    model.offerUpdate.connect(lambda: offered.append(1))
-    with mock.patch.object(model, "check") as check:
-        model.startup()
-    check.assert_not_called()  # the failure is shown, not a new offer
-    assert model.state == "failed" and offered == [1]
-    assert model.failedVersion == "99.0.0"
-    assert model.failedLog == str(setup.with_suffix(".log"))
-    assert model._config.value(*update_model._PENDING) == ""  # told once
-    with mock.patch.object(model, "check") as check:
-        model.retryUpdate()
-    check.assert_called_once_with(True)
-    # The check finds that version: it is downloaded (or the kept, checked
-    # download used) and installed.
-    model._kind = update_model.updater.INSTALLED
-    release = SimpleNamespace(version="99.0.0", setup=object(), page_url="")
-    reply = mock.Mock()
-    reply.error.return_value = update_model.QtNetwork.QNetworkReply.NetworkError.NoError
-    reply.readAll.return_value = QtCore.QByteArray(b"{}")
-    with (
-        mock.patch.object(update_model.updater, "parse_release", return_value=release),
-        mock.patch.object(model, "download") as download,
-    ):
-        model._on_checked(reply)
-    download.assert_called_once()
+    backend = rust_update.real_backend(updates)
+    setup = updates / updater.setup_name("99.0.0")
+    backend.set_pending("99.0.0", str(setup))  # type: ignore[attr-defined]
+    update = rust_update.Update(backend)  # type: ignore[arg-type]
+    update.run("updater.startup()")
+    # The failure is shown, not a new offer (the check does not run).
+    assert update.state == "failed" and update.offers == 1
+    assert update.prop("failedVersion") == "99.0.0"
+    assert update.prop("failedLog") == str(setup.with_suffix(".log"))
+    assert backend.pending() == ("", "")  # type: ignore[attr-defined]  # told once
+    # Try Again: the check finds that version; the kept, checked download is
+    # used and installed.
+    update.run("updater.retryUpdate()")
+    update.wait(lambda: update.state == "ready")
+    assert update.installs == 1
 
 
 def test_a_finished_update_is_not_a_failure(updates: pathlib.Path) -> None:
     from gremlin import util
-    from gremlin.ui import update_model
 
-    model = update_model.UpdateModel()
-    model._config.set(*update_model._PENDING, util.get_code_version())
-    assert model._note_failed_update() is False
-    assert model.state == "idle"
+    backend = rust_update.real_backend(updates)
+    backend.set_pending(util.get_code_version(), "")  # type: ignore[attr-defined]
+    update = rust_update.Update(backend)  # type: ignore[arg-type]
+    update.run("updater.startup()")
+    assert update.state == "idle" and update.offers == 0
 
 
 def test_setup_starts_the_previous_version_again_when_an_update_fails() -> None:
@@ -322,77 +306,58 @@ def test_a_missing_profile_is_told_and_the_last_one_opens(
 # APP12 --------------------------------------------------------------------
 
 
-def _downloading(
-    model: object, part: pathlib.Path, write: object
-) -> None:
-    model._release = SimpleNamespace(
-        version="99.0.0", page_url="",
-        setup=SimpleNamespace(name="Setup.exe", size=1, sha256="x", url=""),
-    )
-    reply = mock.Mock()
-    reply.readAll.return_value = QtCore.QByteArray(b"data")
-    reply.error.return_value = (
-        __import__("PySide6.QtNetwork").QtNetwork.QNetworkReply.NetworkError.NoError
-    )
-    model._reply = reply
-    model._file = SimpleNamespace(
-        write=write, flush=lambda: True, close=lambda: None,
-        fileName=lambda: str(part),
-        errorString=lambda: "There is not enough space on the disk",
-    )
+def _offered(
+    folder: pathlib.Path, fake: "rust_update.FakeBackend"
+) -> "rust_update.Update":
+    fake.payload = b"data"
+    update = rust_update.Update(fake)
+    update.tell(rust_update.release_doc("99.0.0", "", setup=True, size=1, sha="a" * 64))
+    update.check()
+    assert update.state == "available"
+    return update
 
 
-def test_a_full_disk_is_reported_as_one(
-    updates: pathlib.Path,
-) -> None:
-    from gremlin.ui import update_model
-
-    part = updates / "Setup.part"
-    part.write_bytes(b"da")  # what got written before the disk filled
-    model = update_model.UpdateModel()
-    _downloading(model, part, write=lambda data: -1)
-    model._on_data()
-    model._reply.abort.assert_called_once()  # no point downloading the rest
-    model._on_downloaded()
-    assert model.state == "error"
-    assert model.errorText.startswith("Could not save the download")
-    assert "not enough space" in model.errorText and "checksum" not in model.errorText
-    assert not part.exists()
+def test_a_full_disk_is_reported_as_one(tmp_path: pathlib.Path) -> None:
+    fake = rust_update.FakeBackend(tmp_path)
+    fake.outcome = ("write", "There is not enough space on the disk")
+    update = _offered(tmp_path, fake)
+    update.run("updater.download()")
+    update.wait(lambda: update.state == "error")
+    text = str(update.prop("errorText"))
+    assert text.startswith("Could not save the download")
+    assert "not enough space" in text and "checksum" not in text
+    assert list(tmp_path.glob("*.part")) == []
 
 
-def test_a_download_that_cannot_be_renamed_says_so(
-    updates: pathlib.Path,
-) -> None:
-    from gremlin.ui import update_model
+def test_a_download_that_cannot_be_renamed_says_so(tmp_path: pathlib.Path) -> None:
+    import hashlib
 
-    part = updates / "Setup.part"
-    part.write_bytes(b"x")
-    model = update_model.UpdateModel()
-    _downloading(model, part, write=lambda data: data.size())
-    with (
-        mock.patch.object(update_model.updater, "file_matches", return_value=True),
-        mock.patch.object(
-            pathlib.Path, "rename", side_effect=PermissionError("in use")
-        ),
-    ):
-        model._on_downloaded()
-    assert model.state == "error"
-    assert "Could not save the download" in model.errorText
+    from gremlin import updater
+
+    fake = rust_update.FakeBackend(tmp_path)
+    fake.payload = b"x"
+    update = rust_update.Update(fake)
+    update.tell(rust_update.release_doc(
+        "99.0.0", "", setup=True, size=1, sha=hashlib.sha256(b"x").hexdigest()
+    ))
+    update.check()
+    # Something that cannot be replaced sits where the installer goes.
+    blocker = tmp_path / updater.setup_name("99.0.0")
+    blocker.mkdir()
+    (blocker / "in-use").write_bytes(b"x")
+    update.run("updater.download()")
+    update.wait(lambda: update.state == "error")
+    assert "Could not save the download" in str(update.prop("errorText"))
+    assert list(tmp_path.glob("*.part")) == []
 
 
-def test_an_updates_folder_that_cannot_be_made_says_so(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from gremlin.ui import update_model
-
-    folder = mock.Mock()
-    folder.mkdir.side_effect = PermissionError("denied")
-    monkeypatch.setattr(update_model.updater, "updates_dir", lambda: folder)
-    model = update_model.UpdateModel()
-    model._kind = update_model.updater.INSTALLED
-    model._release = SimpleNamespace(version="99.0.0", setup=SimpleNamespace())
-    model.download()
-    assert model.state == "error" and "Could not save the download" in model.errorText
+def test_an_updates_folder_that_cannot_be_made_says_so(tmp_path: pathlib.Path) -> None:
+    (tmp_path / "file").write_bytes(b"x")
+    fake = rust_update.FakeBackend(tmp_path / "file" / "updates")
+    update = _offered(tmp_path, fake)
+    update.run("updater.download()")
+    assert update.state == "error"
+    assert "Could not save the download" in str(update.prop("errorText"))
 
 
 # APP14 --------------------------------------------------------------------

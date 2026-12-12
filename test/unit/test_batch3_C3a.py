@@ -540,19 +540,35 @@ def test_module_setup_ticks_only_on_hardware_presses(synthetic: bool) -> None:
     assert pressed == ([] if synthetic else [("button", 2)])
 
 
-def test_calibration_ignores_program_made_axis_events() -> None:
-    from gremlin.ui import device
+def test_calibration_ignores_program_made_axis_events(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from gremlin import rust_ui
+    from gremlin.ui import rust_install
 
-    # Any look at the device would raise: the event must stop before it.
-    fake = types.SimpleNamespace(_device_uuid="X", _device=object(), _state=[])
-    event = types.SimpleNamespace(
-        device_guid="X",
-        event_type=InputType.JoystickAxis,
-        identifier=1,
-        raw_value=100,
-        synthetic=True,
+    # The event stops in rust_install before the Rust models see it.
+    told: list[tuple[str, int, int]] = []
+    rust_ui.load()
+    monkeypatch.setattr(
+        rust_ui.loaded(),
+        "calibration_axis_event",
+        lambda guid, axis, raw: told.append((guid, axis, raw)),
+        raising=False,
     )
-    device.AxisCalibration._event_callback(fake, event)  # type: ignore[arg-type]
+
+    def event(synthetic: bool) -> types.SimpleNamespace:
+        return types.SimpleNamespace(
+            device_guid="X",
+            event_type=InputType.JoystickAxis,
+            identifier=1,
+            raw_value=100,
+            synthetic=synthetic,
+        )
+
+    rust_install._calibration_axis_event(event(True))
+    assert told == []
+    rust_install._calibration_axis_event(event(False))
+    assert told == [("X", 1, 100)]
 
 
 # --- C5 requests: GL-275 vJoy axis ids from the output module; GL-270 page size ---

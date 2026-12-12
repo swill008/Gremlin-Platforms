@@ -24,7 +24,6 @@ import sys
 sys.path.append(".")
 
 import pathlib
-import uuid
 from types import SimpleNamespace
 from xml.etree import ElementTree
 
@@ -32,7 +31,6 @@ import pytest
 
 from gremlin import error, util
 from gremlin.base_classes import Value
-from gremlin.types import InputType
 
 # ACT5 ---------------------------------------------------------------------
 
@@ -115,67 +113,9 @@ def test_calibrations_with_no_range_do_not_divide_by_zero() -> None:
     assert util.with_center_calibration(5, 0, 0, 0, 0) == 0.0
 
 
-def _calibration(low: int, high: int) -> SimpleNamespace:
-    from gremlin.ui.device import AxisCalibration
-
-    guid = uuid.uuid4()
-    model = SimpleNamespace(
-        _device=SimpleNamespace(
-            axis_lookup={1: 1}, axis_map=[SimpleNamespace(axis_index=1)]
-        ),
-        _device_uuid=guid,
-        _module_slug="stick",
-        _state=[{
-            "low": low, "centerLow": 0, "centerHigh": 0, "high": high,
-            "withCenter": True, "unsavedChanges": True,
-        }],
-        _active_calibrations=[{"center": False, "extrema": False}],
-        _calibration_fn=[lambda raw: 0.0],
-        _update_calibration=lambda index: None,
-        emit_update=lambda index: None,
-    )
-    model._refused = lambda index: AxisCalibration._refused(model, index)
-    return model
-
-
-def _axis_event(model: SimpleNamespace, raw: int) -> SimpleNamespace:
-    return SimpleNamespace(
-        device_guid=model._device_uuid, event_type=InputType.JoystickAxis,
-        identifier=1, raw_value=raw, value=0.0,
-    )
-
-
 @pytest.mark.parametrize(("kind", "low", "high"), [
     ("center", "centerLow", "centerHigh"), ("extrema", "low", "high"),
 ])
-def test_a_capture_starts_from_the_first_value_read(
-    kind: str, low: str, high: str
-) -> None:
-    from gremlin.ui.device import AxisCalibration
-
-    model = _calibration(-32768, 32767)
-    model._active_calibrations[0][kind] = True
-    model._active_calibrations[0]["cvalues" if kind == "center" else "evalues"] = None
-    for raw in (300, 340, 280):  # an off-centre stick, barely moving
-        AxisCalibration._event_callback(model, _axis_event(model, raw))
-    # Not 0 to 340 (the capture used to start at 0).
-    assert (model._state[0][low], model._state[0][high]) == (280, 340)
-
-
-def test_a_calibration_with_no_range_is_refused_with_the_reason() -> None:
-    from gremlin.ui.device import AxisCalibration
-
-    flat = _calibration(120, 120)
-    reason = AxisCalibration._refused(flat, 0)
-    assert "lowest and highest values are the same" in reason
-    assert AxisCalibration.saveRefusedReason(flat, 0) == reason
-    assert AxisCalibration.saveAllRefusedReason(flat) == reason
-    assert AxisCalibration.save(flat, 0) is False
-    assert AxisCalibration.saveAll(flat) is False
-    good = _calibration(-32768, 32767)
-    assert AxisCalibration._refused(good, 0) == ""
-
-
 # ACT13, ACT14 -----------------------------------------------------------------
 
 

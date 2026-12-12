@@ -23,8 +23,9 @@ use crate::event::{
     normalize_guid, AxisButtonDirection, Event, HatDirection, InputId, InputKey, InputType,
     InputValue, ModeType, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL,
 };
+use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
-use crate::output::Outputs;
+use crate::output::{Key, Outputs};
 use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
@@ -770,12 +771,65 @@ pub type ActionBuilder = fn(&Element, &BuildContext<'_>) -> Result<Option<Box<dy
 /// The action builders by tag (the `type` attribute). `root` is built in.
 pub struct ActionFactory {
     builders: HashMap<String, ActionBuilder>,
+    keys: KeyService,
+}
+
+/// A keyboard with no keys beyond the built-in table: every other key is refused. The
+/// default of a factory until the app sets the real layout.
+struct NullKeyLayout;
+
+impl KeyLayout for NullKeyLayout {
+    fn scan_to_virtual(&self, _: u32) -> u32 {
+        0xFF
+    }
+    fn virtual_to_scan(&self, _: u32) -> u32 {
+        0
+    }
+    fn vk_key_scan(&self, _: char) -> i16 {
+        -1
+    }
+    fn to_unicode(&self, _: u32) -> Option<String> {
+        None
+    }
+}
+
+/// The keyboard layout service builders reach through [`BuildContext::keys`]: Python's
+/// `keyboard.key_from_code` with its tables (`g_scan_code_to_key`), which every key of a
+/// profile is looked up through when the profile loads.
+pub struct KeyService {
+    tables: Mutex<KeyTables>,
+    layout: Arc<dyn KeyLayout + Send + Sync>,
+}
+
+impl KeyService {
+    pub fn new(layout: Arc<dyn KeyLayout + Send + Sync>) -> Self {
+        Self {
+            tables: Mutex::new(KeyTables::new()),
+            layout,
+        }
+    }
+
+    /// The key for a scan code and extended flag, with its virtual code: the built-in
+    /// table first, then the layout.
+    ///
+    /// # Errors
+    /// `KeyboardError` ("Invalid scan code specified: (<scan>, <True|False>)") when Windows
+    /// has no virtual key for it.
+    pub fn key_from_code(&self, scan_code: u32, extended: bool) -> Result<Key> {
+        let found = lock(&self.tables).key_from_code(self.layout.as_ref(), scan_code, extended)?;
+        Ok(Key {
+            scan_code,
+            extended,
+            virtual_code: found.virtual_code(),
+        })
+    }
 }
 
 impl Default for ActionFactory {
     fn default() -> Self {
         let mut factory = Self {
             builders: HashMap::new(),
+            keys: KeyService::new(Arc::new(NullKeyLayout)),
         };
         factory.register("root", build_root);
         factory
@@ -794,6 +848,12 @@ impl ActionFactory {
 
     pub fn is_registered(&self, tag: &str) -> bool {
         self.builders.contains_key(tag)
+    }
+
+    /// Sets the keyboard layout the builders look keys up on (the app passes the real one;
+    /// a new factory knows only the built-in keys). Starts a fresh key table.
+    pub fn set_key_layout(&mut self, layout: Arc<dyn KeyLayout + Send + Sync>) {
+        self.keys = KeyService::new(layout);
     }
 }
 
@@ -838,6 +898,11 @@ impl BuildContext<'_> {
         let id = self.next_virtual.get();
         self.next_virtual.set(id + 1);
         id
+    }
+
+    /// The keyboard layout service: `key_from_code` as Python's profile load uses it.
+    pub fn keys(&self) -> &KeyService {
+        &self.factory.keys
     }
 
     /// A handle for asking the wiring to change mode or pause (Change Mode, Pause / Resume).
@@ -2670,7 +2735,7 @@ mod tests {
 
     // ---- The action context: outputs, Logical Device sends, Run timers ----------------
 
-    use crate::clock::{Clock, SystemClock, VirtualClock};
+    use crate::clock::VirtualClock;
     use crate::input_thread::InputThread;
     use crate::output::{Recorder as OutputLog, VJoyWrite, Write};
     use std::time::SystemTime;
@@ -2956,15 +3021,6 @@ mod tests {
         (w, clock, t, r)
     }
 
-    fn until_sleeping(clock: &VirtualClock) {
-        let real = SystemClock;
-        let end = real.monotonic() + LONG;
-        while clock.sleeping() < 1 {
-            assert!(real.monotonic() < end, "the input thread never slept");
-            real.sleep(Duration::from_millis(1));
-        }
-    }
-
     fn delayed(id: &str, button: &str, ms: &str, at_stop: &str) -> String {
         action(
             id,
@@ -2995,7 +3051,6 @@ mod tests {
         for id in 1..=3 {
             lock(&w).process_event(button(id, true));
         }
-        until_sleeping(&clock);
         assert_eq!(lock(&w).run_scope().pending(), 3);
         assert_eq!(clock.step(Duration::from_millis(25)).fired, 2);
         // The flag is "ran on the input thread".
@@ -3024,7 +3079,6 @@ mod tests {
         let (w, clock, t, r) = on_input_thread(&p);
         lock(&w).process_event(button(1, true));
         lock(&w).process_event(button(2, true));
-        until_sleeping(&clock);
         lock(&w).stop();
         // The pulse release ran at Stop (here, on the test thread), the other never.
         assert_eq!(vjoy_buttons(&r), [(2, false)]);
@@ -3048,7 +3102,6 @@ mod tests {
         assert!(timer.is_alive());
         timer.cancel();
         assert!(!timer.is_alive());
-        until_sleeping(&clock);
         assert_eq!(clock.step(Duration::from_millis(20)).fired, 0);
         assert!(scope.take_due().is_empty());
         assert!(t.stop(LONG).unwrap());

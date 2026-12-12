@@ -1,0 +1,76 @@
+{
+ "plan": {
+  "ok": true,
+  "error": "",
+  "warnings": [
+   "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+  ],
+  "notes": [],
+  "rows": [
+   {
+    "vjoy": 1,
+    "inputs": 5,
+    "to": 2,
+    "changes": true,
+    "text": "changes"
+   }
+  ],
+  "others": [
+   {
+    "guid": "11111111-2222-3333-4444-555555555555",
+    "name": "Other Stick",
+    "vjoy": 2,
+    "to": 1,
+    "inputs": 3
+   }
+  ],
+  "moves": {
+   "1": 2
+  }
+ },
+ "result": {
+  "ok": true,
+  "error": "",
+  "warnings": [
+   "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+  ],
+  "notes": [
+   "co2: 5 inputs of Left stick changed."
+  ],
+  "autosaves": [
+   "set-1",
+   "set-2"
+  ]
+ },
+ "calls": [
+  [
+   "Left stick",
+   "97b77b40-07d8-11f0-8028-444553540000",
+   "output",
+   "Autosave: before Change vJoy Output (vJoy 1 \u2192 2)",
+   [
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\libcopy-gen-9u52jdye\\co2.xml"
+   ]
+  ],
+  [
+   "Other Stick",
+   "11111111-2222-3333-4444-555555555555",
+   "output",
+   "Autosave: before Change vJoy Output (vJoy 1 \u2192 2)",
+   [
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\libcopy-gen-9u52jdye\\co2.xml"
+   ]
+  ]
+ ],
+ "last": [
+  [
+   "output",
+   [
+    "set-1",
+    "set-2"
+   ],
+   "Change vJoy Output of Left stick (vJoy 1 \u2192 2)",
+   null
+  ]
+ ]
+}

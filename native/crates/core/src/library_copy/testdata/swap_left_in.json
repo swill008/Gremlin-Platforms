@@ -1,0 +1,43 @@
+{
+ "kind": "control.hardware",
+ "device": "Left stick",
+ "claim": {
+  "buttons": [
+   1,
+   2,
+   5
+  ],
+  "axes": [
+   3
+  ],
+  "hats": [],
+  "friendly": {
+   "button:1": "Fire",
+   "axis:3": "Throttle"
+  }
+ },
+ "calibration": {
+  "1": [
+   0,
+   500,
+   1000
+  ],
+  "3": [
+   10,
+   20,
+   30
+  ]
+ },
+ "view": {
+  "layout": "left view"
+ },
+ "nodes": [
+  {
+   "id": "bg",
+   "kind": "draw",
+   "shape": "image",
+   "plane": "background",
+   "src": "pictures/photo.jpg"
+  }
+ ]
+}

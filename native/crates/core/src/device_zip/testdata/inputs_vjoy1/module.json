@@ -1,0 +1,25 @@
+{
+  "kind": "control.output",
+  "device": "vJoy 1",
+  "direction": "dest",
+  "boundName": "vJoy 1",
+  "claim": {
+    "buttons": [
+      1,
+      2,
+      3
+    ],
+    "axes": [
+      1
+    ],
+    "hats": [],
+    "keys": []
+  },
+  "nodes": [
+    {
+      "kind": "image",
+      "shape": "image",
+      "src": "pictures/vj.png"
+    }
+  ]
+}

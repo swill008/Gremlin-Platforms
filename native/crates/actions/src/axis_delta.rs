@@ -187,15 +187,6 @@ mod tests {
         down
     }
 
-    fn until_sleeping(clock: &VirtualClock) {
-        let real = SystemClock;
-        let end = real.monotonic() + LONG;
-        while clock.sleeping() < 1 {
-            assert!(real.monotonic() < end, "the input thread never slept");
-            real.sleep(Duration::from_millis(1));
-        }
-    }
-
     fn move_to(w: &Arc<Mutex<Wiring>>, v: f64) {
         lock(w).process_event(axis(1, v));
     }
@@ -203,7 +194,6 @@ mod tests {
     /// `_pulse`: the pulse is on `button` and only that one, then over.
     fn expect_pulse(w: &Arc<Mutex<Wiring>>, clock: &VirtualClock, rec: &Recorder, button: u32) {
         assert_eq!(held(rec), [button]);
-        until_sleeping(clock);
         clock.step(Duration::from_millis(PULSE_MS));
         // The release runs on the input thread: wait for it.
         let real = SystemClock;

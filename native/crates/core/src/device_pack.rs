@@ -1,0 +1,3288 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Device Pack import (`gremlin/device_pack.py`, the import side; 08 S72-S79, S106;
+//! 10 S23-S24, S35, S60-S64). No UI.
+//!
+//! Ported here, function for function: `_read_zip` ([`read_zip`]), `pack_item_ids`
+//! ([`item_ids`]), `_plan_wires` ([`PackImport::plan_wires`]), `_device_limits`
+//! ([`device_limits`]), `_merge_module`, `_write_pictures`, `_apply_wires` and
+//! `apply_zip` ([`PackImport::apply_zip`]). [`PackImport`] implements
+//! [`PackPort`](crate::library_copy::PackPort), the port Copy to Another Stick and
+//! Restore use.
+//!
+//! What is not in Rust yet is behind two small traits the app implements (tests fake
+//! them), as `library_copy` does:
+//!
+//! - [`PackStore`]: the module store (`gremlin.modules.store`: device folders, damage
+//!   checks, the History-recording writes, known and live devices).
+//! - [`PackWorld`]: the Logical Device's and OSC's own files (`LogicalDevice`,
+//!   `osc_persist`), which an import can add inputs to. [`NoWorld`] has neither.
+//!
+//! Differences from Python are listed on page 14 and in the doc of the function.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::io;
+use std::path::{Path, PathBuf};
+
+use serde_json::{Map, Value};
+
+use crate::event::InputType;
+use crate::library_copy::{ApplyAnswer, MissingLogical, PackIds, PackPort, WirePlan};
+use crate::modules::{guid_key, is_output_name, Curve, UUID_OSC};
+use crate::profile_model::actions::{et_tostring, reachable};
+use crate::profile_model::{
+    normalize_uuid, random_uuid, Controls, InputKey, InputSnapshot, ProfileModel,
+};
+use crate::profile_xml::{parse_element, Element, Input, Node};
+use crate::stores::{pack_safe_member, DevicePack, PackMembers};
+
+/// The pack format this program writes and reads (`PACK_FORMAT`). A newer pack is refused.
+pub const PACK_FORMAT: i64 = 2;
+const PICTURES: &str = "pictures";
+const IMPORTED: &str = "imported";
+const DEVICE_IMAGE_KEY: &str = "deviceImage";
+const DEVICE_PHOTO: &str = "device-photo.png";
+const LAYOUT_KEY: &str = "layout";
+const LOGICAL_KEY: &str = "logical-device";
+const OSC_KEYS: [&str; 4] = ["inputs", "server", "targets", "feedback"];
+const OSC_NAME: &str = "osc:";
+const KEY_NAME: &str = "key:";
+const MAP_VIEW_KEYS: [&str; 10] = [
+    "gridOn",
+    "snapOn",
+    "snapEntOn",
+    "gridSize",
+    "viewPct",
+    "panX",
+    "panY",
+    "guidesX",
+    "guidesY",
+    "guidesOn",
+];
+const PRINT_KEYS: [&str; 2] = ["printArea", "print"];
+const VIEW_WORDS: [&str; 17] = [
+    "layout",
+    "showPads",
+    "showHats",
+    "showMeters",
+    "meterStyle",
+    "meterWidth",
+    "buttonStyle",
+    "buttonSize",
+    "buttonColumns",
+    "buttonWidth",
+    "colorLive",
+    "colorMeter",
+    "colorPress",
+    "padAX",
+    "padAY",
+    "padBX",
+    "padBY",
+];
+const INPUT_KEYS: [&str; 11] = [
+    "in.checks",
+    "in.names",
+    "in.calibration",
+    "in.view",
+    "in.groups",
+    "in.layout",
+    "in.mapview",
+    "in.print",
+    "in.logical",
+    "in.osc",
+    "in.image",
+];
+const PICTURE_EXT: [&str; 5] = [".jpg", ".jpeg", ".png", ".webp", ".bmp"];
+
+type Doc = Map<String, Value>;
+/// A file an import wrote: its path and what it held before (None: it was new).
+pub type Written = (PathBuf, Option<Vec<u8>>);
+
+// ---- the ports --------------------------------------------------------------------
+
+/// A device `store.match_known_device` found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KnownDevice {
+    pub name: String,
+    pub guid: String,
+    pub connected: bool,
+}
+
+/// A connected stick or vJoy device, as `store.live_devices` lists it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LiveDevice {
+    pub guid: String,
+    pub button_count: i64,
+    pub hat_count: i64,
+    pub axis_count: i64,
+    /// `axis_map[i].axis_index`, in order.
+    pub axis_indices: Vec<i64>,
+    pub is_virtual: bool,
+    pub vjoy_id: i64,
+}
+
+/// The module store an import writes through (`gremlin.modules.store`). Writes record
+/// History in the app; files are plain files, so reads go straight to the disk.
+pub trait PackStore {
+    /// `store.match_known_device(name, guid)`.
+    fn match_known_device(&self, name: &str, guid: &str) -> Option<KnownDevice>;
+    /// `store.live_devices()`.
+    fn live_devices(&self) -> Vec<LiveDevice>;
+    /// `store.module_file(name, guid)`: the device's module file (may not exist yet).
+    fn module_file(&self, name: &str, guid: &str) -> PathBuf;
+    /// `store.ensure_device_dir(name, guid)`: the folder, made now.
+    fn ensure_device_dir(&self, name: &str, guid: &str) -> io::Result<PathBuf>;
+    /// `store.damage_of(path)`: why the file is damaged ("" when it isn't).
+    fn damage_of(&self, path: &Path) -> String;
+    /// `store.replace(path, data, who, force=force)`; a damaged module file is an `Err`.
+    fn replace(&self, path: &Path, data: &[u8], force: bool) -> io::Result<()>;
+    /// `store.delete_path(path, who)`.
+    fn delete_path(&self, path: &Path) -> io::Result<()>;
+    /// `store.put_picture_at(dest, data)`: atomic.
+    fn put_picture_at(&self, dest: &Path, data: &[u8]) -> io::Result<()>;
+    /// `store.archive_stamp()`: "2026-11-JAN_hh_mm_ss" style, local time.
+    fn archive_stamp(&self) -> String;
+    /// `store.folder_name_for(shown)`.
+    fn folder_name_for(&self, shown: &str) -> String;
+    /// `device_class.device_kind(guid, name)`: "keyboard", "osc", "logical_device",
+    /// "xbox", "vjoy" or "" for an external device.
+    fn device_kind(&self, guid: &str, name: &str) -> String;
+    /// `_take_device_photo`'s test: the picture's embedded key equals
+    /// `store.background_key(doc, base)`.
+    fn photo_key_matches(&self, data: &[u8], doc: &Doc, base: &Path) -> bool;
+    /// `store.write_device_photo(base, data)`.
+    fn write_device_photo(&self, base: &Path, data: &[u8]) -> io::Result<()>;
+}
+
+/// An OSC input a reference resolved to: (type name, number).
+pub type OscIdent = (String, i64);
+
+/// The Logical Device's and OSC's own files.
+pub trait PackWorld {
+    /// `LogicalDevice().by_uid(uid) is not None`.
+    fn logical_by_uid(&self, uid: &str) -> bool;
+    /// `LogicalDevice().exists(Identifier(kind, number))`.
+    fn logical_exists(&self, kind: InputType, number: i64) -> bool;
+    /// `LogicalDevice().create(kind, input_id=number, uid=uid)`: (its uid, its number).
+    fn logical_create(
+        &self,
+        kind: InputType,
+        number: i64,
+        uid: Option<&str>,
+    ) -> Result<(String, i64), String>;
+    /// Takes a created input back out (the all-or-nothing rollback).
+    fn logical_remove(&self, uid: &str);
+    /// `logical_device_file.save(who=WHO)`.
+    fn logical_save(&self) -> Result<(), String>;
+    /// `osc_persist.resolve_osc_reference(uid, kind, number)`: the input it is now (None:
+    /// not found) and the permanent id found.
+    fn osc_resolve(
+        &self,
+        uid: Option<&str>,
+        kind: InputType,
+        number: i64,
+    ) -> (Option<OscIdent>, Option<String>);
+    /// `_create_osc_row(row)`: the new row's uid (None: it can't be made).
+    fn osc_create(&self, row: &Doc) -> Option<String>;
+    /// `osc_device_file.save(who=WHO)`.
+    fn osc_save(&self) -> Result<(), String>;
+}
+
+/// No Logical Device and no OSC file: nothing is found, nothing can be made.
+pub struct NoWorld;
+
+impl PackWorld for NoWorld {
+    fn logical_by_uid(&self, _uid: &str) -> bool {
+        false
+    }
+    fn logical_exists(&self, _kind: InputType, _number: i64) -> bool {
+        false
+    }
+    fn logical_create(
+        &self,
+        _kind: InputType,
+        _number: i64,
+        _uid: Option<&str>,
+    ) -> Result<(String, i64), String> {
+        Err("There is no Logical Device here.".to_owned())
+    }
+    fn logical_remove(&self, _uid: &str) {}
+    fn logical_save(&self) -> Result<(), String> {
+        Ok(())
+    }
+    fn osc_resolve(
+        &self,
+        _uid: Option<&str>,
+        _kind: InputType,
+        _number: i64,
+    ) -> (Option<OscIdent>, Option<String>) {
+        (None, None)
+    }
+    fn osc_create(&self, _row: &Doc) -> Option<String> {
+        None
+    }
+    fn osc_save(&self) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+// ---- small Python-shaped helpers --------------------------------------------------
+
+/// Python `bool(x)`.
+fn truthy(v: &Value) -> bool {
+    match v {
+        Value::Null => false,
+        Value::Bool(b) => *b,
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        Value::String(s) => !s.is_empty(),
+        Value::Array(a) => !a.is_empty(),
+        Value::Object(o) => !o.is_empty(),
+    }
+}
+
+/// Python `str(x)`.
+fn py_str(v: &Value) -> String {
+    match v {
+        Value::Null => "None".to_owned(),
+        Value::Bool(true) => "True".to_owned(),
+        Value::Bool(false) => "False".to_owned(),
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    }
+}
+
+/// `str(a or b or ... or "")`.
+fn first_text(vals: &[Option<&Value>]) -> String {
+    vals.iter()
+        .flatten()
+        .find(|v| truthy(v))
+        .map(|v| py_str(v))
+        .unwrap_or_default()
+}
+
+/// Python `int(x)` for a JSON value (None: it raises).
+fn py_int(v: &Value) -> Option<i64> {
+    match v {
+        Value::Bool(b) => Some(i64::from(*b)),
+        Value::Number(n) => n.as_i64().or_else(|| {
+            n.as_f64()
+                .filter(|f| f.is_finite() && f.abs() < 9.0e18)
+                .map(|f| f.trunc() as i64)
+        }),
+        Value::String(s) => s.trim().parse().ok(),
+        _ => None,
+    }
+}
+
+/// Python `int(x)` that raises: the exception's message.
+fn py_int_strict(v: &Value) -> Result<i64, String> {
+    py_int(v).ok_or_else(|| match v {
+        Value::String(s) => format!("invalid literal for int() with base 10: '{s}'"),
+        Value::Array(_) => {
+            "int() argument must be a string, a bytes-like object or a real number, not 'list'"
+                .to_owned()
+        }
+        Value::Object(_) => {
+            "int() argument must be a string, a bytes-like object or a real number, not 'dict'"
+                .to_owned()
+        }
+        other => format!("cannot convert {other} to int"),
+    })
+}
+
+/// `" ".join(text.split())`.
+fn collapse(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn object(v: Option<&Value>) -> Option<&Doc> {
+    v.and_then(Value::as_object)
+}
+
+/// A dict's value, or `{}`.
+fn dict_of(v: Option<&Value>) -> Doc {
+    object(v).cloned().unwrap_or_default()
+}
+
+/// `Path(text).name`: the last part, either separator; "" for "." and "".
+fn path_name(text: &str) -> String {
+    let trimmed = text.trim_end_matches(['/', '\\']);
+    let name = trimmed.rsplit(['/', '\\']).next().unwrap_or("");
+    if name == "." {
+        String::new()
+    } else {
+        name.to_owned()
+    }
+}
+
+/// `Path(name).suffix`.
+fn suffix_of(name: &str) -> &str {
+    match name.rfind('.') {
+        Some(i) if i > 0 && i + 1 < name.len() => &name[i..],
+        _ => "",
+    }
+}
+
+fn stem_of(name: &str) -> &str {
+    &name[..name.len() - suffix_of(name).len()]
+}
+
+/// `json.dumps(doc, indent=2) + "\n"` (non-ASCII as `\uXXXX`, as Python writes it).
+pub fn module_text(doc: &Doc) -> String {
+    let text = serde_json::to_string_pretty(doc).unwrap_or_else(|_| "{}".to_owned());
+    let mut out = String::with_capacity(text.len() + 1);
+    for ch in text.chars() {
+        if ch.is_ascii() {
+            out.push(ch);
+        } else {
+            let mut units = [0u16; 2];
+            for unit in ch.encode_utf16(&mut units) {
+                out.push_str(&format!("\\u{unit:04x}"));
+            }
+        }
+    }
+    out.push('\n');
+    out
+}
+
+/// UUID-shaped text in `text` (`_UUID_RE.findall`): (offset, text).
+fn uuid_spans(text: &str) -> Vec<(usize, &str)> {
+    let bytes = text.as_bytes();
+    let shape = [8usize, 4, 4, 4, 12];
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i + 36 <= bytes.len() {
+        let mut pos = i;
+        let mut ok = true;
+        for (g, len) in shape.iter().enumerate() {
+            if !bytes[pos..pos + len].iter().all(u8::is_ascii_hexdigit) {
+                ok = false;
+                break;
+            }
+            pos += len;
+            if g < 4 {
+                if bytes[pos] != b'-' {
+                    ok = false;
+                    break;
+                }
+                pos += 1;
+            }
+        }
+        if ok {
+            out.push((i, &text[i..i + 36]));
+            i += 36;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// `_swap_ids`: the blocks with each moved action id replaced.
+fn swap_ids(blocks: &[String], moves: &[(String, String)]) -> Vec<String> {
+    if moves.is_empty() {
+        return blocks.to_vec();
+    }
+    blocks
+        .iter()
+        .map(|block| {
+            let mut out = String::with_capacity(block.len());
+            let mut last = 0;
+            for (at, found) in uuid_spans(block) {
+                out.push_str(&block[last..at]);
+                let key = found.to_ascii_lowercase();
+                match moves.iter().find(|(old, _)| *old == key) {
+                    Some((_, new)) => out.push_str(new),
+                    None => out.push_str(found),
+                }
+                last = at + found.len();
+            }
+            out.push_str(&block[last..]);
+            out
+        })
+        .collect()
+}
+
+fn find_child_mut<'a>(node: &'a mut Element, tag: &str) -> Option<&'a mut Element> {
+    node.children.iter_mut().find_map(|n| match n {
+        Node::Element(e) if e.tag == tag => Some(e),
+        _ => None,
+    })
+}
+
+/// `node.findtext(tag)`: "" for an empty element, None when there is none.
+fn find_text(node: &Element, tag: &str) -> Option<String> {
+    node.child(tag).map(|c| c.text().unwrap_or_default())
+}
+
+/// A number the Python reads with `int(...)` of an `input-id`: digits, or a UUID's value.
+fn parse_id(text: &str) -> Option<u128> {
+    if !text.is_empty() && text.chars().all(|c| c.is_ascii_digit()) {
+        return text.parse().ok();
+    }
+    let n = normalize_uuid(text);
+    let hex: String = n.chars().filter(|c| *c != '-').collect();
+    if hex.len() == 32 && n.len() == 36 {
+        return u128::from_str_radix(&hex, 16).ok();
+    }
+    None
+}
+
+/// `(InputType, number)` of an input block (`read_subelement` twice); None on any error.
+fn input_ref(node: &Element) -> Option<(InputType, u128)> {
+    let kind_text = node.child("input-type")?.text()?;
+    if kind_text != kind_text.trim() {
+        return None;
+    }
+    let kind = InputType::from_name(&kind_text).ok()?;
+    let number = parse_id(&node.child("input-id")?.text()?)?;
+    Some((kind, number))
+}
+
+fn capitalize(text: &str) -> String {
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
+        None => String::new(),
+    }
+}
+
+// ---- picture references and document helpers (store.py) ---------------------------
+
+/// `store.normal_ref`: any stored picture reference as `pictures/<file name>`.
+fn normal_ref(stored: &str) -> String {
+    let text = stored.trim();
+    if text.is_empty() {
+        return String::new();
+    }
+    let lower = text.to_lowercase();
+    let b = text.as_bytes();
+    let absolute = lower.starts_with("file:")
+        || text.starts_with("\\\\")
+        || text.starts_with("//")
+        || (b.len() >= 3
+            && b[0].is_ascii_alphabetic()
+            && b[1] == b':'
+            && matches!(b[2], b'/' | b'\\'));
+    if absolute {
+        return text.to_owned();
+    }
+    let name = path_name(&text.replace('\\', "/"));
+    if name.is_empty() {
+        String::new()
+    } else {
+        picture_ref(&name)
+    }
+}
+
+/// `store.picture_ref`: `pictures/<name>`.
+fn picture_ref(name: &str) -> String {
+    format!("{PICTURES}/{}", path_name(&name.replace('\\', "/")))
+}
+
+/// `store.device_image_ref`.
+fn device_image_ref(doc: &Doc) -> String {
+    match doc.get(DEVICE_IMAGE_KEY) {
+        Some(Value::String(s)) => normal_ref(s),
+        _ => String::new(),
+    }
+}
+
+/// `store.is_background`.
+fn is_background(node: &Value) -> bool {
+    node.get("plane").and_then(Value::as_str) == Some("background")
+}
+
+fn is_picture(node: &Value) -> bool {
+    node.is_object()
+        && (node.get("kind").and_then(Value::as_str) == Some("image")
+            || node.get("shape").and_then(Value::as_str) == Some("image"))
+}
+
+/// `store._layer_refs`: the pictures the map's layers name, as stored.
+fn layer_refs(doc: &Doc) -> BTreeSet<String> {
+    fn walk(v: &Value, refs: &mut BTreeSet<String>) {
+        match v {
+            Value::Object(map) => {
+                let image = map.get("shape").and_then(Value::as_str) == Some("image")
+                    || map.get("kind").and_then(Value::as_str) == Some("image");
+                if image {
+                    if let Some(src) = map.get("src").filter(|s| truthy(s)) {
+                        refs.insert(py_str(src).trim().to_owned());
+                    }
+                }
+                for inner in map.values() {
+                    walk(inner, refs);
+                }
+            }
+            Value::Array(items) => {
+                for inner in items {
+                    walk(inner, refs);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut refs = BTreeSet::new();
+    if let Some(nodes) = doc.get("nodes") {
+        walk(nodes, &mut refs);
+    }
+    refs.remove("");
+    refs
+}
+
+/// `store.named_refs` without the device's background picture: that one is only ever in
+/// the pack's files, never a string of the document, so it can't change a document.
+fn named_refs(doc: &Doc) -> BTreeSet<String> {
+    let mut refs = layer_refs(doc);
+    let image = device_image_ref(doc);
+    if !image.is_empty() {
+        refs.insert(image);
+    }
+    refs
+}
+
+/// `device_zip.replace_strings`.
+fn replace_strings(value: &Value, mapping: &HashMap<String, String>) -> Value {
+    match value {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| (k.clone(), replace_strings(v, mapping)))
+                .collect(),
+        ),
+        Value::Array(items) => {
+            Value::Array(items.iter().map(|v| replace_strings(v, mapping)).collect())
+        }
+        Value::String(s) => match mapping.get(s) {
+            Some(new) => Value::String(new.clone()),
+            None => value.clone(),
+        },
+        other => other.clone(),
+    }
+}
+
+/// `_gmap_ref`: a device folder's `pictures/x` as the import's `x`.
+fn gmap_ref(r: &str) -> String {
+    let plain = r.replace('\\', "/");
+    match plain.strip_prefix("pictures/") {
+        Some(rest) => rest.to_owned(),
+        None => r.to_owned(),
+    }
+}
+
+fn plain_refs(doc: &Doc) -> Doc {
+    let mapping: HashMap<String, String> = named_refs(doc)
+        .into_iter()
+        .map(|r| {
+            let plain = gmap_ref(&r);
+            (r, plain)
+        })
+        .collect();
+    match replace_strings(&Value::Object(doc.clone()), &mapping) {
+        Value::Object(map) => map,
+        _ => Doc::new(),
+    }
+}
+
+/// `store.normalize_layout`.
+fn normalize_layout(raw: &Value) -> Value {
+    let raw = raw.as_object().cloned().unwrap_or_default();
+    let clean = |v: &Value| {
+        py_str(&if truthy(v) {
+            v.clone()
+        } else {
+            Value::String(String::new())
+        })
+        .trim()
+        .to_owned()
+    };
+    let mut groups: Vec<String> = Vec::new();
+    if let Some(list) = raw.get("groups").and_then(Value::as_array) {
+        for name in list {
+            let text = clean(name);
+            if !text.is_empty() && !groups.contains(&text) {
+                groups.push(text);
+            }
+        }
+    }
+    let mut order: Vec<String> = Vec::new();
+    if let Some(list) = raw.get("order").and_then(Value::as_array) {
+        for key in list {
+            let text = clean(key);
+            if !text.is_empty() && !order.contains(&text) {
+                order.push(text);
+            }
+        }
+    }
+    let mut group_of = Doc::new();
+    if let Some(found) = raw.get("group_of").and_then(Value::as_object) {
+        for (key, name) in found {
+            let text = clean(name);
+            if !key.trim().is_empty() && groups.contains(&text) {
+                group_of.insert(key.trim().to_owned(), Value::String(text));
+            }
+        }
+    }
+    let mut out = Doc::new();
+    out.insert(
+        "groups".into(),
+        Value::Array(groups.into_iter().map(Value::String).collect()),
+    );
+    out.insert(
+        "order".into(),
+        Value::Array(order.into_iter().map(Value::String).collect()),
+    );
+    out.insert("group_of".into(), Value::Object(group_of));
+    Value::Object(out)
+}
+
+fn layout_is_empty(layout: &Value) -> bool {
+    let empty = |k: &str| match layout.get(k) {
+        Some(Value::Array(a)) => a.is_empty(),
+        Some(Value::Object(o)) => o.is_empty(),
+        _ => true,
+    };
+    empty("groups") && empty("order") && empty("group_of")
+}
+
+/// `store.doc_direction`: "dest" or "source".
+fn doc_direction(doc: &Doc, exported_name: &str) -> &'static str {
+    let label = dict_of(doc.get("pack"));
+    let named = first_text(&[doc.get("device"), label.get("exportedName")]);
+    let named = if named.is_empty() {
+        exported_name.to_owned()
+    } else {
+        named
+    };
+    if is_output_name(&named) {
+        return "dest";
+    }
+    let raw = doc
+        .get("direction")
+        .map(py_str)
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
+    match raw.as_str() {
+        "source" => "source",
+        "dest" => "dest",
+        _ => {
+            if is_output_name(exported_name) {
+                "dest"
+            } else {
+                "source"
+            }
+        }
+    }
+}
+
+/// `store.safe_picture_name`.
+fn safe_picture_name(name: &str, fallback: &str) -> String {
+    let raw = path_name(&name.replace('\\', "/"));
+    if raw.is_empty() {
+        return fallback.to_owned();
+    }
+    let kept: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || matches!(c, '.' | '_' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let mut out = kept.trim_matches(|c| c == '.' || c == '_').to_owned();
+    if out.is_empty() {
+        out = fallback.to_owned();
+    }
+    if !PICTURE_EXT.contains(&suffix_of(&out).to_lowercase().as_str()) {
+        out.push_str(suffix_of(fallback));
+    }
+    out
+}
+
+/// `member_kind(node, member)`: "btn", "axis" or "hat".
+fn member_kind(node: &Value, member: &Value) -> &'static str {
+    let own = member
+        .get("kind")
+        .filter(|v| truthy(v))
+        .map(py_str)
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
+    match own.as_str() {
+        "axis" => "axis",
+        "hat" => "hat",
+        "btn" | "button" => "btn",
+        _ => {
+            if node.get("kind").and_then(Value::as_str) == Some("axis_stack") {
+                "axis"
+            } else {
+                "btn"
+            }
+        }
+    }
+}
+
+fn friendly_kind(kind: &str) -> &'static str {
+    match kind {
+        "btn" | "button" => "button",
+        "axis" => "axis",
+        "hat" => "hat",
+        _ => "",
+    }
+}
+
+/// `_node_controls`: (kind, number) pairs a map node stands for.
+fn node_controls(node: &Value) -> BTreeSet<(String, i64)> {
+    let mut found = BTreeSet::new();
+    let kind = node.get("kind").map(py_str).unwrap_or_default();
+    if kind == "image" {
+        return found;
+    }
+    if let Some(n) = node.get("hwId").filter(|v| !v.is_null()).and_then(py_int) {
+        found.insert((kind.clone(), n));
+    }
+    if let Some(members) = node.get("members").and_then(Value::as_array) {
+        for member in members.iter().filter(|m| m.is_object()) {
+            if let Some(n) = member.get("hwId").and_then(py_int) {
+                found.insert((member_kind(node, member).to_owned(), n));
+            }
+        }
+    }
+    found
+}
+
+/// `claim_ids(claim, kind)`: the positive ids of one bucket, sorted.
+fn claim_ids(claim: &Doc, bucket: &str) -> BTreeSet<i64> {
+    claim
+        .get(bucket)
+        .and_then(Value::as_array)
+        .map(|items| items.iter().filter_map(py_int).filter(|n| *n > 0).collect())
+        .unwrap_or_default()
+}
+
+/// `_checked_ids(doc)`: the checked buttons, axes and hats.
+pub fn checked_ids(doc: &Doc) -> (BTreeSet<i64>, BTreeSet<i64>, BTreeSet<i64>) {
+    let claim = dict_of(doc.get("claim"));
+    (
+        claim_ids(&claim, "buttons"),
+        claim_ids(&claim, "axes"),
+        claim_ids(&claim, "hats"),
+    )
+}
+
+fn controls_of(buttons: &BTreeSet<i64>, axes: &BTreeSet<i64>, hats: &BTreeSet<i64>) -> Controls {
+    let mut out = Controls::new();
+    out.insert("button".into(), buttons.iter().copied().collect());
+    out.insert("axis".into(), axes.iter().copied().collect());
+    out.insert("hat".into(), hats.iter().copied().collect());
+    out
+}
+
+// ---- reading a pack ---------------------------------------------------------------
+
+/// The pack's pictures by plain name, in zip order (a Python dict's order).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Pictures(Vec<(String, Vec<u8>)>);
+
+impl Pictures {
+    /// `dict[name] = data`: a name seen again keeps its place and takes the new data.
+    fn set(&mut self, name: &str, data: &[u8]) {
+        match self.0.iter_mut().find(|(n, _)| n == name) {
+            Some(slot) => slot.1 = data.to_vec(),
+            None => self.0.push((name.to_owned(), data.to_vec())),
+        }
+    }
+
+    /// `dict.setdefault(name, data)`.
+    fn set_default(&mut self, name: &str, data: &[u8]) {
+        if !self.contains_key(name) {
+            self.0.push((name.to_owned(), data.to_vec()));
+        }
+    }
+
+    pub fn get(&self, name: &str) -> Option<&Vec<u8>> {
+        self.0.iter().find(|(n, _)| n == name).map(|(_, d)| d)
+    }
+
+    pub fn contains_key(&self, name: &str) -> bool {
+        self.get(name).is_some()
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.0.iter().map(|(n, _)| n)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &Vec<u8>)> {
+        self.0.iter().map(|(n, d)| (n, d))
+    }
+}
+
+/// `_read_zip`'s answer: the module file with its pictures by plain name and its label
+/// in `doc["pack"]`, the bindings' wires and output modules, every picture.
+#[derive(Debug, Clone)]
+pub struct Loaded {
+    pub doc: Doc,
+    pub wires: Doc,
+    pub outputs: Vec<Doc>,
+    pub files: Pictures,
+    pub gmap: Value,
+}
+
+fn error_text(e: crate::error::GremlinError) -> String {
+    match e {
+        crate::error::GremlinError::Gremlin(m) => m,
+        other => other.to_string(),
+    }
+}
+
+/// `pack_checks.wires_problem` ("" when nothing is wrong).
+pub fn wires_problem(wires: &Value) -> String {
+    let is_block = |v: &Value| v.as_str().is_some_and(|t| parse_element(t).is_ok());
+    let Some(wires) = wires.as_object() else {
+        return "Its wires.json is not a document.".into();
+    };
+    match wires.get("modes") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(modes)) => {
+            for mode in modes {
+                let Some(mode) = mode.as_object() else {
+                    return "Its wires.json has a mode that is not a document.".into();
+                };
+                let name = mode.get("name");
+                if let Some(n) = name {
+                    if !n.is_null() && !n.is_string() {
+                        return "Its wires.json has a mode whose name is not text.".into();
+                    }
+                }
+                let shown = name
+                    .filter(|n| truthy(n))
+                    .map(py_str)
+                    .unwrap_or_else(|| "Default".into());
+                let label = format!("mode \"{shown}\"");
+                match mode.get("lines") {
+                    None | Some(Value::Null) => {}
+                    Some(Value::Array(l)) if l.iter().all(Value::is_string) => {}
+                    _ => {
+                        return format!(
+                            "Its wires.json has lines in {label} that are not a list of text."
+                        )
+                    }
+                }
+                match mode.get("inputs") {
+                    None | Some(Value::Null) => {}
+                    Some(Value::Array(l)) if l.iter().all(is_block) => {}
+                    _ => {
+                        return format!("Its wires.json has inputs in {label} that can't be read.")
+                    }
+                }
+            }
+        }
+        Some(_) => return "Its wires.json has modes that are not a list.".into(),
+    }
+    match wires.get("actions") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(l)) if l.iter().all(is_block) => {}
+        _ => return "Its wires.json has actions that can't be read.".into(),
+    }
+    match wires.get("tree") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(t)) if t.values().all(|v| v.is_string() || v.is_null()) => {}
+        _ => return "Its wires.json has a mode tree that is not a document.".into(),
+    }
+    match wires.get("osc") {
+        None | Some(Value::Null) | Some(Value::Array(_)) => {}
+        Some(_) => return "Its wires.json has OSC rows that are not a list.".into(),
+    }
+    String::new()
+}
+
+/// `_read_zip(path)` over the file's bytes: `Err` is the reason it can't be read.
+pub fn read_zip(bytes: &[u8]) -> Result<Loaded, String> {
+    let pack = DevicePack::read(bytes).map_err(error_text)?;
+    if let Some(wires) = &pack.wires {
+        let problem = wires_problem(wires);
+        if !problem.is_empty() {
+            return Err(format!(
+                "This file can't be read. {}",
+                problem.replace("wires.json", "bindings/wires.json")
+            ));
+        }
+    }
+    let label = pack.gmap.as_object().cloned().unwrap_or_default();
+    let mut doc: Doc = match &pack.module {
+        None => {
+            let mut damaged = Doc::new();
+            damaged.insert("file".into(), "module.json".into());
+            damaged.insert(
+                "reason".into(),
+                label.get("damaged").map(py_str).unwrap_or_default().into(),
+            );
+            let mut d = Doc::new();
+            d.insert("damaged".into(), Value::Object(damaged));
+            d
+        }
+        Some(Value::Object(module)) => plain_refs(module),
+        Some(_) => Doc::new(),
+    };
+    let name = first_text(&[label.get("deviceName"), label.get("device")])
+        .trim()
+        .to_owned();
+    let exported_id = label.get("id").map(py_str).unwrap_or_default();
+    if !doc.contains_key("device") {
+        doc.insert("device".into(), name.clone().into());
+    }
+    let plain: String = exported_id
+        .trim()
+        .replace(['{', '}', '-'], "")
+        .chars()
+        .collect();
+    let guid_like = plain.len() == 32 && plain.chars().all(|c| c.is_ascii_hexdigit());
+    let exported_guid = if guid_like {
+        let h = plain.to_uppercase();
+        format!(
+            "{{{}-{}-{}-{}-{}}}",
+            &h[..8],
+            &h[8..12],
+            &h[12..16],
+            &h[16..20],
+            &h[20..]
+        )
+    } else {
+        String::new()
+    };
+    let exported_on: String = label
+        .get("exportedAt")
+        .map(py_str)
+        .unwrap_or_default()
+        .chars()
+        .take(10)
+        .collect();
+    let mut pack_label = Doc::new();
+    pack_label.insert("exportedName".into(), name.into());
+    pack_label.insert("exportedGuid".into(), exported_guid.into());
+    pack_label.insert("format".into(), 1.into());
+    pack_label.insert("program".into(), first_text(&[label.get("app")]).into());
+    pack_label.insert("exportedOn".into(), exported_on.into());
+    pack_label.insert(
+        "author".into(),
+        collapse_or_trim(&first_text(&[label.get("madeBy")])).into(),
+    );
+    pack_label.insert(
+        "note".into(),
+        first_text(&[label.get("note")]).trim().to_owned().into(),
+    );
+    doc.insert("pack".into(), Value::Object(pack_label));
+    // Python's dicts keep the zip's order: pictures, then output modules and theirs.
+    let members = PackMembers::read(bytes).map_err(error_text)?;
+    let mut files = Pictures::default();
+    let mut slugs: Vec<String> = Vec::new();
+    let mut out_files: Vec<(String, String, Vec<u8>)> = Vec::new();
+    for (name, data) in &members.members {
+        if let Some(rest) = name.strip_prefix("bindings/outputs/") {
+            if !rest.contains('/') && rest.to_lowercase().ends_with(".json") {
+                let slug = rest[..rest.len() - ".json".len()].to_owned();
+                if !slugs.contains(&slug) {
+                    slugs.push(slug);
+                }
+            } else if let Some((slug, inner)) = rest.split_once('/') {
+                let file = pack_safe_member(inner);
+                if !file.is_empty() {
+                    out_files.push((slug.to_owned(), file.to_owned(), data.clone()));
+                }
+            }
+            continue;
+        }
+        let file = pack_safe_member(name);
+        if !file.is_empty() {
+            files.set(file, data);
+        }
+    }
+    let mut outputs = Vec::new();
+    for slug in &slugs {
+        let Some(out) = pack.outputs.get(slug) else {
+            continue;
+        };
+        let out = out.as_object().cloned().unwrap_or_default();
+        let mut out = plain_refs(&out);
+        let mut out_label = dict_of(out.get("pack"));
+        if !out_label.contains_key("slug") {
+            out_label.insert("slug".into(), slug.clone().into());
+        }
+        out.insert("pack".into(), Value::Object(out_label));
+        outputs.push(out);
+        for (s2, file, data) in &out_files {
+            if s2 == slug {
+                files.set_default(file, data);
+            }
+        }
+    }
+    let wires = pack
+        .wires
+        .as_ref()
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    Ok(Loaded {
+        doc,
+        wires,
+        outputs,
+        files,
+        gmap: pack.gmap,
+    })
+}
+
+/// `" ".join(text.split())` for `madeBy` (the label's, which `read_gmap` already
+/// collapses), then `.strip()`.
+fn collapse_or_trim(text: &str) -> String {
+    collapse(text)
+}
+
+/// `_too_new`: why a pack from a newer program can't be read ("" when it can).
+pub fn too_new(doc: &Doc) -> String {
+    let label = dict_of(doc.get("pack"));
+    let made = label
+        .get("format")
+        .filter(|v| truthy(v))
+        .and_then(py_int)
+        .unwrap_or(1);
+    if made <= PACK_FORMAT {
+        return String::new();
+    }
+    let program = first_text(&[label.get("program")]).trim().to_owned();
+    let by = if program.is_empty() {
+        String::new()
+    } else {
+        format!(" (version {program})")
+    };
+    format!("This file was made by a newer Gremlin-Platforms{by}. Update the program to import it.")
+}
+
+fn pack_label(doc: &Doc) -> Doc {
+    dict_of(doc.get("pack"))
+}
+
+/// The window's piece ids of a pack's input device (`_module_items` with prefix `in.`,
+/// then the pictures): the Library's `pack_item_ids`.
+pub fn item_ids(loaded: &Loaded) -> Result<PackIds, String> {
+    let doc = &loaded.doc;
+    let newer = too_new(doc);
+    if !newer.is_empty() {
+        return Err(newer);
+    }
+    let mut arcs: Vec<String> = Vec::new();
+    if let Some(nodes) = doc.get("nodes").and_then(Value::as_array) {
+        for node in nodes.iter().filter(|n| is_picture(n)) {
+            let arc = path_name(&node.get("src").map(py_str).unwrap_or_default());
+            if !arc.is_empty() && loaded.files.contains_key(&arc) && !arcs.contains(&arc) {
+                arcs.push(arc);
+            }
+        }
+    }
+    let mut ids: Vec<String> = Vec::new();
+    let claim = dict_of(doc.get("claim"));
+    let friendly = dict_of(claim.get("friendly"));
+    let (buttons, axes, hats) = checked_ids(doc);
+    if !(buttons.is_empty() && axes.is_empty() && hats.is_empty()) {
+        ids.push("in.checks".into());
+    }
+    let labelled = |kind: &str, set: &BTreeSet<i64>| {
+        set.iter().any(|n| {
+            friendly
+                .get(&format!("{kind}:{n}"))
+                .filter(|v| truthy(v))
+                .is_some_and(|v| !py_str(v).trim().is_empty())
+        })
+    };
+    let named = |prefix: &str| {
+        friendly
+            .iter()
+            .any(|(k, v)| k.starts_with(prefix) && truthy(v) && !py_str(v).trim().is_empty())
+    };
+    if labelled("button", &buttons)
+        || labelled("axis", &axes)
+        || labelled("hat", &hats)
+        || named(OSC_NAME)
+        || named(KEY_NAME)
+    {
+        ids.push("in.names".into());
+    }
+    if doc
+        .get("calibration")
+        .and_then(Value::as_object)
+        .is_some_and(|c| {
+            c.keys()
+                .any(|k| py_int(&Value::String(k.clone())).is_some())
+        })
+    {
+        ids.push("in.calibration".into());
+    }
+    if let Some(view) = doc.get("view").and_then(Value::as_object) {
+        let known = VIEW_WORDS.iter().any(|k| view.contains_key(*k));
+        let extra = view
+            .keys()
+            .any(|k| !VIEW_WORDS.contains(&k.as_str()) && k != "meters");
+        let meters = view
+            .get("meters")
+            .and_then(Value::as_array)
+            .is_some_and(|m| !m.is_empty());
+        if known || extra || meters {
+            ids.push("in.view".into());
+        }
+    }
+    if let Some(layout) = doc.get(LAYOUT_KEY).filter(|v| v.is_object()) {
+        if !layout_is_empty(&normalize_layout(layout)) {
+            ids.push("in.groups".into());
+        }
+    }
+    let image = device_image_ref(doc);
+    let image_arc = path_name(&image);
+    if !image_arc.is_empty() && loaded.files.contains_key(&image_arc) {
+        ids.push("in.image".into());
+    }
+    if doc.get(LOGICAL_KEY).is_some_and(Value::is_object) {
+        ids.push("in.logical".into());
+    }
+    if doc.get("inputs").is_some_and(Value::is_array)
+        || doc.get("server").is_some_and(Value::is_object)
+    {
+        ids.push("in.osc".into());
+    }
+    let has_chip = doc
+        .get("nodes")
+        .and_then(Value::as_array)
+        .is_some_and(|nodes| {
+            nodes.iter().filter(|n| n.is_object()).any(|node| {
+                if is_background(node) || node.get("kind").and_then(Value::as_str) != Some("stack")
+                {
+                    return true;
+                }
+                node.get("members")
+                    .and_then(Value::as_array)
+                    .is_some_and(|m| m.iter().any(Value::is_object))
+            })
+        });
+    if has_chip {
+        ids.push("in.layout".into());
+    }
+    ids.extend(arcs.iter().map(|a| format!("pic:{a}")));
+    let ui = dict_of(doc.get("ui"));
+    if MAP_VIEW_KEYS.iter().any(|k| ui.contains_key(*k)) {
+        ids.push("in.mapview".into());
+    }
+    if PRINT_KEYS.iter().any(|k| ui.contains_key(*k)) {
+        ids.push("in.print".into());
+    }
+    let mut seen = HashSet::new();
+    ids.retain(|id| seen.insert(id.clone()));
+    let modes = loaded
+        .wires
+        .get("modes")
+        .and_then(Value::as_array)
+        .map(|modes| {
+            modes
+                .iter()
+                .filter_map(Value::as_object)
+                .filter(|m| m.get("inputs").is_some_and(truthy))
+                .map(|m| {
+                    let name = first_text(&[m.get("name")]);
+                    if name.is_empty() {
+                        "Default".to_owned()
+                    } else {
+                        name
+                    }
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok(PackIds { input: ids, modes })
+}
+
+/// `_device_limits(guid)`: the buttons, axes and hats the connected device has.
+pub fn device_limits(live: &[LiveDevice], guid: &str) -> Option<Controls> {
+    let want = guid.trim().to_lowercase();
+    if want.is_empty() {
+        return None;
+    }
+    let dev = live.iter().find(|d| d.guid.trim().to_lowercase() == want)?;
+    let count = dev.axis_count.max(0);
+    let mut axes: HashSet<i64> = dev
+        .axis_indices
+        .iter()
+        .take(count as usize)
+        .copied()
+        .filter(|a| *a != 0)
+        .collect();
+    if (axes.len() as i64) < count {
+        axes = (1..=count).collect();
+    }
+    let mut out = Controls::new();
+    out.insert("button".into(), (1..=dev.button_count.max(0)).collect());
+    out.insert("axis".into(), axes);
+    out.insert("hat".into(), (1..=dev.hat_count.max(0)).collect());
+    Some(out)
+}
+
+/// `_vjoy_number`: N of "vJoy N" (0: not a vJoy name).
+fn vjoy_number(name: &str) -> i64 {
+    let lower = name.trim().to_lowercase();
+    let Some(rest) = lower.strip_prefix("vjoy") else {
+        return 0;
+    };
+    let digits = rest.trim();
+    if !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()) {
+        digits.parse().unwrap_or(0)
+    } else {
+        0
+    }
+}
+
+// ---- the plan ----------------------------------------------------------------------
+
+/// `_plan_wires`'s answer: what importing the ticked modes would write.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Plan {
+    pub modes: Vec<String>,
+    /// Wires per mode, in the order the modes came.
+    pub counts: Vec<(String, i64)>,
+    pub inputs: Vec<String>,
+    pub actions: Vec<String>,
+    pub left_out: Vec<String>,
+    pub missing_logical: Vec<MissingLogical>,
+    pub missing_osc: Vec<Doc>,
+}
+
+impl Plan {
+    fn count(&self, mode: &str) -> i64 {
+        self.counts
+            .iter()
+            .find(|(m, _)| m == mode)
+            .map_or(0, |(_, c)| *c)
+    }
+
+    fn set_count(&mut self, mode: &str, count: i64) {
+        match self.counts.iter_mut().find(|(m, _)| m == mode) {
+            Some(slot) => slot.1 = count,
+            None => self.counts.push((mode.to_owned(), count)),
+        }
+    }
+}
+
+/// A mode tree: each mode and its parent ("" at the top).
+pub type Tree = Vec<(String, String)>;
+
+fn tree_of(wires: &Doc) -> Tree {
+    wires
+        .get("tree")
+        .and_then(Value::as_object)
+        .map(|t| {
+            t.iter()
+                .map(|(k, v)| (k.clone(), if truthy(v) { py_str(v) } else { String::new() }))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn tree_get<'a>(tree: &'a Tree, name: &str) -> Option<&'a str> {
+    tree.iter()
+        .find(|(n, _)| n == name)
+        .map(|(_, p)| p.as_str())
+}
+
+/// `_is_osc_block`.
+fn is_osc_block(node: &Element) -> bool {
+    node.child("osc-uid").is_some()
+        || guid_key(&find_text(node, "device-id").unwrap_or_default()) == guid_key(UUID_OSC)
+}
+
+fn osc_uid_of_block(node: &Element) -> Option<String> {
+    let text = find_text(node, "osc-uid")
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
+    (!text.is_empty()).then_some(text)
+}
+
+/// `_set_osc_ref`: the block's OSC input (type, number, `<osc-uid>` after `<input-id>`).
+fn set_osc_ref(node: &mut Element, kind: &str, number: i64, uid: &str) {
+    if let Some(t) = find_child_mut(node, "input-type") {
+        t.set_text(kind);
+    }
+    let mut id_at = None;
+    for (i, child) in node.children.iter().enumerate() {
+        if matches!(child, Node::Element(e) if e.tag == "input-id") {
+            id_at = Some(i);
+            break;
+        }
+    }
+    if let Some(i) = id_at {
+        if let Node::Element(e) = &mut node.children[i] {
+            e.set_text(&number.to_string());
+        }
+    }
+    if let Some(u) = find_child_mut(node, "osc-uid") {
+        u.set_text(uid);
+        return;
+    }
+    let at = id_at.map_or(node.children.len(), |i| i + 1);
+    node.children
+        .insert(at, Node::Element(Element::with_text("osc-uid", uid)));
+}
+
+fn mode_here(profile: &ProfileModel, name: &str) -> String {
+    if profile.mode_exists(name) {
+        return name.to_owned();
+    }
+    let text = collapse(name).to_lowercase();
+    for existing in profile.mode_names() {
+        if !text.is_empty() && collapse(&existing).to_lowercase() == text {
+            return existing;
+        }
+    }
+    name.to_owned()
+}
+
+/// `_match_modes`: the plan and mode tree with each pack mode under the name of the
+/// look-alike mode this profile has (`add_mode` refuses look-alikes).
+fn match_modes(profile: &ProfileModel, plan: &Plan, tree: &Tree) -> (Plan, Tree) {
+    let mut wanted: Vec<String> = plan.modes.clone();
+    wanted.extend(tree.iter().map(|(n, _)| n.clone()));
+    let mut names: HashMap<String, String> = HashMap::new();
+    for name in &wanted {
+        names.insert(name.clone(), mode_here(profile, name));
+    }
+    for (_, parent) in tree {
+        if !parent.is_empty() {
+            names.insert(parent.clone(), mode_here(profile, parent));
+        }
+    }
+    if names.iter().all(|(old, new)| old == new) {
+        return (plan.clone(), tree.clone());
+    }
+    let map = |m: &str| names.get(m).cloned().unwrap_or_else(|| m.to_owned());
+    let mut inputs = Vec::new();
+    for block in &plan.inputs {
+        let Ok(mut node) = parse_element(block) else {
+            inputs.push(block.clone());
+            continue;
+        };
+        if let Some(mode) = find_child_mut(&mut node, "mode") {
+            let current = mode.text().unwrap_or_default();
+            if names.contains_key(&current) {
+                mode.set_text(&names[&current]);
+            }
+        }
+        inputs.push(et_tostring(&node));
+    }
+    let mut matched = plan.clone();
+    let mut modes: Vec<String> = Vec::new();
+    for m in &plan.modes {
+        let new = map(m);
+        if !modes.contains(&new) {
+            modes.push(new);
+        }
+    }
+    matched.modes = modes;
+    matched.counts = Vec::new();
+    for (mode, count) in &plan.counts {
+        let key = map(mode);
+        let now = matched.count(&key);
+        matched.set_count(&key, now + count);
+    }
+    matched.inputs = inputs;
+    let new_tree = tree
+        .iter()
+        .map(|(name, parent)| {
+            (
+                map(name),
+                if parent.is_empty() {
+                    String::new()
+                } else {
+                    map(parent)
+                },
+            )
+        })
+        .collect();
+    (matched, new_tree)
+}
+
+/// What a wires import changed, for Restore Import (`_apply_wires`'s second answer).
+#[derive(Debug, Clone, Default)]
+pub struct WiresUndo {
+    pub uid: String,
+    /// Each replaced input as it was.
+    pub restore: Vec<InputBack>,
+    /// The inputs the import added.
+    pub added: Vec<InputKey>,
+    pub modes: Vec<String>,
+    pub logical: Vec<String>,
+    pub osc: Vec<String>,
+}
+
+/// What Restore Import needs to put a replaced input back (`_input_back`).
+#[derive(Debug, Clone)]
+pub struct InputBack {
+    pub key: InputKey,
+    pub snapshot: Option<InputSnapshot>,
+    /// The input's XML, for one without actions.
+    pub xml: Option<String>,
+}
+
+fn key_of(input: &Input) -> InputKey {
+    InputKey {
+        device_id: input.device_id.clone(),
+        input_type: InputType::from_name(&input.input_type).unwrap_or(InputType::Invalid),
+        input_id: input.input_id.trim().parse().unwrap_or(0),
+        mode: input.mode.clone(),
+    }
+}
+
+fn mode_or_default(input: &Input) -> &str {
+    if input.mode.is_empty() {
+        "Default"
+    } else {
+        &input.mode
+    }
+}
+
+/// `Python InputItem.to_xml` as text (the model's own writer is private).
+fn input_xml(input: &Input) -> String {
+    let mut node = Element::new("input");
+    let push = |n: &mut Element, tag: &str, text: &str| {
+        n.children
+            .push(Node::Element(Element::with_text(tag, text)));
+    };
+    push(&mut node, "device-id", &input.device_id);
+    push(&mut node, "input-type", &input.input_type);
+    push(&mut node, "mode", &input.mode);
+    push(&mut node, "input-id", &input.input_id);
+    if let Some(uid) = &input.osc_uid {
+        push(&mut node, "osc-uid", uid);
+    }
+    for binding in &input.bindings {
+        let mut entry = Element::new("action-configuration");
+        push(&mut entry, "root-action", &binding.root_action);
+        push(&mut entry, "behavior", &binding.behavior);
+        if let Some(vb) = &binding.virtual_button {
+            entry.children.push(Node::Element(vb.clone()));
+        }
+        node.children.push(Node::Element(entry));
+    }
+    if !input.action_name.is_empty() {
+        push(&mut node, "action-name", &input.action_name);
+    }
+    et_tostring(&node)
+}
+
+/// `Profile.roots_of`.
+fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
+    inputs
+        .into_iter()
+        .flat_map(|i| i.bindings.iter().map(|b| b.root_action.clone()))
+        .collect()
+}
+
+/// `parse_guid(text)` as the model's normalised id (None: not a UUID).
+fn parse_guid(text: &str) -> Option<String> {
+    let n = normalize_uuid(text);
+    let ok = n.len() == 36
+        && n.bytes().enumerate().all(|(i, c)| {
+            if matches!(i, 8 | 13 | 18 | 23) {
+                c == b'-'
+            } else {
+                c.is_ascii_hexdigit()
+            }
+        });
+    ok.then_some(n)
+}
+
+/// `_retarget_vjoy`: the actions with each moved vJoy device number replaced.
+fn retarget_vjoy(action_xml: &[String], moves: &BTreeMap<i64, i64>) -> Vec<String> {
+    if moves.is_empty() {
+        return action_xml.to_vec();
+    }
+    action_xml
+        .iter()
+        .map(|block| {
+            let Ok(mut node) = parse_element(block) else {
+                return block.clone();
+            };
+            if node.attribute("type") != Some("map-to-vjoy") {
+                return block.clone();
+            }
+            for child in &mut node.children {
+                let Node::Element(prop) = child else { continue };
+                if prop.tag != "property" {
+                    continue;
+                }
+                if find_text(prop, "name").as_deref() != Some("vjoy-device-id") {
+                    continue;
+                }
+                let Some(value) = find_child_mut(prop, "value") else {
+                    continue;
+                };
+                let Some(text) = value.text() else { continue };
+                if let Ok(old) = text.trim().parse::<i64>() {
+                    if let Some(new) = moves.get(&old) {
+                        value.set_text(&new.to_string());
+                    }
+                }
+            }
+            et_tostring(&node)
+        })
+        .collect()
+}
+
+/// `_vjoy_moves`: the vJoy device numbers the wires follow when an output is put on
+/// another vJoy.
+fn vjoy_moves(
+    outputs: &[Doc],
+    targets: &BTreeMap<String, String>,
+    folder_name: &dyn Fn(&str) -> String,
+) -> BTreeMap<i64, i64> {
+    let mut moves = BTreeMap::new();
+    for output in outputs {
+        let label = dict_of(output.get("pack"));
+        let device = output.get("device").map(py_str).unwrap_or_default();
+        let slug = {
+            let s = first_text(&[label.get("slug")]);
+            if s.is_empty() {
+                folder_name(&device)
+            } else {
+                s
+            }
+        };
+        let old = vjoy_number(&first_text(&[
+            label.get("exportedName"),
+            output.get("device"),
+        ]));
+        let new = vjoy_number(targets.get(&slug).map_or("", String::as_str));
+        if old != 0 && new != 0 && old != new {
+            moves.insert(old, new);
+        }
+    }
+    moves
+}
+
+/// Who an import's writes name in History and the logs.
+pub const WHO: &str = "Export / Import Device";
+
+/// `_shown_path`: `<device folder>\module.json`.
+pub fn shown_path(path: &Path) -> String {
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    match path.parent().and_then(Path::file_name) {
+        Some(parent) => format!("{}\\{name}", parent.to_string_lossy()),
+        None => name,
+    }
+}
+
+// ---- the import --------------------------------------------------------------------
+
+/// What the window's rows picked (`apply_zip`'s `selection`).
+#[derive(Debug, Clone, Default)]
+pub struct Selection {
+    pub items: Vec<String>,
+    /// Output slug -> the module name it is put on.
+    pub outputs: BTreeMap<String, String>,
+    pub create_logical: bool,
+    pub target_guid: String,
+}
+
+/// `apply_zip`'s answer, with what Restore Import needs.
+#[derive(Debug, Clone, Default)]
+pub struct ApplyOutcome {
+    pub ok: bool,
+    pub error: String,
+    pub device: String,
+    pub report: String,
+    /// Every file the import wrote, with what it held before (None: new).
+    pub files: Vec<Written>,
+    pub wires: Option<WiresUndo>,
+}
+
+impl ApplyOutcome {
+    fn fail(error: impl Into<String>) -> ApplyOutcome {
+        ApplyOutcome {
+            error: error.into(),
+            ..ApplyOutcome::default()
+        }
+    }
+}
+
+/// The Device Pack import: [`PackPort`] over a [`PackStore`] and a [`PackWorld`].
+pub struct PackImport<'a> {
+    pub store: &'a dyn PackStore,
+    pub world: &'a dyn PackWorld,
+    /// A new action id (`uuid.uuid4()`).
+    pub new_id: &'a dyn Fn() -> String,
+}
+
+impl<'a> PackImport<'a> {
+    pub fn new(store: &'a dyn PackStore, world: &'a dyn PackWorld) -> PackImport<'a> {
+        PackImport {
+            store,
+            world,
+            new_id: &random_uuid,
+        }
+    }
+
+    fn load(&self, pack: &str) -> Result<Loaded, String> {
+        let bytes = std::fs::read(pack).map_err(|e| format!("This file can't be read ({e})."))?;
+        read_zip(&bytes)
+    }
+
+    fn direction_for(&self, name: &str) -> &'static str {
+        if is_output_name(name) {
+            return "dest";
+        }
+        let path = self.store.module_file(name, "");
+        let doc = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|v| v.as_object().cloned())
+            .unwrap_or_default();
+        if doc
+            .get("direction")
+            .map(py_str)
+            .unwrap_or_default()
+            .trim()
+            .to_lowercase()
+            == "dest"
+        {
+            "dest"
+        } else {
+            "source"
+        }
+    }
+
+    fn read_doc(&self, path: &Path) -> Option<Doc> {
+        if !path.is_file() {
+            return None;
+        }
+        let text = std::fs::read_to_string(path).ok()?;
+        match serde_json::from_str::<Value>(&text).ok()? {
+            Value::Object(map) if !map.is_empty() => Some(map),
+            _ => None,
+        }
+    }
+
+    fn guid_by_name(&self, name: &str, guid: &str) -> String {
+        if !guid.is_empty() {
+            return guid.to_owned();
+        }
+        self.store
+            .match_known_device(name, "")
+            .map(|m| m.guid)
+            .unwrap_or_default()
+    }
+
+    /// `_missing_logical`.
+    fn missing_logical(&self, action_xml: &[String]) -> Vec<MissingLogical> {
+        let mut found: Vec<MissingLogical> = Vec::new();
+        for block in action_xml {
+            let Ok(node) = parse_element(block) else {
+                continue;
+            };
+            if node.attribute("type") != Some("map-to-logical-device") {
+                continue;
+            }
+            let prop = |name: &str| {
+                node.elements()
+                    .filter(|p| p.tag == "property")
+                    .filter(|p| find_text(p, "name").as_deref() == Some(name))
+                    .last()
+                    .and_then(|p| find_text(p, "value"))
+                    .unwrap_or_default()
+            };
+            let kind = prop("logical-input-type").trim().to_lowercase();
+            let uid = prop("logical-input-uid").trim().to_lowercase();
+            let Ok(number) = prop("logical-input-id").trim().parse::<i64>() else {
+                continue;
+            };
+            let entry = (kind.clone(), number, uid);
+            if !kind.is_empty() && !found.contains(&entry) {
+                found.push(entry);
+            }
+        }
+        let mut missing = Vec::new();
+        for (kind, number, uid) in found {
+            if !uid.is_empty() && self.world.logical_by_uid(&uid) {
+                continue;
+            }
+            let Ok(input_type) = InputType::from_name(&kind) else {
+                continue;
+            };
+            if uid.is_empty() && self.world.logical_exists(input_type, number) {
+                continue;
+            }
+            missing.push((kind, number, uid));
+        }
+        missing
+    }
+
+    /// `_missing_osc`: the OSC rows the input blocks are on that OSC's file lacks.
+    fn missing_osc(&self, inputs: &[String], pack_rows: Option<&Value>) -> Vec<Doc> {
+        let by_uid: Vec<(String, Doc)> = pack_rows
+            .and_then(Value::as_array)
+            .map(|rows| {
+                rows.iter()
+                    .filter_map(Value::as_object)
+                    .filter(|r| r.get("uid").is_some_and(truthy))
+                    .map(|r| (py_str(&r["uid"]), r.clone()))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let mut missing: Vec<Doc> = Vec::new();
+        for block in inputs {
+            let Ok(node) = parse_element(block) else {
+                continue;
+            };
+            if !is_osc_block(&node) {
+                continue;
+            }
+            let uid = osc_uid_of_block(&node);
+            let Some((kind, number)) = input_ref(&node) else {
+                continue;
+            };
+            let number_i = i64::try_from(number).unwrap_or(i64::MAX);
+            let (ident, _found) = self.world.osc_resolve(uid.as_deref(), kind, number_i);
+            if ident.is_some() {
+                continue;
+            }
+            let row = by_uid
+                .iter()
+                .rev()
+                .find(|(u, _)| Some(u.as_str()) == uid.as_deref())
+                .map(|(_, r)| r.clone())
+                .unwrap_or_else(|| {
+                    let mut r = Doc::new();
+                    r.insert("uid".into(), uid.clone().map_or(Value::Null, Value::String));
+                    r.insert(
+                        "type".into(),
+                        find_text(&node, "input-type").unwrap_or_default().into(),
+                    );
+                    r.insert("id".into(), number_i.into());
+                    r.insert("label".into(), "".into());
+                    r
+                });
+            if !missing.contains(&row) {
+                missing.push(row);
+            }
+        }
+        missing
+    }
+
+    /// `_resolve_osc_inputs`: OSC input blocks on their inputs' current type and number
+    /// (by permanent id); ones OSC's file doesn't have are left out (named).
+    fn resolve_osc_inputs(&self, inputs: &[String]) -> (Vec<String>, Vec<String>) {
+        let mut out = Vec::new();
+        let mut left = Vec::new();
+        for block in inputs {
+            let Ok(mut node) = parse_element(block) else {
+                out.push(block.clone());
+                continue;
+            };
+            if !is_osc_block(&node) {
+                out.push(block.clone());
+                continue;
+            }
+            let uid = osc_uid_of_block(&node);
+            let Some((kind, number)) = input_ref(&node) else {
+                out.push(block.clone());
+                continue;
+            };
+            let number_i = i64::try_from(number).unwrap_or(i64::MAX);
+            let (ident, found) = self.world.osc_resolve(uid.as_deref(), kind, number_i);
+            match (ident, found) {
+                (Some((ident_type, ident_id)), Some(found)) => {
+                    set_osc_ref(&mut node, &ident_type, ident_id, &found);
+                    out.push(et_tostring(&node));
+                }
+                _ => {
+                    let word = capitalize(&find_text(&node, "input-type").unwrap_or_default());
+                    left.push(format!("{word} {number}"));
+                }
+            }
+        }
+        (out, left)
+    }
+
+    /// `_plan_wires(wires, chosen, limits)`: what importing the ticked modes would write,
+    /// before anything changes.
+    pub fn plan_wires(
+        &self,
+        wires: &Doc,
+        chosen: &HashSet<String>,
+        limits: Option<&Controls>,
+    ) -> Plan {
+        let mut plan = Plan::default();
+        if let Some(modes) = wires.get("modes").and_then(Value::as_array) {
+            for mode in modes.iter().filter_map(Value::as_object) {
+                let name = {
+                    let n = first_text(&[mode.get("name")]);
+                    if n.is_empty() {
+                        "Default".to_owned()
+                    } else {
+                        n
+                    }
+                };
+                if !chosen.contains(&format!("wire:{name}")) {
+                    continue;
+                }
+                plan.modes.push(name.clone());
+                plan.set_count(&name, 0);
+                let blocks = mode.get("inputs").and_then(Value::as_array);
+                for block in blocks.into_iter().flatten() {
+                    let text = py_str(block);
+                    let parsed = parse_element(&text).ok().and_then(|n| input_ref(&n));
+                    let (kind, number) = match parsed {
+                        Some((k, n)) => (k.name().to_owned(), n),
+                        None => (String::new(), 0),
+                    };
+                    if let Some(limits) = limits {
+                        if let Some(has) = limits.get(&kind) {
+                            let present = i64::try_from(number).is_ok_and(|n| has.contains(&n));
+                            if !present {
+                                let label = format!("{} {number}", capitalize(&kind));
+                                if !plan.left_out.contains(&label) {
+                                    plan.left_out.push(label);
+                                }
+                                continue;
+                            }
+                        }
+                    }
+                    plan.inputs.push(text);
+                    let now = plan.count(&name);
+                    plan.set_count(&name, now + 1);
+                }
+            }
+        }
+        let mut by_id: Vec<(String, String)> = Vec::new();
+        for block in wires
+            .get("actions")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let text = py_str(block);
+            let Ok(node) = parse_element(&text) else {
+                continue;
+            };
+            if let Some(aid) = node.attribute("id").filter(|a| !a.is_empty()) {
+                let key = aid.to_lowercase();
+                match by_id.iter_mut().find(|(k, _)| *k == key) {
+                    Some(slot) => slot.1 = text,
+                    None => by_id.push((key, text)),
+                }
+            }
+        }
+        let mut reach: HashSet<String> = HashSet::new();
+        let mut pending: Vec<String> = plan
+            .inputs
+            .iter()
+            .flat_map(|b| uuid_spans(b).into_iter().map(|(_, f)| f.to_lowercase()))
+            .collect();
+        while let Some(aid) = pending.pop() {
+            if reach.contains(&aid) {
+                continue;
+            }
+            let Some((_, block)) = by_id.iter().find(|(k, _)| *k == aid) else {
+                continue;
+            };
+            reach.insert(aid);
+            pending.extend(uuid_spans(block).into_iter().map(|(_, f)| f.to_lowercase()));
+        }
+        plan.actions = by_id
+            .into_iter()
+            .filter(|(aid, _)| reach.contains(aid))
+            .map(|(_, block)| block)
+            .collect();
+        plan.missing_logical = self.missing_logical(&plan.actions);
+        plan.missing_osc = self.missing_osc(&plan.inputs, wires.get("osc"));
+        plan
+    }
+
+    /// `_action_id_moves`: the pack's action ids the profile still holds once the ticked
+    /// modes' wires are gone, each with the new id the import gives it. `draft_held()`
+    /// (actions an open editor holds) is not known here, so none are kept for it.
+    fn action_id_moves(
+        &self,
+        plan: &Plan,
+        tree: &Tree,
+        target_guid: &str,
+        profile: Option<&ProfileModel>,
+    ) -> Vec<(String, String)> {
+        if plan.modes.is_empty() || target_guid.is_empty() {
+            return Vec::new();
+        }
+        let (Some(profile), Some(uid)) = (profile, parse_guid(target_guid)) else {
+            return Vec::new();
+        };
+        let (plan, _tree) = match_modes(profile, plan, tree);
+        let removed: Vec<&Input> = profile
+            .inputs()
+            .filter(|i| i.device_id == uid && plan.modes.iter().any(|m| m == mode_or_default(i)))
+            .collect();
+        let kept: Vec<&Input> = profile
+            .inputs()
+            .filter(|i| !removed.iter().any(|r| std::ptr::eq(*r, *i)))
+            .collect();
+        let keep: HashSet<&str> = reachable(profile.library(), &roots_of(kept.iter().copied()))
+            .into_iter()
+            .collect();
+        let gone: HashSet<String> =
+            reachable(profile.library(), &roots_of(removed.iter().copied()))
+                .into_iter()
+                .filter(|id| !keep.contains(id))
+                .map(normalize_uuid)
+                .collect();
+        let mut moves: Vec<(String, String)> = Vec::new();
+        for block in &plan.actions {
+            for (_, found) in uuid_spans(block) {
+                let key = found.to_lowercase();
+                if moves.iter().any(|(k, _)| *k == key) {
+                    continue;
+                }
+                let has = profile.library().iter().any(|a| {
+                    a.attribute("id")
+                        .is_some_and(|id| normalize_uuid(id) == normalize_uuid(found))
+                });
+                if has && !gone.contains(&normalize_uuid(found)) {
+                    moves.push((key, (self.new_id)()));
+                }
+            }
+        }
+        moves
+    }
+
+    /// `_ensure_modes`: creates the modes that aren't in the profile, under their parent
+    /// from the pack (a parent that isn't here: under Default).
+    fn ensure_modes(
+        &self,
+        profile: &mut ProfileModel,
+        names: &[String],
+        tree: &Tree,
+        notes: &mut Vec<String>,
+    ) -> Result<Vec<String>, String> {
+        fn ensure(
+            profile: &mut ProfileModel,
+            name: &str,
+            chain: &[String],
+            names: &[String],
+            tree: &Tree,
+            notes: &mut Vec<String>,
+            created: &mut Vec<String>,
+        ) -> Result<(), String> {
+            if profile.mode_exists(name) || chain.iter().any(|c| c == name) {
+                return Ok(());
+            }
+            let mut parent = tree_get(tree, name).unwrap_or("").to_owned();
+            if !parent.is_empty()
+                && !profile.mode_exists(&parent)
+                && (names.contains(&parent) || tree_get(tree, &parent).is_some())
+            {
+                let mut deeper = chain.to_vec();
+                deeper.push(name.to_owned());
+                ensure(profile, &parent, &deeper, names, tree, notes, created)?;
+            }
+            if !parent.is_empty() && !profile.mode_exists(&parent) {
+                let fallback = if profile.mode_exists("Default") {
+                    "Default"
+                } else {
+                    ""
+                };
+                let place = if fallback.is_empty() {
+                    "at the top.".to_owned()
+                } else {
+                    format!("under {fallback}.")
+                };
+                notes.push(format!(
+                    "{parent} isn't in this profile, so {name} was put {place}"
+                ));
+                parent = fallback.to_owned();
+            }
+            profile.add_mode(name).map_err(|e| e.to_string())?;
+            if !parent.is_empty() {
+                profile
+                    .set_parent(name, Some(&parent))
+                    .map_err(|e| e.to_string())?;
+            }
+            created.push(name.to_owned());
+            Ok(())
+        }
+        let mut created = Vec::new();
+        for name in names {
+            ensure(profile, name, &[], names, tree, notes, &mut created)?;
+        }
+        if !created.is_empty() {
+            notes.push(format!("Created {}.", created.join(", ")));
+        }
+        Ok(created)
+    }
+
+    /// `_apply_wires`: replaces the device's wires and actions in each ticked mode with
+    /// the pack's. Returns the notes and what Restore Import needs. All or nothing: when a
+    /// step fails the inputs, modes and Logical Device inputs are put back as they were.
+    #[allow(clippy::too_many_arguments)]
+    fn apply_wires(
+        &self,
+        plan: &Plan,
+        tree: &Tree,
+        target_guid: &str,
+        target_name: &str,
+        moves: &BTreeMap<i64, i64>,
+        create_logical: bool,
+        profile: Option<&mut ProfileModel>,
+        id_moves: &[(String, String)],
+    ) -> (Vec<String>, Option<WiresUndo>) {
+        if plan.modes.is_empty() {
+            return (Vec::new(), None);
+        }
+        if target_guid.is_empty() {
+            return (
+                vec!["The wires were not written. This name has no device id.".into()],
+                None,
+            );
+        }
+        let Some(profile) = profile else {
+            return (
+                vec!["The wires were not written. No profile is open.".into()],
+                None,
+            );
+        };
+        let Some(uid) = parse_guid(target_guid) else {
+            return (
+                vec!["The wires were not written. This name has no device id.".into()],
+                None,
+            );
+        };
+        let mut notes: Vec<String> = Vec::new();
+        let (plan, tree) = match_modes(profile, plan, tree);
+        let action_xml = swap_ids(&retarget_vjoy(&plan.actions, moves), id_moves);
+        let mut created_logical: Vec<String> = Vec::new();
+        let mut made_names: Vec<String> = Vec::new();
+        let mut failure: Option<String> = None;
+        if !plan.missing_logical.is_empty() && create_logical {
+            for (kind, number, pack_uid) in &plan.missing_logical {
+                let uid_arg = (!pack_uid.is_empty()).then_some(pack_uid.as_str());
+                let made = InputType::from_name(kind)
+                    .map_err(|e| e.to_string())
+                    .and_then(|t| self.world.logical_create(t, *number, uid_arg));
+                match made {
+                    Ok((made_uid, made_id)) => {
+                        created_logical.push(made_uid);
+                        made_names.push(format!("{} {made_id}", capitalize(kind)));
+                    }
+                    Err(e) => {
+                        failure = Some(e);
+                        break;
+                    }
+                }
+            }
+            if failure.is_none() {
+                notes.push(format!(
+                    "Created on the Logical Device: {}.",
+                    made_names.join(", ")
+                ));
+            }
+        } else if !plan.missing_logical.is_empty() {
+            notes.push(format!(
+                "These wires send to Logical Device inputs that don't exist here, so they do \
+                 nothing until you add them: {}.",
+                plan.missing_logical
+                    .iter()
+                    .map(|(k, n, _)| format!("{} {n}", capitalize(k)))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+        }
+        if let Some(e) = failure {
+            for made in &created_logical {
+                self.world.logical_remove(made);
+            }
+            return (vec![not_written(&e)], None);
+        }
+        let mut created_osc: Vec<String> = Vec::new();
+        for row in &plan.missing_osc {
+            if let Some(made) = self.world.osc_create(row) {
+                created_osc.push(made);
+            }
+        }
+        if !created_osc.is_empty() {
+            let shown: Vec<String> = plan
+                .missing_osc
+                .iter()
+                .filter(|r| {
+                    r.get("uid")
+                        .is_some_and(|u| created_osc.contains(&py_str(u)))
+                })
+                .map(|r| first_text(&[r.get("label"), r.get("uid")]))
+                .collect();
+            notes.push(format!("Added to OSC: {}.", shown.join(", ")));
+        }
+        let (osc_inputs, osc_left) = self.resolve_osc_inputs(&swap_ids(&plan.inputs, id_moves));
+        if !osc_left.is_empty() {
+            notes.push(format!(
+                "These wires are on OSC inputs that aren't here, so they were left out: {}.",
+                osc_left.join(", ")
+            ));
+        }
+        // From here the profile changes; every step after is undone together.
+        let mut probe = notes.clone();
+        let created_modes = match self.ensure_modes(profile, &plan.modes, &tree, &mut probe) {
+            Ok(created) => {
+                notes = probe;
+                created
+            }
+            Err(e) => {
+                for made in &created_logical {
+                    self.world.logical_remove(made);
+                }
+                return (vec![not_written(&e)], None);
+            }
+        };
+        let removed_keys: Vec<InputKey> = profile
+            .inputs()
+            .filter(|i| i.device_id == uid && plan.modes.iter().any(|m| m == mode_or_default(i)))
+            .map(key_of)
+            .collect();
+        let had = removed_keys
+            .iter()
+            .filter(|k| profile.input(k).is_some_and(|i| !i.bindings.is_empty()))
+            .count();
+        let restore: Vec<InputBack> = removed_keys
+            .iter()
+            .map(|key| {
+                let snapshot = profile.input_snapshot(key);
+                let xml = if snapshot.is_some() {
+                    None
+                } else {
+                    profile.input(key).map(input_xml)
+                };
+                InputBack {
+                    key: key.clone(),
+                    snapshot,
+                    xml,
+                }
+            })
+            .collect();
+        profile.drop_inputs(&uid, &removed_keys);
+        let added = match profile.add_inputs(&uid, &osc_inputs, &action_xml, true) {
+            Ok(added) => added,
+            Err(e) => {
+                put_inputs_back(profile, &uid, &restore, &[]);
+                for mode in created_modes.iter().rev() {
+                    let _ = profile.delete_mode(mode);
+                }
+                for made in &created_logical {
+                    self.world.logical_remove(made);
+                }
+                return (vec![not_written(&e.to_string())], None);
+            }
+        };
+        if !profile
+            .document()
+            .devices
+            .iter()
+            .any(|d| d.device_id == uid)
+        {
+            profile.remember_device(&uid, target_name);
+        }
+        for mode in &plan.modes {
+            let count = plan.count(mode);
+            let noun = if count == 1 { "wire" } else { "wires" };
+            notes.insert(0, format!("{mode}: {count} {noun} from the file."));
+        }
+        notes.insert(
+            0,
+            format!(
+                "Replaced the wires of {target_name} in {} ({had} {} had actions here). Save the \
+                 profile to keep them.",
+                plan.modes.join(", "),
+                if had == 1 { "control" } else { "controls" }
+            ),
+        );
+        if !plan.left_out.is_empty() {
+            notes.push(format!(
+                "Left out wires for controls {target_name} doesn't have: {}.",
+                plan.left_out.join(", ")
+            ));
+        }
+        if !created_logical.is_empty() {
+            if let Err(e) = self.world.logical_save() {
+                notes.push(format!("The Logical Device file could not be saved: {e}"));
+            }
+        }
+        if !created_osc.is_empty() {
+            if let Err(e) = self.world.osc_save() {
+                notes.push(format!("OSC's file could not be saved: {e}"));
+            }
+        }
+        (
+            notes,
+            Some(WiresUndo {
+                uid,
+                restore,
+                added,
+                modes: created_modes,
+                logical: created_logical,
+                osc: created_osc,
+            }),
+        )
+    }
+}
+
+fn not_written(why: &str) -> String {
+    format!("The wires were not written, and nothing in the profile was changed. {why}")
+}
+
+/// `_put_inputs_back`: the imported inputs go, the replaced ones come back.
+pub fn put_inputs_back(
+    profile: &mut ProfileModel,
+    uid: &str,
+    restore: &[InputBack],
+    added: &[InputKey],
+) {
+    if !added.is_empty() {
+        profile.drop_inputs(uid, added);
+    }
+    for back in restore {
+        match (&back.snapshot, &back.xml) {
+            (Some(snapshot), _) => {
+                let _ = profile.put_input(&back.key, Some(snapshot), false);
+            }
+            (None, Some(xml)) => {
+                let _ = profile.add_inputs(uid, std::slice::from_ref(xml), &[], false);
+            }
+            (None, None) => {}
+        }
+    }
+}
+
+// ---- merging a module file ---------------------------------------------------------
+
+fn skeleton(name: &str, direction: &str, guid: &str) -> Doc {
+    let mut claim = Doc::new();
+    for key in ["buttons", "axes", "hats", "keys"] {
+        claim.insert(key.into(), Value::Array(Vec::new()));
+    }
+    claim.insert("friendly".into(), Value::Object(Doc::new()));
+    let mut doc = Doc::new();
+    doc.insert("kind".into(), "control.hardware".into());
+    doc.insert("device".into(), name.into());
+    doc.insert("direction".into(), direction.into());
+    doc.insert("claim".into(), Value::Object(claim));
+    doc.insert("nodes".into(), Value::Array(Vec::new()));
+    if !guid.is_empty() {
+        doc.insert("boundName".into(), name.into());
+        doc.insert("boundGuidLocal".into(), guid.into());
+    }
+    doc
+}
+
+fn ids_value(set: &BTreeSet<i64>) -> Value {
+    Value::Array(set.iter().map(|n| Value::from(*n)).collect())
+}
+
+/// `_copy_names_onto_nodes`.
+/// Python raises on a `hwId` that is not a number, and so does this (the import fails with
+/// the exception's message).
+fn copy_names_onto_nodes(nodes: &mut [Value], names: &Doc) -> Result<(), String> {
+    for node in nodes.iter_mut() {
+        if !node.is_object() {
+            continue;
+        }
+        let kind = node.get("kind").map(py_str).unwrap_or_default();
+        let word = friendly_kind(&kind);
+        if !word.is_empty() {
+            if let Some(raw) = node.get("hwId").filter(|v| !v.is_null()) {
+                let n = py_int_strict(raw)?;
+                let label = names
+                    .get(&format!("{word}:{n}"))
+                    .filter(|v| truthy(v))
+                    .map(py_str)
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
+                if !label.is_empty() {
+                    node["friendly"] = label.into();
+                }
+            }
+        }
+        let snapshot = node.clone();
+        if let Some(members) = node.get_mut("members").and_then(Value::as_array_mut) {
+            for member in members.iter_mut() {
+                if !member.is_object() {
+                    continue;
+                }
+                let Some(raw) = member.get("hwId").filter(|v| !v.is_null()) else {
+                    continue;
+                };
+                let n = py_int_strict(raw)?;
+                let word = friendly_kind(member_kind(&snapshot, member));
+                let label = names
+                    .get(&format!("{word}:{n}"))
+                    .filter(|v| truthy(v))
+                    .map(py_str)
+                    .unwrap_or_default()
+                    .trim()
+                    .to_owned();
+                if !label.is_empty() {
+                    member["friendly"] = label.into();
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+impl<'a> PackImport<'a> {
+    fn is_kind(&self, guid: &str, kind: &str) -> bool {
+        !guid.is_empty() && self.store.device_kind(guid, "") == kind
+    }
+
+    /// `_merge_module`: the module file after the ticked pieces replace what is here
+    /// (checked controls are added, 08 Q3). `limits`: the controls the device has (None:
+    /// not known); others are left out.
+    #[allow(clippy::too_many_arguments)]
+    pub fn merge_module(
+        &self,
+        existing: Option<&Doc>,
+        incoming: &Doc,
+        chosen: &HashSet<String>,
+        prefix: &str,
+        name: &str,
+        guid: &str,
+        limits: Option<&Controls>,
+    ) -> Result<(Doc, Vec<String>), String> {
+        let pack = dict_of(incoming.get("pack"));
+        let exported = first_text(&[pack.get("exportedName")]);
+        let exported = if exported.is_empty() {
+            name.to_owned()
+        } else {
+            exported
+        };
+        let direction = doc_direction(incoming, &exported);
+        let mut base = match existing {
+            Some(doc) => doc.clone(),
+            None => skeleton(name, direction, guid),
+        };
+        base.insert("kind".into(), "control.hardware".into());
+        base.insert("device".into(), name.into());
+        base.insert(
+            "direction".into(),
+            if direction == "dest" {
+                "dest"
+            } else {
+                "source"
+            }
+            .into(),
+        );
+        if !guid.is_empty() {
+            base.insert("boundName".into(), name.into());
+            base.insert("boundGuidLocal".into(), guid.into());
+        }
+        let has = |piece: &str| chosen.contains(&format!("{prefix}{piece}"));
+        let mut notes: Vec<String> = Vec::new();
+        // `_claim(base)` is the file's own dict, or a detached one when the file has none.
+        let attached = base.get("claim").is_some_and(Value::is_object);
+        let mut claim = dict_of(base.get("claim"));
+        for key in ["buttons", "axes", "hats", "keys"] {
+            claim
+                .entry(key.to_owned())
+                .or_insert_with(|| Value::Array(Vec::new()));
+        }
+        claim
+            .entry("friendly".to_owned())
+            .or_insert_with(|| Value::Object(Doc::new()));
+        let (mut buttons, mut axes, mut hats) = {
+            let probe = {
+                let mut d = Doc::new();
+                d.insert("claim".into(), Value::Object(claim.clone()));
+                d
+            };
+            checked_ids(&probe)
+        };
+        let (mut in_buttons, mut in_axes, mut in_hats) = checked_ids(incoming);
+        if let (Some(limits), true) = (limits, has("checks")) {
+            let allowed = |kind: &str, own: &BTreeSet<i64>| -> HashSet<i64> {
+                match limits.get(kind) {
+                    Some(set) => set.clone(),
+                    None => own.iter().copied().collect(),
+                }
+            };
+            let (hb, ha, hh) = (
+                allowed("button", &in_buttons),
+                allowed("axis", &in_axes),
+                allowed("hat", &in_hats),
+            );
+            let mut left_out: Vec<String> = Vec::new();
+            left_out.extend(
+                in_buttons
+                    .iter()
+                    .filter(|n| !hb.contains(n))
+                    .map(|n| format!("Button {n}")),
+            );
+            left_out.extend(
+                in_axes
+                    .iter()
+                    .filter(|n| !ha.contains(n))
+                    .map(|n| format!("Axis {n}")),
+            );
+            left_out.extend(
+                in_hats
+                    .iter()
+                    .filter(|n| !hh.contains(n))
+                    .map(|n| format!("Hat {n}")),
+            );
+            in_buttons.retain(|n| hb.contains(n));
+            in_axes.retain(|n| ha.contains(n));
+            in_hats.retain(|n| hh.contains(n));
+            if !left_out.is_empty() {
+                notes.push(format!(
+                    "Left out controls {name} doesn't have: {}.",
+                    left_out.join(", ")
+                ));
+            }
+        }
+        if has("checks") {
+            buttons.extend(in_buttons);
+            axes.extend(in_axes);
+            hats.extend(in_hats);
+        }
+        claim.insert("buttons".into(), ids_value(&buttons));
+        claim.insert("axes".into(), ids_value(&axes));
+        claim.insert("hats".into(), ids_value(&hats));
+        let incoming_names = dict_of(dict_of(incoming.get("claim")).get("friendly"));
+        if has("names") {
+            let mut written = 0;
+            let mut skipped = 0;
+            let friendly = claim
+                .entry("friendly".to_owned())
+                .or_insert_with(|| Value::Object(Doc::new()));
+            if !friendly.is_object() {
+                *friendly = Value::Object(Doc::new());
+            }
+            let friendly = friendly.as_object_mut().unwrap_or_else(|| unreachable!());
+            for (kind, allowed) in [("button", &buttons), ("axis", &axes), ("hat", &hats)] {
+                for (key, label) in &incoming_names {
+                    let Some(rest) = key.strip_prefix(&format!("{kind}:")) else {
+                        continue;
+                    };
+                    let Some(number) = py_int(&Value::String(rest.to_owned())) else {
+                        continue;
+                    };
+                    if !allowed.contains(&number) {
+                        skipped += 1;
+                        continue;
+                    }
+                    friendly.insert(format!("{kind}:{number}"), label.clone());
+                    written += 1;
+                }
+            }
+            if self.is_kind(guid, "osc") {
+                for (key, label) in &incoming_names {
+                    if key.starts_with(OSC_NAME) {
+                        friendly.insert(key.clone(), label.clone());
+                        written += 1;
+                    }
+                }
+            }
+            for (key, label) in &incoming_names {
+                if key.starts_with(KEY_NAME) {
+                    friendly.insert(key.clone(), label.clone());
+                    written += 1;
+                }
+            }
+            if skipped > 0 {
+                notes.push("Names for controls that are not checked were left out.".into());
+            }
+            if written == 0 && skipped > 0 {
+                notes.push("No friendly names were written.".into());
+            }
+        }
+        if has("calibration") {
+            if let Some(incoming_cal) = incoming.get("calibration").and_then(Value::as_object) {
+                let mut stored = dict_of(base.get("calibration"));
+                let mut unusable: Vec<String> = Vec::new();
+                for (key, value) in incoming_cal {
+                    let Some(number) = py_int(&Value::String(key.clone())) else {
+                        continue;
+                    };
+                    if !axes.contains(&number) {
+                        continue;
+                    }
+                    if Curve::from_value(value).is_none() {
+                        unusable.push(format!("Axis {number}"));
+                        continue;
+                    }
+                    stored.insert(number.to_string(), value.clone());
+                }
+                if !unusable.is_empty() {
+                    notes.push(format!(
+                        "Calibration that can't be used was left out: {}.",
+                        unusable.join(", ")
+                    ));
+                }
+                base.insert("calibration".into(), Value::Object(stored));
+            }
+        }
+        if has("view") {
+            if let Some(view) = incoming.get("view").filter(|v| v.is_object()) {
+                base.insert("view".into(), view.clone());
+                let mut missing: BTreeSet<String> = BTreeSet::new();
+                for key in ["padAX", "padAY", "padBX", "padBY"] {
+                    let Some(number) = view.get(key).and_then(py_int) else {
+                        continue;
+                    };
+                    if number != 0 && !axes.contains(&number) {
+                        missing.insert(format!("Axis {number}"));
+                    }
+                }
+                if let Some(meters) = view
+                    .get("meters")
+                    .filter(|v| truthy(v))
+                    .and_then(Value::as_array)
+                {
+                    for item in meters {
+                        let Some(number) = py_int(item) else { continue };
+                        if number != 0 && !axes.contains(&number) {
+                            missing.insert(format!("Axis {number}"));
+                        }
+                    }
+                }
+                if !missing.is_empty() {
+                    let noun = if missing.len() == 1 {
+                        "that axis is"
+                    } else {
+                        "those axes are"
+                    };
+                    notes.push(format!(
+                        "The Output View Appearance points at {}, and {noun} not checked.",
+                        missing.into_iter().collect::<Vec<_>>().join(", ")
+                    ));
+                }
+            }
+        }
+        if has("groups") {
+            if let Some(layout) = incoming.get(LAYOUT_KEY).filter(|v| v.is_object()) {
+                base.insert(LAYOUT_KEY.into(), normalize_layout(layout));
+            }
+        }
+        let in_image = device_image_ref(incoming);
+        if has("image") && !in_image.is_empty() {
+            base.insert(DEVICE_IMAGE_KEY.into(), in_image.into());
+        }
+        let every: Vec<Value> = base
+            .get("nodes")
+            .and_then(Value::as_array)
+            .map(|n| n.iter().filter(|v| v.is_object()).cloned().collect())
+            .unwrap_or_default();
+        let (base_bg, mut nodes): (Vec<Value>, Vec<Value>) =
+            every.into_iter().partition(is_background);
+        let copied: Vec<Value> = incoming
+            .get("nodes")
+            .and_then(Value::as_array)
+            .map(|n| n.iter().filter(|v| v.is_object()).cloned().collect())
+            .unwrap_or_default();
+        let (mut in_bg, mut incoming_nodes): (Vec<Value>, Vec<Value>) =
+            copied.into_iter().partition(is_background);
+        if has("layout") {
+            let mut missing_picture = false;
+            for node in incoming_nodes.iter_mut().chain(in_bg.iter_mut()) {
+                if !is_picture(node) {
+                    continue;
+                }
+                let arc = path_name(&node.get("src").map(py_str).unwrap_or_default());
+                if !arc.is_empty() && !chosen.contains(&format!("pic:{arc}")) {
+                    missing_picture = true;
+                    if let Some(map) = node.as_object_mut() {
+                        map.shift_remove("src");
+                        map.shift_remove("srcUrl");
+                        map.shift_remove("lookUrl");
+                    }
+                }
+            }
+            if missing_picture {
+                notes.push(
+                    "The map uses a picture that was not ticked. That picture was left out.".into(),
+                );
+            }
+            let mut covered: BTreeSet<(String, i64)> = BTreeSet::new();
+            let mut incoming_ids: Vec<Value> = Vec::new();
+            for node in &incoming_nodes {
+                covered.extend(node_controls(node));
+                if let Some(id) = node.get("id").filter(|v| truthy(v)) {
+                    incoming_ids.push(id.clone());
+                }
+            }
+            let mut consumed = false;
+            let mut merged_nodes: Vec<Value> = Vec::new();
+            for node in nodes {
+                let same_id = node.get("id").is_some_and(|id| incoming_ids.contains(id));
+                let overlaps = node_controls(&node).intersection(&covered).next().is_some();
+                if same_id || overlaps {
+                    if !consumed {
+                        merged_nodes.extend(incoming_nodes.iter().cloned());
+                        consumed = true;
+                    }
+                    continue;
+                }
+                merged_nodes.push(node);
+            }
+            if !consumed {
+                merged_nodes.extend(incoming_nodes.iter().cloned());
+            }
+            nodes = merged_nodes;
+        }
+        let mut all: Vec<Value> = if has("layout") && !in_bg.is_empty() {
+            in_bg
+        } else {
+            base_bg
+        };
+        all.extend(nodes);
+        let mut nodes = all;
+        if has("names") && has("layout") {
+            copy_names_onto_nodes(&mut nodes, &dict_of(claim.get("friendly")))?;
+        }
+        base.insert("nodes".into(), Value::Array(nodes));
+        let in_ui = dict_of(incoming.get("ui"));
+        for (row, keys) in [("mapview", &MAP_VIEW_KEYS[..]), ("print", &PRINT_KEYS[..])] {
+            if !has(row) || !keys.iter().any(|k| in_ui.contains_key(*k)) {
+                continue;
+            }
+            let mut ui = dict_of(base.get("ui"));
+            for key in keys {
+                match in_ui.get(*key) {
+                    Some(v) => {
+                        ui.insert((*key).to_owned(), v.clone());
+                    }
+                    None => {
+                        ui.shift_remove(*key);
+                    }
+                }
+            }
+            base.insert("ui".into(), Value::Object(ui));
+        }
+        if has("logical") && self.is_kind(guid, "logical_device") {
+            if let Some(layout) = incoming.get(LOGICAL_KEY).filter(|v| v.is_object()) {
+                base.insert(LOGICAL_KEY.into(), layout.clone());
+            }
+        }
+        if has("osc") && self.is_kind(guid, "osc") {
+            for key in OSC_KEYS {
+                if let Some(v) = incoming.get(key) {
+                    base.insert(key.into(), v.clone());
+                }
+            }
+        }
+        if attached {
+            base.insert("claim".into(), Value::Object(claim));
+        }
+        base.shift_remove("pack");
+        Ok((base, notes))
+    }
+}
+
+// ---- writing files ------------------------------------------------------------------
+
+impl<'a> PackImport<'a> {
+    /// `store.unique_archive(path, stem)`: a free `<folder>/imported/<stem> <stamp>.json`.
+    fn unique_archive(&self, folder: &Path, stem: &str) -> PathBuf {
+        let stamp = self.store.archive_stamp();
+        let base = folder.join(IMPORTED);
+        let mut found = base.join(format!("{stem} {stamp}.json"));
+        let mut number = 2;
+        while found.exists() {
+            found = base.join(format!("{stem} {stamp}_{number}.json"));
+            number += 1;
+        }
+        found
+    }
+
+    /// `_archive_picture`: a free `<folder>/imported/pictures/<stem> <stamp><ext>`.
+    fn archive_picture(&self, base: &Path, dest: &Path) -> PathBuf {
+        let folder = base.join(IMPORTED).join(PICTURES);
+        let stamp = self.store.archive_stamp();
+        let name = dest
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let (stem, ext) = (stem_of(&name).to_owned(), suffix_of(&name).to_owned());
+        let mut path = folder.join(format!("{stem} {stamp}{ext}"));
+        let mut number = 2;
+        while path.exists() {
+            path = folder.join(format!("{stem} {stamp}_{number}{ext}"));
+            number += 1;
+        }
+        path
+    }
+
+    /// `_write_module`: writes one module file, keeping the previous one in its device
+    /// folder's `imported/`. Returns the backup's name ("" for a new file).
+    fn write_module(
+        &self,
+        dest: &Path,
+        merged: &Doc,
+        record: &mut Vec<Written>,
+    ) -> io::Result<String> {
+        let previous = if dest.is_file() {
+            Some(std::fs::read(dest)?)
+        } else {
+            None
+        };
+        let mut backup_name = String::new();
+        if let Some(previous) = &previous {
+            let folder = dest.parent().unwrap_or_else(|| Path::new(""));
+            let backup = self.unique_archive(folder, "module");
+            self.store.replace(&backup, previous, false)?;
+            backup_name = backup
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+        }
+        record.push((dest.to_path_buf(), previous));
+        self.store
+            .replace(dest, module_text(merged).as_bytes(), false)?;
+        Ok(backup_name)
+    }
+
+    /// `_write_pictures`: writes the ticked pictures the doc names into the device
+    /// folder's `pictures/`, keeping each one it overwrites in `imported/` (08 S73), and
+    /// points the doc's refs at them.
+    fn write_pictures(
+        &self,
+        base: &Path,
+        files: &Pictures,
+        chosen: &HashSet<String>,
+        doc: &mut Doc,
+        record: &mut Vec<Written>,
+        image: bool,
+    ) -> io::Result<BTreeMap<String, String>> {
+        let mut written: BTreeMap<String, String> = BTreeMap::new();
+        let folder = base.join(PICTURES);
+        let mut wanted: HashSet<String> = chosen
+            .iter()
+            .filter_map(|i| i.strip_prefix("pic:").map(str::to_owned))
+            .collect();
+        let mut used: HashSet<String> = HashSet::new();
+        let nodes = doc
+            .get("nodes")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        for node in nodes.iter().filter(|n| n.is_object()) {
+            let name = path_name(&node.get("src").map(py_str).unwrap_or_default());
+            if !name.is_empty() {
+                used.insert(name);
+            }
+        }
+        let image_arc = if image {
+            path_name(&device_image_ref(doc))
+        } else {
+            String::new()
+        };
+        if !image_arc.is_empty() {
+            wanted.insert(image_arc.clone());
+            used.insert(image_arc.clone());
+        }
+        for (arc, data) in files.iter() {
+            if arc.replace('\\', "/").contains('/') {
+                continue;
+            }
+            if !wanted.contains(arc) || !used.contains(arc) {
+                continue;
+            }
+            let dest = folder.join(safe_picture_name(arc, arc));
+            let previous = if dest.is_file() {
+                Some(std::fs::read(&dest)?)
+            } else {
+                None
+            };
+            record.push((dest.clone(), previous.clone()));
+            if let Some(previous) = &previous {
+                self.store
+                    .replace(&self.archive_picture(base, &dest), previous, false)?;
+            }
+            self.store.put_picture_at(&dest, data)?;
+            written.insert(
+                arc.clone(),
+                dest.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            );
+        }
+        if let Some(nodes) = doc.get_mut("nodes").and_then(Value::as_array_mut) {
+            for node in nodes.iter_mut().filter(|n| n.is_object()) {
+                let key = path_name(&node.get("src").map(py_str).unwrap_or_default());
+                if let Some(file) = written.get(&key) {
+                    node["src"] = picture_ref(file).into();
+                }
+            }
+        }
+        if let Some(file) = written.get(&image_arc) {
+            doc.insert(DEVICE_IMAGE_KEY.into(), picture_ref(file).into());
+        }
+        self.take_device_photo(base, files, doc, record)?;
+        Ok(written)
+    }
+
+    /// `_take_device_photo`: the pack's background picture goes in the device folder when
+    /// it matches the background the import leaves (08 S75).
+    fn take_device_photo(
+        &self,
+        base: &Path,
+        files: &Pictures,
+        doc: &Doc,
+        record: &mut Vec<Written>,
+    ) -> io::Result<()> {
+        let Some(data) = files.get(DEVICE_PHOTO).filter(|d| !d.is_empty()) else {
+            return Ok(());
+        };
+        let visible = doc.get("nodes").and_then(Value::as_array).is_some_and(|n| {
+            n.iter()
+                .any(|v| is_background(v) && !v.get("hidden").is_some_and(truthy))
+        });
+        if !visible || !self.store.photo_key_matches(data, doc, base) {
+            return Ok(());
+        }
+        let dest = base.join(PICTURES).join(DEVICE_PHOTO);
+        let previous = if dest.is_file() {
+            Some(std::fs::read(&dest)?)
+        } else {
+            None
+        };
+        record.push((dest, previous));
+        self.store.write_device_photo(base, data)
+    }
+
+    /// `_put_back`: puts files back as they were before a failed import wrote them.
+    fn put_back(&self, files: &[Written]) {
+        for (path, previous) in files.iter().rev() {
+            let _ = match previous {
+                None => self.store.delete_path(path),
+                Some(bytes) => self.store.replace(path, bytes, true),
+            };
+        }
+    }
+}
+
+fn picture_is_input(item: &str, doc: &Doc) -> bool {
+    let arc = item.strip_prefix("pic:").unwrap_or("");
+    doc.get("nodes")
+        .and_then(Value::as_array)
+        .is_some_and(|nodes| {
+            nodes.iter().any(|n| {
+                n.is_object() && path_name(&n.get("src").map(py_str).unwrap_or_default()) == arc
+            })
+        })
+}
+
+fn damaged_text(path: &Path, reason: &str) -> String {
+    format!(
+        "Nothing was imported: the module file {} is damaged ({reason}). Choose Start Fresh on \
+         the device's card first (the damaged file is kept).",
+        shown_path(path)
+    )
+}
+
+impl<'a> PackImport<'a> {
+    /// `apply_zip(path, target_name, selection, profile, record_undo=False, fresh,
+    /// target_guid)` over the pack file's bytes. Imports the ticked pieces onto
+    /// `target_name`; `profile` is the profile the wires go into (None: none is open).
+    /// The caller records the undo from the answer's `files` and `wires`.
+    pub fn apply_zip(
+        &self,
+        bytes: &[u8],
+        target_name: &str,
+        selection: &Selection,
+        profile: Option<&mut ProfileModel>,
+        fresh: bool,
+        target_guid: &str,
+    ) -> ApplyOutcome {
+        let mut target = collapse(target_name);
+        let target_guid = {
+            let given = target_guid.trim();
+            if given.is_empty() {
+                selection.target_guid.trim().to_owned()
+            } else {
+                given.to_owned()
+            }
+        };
+        if target.is_empty() {
+            return ApplyOutcome::fail("Choose the device this file is for.");
+        }
+        let loaded = match read_zip(bytes) {
+            Ok(l) => l,
+            Err(e) => return ApplyOutcome::fail(e),
+        };
+        let doc = &loaded.doc;
+        let newer = too_new(doc);
+        if !newer.is_empty() {
+            return ApplyOutcome::fail(newer);
+        }
+        let label = pack_label(doc);
+        let exported = first_text(&[label.get("exportedName"), doc.get("device")])
+            .trim()
+            .to_owned();
+        if exported.is_empty() {
+            return ApplyOutcome::fail("This file has no device name.");
+        }
+        let doc_dir = doc_direction(doc, &exported);
+        if doc_dir != self.direction_for(&target) {
+            return ApplyOutcome::fail(if doc_dir == "dest" {
+                "A vJoy file cannot be copied onto a stick."
+            } else {
+                "A stick file cannot be copied onto a vJoy."
+            });
+        }
+        let chosen: HashSet<String> = selection.items.iter().cloned().collect();
+        if chosen.is_empty() {
+            return ApplyOutcome::fail("Choose at least one piece to import.");
+        }
+        let mut found = self.store.match_known_device(&target, &target_guid);
+        if !target_guid.is_empty() {
+            if found.is_none() {
+                found = Some(KnownDevice {
+                    name: target.clone(),
+                    guid: target_guid.clone(),
+                    connected: false,
+                });
+            }
+            if let Some(m) = &found {
+                if !m.name.is_empty() {
+                    target = m.name.clone();
+                }
+            }
+        }
+        let guid = found.map(|m| m.guid).unwrap_or_default();
+        let limits = device_limits(&self.store.live_devices(), &guid);
+        let tree = tree_of(&loaded.wires);
+        let id_moves = {
+            let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+            self.action_id_moves(&plan, &tree, &guid, profile.as_deref())
+        };
+        let mut notes: Vec<String> = Vec::new();
+        let mut files: Vec<Written> = Vec::new();
+        let touches_input = INPUT_KEYS.iter().any(|k| chosen.contains(*k))
+            || chosen
+                .iter()
+                .any(|i| i.starts_with("pic:") && picture_is_input(i, doc));
+        let arg_guid = if target_guid.is_empty() {
+            ""
+        } else {
+            guid.as_str()
+        };
+        if touches_input {
+            let dest = self
+                .store
+                .module_file(&target, &self.guid_by_name(&target, arg_guid));
+            let damaged = self.store.damage_of(&dest);
+            if !damaged.is_empty() {
+                return ApplyOutcome::fail(damaged_text(&dest, &damaged));
+            }
+            let existing = if fresh { None } else { self.read_doc(&dest) };
+            let incoming = feedback_moved(doc, &id_moves);
+            let (mut merged, merged_notes) = match self.merge_module(
+                existing.as_ref(),
+                &incoming,
+                &chosen,
+                "in.",
+                &target,
+                &guid,
+                limits.as_ref(),
+            ) {
+                Ok(done) => done,
+                Err(e) => return ApplyOutcome::fail(e),
+            };
+            let wrote = (|| -> io::Result<(PathBuf, String)> {
+                let base = self
+                    .store
+                    .ensure_device_dir(&target, &self.guid_by_name(&target, arg_guid))?;
+                let dest = base.join(crate::modules::MODULE_FILE);
+                self.write_pictures(
+                    &base,
+                    &loaded.files,
+                    &chosen,
+                    &mut merged,
+                    &mut files,
+                    chosen.contains("in.image"),
+                )?;
+                let backup = self.write_module(&dest, &merged, &mut files)?;
+                Ok((dest, backup))
+            })();
+            let (dest, backup_name) = match wrote {
+                Ok(done) => done,
+                Err(_) => {
+                    // The pictures written for it go back too.
+                    self.put_back(&files);
+                    return ApplyOutcome::fail(
+                        "The module file or its pictures could not be written, so nothing was \
+                         replaced.",
+                    );
+                }
+            };
+            notes.push(format!("Saved {} for {target}.", shown_path(&dest)));
+            let folder_name = dest
+                .parent()
+                .and_then(Path::file_name)
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            notes.push(if backup_name.is_empty() {
+                "A new file was created.".to_owned()
+            } else {
+                format!("The previous file was kept as {folder_name}\\imported\\{backup_name}.")
+            });
+            notes.extend(merged_notes);
+        }
+        for output in &loaded.outputs {
+            let out_label = dict_of(output.get("pack"));
+            let slug = {
+                let s = first_text(&[out_label.get("slug")]);
+                if s.is_empty() {
+                    self.store
+                        .folder_name_for(&output.get("device").map(py_str).unwrap_or_default())
+                } else {
+                    s
+                }
+            };
+            let prefix = format!("out:{slug}.");
+            if !chosen.iter().any(|i| {
+                i.starts_with(&prefix) || (i.starts_with("pic:") && picture_is_input(i, output))
+            }) {
+                continue;
+            }
+            let wanted_name = selection
+                .outputs
+                .get(&slug)
+                .filter(|n| !n.is_empty())
+                .cloned()
+                .unwrap_or_else(|| {
+                    first_text(&[out_label.get("exportedName"), output.get("device")])
+                });
+            let out_name = collapse(&wanted_name);
+            if out_name.is_empty() {
+                notes.push("An output module was skipped because it has no name.".into());
+                continue;
+            }
+            if doc_direction(output, &out_name) != self.direction_for(&out_name) {
+                notes.push(format!(
+                    "{out_name} was skipped because a stick and a vJoy cannot share a file."
+                ));
+                continue;
+            }
+            let out_guid = self
+                .store
+                .match_known_device(&out_name, "")
+                .map(|m| m.guid)
+                .unwrap_or_default();
+            let dest = self
+                .store
+                .module_file(&out_name, &self.guid_by_name(&out_name, ""));
+            if !self.store.damage_of(&dest).is_empty() {
+                notes.push(format!(
+                    "{out_name} was skipped because its module file {} is damaged. Choose Start \
+                     Fresh on its card first.",
+                    shown_path(&dest)
+                ));
+                continue;
+            }
+            let existing = self.read_doc(&dest);
+            let number = vjoy_number(&out_name);
+            let out_limits = if number == 0 {
+                None
+            } else {
+                let live = self.store.live_devices();
+                live.iter()
+                    .find(|d| d.is_virtual && d.vjoy_id == number)
+                    .and_then(|d| device_limits(&live, &d.guid))
+            };
+            let (mut merged, merged_notes) = match self.merge_module(
+                existing.as_ref(),
+                output,
+                &chosen,
+                &prefix,
+                &out_name,
+                &out_guid,
+                out_limits.as_ref(),
+            ) {
+                Ok(done) => done,
+                Err(e) => return ApplyOutcome::fail(e),
+            };
+            let start = files.len();
+            let wrote = (|| -> io::Result<PathBuf> {
+                let out_base = self
+                    .store
+                    .ensure_device_dir(&out_name, &self.guid_by_name(&out_name, &out_guid))?;
+                let dest = out_base.join(crate::modules::MODULE_FILE);
+                self.write_pictures(
+                    &out_base,
+                    &loaded.files,
+                    &chosen,
+                    &mut merged,
+                    &mut files,
+                    chosen.contains(&format!("{prefix}image")),
+                )?;
+                self.write_module(&dest, &merged, &mut files)?;
+                Ok(dest)
+            })();
+            match wrote {
+                Ok(dest) => {
+                    notes.push(format!("Saved {} for {out_name}.", shown_path(&dest)));
+                    notes.extend(merged_notes);
+                }
+                Err(_) => {
+                    // Its pictures written so far go back.
+                    self.put_back(&files[start..]);
+                    files.truncate(start);
+                    notes.push(format!(
+                        "The file or pictures for {out_name} could not be written, so it was not \
+                         changed."
+                    ));
+                }
+            }
+        }
+        let plan = self.plan_wires(&loaded.wires, &chosen, limits.as_ref());
+        let moves = vjoy_moves(&loaded.outputs, &selection.outputs, &|n| {
+            self.store.folder_name_for(n)
+        });
+        let (wire_notes, wires_undo) = self.apply_wires(
+            &plan,
+            &tree,
+            &guid,
+            &target,
+            &moves,
+            selection.create_logical,
+            profile,
+            &id_moves,
+        );
+        let join = |parts: &[String]| parts.join("\n");
+        let report = [join(&notes), join(&wire_notes)]
+            .into_iter()
+            .filter(|p| !p.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        notes.extend(wire_notes);
+        if notes.is_empty() {
+            return ApplyOutcome::fail("Nothing in the file matched the pieces you ticked.");
+        }
+        if files.is_empty() && wires_undo.is_none() {
+            // Nothing was written (an output that couldn't be, wires that weren't).
+            return ApplyOutcome::fail(report);
+        }
+        ApplyOutcome {
+            ok: true,
+            error: String::new(),
+            device: target,
+            report,
+            files,
+            wires: wires_undo,
+        }
+    }
+}
+
+/// `_feedback_moved`: the pack's module file with its action_state feedback rows naming
+/// the moved ids.
+fn feedback_moved(doc: &Doc, moves: &[(String, String)]) -> Doc {
+    if moves.is_empty() || !doc.get("feedback").is_some_and(Value::is_array) {
+        return doc.clone();
+    }
+    let mut out = doc.clone();
+    if let Some(rows) = out.get_mut("feedback").and_then(Value::as_array_mut) {
+        for row in rows {
+            let Some(source) = row.get_mut("source").and_then(Value::as_object_mut) else {
+                continue;
+            };
+            if source.get("kind").and_then(Value::as_str) != Some("action_state") {
+                continue;
+            }
+            let action = source
+                .get("action")
+                .map(py_str)
+                .unwrap_or_default()
+                .to_lowercase();
+            if let Some((_, new)) = moves.iter().find(|(old, _)| *old == action) {
+                source.insert("action".into(), new.clone().into());
+            }
+        }
+    }
+    out
+}
+
+// ---- the Library's port --------------------------------------------------------------
+
+impl PackPort for PackImport<'_> {
+    fn item_ids(&self, pack: &str) -> Result<PackIds, String> {
+        item_ids(&self.load(pack)?)
+    }
+
+    fn readable(&self, pack: &str) -> Result<(), String> {
+        self.load(pack).map(|_| ())
+    }
+
+    fn checked_ids(&self, pack: &str) -> Result<Controls, String> {
+        let loaded = self.load(pack)?;
+        let (b, a, h) = checked_ids(&loaded.doc);
+        Ok(controls_of(&b, &a, &h))
+    }
+
+    fn plan_wires(
+        &self,
+        pack: &str,
+        wires: &[String],
+        limits: Option<&Controls>,
+    ) -> Result<WirePlan, String> {
+        let loaded = self.load(pack)?;
+        let chosen: HashSet<String> = wires.iter().cloned().collect();
+        let plan = PackImport::plan_wires(self, &loaded.wires, &chosen, limits);
+        Ok(WirePlan {
+            left_out: plan.left_out.clone(),
+            modes: plan.modes.clone(),
+            counts: plan.counts.iter().cloned().collect(),
+            missing_logical: plan.missing_logical,
+        })
+    }
+
+    fn device_limits(&self, guid: &str) -> Option<Controls> {
+        device_limits(&self.store.live_devices(), guid)
+    }
+
+    fn apply(
+        &self,
+        pack: &str,
+        own: &str,
+        items: &[String],
+        profile: Option<&mut ProfileModel>,
+        fresh: bool,
+        target_guid: &str,
+    ) -> ApplyAnswer {
+        let bytes = match std::fs::read(pack) {
+            Ok(b) => b,
+            Err(e) => {
+                return ApplyAnswer {
+                    ok: false,
+                    error: format!("This file can't be read ({e})."),
+                    report: String::new(),
+                }
+            }
+        };
+        let selection = Selection {
+            items: items.to_vec(),
+            ..Selection::default()
+        };
+        let out = self.apply_zip(&bytes, own, &selection, profile, fresh, target_guid);
+        ApplyAnswer {
+            ok: out.ok,
+            error: out.error,
+            report: out.report,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

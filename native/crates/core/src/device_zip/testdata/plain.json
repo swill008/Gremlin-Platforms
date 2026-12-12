@@ -1,0 +1,16 @@
+{
+ "order": [
+  "gmap.json",
+  "module.json",
+  "pictures/photo.png",
+  "pictures/chip.png",
+  "pictures/device-image.png"
+ ],
+ "files": {
+  "gmap.json": "{\n  \"format\": \"gremlin-device\",\n  \"version\": 1,\n  \"device\": \"Left stick\",\n  \"deviceName\": \"Left stick\",\n  \"id\": \"97B77B4007D811F08028444553540000\",\n  \"direction\": \"source\",\n  \"exportedAt\": \"2026-01-02T03:04:05\",\n  \"app\": \"9.9.9-test\",\n  \"parts\": [\n    \"folder\"\n  ],\n  \"madeBy\": \"Stacie W\",\n  \"note\": \"For the A-10.\",\n  \"modes\": []\n}\n",
+  "module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Left stick\",\n  \"direction\": \"source\",\n  \"claim\": {\n    \"buttons\": [\n      1,\n      2\n    ],\n    \"axes\": [],\n    \"hats\": [],\n    \"keys\": [],\n    \"friendly\": {\n      \"button:1\": \"Gr\\u00f6\\u00dfe \\u65e5\\u672c \\ud83d\\ude00\"\n    }\n  },\n  \"deviceImage\": \"pictures/device-image.png\",\n  \"view\": {\n    \"zoom\": 1.5,\n    \"pan\": [\n      0.0,\n      1e-05\n    ]\n  },\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"plane\": \"background\",\n      \"src\": \"pictures/photo.png\"\n    },\n    {\n      \"kind\": \"image\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/chip.png\"\n    },\n    {\n      \"kind\": \"group\",\n      \"children\": [\n        {\n          \"kind\": \"image\",\n          \"src\": \"C:/outside/skip.png\"\n        }\n      ]\n    },\n    {\n      \"kind\": \"btn\",\n      \"hwId\": 1\n    }\n  ]\n}\n",
+  "pictures/photo.png": "photo-bytes",
+  "pictures/chip.png": "chip-bytes",
+  "pictures/device-image.png": "image-bytes"
+ }
+}

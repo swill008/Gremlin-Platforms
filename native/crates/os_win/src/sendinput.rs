@@ -15,7 +15,7 @@ use std::mem::size_of;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::Duration;
 
-use gremlin_core::keys::{KeyLayout, KeyTables};
+use gremlin_core::keys::KeyLayout;
 use gremlin_core::output::{Key, KeySender, MouseButton, MouseSender};
 use gremlin_core::threads;
 
@@ -320,47 +320,14 @@ impl Shared {
 /// Sends keys in order on its own thread. `send_key` queues and returns at once.
 pub struct WinKeySender {
     shared: Arc<Shared>,
-    /// Gives a key that has no virtual code yet (Map to Keyboard and Macro build keys from
-    /// the scan code only) the one Python's `key_from_code` gives it at load.
-    resolver: Mutex<Resolver>,
-}
-
-struct Resolver {
-    tables: KeyTables,
-    layout: Arc<dyn KeyLayout + Send + Sync>,
-}
-
-/// A layout with no keys: what `WinKeySender::new` uses so tests never read this PC's layout.
-struct NoLayout;
-
-impl KeyLayout for NoLayout {
-    fn scan_to_virtual(&self, _: u32) -> u32 {
-        0xFF
-    }
-    fn virtual_to_scan(&self, _: u32) -> u32 {
-        0
-    }
-    fn vk_key_scan(&self, _: char) -> i16 {
-        -1
-    }
-    fn to_unicode(&self, _: u32) -> Option<String> {
-        None
-    }
 }
 
 impl WinKeySender {
-    /// A sender that leaves keys as they are (tests, with a fake `send`).
+    /// A key sender over `send` (tests pass a fake). Keys arrive with their virtual code
+    /// already found: Map to Keyboard and Macro look every key up when the profile builds
+    /// (`BuildContext::keys`), as Python's `key_from_code` does at load.
     pub fn new(send: SendFn) -> Self {
-        Self::with_layout(send, Arc::new(NoLayout))
-    }
-
-    /// A sender that fills in a missing virtual code through `layout`.
-    pub fn with_layout(send: SendFn, layout: Arc<dyn KeyLayout + Send + Sync>) -> Self {
         Self {
-            resolver: Mutex::new(Resolver {
-                tables: KeyTables::new(),
-                layout,
-            }),
             shared: Arc::new(Shared {
                 state: Mutex::new(State::default()),
                 changed: Condvar::new(),
@@ -371,24 +338,7 @@ impl WinKeySender {
 
     /// The real key sender.
     pub fn real() -> Self {
-        Self::with_layout(real_send(), Arc::new(WinKeyLayout))
-    }
-
-    /// `key` with its virtual code filled in when it has none: `key_from_code` on the
-    /// layout (the built-in table first, as Python). A scan code Windows has no key for
-    /// stays 0 (Python refuses such a key when it loads the profile; core logged it).
-    fn resolved(&self, mut key: Key) -> Key {
-        if key.virtual_code == 0 {
-            let mut resolver = self
-                .resolver
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let Resolver { tables, layout } = &mut *resolver;
-            if let Ok(found) = tables.key_from_code(layout.as_ref(), key.scan_code, key.extended) {
-                key.virtual_code = found.virtual_code();
-            }
-        }
-        key
+        Self::new(real_send())
     }
 
     /// Waits up to `timeout` until every queued key was sent; false (and logged) if some
@@ -460,7 +410,6 @@ impl WinKeySender {
 
 impl KeySender for WinKeySender {
     fn send_key(&mut self, key: Key, down: bool) {
-        let key = self.resolved(key);
         self.queue(key_input(key, down));
     }
 }
@@ -665,51 +614,6 @@ mod tests {
                 button_input(MouseButton::Left, true).unwrap(),
                 wheel_input(1),
                 motion_input(2, -2)
-            ]
-        );
-    }
-
-    /// A layout with a few keys; counts nothing, reads nothing from this PC.
-    struct FakeLayout;
-
-    impl KeyLayout for FakeLayout {
-        fn scan_to_virtual(&self, value: u32) -> u32 {
-            match value {
-                0x1E => 0x41,
-                0x10 => 0x51,
-                _ => 0xFF,
-            }
-        }
-        fn virtual_to_scan(&self, _: u32) -> u32 {
-            0
-        }
-        fn vk_key_scan(&self, _: char) -> i16 {
-            -1
-        }
-        fn to_unicode(&self, vk: u32) -> Option<String> {
-            (vk == 0x41 || vk == 0x51).then(|| "a".to_string())
-        }
-    }
-
-    #[test]
-    fn key_sender_fills_in_a_missing_virtual_code() {
-        let (send, log) = recorder();
-        let mut sender = WinKeySender::with_layout(send, Arc::new(FakeLayout));
-        // From the layout; from the built-in table (F1: 0x70 whatever the layout says); and
-        // a scan code with no key, which is sent as it is.
-        sender.send_key(key(0x1E, false, 0), true);
-        sender.send_key(key(0x3B, false, 0), true);
-        sender.send_key(key(0x7F, false, 0), true);
-        // A code already there is not touched.
-        sender.send_key(key(0x1E, false, 0x99), true);
-        assert!(sender.wait_sent(Duration::from_secs(5)));
-        assert_eq!(
-            *log.lock().unwrap(),
-            vec![
-                key_input(key(0x1E, false, 0x41), true),
-                key_input(key(0x3B, false, 0x70), true),
-                key_input(key(0x7F, false, 0), true),
-                key_input(key(0x1E, false, 0x99), true),
             ]
         );
     }

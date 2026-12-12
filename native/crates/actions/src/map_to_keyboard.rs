@@ -5,7 +5,6 @@
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, Value};
-use gremlin_core::keys::KeyTables;
 use gremlin_core::output::Key;
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
@@ -42,35 +41,20 @@ impl Action for MapToKeyboard {
     }
 }
 
-/// The virtual key of a built-in key (`gremlin_core::keys`: the table `key_from_code` checks
-/// first, where a later entry with the same scan code and flag wins). Any other key needs
-/// this PC's layout, which the build has no access to: it stays 0 and the key sender asks
-/// the layout (`WinKeySender`), so the key is the one `key_from_code` gives in Python.
-fn built_in_virtual_code(tables: &KeyTables, scan_code: u32, extended: bool) -> u32 {
-    tables
-        .static_keys()
-        .filter(|(_, key)| key.scan_code() == scan_code && key.is_extended() == extended)
-        .last()
-        .map_or(0, |(_, key)| key.virtual_code())
-}
-
 /// `MapToKeyboardData._from_xml` (:90-97): every `<input>` child with "scan-code" and
-/// "is-extended". Python's `keyboard.key_from_code` also looks the key up on this PC's layout
-/// and fails for an unknown one; core has no layout, so only the built-in keys get their
-/// virtual code here (`virtual_code` is 0 for the rest) and the key sender fills in the
-/// others, skipping a scan code Windows has no key for.
-fn build(element: &Element, _ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
+/// "is-extended", each looked up through `keyboard.key_from_code` (the built-in table first,
+/// then this PC's layout).
+///
+/// # Errors
+/// `KeyboardError` ("Invalid scan code specified: (...)") for a key Windows has no virtual
+/// key for: Python raises it while the profile loads, so the profile does not build.
+fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
-    let tables = KeyTables::new();
     let mut keys = Vec::new();
     for node in element.elements().filter(|e| e.tag == "input") {
         let scan_code = u32::try_from(read_int(node, "scan-code")?).unwrap_or(0);
         let extended = read_bool(node, "is-extended")?;
-        keys.push(Key {
-            scan_code,
-            extended,
-            virtual_code: built_in_virtual_code(&tables, scan_code, extended),
-        });
+        keys.push(ctx.keys().key_from_code(scan_code, extended)?);
     }
     Ok(Some(Box::new(MapToKeyboard { keys, activation })))
 }
@@ -83,12 +67,13 @@ pub fn register(factory: &mut ActionFactory) {
 mod tests {
     use super::*;
     use crate::props::testkit::{button, prop, recorded, root, STICK};
+    use crate::testkit::{FAKE_VK_BASE, UNKNOWN_SCAN};
     use gremlin_core::output::Write;
     use gremlin_core::profile_xml::{read, Profile};
     use gremlin_core::wiring::Request;
 
-    /// Right Shift (54, extended) is a built-in key with virtual code 0xA1; the others in
-    /// these tests are not, so their code is left to the sender.
+    /// Right Shift (54, extended) is a built-in key with virtual code 0xA1; the others come
+    /// from the test layout (`FAKE_VK_BASE` + the scan code).
     fn key(scan: u32, extended: bool, down: bool) -> Write {
         Write::Key(
             Key {
@@ -97,7 +82,7 @@ mod tests {
                 virtual_code: if (scan, extended) == (54, true) {
                     0xA1
                 } else {
-                    0
+                    FAKE_VK_BASE + scan
                 },
             },
             down,
@@ -208,16 +193,72 @@ mod tests {
         assert_eq!(rec.take(), [key(50, false, false), key(54, true, false)]);
     }
 
-    /// A built-in key gets the virtual code `key_from_code` gives it (F1 is 0x70, the Insert
-    /// key 0x2D, Numpad 0 0x60 on the same scan code without the flag); another key waits for the sender (0).
+    fn keys_of(inputs: &[(u32, bool)]) -> Result<Vec<Key>> {
+        let list: Vec<(String, String)> = inputs
+            .iter()
+            .map(|(s, e)| (s.to_string(), if *e { "True" } else { "False" }.to_owned()))
+            .collect();
+        let refs: Vec<(&str, &str)> = list.iter().map(|(s, e)| (s.as_str(), e.as_str())).collect();
+        let xml = format!(
+            "<profile version=\"16\"><inputs><input><device-id>{STICK}</device-id>             <input-type>button</input-type><mode>Default</mode><input-id>1</input-id>             <action-configuration><root-action>r</root-action><behavior>button</behavior>             </action-configuration></input></inputs><library>{}{}</library>             <modes><mode>Default</mode></modes></profile>",
+            keyboard("a", "both", &refs),
+            root("r", "a")
+        );
+        let mut w = gremlin_core::wiring::Wiring::build(
+            &read(&xml).unwrap(),
+            &crate::props::testkit::factory(register),
+        )?;
+        let (outputs, rec) = gremlin_core::output::Outputs::recording();
+        w.set_outputs(outputs);
+        w.start("Default");
+        w.process_event(button(1, true));
+        Ok(rec
+            .take()
+            .into_iter()
+            .filter_map(|w| match w {
+                Write::Key(k, _) => Some(k),
+                _ => None,
+            })
+            .collect())
+    }
+
+    /// Every key is looked up at build as `key_from_code` does: a built-in key (F1 is 0x70,
+    /// the Insert key 0x2D, Numpad 0 0x60 on the same scan code without the flag) gets its
+    /// table code, any other the layout's.
     #[test]
-    fn built_in_keys_carry_their_virtual_code() {
-        let tables = KeyTables::new();
-        assert_eq!(built_in_virtual_code(&tables, 0x3B, false), 0x70);
-        assert_eq!(built_in_virtual_code(&tables, 0x52, true), 0x2D);
-        assert_eq!(built_in_virtual_code(&tables, 0x52, false), 0x60);
-        assert_eq!(built_in_virtual_code(&tables, 0x7F, false), 0);
-        assert_eq!(built_in_virtual_code(&tables, 37, false), 0);
+    fn keys_resolve_at_build() {
+        let keys = keys_of(&[
+            (0x3B, false),
+            (0x52, true),
+            (0x52, false),
+            (37, false),
+            (0x30, true),
+        ])
+        .unwrap();
+        let codes: Vec<u32> = keys.iter().map(|k| k.virtual_code).collect();
+        assert_eq!(
+            codes,
+            [
+                0x70,
+                0x2D,
+                0x60,
+                FAKE_VK_BASE + 37,
+                FAKE_VK_BASE + (0xE0 << 8 | 0x30)
+            ]
+        );
+    }
+
+    /// A key Windows has no virtual key for is refused when the profile builds
+    /// (Python: `KeyboardError` "Invalid scan code specified" at load), even beside good keys.
+    #[test]
+    fn an_unknown_key_fails_the_build() {
+        let err = keys_of(&[(37, false), (UNKNOWN_SCAN, false)]).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("Invalid scan code specified: (127, False)"),
+            "{err}"
+        );
+        assert!(keys_of(&[(UNKNOWN_SCAN, true)]).is_err());
     }
 
     /// An `<input>` without its "is-extended" property fails the build (`read_property`).

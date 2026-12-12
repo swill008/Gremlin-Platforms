@@ -28,6 +28,8 @@ qt = [
 
 [dependencies]
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
+# Core: the calibration curve maths (modules.rs) and the update decisions (updater.rs).
+gremlin_core = { path = "../core" }
 thiserror.workspace = true
 fancy-regex.workspace = true
 log.workspace = true
@@ -38,3 +40,7 @@ pyo3 = { workspace = true, optional = true }
 
 [build-dependencies]
 cxx-qt-build = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+sha2.workspace = true

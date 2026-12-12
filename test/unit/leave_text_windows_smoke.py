@@ -37,7 +37,7 @@ fake_hardware.install()
 
 import gremlin.ui.update_model as um  # noqa: E402
 
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 
 # --no-filter: the program without the leave-text owner (the proof that
 # the checks fail without it).

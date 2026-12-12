@@ -26,6 +26,11 @@ struct ApiState {
     physical: HashMap<u64, String>,
     physical_calls: Vec<u64>,
     wait_reads: usize,
+    start_fails: bool,
+    off_error: Option<String>,
+    raw_parts: Vec<(u64, String)>,
+    raw_parts_error: Option<String>,
+    paths: HashMap<u64, String>,
 }
 
 struct FakeApi(Mutex<ApiState>);
@@ -87,11 +92,16 @@ impl WindowsApi for FakeApi {
         self.s().locked
     }
     fn start_screen_saver(&self, path: &str) -> Result<bool, String> {
-        self.s().started.push(path.into());
-        Ok(true)
+        let mut s = self.s();
+        s.started.push(path.into());
+        Ok(!s.start_fails)
     }
     fn power_off_displays(&self) -> Result<(), String> {
-        self.s().powered_off += 1;
+        let mut s = self.s();
+        if let Some(error) = s.off_error.clone() {
+            return Err(error);
+        }
+        s.powered_off += 1;
         Ok(())
     }
     fn foreground_program(&self) -> String {
@@ -107,6 +117,16 @@ impl WindowsApi for FakeApi {
         s.physical_calls.push(handle);
         s.physical.get(&handle).cloned().unwrap_or_default()
     }
+    fn raw_input_parts(&self) -> Result<Vec<(u64, String)>, String> {
+        let s = self.s();
+        match &s.raw_parts_error {
+            Some(e) => Err(e.clone()),
+            None => Ok(s.raw_parts.clone()),
+        }
+    }
+    fn device_path(&self, handle: u64) -> String {
+        self.s().paths.get(&handle).cloned().unwrap_or_default()
+    }
 }
 
 #[derive(Default)]
@@ -117,6 +137,8 @@ struct ListenerState {
     armed: Vec<f64>,
     polls: Vec<f64>,
     watching: bool,
+    reason: String,
+    notify: String,
 }
 
 #[derive(Default)]
@@ -127,7 +149,11 @@ impl Listener for FakeListener {
         let mut s = lock(&self.0);
         s.started += 1;
         if s.fail {
-            Err("input hooks are off".into())
+            Err(if s.reason.is_empty() {
+                "input hooks are off".into()
+            } else {
+                s.reason.clone()
+            })
         } else {
             Ok(())
         }
@@ -138,6 +164,9 @@ impl Listener for FakeListener {
     fn listening(&self) -> bool {
         let s = lock(&self.0);
         !s.fail && s.started > s.stopped
+    }
+    fn notify_error(&self) -> String {
+        lock(&self.0).notify.clone()
     }
     fn arm_timer(&self, delay_s: f64) -> bool {
         lock(&self.0).armed.push(delay_s);
@@ -202,6 +231,8 @@ struct Env {
 
 impl Env {
     fn new() -> Self {
+        // The process log must be installed before the mode logs (tests read it).
+        crate::log::tests::test_log();
         let clock = VirtualClock::new(
             UNIX_EPOCH + Duration::from_secs(5000),
             Duration::from_secs(1000),
@@ -577,28 +608,6 @@ fn test_restart_line_names_same_mouse_as_last_traced() {
     assert!(e.has("input after action: countdown restarts (by input sent by a program)"));
 }
 
-#[test]
-fn test_both_timers_fire_in_order_once_per_idle_period() {
-    let e = Env::new();
-    e.mode.apply(&both());
-    e.run(59);
-    assert_eq!(e.api.actions(), 0);
-    e.run(1);
-    assert_eq!((e.api.started(), e.api.off()), (1, 0));
-    e.run(60);
-    assert_eq!((e.api.started(), e.api.off()), (1, 1));
-    e.run(500);
-    assert_eq!(e.api.actions(), 2);
-}
-
-#[test]
-fn test_a_switched_off_timer_never_fires() {
-    let e = Env::new();
-    e.mode.apply(&on(false, 0, false, 0));
-    e.run(1000);
-    assert_eq!(e.api.actions(), 0);
-}
-
 fn keep_off(e: &Env) {
     e.mode.apply(&off_only(0));
     e.run(120);
@@ -809,19 +818,6 @@ fn test_no_second_screen_saver_while_one_runs() {
 }
 
 #[test]
-fn test_screen_saver_in_front_does_not_hold_the_power_off_timer() {
-    let e = Env::new();
-    e.mode.apply(&off_only(0));
-    {
-        let mut s = e.api.s();
-        s.busy = true;
-        s.foreground = "Mystify.scr".into();
-    }
-    e.run(120);
-    assert_eq!(e.api.off(), 1);
-}
-
-#[test]
 fn test_ssm2_own_window_never_holds() {
     let e = Env::new();
     e.mode.apply(&off_only(0));
@@ -955,24 +951,6 @@ fn test_s21_input_during_the_wait_cancels_the_power_off() {
     *lock(&dev.busy) = false;
     e.run(15);
     assert!(e.api.off() == 0 && !e.st().keeping_off);
-}
-
-#[test]
-fn test_ssm2_listener_poll_sends_the_power_off_without_a_tick() {
-    let e = Env::new();
-    let dev = devices(&e, 1, None);
-    e.mode.apply(&off_only(0));
-    e.run(120);
-    assert_eq!(lock(&e.listener.0).polls, vec![DEVICES_POLL_S]);
-    e.adv(0.1);
-    assert_eq!(e.mode.on_power_wait_timer(), Some(DEVICES_POLL_S));
-    *lock(&dev.busy) = false;
-    assert_eq!(e.mode.on_power_wait_timer(), None);
-    assert!(e.api.off() == 1 && e.st().keeping_off);
-    // Its trace lines wait for the main thread.
-    assert!(!e.has("devices switched off in "));
-    e.mode.tick();
-    assert!(e.has("devices switched off in 0.1 s: power off sent"));
 }
 
 #[test]
@@ -1233,39 +1211,6 @@ fn test_ssm2_turn_off_now_is_immediate() {
 }
 
 #[test]
-fn test_s40_movement_within_2_s_after_power_off_does_not_wake() {
-    let e = Env::new();
-    e.mode.apply(&on(true, 3600, true, 7200));
-    e.run(2);
-    e.mode.turn_off_now();
-    e.adv(1.5);
-    e.device(0x1001, "mouse");
-    e.mode.tick();
-    assert!(e.st().keeping_off);
-    e.adv(0.2);
-    e.mode.on_display_state(true);
-    assert_eq!(e.api.off(), 2);
-    e.run(10);
-    assert!(e.st().keeping_off);
-    e.device(0x1001, "mouse");
-    e.run(1);
-    assert!(!e.st().keeping_off);
-}
-
-#[test]
-fn test_s40_press_within_2_s_after_power_off_wakes() {
-    let e = Env::new();
-    e.mode.apply(&on(true, 3600, true, 7200));
-    e.run(2);
-    e.mode.turn_off_now();
-    e.adv(0.5);
-    e.input
-        .note_input(false, Some(0x1001), "mouse", true, false);
-    e.mode.tick();
-    assert!(!e.st().keeping_off);
-}
-
-#[test]
 fn test_s40_timers_still_wake_on_movement() {
     let e = Env::new();
     e.mode.apply(&off_only(0));
@@ -1274,23 +1219,6 @@ fn test_s40_timers_still_wake_on_movement() {
     e.device(0x1001, "mouse");
     e.mode.tick();
     assert!(!e.st().keeping_off);
-}
-
-#[test]
-fn test_s40_movement_during_the_device_wait_does_not_cancel() {
-    let e = Env::new();
-    let dev = devices(&e, 1, None);
-    e.mode.apply(&on(true, 3600, true, 7200));
-    e.run(2);
-    e.mode.turn_off_now();
-    assert_eq!((*lock(&dev.starts), e.api.off()), (1, 0));
-    e.adv(0.05);
-    e.device(0x1001, "mouse");
-    assert_eq!(e.mode.on_power_wait_timer(), Some(DEVICES_POLL_S));
-    e.run(1);
-    *lock(&dev.busy) = false;
-    assert_eq!(e.mode.on_power_wait_timer(), None);
-    assert!(e.api.off() == 1 && e.st().keeping_off);
 }
 
 // ----- S38: the last time away
@@ -1465,4 +1393,1741 @@ fn test_age_and_wait_texts() {
     assert_eq!(minutes_text(90), "90 s");
     assert_eq!(fmt_g(5.0), "5");
     assert_eq!(fmt_g(2.5), "2.5");
+}
+
+// ===== Ports of the rest of `test/unit/test_ssm_core.py` (Python names kept) =====
+//
+// Python's `now[0] += x` is `e.adv(x)`; its `clk.note_input(...)` is `e.input.note_input(...)`;
+// its `_trace` capture is `e.lines`, and `caplog` is the process test log (`logged`).
+
+const PATH: &str = r"C:\Windows\System32\Mystify.scr";
+const KB1: u64 = 0x1001;
+const MOUSE2: u64 = 0x2002;
+
+impl Env {
+    fn lines(&self) -> Vec<String> {
+        lock(&self.lines).iter().map(|(l, _)| l.clone()).collect()
+    }
+
+    /// How many trace lines equal `text`.
+    fn count(&self, text: &str) -> usize {
+        self.lines().iter().filter(|l| l.as_str() == text).count()
+    }
+
+    fn clear(&self) {
+        lock(&self.lines).clear();
+    }
+
+    fn note(&self, source: Option<u64>, kind: &str, press: bool, wheel: bool) {
+        self.input.note_input(false, source, kind, press, wheel);
+    }
+}
+
+/// The process log (Python's `caplog`): lines from every test, so only distinctive text.
+fn logged(text: &str) -> bool {
+    crate::log::tests::test_log()
+        .lines()
+        .iter()
+        .any(|l| l.contains(text))
+}
+
+fn enabled() -> Settings {
+    Settings {
+        enabled: true,
+        ..Settings::default()
+    }
+}
+
+fn before(
+    f: impl Fn() -> Option<Arc<dyn PowerOffWait>> + Send + 'static,
+) -> Option<BeforePowerOff> {
+    Some(Box::new(f))
+}
+
+fn after(f: impl Fn() + Send + 'static) -> Option<AfterInput> {
+    Some(Box::new(f))
+}
+
+/// Python `_hooks`: each hook call and the power-offs sent before it.
+fn hooks(e: &Env) -> Arc<Mutex<Vec<String>>> {
+    let calls: Arc<Mutex<Vec<String>>> = Arc::default();
+    let (b, a) = (calls.clone(), calls.clone());
+    let (api_b, api_a) = (e.api.clone(), e.api.clone());
+    e.mode.set_device_hooks(
+        before(move || {
+            lock(&b).push(format!("before:{}", api_b.off()));
+            None
+        }),
+        after(move || lock(&a).push(format!("after:{}", api_a.off()))),
+    );
+    calls
+}
+
+fn calls_of(calls: &Arc<Mutex<Vec<String>>>) -> Vec<String> {
+    lock(calls).clone()
+}
+
+type Probe = Arc<dyn Fn() -> bool + Send + Sync>;
+type Counts = Arc<Mutex<(usize, usize)>>;
+
+/// Python `_Devices`: a fake disabler; each hook call makes a new record.
+struct Multi {
+    count: usize,
+    busy: Mutex<bool>,
+    starts: Mutex<usize>,
+    records: Mutex<Vec<Counts>>,
+    /// Must be true while `counts()` runs (the mode's lock is free).
+    probe: Mutex<Option<Probe>>,
+}
+
+struct MultiRec {
+    dev: Arc<Multi>,
+    counts: Arc<Mutex<(usize, usize)>>,
+}
+
+impl PowerOffWait for MultiRec {
+    fn asked(&self) -> usize {
+        self.dev.count
+    }
+    fn busy(&self) -> bool {
+        *lock(&self.dev.busy)
+    }
+    fn counts(&self) -> (usize, usize) {
+        let probe = lock(&self.dev.probe).clone();
+        if let Some(probe) = probe {
+            assert!(probe(), "counts() ran under the mode's lock");
+        }
+        *lock(&self.counts)
+    }
+}
+
+impl Multi {
+    fn record(&self, i: usize) -> Arc<Mutex<(usize, usize)>> {
+        lock(&self.records)[i].clone()
+    }
+    fn starts(&self) -> usize {
+        *lock(&self.starts)
+    }
+    fn set_busy(&self, busy: bool) {
+        *lock(&self.busy) = busy;
+    }
+}
+
+fn multi(e: &Env, count: usize) -> Arc<Multi> {
+    let dev = Arc::new(Multi {
+        count,
+        busy: Mutex::new(true),
+        starts: Mutex::new(0),
+        records: Mutex::default(),
+        probe: Mutex::default(),
+    });
+    let d = dev.clone();
+    e.mode.set_device_hooks(
+        before(move || {
+            *lock(&d.starts) += 1;
+            let counts = Arc::new(Mutex::new((0, 0)));
+            lock(&d.records).push(counts.clone());
+            Some(Arc::new(MultiRec {
+                dev: d.clone(),
+                counts,
+            }) as Arc<dyn PowerOffWait>)
+        }),
+        None,
+    );
+    dev
+}
+
+// ---- batch 2: Windows' wait while off (S5), tracing (S16)
+
+#[test]
+fn test_status_off_shows_windows_wait() {
+    let e = Env::new();
+    // Before any apply and before the first tick: Windows' 120 s, not "never".
+    let st = e.st();
+    assert!(!st.enabled);
+    assert!(st.off_windows_wait_s == 120 && st.off_wait_s == 120);
+    assert!(st.off_from_windows);
+    e.mode.apply(&Settings {
+        enabled: false,
+        power_off_wait_s: 45,
+        ..Settings::default()
+    });
+    let st = e.st();
+    assert!(st.off_windows_wait_s == 120 && st.off_wait_s == 45);
+    assert!(!st.off_from_windows);
+    assert!(st.saver_windows_wait_s == 60 && st.saver_wait_s == 60);
+    assert!(st.saver_from_windows);
+}
+
+#[test]
+fn test_status_off_shows_both_windows_times_and_row_problems() {
+    let e = Env::new();
+    let st = e.st();
+    assert_eq!((st.saver_windows_wait_s, st.off_windows_wait_s), (60, 120));
+    e.mode.apply(&Settings {
+        enabled: false,
+        screen_saver_wait_s: 30,
+        ..Settings::default()
+    });
+    let st = e.st();
+    assert_eq!((st.saver_wait_s, st.saver_windows_wait_s), (30, 60));
+    assert!(!st.saver_from_windows && st.off_from_windows);
+    assert!(st.saver_problem.is_empty() && st.off_problem.is_empty());
+    {
+        let mut s = e.api.s();
+        s.path.clear();
+        s.display_wait = 0;
+    }
+    e.mode.apply(&Settings::default());
+    let st = e.st();
+    assert_eq!(st.saver_problem, PROBLEM_NO_SCREEN_SAVER);
+    assert_eq!(st.off_problem, PROBLEM_WINDOWS_NEVER);
+    assert!(st.saver_windows_wait_s == 0 && st.off_windows_wait_s == 0);
+}
+
+#[test]
+fn test_status_off_after_switching_off() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    e.run(5);
+    e.mode.apply(&Settings::default());
+    let st = e.st();
+    assert!(!st.enabled && st.off_windows_wait_s == 120);
+    assert_eq!(st.saver_windows_wait_s, 60);
+}
+
+#[test]
+fn test_status_off_reads_windows_at_most_once_a_second() {
+    let e = Env::new();
+    for _ in 0..20 {
+        e.st();
+    }
+    assert_eq!(e.api.s().wait_reads, 1);
+    e.api.s().display_wait = 300;
+    assert_eq!(e.st().off_windows_wait_s, 120); // cached within the second
+    e.adv(1.0);
+    assert_eq!(e.st().off_windows_wait_s, 300);
+    assert_eq!(e.api.s().wait_reads, 2);
+}
+
+#[test]
+fn test_trace_settings_listener_and_countdown() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    assert!(e.has(
+        "settings applied: on, screen saver on (wait from Windows), \
+         power off displays on (wait from Windows)"
+    ));
+    assert!(e.has("listener started"));
+    assert!(e.has(
+        "countdown started: screen saver 60 s (from Windows; Windows 60 s), \
+         power off displays 120 s (from Windows; Windows 120 s)"
+    ));
+    e.clear();
+    e.mode.apply(&on(false, 0, true, 30));
+    assert!(e.has("screen saver off, power off displays on (wait 30 s)"));
+    assert!(e.has(
+        "countdown started: screen saver off, \
+         power off displays 30 s (typed; Windows 120 s)"
+    ));
+    e.mode.apply(&Settings::default());
+    assert!(e.has("listener stopped"));
+}
+
+#[test]
+fn test_trace_listener_failed() {
+    let e = Env::new();
+    {
+        let mut l = lock(&e.listener.0);
+        l.fail = true;
+        l.reason = "raw input not registered (Windows error 87)".into();
+    }
+    e.mode.apply(&both());
+    assert!(e.has("listener failed: raw input not registered (Windows error 87)"));
+    assert!(logged("raw input not registered (Windows error 87)"));
+    assert!(e.has("problem: not_listening"));
+}
+
+#[test]
+fn test_trace_hold_action_and_input() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    e.run(10);
+    e.api.s().busy = true;
+    e.run(3);
+    e.api.s().busy = false;
+    e.run(1);
+    assert!(e.has("hold began: fullscreen"));
+    assert!(e.has("hold ended: fullscreen"));
+    assert_eq!(
+        e.lines()
+            .iter()
+            .filter(|t| t.contains("hold began"))
+            .count(),
+        1
+    );
+    e.run(120);
+    assert!(e.has("action fired: power off displays: sent"));
+    e.clear();
+    e.input();
+    e.run(1);
+    assert_eq!(
+        e.lines()[0],
+        "input after action: countdown restarts (by input sent by a program)"
+    );
+    assert!(e.has("countdown started"));
+    e.clear();
+    // Ordinary input in a running countdown is never traced.
+    for _ in 0..5 {
+        e.input();
+        e.run(1);
+    }
+    assert!(e.lines().is_empty());
+}
+
+#[test]
+fn test_trace_problem_changed() {
+    let e = Env::new();
+    e.api.s().display_wait = 0;
+    e.mode.apply(&both());
+    e.run(3);
+    assert_eq!(e.count("power off displays problem: windows_never"), 1);
+    assert!(!e.has("screen saver problem"));
+    e.api.s().display_wait = 50;
+    e.mode.apply(&Settings {
+        hold_fullscreen: false,
+        ..both()
+    });
+    assert!(e.has("power off displays problem cleared"));
+}
+
+#[test]
+fn test_failed_screen_saver_start_is_logged() {
+    let e = Env::new();
+    e.api.s().start_fails = true;
+    e.mode.apply(&on(true, 0, false, 0));
+    e.run(60);
+    assert!(e.has("could not start"));
+    assert!(logged("could not start"));
+}
+
+#[test]
+fn test_action_exception_is_logged() {
+    let e = Env::new();
+    e.api.s().off_error = Some("no displays".into());
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert!(e.has("action fired: power off displays: failed (no displays)"));
+    assert!(!e.st().keeping_off);
+    assert!(logged("action failed: no displays"));
+}
+
+// ---- batch 3: last reset by (S18), hold program (S19), tracing (S16)
+
+#[test]
+fn test_last_reset_by_device_kind_and_age() {
+    let e = Env::new();
+    {
+        let mut s = e.api.s();
+        s.names.insert(KB1, "Razer BlackWidow V3".into());
+        s.names.insert(MOUSE2, "G502 HERO Gaming Mouse".into());
+    }
+    e.mode.apply(&both());
+    let st = e.st();
+    assert!(st.last_reset_kind.is_empty() && st.last_reset_by.is_empty());
+    e.note(Some(KB1), "keyboard", false, false);
+    e.run(1);
+    let st = e.st();
+    assert_eq!(st.last_reset_by, "Razer BlackWidow V3");
+    assert_eq!(st.last_reset_kind, "keyboard");
+    assert!(approx(st.last_reset_age_s, 1.0));
+    e.run(4);
+    assert!(approx(e.st().last_reset_age_s, 5.0));
+    e.note(Some(MOUSE2), "mouse", false, false);
+    e.run(2);
+    let st = e.st();
+    assert_eq!(
+        (st.last_reset_by.as_str(), st.last_reset_kind.as_str()),
+        ("G502 HERO Gaming Mouse", "mouse")
+    );
+    assert!(approx(st.last_reset_age_s, 2.0));
+}
+
+#[test]
+fn test_last_reset_by_program_input() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    e.note(None, "mouse", false, false);
+    e.run(1);
+    let st = e.st();
+    assert!(st.last_reset_kind == "program" && st.last_reset_by.is_empty());
+    assert_eq!(st.program_input_per_min, 1);
+    assert!(e.api.s().name_calls.is_empty());
+}
+
+#[test]
+fn test_program_input_rate_over_60_s() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    for _ in 0..30 {
+        // 30 s, 10 program inputs a second
+        for _ in 0..10 {
+            e.input();
+        }
+        e.run(1);
+    }
+    assert_eq!(e.st().program_input_per_min, 300);
+    e.run(15); // 45 s after the first: all still in the minute
+    assert_eq!(e.st().program_input_per_min, 300);
+    e.run(15); // 60 s after the first: the first second has left
+    assert_eq!(e.st().program_input_per_min, 290);
+    e.run(30); // all out of the minute
+    assert_eq!(e.st().program_input_per_min, 0);
+    // Device input never counts as program input.
+    e.note(Some(KB1), "keyboard", false, false);
+    e.run(1);
+    assert_eq!(e.st().program_input_per_min, 0);
+}
+
+#[test]
+fn test_program_input_memory_is_bounded() {
+    let clock = VirtualClock::new(UNIX_EPOCH, Duration::ZERO);
+    let c = InputClock::new(Arc::new(clock.clone()));
+    for _second in 0..500 {
+        for _ in 0..50 {
+            c.note_input(false, None, "", false, false);
+        }
+        clock.step(Duration::from_secs(1));
+    }
+    assert!(lock(&c.state).program.len() <= 61);
+    let now = clock.monotonic().as_secs_f64();
+    assert_eq!(c.program_input_per_min(now), 59 * 50);
+}
+
+#[test]
+fn test_own_input_is_not_shown_or_counted() {
+    let e = Env::new();
+    e.api.s().names.insert(KB1, "Razer BlackWidow V3".into());
+    e.mode.apply(&both());
+    e.note(Some(KB1), "keyboard", false, false);
+    e.run(3);
+    for _ in 0..20 {
+        e.input.note_input(true, None, "", false, false);
+    }
+    e.run(1);
+    let st = e.st();
+    assert_eq!(st.last_reset_kind, "keyboard");
+    assert_eq!(st.last_reset_by, "Razer BlackWidow V3");
+    assert!(approx(st.last_reset_age_s, 4.0));
+    assert_eq!(st.program_input_per_min, 0);
+}
+
+#[test]
+fn test_unnamed_device_is_looked_up_once_too() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    for _ in 0..10 {
+        e.note(Some(KB1), "keyboard", false, false);
+        e.run(1);
+    }
+    assert_eq!(e.api.s().name_calls, vec![KB1]);
+    assert_eq!(e.st().last_reset_by, "");
+    assert_eq!(e.st().last_reset_kind, "keyboard");
+}
+
+#[test]
+fn test_trace_reset_source_on_change_only() {
+    let e = Env::new();
+    {
+        let mut s = e.api.s();
+        s.names.insert(KB1, "Razer BlackWidow V3".into());
+        s.names.insert(MOUSE2, "G502".into());
+    }
+    e.mode.apply(&both());
+    e.clear();
+    for _ in 0..10 {
+        e.note(Some(KB1), "keyboard", false, false);
+        e.run(1);
+    }
+    assert_eq!(
+        e.lines(),
+        vec!["last reset by: Razer BlackWidow V3 (keyboard)"]
+    );
+    for _ in 0..5 {
+        e.input();
+        e.run(1);
+    }
+    e.note(Some(MOUSE2), "mouse", false, false);
+    e.run(3);
+    assert_eq!(
+        e.lines(),
+        vec![
+            "last reset by: Razer BlackWidow V3 (keyboard)",
+            "last reset by: input sent by a program",
+            "last reset by: G502 (mouse)",
+        ]
+    );
+}
+
+fn restart_line(e: &Env, source: Option<u64>, kind: &str) -> String {
+    e.mode.apply(&both());
+    e.run(120);
+    assert!(e.has("action fired: power off displays: sent"));
+    e.clear();
+    e.note(source, kind, false, false);
+    e.run(1);
+    e.lines()
+        .into_iter()
+        .find(|t| t.starts_with("input after action"))
+        .unwrap()
+}
+
+#[test]
+fn test_restart_line_names_program() {
+    let e = Env::new();
+    assert_eq!(
+        restart_line(&e, None, ""),
+        "input after action: countdown restarts (by input sent by a program)"
+    );
+}
+
+#[test]
+fn test_restart_line_unknown_device_name() {
+    let e = Env::new();
+    assert_eq!(
+        restart_line(&e, Some(MOUSE2), "mouse"),
+        "input after action: countdown restarts (by a device (mouse))"
+    );
+}
+
+#[test]
+fn test_trace_hold_program_when_hold_begins() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    {
+        let mut s = e.api.s();
+        s.busy = true;
+        s.foreground = "StarCitizen.exe".into();
+    }
+    e.run(5);
+    assert_eq!(e.count("hold began: fullscreen (StarCitizen.exe)"), 1);
+    assert!(!e.has("hold program:"));
+    e.api.s().foreground = "vlc.exe".into();
+    e.run(3);
+    assert_eq!(e.count("hold program: vlc.exe"), 1);
+}
+
+// ---- batch 4: two timers (S4, S5, S8), keeping the displays off (S6, S20)
+
+#[test]
+fn test_settings_and_status_shapes() {
+    let s = Settings::default();
+    assert_eq!(
+        (s.enabled, s.screen_saver_on, s.screen_saver_wait_s),
+        (false, true, 0)
+    );
+    assert_eq!(
+        (s.power_off_on, s.power_off_wait_s, s.hold_fullscreen),
+        (true, 0, true)
+    );
+    assert_eq!(POWER_OFF_GAP_S, 1.0);
+}
+
+#[test]
+fn test_both_timers_fire_in_order_once_per_idle_period() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    let st = e.st();
+    assert!(approx(st.saver_remaining_s, 60.0) && approx(st.off_remaining_s, 120.0));
+    e.run(59);
+    assert_eq!(e.api.actions(), 0);
+    e.run(1);
+    assert!(e.api.s().started == vec![PATH.to_owned()] && e.api.off() == 0);
+    let st = e.st();
+    assert!(st.saver_fired && !st.off_fired);
+    assert!(st.saver_remaining_s == 0.0 && approx(st.off_remaining_s, 60.0));
+    e.run(59);
+    assert_eq!(e.api.off(), 0);
+    e.run(1);
+    assert_eq!(e.api.off(), 1);
+    e.run(1000);
+    assert!(e.api.started() == 1 && e.api.off() == 1);
+    let st = e.st();
+    assert!(st.saver_fired && st.off_fired);
+    e.input();
+    e.run(60);
+    assert!(e.api.started() == 2 && e.api.off() == 1);
+    e.run(60);
+    assert_eq!(e.api.off(), 2);
+}
+
+#[test]
+fn test_each_timer_has_its_own_typed_or_windows_wait() {
+    let e = Env::new();
+    e.mode.apply(&on(true, 10, true, 0));
+    let st = e.st();
+    assert_eq!(
+        (
+            st.saver_wait_s,
+            st.saver_windows_wait_s,
+            st.saver_from_windows
+        ),
+        (10, 60, false)
+    );
+    assert_eq!(
+        (st.off_wait_s, st.off_windows_wait_s, st.off_from_windows),
+        (120, 120, true)
+    );
+    e.run(10);
+    assert_eq!(e.api.started(), 1);
+    // Windows' screen saver wait changes: only the typed row ignores it.
+    {
+        let mut s = e.api.s();
+        s.saver_wait = 600;
+        s.display_wait = 30;
+    }
+    e.input();
+    e.run(1);
+    let st = e.st();
+    assert_eq!((st.saver_wait_s, st.saver_windows_wait_s), (10, 600));
+    assert_eq!((st.off_wait_s, st.off_windows_wait_s), (30, 30));
+    // Cleared: Windows' time again.
+    e.mode.apply(&on(true, 0, true, 5));
+    let st = e.st();
+    assert!(st.saver_wait_s == 600 && st.saver_from_windows);
+    assert!(st.off_wait_s == 5 && !st.off_from_windows);
+}
+
+#[test]
+fn test_windows_never_on_the_screen_saver_row() {
+    let e = Env::new();
+    e.api.s().saver_wait = 0;
+    e.mode.apply(&both());
+    e.run(200);
+    assert!(e.api.s().started.is_empty() && e.api.off() == 1);
+    assert_eq!(e.st().saver_problem, PROBLEM_WINDOWS_NEVER);
+    e.mode.apply(&on(true, 15, true, 0)); // a typed time fixes it
+    assert_eq!(e.st().saver_problem, "");
+}
+
+#[test]
+fn test_a_switched_off_timer_never_fires() {
+    let e = Env::new();
+    e.mode.apply(&on(false, 0, true, 0));
+    e.run(500);
+    assert!(e.api.s().started.is_empty() && e.api.off() == 1);
+    assert_eq!(e.st().saver_remaining_s, 0.0);
+    e.mode.apply(&on(true, 0, false, 0));
+    e.input();
+    e.run(500);
+    assert!(e.api.started() == 1 && e.api.off() == 1);
+    assert_eq!(e.st().off_remaining_s, 0.0);
+}
+
+#[test]
+fn test_display_on_without_keep_off_does_nothing() {
+    let e = Env::new();
+    e.mode.apply(&off_only(0));
+    e.run(10);
+    e.mode.on_display_state(true);
+    e.mode.on_display_state(false);
+    e.mode.on_display_state(true);
+    e.run(1);
+    assert_eq!(e.api.off(), 0);
+    let st = e.st();
+    assert!(!st.keeping_off && st.wakes == 0);
+}
+
+#[test]
+fn test_timer_resend_is_at_most_once_a_second() {
+    let e = Env::new();
+    keep_off(&e);
+    e.adv(0.2);
+    e.mode.on_display_state(true);
+    e.adv(0.8);
+    e.mode.on_retry_timer();
+    assert_eq!(e.api.off(), 2);
+    e.adv(0.3); // another report 0.3 s after the re-send: held back again
+    e.mode.on_display_state(true);
+    assert!(e.api.off() == 2 && lock(&e.listener.0).armed.len() == 2);
+    e.adv(0.7);
+    e.mode.on_retry_timer();
+    assert!(e.api.off() == 3 && e.st().wakes == 2);
+}
+
+#[test]
+fn test_window_proc_timer_kills_it_and_sends() {
+    // The window procedure itself is the listener thread's (OS); what it calls is the
+    // mode's retry timer, which sends once the gap has ended.
+    let e = Env::new();
+    keep_off(&e);
+    e.adv(0.2);
+    e.mode.on_display_state(true);
+    e.adv(0.8);
+    assert_eq!(e.mode.on_retry_timer(), None);
+    assert_eq!(e.api.off(), 2);
+}
+
+#[test]
+fn test_keep_off_retry_dropped_when_windows_reports_off() {
+    let e = Env::new();
+    keep_off(&e);
+    e.adv(0.2);
+    e.mode.on_display_state(true);
+    e.adv(0.1);
+    e.mode.on_display_state(false); // went off by itself
+    e.run(3);
+    assert!(e.api.off() == 1 && e.st().wakes == 0);
+}
+
+#[test]
+fn test_power_off_is_logged() {
+    let e = Env::new();
+    keep_off(&e);
+    assert!(logged("displays powered off"));
+}
+
+#[test]
+fn test_trace_each_resend_and_the_end() {
+    let e = Env::new();
+    keep_off(&e);
+    assert!(e.has("keep off started"));
+    e.clear();
+    e.adv(0.3);
+    e.mode.on_display_state(true); // inside the gap
+    assert!(e.lines().is_empty()); // nothing traced on the listener thread
+    e.run(1);
+    assert!(e.has("sent again when the gap ends"));
+    assert!(e.has("power off sent again (#1)"));
+    e.adv(1.5);
+    e.mode.on_display_state(true);
+    e.run(1);
+    assert!(e.has("power off sent again (#2)"));
+    e.input();
+    e.run(1);
+    assert!(e.has("keep off ended: keyboard or mouse input; 2 wakes"));
+}
+
+#[test]
+fn test_failed_resend_is_logged() {
+    let e = Env::new();
+    keep_off(&e);
+    e.api.s().off_error = Some("no window".into());
+    e.adv(2.0);
+    e.mode.on_display_state(true);
+    e.run(1);
+    assert!(e.has("keep off: power off #1 failed"));
+    assert!(logged("keep off power off #1 failed (no window)"));
+}
+
+#[test]
+fn test_notify_failure_is_reported() {
+    let e = Env::new();
+    lock(&e.listener.0).notify =
+        "display state notification not registered (Windows error 5)".into();
+    e.mode.apply(&both());
+    assert!(logged("the displays can't be kept off"));
+    assert!(e.has("Windows error 5"));
+}
+
+#[test]
+fn test_screen_saver_in_front_does_not_hold_the_power_off_timer() {
+    // Found on the user's PC (2026-11-15): with the screen saver running, Windows reports
+    // "busy" and the screen saver is in front; the power-off timer must still fire (S6, S7).
+    let e = Env::new();
+    e.mode.apply(&enabled()); // both timers: screen saver 60 s, power off 120 s
+    e.run(60);
+    assert!(!e.api.s().started.is_empty());
+    {
+        let mut s = e.api.s();
+        s.busy = true;
+        s.foreground = "scrnsave.scr".into();
+    }
+    e.run(61);
+    assert_eq!(e.api.off(), 1);
+    assert_eq!(e.st().hold, "");
+}
+
+#[test]
+fn test_screen_saver_behind_another_window_does_not_hold_the_power_off() {
+    // Found on the user's PC (2026-11-16, a TV as a second display): the screen saver runs,
+    // Windows reports "busy", but the program in front stays claude.exe (S6, S7).
+    let e = Env::new();
+    e.mode.apply(&enabled());
+    e.run(60);
+    assert!(!e.api.s().started.is_empty());
+    {
+        let mut s = e.api.s();
+        s.busy = true;
+        s.saver_running = true;
+        s.foreground = "claude.exe".into();
+    }
+    e.run(61);
+    assert_eq!(e.api.off(), 1);
+    assert_eq!(e.st().hold, "");
+}
+
+#[test]
+fn test_a_real_full_screen_program_still_holds_the_power_off() {
+    let e = Env::new();
+    e.mode.apply(&enabled());
+    {
+        let mut s = e.api.s();
+        s.busy = true;
+        s.foreground = "StarCitizen.exe".into();
+    }
+    e.run(200);
+    assert!(e.api.off() == 0 && e.api.s().started.is_empty());
+    assert_eq!(e.st().hold, HOLD_FULLSCREEN);
+}
+
+// ----- device hooks (S21, S23; contract-5 "Core hooks")
+
+#[test]
+fn test_before_power_off_runs_just_before_the_first_power_off() {
+    let e = Env::new();
+    let calls = hooks(&e);
+    e.mode.apply(&off_only(0));
+    e.run(119);
+    assert!(calls_of(&calls).is_empty());
+    e.run(1);
+    // Called with no power-off sent yet; the power-off follows at once.
+    assert_eq!(calls_of(&calls), vec!["before:0"]);
+    assert_eq!(e.api.off(), 1);
+}
+
+#[test]
+fn test_before_power_off_once_per_idle_period_not_for_resends() {
+    let e = Env::new();
+    let calls = hooks(&e);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    for _ in 0..3 {
+        e.adv(1.5);
+        e.mode.on_display_state(true);
+    }
+    e.adv(0.2);
+    e.mode.on_display_state(true); // inside the gap: retried by the tick
+    e.run(5);
+    assert_eq!(e.api.off(), 5);
+    assert_eq!(calls_of(&calls), vec!["before:0"]);
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(120);
+    assert_eq!(calls_of(&calls), vec!["before:0", "after:5", "before:5"]);
+}
+
+#[test]
+fn test_after_input_not_for_gremlins_own_input() {
+    let e = Env::new();
+    let calls = hooks(&e);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    for _ in 0..10 {
+        e.input.note_input(true, None, "", false, false);
+        e.run(1);
+    }
+    assert_eq!(calls_of(&calls), vec!["before:0"]);
+    assert!(e.st().keeping_off);
+}
+
+#[test]
+fn test_hooks_not_called_without_the_power_off_timer() {
+    let e = Env::new();
+    let calls = hooks(&e);
+    // Input before the wait, the screen saver alone, then the mode off.
+    e.mode.apply(&off_only(0));
+    e.run(60);
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(60);
+    e.mode.apply(&on(true, 0, false, 0));
+    e.run(200);
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(1);
+    assert_eq!(e.api.started(), 1);
+    e.mode.apply(&Settings::default());
+    e.run(500);
+    e.mode.tick();
+    assert!(calls_of(&calls).is_empty() && e.api.off() == 0);
+}
+
+#[test]
+fn test_hooks_not_called_while_the_mode_is_off() {
+    let e = Env::new();
+    let calls = hooks(&e);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    e.mode.apply(&Settings::default());
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(300);
+    assert_eq!(calls_of(&calls), vec!["before:0"]);
+}
+
+#[test]
+fn test_hook_held_back_by_the_gap_runs_with_the_power_off() {
+    let e = Env::new();
+    let calls = hooks(&e);
+    e.mode.apply(&off_only(5));
+    e.run(4);
+    lock(&e.mode.inner).last_power_off = e.clock.monotonic().as_secs_f64() + 0.5;
+    e.run(1);
+    assert!(calls_of(&calls).is_empty() && e.api.off() == 0);
+    e.run(1);
+    assert_eq!(calls_of(&calls), vec!["before:0"]);
+    assert_eq!(e.api.off(), 1);
+}
+
+#[test]
+fn test_none_hooks_are_fine() {
+    let e = Env::new();
+    e.mode.set_device_hooks(None, None);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    e.note(Some(KB1), "keyboard", false, false);
+    e.run(120);
+    assert_eq!(e.api.off(), 2);
+}
+
+#[test]
+fn test_hooks_are_traced() {
+    let e = Env::new();
+    hooks(&e);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    e.note(Some(KB1), "keyboard", false, false);
+    e.run(1);
+    let lines = e.lines();
+    let hook_lines: Vec<&String> = lines.iter().filter(|x| x.contains("device hook")).collect();
+    assert_eq!(
+        hook_lines,
+        vec!["device hook: before power off", "device hook: after input"]
+    );
+    let hook = lines
+        .iter()
+        .position(|l| l == "device hook: before power off")
+        .unwrap();
+    let sent = lines
+        .iter()
+        .position(|l| l == "action fired: power off displays: sent")
+        .unwrap();
+    assert!(hook < sent);
+}
+
+#[test]
+fn test_s21_nothing_to_wait_for_powers_off_at_once() {
+    let e = Env::new();
+    e.mode.set_device_hooks(before(|| None), None); // no devices / no helper
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert_eq!(e.api.off(), 1);
+    let done = multi(&e, 1);
+    done.set_busy(false); // already done when asked
+    e.note(Some(KB1), "keyboard", false, false);
+    e.run(120);
+    assert_eq!(e.api.off(), 2);
+}
+
+// --- Wake PC (S3, S28-S31): only ticked keyboards and mice count
+
+#[test]
+fn test_unticked_input_does_not_end_keep_off_or_call_after_input() {
+    let e = wake_env();
+    let calls = hooks(&e);
+    e.mode.set_wake_devices(&[KB_ID.into()]);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert!(e.api.off() == 1 && e.st().keeping_off);
+    e.device(MOUSE, "mouse");
+    e.run(2);
+    assert_eq!(calls_of(&calls), vec!["before:0"]);
+    assert!(e.st().keeping_off);
+    e.device(KB, "keyboard");
+    e.run(1);
+    assert_eq!(calls_of(&calls), vec!["before:0", "after:1"]);
+    assert!(!e.st().keeping_off);
+}
+
+#[test]
+fn test_no_wake_list_yet_counts_every_device() {
+    let e = wake_env();
+    e.mode.apply(&both());
+    e.run(20);
+    e.device(MOUSE, "mouse");
+    e.run(1);
+    assert!(approx(e.st().idle_s, 1.0));
+    assert_eq!(e.st().hold, "");
+    assert!(e.api.s().physical_calls.is_empty()); // no list, no listener: no lookup
+}
+
+#[test]
+fn test_physical_id_lookup_failure_is_not_counted() {
+    let e = wake_env();
+    // A lookup that fails answers "": the device is never counted (Python's broken lookup).
+    e.input.set_physical_lookup(Arc::new(|_| String::new()));
+    e.mode.set_wake_devices(&[KB_ID.into()]);
+    e.mode.apply(&both());
+    e.run(20);
+    e.device(KB, "keyboard");
+    e.run(1);
+    assert!(approx(e.st().idle_s, 21.0));
+}
+
+fn press_collector(e: &Env) -> Arc<Mutex<Vec<(String, String)>>> {
+    let got: Arc<Mutex<Vec<(String, String)>>> = Arc::default();
+    let g = got.clone();
+    e.mode
+        .set_press_listener(Some(Arc::new(move |i: &str, k: &str| {
+            lock(&g).push((i.into(), k.into()))
+        })));
+    got
+}
+
+fn activity_collector(e: &Env) -> Arc<Mutex<Vec<String>>> {
+    let got: Arc<Mutex<Vec<String>>> = Arc::default();
+    let g = got.clone();
+    e.mode
+        .set_activity_listener(Some(Arc::new(move |i: &str| lock(&g).push(i.into()))));
+    got
+}
+
+#[test]
+fn test_presses_reach_the_listener_on_the_main_thread() {
+    let e = wake_env();
+    let got = press_collector(&e);
+    assert!(e.mode.start_detection());
+    assert_eq!(lock(&e.listener.0).started, 1);
+    assert!(e.mode.wants_drain()); // the main thread drains while off
+    e.note(Some(KB), "keyboard", true, false);
+    e.note(Some(MOUSE), "mouse", true, false);
+    assert!(lock(&got).is_empty()); // never called on the listener thread
+    e.mode.drain();
+    assert_eq!(
+        *lock(&got),
+        vec![
+            (KB_ID.to_owned(), "keyboard".to_owned()),
+            (MOUSE_ID.to_owned(), "mouse".to_owned())
+        ]
+    );
+}
+
+#[test]
+fn test_moves_wheel_and_key_up_are_not_presses() {
+    let e = wake_env();
+    let got = press_collector(&e);
+    e.mode.start_detection();
+    e.note(Some(MOUSE), "mouse", false, false);
+    e.note(Some(KB), "keyboard", false, false);
+    e.note(None, "keyboard", true, false); // a program
+    e.mode.drain();
+    assert!(lock(&got).is_empty());
+}
+
+#[test]
+fn test_presses_reported_once_a_second_per_device_and_kind() {
+    let e = wake_env();
+    let got = press_collector(&e);
+    e.mode.start_detection();
+    for _ in 0..5 {
+        e.note(Some(KB), "keyboard", true, false);
+    }
+    e.note(Some(KB), "mouse", true, false);
+    e.adv(0.5);
+    e.note(Some(KB), "keyboard", true, false);
+    e.adv(0.5);
+    e.note(Some(KB), "keyboard", true, false);
+    e.mode.drain();
+    assert_eq!(
+        *lock(&got),
+        vec![
+            (KB_ID.to_owned(), "keyboard".to_owned()),
+            (KB_ID.to_owned(), "mouse".to_owned()),
+            (KB_ID.to_owned(), "keyboard".to_owned())
+        ]
+    );
+}
+
+#[test]
+fn test_press_from_an_unticked_device_is_reported_but_not_counted() {
+    let e = wake_env();
+    let got = press_collector(&e);
+    e.mode.set_wake_devices(&[]);
+    e.mode.apply(&both());
+    e.run(20);
+    e.note(Some(MOUSE), "mouse", true, false);
+    e.run(1); // the tick drains while the mode is on
+    assert_eq!(*lock(&got), vec![(MOUSE_ID.to_owned(), "mouse".to_owned())]);
+    assert!(approx(e.st().idle_s, 21.0));
+}
+
+#[test]
+fn test_no_press_listener_reports_nothing() {
+    let e = wake_env();
+    let got = press_collector(&e);
+    e.mode.set_press_listener(None);
+    e.mode.start_detection();
+    e.note(Some(KB), "keyboard", true, false);
+    e.mode.drain();
+    assert!(lock(&got).is_empty());
+    assert!(e.api.s().physical_calls.is_empty());
+}
+
+#[test]
+fn test_activity_reaches_the_listener_on_the_main_thread() {
+    let e = wake_env();
+    let got = activity_collector(&e);
+    assert!(e.mode.start_detection());
+    assert!(e.mode.wants_drain()); // drained while off
+    e.note(Some(MOUSE), "mouse", false, false); // movement, no press
+    e.note(Some(KB), "keyboard", false, false); // key up
+    assert!(lock(&got).is_empty()); // never called on the listener thread
+    e.mode.drain();
+    assert_eq!(*lock(&got), vec![MOUSE_ID.to_owned(), KB_ID.to_owned()]);
+}
+
+#[test]
+fn test_activity_from_ticked_and_unticked_devices() {
+    let e = wake_env();
+    let got = activity_collector(&e);
+    e.mode.set_wake_devices(&[KB_ID.into()]);
+    e.mode.apply(&both());
+    e.run(20);
+    e.note(Some(MOUSE), "mouse", false, false);
+    e.note(Some(KB), "keyboard", true, false);
+    e.run(1); // the tick drains while the mode is on
+    assert_eq!(*lock(&got), vec![MOUSE_ID.to_owned(), KB_ID.to_owned()]);
+}
+
+#[test]
+fn test_activity_once_per_device_every_half_second() {
+    let e = wake_env();
+    let got = activity_collector(&e);
+    e.mode.start_detection();
+    for _ in 0..5 {
+        e.note(Some(KB), "keyboard", false, false);
+    }
+    e.note(Some(KB), "mouse", false, false); // same device, other kind
+    e.note(Some(MOUSE), "mouse", false, false);
+    e.adv(0.4);
+    e.note(Some(KB), "keyboard", false, false);
+    e.adv(0.1);
+    e.note(Some(KB), "keyboard", false, false);
+    e.mode.drain();
+    assert_eq!(
+        *lock(&got),
+        vec![KB_ID.to_owned(), MOUSE_ID.to_owned(), KB_ID.to_owned()]
+    );
+}
+
+#[test]
+fn test_activity_skips_program_and_own_input() {
+    let e = wake_env();
+    let got = activity_collector(&e);
+    e.mode.start_detection();
+    e.note(None, "keyboard", true, false);
+    e.input.note_input(true, Some(KB), "keyboard", false, false);
+    e.mode.drain();
+    assert!(lock(&got).is_empty());
+}
+
+#[test]
+fn test_activity_and_press_listeners_side_by_side() {
+    let e = wake_env();
+    let acts = activity_collector(&e);
+    let presses = press_collector(&e);
+    e.mode.start_detection();
+    for _ in 0..3 {
+        e.note(Some(KB), "keyboard", true, false);
+        e.note(Some(MOUSE), "mouse", false, false);
+    }
+    e.mode.drain();
+    assert_eq!(*lock(&acts), vec![KB_ID.to_owned(), MOUSE_ID.to_owned()]);
+    assert_eq!(
+        *lock(&presses),
+        vec![(KB_ID.to_owned(), "keyboard".to_owned())]
+    );
+    assert_eq!(e.api.s().physical_calls, vec![KB, MOUSE]); // cached per handle
+}
+
+#[test]
+fn test_no_activity_listener_reports_nothing() {
+    let e = wake_env();
+    let got = activity_collector(&e);
+    e.mode.set_activity_listener(None);
+    e.mode.start_detection();
+    e.note(Some(KB), "keyboard", false, false);
+    e.mode.drain();
+    assert!(lock(&got).is_empty());
+    assert!(e.api.s().physical_calls.is_empty());
+}
+
+#[test]
+fn test_activity_is_not_traced() {
+    let e = wake_env();
+    e.mode.set_activity_listener(Some(Arc::new(|_: &str| {})));
+    e.mode.start_detection();
+    let before = e.lines();
+    e.note(Some(KB), "keyboard", false, false);
+    e.note(Some(MOUSE), "mouse", false, false);
+    e.mode.drain();
+    assert_eq!(e.lines(), before);
+}
+
+#[test]
+fn test_detection_leaves_the_listener_to_the_mode() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    e.mode.start_detection();
+    e.mode.stop_detection();
+    assert_eq!(lock(&e.listener.0).stopped, 0); // the mode is on: it keeps listening
+    e.mode.start_detection();
+    e.mode.apply(&Settings::default());
+    assert_eq!(lock(&e.listener.0).stopped, 0); // Wake PC is still detecting
+    e.mode.stop_detection();
+    assert_eq!(lock(&e.listener.0).stopped, 1);
+}
+
+#[test]
+fn test_trace_wake_devices_not_counted_and_press() {
+    let e = wake_env();
+    e.mode.set_wake_devices(&[KB_ID.into()]);
+    assert!(e.lines().iter().any(|l| l == "wake devices: 1 ticked"));
+    e.mode
+        .set_press_listener(Some(Arc::new(|_: &str, _: &str| {})));
+    e.mode.apply(&both());
+    for _ in 0..5 {
+        e.note(Some(MOUSE), "mouse", false, false);
+    }
+    e.run(1);
+    let line = "not counted: G502 HERO Gaming Mouse (mouse) is not ticked";
+    assert_eq!(e.count(line), 1);
+    e.note(Some(KB), "keyboard", true, false);
+    e.run(1);
+    assert!(e
+        .lines()
+        .iter()
+        .any(|l| l == "press: Razer BlackWidow V3 (keyboard)"));
+    e.mode.set_wake_devices(&[KB_ID.into()]); // the list changed: reported again
+    e.note(Some(MOUSE), "mouse", false, false);
+    e.run(1);
+    assert_eq!(e.count(line), 2);
+}
+
+#[test]
+fn test_ssm2_press_from_a_device_off_the_wake_list_is_not_a_press() {
+    let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(5));
+    let c = InputClock::new(Arc::new(clock));
+    c.set_physical_lookup(Arc::new(|_| "OTHER".into()));
+    c.set_wake_ids(Some(HashSet::from(["WAKE".to_owned()])));
+    c.note_input(false, Some(0x1001), "keyboard", true, false);
+    assert_eq!(c.last_press(), 0.0);
+}
+
+#[test]
+fn test_input_clock_last_press() {
+    let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(5));
+    let c = InputClock::new(Arc::new(clock.clone()));
+    let tick = || clock.step(Duration::from_secs(1));
+    assert_eq!(c.last_press(), 0.0);
+    tick(); // 6
+    c.note_input(false, Some(0x1001), "mouse", false, false); // movement
+    assert!(c.last_press() == 0.0 && c.last_input() == 6.0);
+    tick(); // 7
+    c.note_input(false, Some(0x1001), "mouse", false, true);
+    assert_eq!(c.last_press(), 7.0);
+    tick(); // 8
+    c.note_input(false, None, "keyboard", true, false); // a program
+    c.note_input(true, Some(0x1001), "keyboard", true, false);
+    assert_eq!(c.last_press(), 7.0);
+    tick(); // 9
+    c.note_input(false, Some(0x1001), "keyboard", true, false);
+    assert_eq!(c.last_press(), 9.0);
+}
+
+#[test]
+fn test_input_clock_note_input() {
+    let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(5));
+    let c = InputClock::new(Arc::new(clock.clone()));
+    clock.step(Duration::from_secs(4));
+    c.note_input(true, None, "", false, false);
+    assert_eq!(c.last_input(), 5.0);
+    c.note_input(false, None, "", false, false);
+    assert_eq!(c.last_input(), 9.0);
+}
+
+// --- SSM2 batch (contract-SSM2: items 5, 6, 7, 9, 10)
+
+#[test]
+fn test_ssm2_devices_wait_is_clamped_and_defaults_to_10() {
+    let e = Env::new();
+    assert_eq!(Settings::default().devices_wait_s, 10);
+    e.mode.apply(&Settings {
+        devices_wait_s: 0,
+        ..Settings::default()
+    });
+    assert_eq!(e.mode.settings().devices_wait_s, 1);
+    e.mode.apply(&Settings {
+        devices_wait_s: 500,
+        ..Settings::default()
+    });
+    assert_eq!(e.mode.settings().devices_wait_s, 60);
+}
+
+#[test]
+fn test_ssm2_devices_wait_setting_is_the_limit() {
+    let e = Env::new();
+    multi(&e, 1);
+    e.mode.apply(&Settings {
+        devices_wait_s: 3,
+        ..off_only(0)
+    });
+    e.run(120);
+    assert!(e.st().waiting_for_devices);
+    e.run(2);
+    assert_eq!(e.api.off(), 0);
+    e.run(1);
+    assert!(e.api.off() == 1 && !e.st().waiting_for_devices);
+    assert!(e.has("devices still being switched off after 3 s: power off sent"));
+}
+
+#[test]
+fn test_ssm2_listener_poll_sends_the_power_off_without_a_tick() {
+    let e = Env::new();
+    let dev = multi(&e, 2);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert!(!lock(&e.listener.0).polls.is_empty() && e.api.off() == 0);
+    // Still busy: the poll asks for more time.
+    e.adv(0.1);
+    assert!(e.mode.on_power_wait_timer().is_some());
+    dev.set_busy(false);
+    e.adv(0.1);
+    assert_eq!(e.mode.on_power_wait_timer(), None); // no tick in between
+    assert!(e.api.off() == 1 && e.st().keeping_off);
+    // Its trace lines wait for the main thread.
+    assert!(!e.has("devices switched off in "));
+    e.mode.tick();
+    assert!(e.has("devices switched off in "));
+    e.run(3);
+    assert_eq!(e.api.off(), 1);
+}
+
+#[test]
+fn test_ssm2_listener_poll_sends_at_the_limit() {
+    let e = Env::new();
+    multi(&e, 1);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    e.adv(10.0);
+    assert_eq!(e.mode.on_power_wait_timer(), None);
+    assert_eq!(e.api.off(), 1);
+}
+
+#[test]
+fn test_ssm2_listener_poll_never_sends_after_input() {
+    let e = Env::new();
+    let dev = multi(&e, 1);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    e.note(Some(KB1), "keyboard", false, false);
+    dev.set_busy(false);
+    e.adv(0.1);
+    assert_eq!(e.mode.on_power_wait_timer(), None);
+    assert_eq!(e.api.off(), 0);
+}
+
+#[test]
+fn test_ssm2_window_proc_poll_timer_kills_it_and_polls() {
+    // The window procedure is the listener thread's; it calls the mode's poll timer.
+    let e = Env::new();
+    let dev = multi(&e, 1);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    dev.set_busy(false);
+    assert_eq!(e.mode.on_power_wait_timer(), None);
+    assert_eq!(e.api.off(), 1);
+}
+
+// ----- S38: the device counts come from the time away's record
+
+fn away_and_back(e: &Env, dev: &Multi) {
+    dev.set_busy(false);
+    e.run(130);
+    assert!(e.st().keeping_off);
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(1);
+    assert!(!e.st().keeping_off);
+}
+
+fn device_counts(e: &Env) -> (usize, usize) {
+    let status = e.st();
+    let away = status.last_away.clone().unwrap();
+    let Value::Object(map) = status.to_json()["last_away"].clone() else {
+        panic!("last_away is not an object");
+    };
+    let mut keys: Vec<&str> = map.keys().map(String::as_str).collect();
+    keys.sort_unstable();
+    assert_eq!(
+        keys,
+        [
+            "devices_back",
+            "devices_off",
+            "end",
+            "off_s",
+            "start",
+            "wakes"
+        ]
+    );
+    (away.devices_off, away.devices_back)
+}
+
+fn lock_probe(e: &Arc<Env>, dev: &Multi) {
+    let weak = Arc::downgrade(e);
+    *lock(&dev.probe) = Some(Arc::new(move || {
+        weak.upgrade()
+            .is_none_or(|env| env.mode.inner.try_lock().is_ok())
+    }));
+}
+
+#[test]
+fn test_s38_counts_are_read_at_each_status() {
+    for mode_off in [false, true] {
+        let e = Arc::new(Env::new());
+        let dev = multi(&e, 3);
+        e.mode.apply(&off_only(0));
+        away_and_back(&e, &dev);
+        if mode_off {
+            e.mode.apply(&Settings::default()); // status() is the off status
+        }
+        let record = dev.record(0);
+        lock_probe(&e, &dev); // counts() must run with the mode's lock free
+        assert_eq!(device_counts(&e), (0, 0));
+        lock(&record).0 = 2;
+        assert_eq!(device_counts(&e), (2, 0));
+        lock(&record).1 = 1;
+        assert_eq!(device_counts(&e), (2, 1));
+        lock(&record).1 = 2;
+        assert_eq!(device_counts(&e), (2, 2));
+    }
+}
+
+#[test]
+fn test_s38_the_next_power_off_leaves_last_away_until_it_ends() {
+    let e = Env::new();
+    let dev = multi(&e, 2);
+    e.mode.apply(&off_only(0));
+    away_and_back(&e, &dev);
+    *lock(&dev.record(0)) = (2, 1);
+    dev.set_busy(true);
+    e.run(125); // the next one is switching devices off
+    assert!(lock(&dev.records).len() == 2 && e.st().waiting_for_devices);
+    lock(&dev.record(1)).0 = 1;
+    assert_eq!(device_counts(&e), (2, 1));
+    // Cancelled by input: still the time before.
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(1);
+    assert_eq!(device_counts(&e), (2, 1));
+    dev.set_busy(false);
+    e.run(125);
+    assert!(e.st().keeping_off && lock(&dev.records).len() == 3);
+    lock(&dev.record(2)).0 = 1;
+    assert_eq!(device_counts(&e), (2, 1));
+    lock(&dev.record(0)).1 = 2; // plugged in later: still counts in its own time
+    assert_eq!(device_counts(&e), (2, 2));
+    e.note(Some(KB1), "mouse", false, false);
+    e.run(1);
+    assert_eq!(device_counts(&e), (1, 0));
+    // Ended by the mode instead: nothing changes.
+    e.run(125);
+    assert!(e.st().keeping_off);
+    e.mode.apply(&Settings::default());
+    assert_eq!(device_counts(&e), (1, 0));
+}
+
+#[test]
+fn test_s38_no_record_counts_nothing() {
+    let e = Env::new();
+    let dev = multi(&e, 2);
+    e.mode.apply(&off_only(0));
+    away_and_back(&e, &dev);
+    lock(&dev.record(0)).0 = 2;
+    e.mode.set_device_hooks(before(|| None), None); // no devices / no helper
+    away_and_back(&e, &dev);
+    assert_eq!(device_counts(&e), (0, 0));
+}
+
+#[test]
+fn test_s38_a_repeated_power_off_without_devices_keeps_the_record() {
+    let e = Env::new();
+    let dev = multi(&e, 2);
+    dev.set_busy(false);
+    e.mode.apply(&off_only(0));
+    e.run(125);
+    lock(&dev.record(0)).0 = 2;
+    e.mode.set_device_hooks(before(|| None), None);
+    e.mode.turn_off_now(); // within the same time away
+    e.run(5);
+    e.note(Some(KB1), "keyboard", true, false);
+    e.run(1);
+    assert_eq!(device_counts(&e), (2, 0));
+}
+
+// ----- S40: Turn displays off now ignores movement and program input
+
+type Input = (Option<u64>, &'static str, bool, bool);
+
+const NOT_PRESSES: [Input; 3] = [
+    (Some(0x1001), "mouse", false, false), // movement
+    (None, "mouse", false, false),         // a program
+    (None, "keyboard", true, false),       // a program
+];
+const PRESSES: [(&str, bool, bool); 3] = [
+    ("keyboard", true, false),
+    ("mouse", true, false),
+    ("mouse", false, true),
+];
+
+/// Turn displays off now with a device still being switched off.
+fn turn_off_waiting(e: &Env) -> Arc<Multi> {
+    let dev = multi(e, 1);
+    e.mode.apply(&on(true, 3600, true, 7200));
+    e.run(2);
+    e.mode.turn_off_now();
+    assert!(dev.starts() == 1 && e.api.off() == 0);
+    dev
+}
+
+#[test]
+fn test_s40_movement_during_the_device_wait_does_not_cancel() {
+    for (source, kind, press, wheel) in NOT_PRESSES {
+        let e = Env::new();
+        let dev = turn_off_waiting(&e);
+        e.adv(0.05);
+        e.note(source, kind, press, wheel); // right after the menu click
+        assert_eq!(e.mode.on_power_wait_timer(), Some(DEVICES_POLL_S));
+        e.run(1);
+        dev.set_busy(false);
+        assert_eq!(e.mode.on_power_wait_timer(), None);
+        assert!(e.api.off() == 1 && e.st().keeping_off);
+    }
+}
+
+#[test]
+fn test_s40_press_during_the_device_wait_cancels() {
+    for (kind, press, wheel) in PRESSES {
+        let e = Env::new();
+        let dev = turn_off_waiting(&e);
+        e.adv(0.05);
+        e.note(Some(0x1001), kind, press, wheel);
+        assert_eq!(e.mode.on_power_wait_timer(), None);
+        e.run(1);
+        dev.set_busy(false);
+        e.run(5);
+        assert!(e.api.off() == 0 && !e.st().keeping_off);
+    }
+}
+
+#[test]
+fn test_s40_movement_within_2_s_after_power_off_does_not_wake() {
+    for (source, kind, press, wheel) in NOT_PRESSES {
+        let e = Env::new();
+        e.mode.apply(&on(true, 3600, true, 7200));
+        e.run(2);
+        e.mode.turn_off_now();
+        assert_eq!(e.api.off(), 1);
+        e.adv(1.5);
+        e.note(source, kind, press, wheel);
+        e.mode.tick();
+        assert!(e.st().keeping_off);
+        e.adv(0.2);
+        e.mode.on_display_state(true); // Windows woke them: keep off still re-sends
+        assert_eq!(e.api.off(), 2);
+        e.run(10);
+        assert!(e.st().keeping_off); // the in-time movement never wakes later
+        e.note(source, kind, press, wheel); // after the 2 s
+        e.run(1);
+        assert!(!e.st().keeping_off);
+    }
+}
+
+#[test]
+fn test_s40_press_within_2_s_after_power_off_wakes() {
+    for (kind, press, wheel) in PRESSES {
+        let e = Env::new();
+        e.mode.apply(&on(true, 3600, true, 7200));
+        e.run(2);
+        e.mode.turn_off_now();
+        e.adv(0.5);
+        e.note(Some(0x1001), kind, press, wheel);
+        e.mode.tick();
+        assert!(!e.st().keeping_off);
+    }
+}
+
+#[test]
+fn test_s40_timer_device_wait_still_cancelled_by_movement() {
+    let e = Env::new();
+    let dev = multi(&e, 1);
+    e.mode.apply(&off_only(0));
+    e.run(120);
+    assert!(dev.starts() == 1 && e.api.off() == 0);
+    e.adv(0.05);
+    e.note(Some(0x1001), "mouse", false, false);
+    assert_eq!(e.mode.on_power_wait_timer(), None);
+    dev.set_busy(false);
+    e.run(1);
+    assert_eq!(e.api.off(), 0);
+}
+
+#[test]
+fn test_s40_test_now_still_wakes_on_movement_after_power_off() {
+    let e = Env::new();
+    e.mode.apply(&on(true, 3600, true, 7200));
+    e.mode.start_test(1.0);
+    e.run(1);
+    assert!(e.api.off() == 1 && e.st().keeping_off);
+    e.adv(0.5);
+    e.note(Some(0x1001), "mouse", false, false);
+    e.mode.tick();
+    assert!(!e.st().keeping_off);
+}
+
+#[test]
+fn test_s40_quiet_time_ends_with_the_next_wake() {
+    let e = Env::new();
+    e.mode.apply(&off_only(60));
+    e.run(2);
+    e.mode.turn_off_now();
+    e.run(5);
+    e.note(Some(0x1001), "mouse", false, false);
+    e.run(1);
+    assert!(!e.st().keeping_off);
+    e.run(60); // the timer's own power-off: movement wakes at once again
+    assert!(e.api.off() == 2 && e.st().keeping_off);
+    e.adv(0.5);
+    e.note(Some(0x1001), "mouse", false, false);
+    e.mode.tick();
+    assert!(!e.st().keeping_off);
+}
+
+// ----- S7b: hold off while a game controller is in use
+
+#[test]
+fn test_controller_hold_traces_a_new_device() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    {
+        let mut t = lock(&e.tracker.0);
+        t.used = true;
+        t.name = "Pad A".into();
+    }
+    e.run(2);
+    lock(&e.tracker.0).name = "Pad B".into();
+    e.run(1);
+    assert!(e.has("hold device: Pad B"));
+    assert_eq!(
+        e.lines()
+            .iter()
+            .filter(|t| t.contains("hold began"))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn test_controller_hold_off_when_switched_off() {
+    let e = Env::new();
+    e.mode.apply(&Settings {
+        hold_controller: false,
+        ..both()
+    });
+    {
+        let mut t = lock(&e.tracker.0);
+        t.used = true;
+        t.name = "Pad".into();
+    }
+    e.run(120);
+    assert_eq!(e.api.off(), 1);
+    assert_eq!(e.st().hold, "");
+    assert!(!lock(&e.tracker.0).attached);
+}
+
+#[test]
+fn test_shutdown_detaches_tracker() {
+    let e = Env::new();
+    e.mode.apply(&both());
+    assert!(lock(&e.tracker.0).attached);
+    e.mode.shutdown();
+    assert!(!lock(&e.tracker.0).attached);
+}
+
+// ----- Wake PC device list (S28; Python test_ssm_core.py)
+
+fn part(physical: &str, name: &str, kind: &str) -> (String, String, String) {
+    (physical.into(), name.into(), kind.into())
+}
+
+fn device(physical: &str, name: &str, kinds: &[&str]) -> InputDevice {
+    InputDevice {
+        physical_id: physical.into(),
+        name: name.into(),
+        kinds: kinds.iter().map(|k| (*k).to_owned()).collect(),
+    }
+}
+
+#[test]
+fn test_group_input_devices_one_row_per_physical_device() {
+    let rows = group_input_devices(vec![
+        part("USB\\SC", "", "mouse"),
+        part("USB\\SC", "Steam Controller", "keyboard"),
+        part("USB\\SC", "Other name", "mouse"),
+        part("USB\\KB", "Keyboard", "keyboard"),
+        part("", "Unknown", "mouse"),
+    ]);
+    assert_eq!(
+        rows,
+        vec![
+            device("USB\\SC", "Steam Controller", &["keyboard", "mouse"]),
+            device("USB\\KB", "Keyboard", &["keyboard"]),
+        ]
+    );
+}
+
+#[test]
+fn test_input_devices_groups_parts_and_skips_pathless() {
+    let api = FakeApi::new();
+    {
+        let mut s = api.s();
+        s.raw_parts = vec![
+            (1, "mouse".into()),
+            (2, "keyboard".into()),
+            (3, "mouse".into()),
+            (4, "keyboard".into()),
+        ];
+        // Handle 4 has no path; 3 has one but a different physical device.
+        for (h, p) in [
+            (1u64, r"\\?\HID#SC&Col01#1#{g}"),
+            (2, r"\\?\HID#SC&Col02#1#{g}"),
+            (3, "x#y"),
+        ] {
+            s.paths.insert(h, p.into());
+        }
+        s.physical.insert(1, "USB\\SC".into());
+        s.physical.insert(2, "USB\\SC".into());
+        s.physical.insert(3, "USB\\OTHER".into());
+        s.physical.insert(4, "USB\\GHOST".into());
+        s.names.insert(2, "Steam Controller".into());
+    }
+    assert_eq!(
+        api.input_devices(),
+        vec![
+            device("USB\\SC", "Steam Controller", &["keyboard", "mouse"]),
+            device("USB\\OTHER", "", &["mouse"]),
+        ]
+    );
+}
+
+#[test]
+fn test_input_devices_never_raises() {
+    let api = FakeApi::new();
+    api.s().raw_parts_error = Some("no list".into());
+    assert_eq!(api.input_devices(), Vec::<InputDevice>::new());
 }

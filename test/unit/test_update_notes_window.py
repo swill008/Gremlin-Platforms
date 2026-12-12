@@ -9,8 +9,9 @@ only each release's What's new, with small headings, scrollable, newest first
 GitHub" link below them; "Release notes unavailable." when there are none,
 and Update Now still works.
 
-The real DialogUpdate.qml and UpdateModel run off-screen in their own
-process; a stand-in network hands over GitHub's replies (nothing goes out).
+The real DialogUpdate.qml and the Rust UpdateModel run off-screen in their own
+process; a stand-in for Python's side (test/rust_update.py) hands over GitHub's
+replies (nothing goes out).
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 
 _SCRIPT = r'''
-import json, os, sys, tempfile, unittest.mock
+import json, os, sys, tempfile, threading, unittest.mock
 from pathlib import Path
 
 ROOT = Path(sys.argv[1])
@@ -35,6 +36,7 @@ CASE = sys.argv[2]
 RUNNING = sys.argv[3]
 SHOT = sys.argv[4]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "test"))
 import gremlin.util
 gremlin.util.userprofile_path = unittest.mock.Mock(return_value=tempfile.mkdtemp())
 
@@ -49,51 +51,42 @@ QtQml.qmlRegisterSingletonType(
 )
 import joystick_gremlin
 joystick_gremlin.register_config_options()
-from gremlin.ui import update_model
+import rust_update
+from gremlin import rust_ui
 
-updates = Path(tempfile.mkdtemp())
-updater.updates_dir = lambda: updates
-update_model.util.get_code_version = lambda: RUNNING
-opened = []
-update_model.QtGui.QDesktopServices.openUrl = (
-    lambda url: opened.append(url.toString()) or True)
-Configuration().set("global", "internal", "update-feed-url", "")
+fake = rust_update.FakeBackend(Path(tempfile.mkdtemp()), running=RUNNING)
+fake.hold = True  # a download stays "downloading" until cancelled
+opened = fake.opened
 
 
-class Reply(QtCore.QObject):
-    finished = QtCore.Signal()
+class Slot:
+    """One reply the script finishes when it chooses."""
 
     def __init__(self):
-        super().__init__()
-        self.data, self.err = b"", QtNetwork.QNetworkReply.NetworkError.NoError
+        self.event = threading.Event()
+        self.data, self.err = b"", None
 
     def finish(self, doc=None, err=None):
         self.data = json.dumps(doc).encode() if doc is not None else b""
-        if err is not None:
-            self.err = err
-        self.finished.emit()
-
-    def error(self): return self.err
-    def errorString(self): return "Host not found"
-    def readAll(self): return QtCore.QByteArray(self.data)
-    def deleteLater(self): pass
-    def abort(self): pass
-
-    class _Sig:
-        def connect(self, *_): pass
-    readyRead = _Sig()
-    downloadProgress = _Sig()
+        self.err = err
+        self.event.set()
 
 
 class Network:
-    def __init__(self):
-        self.urls, self.replies = [], []
+    """GitHub: the check's reply, then the list's; a worker thread waits for
+    each (a wait longer than the app allows times out, scaled by `scale`)."""
 
-    def get(self, request):
-        self.urls.append(request.url().toString())
-        reply = Reply()
-        self.replies.append(reply)
-        return reply
+    def __init__(self):
+        self.urls, self.replies, self.scale = [], [Slot(), Slot()], 1.0
+
+    def fetch(self, url, timeout_ms):
+        slot = self.replies[len(self.urls)]
+        self.urls.append(url)
+        if not slot.event.wait(timeout_ms / 1000.0 * self.scale):
+            raise TimeoutError("timed out")
+        if slot.err is not None:
+            raise OSError("Host not found")
+        return slot.data
 
 
 class Backend(QtCore.QObject):
@@ -114,11 +107,28 @@ def doc(version, body, setup=False):
     return d
 
 
-model = update_model.UpdateModel()
-model._kind = updater.INSTALLED
 net = Network()
-model._network = net
-os.environ.pop("GREMLIN_OFFLINE", None)
+fake.fetch = net.fetch
+_download = fake.download
+fake.download = lambda url, *a: (net.urls.append(url), _download(url, *a))[1]
+module = rust_ui.load()
+module.set_update_backend(fake)
+raw = rust_ui.wrap(module.new_update_model())
+
+
+class Model:
+    """The Rust model as the script reads it: properties by name."""
+
+    def __getattr__(self, name):
+        return raw.property(name)
+
+    def check(self, manual):
+        QtCore.QMetaObject.invokeMethod(
+            raw, "check", QtCore.Qt.ConnectionType.DirectConnection,
+            QtCore.Q_ARG(bool, manual))
+
+
+model = Model()
 
 engine = QtQml.QQmlApplicationEngine()
 engine.addImportPath(str(ROOT / "theme"))
@@ -126,7 +136,7 @@ warnings = []
 engine.warnings.connect(lambda ws: warnings.extend(w.toString() for w in ws))
 backend = Backend()
 engine.rootContext().setContextProperty("backend", backend)
-engine.rootContext().setContextProperty("updater", model)
+engine.rootContext().setContextProperty("updater", raw)
 engine.load(QtCore.QUrl.fromLocalFile(str(ROOT / "qml" / "DialogUpdate.qml")))
 win = engine.rootObjects()[0]
 win.setProperty("visible", True)
@@ -198,6 +208,7 @@ elif CASE == "refill":
         doc("1.0.28", release_text("1.0.28")),
         doc("1.0.27", release_text("1.0.27")),
     ])
+    pump(300)
     # On screen a frame can be drawn as soon as the text changes, before
     # the text area's new height has reached it.
     out["area_h_at_change"] = area.property("height")
@@ -307,7 +318,7 @@ elif CASE in ("focus_dark", "focus_light"):
     print("RESULT " + json.dumps(out), flush=True)
     sys.exit(0)
 elif CASE == "slow":
-    update_model._NOTES_WAIT_MS = 200
+    net.scale = 0.04  # the app's 5 s wait for the list is 0.2 s here
     net.replies[0].finish(
         doc("1.0.1", "## What's new in 1.0.1\n\n- Point one\n", setup=True))
     # The list never answers.
@@ -415,6 +426,8 @@ if button is not None:
     pump(100)
 out["after_click"] = model.state
 out["setup_requested"] = any(u.endswith("/s.exe") for u in net.urls)
+QtCore.QMetaObject.invokeMethod(raw, "cancel")
+pump(200)
 out["warnings"] = [w for w in warnings if "DialogUpdate" in w]
 print("RESULT " + json.dumps(out), flush=True)
 '''

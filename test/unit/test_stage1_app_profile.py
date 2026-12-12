@@ -757,68 +757,24 @@ def test_a_data_folder_that_cannot_be_made_does_not_stop_folder_lookups(
     util.logs_dir()  # must not raise
 
 
-def _release_doc(version: str) -> dict:
-    return {
-        "tag_name": f"Gremlin-Platforms-R2-{version}",
-        "html_url": f"https://github.com/x/y/releases/tag/{version}",
-        "assets": [{
-            "name": f"Gremlin-Platforms-R2-{version}-Setup.exe",
-            "browser_download_url": "https://github.com/x/y/releases/download/t/s.exe",
-            "size": 1000,
-            "digest": "sha256:" + "a" * 64,
-        }],
-    }
+def test_skip_this_version_and_the_release_page(tmp_path: Path) -> None:
+    import rust_update  # pyright: ignore[reportMissingImports]  (test/)
 
-
-class _Reply:
-    """A finished update-check reply carrying doc."""
-
-    def __init__(self, doc: dict) -> None:
-        import json
-
-        self._data = QtCore.QByteArray(json.dumps(doc).encode("utf-8"))
-
-    def error(self) -> object:
-        from PySide6 import QtNetwork
-
-        return QtNetwork.QNetworkReply.NetworkError.NoError
-
-    def readAll(self) -> QtCore.QByteArray:
-        return self._data
-
-    def deleteLater(self) -> None:
-        pass
-
-
-def test_skip_this_version_and_the_release_page(
-    settings_kept: Callable[..., None], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from gremlin.ui import update_model
-
-    settings_kept("global", "internal", "skipped-update-version")
-    opened: list[str] = []
-    monkeypatch.setattr(
-        QtGui.QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
-    )
     newer = "999.0.0"
-    model = update_model.UpdateModel()
-    _KEEP.append(model)
-    offers: list[bool] = []
-    model.offerUpdate.connect(lambda: offers.append(True))
+    fake = rust_update.FakeBackend(tmp_path)
+    update = rust_update.Update(fake)
+    update.tell(rust_update.release_doc(newer, "", setup=True))
+    update.check(manual=False)  # the start-up check
+    assert update.state == "available" and update.offers == 1
+    update.run("updater.openReleasePage()")
+    assert fake.opened == [f"https://github.com/x/y/releases/tag/{newer}"]
+    update.run("updater.skipVersion()")
+    assert fake.skipped == newer
 
-    model._manual = False  # the start-up check
-    model._on_checked(_Reply(_release_doc(newer)))  # type: ignore[arg-type]
-    assert model.state == "available" and offers == [True]
-    model.openReleasePage()
-    assert opened == [f"https://github.com/x/y/releases/tag/{newer}"]
-    model.skipVersion()
-
-    model._manual = False
-    model._on_checked(_Reply(_release_doc(newer)))  # type: ignore[arg-type]
-    assert model.state == "upToDate" and offers == [True]
-    model._manual = True  # a check the user asked for still shows it
-    model._on_checked(_Reply(_release_doc(newer)))  # type: ignore[arg-type]
-    assert model.state == "available" and offers == [True, True]
+    update.check(manual=False)
+    assert update.state == "upToDate" and update.offers == 1
+    update.check(manual=True)  # a check the user asked for still shows it
+    assert update.state == "available" and update.offers == 2
 
 
 # --- GL-009: hooks, key tables, Listen, macro recording ---------------------

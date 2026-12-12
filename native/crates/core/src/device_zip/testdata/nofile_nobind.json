@@ -1,0 +1,8 @@
+{
+ "order": [
+  "gmap.json"
+ ],
+ "files": {
+  "gmap.json": "{\n  \"format\": \"gremlin-device\",\n  \"version\": 1,\n  \"device\": \"Ghost stick\",\n  \"deviceName\": \"Ghost stick\",\n  \"id\": \"AAAAAAAA000011112222333344445555\",\n  \"direction\": \"source\",\n  \"exportedAt\": \"2026-01-02T03:04:05\",\n  \"app\": \"9.9.9-test\",\n  \"parts\": [],\n  \"madeBy\": \"\",\n  \"note\": \"\",\n  \"modes\": []\n}\n"
+ }
+}

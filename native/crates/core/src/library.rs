@@ -36,7 +36,7 @@ use time::{Duration as TimeDuration, OffsetDateTime, PrimitiveDateTime, UtcOffse
 
 use crate::clock::Clock;
 use crate::fingerprint::{library_device_key, stored_guid_key};
-use crate::stores::{DevicePack, LibraryFile};
+use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
 
 /// The parts a saved setup can hold, in the order Copy and Swap list them.
@@ -448,6 +448,9 @@ pub struct SetupDraft {
     pub covers: Option<Vec<String>>,
     pub module_file: String,
     pub pack: Vec<u8>,
+    /// The module file's entry the pack must hold byte for byte once written
+    /// (`_keep`'s `entry`: the damaged file or the exact copy): (entry, bytes).
+    pub entry: Option<(String, Vec<u8>)>,
 }
 
 /// The list's settings (S36).
@@ -789,6 +792,16 @@ impl Library {
             base.insert("settings".into(), empty_doc()["settings"].clone());
         }
         Ok(base)
+    }
+
+    /// `_load` as `_keep` calls it before reading any profile: "" when the list
+    /// reads, else the answer's error.
+    pub fn list_error(&self) -> String {
+        let _guard = lock(&self.lock);
+        match self.load() {
+            Ok(_) => String::new(),
+            Err(e) => format!("The Device Library list can't be read: {}", fail_text(&e)),
+        }
     }
 
     /// `_read`: the list, an empty one when it can't be read (logged).
@@ -1503,17 +1516,24 @@ impl Library {
         dest
     }
 
-    /// `_write_pack`: writes the pack and reads it back; "" or why it failed.
-    fn write_pack(&self, rel: &str, data: &[u8]) -> String {
+    /// `_write_pack`: writes the pack and reads it back (and `entry`'s bytes, when
+    /// given: `_same_entry`); "" or why it failed.
+    fn write_pack(&self, rel: &str, data: &[u8], entry: Option<&(String, Vec<u8>)>) -> String {
         let leaf = rel.rsplit('/').next().unwrap_or(rel);
         if let Err(e) = self.fs.write(rel, data) {
             return format!("{leaf} could not be written ({e}).");
         }
         let back = self.fs.read(rel).ok().flatten();
+        let same = |bytes: &[u8]| match entry {
+            None => true,
+            Some((name, want)) => PackMembers::read(bytes)
+                .ok()
+                .is_some_and(|m| m.get(name) == Some(want.as_slice())),
+        };
         if back
             .as_deref()
-            .map(DevicePack::read)
-            .is_none_or(|r| r.is_err())
+            .map(|b| DevicePack::read(b).is_ok() && same(b))
+            != Some(true)
         {
             let _ = self.fs.remove_file(rel);
             return format!("{leaf} was written but could not be read back.");
@@ -1566,7 +1586,7 @@ impl Library {
                     &draft.name
                 },
             );
-            let failed = self.write_pack(&dest, &draft.pack);
+            let failed = self.write_pack(&dest, &draft.pack, draft.entry.as_ref());
             if !failed.is_empty() {
                 self.remove_files(&written);
                 return LibResult::bad(failed);
@@ -2150,6 +2170,15 @@ impl Library {
             }
         }
         hits
+    }
+
+    /// A saved setup's `.gmap` bytes (`module_bytes` and `folder_files` read
+    /// these); `None` when the setup or its file is gone.
+    pub fn pack_bytes(&self, setup_key: &str) -> Option<Vec<u8>> {
+        let doc = self.read();
+        let (d, s) = find_setup(&doc, setup_key)?;
+        let file = st(&setups_of(&devices_of(&doc)[d])[s], "file");
+        self.fs.read(&file).ok().flatten()
     }
 
     /// `pack_path`: a saved setup's file, `None` when it is gone.
@@ -2866,6 +2895,7 @@ mod tests {
                 String::new()
             },
             pack: GMAP.to_vec(),
+            entry: None,
         }
     }
 

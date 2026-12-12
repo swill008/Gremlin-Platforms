@@ -34,9 +34,12 @@
 //!   `whats_new_model.rs`), listed in `build.rs` `files`.
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
+pub mod calibration; // H5: Calibration window rules
 pub mod notes;
 pub mod option_models;
 pub mod qt_guard;
+pub mod reset_devices; // H6: Reset Devices window rules
+pub mod update;
 pub mod whats_new;
 pub mod xbox_setup;
 
@@ -44,10 +47,24 @@ pub mod xbox_setup;
 pub mod option_models_model;
 
 #[cfg(feature = "qt")]
+pub mod update_model;
+
+#[cfg(feature = "qt")]
 pub mod whats_new_model;
 
 #[cfg(feature = "qt")]
 pub mod xbox_setup_model;
+
+// H5 (Calibration window): block kept apart from the other screens' lines.
+#[cfg(feature = "qt")]
+pub mod axis_calibration_model;
+
+#[cfg(feature = "qt")]
+pub mod module_calibration_model;
+
+// H6 (Reset Devices window)
+#[cfg(feature = "qt")]
+pub mod reset_devices_model;
 
 #[cfg(feature = "qt")]
 mod python;

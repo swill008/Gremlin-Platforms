@@ -5,6 +5,7 @@
 
 use gremlin_core::error::Result;
 use gremlin_core::event::{Event, InputId, InputType, InputValue, Value};
+use gremlin_core::keys::KeyLayout;
 use gremlin_core::output::{Outputs, Recorder, VJoyWrite, Write};
 use gremlin_core::profile_xml::{read, Element, Profile};
 use gremlin_core::wiring::{
@@ -108,6 +109,34 @@ fn build_probe(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn
         output: property_text(element, "output").unwrap().parse().unwrap(),
         activation: Activation::from_element(element)?,
     })))
+}
+
+/// A keyboard layout for tests: every scan code is a key whose virtual code is
+/// `FAKE_VK_BASE + the value`, except the unknown scan code `UNKNOWN_SCAN` (and 0).
+pub struct FakeKeyLayout;
+
+/// Added to a scan code (`0xE000 | scan` for an extended key) by [`FakeKeyLayout`].
+pub const FAKE_VK_BASE: u32 = 0x1000;
+/// The one scan code [`FakeKeyLayout`] has no key for.
+pub const UNKNOWN_SCAN: u32 = 0x7F;
+
+impl KeyLayout for FakeKeyLayout {
+    fn scan_to_virtual(&self, value: u32) -> u32 {
+        if value & 0xFF == UNKNOWN_SCAN || value == 0 {
+            0xFF
+        } else {
+            FAKE_VK_BASE + value
+        }
+    }
+    fn virtual_to_scan(&self, _: u32) -> u32 {
+        0
+    }
+    fn vk_key_scan(&self, _: char) -> i16 {
+        -1
+    }
+    fn to_unicode(&self, virtual_code: u32) -> Option<String> {
+        Some(format!("k{virtual_code:x}"))
+    }
 }
 
 /// A factory with the probe and the given action registrations.

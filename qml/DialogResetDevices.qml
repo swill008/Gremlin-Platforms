@@ -7,7 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
-import Gremlin.Device
+import Gremlin.Backend
 import Gremlin.Style
 import Gremlin.UI
 
@@ -32,10 +32,8 @@ ApplicationWindow {
 
     readonly property ResetDevicesModel model: _m
 
-    // Made by ModelFactory (PYSIDE-1407: PySide6 never frees a Python object
-    // QML declares); it lives as long as this window.
-    readonly property ResetDevicesModel _m:
-        ModelFactory.create("ResetDevicesModel", _win)
+    // The Rust ResetDevicesModel (Gremlin.Backend); it lives as long as this window.
+    readonly property ResetDevicesModel _m: ResetDevicesModel {}
 
     // context: HidHideModel.resetContext().
     function openWith(context) {

@@ -2,92 +2,181 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
+"""The Update window's model (01 S115-S118, S183): the Rust UpdateModel made
+the way the app makes it, over a stand-in for Python's side (test/rust_update.py).
+The decisions have their own tests in native/crates/core (updater.rs) and
+native/crates/ui (update.rs)."""
+
 from __future__ import annotations
 
 import sys
 
 sys.path.append(".")
 
+import hashlib
 import pathlib
-from collections.abc import Iterator
 
 import pytest
-from PySide6 import QtCore
+import rust_update  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin import updater
-from gremlin.config import Configuration
-from gremlin.signal import signal
 from gremlin.ui import update_model
 
-_app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
+_SETUP = b"the installer"
 
 
 @pytest.fixture
-def updates(monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path) -> pathlib.Path:
-    monkeypatch.setattr(updater, "updates_dir", lambda: tmp_path)
-    return tmp_path
+def backend(tmp_path: pathlib.Path) -> rust_update.FakeBackend:
+    fake = rust_update.FakeBackend(tmp_path)
+    fake.payload = _SETUP
+    return fake
 
 
-@pytest.fixture
-def notices() -> Iterator[list[tuple[str, str]]]:
-    shown: list[tuple[str, str]] = []
-
-    def note(title: str, text: str) -> None:
-        shown.append((title, text))
-
-    signal.showNotification.connect(note)
-    yield shown
-    signal.showNotification.disconnect(note)
-
-
-def test_nothing_installs_without_a_verified_download() -> None:
-    model = update_model.UpdateModel()
-    model.setInstallOnExit(True)
-    assert model.start_pending_install() is False
+def _ready(backend: rust_update.FakeBackend) -> rust_update.Update:
+    """A model with a verified download waiting."""
+    update = rust_update.Update(backend)
+    update.tell(rust_update.release_doc(
+        "9.9.9", "## What's new in 9.9.9\n\n- x\n", setup=True,
+        size=len(_SETUP), sha=hashlib.sha256(_SETUP).hexdigest(),
+    ))
+    update.check()
+    assert update.state == "available"
+    update.run("updater.download()")
+    update.wait(lambda: update.state == "ready")
+    return update
 
 
-def test_cancelled_quit_clears_the_install(
-    monkeypatch: pytest.MonkeyPatch, updates: pathlib.Path
+def test_nothing_installs_without_a_verified_download(
+    backend: rust_update.FakeBackend,
 ) -> None:
-    started = []
-    monkeypatch.setattr(
-        QtCore.QProcess, "startDetached", lambda *args: started.append(args) or True
-    )
-    setup = updates / "Gremlin-Platforms-R2-9.9.9-Setup.exe"
-    setup.write_bytes(b"x")
-    model = update_model.UpdateModel()
-    model._ready_path = setup
-    model.setInstallOnExit(True)
-    model.setInstallOnExit(False)
-    assert model.start_pending_install() is False
-    model.setInstallOnExit(True)
-    assert model.start_pending_install() is True
-    assert started[0][0] == str(setup)
-    assert "/LAUNCH=1" in started[0][1]
+    update = rust_update.Update(backend)
+    update.run("updater.setInstallOnExit(true)")
+    assert update_model.start_pending_install() is False
+    assert backend.started == []
+
+
+def test_cancelled_quit_clears_the_install(backend: rust_update.FakeBackend) -> None:
+    update = _ready(backend)
+    assert update.installs == 1
+    setup = pathlib.Path(backend.folder) / updater.setup_name("9.9.9")
+    assert setup.read_bytes() == _SETUP
+    update.run("updater.setInstallOnExit(true)")
+    update.run("updater.setInstallOnExit(false)")
+    assert update_model.start_pending_install() is False
+    update.run("updater.setInstallOnExit(true)")
+    assert update_model.start_pending_install() is True
+    program, args, cwd = backend.started[0]
+    assert program == str(setup) and cwd == str(setup.parent)
+    assert "/LAUNCH=1" in args
     # Each update leaves its setup log beside the installer.
-    assert f"/LOG={setup.with_suffix('.log')}" in started[0][1]
+    assert f"/LOG={setup.with_suffix('.log')}" in args
+    # The marks are written and saved before the installer starts.
+    assert backend.pending_marks == ("9.9.9", str(setup))
+    assert backend.saves >= 1
+    # Ask again after a cancelled quit.
+    update.run("updater.install()")
+    update.wait(lambda: update.installs == 2)
+
+
+def test_an_installer_that_does_not_start_clears_the_marks(
+    backend: rust_update.FakeBackend,
+) -> None:
+    backend.can_start = False
+    update = _ready(backend)
+    update.run("updater.setInstallOnExit(true)")
+    assert update_model.start_pending_install() is False
+    assert backend.pending_marks == ("", "")
+
+
+def test_a_bad_download_is_deleted_and_never_installed(
+    backend: rust_update.FakeBackend,
+) -> None:
+    backend.payload = b"not the installer"
+    update = rust_update.Update(backend)
+    update.tell(rust_update.release_doc(
+        "9.9.9", "", setup=True, size=len(_SETUP),
+        sha=hashlib.sha256(_SETUP).hexdigest(),
+    ))
+    update.check()
+    update.run("updater.download()")
+    update.wait(lambda: update.state == "error")
+    assert "does not match the checksum" in str(update.prop("errorText"))
+    assert list(pathlib.Path(backend.folder).glob("*")) == []
+    update.run("updater.setInstallOnExit(true)")
+    assert update_model.start_pending_install() is False
+
+
+def test_cancel_goes_back_to_available(backend: rust_update.FakeBackend) -> None:
+    update = rust_update.Update(backend)
+    update.tell(rust_update.release_doc("9.9.9", "", setup=True))
+    update.check()
+    backend.hold = True
+    update.run("updater.download()")
+    assert update.state == "downloading"
+    update.run("updater.cancel()")
+    update.wait(lambda: update.state == "available")
+    assert list(pathlib.Path(backend.folder).glob("*")) == []
 
 
 def test_an_update_cleans_up_once_without_a_notice(
-    updates: pathlib.Path, notices: list[tuple[str, str]]
+    backend: rust_update.FakeBackend,
 ) -> None:
-    (updates / "old-Setup.exe").write_bytes(b"x")
-    (updates / "old-Setup.log").write_text("log")
-    cfg = Configuration()
-    cfg.set("global", "internal", "last-run-version", "0.0.1")
-    shown = notices
-    model = update_model.UpdateModel()
-    model._note_finished_update()
-    model._note_finished_update()
-    assert shown == []
-    assert not (updates / "old-Setup.exe").exists()
-    assert (updates / "old-Setup.log").exists()
-    assert cfg.value("global", "internal", "last-run-version") == model.currentVersion
+    folder = pathlib.Path(backend.folder)
+    (folder / "old-Setup.exe").write_bytes(b"x")
+    (folder / "old-Setup.log").write_text("log")
+    backend.last_run = "0.0.1"
+    update = rust_update.Update(backend)
+    update.run("updater.startup()")
+    update.run("updater.startup()")
+    assert update.offers == 0
+    assert not (folder / "old-Setup.exe").exists()
+    assert (folder / "old-Setup.log").exists()
+    assert backend.last_run == "1.0.0"
 
 
-def test_first_run_is_not_an_update(
-    updates: pathlib.Path, notices: list[tuple[str, str]]
+def test_first_run_is_not_an_update(backend: rust_update.FakeBackend) -> None:
+    (pathlib.Path(backend.folder) / "keep-Setup.exe").write_bytes(b"x")
+    update = rust_update.Update(backend)
+    update.run("updater.startup()")
+    assert update.offers == 0
+    assert (pathlib.Path(backend.folder) / "keep-Setup.exe").exists()
+    assert backend.last_run == "1.0.0"
+
+
+def test_startup_checks_only_when_wanted(backend: rust_update.FakeBackend) -> None:
+    update = rust_update.Update(backend)
+    update.tell(rust_update.release_doc("1.0.0"))
+    update.run("updater.startup()")
+    rust_update.settle(100)
+    assert backend.fetched == []
+    backend.at_start = True
+    update.run("updater.startup()")
+    update.wait(lambda: update.state == "upToDate")
+    assert update.prop("currentVersion") == "1.0.0"
+
+
+def test_a_failed_update_is_told_once_with_try_again(
+    backend: rust_update.FakeBackend,
 ) -> None:
-    Configuration().set("global", "internal", "last-run-version", "")
-    update_model.UpdateModel()._note_finished_update()
-    assert notices == []
+    setup = pathlib.Path(backend.folder) / updater.setup_name("1.0.5")
+    backend.pending_marks = ("1.0.5", str(setup))
+    update = rust_update.Update(backend)
+    update.run("updater.startup()")
+    assert update.state == "failed" and update.offers == 1
+    assert update.prop("failedVersion") == "1.0.5"
+    assert update.prop("failedLog") == str(setup.with_suffix(".log"))
+    assert backend.pending_marks == ("", "")
+    # Try Again: check, find that version, download it (verified) and install.
+    update.tell(rust_update.release_doc(
+        "1.0.5", "", setup=True, size=len(_SETUP),
+        sha=hashlib.sha256(_SETUP).hexdigest(),
+    ))
+    backend.payload = _SETUP
+    update.run("updater.retryUpdate()")
+    update.wait(lambda: update.state == "ready")
+    assert update.installs == 1
+    assert update.offers == 1, "Try Again installs without asking again"
+    # Nothing is told again on the next start.
+    update2 = rust_update.Update(backend)
+    update2.run("updater.startup()")
+    assert update2.offers == 0

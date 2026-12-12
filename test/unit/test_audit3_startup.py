@@ -235,7 +235,7 @@ def test_the_app_built_off_screen_installs_no_hook_hidhide_or_tray(
         import gremlin.ui.hidhide
         gremlin.hidhide_setup.apply_on_start = lambda: print("HIDHIDE", flush=True)
         import gremlin.ui.update_model as um
-        um.UpdateModel.startup = lambda self, *a, **k: None
+        um.startup = lambda *a, **k: None
 
         import joystick_gremlin
         app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])

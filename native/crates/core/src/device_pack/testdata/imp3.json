@@ -1,0 +1,70 @@
+{
+ "answer": {
+  "ok": true,
+  "error": null,
+  "report": "Saved Right stick\\module.json for Right stick.\nThe previous file was kept as Right stick\\imported\\module 2026-01-JAN_00_00_00.json.\nLeft out controls Right stick doesn't have: Button 5, Axis 3.\nSaved vJoy 2\\module.json for vJoy 2.\nLeft out controls vJoy 2 doesn't have: Button 4, Button 5, Button 6, Button 7, Button 8, Button 9, Button 10.\n\nReplaced the wires of Right stick in Default (0 controls had actions here). Save the profile to keep them.\nDefault: 5 wires from the file.\nLeft out wires for controls Right stick doesn't have: Button 5.",
+  "device": "Right stick"
+ },
+ "files_before": {
+  "Right stick/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+  "vJoy 2/module.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ=="
+ },
+ "files_after": {
+  "Right stick/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJSaWdodCBzdGljayIsDQogICJkaXJlY3Rpb24iOiAic291cmNlIiwNCiAgImNsYWltIjogew0KICAgICJidXR0b25zIjogWw0KICAgICAgMSwNCiAgICAgIDYNCiAgICBdLA0KICAgICJheGVzIjogW10sDQogICAgImhhdHMiOiBbXSwNCiAgICAia2V5cyI6IFtdLA0KICAgICJmcmllbmRseSI6IHsNCiAgICAgICJidXR0b246MSI6ICJUcmlnZ2VyIg0KICAgIH0NCiAgfSwNCiAgImNhbGlicmF0aW9uIjogew0KICAgICIyIjogWw0KICAgICAgMCwNCiAgICAgIDAsDQogICAgICAwLA0KICAgICAgMSwNCiAgICAgIHRydWUNCiAgICBdDQogIH0sDQogICJub2RlcyI6IFsNCiAgICB7DQogICAgICAiaWQiOiAieCIsDQogICAgICAia2luZCI6ICJidG4iLA0KICAgICAgImh3SWQiOiA2DQogICAgfSwNCiAgICB7DQogICAgICAiaWQiOiAibjIiLA0KICAgICAgImtpbmQiOiAiYnRuIiwNCiAgICAgICJod0lkIjogMQ0KICAgIH0NCiAgXSwNCiAgInVpIjogew0KICAgICJncmlkT24iOiB0cnVlLA0KICAgICJ6b29tIjogMw0KICB9DQp9",
+  "Right stick/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAiUmlnaHQgc3RpY2siLAogICJkaXJlY3Rpb24iOiAic291cmNlIiwKICAiY2xhaW0iOiB7CiAgICAiYnV0dG9ucyI6IFsKICAgICAgMSwKICAgICAgMiwKICAgICAgMywKICAgICAgNCwKICAgICAgNgogICAgXSwKICAgICJheGVzIjogWwogICAgICAxLAogICAgICAyCiAgICBdLAogICAgImhhdHMiOiBbCiAgICAgIDEKICAgIF0sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5IjogewogICAgICAiYnV0dG9uOjEiOiAiVHJpZ2dlciIKICAgIH0KICB9LAogICJjYWxpYnJhdGlvbiI6IHsKICAgICIyIjogWwogICAgICAwLAogICAgICAwLAogICAgICAwLAogICAgICAxLAogICAgICB0cnVlCiAgICBdCiAgfSwKICAibm9kZXMiOiBbCiAgICB7CiAgICAgICJpZCI6ICJ4IiwKICAgICAgImtpbmQiOiAiYnRuIiwKICAgICAgImh3SWQiOiA2CiAgICB9LAogICAgewogICAgICAiaWQiOiAibjIiLAogICAgICAia2luZCI6ICJidG4iLAogICAgICAiaHdJZCI6IDEKICAgIH0KICBdLAogICJ1aSI6IHsKICAgICJncmlkT24iOiB0cnVlLAogICAgInpvb20iOiAzCiAgfSwKICAiYm91bmROYW1lIjogIlJpZ2h0IHN0aWNrIiwKICAiYm91bmRHdWlkTG9jYWwiOiAiezEyMzQ1Njc4LTEyMzQtMTIzNC0xMjM0LTEyMzQ1Njc4OTBBQn0iCn0K",
+  "vJoy 2/imported/module 2026-01-JAN_00_00_00.json": "ew0KICAia2luZCI6ICJjb250cm9sLmhhcmR3YXJlIiwNCiAgImRldmljZSI6ICJ2Sm95IDIiLA0KICAiZGlyZWN0aW9uIjogImRlc3QiLA0KICAiY2xhaW0iOiB7DQogICAgImJ1dHRvbnMiOiBbDQogICAgICAxDQogICAgXSwNCiAgICAiYXhlcyI6IFtdLA0KICAgICJoYXRzIjogW10sDQogICAgImtleXMiOiBbXSwNCiAgICAiZnJpZW5kbHkiOiB7fQ0KICB9LA0KICAibm9kZXMiOiBbXQ0KfQ==",
+  "vJoy 2/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAidkpveSAyIiwKICAiZGlyZWN0aW9uIjogImRlc3QiLAogICJjbGFpbSI6IHsKICAgICJidXR0b25zIjogWwogICAgICAxLAogICAgICAyLAogICAgICAzCiAgICBdLAogICAgImF4ZXMiOiBbXSwKICAgICJoYXRzIjogW10sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5Ijoge30KICB9LAogICJub2RlcyI6IFtdCn0K"
+ },
+ "ids": {
+  "input": [
+   "in.checks",
+   "in.names",
+   "in.calibration",
+   "in.view",
+   "in.groups",
+   "in.image",
+   "in.layout",
+   "pic:bg.png",
+   "pic:map.png",
+   "in.mapview",
+   "in.print"
+  ],
+  "modes": [
+   "Combat",
+   "Default"
+  ]
+ },
+ "limits": {
+  "button": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "axis": [
+   1,
+   2
+  ],
+  "hat": [
+   1
+  ]
+ },
+ "plan": {
+  "modes": [
+   "Default"
+  ],
+  "counts": {
+   "Default": 5
+  },
+  "leftOut": [
+   "Button 5"
+  ],
+  "missingLogical": [],
+  "inputs": 5,
+  "actions": 17
+ },
+ "vjoy_ids": [
+  1,
+  2
+ ]
+}

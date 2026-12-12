@@ -50,7 +50,6 @@ def story(j: Journey) -> None:
 
     from gremlin import device_initialization
     from gremlin.modules import calibration, store
-    from gremlin.ui.device import AxisCalibration
     from gremlin.ui.module_model import DriverInputModel
 
     out = j.out
@@ -100,12 +99,12 @@ def story(j: Journey) -> None:
         ' {"initialSlug": "pJoy Pro (2)"})'
     )
     cal = j.window("Calibration")
-    axes = j.wait_until(lambda: cal.findChild(AxisCalibration), "the calibration list")
-    j.wait_until(lambda: axes.rowCount() > 0, "the axes of pJoy Pro (2)")
+    # _calib is the window's Rust AxisCalibration (Gremlin.Backend).
+    j.wait_until(lambda: j.ev("_calib.rowCount()", cal) > 0, "the axes of pJoy Pro (2)")
     out["cal-slug"] = j.ev("shownSlug", cal)
-    low_role = next(int(k) for k, v in axes.roleNames().items() if bytes(v) == b"low")
-    axes.setData(axes.index(0, 0), _LOW, low_role)
-    out["cal-saved"] = axes.saveAll()
+    low_role = 0x100 + 4  # calibration.rs Role::Low
+    j.ev(f"_calib.setData(_calib.index(0, 0), {_LOW}, {low_role})", cal)
+    out["cal-saved"] = j.ev("_calib.saveAll()", cal)
     second_doc = json.loads(second_file.read_text(encoding="utf-8"))
     out["second-has-curve"] = "1" in (second_doc.get("calibration") or {})
     out["first-untouched-after-cal"] = (

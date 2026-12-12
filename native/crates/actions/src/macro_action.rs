@@ -26,7 +26,7 @@ use gremlin_core::profile_xml::{parse_py_float, Element, Profile};
 use gremlin_core::run_scope::{ActionTimer, AtStop};
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{
-    Action, ActionContext, ActionFactory, Activation, BuildContext, LogicalDevice,
+    Action, ActionContext, ActionFactory, Activation, BuildContext, KeyService, LogicalDevice,
 };
 
 /// Options > Action > Macro > Default delay (gremlin/macro.py:1485-1496), used when the
@@ -137,7 +137,7 @@ pub struct MacroData {
 }
 
 impl MacroData {
-    pub fn from_element(element: &Element) -> Result<Self> {
+    pub fn from_element(element: &Element, keys: &KeyService) -> Result<Self> {
         let id = element.attribute("id").unwrap_or("");
         let is_exclusive = read_bool(element, "is-exclusive")?;
         let is_preemptive = if find_property(element, "is-preemptive").is_some() {
@@ -153,7 +153,7 @@ impl MacroData {
         let mut steps = Vec::new();
         let mut problems = Vec::new();
         for entry in entries {
-            match read_step(entry) {
+            match read_step(entry, keys) {
                 Ok(step) => steps.push(step),
                 Err(problem) => {
                     log::warn!(target: "system", "Macro {id}: {problem}");
@@ -185,11 +185,11 @@ fn collect_steps<'a>(element: &'a Element, out: &mut Vec<&'a Element>) {
 
 /// One step (`STEP_TYPES[type].create().from_xml(entry)`); the error is the
 /// `RawMacroStep` problem text (gremlin/macro_raw.py:43-57).
-fn read_step(entry: &Element) -> std::result::Result<Step, String> {
+fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, String> {
     let kind = entry.attribute("type").unwrap_or("");
     let step = match kind {
         "joystick" => read_joystick(entry),
-        "key" => read_key(entry),
+        "key" => read_key(entry, keys),
         "logical-device" => read_logical(entry),
         "mouse-button" => read_mouse_button(entry),
         "mouse-motion" => read_motion(entry),
@@ -220,20 +220,14 @@ fn read_joystick(e: &Element) -> Result<Step> {
     })
 }
 
-/// `KeyAction.from_xml` (:727). The virtual key code is the app's key sender's to find
-/// (`key_from_code` asks Windows).
-fn read_key(e: &Element) -> Result<Step> {
+/// `KeyAction.from_xml` (:727): `key_from_code` looks the key up on this PC's layout, and a
+/// scan code Windows has no key for fails the step (an unreadable step, 05 S117).
+fn read_key(e: &Element, keys: &KeyService) -> Result<Step> {
     let scan_code = read_u32(e, "scan-code")?;
     let extended = read_bool(e, "is-extended")?;
+    let key = keys.key_from_code(scan_code, extended)?;
     let pressed = read_bool(e, "is-pressed")?;
-    Ok(Step::Key {
-        key: Key {
-            scan_code,
-            extended,
-            virtual_code: 0,
-        },
-        pressed,
-    })
+    Ok(Step::Key { key, pressed })
 }
 
 /// `LogicalDeviceAction.from_xml` (:925): the uid is resolved at Run, against the Run's
@@ -1093,7 +1087,7 @@ impl Action for MacroAction {
 /// macro (`MacroFunctor.__init__`, :72-91). Never unfinished: its feedback is warnings only.
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
-    let data = MacroData::from_element(element)?;
+    let data = MacroData::from_element(element, ctx.keys())?;
     let def = Arc::new(MacroDef {
         id: NEXT_MACRO_ID.fetch_add(1, Ordering::Relaxed),
         steps: data.steps,
@@ -1286,6 +1280,10 @@ mod tests {
         }
     }
 
+    fn fake_keys() -> KeyService {
+        KeyService::new(Arc::new(crate::testkit::FakeKeyLayout))
+    }
+
     const K: Key = Key {
         scan_code: 37,
         extended: false,
@@ -1345,6 +1343,7 @@ mod tests {
         fn build(xml: &str, logical: LogicalDevice, keys: Option<Box<dyn KeySender>>) -> Self {
             let profile = Box::new(read(xml).unwrap());
             let mut factory = ActionFactory::new();
+            factory.set_key_layout(Arc::new(crate::testkit::FakeKeyLayout));
             register(&mut factory);
             factory.register("press-k", build_press_k);
             factory.register("echo", build_echo);
@@ -1374,12 +1373,7 @@ mod tests {
                     lock(&w).run_due_timers();
                 }
             }));
-            let real = SystemClock;
-            let end = real.monotonic() + LONG;
-            while clock.sleeping() < 1 {
-                assert!(real.monotonic() < end, "the input thread never slept");
-                real.sleep(Duration::from_millis(1));
-            }
+            assert!(thread.wait_idle(LONG), "the input thread never went idle");
             Self {
                 w,
                 clock,
@@ -2095,7 +2089,7 @@ mod tests {
             .unwrap();
         let end = start + text[start..].find("</action>").unwrap() + "</action>".len();
         let element = parse_element(&text[start..end]).unwrap();
-        let data = MacroData::from_element(&element).unwrap();
+        let data = MacroData::from_element(&element, &fake_keys()).unwrap();
         assert!(!data.is_exclusive);
         assert_eq!(data.repeat_mode, RepeatMode::Single);
         assert_eq!(data.repeat_count, 1);
@@ -2125,7 +2119,7 @@ mod tests {
                 button(2, true),
             ],
         );
-        let data = MacroData::from_element(&parse_element(&xml).unwrap()).unwrap();
+        let data = MacroData::from_element(&parse_element(&xml).unwrap(), &fake_keys()).unwrap();
         assert_eq!(
             data.steps,
             [Step::VJoy {
@@ -2144,6 +2138,34 @@ mod tests {
         let r = Run::new(&profile(&[(1, "r")], &[xml, root("r", &["m"])], "0.0"));
         r.press(1);
         assert_eq!(r.buttons(), [2]);
+    }
+
+    /// A key step looks its key up at build (`KeyAction.from_xml` -> `key_from_code`): one
+    /// Windows has no key for makes an unreadable step (left out with its problem), the rest
+    /// still play, and the profile builds.
+    #[test]
+    fn a_key_step_with_an_unknown_key_is_left_out() {
+        let key = |scan: &str| {
+            format!(
+                "<macro-action type=\"key\">{}{}{}</macro-action>",
+                prop("int", "scan-code", scan),
+                prop("bool", "is-extended", "False"),
+                prop("bool", "is-pressed", "True")
+            )
+        };
+        let unknown = crate::testkit::UNKNOWN_SCAN.to_string();
+        let xml = Mac::default().xml("m", &[key("30"), key(&unknown)]);
+        let data = MacroData::from_element(&parse_element(&xml).unwrap(), &fake_keys()).unwrap();
+        assert_eq!(data.steps.len(), 1);
+        assert_eq!(
+            data.problems,
+            ["This key step can't be read (Invalid scan code specified: (127, False)): kept as it was, does nothing."]
+        );
+        // The built-in keys need no layout at all.
+        let none = KeyService::new(Arc::new(crate::testkit::FakeKeyLayout));
+        let built_in = Mac::default().xml("m", &[key("59")]);
+        let data = MacroData::from_element(&parse_element(&built_in).unwrap(), &none).unwrap();
+        assert!(matches!(&data.steps[0], Step::Key { key, .. } if key.virtual_code == 0x70));
     }
 
     #[test]
@@ -2233,7 +2255,8 @@ mod tests {
         let a = Key {
             scan_code: 30,
             extended: true,
-            virtual_code: 0,
+            // The key is looked up when the profile builds (the test layout's code).
+            virtual_code: crate::testkit::FAKE_VK_BASE + (0xE0 << 8 | 30),
         };
         assert_eq!(
             r.rec.take(),

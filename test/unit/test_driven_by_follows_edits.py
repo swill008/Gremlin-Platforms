@@ -44,7 +44,7 @@ fake_hardware = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 from gremlin.ui import module_model
 wires = []
 module_model._profile_wire_maps = lambda: list(wires)

@@ -24,7 +24,6 @@ from PySide6 import QtCore
 from gremlin import event_handler
 from gremlin.signal import signal
 from gremlin.ui.device import (
-    AxisCalibration,
     Device,
     DeviceAxisSeries,
     DeviceListModel,
@@ -38,7 +37,6 @@ from test.unit.metaobject_helper import (
 )
 
 MODELS: dict[str, Callable[[QtCore.QObject | None], QtCore.QObject]] = {
-    "AxisCalibration": AxisCalibration,
     "Device": Device,
     "DeviceAxisSeries": DeviceAxisSeries,
     "DeviceListModel": DeviceListModel,

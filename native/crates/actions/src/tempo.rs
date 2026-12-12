@@ -361,7 +361,7 @@ pub(crate) mod test_util {
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, SystemTime};
 
-    use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+    use gremlin_core::clock::VirtualClock;
     use gremlin_core::error::Result;
     use gremlin_core::event::{Event, InputId, InputType, InputValue, ModeType, Value};
     use gremlin_core::input_thread::InputThread;
@@ -517,12 +517,10 @@ pub(crate) mod test_util {
         }
 
         fn until_sleeping(&self) {
-            let real = SystemClock;
-            let end = real.monotonic() + LONG;
-            while self.clock.sleeping() < 1 {
-                assert!(real.monotonic() < end, "the input thread never slept");
-                real.sleep(Duration::from_millis(1));
-            }
+            assert!(
+                self.thread.wait_idle(LONG),
+                "the input thread never went idle"
+            );
         }
 
         fn event(button: u32, pressed: bool) -> Event {

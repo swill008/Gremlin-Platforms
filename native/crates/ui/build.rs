@@ -8,9 +8,16 @@ fn main() {
     cxx_qt_build::CxxQtBuilder::new_qml_module(cxx_qt_build::QmlModule::new("Gremlin.Backend"))
         .files([
             "src/option_models_model.rs",
+            "src/update_model.rs",
             "src/whats_new_model.rs",
             "src/xbox_setup_model.rs",
+            // H5 (Calibration window)
+            "src/axis_calibration_model.rs",
+            "src/module_calibration_model.rs",
+            // H6 (Reset Devices window)
+            "src/reset_devices_model.rs",
         ])
+        .cpp_file("src/update_model.cpp")
         .cpp_file("src/whats_new_model.cpp")
         .include_dir("include")
         .build();

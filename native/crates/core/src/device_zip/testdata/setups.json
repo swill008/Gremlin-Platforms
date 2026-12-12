@@ -1,0 +1,85 @@
+{
+ "setup_plain": {
+  "contents": {
+   "holds": [
+    "setup",
+    "device_map",
+    "appearance"
+   ],
+   "modes": [],
+   "actions": 0,
+   "vjoys": {}
+  },
+  "damaged": null,
+  "damaged_bytes": null,
+  "exact": null
+ },
+ "setup_wires": {
+  "contents": {
+   "holds": [
+    "setup",
+    "device_map",
+    "appearance",
+    "bindings"
+   ],
+   "modes": [
+    "Default",
+    "Flight"
+   ],
+   "actions": 9,
+   "vjoys": {
+    "1": 13,
+    "2": 6
+   }
+  },
+  "damaged": null,
+  "damaged_bytes": null,
+  "exact": null
+ },
+ "setup_exact": {
+  "contents": {
+   "holds": [
+    "setup",
+    "device_map",
+    "appearance",
+    "bindings"
+   ],
+   "modes": [
+    "Default",
+    "Flight"
+   ],
+   "actions": 9,
+   "vjoys": {
+    "1": 13,
+    "2": 6
+   }
+  },
+  "damaged": null,
+  "damaged_bytes": null,
+  "exact": "exact/module.json"
+ },
+ "setup_damaged": {
+  "contents": {
+   "holds": [
+    "setup_damaged"
+   ],
+   "modes": [],
+   "actions": 0,
+   "vjoys": {}
+  },
+  "damaged": "module.json",
+  "damaged_bytes": "{ this is not json",
+  "exact": null
+ },
+ "setup_nofile": {
+  "contents": {
+   "holds": [],
+   "modes": [],
+   "actions": 0,
+   "vjoys": {}
+  },
+  "damaged": null,
+  "damaged_bytes": null,
+  "exact": null
+ }
+}

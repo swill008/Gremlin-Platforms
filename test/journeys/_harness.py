@@ -387,7 +387,7 @@ class Journey:
 
         import gremlin.ui.update_model as update_model
 
-        update_model.UpdateModel.startup = lambda self, *a, **k: None
+        update_model.startup = lambda *a, **k: None
 
         # The program folder is where the script is: a picture added to the
         # background (or Import Image) would make

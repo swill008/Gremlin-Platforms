@@ -42,7 +42,7 @@ fake_hardware.install()
 from gremlin.ui import ui_scale_option
 ui_scale_option.active_scale = lambda: int(sys.argv[1])
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 import joystick_gremlin
 from PySide6 import QtCore, QtGui, QtQml, QtTest
 

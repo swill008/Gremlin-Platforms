@@ -229,29 +229,22 @@ def test_a_missing_auto_load_profile_stops_the_open_one(
 def test_quit_to_install_carries_on_when_settings_cannot_be_saved(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from PySide6 import QtCore
+    import rust_update  # pyright: ignore[reportMissingImports]  (test/)
 
     from gremlin import updater
 
     monkeypatch.setattr(updater, "updates_dir", lambda: tmp_path)
-    started: list = []
-    monkeypatch.setattr(
-        QtCore.QProcess, "startDetached", lambda *args: started.append(args) or True
-    )
-    setup = tmp_path / "Gremlin-Platforms-R2-9.9.9-Setup.exe"
-    setup.write_bytes(b"x")
-    model = update_model.UpdateModel()
-    model._ready_path = setup
-    model.setInstallOnExit(True)
+    update, backend = rust_update.ready_with_real_settings(tmp_path, "9.9.9")
+    update.run("updater.setInstallOnExit(true)")
 
     def locked(*_args: object) -> None:
         raise PermissionError("configuration.json is read-only")
 
-    monkeypatch.setattr(model._config, "save_now", locked)
+    monkeypatch.setattr(backend._config, "save_now", locked)
     # The scheduled save (a timer in the program; at once in tests).
-    monkeypatch.setattr(model._config, "save", lambda *args: None)
-    assert model.start_pending_install() is True
-    assert started
+    monkeypatch.setattr(backend._config, "save", lambda *args: None)
+    assert update_model.start_pending_install() is True
+    assert backend.started
 
 
 _STDERR_SCRIPT = r"""

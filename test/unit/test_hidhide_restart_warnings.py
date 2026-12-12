@@ -305,7 +305,7 @@ def _main() -> None:  # noqa: C901, PLR0915 - one scripted run
 
     import gremlin.ui.update_model as um
 
-    um.UpdateModel.startup = lambda self, *a, **k: None
+    um.startup = lambda *a, **k: None
 
     import shiboken6
     from PySide6 import QtCore, QtQuick, QtTest

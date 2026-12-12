@@ -59,8 +59,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         # Stage 1 (claude/plans/memory-qml-factory.md section 3)
         "AutoMappingToolInputModel",
         "AutoMappingToolOutputModel",
-        "AxisCalibration",
-        "CalibrationModuleModel",
         "ConfigSectionModel",
         "DebugLog",
         "Device",
@@ -121,7 +119,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "ProcessListModel",
         "ProfileAutoLoadingModel",
         "ProfileSettingsModel",
-        "ResetDevicesModel",
         "ScreenSaverModeModel",
         "SearchModel",
         "SensitivityWindowModel",

@@ -438,6 +438,7 @@ dependencies = [
  "gremlin_core",
  "gremlin_drivers",
  "gremlin_os_win",
+ "gremlin_scripting",
  "log",
  "serde_json",
 ]
@@ -524,9 +525,12 @@ dependencies = [
  "cxx-qt-build",
  "cxx-qt-lib",
  "fancy-regex",
+ "gremlin_core",
  "gremlin_ui_shim",
  "log",
  "pyo3",
+ "serde_json",
+ "sha2",
  "thiserror 2.0.21",
 ]
 

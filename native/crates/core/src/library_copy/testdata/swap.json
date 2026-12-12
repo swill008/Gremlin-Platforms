@@ -1,0 +1,122 @@
+{
+ "plan_warnings": [
+  "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
+  "Left stick has no Button 6: Right stick's setup for them stays where it was.",
+  "Right stick has no Axis 3: Left stick's bindings on them in sw1 stay where they were.",
+  "Root in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
+  "Condition in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
+ ],
+ "result": {
+  "ok": true,
+  "error": "",
+  "warnings": [
+   "Right stick has no Axis 3: Left stick's setup for them stays where it was.",
+   "Left stick has no Button 6: Right stick's setup for them stays where it was.",
+   "Right stick has no Axis 3: Left stick's bindings on them in sw1 stay where they were.",
+   "Root in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it.",
+   "Condition in sw1 refers to Left stick Button 12; Right stick has no Button 12. The reference moves with the swap and isn't changed: check it."
+  ],
+  "notes": [
+   "sw1: Swapped 8 input(s), 2 actions, and 0 user script variables."
+  ],
+  "autosaves": [
+   "set-1",
+   "set-2"
+  ],
+  "label": "Swap Left stick with Right stick"
+ },
+ "calls": [
+  [
+   "Left stick",
+   "97b77b40-07d8-11f0-8028-444553540000",
+   "swap",
+   "Autosave: before Swap with Right stick",
+   [
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\libcopy-gen-9u52jdye\\sw1.xml"
+   ]
+  ],
+  [
+   "Right stick",
+   "12345678-1234-1234-1234-1234567890ab",
+   "swap",
+   "Autosave: before Swap with Left stick",
+   [
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\libcopy-gen-9u52jdye\\sw1.xml"
+   ]
+  ]
+ ],
+ "last": [
+  [
+   "swap",
+   [
+    "set-1",
+    "set-2"
+   ],
+   "Swap Left stick with Right stick",
+   {
+    "first": [
+     "Left stick",
+     "97b77b40-07d8-11f0-8028-444553540000"
+    ],
+    "second": [
+     "Right stick",
+     "12345678-1234-1234-1234-1234567890ab"
+    ],
+    "parts": [
+     "setup",
+     "device_map",
+     "appearance",
+     "calibration",
+     "bindings"
+    ],
+    "profiles": [
+     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\libcopy-gen-9u52jdye\\sw1.xml"
+    ],
+    "has": [
+     {
+      "button": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ],
+      "axis": [
+       1,
+       2,
+       3
+      ],
+      "hat": [
+       1
+      ]
+     },
+     {
+      "button": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "axis": [
+       1,
+       2
+      ],
+      "hat": [
+       1
+      ]
+     }
+    ]
+   }
+  ]
+ ],
+ "left_pictures": [
+  "map.png",
+  "photo.jpg"
+ ],
+ "right_pictures": [
+  "map.png",
+  "photo.jpg"
+ ]
+}

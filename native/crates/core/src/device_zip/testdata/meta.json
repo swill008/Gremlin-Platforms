@@ -1,0 +1,20 @@
+{
+ "left": {
+  "device": "Left stick",
+  "id": "97B77B4007D811F08028444553540000",
+  "direction": "source",
+  "folder": "Left stick"
+ },
+ "ghost": {
+  "device": "Ghost stick",
+  "id": "AAAAAAAA000011112222333344445555",
+  "direction": "source",
+  "folder": "Ghost stick"
+ },
+ "broken": {
+  "device": "Broken stick",
+  "id": "BBBBBBBB000011112222333344445555",
+  "direction": "source",
+  "folder": "Broken stick"
+ }
+}

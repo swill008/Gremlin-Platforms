@@ -1,0 +1,5 @@
+{
+ "no_file": "This device has no module file yet.",
+ "damaged": "The module file of Broken stick is damaged (it is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 3 (char 2))), so it can't be exported. Choose Start Fresh on the device's card first (the damaged file is kept).",
+ "empty_name": "Choose a device."
+}

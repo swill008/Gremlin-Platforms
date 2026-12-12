@@ -604,7 +604,8 @@ mod tests {
     const PAD: &str = "HID\\VID_045E&PID_0B13\\8&2222&0&0000";
     const WHEEL: &str = "HID\\VID_346E&PID_0006\\9&3333&0&0000";
     const OTHER: &str = "HID\\VID_1234&PID_5678\\1&4444&0&0000";
-    const MIC: &str = "HID\\VID_352F&PID_0100&MI_03\\9&1&0&0000";
+    const MIC: &str = "HID\\VID_352F&PID_0100&MI_03&COL01\\8&2B&0&0000";
+    const OLD_USB: &str = "USB\\VID_28DE&PID_1205\\ABC123";
     const EXIT_3010: &str = "error: pnputil exit 3010: restart needed";
 
     /// The helper's side and Windows: applies allowed requests to `status`, checking them
@@ -617,6 +618,10 @@ mod tests {
         said: Mutex<HashMap<(String, String), String>>,
         silent: Mutex<bool>,
         down: Mutex<bool>,
+        /// The journal file as it was when each request came (Python `journal_at_request`).
+        journals: Mutex<Vec<Journal>>,
+        /// Windows still says "enabled" after a "done" disable (a lying helper).
+        lie: Mutex<bool>,
     }
 
     static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -635,6 +640,8 @@ mod tests {
                 said: Mutex::default(),
                 silent: Mutex::default(),
                 down: Mutex::default(),
+                journals: Mutex::default(),
+                lie: Mutex::default(),
             }
         }
 
@@ -673,6 +680,7 @@ mod tests {
                 return None;
             }
             let journal = self.journal();
+            lock(&self.journals).push(journal.clone());
             let (allowed, refused) = check_request(op, ids, &journal);
             let mut results: HashMap<String, String> = refused.into_iter().collect();
             for id in allowed {
@@ -684,7 +692,11 @@ mod tests {
                     results.insert(id, "error: pnputil exit code 1".into());
                     continue;
                 }
-                let st = if op == "disable" { DISABLED } else { ENABLED };
+                let st = if op == "disable" && !*lock(&self.lie) {
+                    DISABLED
+                } else {
+                    ENABLED
+                };
                 self.set(&id, st);
                 results.insert(id, "done".into());
             }
@@ -731,14 +743,19 @@ mod tests {
     }
 
     #[test]
-    fn disable_journal_written_before_the_request() {
+    fn test_disable_journal_written_before_the_request() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         fake.set(PAD, ENABLED);
         let record = disable(&fake, &[("Keyboard", KB), ("Pad", PAD)]);
         let req = lock(&fake.requests).last().cloned().unwrap();
         assert_eq!(req, ("disable".into(), vec![KB.into(), PAD.into()]));
-        // The helper allowed both, so the journal it read had them "to be disabled".
+        // The journal the helper read had both "to be disabled" (and named).
+        let at_request = lock(&fake.journals).last().cloned().unwrap();
+        assert_eq!(at_request.state(KB), TO_BE_DISABLED);
+        assert_eq!(at_request.state(PAD), TO_BE_DISABLED);
+        assert_eq!(at_request.entry(KB).unwrap().name, "Keyboard");
+        assert!(!fake.journal().entry(KB).unwrap().time.is_empty());
         assert_eq!(fake.read(KB), DISABLED);
         assert_eq!(entry_state(&fake, KB), DISABLED);
         assert_eq!(entry_state(&fake, PAD), DISABLED);
@@ -747,7 +764,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_failure_and_partial() {
+    fn test_disable_failure_and_partial() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         fake.set(PAD, ENABLED);
@@ -760,7 +777,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_skips_device_disabled_outside_gremlin() {
+    fn test_disable_skips_device_disabled_outside_gremlin() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         fake.set(OTHER, DISABLED);
@@ -774,7 +791,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_skips_bad_ids_and_absent_devices() {
+    fn test_disable_skips_bad_ids_and_absent_devices() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         disable(
@@ -792,7 +809,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_does_nothing_without_the_helper() {
+    fn test_disable_does_nothing_without_the_helper() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         *lock(&fake.down) = true;
@@ -802,7 +819,7 @@ mod tests {
     }
 
     #[test]
-    fn helper_gone_mid_request_marks_failed() {
+    fn test_helper_gone_mid_request_marks_failed_and_drops() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         *lock(&fake.silent) = true;
@@ -811,27 +828,86 @@ mod tests {
     }
 
     #[test]
-    fn enable_only_journal_ids_and_skips_enabled() {
+    fn test_enable_only_journal_ids() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         fake.set(PAD, ENABLED);
         disable(&fake, &[("Keyboard", KB), ("Pad", PAD)]);
-        fake.set(OTHER, DISABLED);
+        fake.set(OTHER, DISABLED); // the user's own
         assert!(enable(&fake));
         let (op, mut ids) = lock(&fake.requests).last().cloned().unwrap();
         ids.sort();
         let mut want = vec![KB.to_owned(), PAD.to_owned()];
         want.sort();
         assert_eq!((op.as_str(), ids), ("enable", want));
+        for (_, sent) in lock(&fake.requests).iter() {
+            assert!(!sent.contains(&OTHER.to_owned()));
+        }
+        let at_request = lock(&fake.journals).last().cloned().unwrap();
+        assert_eq!(at_request.state(KB), TO_BE_ENABLED);
         assert_eq!(entry_state(&fake, KB), ENABLED);
+        assert_eq!(entry_state(&fake, PAD), ENABLED);
         assert_eq!(fake.read(OTHER), DISABLED);
+    }
+
+    #[test]
+    fn test_enable_skips_already_enabled_entries() {
+        let fake = Fake::new();
+        fake.set(KB, ENABLED);
+        disable(&fake, &[("Keyboard", KB)]);
+        assert!(enable(&fake));
         let count = lock(&fake.requests).len();
         assert!(!enable(&fake));
         assert_eq!(lock(&fake.requests).len(), count);
     }
 
+    /// `on_device_arrival`: retries only when a device is still "to be enabled".
+    fn arrival(fake: &Fake) {
+        if fake.journal().waits() {
+            enable(fake);
+        }
+    }
+
     #[test]
-    fn not_present_stays_pending_then_retried() {
+    fn test_arrival_does_nothing_when_nothing_pending() {
+        let fake = Fake::new();
+        fake.set(KB, ENABLED);
+        disable(&fake, &[("Keyboard", KB)]);
+        enable(&fake);
+        let count = lock(&fake.requests).len();
+        arrival(&fake);
+        assert_eq!(lock(&fake.requests).len(), count);
+    }
+
+    #[test]
+    fn test_disable_targets_the_listed_part_only() {
+        let fake = Fake::new();
+        fake.set(KB, ENABLED);
+        disable(&fake, &[("Keyboard", KB)]);
+        assert_eq!(
+            lock(&fake.requests).last().cloned().unwrap(),
+            ("disable".into(), vec![KB.to_owned()])
+        );
+        let ids: Vec<String> = fake
+            .journal()
+            .entries()
+            .iter()
+            .map(|(k, _)| k.clone())
+            .collect();
+        assert_eq!(ids, vec![KB.to_owned()]);
+    }
+
+    #[test]
+    fn test_disable_state_comes_from_windows_not_the_helper() {
+        let fake = Fake::new();
+        fake.set(KB, ENABLED);
+        *lock(&fake.lie) = true; // "done" but Windows says no
+        disable(&fake, &[("Keyboard", KB)]);
+        assert_eq!(entry_state(&fake, KB), DISABLE_FAILED);
+    }
+
+    #[test]
+    fn test_not_present_stays_pending_and_arrival_retries() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         fake.set(WHEEL, ENABLED);
@@ -846,8 +922,8 @@ mod tests {
             .unwrap()
             .1
             .contains(&WHEEL.to_owned()));
-        fake.set(WHEEL, DISABLED);
-        enable(&fake);
+        fake.set(WHEEL, DISABLED); // plugged in again
+        arrival(&fake);
         assert_eq!(
             lock(&fake.requests).last().cloned().unwrap(),
             ("enable".into(), vec![WHEEL.to_owned()])
@@ -857,7 +933,7 @@ mod tests {
     }
 
     #[test]
-    fn enable_failure_recorded_then_retried() {
+    fn test_enable_failure_is_recorded_and_retried() {
         let fake = Fake::new();
         fake.set(KB, ENABLED);
         disable(&fake, &[("Keyboard", KB)]);
@@ -870,7 +946,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_answered_3010_is_undone_at_once() {
+    fn test_disable_answered_3010_is_undone_at_once() {
         let fake = Fake::new();
         fake.set(MIC, ENABLED);
         fake.set(PAD, ENABLED);
@@ -891,7 +967,7 @@ mod tests {
     }
 
     #[test]
-    fn disable_3010_undo_failure_is_recorded() {
+    fn test_disable_3010_undo_failure_is_recorded() {
         let fake = Fake::new();
         fake.set(MIC, ENABLED);
         lock(&fake.said).insert(("disable".into(), MIC.into()), EXIT_3010.into());
@@ -916,7 +992,7 @@ mod tests {
     }
 
     #[test]
-    fn enable_sends_for_a_flagged_device_still_running() {
+    fn test_enable_sends_for_a_flagged_device_still_running() {
         let fake = Fake::new();
         preset(&fake, MIC, "Mic", DISABLED);
         fake.set(MIC, DISABLED);
@@ -929,7 +1005,7 @@ mod tests {
     }
 
     #[test]
-    fn enable_never_skips_a_disable_failed_entry() {
+    fn test_enable_never_skips_a_disable_failed_entry() {
         let fake = Fake::new();
         preset(&fake, MIC, "Mic", DISABLE_FAILED);
         fake.set(MIC, ENABLED);
@@ -939,7 +1015,7 @@ mod tests {
     }
 
     #[test]
-    fn enable_refused_pending_reboot_stays_to_be_enabled() {
+    fn test_enable_refused_pending_reboot_stays_to_be_enabled() {
         let fake = Fake::new();
         preset(&fake, MIC, "Mic", DISABLED);
         fake.set(MIC, DISABLED);
@@ -951,7 +1027,7 @@ mod tests {
     }
 
     #[test]
-    fn journal_states_and_atomic_save_round_trip() {
+    fn test_journal_states_are_the_protocol_states() {
         let dir = std::env::temp_dir().join(format!("gremlin_ssm_journal_{}", std::process::id()));
         let path = dir.join(FOLDER_NAME).join(JOURNAL_NAME);
         let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
@@ -1012,5 +1088,121 @@ mod tests {
         assert!(!s.switching());
         s.job_ended(false, true);
         assert!(s.switching());
+    }
+
+    fn temp_journal(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("gremlin_ssm_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir.join("j.json")
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
+    fn test_journal_states_are_the_protocol_states_reject_others() {
+        // Python raises ValueError on a state outside `protocol.STATES`; Rust asserts
+        // (debug builds only).
+        let mut journal = Journal::in_memory();
+        let bad = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            journal.set(KB, "Keyboard", "off", "", "");
+        }));
+        assert!(bad.is_err());
+    }
+
+    #[test]
+    fn test_atomic_save_survives_crash_mid_write() {
+        let clock = VirtualClock::new(UNIX_EPOCH, Duration::from_secs(1000));
+        let path = temp_journal("midwrite");
+        let mut journal = Journal::load(&path);
+        journal.set(KB, "Keyboard", DISABLED, "", "");
+        journal.save(&clock).unwrap();
+        // The temporary file can't be written (its name is a folder): the save fails.
+        let mut temp = path.clone().into_os_string();
+        temp.push(".tmp");
+        std::fs::create_dir_all(PathBuf::from(&temp)).unwrap();
+        journal.set(KB, "Keyboard", TO_BE_ENABLED, "", "");
+        assert!(journal.save(&clock).is_err());
+        assert_eq!(Journal::load(&path).state(KB), DISABLED);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    /// A clock whose waits return at once (the swap retry would wait on a virtual clock).
+    struct NoWait;
+
+    impl Clock for NoWait {
+        fn now(&self) -> SystemTime {
+            UNIX_EPOCH
+        }
+        fn monotonic(&self) -> Duration {
+            Duration::ZERO
+        }
+        fn sleep(&self, _: Duration) {}
+        fn wait_timeout(&self, _: &Event, _: Duration) -> bool {
+            false
+        }
+        fn call_after(
+            &self,
+            name: &str,
+            _: Duration,
+            _: crate::clock::TimerFn,
+        ) -> crate::threads::TimerHandle {
+            let handle = crate::threads::TimerHandle::new(name);
+            handle.cancel();
+            handle
+        }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn test_atomic_save_survives_crash_before_replace() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let clock = NoWait;
+        let path = temp_journal("replace");
+        let mut journal = Journal::load(&path);
+        journal.set(KB, "Keyboard", DISABLED, "", "");
+        journal.save(&clock).unwrap();
+        journal.set(KB, "Keyboard", TO_BE_ENABLED, "", "");
+        {
+            // Another process holds the journal: the swap fails after the temporary file
+            // was written whole.
+            let _held = std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(&path)
+                .unwrap();
+            assert!(journal.save(&clock).is_err());
+        }
+        assert_eq!(Journal::load(&path).state(KB), DISABLED);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_unreadable_journal_is_kept_aside() {
+        let path = temp_journal("bad");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, "{not json").unwrap();
+        assert!(Journal::load(&path).entries().is_empty());
+        let mut kept = path.clone().into_os_string();
+        kept.push(".bad");
+        assert!(PathBuf::from(kept).exists());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn test_old_usb_journal_entries_are_still_enabled() {
+        // The enabling half; the helper's start at recovery is the program's wiring.
+        let fake = Fake::new();
+        preset(&fake, OLD_USB, "Steam Controller", DISABLED);
+        preset(&fake, KB, "Keyboard", DISABLE_FAILED);
+        fake.set(OLD_USB, DISABLED);
+        fake.set(KB, DISABLED);
+        enable(&fake);
+        let (op, ids) = lock(&fake.requests).last().cloned().unwrap();
+        assert_eq!(op, "enable");
+        assert_eq!(
+            ids.into_iter().collect::<HashSet<_>>(),
+            HashSet::from([OLD_USB.to_owned(), KB.to_owned()])
+        );
+        assert_eq!(entry_state(&fake, OLD_USB), ENABLED);
+        assert_eq!(entry_state(&fake, KB), ENABLED);
     }
 }

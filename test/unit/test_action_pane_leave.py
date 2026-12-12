@@ -97,7 +97,7 @@ def _smoke() -> None:  # noqa: C901
 
     import gremlin.ui.update_model as um
 
-    um.UpdateModel.startup = lambda self, *a, **k: None
+    um.startup = lambda *a, **k: None
 
     from PySide6 import QtCore, QtQml
 

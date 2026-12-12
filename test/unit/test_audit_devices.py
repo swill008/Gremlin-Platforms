@@ -291,9 +291,10 @@ def test_calibration_window_picks_the_second_stick_on_a_shared_file(
     # The drop-down used the file's slug, so the second could not be picked.
     import uuid
 
+    import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
+
     from gremlin.modules import store
     from gremlin.modules.ids import guid_key
-    from gremlin.ui.module_calibration import CalibrationModuleModel
 
     path = tmp_path / "stick.json"
     path.write_text(json.dumps({"device": "Stick"}), encoding="utf-8")
@@ -317,29 +318,19 @@ def test_calibration_window_picks_the_second_stick_on_a_shared_file(
     monkeypatch.setattr(
         store, "_write", lambda p, data, text=None: Path(p).write_bytes(data)
     )
-    model = CalibrationModuleModel()
-    try:
-        roles = {bytes(v).decode(): k for k, v in model.roleNames().items()}
-        assert "key" in roles
-        entries = {
-            model.data(model.index(i, 0), roles["name"]): model.data(
-                model.index(i, 0), roles["key"]
-            )
-            for i in range(model.rowCount())
-        }
-        assert set(entries) == {"Stick A", "Stick B"}
-        # A card opens Calibration by the file's slug: the first stick.
-        assert entries["Stick A"] == "stick"
-        assert entries["Stick B"] == f"stick@{guid_key(two)}"
-        # Each stick's key picks its own row.
-        assert list(entries.values()).count(entries["Stick B"]) == 1
-        # The second stick's key saves to the shared file, recording its id.
-        assert calibration.write_axis(entries["Stick B"], 1, (-100, -5, 5, 100, True))
-        doc = json.loads(path.read_text(encoding="utf-8"))
-        assert doc["calibration"]["1"] == [-100, -5, 5, 100, True]
-        assert doc["boundGuidLocal"] == str(two)
-    finally:
-        model.deleteLater()
+    model = rust_calibration.Sticks()
+    entries = model.keys()
+    assert set(entries) == {"Stick A", "Stick B"}
+    # A card opens Calibration by the file's slug: the first stick.
+    assert entries["Stick A"] == "stick"
+    assert entries["Stick B"] == f"stick@{guid_key(two)}"
+    # Each stick's key picks its own row.
+    assert list(entries.values()).count(entries["Stick B"]) == 1
+    # The second stick's key saves to the shared file, recording its id.
+    assert calibration.write_axis(entries["Stick B"], 1, (-100, -5, 5, 100, True))
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    assert doc["calibration"]["1"] == [-100, -5, 5, 100, True]
+    assert doc["boundGuidLocal"] == str(two)
     # The window's drop-down picks rows by that key.
     qml = Path(__file__).resolve().parents[2] / "qml" / "DialogCalibration.qml"
     assert 'valueRole: "key"' in qml.read_text(encoding="utf-8")

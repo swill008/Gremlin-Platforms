@@ -1,0 +1,67 @@
+{
+ "answer": {
+  "ok": true,
+  "error": null,
+  "report": "Saved Third stick\\module.json for Third stick.\nA new file was created.\n\nReplaced the wires of Third stick in Default (0 controls had actions here). Save the profile to keep them.\nDefault: 6 wires from the file.",
+  "device": "Third stick"
+ },
+ "files_before": {},
+ "files_after": {
+  "Third stick/module.json": "ewogICJraW5kIjogImNvbnRyb2wuaGFyZHdhcmUiLAogICJkZXZpY2UiOiAiVGhpcmQgc3RpY2siLAogICJkaXJlY3Rpb24iOiAic291cmNlIiwKICAiY2xhaW0iOiB7CiAgICAiYnV0dG9ucyI6IFsKICAgICAgMSwKICAgICAgMiwKICAgICAgMywKICAgICAgNCwKICAgICAgNQogICAgXSwKICAgICJheGVzIjogWwogICAgICAxLAogICAgICAyLAogICAgICAzCiAgICBdLAogICAgImhhdHMiOiBbCiAgICAgIDEKICAgIF0sCiAgICAia2V5cyI6IFtdLAogICAgImZyaWVuZGx5IjogewogICAgICAiYnV0dG9uOjEiOiAiRmlyZSIsCiAgICAgICJidXR0b246NSI6ICJFeHRyYSIsCiAgICAgICJheGlzOjEiOiAiUm9sbCIsCiAgICAgICJheGlzOjMiOiAiVGhyb3R0bGUiLAogICAgICAiaGF0OjEiOiAiUE9WIgogICAgfQogIH0sCiAgIm5vZGVzIjogW10sCiAgImJvdW5kTmFtZSI6ICJUaGlyZCBzdGljayIsCiAgImJvdW5kR3VpZExvY2FsIjogInsyMjIyMjIyMi0yMjIyLTIyMjItMjIyMi0yMjIyMjIyMjIyMjJ9Igp9Cg=="
+ },
+ "ids": {
+  "input": [
+   "in.checks",
+   "in.names",
+   "in.calibration",
+   "in.view",
+   "in.groups",
+   "in.image",
+   "in.layout",
+   "pic:bg.png",
+   "pic:map.png",
+   "in.mapview",
+   "in.print"
+  ],
+  "modes": [
+   "Combat",
+   "Default"
+  ]
+ },
+ "limits": {
+  "button": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "axis": [
+   1,
+   2,
+   3
+  ],
+  "hat": [
+   1
+  ]
+ },
+ "plan": {
+  "modes": [
+   "Default"
+  ],
+  "counts": {
+   "Default": 6
+  },
+  "leftOut": [],
+  "missingLogical": [],
+  "inputs": 6,
+  "actions": 23
+ },
+ "vjoy_ids": [
+  1,
+  2
+ ]
+}

@@ -1,0 +1,34 @@
+{
+ "kind": "control.hardware",
+ "device": "Right stick",
+ "claim": {
+  "buttons": [
+   3,
+   6
+  ],
+  "axes": [],
+  "hats": [],
+  "friendly": {
+   "button:3": "Trigger",
+   "button:6": "Pinkie"
+  }
+ },
+ "layout": {
+  "groups": [
+   "Right"
+  ],
+  "order": [
+   "button:3"
+  ],
+  "group_of": {
+   "button:3": "Right"
+  }
+ },
+ "nodes": [
+  {
+   "id": "n1",
+   "kind": "image",
+   "src": "pictures/map.png"
+  }
+ ]
+}

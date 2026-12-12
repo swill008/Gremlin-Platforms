@@ -10,18 +10,18 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
-use gremlin_core::clock::{Clock, SystemClock, TimerFn, VirtualClock};
+use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, LONG_TIMEOUT};
 use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
-use gremlin_core::input_thread::{self, InputThread};
+use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::{ConnectedDevice, GateSources, InputModules, OutputModule};
 use gremlin_core::output::{Key, Outputs};
 use gremlin_core::profile_xml::{self, Profile};
 use gremlin_core::stores::ModuleFile;
 use gremlin_core::sync::{lock, Event as Signal};
-use gremlin_core::threads::{self, ThreadHandle, TimerHandle};
+use gremlin_core::threads::{self, ThreadHandle};
 use gremlin_core::wiring::{
     ActionFactory, InputState, InputStateTable, LogicalControl, LogicalDevice, Wiring,
 };
@@ -35,6 +35,7 @@ use gremlin_drivers::source::JoystickSource;
 use serde_json::{json, Map, Value};
 
 use crate::outputs::{core_hat, AppInputs, Sent, VJoyOut, XboxOut};
+use crate::scripts;
 
 /// The switch: the command line flag or the environment variable set to 1.
 pub const FLAG: &str = "--test-api";
@@ -61,47 +62,6 @@ const PUMP_POLL: Duration = Duration::from_millis(25);
 /// The longest a gap between two presses of a key still counts as the key held down
 /// (Python `event_handler.REPEAT_GAP_S`).
 const REPEAT_GAP: Duration = Duration::from_millis(1200);
-
-/// The test clock for everything except the input thread's idle wait: that waits on its
-/// event queue with a real bounded timeout, as the Python input thread blocks on its queue,
-/// not on the test clock (an idle thread would otherwise warn every 5 s that no step came).
-/// Sleeps, timers and every other wait follow the test clock.
-struct TestClock {
-    inner: VirtualClock,
-}
-
-impl TestClock {
-    fn on_input_thread() -> bool {
-        std::thread::current()
-            .name()
-            .is_some_and(|n| n.strip_prefix(threads::PREFIX) == Some(input_thread::NAME))
-    }
-}
-
-impl Clock for TestClock {
-    fn now(&self) -> SystemTime {
-        self.inner.now()
-    }
-
-    fn monotonic(&self) -> Duration {
-        self.inner.monotonic()
-    }
-
-    fn sleep(&self, duration: Duration) {
-        self.inner.sleep(duration);
-    }
-
-    fn wait_timeout(&self, event: &Signal, duration: Duration) -> bool {
-        if Self::on_input_thread() {
-            return SystemClock.wait_timeout(event, duration);
-        }
-        self.inner.wait_timeout(event, duration)
-    }
-
-    fn call_after(&self, name: &str, delay: Duration, f: TimerFn) -> TimerHandle {
-        self.inner.call_after(name, delay, f)
-    }
-}
 
 /// Whether test mode was asked for (Python `test_api.requested`).
 pub fn requested(args: &[String], env: Option<&str>) -> bool {
@@ -238,6 +198,8 @@ pub struct Engine {
     /// The input modules: claim check and calibration before the wiring.
     modules: InputModules,
     modules_folder: PathBuf,
+    /// The user folder (the scripts folder is below it).
+    user_folder: PathBuf,
     /// The output module between the actions and the fake vJoy and Xbox drivers.
     output: OutputModule,
     vjoy: Arc<FakeVJoy>,
@@ -261,6 +223,8 @@ pub struct Engine {
     pump_stop: Arc<AtomicBool>,
     pump_done_signal: Signal,
     pump_thread: Mutex<Option<ThreadHandle>>,
+    /// Screen Saver Mode on fakes, off (`state.screen_saver_mode`).
+    screen_saver: gremlin_core::screen_saver::ScreenSaverMode,
     me: Weak<Engine>,
 }
 
@@ -269,9 +233,7 @@ impl Engine {
     /// (started). vJoy devices are opened at Run start (06 S106) and released at Stop.
     pub fn new(user_folder: &Path) -> Result<Arc<Self>, String> {
         let clock = VirtualClock::starting_now();
-        let input = InputThread::new(Arc::new(TestClock {
-            inner: clock.clone(),
-        }) as Arc<dyn Clock>);
+        let input = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
         let source = FakeJoystickSource::with_vjoy(&VJOY_IDS);
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
         source.start(queue).map_err(|e| e.to_string())?;
@@ -289,7 +251,12 @@ impl Engine {
         modules.reload(&modules_folder, &gate_sources(&source), None);
         let table = InputStateTable::new();
         let mut factory = ActionFactory::new();
+        // Python's test mode fakes only keybd_event: key lookups (`key_from_code`) still
+        // ask this PC's keyboard layout, so the keys of a profile resolve the same way.
+        factory.set_key_layout(Arc::new(gremlin_os_win::key_layout::WinKeyLayout));
         gremlin_actions::register_all(&mut factory);
+        let clock_for_ssm = clock.clone();
+        scripts::register(&mut factory);
         let engine = Arc::new_cyclic(|me| Self {
             clock,
             input,
@@ -299,6 +266,7 @@ impl Engine {
             receiver: Mutex::new(receiver),
             modules,
             modules_folder,
+            user_folder: user_folder.to_path_buf(),
             output,
             vjoy_out,
             vjoy,
@@ -316,6 +284,7 @@ impl Engine {
             pump_stop: Arc::new(AtomicBool::new(false)),
             pump_done_signal: Signal::new(),
             pump_thread: Mutex::new(None),
+            screen_saver: crate::ssm::build(Arc::new(clock_for_ssm.clone())),
             me: me.clone(),
         });
         engine.input.start().map_err(|e| e.to_string())?;
@@ -333,6 +302,7 @@ impl Engine {
 
     /// Ends the input thread (bounded).
     pub fn shutdown(&self) {
+        self.screen_saver.shutdown();
         self.sent.set_hook(None);
         self.source.stop();
         self.pump_stop.store(true, Ordering::SeqCst);
@@ -433,9 +403,32 @@ impl Engine {
             let mode = startup_mode(&profile);
             (profile, mode)
         };
-        let mut wiring =
-            Wiring::build_with_logical_device(&profile, &self.factory, self.logical.clone())
-                .map_err(|e| e.to_string())?;
+        // The user scripts load first (`_setup_user_scripts`): their callbacks become
+        // bindings of the profile this Run is built from.
+        let loading = scripts::load(
+            &profile,
+            &scripts::LoadWith {
+                user_folder: self.user_folder.clone(),
+                clock: Arc::new(self.clock.clone()) as Arc<dyn Clock>,
+                logical: self.logical.clone(),
+                layout: Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
+                inputs: AppInputs {
+                    table: self.table.clone(),
+                    modules: self.modules.clone(),
+                    output: self.output.clone(),
+                },
+                output: self.output.clone(),
+                vjoy: self.vjoy_out.clone(),
+            },
+        );
+        scripts::set_active(Some(Arc::clone(&loading.run)));
+        let built = Wiring::build_with_logical_device(
+            &loading.profile,
+            &self.factory,
+            self.logical.clone(),
+        );
+        scripts::set_active(None);
+        let mut wiring = built.map_err(|e| e.to_string())?;
         // The input modules read again (`InputModuleRuntime.reload` at a profile change).
         self.modules
             .reload(&self.modules_folder, &gate_sources(&self.source), None);
@@ -455,6 +448,7 @@ impl Engine {
         // Output modules read, claimed vJoy devices opened, before any input (06 S106).
         self.output.run_started(wiring.run_scope().clone());
         wiring.start(&mode);
+        scripts::start_periodics(&loading.run, &loading.periodics, wiring.run_scope());
         let loads = self.after(&mut wiring);
         *lock(&self.wiring) = Some(wiring);
         lock(&self.state).running = true;
@@ -550,8 +544,11 @@ impl Engine {
             "run": if state.running { "running" } else { "stopped" },
             "paused": state.paused,
             "mode": state.mode,
-            "tracing": false,
+            // The tracer (core::trace); the program's Health count has no Rust owner yet
+            // and no test-mode profile has a binding to a missing output: 0.
+            "tracing": gremlin_core::trace::global().enabled(),
             "health": 0,
+            "screen_saver_mode": crate::ssm::state(&self.screen_saver),
         })
     }
 
@@ -1080,9 +1077,7 @@ mod tests {
         assert_eq!(engine.clock.sleeping(), 0, "idle waits are real time");
         // Other threads' waits still follow the test clock.
         let event = Signal::new();
-        let clock = TestClock {
-            inner: engine.clock.clone(),
-        };
+        let clock = engine.clock.clone();
         let waiter =
             std::thread::spawn(move || clock.wait_timeout(&event, Duration::from_secs(60)));
         let pause = Signal::new();

@@ -45,7 +45,7 @@ ui_scale_option.active_scale = lambda: SCALE
 
 import gremlin.ui.update_model as um  # noqa: E402
 
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 
 import shiboken6  # noqa: E402
 from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402

@@ -1,0 +1,37 @@
+{
+ "kind": "control.hardware",
+ "device": "Right stick",
+ "claim": {
+  "buttons": [
+   1,
+   2,
+   5,
+   6
+  ],
+  "axes": [],
+  "hats": [],
+  "friendly": {
+   "button:6": "Pinkie",
+   "button:1": "Fire"
+  }
+ },
+ "calibration": {
+  "1": [
+   0,
+   500,
+   1000
+  ]
+ },
+ "view": {
+  "layout": "left view"
+ },
+ "nodes": [
+  {
+   "id": "bg",
+   "kind": "draw",
+   "shape": "image",
+   "plane": "background",
+   "src": "pictures/photo.jpg"
+  }
+ ]
+}

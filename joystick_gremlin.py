@@ -192,7 +192,6 @@ if _startup_failure is None:
         import gremlin.ui.logical_layout  # noqa: F401
         import gremlin.ui.osc_layout  # noqa: F401
         import gremlin.ui.module_pairing  # noqa: F401
-        import gremlin.ui.module_calibration  # noqa: F401
         import gremlin.ui.shell_option  # noqa: F401
         import gremlin.ui.folder_memory  # noqa: F401
         import gremlin.ui.model_factory  # noqa: F401  # QML objects freed with their page
@@ -1169,7 +1168,7 @@ class JoystickGremlinApp(QtWidgets.QApplication):
             )
 
         self.process_cmd_args(cmd_args)
-        self.updater.startup()
+        gremlin.ui.update_model.startup(self.updater)
         gremlin.config.announce_damaged_settings()
         gremlin.util.announce_folder_fallbacks()
         gremlin.device_initialization.announce_vjoy_problems()
@@ -1298,7 +1297,12 @@ class JoystickGremlinApp(QtWidgets.QApplication):
         self.engine.rootContext().setContextProperty("whatsNew", self.whats_new)
         # Xbox Setup (06): the Rust model reads the pad count from the output module.
         rust_install.install_xbox_setup()
-        self.updater = gremlin.ui.update_model.UpdateModel(self)
+        # Calibration (03): the Rust models read the module files and the live axes.
+        rust_install.install_calibration()
+        # Reset Devices (02): the Rust model lists and resets devices through Python.
+        rust_install.install_reset_devices()
+        # The Update window (01 S115-S118): the Rust UpdateModel, `updater` in QML.
+        self.updater = rust_install.new_update_model(self)
         self.engine.rootContext().setContextProperty("updater", self.updater)
         # The Device Library window's model (10); it follows device changes.
         from gremlin.ui.device_library_model import DeviceLibraryModel
@@ -1483,9 +1487,11 @@ def main() -> int:
         except Exception:
             pass
     backend = getattr(app, "backend", None)
-    update_model = getattr(app, "updater", None)
     # A started installer launches the new version itself when it is done.
-    installing = update_model is not None and update_model.start_pending_install()
+    installing = (
+        getattr(app, "updater", None) is not None
+        and gremlin.ui.update_model.start_pending_install()
+    )
     if not installing and backend is not None and backend.restart_on_exit:
         program, args = gremlin.util.restart_command(
             sys.argv,

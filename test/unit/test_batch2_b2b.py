@@ -364,7 +364,7 @@ def test_calibration_lists_every_axis_and_marks_unclaimed_ones(
 ) -> None:
     from pathlib import Path
 
-    from gremlin.ui import device as ui_device
+    import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
 
     di.joystick_devices_initialization()
     stick = di.physical_devices()[0]
@@ -380,14 +380,11 @@ def test_calibration_lists_every_axis_and_marks_unclaimed_ones(
         "gremlin.modules.calibration.module_for_slug",
         lambda slug: row if slug == "pjoy_pro" else None,
     )
-    model = ui_device.AxisCalibration()
-    model.moduleSlug = "pjoy_pro"
-    roles = {bytes(v.data()).decode(): k for k, v in model.roles.items()}
+    model = rust_calibration.Axes("pjoy_pro")
     marks = {
-        stick.axis_map[i].axis_index: model.data(model.index(i, 0), roles["claimed"])
-        for i in range(model.rowCount())
+        stick.axis_map[i].axis_index: model.get(i, "claimed")
+        for i in range(model.rows())
     }
-    model.deleteLater()
     assert len(marks) == stick.axis_count  # every axis listed
     assert {axis for axis, claimed in marks.items() if claimed} == {1, 3}
 

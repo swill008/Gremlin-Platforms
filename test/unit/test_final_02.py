@@ -216,7 +216,7 @@ def test_s4_a_failed_first_scan_shows_the_failure_window_not_the_main_one(
         import gremlin.ui.hidhide
         gremlin.hidhide_setup.apply_on_start = lambda: None
         import gremlin.ui.update_model as um
-        um.UpdateModel.startup = lambda self, *a, **k: None
+        um.startup = lambda *a, **k: None
         import gremlin.device_initialization as di
         import gremlin.error
         scans = []

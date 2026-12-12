@@ -1,0 +1,26 @@
+{
+ "rows": [
+  [
+   "lp1",
+   false,
+   23
+  ]
+ ],
+ "rows_other": [],
+ "result": {
+  "ok": true,
+  "error": "",
+  "notes": [
+   "moved 9 (9 with actions)"
+  ]
+ },
+ "changed": [
+  "lp1.xml"
+ ],
+ "failed": [
+  "damaged.xml"
+ ],
+ "warnings": [
+  "damaged.xml couldn't be read: unclosed token: line 1, column 0 It was left as it was."
+ ]
+}

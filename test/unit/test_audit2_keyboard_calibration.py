@@ -22,7 +22,6 @@ sys.path.append(".")
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -35,7 +34,7 @@ from gremlin.profile import Profile
 from gremlin.signal import signal
 from gremlin.types import Event, InputType
 from gremlin.ui.backend import UIState
-from gremlin.ui.device import AxisCalibration, InputIdentifier
+from gremlin.ui.device import InputIdentifier
 
 _APPS: list[QtCore.QCoreApplication] = []
 
@@ -170,30 +169,6 @@ def test_a_key_only_in_another_mode_is_not_in_this_one(profile: Profile) -> None
 
 
 # --- calibration: a center outside the range ----------------------------------
-
-
-def _axis(low: int, center_low: int, center_high: int, high: int) -> SimpleNamespace:
-    model = SimpleNamespace(
-        _device=SimpleNamespace(axis_map=[SimpleNamespace(axis_index=1)]),
-        _device_uuid="x",
-        _module_slug="stick",
-        _state=[{
-            "low": low, "centerLow": center_low, "centerHigh": center_high,
-            "high": high, "withCenter": True, "unsavedChanges": True,
-        }],
-    )
-    model._refused = lambda index: AxisCalibration._refused(model, index)
-    return model
-
-
-def test_a_center_outside_the_range_is_refused_with_the_reason() -> None:
-    outside = _axis(-100, 150, 200, 100)
-    reason = AxisCalibration._refused(outside, 0)
-    assert "center is outside" in reason
-    assert AxisCalibration.saveAllRefusedReason(outside) == reason
-    assert AxisCalibration.save(outside, 0) is False
-    assert AxisCalibration.saveAll(outside) is False
-    assert AxisCalibration._refused(_axis(-100, -5, 5, 100), 0) == ""
 
 
 def test_a_curve_loading_would_drop_is_not_written(

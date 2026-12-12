@@ -7,7 +7,9 @@
 //! program says so and ends.
 
 mod outputs;
+mod scripts;
 mod server;
+mod ssm;
 mod test_mode;
 
 use std::path::{Path, PathBuf};

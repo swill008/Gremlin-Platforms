@@ -326,7 +326,7 @@ spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 import pathlib
 from gremlin import input_tester_link as link
 import joystick_gremlin

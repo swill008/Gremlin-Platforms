@@ -237,6 +237,77 @@ pub trait WindowsApi: Send + Sync {
     }
     /// The first ancestor that is neither a HID part nor a USB interface (S3, S28).
     fn device_physical_id(&self, handle: u64) -> String;
+    /// `GetRawInputDeviceList`: (handle, "keyboard" | "mouse") of each keyboard and mouse
+    /// part (S28). Err when Windows can't list them.
+    fn raw_input_parts(&self) -> Result<Vec<(u64, String)>, String> {
+        Ok(Vec::new())
+    }
+    /// A raw input device's path, "" when none (S28).
+    fn device_path(&self, _handle: u64) -> String {
+        String::new()
+    }
+    /// Every keyboard and mouse Windows reports, one per physical device (S28); empty on any
+    /// failure. Slow: never on the main thread.
+    fn input_devices(&self) -> Vec<InputDevice> {
+        let Ok(list) = self.raw_input_parts() else {
+            return Vec::new();
+        };
+        let mut parts = Vec::new();
+        for (handle, kind) in list {
+            if self.device_path(handle).is_empty() {
+                continue;
+            }
+            let physical = self.device_physical_id(handle);
+            if physical.is_empty() {
+                continue;
+            }
+            parts.push((physical, self.device_name(handle), kind));
+        }
+        group_input_devices(parts)
+    }
+}
+
+/// One physical keyboard or mouse for Wake PC (S28).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InputDevice {
+    /// The physical id of its raw input parts.
+    pub physical_id: String,
+    /// The name of one of its parts ("" when none).
+    pub name: String,
+    /// Sorted subset of "keyboard", "mouse".
+    pub kinds: Vec<String>,
+}
+
+/// (physical id, name, kind) per raw input part -> one `InputDevice` per physical id, in the
+/// order first seen; the first non-empty name wins.
+pub fn group_input_devices(parts: Vec<(String, String, String)>) -> Vec<InputDevice> {
+    let mut order: Vec<String> = Vec::new();
+    let mut names: HashMap<String, String> = HashMap::new();
+    let mut kinds: HashMap<String, std::collections::BTreeSet<String>> = HashMap::new();
+    for (physical, name, kind) in parts {
+        if physical.is_empty() {
+            continue;
+        }
+        let known = names.entry(physical.clone()).or_insert_with(|| {
+            order.push(physical.clone());
+            String::new()
+        });
+        if known.is_empty() {
+            *known = name;
+        }
+        kinds.entry(physical).or_default().insert(kind);
+    }
+    order
+        .into_iter()
+        .map(|physical| InputDevice {
+            name: names.remove(&physical).unwrap_or_default(),
+            kinds: kinds
+                .remove(&physical)
+                .map(|k| k.into_iter().collect())
+                .unwrap_or_default(),
+            physical_id: physical,
+        })
+        .collect()
 }
 
 /// The raw input listener's thread, its window timers and its controller usages.
@@ -1737,14 +1808,21 @@ impl ScreenSaverMode {
         self.listener.watch_controllers(false);
     }
 
-    fn away_now(&self, i: &Inner) -> Option<LastAway> {
-        let ((off_s, wakes, start, end), record) = i.last_away.as_ref()?;
+    /// The time away's base and record as they are under the lock; the counts are read after
+    /// it is released (`away_counts`; Python `_away_now`, "not under _keep_lock",
+    /// `gremlin/screen_saver_mode.py` line 2834).
+    fn away_held(i: &Inner) -> Option<(AwayBase, Option<Arc<dyn PowerOffWait>>)> {
+        i.last_away.clone()
+    }
+
+    fn away_counts(held: Option<(AwayBase, Option<Arc<dyn PowerOffWait>>)>) -> Option<LastAway> {
+        let ((off_s, wakes, start, end), record) = held?;
         let (devices_off, devices_back) = record.as_ref().map_or((0, 0), |r| r.counts());
         Some(LastAway {
-            off_s: *off_s,
-            wakes: *wakes,
-            start: *start,
-            end: *end,
+            off_s,
+            wakes,
+            start,
+            end,
             devices_off,
             devices_back,
         })
@@ -1931,7 +2009,7 @@ impl ScreenSaverMode {
         let (saver_problem, off_problem) = row_problems(&path, saver_wait, off_wait);
         Status {
             wake_count: i.wakes,
-            last_away: self.away_now(i),
+            last_away: None,
             enabled: s.enabled,
             saver_wait_s: saver_wait,
             saver_windows_wait_s: saver_windows,
@@ -2034,18 +2112,20 @@ impl ScreenSaverMode {
     /// The status as of the last tick (cheap; the UI polls it). While off it carries
     /// Windows' waits for both timers.
     pub fn status(&self) -> Status {
-        self.with(|i| {
+        let (mut st, held) = self.with(|i| {
+            let held = Self::away_held(i);
             if !i.running || !i.status_live {
-                return self.off_status(i);
+                return (self.off_status(i), held);
             }
             let mut st = i.status.clone();
             st.keeping_off = i.keeping_off;
             st.wakes = i.wakes;
             st.waiting_for_devices = i.power_wait.is_some();
             st.wake_count = st.wakes;
-            st.last_away = self.away_now(i);
-            st
-        })
+            (st, held)
+        });
+        st.last_away = Self::away_counts(held);
+        st
     }
 }
 

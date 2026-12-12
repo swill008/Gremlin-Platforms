@@ -106,6 +106,36 @@ jobs:
         shell: pwsh
         run: installer\build_installer.ps1
 
+      # No code signing (D-RUST-PACKAGING 6a), so Microsoft Defender scans the
+      # built folders and the Setup exe before anything is uploaded or published.
+      - name: Scan the build with Windows Defender
+        shell: pwsh
+        run: |
+          $mp = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
+          if (-not (Test-Path $mp)) { throw "Windows Defender command-line scanner not found at $mp" }
+          # A failed signature update is only a warning; the scan still runs on the signatures present.
+          & $mp -SignatureUpdate
+          if ($LASTEXITCODE -ne 0) { Write-Warning "Defender signature update failed (exit $LASTEXITCODE); scanning with the signatures already on the runner" }
+          $targets = @(
+            "dist\gremlin_platforms",
+            "dist\Gremlin Input Tester",
+            "dist\Gremlin-Platforms-R2-${{ steps.version.outputs.version }}-Setup.exe"
+          )
+          foreach ($t in $targets) {
+            if (-not (Test-Path $t)) {
+              # The Input Tester is a folder only in some builds; anything else missing is a failed build.
+              if ($t -like "*Input Tester*") { Write-Host "skipped (not in this build): $t"; continue }
+              throw "$t is missing, so there is nothing to scan"
+            }
+            # MpCmdRun exit codes: 0 = no threat, 2 = threat found, anything else = the scan itself failed.
+            & $mp -Scan -ScanType 3 -File $t -DisableRemediation
+            switch ($LASTEXITCODE) {
+              0 { Write-Host "clean: $t" }
+              2 { throw "Windows Defender found a threat in $t; the release is stopped (see the scan output above)" }
+              default { throw "Windows Defender scan of $t failed (exit $LASTEXITCODE)" }
+            }
+          }
+
       - name: Keep build files
         if: ${{ !inputs.publish }}
         uses: actions/upload-artifact@v4

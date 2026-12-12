@@ -1,7 +1,10 @@
-# Rust port, stage I: packaging (proposal, planning only, nothing decided)
+# Rust port, stage I: packaging (decided 2026-12-11: all choices option a)
 
-Written 2026-12-11 by agent I-PLAN (read-only study, 15:42 to 15:44 clock). Nothing here is approved; every
-choice below is a question for the user, option a) recommended. No code, spec or CI file was changed.
+Written 2026-12-11 by agent I-PLAN (read-only study, 15:42 to 15:44 clock). Decided by the user 2026-12-11
+("all approved as recommended"; D-RUST-PACKAGING): every choice below is option a). Since the study, the
+Device Helper and gremlin-ctl were built in Rust (manifest through linker arguments in build.rs, no crate), and
+CI fetches Qt 6.11.2 with tools/qt_fetch.py (SHA-1 checked) instead of install-qt-action, so Choice 5 a) is
+qt_fetch.py plus windeployqt. No code, spec or CI file was changed.
 Builds on `claude/plans/rust-port.md` (Progress and decisions), `claude/audits/2026-12-11-rust-port-study/RP-BUILD.md`
 (findings 1 to 15), `RP-SPIKE.md` (one process, one set of Qt DLLs) and `claude/program-map/14-native.md`.
 Times are "no timing data; rough guess" unless a timings.md row is named.

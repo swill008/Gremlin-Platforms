@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -47,7 +48,7 @@ ApplicationWindow {
     function axisName(row) {
         if (row < 0 || row >= _calib.rowCount())
             return ""
-        // The "identifier" role (device.py AxisCalibration.roles).
+        // The "identifier" role (calibration.rs Role::ALL).
         return String(_calib.data(_calib.index(row, 0), Qt.UserRole + 1) || "")
     }
 
@@ -196,8 +197,8 @@ ApplicationWindow {
             _saveGate.ask()
             return
         }
-        // _calib and _modules are ModelFactory's (C++ owned, freed with the
-        // window): destroy() on them throws and skipped the resume below.
+        // _calib and _modules are this window's own children (freed with it):
+        // destroy() on them throws and skipped the resume below.
         if (_axisView)
             _axisView.destroy()
         backend.resumeInputHighlighting("calibration")
@@ -217,13 +218,12 @@ ApplicationWindow {
             chooseModule(initialSlug)
     }
 
-    // Made by ModelFactory, freed with this window (memory-qml-factory.md).
-    // On the window, not the list, so the window-level uses of _calib resolve.
-    readonly property AxisCalibration _calib:
-        ModelFactory.create("AxisCalibration", _calibrationDialog, {})
+    // The Rust AxisCalibration and CalibrationModuleModel (Gremlin.Backend); they
+    // live as long as this window. On the window, not the list, so the
+    // window-level uses of _calib resolve.
+    readonly property AxisCalibration _calib: AxisCalibration {}
     Binding { target: _calib; property: "moduleSlug"; value: _calibrationDialog.shownSlug }
-    readonly property CalibrationModuleModel _modules:
-        ModelFactory.create("CalibrationModuleModel", _calibrationDialog, {})
+    readonly property CalibrationModuleModel _modules: CalibrationModuleModel {}
     Connections {
         target: _modules
         // Sticks came or went: the drop-down keeps naming the device shown

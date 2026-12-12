@@ -240,7 +240,7 @@ fake_hardware = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 from gremlin.modules import output
 output.xbox_available = lambda: False
 output.osc_settings = lambda: ({"output_enabled": True}, [])

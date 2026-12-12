@@ -33,7 +33,7 @@ spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 import gremlin.osc as gosc
 # OscRuntime is a SingletonDecorator: patch the class it wraps.
 gosc.OscRuntime.klass._bind = lambda self, report=True: None

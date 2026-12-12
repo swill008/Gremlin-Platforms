@@ -45,7 +45,7 @@ from gremlin.ui import ui_scale_option
 SCALE = int(sys.argv[1])
 ui_scale_option.active_scale = lambda: SCALE
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 import joystick_gremlin
 import shiboken6
 from PySide6 import QtQml, QtQuick, QtTest

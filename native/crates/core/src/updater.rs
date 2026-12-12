@@ -456,6 +456,15 @@ pub struct CheckInput<'a> {
     pub offline: bool,
     /// The hidden `update-feed-url` setting.
     pub configured_feed: &'a str,
+    /// The version whose notes the window already keeps for the session: no list is
+    /// asked for (update_model.py:249). "" for none.
+    pub kept_notes_for: &'a str,
+    /// Try Again after a failed update (update_model.py:229): [`is_retry_target`] with
+    /// `failed_version` and `kind` decides that the release is downloaded at once, and then
+    /// no notes are asked for.
+    pub retry: bool,
+    pub failed_version: &'a str,
+    pub kind: InstallKind,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -465,10 +474,13 @@ pub enum CheckOutcome {
     /// Nothing to offer (not newer, or skipped on a start-up check).
     UpToDate(Release),
     /// Ask the user; `notes` are (version, Markdown) newest first, for the
-    /// ui crate's notes renderer.
+    /// ui crate's notes renderer. `from_list` is true when they came from the releases list
+    /// (only those are kept for the session); `notes` is empty when none were asked for
+    /// (kept notes, or a Try Again download).
     Offer {
         release: Release,
         notes: Vec<(String, String)>,
+        from_list: bool,
     },
 }
 
@@ -488,20 +500,39 @@ pub fn check(fetcher: &dyn ReleaseFetcher, input: &CheckInput) -> CheckOutcome {
     if !should_offer(&release.version, input.running, input.skipped, input.manual) {
         return CheckOutcome::UpToDate(release);
     }
-    let notes = fetch_notes(fetcher, input, &feed, &release);
-    CheckOutcome::Offer { release, notes }
+    if input.kept_notes_for == release.version
+        || is_retry_target(input.retry, &release, input.failed_version, input.kind)
+    {
+        return CheckOutcome::Offer {
+            release,
+            notes: Vec::new(),
+            from_list: false,
+        };
+    }
+    let (notes, from_list) = fetch_notes(fetcher, input, &feed, &release);
+    CheckOutcome::Offer {
+        release,
+        notes,
+        from_list,
+    }
 }
 
 /// The notes of the offered version and of those in between, from the releases
 /// list; the release's own when there is no list (offline, not a GitHub feed,
-/// a failed or unreadable reply). update_model.py:243, :329.
+/// a failed or unreadable reply); true when they came from the list. update_model.py:243,
+/// :329.
 fn fetch_notes(
     fetcher: &dyn ReleaseFetcher,
     input: &CheckInput,
     feed: &str,
     release: &Release,
-) -> Vec<(String, String)> {
-    let own = || vec![(release.version.clone(), release.notes.clone())];
+) -> (Vec<(String, String)>, bool) {
+    let own = || {
+        (
+            vec![(release.version.clone(), release.notes.clone())],
+            false,
+        )
+    };
     let url = notes_url(feed);
     if url.is_empty() || input.offline {
         return own();
@@ -516,7 +547,7 @@ fn fetch_notes(
     if !entries.iter().any(|(v, _)| *v == release.version) {
         entries.insert(0, (release.version.clone(), release.notes.clone()));
     }
-    entries
+    (entries, true)
 }
 
 /// True when this copy can update itself to the release (update_model.py:161).
@@ -1051,6 +1082,10 @@ mod tests {
             manual,
             offline: false,
             configured_feed: "",
+            kept_notes_for: "",
+            retry: false,
+            failed_version: "",
+            kind: InstallKind::Installed,
         }
     }
 
@@ -1083,7 +1118,7 @@ mod tests {
             (RELEASES_LIST_URL, Ok(list)),
         ]);
         match check(&net, &input("1.0.1", "", false)) {
-            CheckOutcome::Offer { release, notes } => {
+            CheckOutcome::Offer { release, notes, .. } => {
                 assert_eq!(release.version, "1.0.3");
                 assert_eq!(
                     notes,
@@ -1138,6 +1173,80 @@ mod tests {
             check(&net, &input("1.0.1", "", false)),
             CheckOutcome::Offer { notes, .. } if notes.len() == 1
         ));
+    }
+
+    #[test]
+    fn notes_source_and_kept_notes_decide_the_list_request() {
+        // From the list: from_list. Without a list: the own notes, not from the list.
+        let list = serde_json::to_vec(&json!([
+            {"tag_name": "Gremlin-Platforms-R2-1.0.3", "body": "three"},
+        ]))
+        .expect("json");
+        let net = FakeNet::new(vec![
+            (LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3"))),
+            (RELEASES_LIST_URL, Ok(list)),
+        ]);
+        let got = check(&net, &input("1.0.1", "", false));
+        assert!(matches!(
+            got,
+            CheckOutcome::Offer {
+                from_list: true,
+                ..
+            }
+        ));
+        let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
+        let got = check(&net, &input("1.0.1", "", false));
+        assert!(matches!(
+            got,
+            CheckOutcome::Offer {
+                from_list: false,
+                ..
+            }
+        ));
+
+        // Notes kept for that version: no list is asked for (update_model.py:249).
+        let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
+        let kept = CheckInput {
+            kept_notes_for: "1.0.3",
+            ..input("1.0.1", "", false)
+        };
+        match check(&net, &kept) {
+            CheckOutcome::Offer {
+                notes, from_list, ..
+            } => assert!(notes.is_empty() && !from_list),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(net.calls.borrow().len(), 1);
+        // Another version's kept notes do not count.
+        let other = CheckInput {
+            kept_notes_for: "1.0.2",
+            ..input("1.0.1", "", false)
+        };
+        let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
+        check(&net, &other);
+        assert_eq!(net.calls.borrow().len(), 2);
+    }
+
+    #[test]
+    fn a_try_again_download_asks_for_no_notes() {
+        let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
+        let retry = CheckInput {
+            retry: true,
+            failed_version: "1.0.3",
+            ..input("1.0.1", "", true)
+        };
+        // A portable copy cannot install: the notes are asked for.
+        let portable = CheckInput {
+            kind: InstallKind::Portable,
+            ..retry.clone()
+        };
+        check(&net, &portable);
+        assert_eq!(net.calls.borrow().len(), 2);
+        let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
+        let got = check(&net, &retry);
+        assert!(matches!(&got, CheckOutcome::Offer { release, notes, .. }
+            if release.setup.is_some() && notes.is_empty()));
+        assert_eq!(net.calls.borrow().len(), 1);
     }
 
     #[test]

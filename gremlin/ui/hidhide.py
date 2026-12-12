@@ -29,7 +29,6 @@ from gremlin.hidhide_driver import (
     set_blacklist,
     set_inverse,
 )
-from gremlin.ui import device_reset_model  # noqa: F401 - registers ResetDevicesModel
 
 QML_IMPORT_NAME = "Gremlin.Device"
 QML_IMPORT_MAJOR_VERSION = 1

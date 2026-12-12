@@ -1,0 +1,69 @@
+{
+ "plan": {
+  "ok": true,
+  "error": "",
+  "warnings": [
+   "Axis 3 (Default) would send to vJoy 2 Axis 4, which vJoy 2's output module doesn't claim, so it would send nothing.",
+   "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+  ],
+  "notes": [],
+  "rows": [
+   {
+    "vjoy": 1,
+    "inputs": 8,
+    "to": 2,
+    "changes": true,
+    "text": "changes"
+   },
+   {
+    "vjoy": 2,
+    "inputs": 3,
+    "to": 2,
+    "changes": false,
+    "text": "stays"
+   }
+  ],
+  "others": [],
+  "moves": {
+   "1": 2
+  }
+ },
+ "result": {
+  "ok": true,
+  "error": "",
+  "warnings": [
+   "Axis 3 (Default) would send to vJoy 2 Axis 4, which vJoy 2's output module doesn't claim, so it would send nothing.",
+   "The macro on Button 4 (Default) sends to vJoy 1; it isn't changed, check it yourself."
+  ],
+  "notes": [
+   "co1: 8 inputs of Left stick changed."
+  ],
+  "autosaves": [
+   "set-1"
+  ]
+ },
+ "changed": [
+  "co1.xml"
+ ],
+ "calls": [
+  [
+   "Left stick",
+   "97b77b40-07d8-11f0-8028-444553540000",
+   "output",
+   "Autosave: before Change vJoy Output (vJoy 1 \u2192 2)",
+   [
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\libcopy-gen-9u52jdye\\co1.xml"
+   ]
+  ]
+ ],
+ "last": [
+  [
+   "output",
+   [
+    "set-1"
+   ],
+   "Change vJoy Output of Left stick (vJoy 1 \u2192 2)",
+   null
+  ]
+ ]
+}

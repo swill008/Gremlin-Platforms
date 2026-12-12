@@ -31,7 +31,7 @@ fake = fake_hardware.install()
 
 import gremlin.ui.update_model as um  # noqa: E402
 
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 
 from PySide6 import QtCore, QtQml, QtQuick, QtTest  # noqa: E402
 
@@ -95,16 +95,16 @@ def main() -> None:
     wait_until(lambda: app.engine.rootObjects(), "the main window")
     out: dict = {}
 
-    from gremlin.ui.device import AxisCalibration, Device, DeviceAxisSeries
+    import rust_calibration  # pyright: ignore[reportMissingImports]  (test/)
+
+    from gremlin.ui.device import Device, DeviceAxisSeries
     from gremlin.ui.live_input import DeviceLiveState
-    from gremlin.ui.module_calibration import CalibrationModuleModel
     from gremlin.ui.module_inputs import ModuleClaimedInputModel
     from gremlin.ui.module_model import DriverInputModel
 
     # Calibration's list while the stick is there (its module's slug).
-    modules = CalibrationModuleModel()
-    slugs = [modules.data(modules.index(i, 0), QtCore.Qt.ItemDataRole.UserRole + 2)
-             for i in range(modules.rowCount())]
+    modules = rust_calibration.Sticks()
+    slugs = modules.slugs()
     out["calibration-modules-plugged"] = len(slugs)
     slug = slugs[0] if slugs else ""
 
@@ -120,8 +120,7 @@ def main() -> None:
     claimed.guid = GUID
     setup = DriverInputModel()
     setup.loadDevice(GUID, "pJoy Pro")
-    calibration = AxisCalibration()
-    calibration.moduleSlug = slug
+    calibration = rust_calibration.Axes(slug)
 
     def look() -> dict:
         return {
@@ -131,8 +130,8 @@ def main() -> None:
             "claimed": claimed._device is not None,
             "module-setup-rows": setup.rowCount(),
             "module-setup-save-refused": bool(setup.saveBlockedReason()),
-            "calibration-axes": calibration.rowCount(),
-            "calibration-modules": modules.rowCount(),
+            "calibration-axes": calibration.rows(),
+            "calibration-modules": modules.rows(),
         }
 
     out["unplugged"] = look()

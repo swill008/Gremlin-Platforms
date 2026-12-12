@@ -448,7 +448,7 @@ fake_hardware = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 import joystick_gremlin
 from PySide6 import QtCore, QtQml, QtQuick, QtTest
 app = joystick_gremlin.JoystickGremlinApp([sys.argv[0]])

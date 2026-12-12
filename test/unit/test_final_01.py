@@ -24,7 +24,8 @@ from unittest import mock
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
-from PySide6 import QtCore, QtNetwork
+import rust_update  # pyright: ignore[reportMissingImports]  (test/)
+from PySide6 import QtCore
 
 import gremlin.config
 import joystick_gremlin as jg
@@ -454,79 +455,58 @@ def test_s105_the_activity_log_is_emptied_at_start_and_by_clear_log(
 # --- S23, S119, S123: updates ------------------------------------------------
 
 
-class _Requests:
-    """Stands in for the network: records what would have been sent."""
-
-    def __init__(self) -> None:
-        self.sent: list[QtNetwork.QNetworkRequest] = []
-
-    def get(self, request: QtNetwork.QNetworkRequest) -> mock.Mock:
-        self.sent.append(QtNetwork.QNetworkRequest(request))
-        return mock.Mock()
-
-
-def test_s23_an_offline_run_never_reaches_github() -> None:
-    from gremlin.ui import update_model
-
-    _app()
+def test_s23_an_offline_run_never_reaches_github(tmp_path: pathlib.Path) -> None:
     assert os.environ.get("GREMLIN_OFFLINE")  # set by the test setup
-    model = update_model.UpdateModel()
-    network = _Requests()
-    model._network = network  # type: ignore[assignment]
-    model.check(True)
-    assert network.sent == []
-    assert model.state == "error" and model.errorText.startswith("Offline")
-
-
-def test_s123_an_update_check_closes_its_connection_with_the_reply(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
     from gremlin.ui import update_model
 
-    _app()
-    monkeypatch.delenv("GREMLIN_OFFLINE")
-    model = update_model.UpdateModel()
-    network = _Requests()
-    model._network = network  # type: ignore[assignment]
-    model.check(True)
-    assert len(network.sent) == 1
-    request = network.sent[0]
-    assert bytes(request.rawHeader("Connection").data()) == b"close"
-    http2 = QtNetwork.QNetworkRequest.Attribute.Http2AllowedAttribute
-    assert request.attribute(http2) is False
-    assert model.state == "checking"
+    fake = rust_update.FakeBackend(tmp_path)
+    fake.is_offline = update_model.UpdateBackend.offline()
+    update = rust_update.Update(fake)
+    update.run("updater.check(true)")
+    assert fake.fetched == []
+    assert update.state == "error"
+    assert str(update.prop("errorText")).startswith("Offline")
+    # The real transport refuses too, whatever asked.
+    with pytest.raises(OSError, match="offline"):
+        update_model.UpdateBackend().fetch("https://example.invalid/x", 1000)
+    assert update_model.UpdateBackend().download(
+        "https://example.invalid/x", str(tmp_path / "x.part"), 1000,
+        lambda n: None, lambda: False,
+    ) == ("network", "offline")
+
+
+def test_s123_an_update_check_closes_its_connection_with_the_reply() -> None:
+    from gremlin.ui import update_model
+
+    request = update_model._request("https://api.github.com/x", True)
+    # Kept open for reuse, GitHub closes it about 30 s later and Qt printed
+    # an error; one request at a time has nothing to reuse it for.
+    assert request.get_header("Connection") == "close"
+    assert request.get_header("User-agent") == "Gremlin-Platforms"
+    assert request.get_header("Accept") == "application/vnd.github+json"
+    assert update_model._request("https://x.invalid/s.exe", False).get_header(
+        "Accept"
+    ) is None
+    # Only web addresses are ever opened (urllib also opens files).
+    with pytest.raises(ValueError):
+        update_model._request("file:///c:/windows/win.ini", True)
 
 
 def test_s119_cancelling_a_download_deletes_the_partial_file(
     tmp_path: pathlib.Path,
 ) -> None:
-    from gremlin.ui import update_model
-
-    _app()
-    part = tmp_path / "Setup.part"
-    part.write_bytes(b"half")
-    model = update_model.UpdateModel()
-    model._release = SimpleNamespace(  # type: ignore[assignment]
-        version="99.0.0", page_url="",
-        setup=SimpleNamespace(name="Setup.exe", size=10, sha256="x", url=""),
-    )
-    reply = mock.Mock()
-    reply.readAll.return_value = QtCore.QByteArray()
-    reply.error.return_value = (
-        QtNetwork.QNetworkReply.NetworkError.OperationCanceledError
-    )
-    reply.abort.side_effect = lambda: model._on_downloaded()
-    model._reply = reply
-    model._file = SimpleNamespace(  # type: ignore[assignment]
-        write=lambda data: data.size(), flush=lambda: True, close=lambda: None,
-        fileName=lambda: str(part), errorString=lambda: "",
-    )
-    model._write_error = ""
-    model._state = "downloading"
-    model.cancel()
-    reply.abort.assert_called_once()
-    assert not part.exists()
-    assert model.state == "available"  # Update Now can be chosen again
+    fake = rust_update.FakeBackend(tmp_path)
+    fake.payload = b"half"
+    fake.hold = True
+    update = rust_update.Update(fake)
+    update.tell(rust_update.release_doc("99.0.0", "", setup=True))
+    update.check()
+    update.run("updater.download()")
+    assert update.state == "downloading"
+    rust_update.settle(100)
+    update.run("updater.cancel()")
+    update.wait(lambda: update.state == "available")  # Update Now can be chosen again
+    assert list(tmp_path.glob("*.part")) == []
 
 
 # --- The main window, off-screen (its own process) --------------------------
@@ -561,7 +541,7 @@ fake_hardware = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 import gremlin.ui.update_model as um
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 import joystick_gremlin
 from PySide6 import QtCore, QtGui, QtQml
 

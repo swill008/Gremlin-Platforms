@@ -557,7 +557,6 @@ mod tests {
 
     #[test]
     fn relative_mode_moves_the_control_every_step_until_released() {
-        use gremlin_core::clock::{Clock, SystemClock};
         use gremlin_core::input_thread::InputThread;
         use std::time::SystemTime;
 
@@ -583,17 +582,9 @@ mod tests {
                 lock(&w).run_due_timers();
             }
         }));
-        let until_sleeping = || {
-            let real = SystemClock;
-            let end = real.monotonic() + Duration::from_secs(5);
-            while clock.sleeping() < 1 {
-                assert!(real.monotonic() < end, "the input thread never slept");
-                real.sleep(Duration::from_millis(1));
-            }
-        };
         // Full deflection: 10 * 1/1000 per 10 ms step, the first step at once.
         lock(&w).process_event(axis(STICK, 1, 1.0));
-        until_sleeping();
+        assert!(t.wait_idle(Duration::from_secs(5)));
         clock.step(Duration::from_millis(45));
         let axes: Vec<f64> = writes(&rec)
             .into_iter()

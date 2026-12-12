@@ -39,7 +39,7 @@ output.xbox_error = lambda: ""
 import gremlin.ui.update_model as um  # noqa: E402
 from gremlin.ui import xbox_output_list, xbox_viewer  # noqa: E402
 
-um.UpdateModel.startup = lambda self, *a, **k: None
+um.startup = lambda *a, **k: None
 
 DEVICE = "Test Stick"
 GUID = "{11111111-2222-3333-4444-555555555555}"

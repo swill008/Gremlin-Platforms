@@ -10,4 +10,5 @@ pub mod osc_net;
 pub mod pipe;
 pub mod process;
 pub mod registry;
+pub mod screen_saver_win;
 pub mod sendinput;

@@ -137,11 +137,11 @@ def test_exactly_the_hidden_devices_are_ticked(run: dict) -> None:
 
 def test_the_warning_and_the_running_game_line(run: dict) -> None:
     first = run["first"]
-    # The wording may still change (the user decides): the window must show the
-    # model's text exactly, and that text must keep the approved points.
-    from gremlin.ui.device_reset_model import WARNING as shown_text
-
-    assert first["warning"] == [shown_text], first["warning"]
+    # The wording may still change (the user decides): the window shows the Rust
+    # model's text (native/crates/ui reset_devices.rs WARNING), which must keep the
+    # approved points.
+    shown_text = first["warning"][0] if first["warning"] else ""
+    assert len(first["warning"]) == 1, first["warning"]
     for point in (
         "The ticked USB devices will be reset.",
         "Center your sticks before you press Reset",
@@ -266,7 +266,7 @@ def _main() -> None:  # noqa: C901, PLR0915
 
     import gremlin.ui.update_model as um
 
-    um.UpdateModel.startup = lambda self, *a, **k: None
+    um.startup = lambda *a, **k: None
 
     import shiboken6
     from PySide6 import QtCore, QtQuick, QtTest

@@ -1,0 +1,42 @@
+{
+ "kind": "control.hardware",
+ "device": "Left stick",
+ "claim": {
+  "buttons": [
+   3
+  ],
+  "axes": [
+   3
+  ],
+  "hats": [],
+  "friendly": {
+   "axis:3": "Throttle",
+   "button:3": "Trigger"
+  }
+ },
+ "calibration": {
+  "3": [
+   10,
+   20,
+   30
+  ]
+ },
+ "layout": {
+  "groups": [
+   "Right"
+  ],
+  "order": [
+   "button:3"
+  ],
+  "group_of": {
+   "button:3": "Right"
+  }
+ },
+ "nodes": [
+  {
+   "id": "n1",
+   "kind": "image",
+   "src": "pictures/map.png"
+  }
+ ]
+}

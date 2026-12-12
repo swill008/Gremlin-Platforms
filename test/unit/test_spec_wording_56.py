@@ -20,9 +20,7 @@ sys.path.append(".")
 import json
 import pathlib
 import shutil
-import uuid
 from collections.abc import Iterator
-from types import SimpleNamespace
 
 import pytest
 from PySide6 import QtCore
@@ -85,47 +83,6 @@ def test_unplugged_before_module_setup_opened_says_the_same() -> None:
 
 
 # 03 S103 -----------------------------------------------------------------------
-
-
-def _calibration(low: int, high: int) -> SimpleNamespace:
-    from gremlin.ui.device import AxisCalibration
-
-    model = SimpleNamespace(
-        _device=SimpleNamespace(
-            axis_lookup={1: 1}, axis_map=[SimpleNamespace(axis_index=1)]
-        ),
-        _device_uuid=uuid.uuid4(),
-        _module_slug="stick",
-        _state=[{
-            "low": low, "centerLow": 0, "centerHigh": 0, "high": high,
-            "withCenter": False, "unsavedChanges": True,
-        }],
-        _active_calibrations=[{"center": False, "extrema": False}],
-        _calibration_fn=[lambda raw: 0.0],
-        _update_calibration=lambda index: None,
-        emit_update=lambda index: None,
-    )
-    model._refused = lambda index: AxisCalibration._refused(model, index)
-    return model
-
-
-def test_lowest_above_highest_is_refused_saying_so() -> None:
-    from gremlin.ui.device import AxisCalibration
-
-    upside_down = _calibration(500, -500)
-    reason = AxisCalibration.saveRefusedReason(upside_down, 0)
-    assert "The lowest value is above the highest." in reason
-    assert "the same" not in reason  # was "...values are the same"
-    assert AxisCalibration.save(upside_down, 0) is False
-
-
-def test_equal_lowest_and_highest_keep_their_own_message() -> None:
-    from gremlin.ui.device import AxisCalibration
-
-    flat = _calibration(120, 120)
-    reason = AxisCalibration.saveRefusedReason(flat, 0)
-    assert "lowest and highest values are the same" in reason
-    assert "above the highest" not in reason
 
 
 # 07 S12 ------------------------------------------------------------------------
