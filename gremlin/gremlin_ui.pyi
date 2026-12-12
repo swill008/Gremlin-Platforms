@@ -355,6 +355,30 @@ class DeviceMapBackend:
     def osc_names(self, guid: str) -> dict[str, str]: ...
     def module_stamp(self, name: str, guid: str) -> tuple[int, int] | None: ...
     def profile_generation(self) -> int: ...
+    # The settings (Python's Configuration stays the one owner); a raise goes
+    # back as its GremlinError text.
+    def cfg_register(
+        self,
+        section: str,
+        group: str,
+        name: str,
+        type_name: str,
+        initial: tuple[str, str],
+        description: str,
+        properties: str,
+        expose: bool,
+    ) -> None: ...
+    def cfg_set(
+        self, section: str, group: str, name: str, value: tuple[str, str]
+    ) -> None: ...
+    def cfg_exists(self, section: str, group: str, name: str) -> bool: ...
+    def cfg_value(self, section: str, group: str, name: str) -> tuple[str, str]:
+        """(data type name, the value as JSON)."""
+    def cfg_data_type(self, section: str, group: str, name: str) -> str: ...
+    def group_title(self, key: str) -> str: ...
+    def entry_title(self, name: str) -> str: ...
+    def config_changed(self) -> None:
+        """signal.configChanged.emit()."""
 
 def set_device_map_backend(backend: DeviceMapBackend) -> None:
     """Installs the Python side of the Device Mapping Editor's models; replaces
@@ -363,3 +387,6 @@ def set_device_map_backend(backend: DeviceMapBackend) -> None:
 def mapped_bindings_changed() -> None:
     """signal.bindingsChanged: every live mapped-control model reads its rows
     again, at once on the Qt thread."""
+
+def options_config_changed() -> None:
+    """signal.configChanged: every live DeviceMapOptions runs _on_config at once."""

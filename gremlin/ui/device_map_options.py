@@ -12,7 +12,6 @@ without its ordering prefix ("01-undo-steps" -> "undo-steps").
 
 from __future__ import annotations
 
-import json
 import re
 import typing
 
@@ -20,9 +19,8 @@ from PySide6 import QtCore, QtGui
 
 import gremlin.ui.type_aliases as ta
 from gremlin.config import Configuration
-from gremlin.settings_layout import entry_title, group_title
-from gremlin.signal import signal
 from gremlin.types import PropertyType
+from gremlin.ui import rust_install
 from gremlin.ui.option import BaseMetaConfigOptionWidget, MetaConfigOption
 
 QML_IMPORT_NAME = "Gremlin.Device"
@@ -37,9 +35,6 @@ OptionValue = bool | int | float | str | list
 GROUPS = (
     "labels", "editing", "right-click", "recovery", "view", "colours", "library",
 )
-
-# Headings that differ from group_title(key).
-_GROUP_HEADINGS = {"right-click": "Right-click menu"}
 
 # (group, name, type, default, description, properties). A name's number only
 # orders the entries inside their group.
@@ -467,25 +462,6 @@ def reset_panels() -> None:
     cfg.set(SECTION, PANELS_GROUP, PROPS_SHOWN_KEY, PROPS_SHOWN_DEFAULT)
 
 
-class _PanelsNotifier(QtCore.QObject):
-    """One signal for every DeviceMapOptions, so each window sees a change
-    made through another."""
-
-    changed = QtCore.Signal()
-    # The favourites list changed.
-    favouritesChanged = QtCore.Signal()
-
-
-_panels_notifier: _PanelsNotifier | None = None
-
-
-def _notifier() -> _PanelsNotifier:
-    global _panels_notifier
-    if _panels_notifier is None:
-        _panels_notifier = _PanelsNotifier()
-    return _panels_notifier
-
-
 # --- saved styles ----------------------------------------------------------------
 
 # What a style can be saved from and applied to.
@@ -608,229 +584,8 @@ def _register_pane_group(cfg: Configuration) -> None:
     )
 
 
-@ta.QmlElement
-class DeviceMapOptions(QtCore.QObject):
-    """The Device Mapping Editor options for QML: values[name], and set(name, value)."""
-
-    changed = QtCore.Signal()
-    # A side panel, the Layers/Properties divider or the print area's frame
-    # changed. Not sent on configChanged, so a drag doesn't redraw every option.
-    panelsChanged = QtCore.Signal()
-    favouritesChanged = QtCore.Signal()
-    favouritesShownChanged = QtCore.Signal()
-
-    def __init__(self, parent: ta.OQO = None) -> None:
-        super().__init__(parent)
-        register()
-        signal.configChanged.connect(self._on_config)
-        _notifier().changed.connect(self.panelsChanged)
-        _notifier().favouritesChanged.connect(self.favouritesChanged)
-        self._shown = self._get_favourites_shown()
-
-    @QtCore.Slot()
-    def _on_config(self) -> None:
-        self.changed.emit()
-        shown = self._get_favourites_shown()
-        if shown != self._shown:
-            self._shown = shown
-            self.favouritesShownChanged.emit()
-
-    # --- favourites ----------------------------------------------------------
-
-    def _get_favourites(self) -> list:
-        return favourites()
-
-    # Command ids in the order added; shared by every open window.
-    favourites = QtCore.Property(list, _get_favourites, notify=favouritesChanged)
-
-    def _get_favourites_shown(self) -> int:
-        try:
-            shown = int(typing.cast(int, value("favourites-shown")))
-        except (TypeError, ValueError):
-            return 5
-        return max(0, min(15, shown))
-
-    # How many the right-click menu shows (Options: Right-click menu).
-    favouritesShown = QtCore.Property(
-        int, _get_favourites_shown, notify=favouritesShownChanged
-    )
-
-    @QtCore.Slot(str)
-    def toggleFavourite(self, cmd: str) -> None:
-        if toggle_favourite(cmd):
-            _notifier().favouritesChanged.emit()
-
-    @QtCore.Slot(str)
-    def removeFavourite(self, cmd: str) -> None:
-        if remove_favourite(cmd):
-            _notifier().favouritesChanged.emit()
-
-    @QtCore.Property("QVariantMap", notify=changed)
-    def values(self) -> dict[str, OptionValue]:
-        cfg = Configuration()
-        out = {
-            key_of(name): cfg.value(SECTION, group, name)
-            for group, name, *_rest in OPTIONS
-            if cfg.exists(SECTION, group, name)
-        }
-        for name, *_rest in VIEW_SETTINGS:
-            if cfg.exists(SECTION, VIEW_GROUP, name):
-                out[name] = cfg.value(SECTION, VIEW_GROUP, name)
-        return out
-
-    @QtCore.Property(list, constant=True)
-    def groups(self) -> list:
-        """The groups in order, for the Options pane: [{key, title}]."""
-        return [
-            {"key": g, "title": _GROUP_HEADINGS.get(g) or group_title(g)}
-            for g in GROUPS
-        ]
-
-    @QtCore.Property(list, constant=True)
-    def entries(self) -> list:
-        """Every option for the Options pane, in order: {group, key, title,
-        kind ("bool", "int", "choice", "color" or "text"), description,
-        choices, min, max}. Values come from `values`."""
-        out = []
-        ordered = sorted(OPTIONS, key=lambda o: (GROUPS.index(o[0]), o[1]))
-        for group, name, kind, _default, description, props in ordered:
-            key = key_of(name)
-            if kind == PropertyType.Bool:
-                shown = "bool"
-            elif kind == PropertyType.Int:
-                shown = "int"
-            elif kind == PropertyType.Selection:
-                shown = "choice"
-            elif key.endswith("-color"):
-                shown = "color"
-            else:
-                shown = "text"
-            out.append({
-                "group": group,
-                "key": key,
-                "title": entry_title(name),
-                "kind": shown,
-                "description": description,
-                "choices": list(props.get("valid_options", [])),
-                "min": props.get("min", 0),
-                "max": props.get("max", 100000),
-            })
-        return out
-
-    def _get_pane_group(self) -> str:
-        cfg = Configuration()
-        _register_pane_group(cfg)
-        value = str(cfg.value(*_PANE_GROUP) or "")
-        return value if value in GROUPS else GROUPS[0]
-
-    def _set_pane_group(self, value: str) -> None:
-        if value not in GROUPS:
-            return
-        cfg = Configuration()
-        _register_pane_group(cfg)
-        cfg.set(*_PANE_GROUP, value)
-        self.changed.emit()
-
-    # The Options pane's group, kept for next time.
-    paneGroup = QtCore.Property(str, _get_pane_group, _set_pane_group, notify=changed)
-
-    @QtCore.Property(list, notify=changed)
-    def styles(self) -> list:
-        """Saved styles: [{name, kind, fields}]."""
-        return styles()
-
-    @QtCore.Slot(str, str, str, result=bool)
-    def saveStyle(self, name: str, kind: str, fields_json: str) -> bool:
-        try:
-            fields = json.loads(fields_json)
-        except ValueError:
-            return False
-        ok = save_style(name, kind, fields)
-        if ok:
-            signal.configChanged.emit()
-        return ok
-
-    @QtCore.Slot(str, str, result=bool)
-    def deleteStyle(self, name: str, kind: str) -> bool:
-        ok = delete_style(name, kind)
-        if ok:
-            signal.configChanged.emit()
-        return ok
-
-    @QtCore.Slot(str, str, str, result=bool)
-    def renameStyle(self, name: str, kind: str, new_name: str) -> bool:
-        ok = rename_style(name, kind, new_name)
-        if ok:
-            signal.configChanged.emit()
-        return ok
-
-    # --- side panels ---------------------------------------------------------
-
-    @QtCore.Slot(str, result="QVariantMap")
-    def sidePanelState(self, panel_id: str) -> dict:
-        """{width, pinned, open}; width in logical px at 100%."""
-        return side_panel_state(panel_id)
-
-    @QtCore.Slot(str, "QVariantMap")
-    def setSidePanelState(self, panel_id: str, state: dict) -> None:
-        """Merges the given keys of {width, pinned, open} into the panel's."""
-        if set_side_panel_state(panel_id, state):
-            _notifier().changed.emit()
-
-    @QtCore.Slot(result=float)
-    def propsSplit(self) -> float:
-        """The Layers panel's share above Properties, 0.2..0.8."""
-        return props_split()
-
-    @QtCore.Slot(float)
-    def setPropsSplit(self, share: float) -> None:
-        if set_props_split(share):
-            _notifier().changed.emit()
-
-    @QtCore.Slot(result=bool)
-    def printAreaShown(self) -> bool:
-        return print_area_shown()
-
-    @QtCore.Slot(bool)
-    def setPrintAreaShown(self, shown: bool) -> None:
-        if set_print_area_shown(shown):
-            _notifier().changed.emit()
-
-    @QtCore.Slot(result=bool)
-    def propsShown(self) -> bool:
-        return props_shown()
-
-    @QtCore.Slot(bool)
-    def setPropsShown(self, shown: bool) -> None:
-        if set_props_shown(shown):
-            _notifier().changed.emit()
-
-    @QtCore.Slot(result=int)
-    def optionsGroupsWidth(self) -> int:
-        """The Options window's group list width; 0 = fit the names."""
-        return options_groups_width()
-
-    @QtCore.Slot(float)
-    def setOptionsGroupsWidth(self, width: float) -> None:
-        if set_options_groups_width(width):
-            _notifier().changed.emit()
-
-    @QtCore.Slot()
-    def resetPanels(self) -> None:
-        reset_panels()
-        _notifier().changed.emit()
-
-    @QtCore.Slot(str, "QVariant")
-    def set(self, key: str, new_value: object) -> None:
-        if _entry(key) is None:
-            return
-        if key == "bm-bg-opacity":
-            try:
-                new_value = max(0.0, min(1.0, float(typing.cast(float, new_value))))
-            except (TypeError, ValueError):
-                return
-        set_value(key, new_value)
-        signal.configChanged.emit()
+# DeviceMapOptions, the QML object over these rules, is Rust (Gremlin.Backend,
+# native/crates/ui/src/device_map_options_model.rs, H23).
 
 
 @ta.QmlElement
@@ -863,3 +618,8 @@ class DeviceMapSpaceKey(QtCore.QObject):
         return False
 
     held = QtCore.Property(bool, lambda self: self._held, notify=heldChanged)
+
+
+# The Rust Device Mapping Editor models (DeviceMapOptions, the mapped-control
+# models) work through Python: installed with the module that held them.
+rust_install.install_device_map()

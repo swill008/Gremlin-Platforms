@@ -2,7 +2,8 @@
 
 //! The Device Mapping Editor's options (`gremlin/ui/device_map_options.py`): the option table,
 //! the favourites, the side panels, the saved styles and the slot rules of `DeviceMapOptions`,
-//! over the core settings ([`Config`]). Python raises where a setting is missing or the wrong
+//! over the settings ([`Settings`]): Python's `Configuration` through the model's backend in
+//! the app (one owner of `configuration.json` until stage J), a core [`Config`] in the tests. Python raises where a setting is missing or the wrong
 //! type; here that is an `Err(String)` the model turns into the same raise
 //! (RUST-H8-SLOT-RAISE): `KeyError` for an unknown name (`Raise::Key`), the settings' own
 //! text otherwise (`Raise::Gremlin`).
@@ -58,6 +59,82 @@ pub enum Raise {
 }
 
 type Res<T> = Result<T, Raise>;
+
+/// The settings the options are kept in: the calls of Python's `Configuration` these rules
+/// make. Errors carry the text Python's `GremlinError` had.
+pub trait Settings {
+    #[allow(clippy::too_many_arguments)]
+    fn register(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        data_type: PropertyType,
+        initial: Value,
+        description: &str,
+        properties: Map<String, Json>,
+        expose: bool,
+    ) -> gremlin_core::Result<()>;
+    fn set(&self, section: &str, group: &str, name: &str, value: Value)
+        -> gremlin_core::Result<()>;
+    fn exists(&self, section: &str, group: &str, name: &str) -> bool;
+    fn value(&self, section: &str, group: &str, name: &str) -> gremlin_core::Result<Value>;
+    fn data_type(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+    ) -> gremlin_core::Result<PropertyType>;
+}
+
+impl Settings for Config {
+    fn register(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        data_type: PropertyType,
+        initial: Value,
+        description: &str,
+        properties: Map<String, Json>,
+        expose: bool,
+    ) -> gremlin_core::Result<()> {
+        Config::register(
+            self,
+            section,
+            group,
+            name,
+            data_type,
+            initial,
+            description,
+            properties,
+            expose,
+        )
+    }
+    fn set(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        value: Value,
+    ) -> gremlin_core::Result<()> {
+        Config::set(self, section, group, name, value)
+    }
+    fn exists(&self, section: &str, group: &str, name: &str) -> bool {
+        Config::exists(self, section, group, name)
+    }
+    fn value(&self, section: &str, group: &str, name: &str) -> gremlin_core::Result<Value> {
+        Config::value(self, section, group, name)
+    }
+    fn data_type(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+    ) -> gremlin_core::Result<PropertyType> {
+        Config::data_type(self, section, group, name)
+    }
+}
 
 fn gremlin<T>(r: gremlin_core::Result<T>) -> Res<T> {
     r.map_err(|e| Raise::Gremlin(e.to_string()))
@@ -189,7 +266,7 @@ pub fn key_of(name: &str) -> String {
 }
 
 /// `register()`: every option; one already stored keeps its value.
-pub fn register(cfg: &Config) -> Res<()> {
+pub fn register(cfg: &dyn Settings) -> Res<()> {
     for o in options() {
         gremlin(cfg.register(
             SECTION,
@@ -229,7 +306,7 @@ pub fn register(cfg: &Config) -> Res<()> {
     register_favourites(cfg)
 }
 
-fn register_favourites(cfg: &Config) -> Res<()> {
+fn register_favourites(cfg: &dyn Settings) -> Res<()> {
     gremlin(cfg.register(
         SECTION,
         "internal",
@@ -242,7 +319,7 @@ fn register_favourites(cfg: &Config) -> Res<()> {
     ))
 }
 
-fn register_panels(cfg: &Config) -> Res<()> {
+fn register_panels(cfg: &dyn Settings) -> Res<()> {
     use PropertyType as T;
     let reg = |name: &str, kind, init, desc: &str, p: Json| {
         gremlin(cfg.register(
@@ -293,7 +370,7 @@ fn register_panels(cfg: &Config) -> Res<()> {
     )
 }
 
-fn register_pane_group(cfg: &Config) -> Res<()> {
+fn register_pane_group(cfg: &dyn Settings) -> Res<()> {
     gremlin(cfg.register(
         PANE_GROUP.0,
         PANE_GROUP.1,
@@ -333,14 +410,14 @@ fn value_for(kind: PropertyType, v: &Json) -> Value {
     }
 }
 
-fn read(cfg: &Config, group: &str, name: &str) -> Res<Json> {
+fn read(cfg: &dyn Settings, group: &str, name: &str) -> Res<Json> {
     gremlin(cfg.value(SECTION, group, name)).map(|v| json_of(&v))
 }
 
 // --- favourites --------------------------------------------------------------------------
 
 /// `favourites()`: the stored ids, empty and repeated ones dropped, in the order added.
-pub fn favourites(cfg: &Config) -> Res<Vec<String>> {
+pub fn favourites(cfg: &dyn Settings) -> Res<Vec<String>> {
     register_favourites(cfg)?;
     let raw = read(cfg, "internal", FAVOURITES_KEY)?;
     let mut out: Vec<String> = Vec::new();
@@ -357,13 +434,13 @@ pub fn favourites(cfg: &Config) -> Res<Vec<String>> {
     Ok(out)
 }
 
-fn store_favourites(cfg: &Config, ids: &[String]) -> Res<()> {
+fn store_favourites(cfg: &dyn Settings, ids: &[String]) -> Res<()> {
     register_favourites(cfg)?;
     gremlin(cfg.set(SECTION, "internal", FAVOURITES_KEY, Value::Json(json!(ids))))
 }
 
 /// `toggle_favourite`: adds at the end, or removes when there; false for no id.
-pub fn toggle_favourite(cfg: &Config, cmd: &str) -> Res<bool> {
+pub fn toggle_favourite(cfg: &dyn Settings, cmd: &str) -> Res<bool> {
     if cmd.is_empty() {
         return Ok(false);
     }
@@ -378,7 +455,7 @@ pub fn toggle_favourite(cfg: &Config, cmd: &str) -> Res<bool> {
 }
 
 /// `remove_favourite`: false when it was not a favourite.
-pub fn remove_favourite(cfg: &Config, cmd: &str) -> Res<bool> {
+pub fn remove_favourite(cfg: &dyn Settings, cmd: &str) -> Res<bool> {
     let mut ids = favourites(cfg)?;
     let Some(at) = ids.iter().position(|c| c == cmd) else {
         return Ok(false);
@@ -390,7 +467,7 @@ pub fn remove_favourite(cfg: &Config, cmd: &str) -> Res<bool> {
 
 /// `DeviceMapOptions._get_favourites_shown`: how many the right-click menu shows, 0..15
 /// (5 when the setting can't be read as a whole number).
-pub fn favourites_shown(cfg: &Config) -> i64 {
+pub fn favourites_shown(cfg: &dyn Settings) -> i64 {
     let Ok(v) = value(cfg, "favourites-shown") else {
         return 5;
     };
@@ -445,11 +522,11 @@ pub fn clean_side(
     out
 }
 
-fn panels_ready(cfg: &Config) -> Res<()> {
+fn panels_ready(cfg: &dyn Settings) -> Res<()> {
     register_panels(cfg)
 }
 
-pub fn side_panel_state(cfg: &Config, panel_id: &str) -> Res<Map<String, Json>> {
+pub fn side_panel_state(cfg: &dyn Settings, panel_id: &str) -> Res<Map<String, Json>> {
     panels_ready(cfg)?;
     let stored = read(cfg, PANELS_GROUP, SIDE_PANELS_KEY)?;
     let raw = stored.get(panel_id).cloned().unwrap_or(Json::Null);
@@ -457,7 +534,7 @@ pub fn side_panel_state(cfg: &Config, panel_id: &str) -> Res<Map<String, Json>> 
 }
 
 /// `set_side_panel_state`: merges state into the panel's; false when nothing changed.
-pub fn set_side_panel_state(cfg: &Config, panel_id: &str, state: &Json) -> Res<bool> {
+pub fn set_side_panel_state(cfg: &dyn Settings, panel_id: &str, state: &Json) -> Res<bool> {
     if panel_id.is_empty() {
         return Ok(false);
     }
@@ -486,13 +563,13 @@ pub fn clamp_split(raw: &Json) -> f64 {
     }
 }
 
-pub fn props_split(cfg: &Config) -> Res<f64> {
+pub fn props_split(cfg: &dyn Settings) -> Res<f64> {
     panels_ready(cfg)?;
     Ok(clamp_split(&read(cfg, PANELS_GROUP, PROPS_SPLIT_KEY)?))
 }
 
 /// `set_props_split`: keeps the share clamped to 0.2..0.8; false when nothing changed.
-pub fn set_props_split(cfg: &Config, share: &Json) -> Res<bool> {
+pub fn set_props_split(cfg: &dyn Settings, share: &Json) -> Res<bool> {
     if pynum::float_of(share).is_none() {
         return Ok(false);
     }
@@ -504,12 +581,12 @@ pub fn set_props_split(cfg: &Config, share: &Json) -> Res<bool> {
     Ok(true)
 }
 
-fn flag(cfg: &Config, name: &str) -> Res<bool> {
+fn flag(cfg: &dyn Settings, name: &str) -> Res<bool> {
     panels_ready(cfg)?;
     Ok(pynum::truthy(Some(&read(cfg, PANELS_GROUP, name)?)))
 }
 
-fn set_flag(cfg: &Config, name: &str, shown: &Json) -> Res<bool> {
+fn set_flag(cfg: &dyn Settings, name: &str, shown: &Json) -> Res<bool> {
     let new = pynum::truthy(Some(shown));
     if new == flag(cfg, name)? {
         return Ok(false);
@@ -518,21 +595,21 @@ fn set_flag(cfg: &Config, name: &str, shown: &Json) -> Res<bool> {
     Ok(true)
 }
 
-pub fn print_area_shown(cfg: &Config) -> Res<bool> {
+pub fn print_area_shown(cfg: &dyn Settings) -> Res<bool> {
     flag(cfg, PRINT_AREA_SHOWN_KEY)
 }
-pub fn set_print_area_shown(cfg: &Config, shown: &Json) -> Res<bool> {
+pub fn set_print_area_shown(cfg: &dyn Settings, shown: &Json) -> Res<bool> {
     set_flag(cfg, PRINT_AREA_SHOWN_KEY, shown)
 }
-pub fn props_shown(cfg: &Config) -> Res<bool> {
+pub fn props_shown(cfg: &dyn Settings) -> Res<bool> {
     flag(cfg, PROPS_SHOWN_KEY)
 }
-pub fn set_props_shown(cfg: &Config, shown: &Json) -> Res<bool> {
+pub fn set_props_shown(cfg: &dyn Settings, shown: &Json) -> Res<bool> {
     set_flag(cfg, PROPS_SHOWN_KEY, shown)
 }
 
 /// `options_groups_width`: the Options window's group list width, 0 when never dragged.
-pub fn options_groups_width(cfg: &Config) -> Res<i64> {
+pub fn options_groups_width(cfg: &dyn Settings) -> Res<i64> {
     panels_ready(cfg)?;
     let raw = read(cfg, PANELS_GROUP, OPTIONS_GROUPS_WIDTH_KEY)?;
     Ok(pynum::float_of(&raw)
@@ -541,7 +618,7 @@ pub fn options_groups_width(cfg: &Config) -> Res<i64> {
 }
 
 /// `set_options_groups_width`; false when nothing changed or the width is no number.
-pub fn set_options_groups_width(cfg: &Config, width: &Json) -> Res<bool> {
+pub fn set_options_groups_width(cfg: &dyn Settings, width: &Json) -> Res<bool> {
     let Some(new) = pynum::float_of(width).and_then(pynum::round_half_even) else {
         return Ok(false);
     };
@@ -561,7 +638,7 @@ pub fn set_options_groups_width(cfg: &Config, width: &Json) -> Res<bool> {
 /// `reset_panels`: the side panels, the divider and Properties back to their defaults; the
 /// Keyboard Shortcuts and Options windows' pins, the print area's frame, the group list width
 /// and the favourites stay.
-pub fn reset_panels(cfg: &Config) -> Res<()> {
+pub fn reset_panels(cfg: &dyn Settings) -> Res<()> {
     panels_ready(cfg)?;
     let stored = read(cfg, PANELS_GROUP, SIDE_PANELS_KEY)?;
     let kept: Map<String, Json> = stored
@@ -600,7 +677,7 @@ fn s_str<'a>(s: &'a Json, key: &str) -> &'a str {
 }
 
 /// `styles()`: the saved styles, by kind then lower-cased name (stable).
-pub fn styles(cfg: &Config) -> Res<Vec<Json>> {
+pub fn styles(cfg: &dyn Settings) -> Res<Vec<Json>> {
     register(cfg)?;
     let raw = read(cfg, "internal", "styles")?;
     let mut out: Vec<Json> = raw
@@ -638,7 +715,7 @@ fn name_text(n: Option<&Json>) -> String {
     }
 }
 
-fn store_styles(cfg: &Config, rows: Vec<Json>) -> Res<()> {
+fn store_styles(cfg: &dyn Settings, rows: Vec<Json>) -> Res<()> {
     register(cfg)?;
     gremlin(cfg.set(
         SECTION,
@@ -649,7 +726,7 @@ fn store_styles(cfg: &Config, rows: Vec<Json>) -> Res<()> {
 }
 
 /// `save_style`: keeps a look under a name; one of the same name and kind is replaced.
-pub fn save_style(cfg: &Config, name: &str, kind: &str, fields: &Json) -> Res<bool> {
+pub fn save_style(cfg: &dyn Settings, name: &str, kind: &str, fields: &Json) -> Res<bool> {
     let clean = gremlin_core::pytext::strip(name);
     if clean.is_empty() || !STYLE_KINDS.contains(&kind) {
         return Ok(false);
@@ -666,7 +743,7 @@ pub fn save_style(cfg: &Config, name: &str, kind: &str, fields: &Json) -> Res<bo
     Ok(true)
 }
 
-pub fn delete_style(cfg: &Config, name: &str, kind: &str) -> Res<bool> {
+pub fn delete_style(cfg: &dyn Settings, name: &str, kind: &str) -> Res<bool> {
     let rows = styles(cfg)?;
     let kept: Vec<Json> = rows
         .iter()
@@ -680,7 +757,7 @@ pub fn delete_style(cfg: &Config, name: &str, kind: &str) -> Res<bool> {
     Ok(true)
 }
 
-pub fn rename_style(cfg: &Config, name: &str, kind: &str, new_name: &str) -> Res<bool> {
+pub fn rename_style(cfg: &dyn Settings, name: &str, kind: &str, new_name: &str) -> Res<bool> {
     let clean = gremlin_core::pytext::strip(new_name).to_owned();
     let mut rows = styles(cfg)?;
     if clean.is_empty()
@@ -716,7 +793,7 @@ pub fn entry(key: &str) -> Option<(String, String)> {
 }
 
 /// `value(key)`: an option's current value by its QML name; `Raise::Key` for an unknown one.
-pub fn value(cfg: &Config, key: &str) -> Res<Json> {
+pub fn value(cfg: &dyn Settings, key: &str) -> Res<Json> {
     let (group, name) = entry(key).ok_or_else(|| Raise::Key(key.to_owned()))?;
     if !cfg.exists(SECTION, &group, &name) {
         register(cfg)?;
@@ -725,7 +802,7 @@ pub fn value(cfg: &Config, key: &str) -> Res<Json> {
 }
 
 /// `set_value(key, new)`.
-pub fn set_value(cfg: &Config, key: &str, new: &Json) -> Res<()> {
+pub fn set_value(cfg: &dyn Settings, key: &str, new: &Json) -> Res<()> {
     let (group, name) = entry(key).ok_or_else(|| Raise::Key(key.to_owned()))?;
     if !cfg.exists(SECTION, &group, &name) {
         register(cfg)?;
@@ -737,7 +814,7 @@ pub fn set_value(cfg: &Config, key: &str, new: &Json) -> Res<()> {
 /// The slot `DeviceMapOptions.set(key, value)`: an unknown key is ignored (false); the
 /// background opacity is clamped to 0..1 (an unreadable number is ignored). True when the
 /// model must then emit `configChanged`.
-pub fn set_slot(cfg: &Config, key: &str, new: &Json) -> Res<bool> {
+pub fn set_slot(cfg: &dyn Settings, key: &str, new: &Json) -> Res<bool> {
     if entry(key).is_none() {
         return Ok(false);
     }
@@ -755,7 +832,7 @@ pub fn set_slot(cfg: &Config, key: &str, new: &Json) -> Res<bool> {
 }
 
 /// `DeviceMapOptions.values`: every registered option by its QML name, in table order.
-pub fn values(cfg: &Config) -> Vec<(String, Json)> {
+pub fn values(cfg: &dyn Settings) -> Vec<(String, Json)> {
     let mut out: Vec<(String, Json)> = Vec::new();
     let mut put = |key: String, v: Json| {
         if let Some(slot) = out.iter_mut().find(|(k, _)| *k == key) {
@@ -832,7 +909,7 @@ pub fn entries(entry_title: &dyn Fn(&str) -> String) -> Vec<Json> {
 }
 
 /// `_get_pane_group`: the group last shown (the first when stored value is unknown).
-pub fn pane_group(cfg: &Config) -> Res<String> {
+pub fn pane_group(cfg: &dyn Settings) -> Res<String> {
     register_pane_group(cfg)?;
     let v = json_of(&gremlin(cfg.value(
         PANE_GROUP.0,
@@ -852,7 +929,7 @@ pub fn pane_group(cfg: &Config) -> Res<String> {
 }
 
 /// `_set_pane_group`: false (nothing set, no `changed`) for a group that does not exist.
-pub fn set_pane_group(cfg: &Config, group: &str) -> Res<bool> {
+pub fn set_pane_group(cfg: &dyn Settings, group: &str) -> Res<bool> {
     if !GROUPS.contains(&group) {
         return Ok(false);
     }

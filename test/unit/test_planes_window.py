@@ -22,6 +22,7 @@ from collections.abc import Iterator
 
 import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 import smoke_report  # pyright: ignore[reportMissingImports]  (test/)
 
 _HERE = pathlib.Path(__file__).parent
@@ -62,7 +63,7 @@ def test_plane_view_settings_are_program_settings(config: None) -> None:
 def test_plane_view_settings_reach_qml(config: None) -> None:
     from gremlin.ui import device_map_options as bmo
 
-    opts = bmo.DeviceMapOptions()
+    opts = rust_device_map.Options()
     values = opts.values
     for key in ("bm-fg-faint", "bm-bg-hidden", "bm-bg-opacity", "bm-bg-hint-seen"):
         assert key in values

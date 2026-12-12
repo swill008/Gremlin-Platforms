@@ -78,7 +78,6 @@ FACTORY_ONLY: frozenset[str] = frozenset(
         "DebugMode",
         "DeviceAxisSeries",
         "DeviceListModel",
-        "DeviceMapOptions",
         "DeviceMapSpaceKey",
         "DeviceNames",
         "Diagnostics",

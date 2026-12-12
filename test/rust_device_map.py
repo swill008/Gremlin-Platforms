@@ -105,3 +105,60 @@ def rows(model: QtCore.QObject) -> list[dict]:
         index = items.index(r, 0)
         out.append({name: items.data(index, names[name]) for name in ROLES})
     return out
+
+
+# ---- DeviceMapOptions -------------------------------------------------------------
+
+OPTION_PROPERTIES = frozenset(
+    {
+        "favourites",
+        "favouritesShown",
+        "values",
+        "groups",
+        "entries",
+        "paneGroup",
+        "styles",
+    }
+)
+OPTION_SIGNALS = frozenset(
+    {"changed", "panelsChanged", "favouritesChanged", "favouritesShownChanged"}
+)
+
+
+class _Signal:
+    def __init__(self, model: QtCore.QObject, name: str) -> None:
+        self._model = model
+        self._name = name
+
+    def connect(self, slot: Any) -> None:  # noqa: ANN401
+        QtCore.QObject.connect(self._model, QtCore.SIGNAL(f"{self._name}()"), slot)
+
+
+class Options:
+    """A Rust DeviceMapOptions made by QML that reads like the old Python
+    object: its properties as attributes, its signals' `connect`, and its
+    slots as methods (called through QML, as the pages call them)."""
+
+    def __init__(self) -> None:
+        install()
+        self._made = rust_models.Made("DeviceMapOptions")
+        self.m = self._made.m
+
+    def __getattr__(self, name: str) -> Any:  # noqa: ANN401
+        if name in OPTION_PROPERTIES:
+            return self.m.property(name)
+        if name in OPTION_SIGNALS:
+            return _Signal(self.m, name)
+        if name.startswith("_"):
+            raise AttributeError(name)
+
+        def call(*args: object) -> object:
+            import json
+
+            text = ", ".join(json.dumps(a) for a in args)
+            return self._made.run(f"m.{name}({text})")
+
+        return call
+
+    def set_property(self, name: str, value: object) -> None:
+        self.m.setProperty(name, value)

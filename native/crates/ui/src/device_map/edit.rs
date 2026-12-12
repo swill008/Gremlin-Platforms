@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use gremlin_core::config::{Config, PropertyType, Value as CfgValue};
+use gremlin_core::config::{PropertyType, Value as CfgValue};
 use gremlin_core::modules::is_output_name;
 use gremlin_core::py_repr::value_str;
 use gremlin_core::pyjson;
@@ -568,7 +568,7 @@ impl HardwareRules<'_> {
 // --- the recent colours and the picture folder (the settings) --------------------------------
 
 /// `_recent_count`: how many recent colours to keep (Device Map Options > Colours).
-pub fn recent_count(cfg: &Config) -> usize {
+pub fn recent_count(cfg: &dyn super::options::Settings) -> usize {
     match options::value(cfg, "recent-colours") {
         Ok(v) => match super::pynum::float_of(&v).filter(|f| f.is_finite()) {
             Some(f) => usize::try_from((f.trunc() as i64).max(1)).unwrap_or(1),
@@ -579,7 +579,7 @@ pub fn recent_count(cfg: &Config) -> usize {
 }
 
 /// `recentColours`: colours last applied in the editor, newest first.
-pub fn recent_colours(cfg: &Config) -> Vec<String> {
+pub fn recent_colours(cfg: &dyn super::options::Settings) -> Vec<String> {
     let stored = cfg.value(RECENT_KEY.0, RECENT_KEY.1, RECENT_KEY.2).ok();
     let list = match stored {
         Some(CfgValue::Json(Value::Array(a))) => a,
@@ -594,7 +594,7 @@ pub fn recent_colours(cfg: &Config) -> Vec<String> {
 
 /// `noteColour`: puts a colour first in the recent colours (once, at most the option's
 /// number). True when `recentColoursChanged` is to be emitted.
-pub fn note_colour(cfg: &Config, hex_colour: &str) -> bool {
+pub fn note_colour(cfg: &dyn super::options::Settings, hex_colour: &str) -> bool {
     let colour = pytext::strip(hex_colour).to_uppercase();
     if !is_hex_colour(&Value::String(colour.clone())) {
         return false;
@@ -615,7 +615,7 @@ pub fn note_colour(cfg: &Config, hex_colour: &str) -> bool {
 }
 
 /// The setting the program registers at start for the recent colours.
-pub fn register_recent_colours(cfg: &Config) {
+pub fn register_recent_colours(cfg: &dyn super::options::Settings) {
     let _ = cfg.register(
         RECENT_KEY.0,
         RECENT_KEY.1,
@@ -629,7 +629,7 @@ pub fn register_recent_colours(cfg: &Config) {
 }
 
 /// `register_options` (hardware_profile): the last picture folder's setting.
-pub fn register_picture_folder(cfg: &Config) {
+pub fn register_picture_folder(cfg: &dyn super::options::Settings) {
     let _ = cfg.register(
         PICTURE_FOLDER.0,
         PICTURE_FOLDER.1,
@@ -644,7 +644,11 @@ pub fn register_picture_folder(cfg: &Config) {
 
 /// `_picture_folder`: the last folder a picture was chosen from (when it is still there), else
 /// Pictures, else the home folder.
-pub fn picture_folder(cfg: &Config, pictures: Option<&Path>, home: &Path) -> PathBuf {
+pub fn picture_folder(
+    cfg: &dyn super::options::Settings,
+    pictures: Option<&Path>,
+    home: &Path,
+) -> PathBuf {
     register_picture_folder(cfg);
     let last = match cfg.value(PICTURE_FOLDER.0, PICTURE_FOLDER.1, PICTURE_FOLDER.2) {
         Ok(CfgValue::Text(t)) => t,
@@ -660,7 +664,7 @@ pub fn picture_folder(cfg: &Config, pictures: Option<&Path>, home: &Path) -> Pat
 }
 
 /// `notePictureFolder`: a picture was chosen: its folder is where the next one opens.
-pub fn note_picture_folder(cfg: &Config, chosen: &Path) {
+pub fn note_picture_folder(cfg: &dyn super::options::Settings, chosen: &Path) {
     let Some(folder) = chosen.parent() else {
         return;
     };

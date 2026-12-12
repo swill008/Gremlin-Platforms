@@ -15,7 +15,10 @@ from PySide6 import QtCore  # noqa: E402
 app = QtCore.QCoreApplication([])
 from gremlin.config import Configuration  # noqa: E402
 from gremlin.settings_layout import entry_title, group_title  # noqa: E402
-from gremlin.ui import device_map_options as o  # noqa: E402
+
+# DeviceMapOptions moved to Rust (device_map_options_model.rs); its frozen copy is beside this.
+sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parent))
+import frozen_device_map_options as o  # noqa: E402
 
 cfg = Configuration()
 model = o.DeviceMapOptions()

@@ -7,6 +7,7 @@ import QtQuick.Controls.Universal as U
 import QtQuick.Layouts
 import QtQuick.Window
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.Menus
@@ -171,8 +172,8 @@ ApplicationWindow {
         ModelFactory.create("HardwareProfile", _editorWin, {})
     readonly property ModuleFileWatch _fileWatch:
         ModelFactory.create("ModuleFileWatch", _editorWin, {})
-    readonly property DeviceMapOptions _opts:
-        ModelFactory.create("DeviceMapOptions", _editorWin, {})
+    // The Rust DeviceMapOptions (Gremlin.Backend); it lives as long as this window.
+    readonly property DeviceMapOptions _opts: DeviceMapOptions {}
     Connections {
         target: _opts
         function onChanged() { _editorWin.applyOptionsToEditor() }

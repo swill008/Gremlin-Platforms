@@ -8,6 +8,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
+import Gremlin.Backend
 import Gremlin.Device
 import Gremlin.Style
 import Gremlin.UI
@@ -21,7 +22,8 @@ Item {
     implicitWidth: Style.dp(420)
 
     // Made by ModelFactory, freed with this page (memory-qml-factory.md).
-    readonly property DeviceMapOptions _opts: ModelFactory.create("DeviceMapOptions", _library, {})
+    // The Rust DeviceMapOptions (Gremlin.Backend); it lives as long as this item.
+    readonly property DeviceMapOptions _opts: DeviceMapOptions {}
     readonly property HardwareProfile _hw: ModelFactory.create("HardwareProfile", _library, {})
 
     property var templateList: _hw.templates()

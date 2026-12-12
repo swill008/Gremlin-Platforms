@@ -1565,13 +1565,106 @@ class _DeviceMapBackend:
 
         return int(hardware_profile._profile_generation)
 
+    # --- the settings (Settings in native/crates/ui/src/device_map/options.rs) ---
+    # Python's Configuration stays the one owner of configuration.json; a raise
+    # goes back to Rust as its GremlinError text.
+
+    @staticmethod
+    def _setting(pair: tuple[str, str]) -> object:
+        import json
+
+        kind, text = pair
+        value = json.loads(text)
+        if kind == "float":
+            return float(value)
+        if kind == "int":
+            return int(value)
+        return value
+
+    @staticmethod
+    def cfg_register(
+        section: str,
+        group: str,
+        name: str,
+        type_name: str,
+        initial: tuple[str, str],
+        description: str,
+        properties: str,
+        expose: bool,
+    ) -> None:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.types import PropertyType
+
+        Configuration().register(
+            section,
+            group,
+            name,
+            PropertyType.to_enum(type_name),
+            _DeviceMapBackend._setting(initial),
+            description,
+            json.loads(properties),
+            expose,
+        )
+
+    @staticmethod
+    def cfg_set(section: str, group: str, name: str, value: tuple[str, str]) -> None:
+        from gremlin.config import Configuration
+
+        Configuration().set(section, group, name, _DeviceMapBackend._setting(value))
+
+    @staticmethod
+    def cfg_exists(section: str, group: str, name: str) -> bool:
+        from gremlin.config import Configuration
+
+        return bool(Configuration().exists(section, group, name))
+
+    @staticmethod
+    def cfg_value(section: str, group: str, name: str) -> tuple[str, str]:
+        import json
+
+        from gremlin.config import Configuration
+        from gremlin.types import PropertyType
+
+        cfg = Configuration()
+        value = cfg.value(section, group, name)
+        kind = PropertyType.to_string(cfg.data_type(section, group, name))
+        return kind, json.dumps(value)
+
+    @staticmethod
+    def cfg_data_type(section: str, group: str, name: str) -> str:
+        from gremlin.config import Configuration
+        from gremlin.types import PropertyType
+
+        return PropertyType.to_string(Configuration().data_type(section, group, name))
+
+    @staticmethod
+    def group_title(key: str) -> str:
+        from gremlin.settings_layout import group_title
+
+        return str(group_title(key))
+
+    @staticmethod
+    def entry_title(name: str) -> str:
+        from gremlin.settings_layout import entry_title
+
+        return str(entry_title(name))
+
+    @staticmethod
+    def config_changed() -> None:
+        from gremlin.signal import signal
+
+        signal.configChanged.emit()
+
 
 def install_device_map(backend: object | None = None) -> None:
     """Connects the Rust Device Mapping Editor models (MappedAxisModel,
-    MappedButtonModel, MappedHatModel) to the open profile and to "what drives
-    what changed" (signal.bindingsChanged, delivered at once as the Python
-    models' slots ran). The app does it at start-up, before any QML loads;
-    `backend` is for tests; installing again replaces the backend."""
+    MappedButtonModel, MappedHatModel, DeviceMapOptions) to the open profile,
+    the settings, "what drives what changed" (signal.bindingsChanged) and
+    signal.configChanged, delivered at once as the Python models' slots ran.
+    The app does it at start-up, before any QML loads; `backend` is for tests;
+    installing again replaces the backend."""
     from gremlin.signal import signal
 
     module = rust_ui.load()
@@ -1581,4 +1674,5 @@ def install_device_map(backend: object | None = None) -> None:
     global _device_map_hooked
     if not _device_map_hooked:
         signal.bindingsChanged.connect(module.mapped_bindings_changed)
+        signal.configChanged.connect(module.options_config_changed)
         _device_map_hooked = True

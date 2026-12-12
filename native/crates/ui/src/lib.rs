@@ -88,7 +88,11 @@ pub mod hidhide_model;
 pub mod history_model;
 // H23 (Device Mapping Editor)
 #[cfg(feature = "qt")]
+pub mod device_map_options_model;
+#[cfg(feature = "qt")]
 pub mod mapped_model;
+#[cfg(feature = "qt")]
+pub mod qjson;
 
 #[cfg(feature = "qt")]
 mod python;

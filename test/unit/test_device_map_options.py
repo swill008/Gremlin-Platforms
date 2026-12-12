@@ -13,6 +13,7 @@ sys.path.append(".")
 
 import pathlib
 
+import rust_device_map  # pyright: ignore[reportMissingImports]  (test/)
 import rust_models  # pyright: ignore[reportMissingImports]  (test/)
 
 from gremlin.config import Configuration
@@ -52,7 +53,7 @@ def test_values_by_name_and_set() -> None:
     bmo.register()
     bmo.set_value("undo-steps", 120)
     assert bmo.value("undo-steps") == 120
-    qml = bmo.DeviceMapOptions()
+    qml = rust_device_map.Options()
     assert qml.values["undo-steps"] == 120
     qml.set("chip-text", "Action")
     assert qml.values["chip-text"] == "Action"
@@ -97,7 +98,7 @@ def test_saved_styles_save_replace_rename_delete() -> None:
     assert not bmo.rename_style("Warning", "shape", "")
     assert bmo.delete_style("Red", "chip")
     assert not bmo.delete_style("Red", "chip")
-    qml = bmo.DeviceMapOptions()
+    qml = rust_device_map.Options()
     assert [s["name"] for s in qml.styles] == ["Warning"]
     assert qml.saveStyle("Calm", "line", '{"border": "#00FF00"}')
     assert not qml.saveStyle("Bad", "line", "not json")

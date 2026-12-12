@@ -18,3 +18,13 @@ void gremlin_ui_mapped_register_hat(const MappedHatModel& model, uint64_t id);
 // Python's connected slots ran. False (nothing called) when the calling thread is not the
 // models' thread.
 bool gremlin_ui_mapped_deliver(uint64_t skip);
+
+class DeviceMapOptions;
+
+// Lists a DeviceMapOptions (an id above 0) so notices can reach it at once.
+void gremlin_ui_options_register(const DeviceMapOptions& model, uint64_t id);
+
+// `kind` 0: calls `_on_config`, 1: emits `panelsChanged`, 2: emits `favouritesChanged` on every
+// listed model except `skip`, now, in the order they were made. False (nothing called) when
+// the calling thread is not the models' thread.
+bool gremlin_ui_options_deliver(int32_t kind, uint64_t skip);

@@ -1685,7 +1685,14 @@ fn set_device_map_backend(backend: Py<PyAny>) {
     crate::mapped_model::set_watch(std::sync::Arc::new(move || {
         watcher.run("watch_bindings", ());
     }));
-    crate::mapped_model::set_pairing(backend);
+    crate::mapped_model::set_pairing(backend.clone());
+    crate::device_map_options_model::set_host(backend);
+}
+
+/// Python's `signal.configChanged`: every DeviceMapOptions runs `_on_config`.
+#[pyfunction]
+fn options_config_changed() {
+    crate::device_map_options_model::config_changed();
 }
 
 /// Python's `signal.bindingsChanged`: every mapped-control model reads its rows again.
@@ -1797,6 +1804,160 @@ impl PyPairing {
 
     fn run(&self, name: &str, args: impl for<'py> pyo3::call::PyCallArgs<'py>) {
         self.call(name, args, (), |_| Ok(()));
+    }
+}
+
+/// A setting value as (kind, JSON text) for the backend's `cfg_set` / `cfg_register`.
+fn setting_args(value: &gremlin_core::config::Value) -> (String, String) {
+    use gremlin_core::config::Value as V;
+    let (kind, json) = match value {
+        V::Text(t) => ("text", serde_json::Value::String(t.clone())),
+        V::Int(i) => ("int", serde_json::Value::from(*i)),
+        V::Float(f) => (
+            "float",
+            serde_json::Number::from_f64(*f)
+                .map_or(serde_json::Value::Null, serde_json::Value::Number),
+        ),
+        V::Bool(b) => ("bool", serde_json::Value::Bool(*b)),
+        V::Hat(h) => ("hat", serde_json::Value::String(h.name().to_owned())),
+        V::Json(j) => ("json", j.clone()),
+    };
+    let style = gremlin_core::pyjson::Style::DEFAULT;
+    (kind.to_owned(), gremlin_core::pyjson::dumps(&json, &style))
+}
+
+/// A stored value of a data type, from the JSON text Python dumped.
+fn setting_of(
+    data_type: gremlin_core::config::PropertyType,
+    json: serde_json::Value,
+) -> gremlin_core::config::Value {
+    use gremlin_core::config::{PropertyType as T, Value as V};
+    match (data_type, json) {
+        (T::String | T::Selection | T::Path, serde_json::Value::String(t)) => V::Text(t),
+        (T::Int, serde_json::Value::Number(n)) if n.is_i64() => V::Int(n.as_i64().unwrap_or(0)),
+        (T::Float, serde_json::Value::Number(n)) => V::Float(n.as_f64().unwrap_or(0.0)),
+        (T::Bool, serde_json::Value::Bool(b)) => V::Bool(b),
+        (_, other) => V::Json(other),
+    }
+}
+
+impl PyPairing {
+    /// A settings call: Ok, or the `GremlinError` text Python raised (`exc.value`).
+    fn settings_call(
+        &self,
+        name: &str,
+        args: impl for<'py> pyo3::call::PyCallArgs<'py>,
+    ) -> gremlin_core::Result<Py<PyAny>> {
+        with_gil(|py| {
+            self.backend
+                .bind(py)
+                .call_method1(name, args)
+                .map(Bound::unbind)
+                .map_err(|e| {
+                    let value = e.value(py);
+                    let text = value
+                        .getattr("value")
+                        .and_then(|v| v.extract::<String>())
+                        .or_else(|_| value.str().map(|s| s.to_string()))
+                        .unwrap_or_default();
+                    gremlin_core::error::GremlinError::Gremlin(text)
+                })
+        })
+    }
+}
+
+impl crate::device_map::options::Settings for PyPairing {
+    fn register(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        data_type: gremlin_core::config::PropertyType,
+        initial: gremlin_core::config::Value,
+        description: &str,
+        properties: serde_json::Map<String, serde_json::Value>,
+        expose: bool,
+    ) -> gremlin_core::Result<()> {
+        let (kind, json) = setting_args(&initial);
+        let props = gremlin_core::pyjson::dumps(
+            &serde_json::Value::Object(properties),
+            &gremlin_core::pyjson::Style::DEFAULT,
+        );
+        self.settings_call(
+            "cfg_register",
+            (
+                section,
+                group,
+                name,
+                data_type.name(),
+                (kind, json),
+                description,
+                props,
+                expose,
+            ),
+        )
+        .map(|_| ())
+    }
+
+    fn set(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+        value: gremlin_core::config::Value,
+    ) -> gremlin_core::Result<()> {
+        self.settings_call("cfg_set", (section, group, name, setting_args(&value)))
+            .map(|_| ())
+    }
+
+    fn exists(&self, section: &str, group: &str, name: &str) -> bool {
+        self.call("cfg_exists", (section, group, name), false, |v| v.extract())
+    }
+
+    fn value(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+    ) -> gremlin_core::Result<gremlin_core::config::Value> {
+        let got = self.settings_call("cfg_value", (section, group, name))?;
+        let (type_name, text): (String, String) = with_gil(|py| got.bind(py).extract())
+            .map_err(|e: PyErr| gremlin_core::error::GremlinError::Gremlin(e.to_string()))?;
+        let data_type = gremlin_core::config::PropertyType::from_name(&type_name)
+            .unwrap_or(gremlin_core::config::PropertyType::Dict);
+        let json = gremlin_core::pyjson::parse(&text).unwrap_or(serde_json::Value::Null);
+        Ok(setting_of(data_type, json))
+    }
+
+    fn data_type(
+        &self,
+        section: &str,
+        group: &str,
+        name: &str,
+    ) -> gremlin_core::Result<gremlin_core::config::PropertyType> {
+        let got = self.settings_call("cfg_data_type", (section, group, name))?;
+        let name: String = with_gil(|py| got.bind(py).extract()).unwrap_or_default();
+        gremlin_core::config::PropertyType::from_name(&name).ok_or_else(|| {
+            gremlin_core::error::GremlinError::Gremlin(format!("unknown data type {name}"))
+        })
+    }
+}
+
+impl crate::device_map_options_model::OptionsHost for PyPairing {
+    fn settings(&self) -> &dyn crate::device_map::options::Settings {
+        self
+    }
+
+    fn group_title(&self, key: &str) -> String {
+        self.text("group_title", (key,))
+    }
+
+    fn entry_title(&self, name: &str) -> String {
+        self.text("entry_title", (name,))
+    }
+
+    fn config_changed(&self) {
+        self.run("config_changed", ());
     }
 }
 
@@ -1927,5 +2088,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H23 (Device Mapping Editor)
     m.add_function(wrap_pyfunction!(set_device_map_backend, m)?)?;
     m.add_function(wrap_pyfunction!(mapped_bindings_changed, m)?)?;
+    m.add_function(wrap_pyfunction!(options_config_changed, m)?)?;
     Ok(())
 }
