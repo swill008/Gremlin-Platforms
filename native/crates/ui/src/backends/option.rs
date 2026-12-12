@@ -48,6 +48,14 @@ pub trait LogLevelApplier: Send + Sync {
     fn apply(&self, level: &str);
 }
 
+/// The real applier: `core::log_feed::LiveFeed` holds the loggers' levels and the feed
+/// (J2W5-FEED-OWNER).
+impl LogLevelApplier for gremlin_core::log_feed::LiveFeed {
+    fn apply(&self, level: &str) {
+        self.apply_level(level);
+    }
+}
+
 /// Reads one environment variable (`os.environ.get`).
 pub type EnvReader = Box<dyn Fn(&str) -> Option<String> + Send + Sync>;
 
