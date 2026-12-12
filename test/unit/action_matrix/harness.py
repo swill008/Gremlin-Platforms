@@ -430,6 +430,8 @@ class Case:
 
     def model(self) -> Any:  # noqa: ANN401
         """The action's editor model (a fresh lookup: models are rebuilt)."""
+        from gremlin.ui import rust_action_editors
+
         root = self.root_model()
         if root.action_data is self.action:
             return root
@@ -438,6 +440,8 @@ class Case:
             current = stack.pop()
             for selector in self._selectors(current):
                 for child in current.getActions(selector):
+                    # A Rust editor's children come as its QObjects.
+                    child = rust_action_editors.editor_of(child) or child
                     if child.action_data is self.action:
                         return child
                     stack.append(child)

@@ -34,6 +34,9 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
     if (tag == QStringLiteral("axis-delta")) {
         return made<AxisDeltaModel>(handle, parent);
     }
+    if (tag == QStringLiteral("reference")) {
+        return made<ReferenceModel>(handle, parent);
+    }
     // END FACTORY
     return 0;
 }

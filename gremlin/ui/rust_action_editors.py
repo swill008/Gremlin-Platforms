@@ -79,6 +79,16 @@ def _address(obj: object) -> int:
     return int(shiboken6.getCppPointer(qml_object(obj))[0])
 
 
+def address_of(obj: object) -> int:
+    """The QObject address of a Python or Rust model (for the Rust side)."""
+    return _address(obj)
+
+
+def behavior_of(rec: _Record) -> str:
+    """The editor's action behavior (the editor's own or its parent's)."""
+    return _behavior(rec)
+
+
 def editor_of(qobject: QtCore.QObject | None) -> RustEditor | None:
     """The RustEditor whose model is `qobject` (what QML or a Qt property
     handed back), None for none."""
