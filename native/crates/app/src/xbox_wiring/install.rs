@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use gremlin_core::notices::NoticeHub;
-use gremlin_core::owners::{FileOwner, HistoryOwner, ModuleStoreOwner};
+use gremlin_core::owners::{HistoryOwner, ModuleStoreOwner};
 use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::auto_mapping::{self, AutoMappingSink, RustAutoMappingBackend};
 use gremlin_ui::backends::xbox_page::{self, RustXboxBackend};
@@ -92,7 +92,9 @@ pub(crate) fn install_program(
     user_folder: &Path,
     test_mode: bool,
 ) -> Option<Arc<dyn AutoMappingSink>> {
-    let (Some(engine), Some(store)) = (runtime.engine(), runtime.store()) else {
+    let (Some(engine), Some(store), Some(history)) =
+        (runtime.engine(), runtime.store(), runtime.history())
+    else {
         return None;
     };
     let facts = engine.program_facts();
@@ -104,7 +106,7 @@ pub(crate) fn install_program(
     let (context, refresh, vjoy) = (weak.clone(), weak.clone(), weak);
     Some(install(XboxInputs {
         profile,
-        history: Arc::new(NoGroups),
+        history: Arc::clone(&history.history) as Arc<dyn HistoryOwner>,
         store: Arc::clone(store),
         notices: Arc::clone(notices),
         facts,
@@ -131,45 +133,4 @@ pub(crate) fn install_program(
             Arc::new(RealDesktop)
         },
     }))
-}
-
-// ---- what the program does not have yet ------------------------------------------------------
-
-/// History without a store: `begin_group` and `end_group` do nothing, as the module store
-/// (`NoModuleHistory`, test mode's) keeps nothing either.
-// TEMP (TMP-98): removed at J3 (the program's one `History::shared` with its app host)
-struct NoGroups;
-
-impl FileOwner for NoGroups {
-    fn owner_name(&self) -> &'static str {
-        "history"
-    }
-    fn owned_paths(&self) -> Vec<PathBuf> {
-        Vec::new()
-    }
-    fn flush(&self) {}
-}
-
-impl HistoryOwner for NoGroups {
-    fn entries(&self, _area: Option<&str>) -> Vec<gremlin_core::history::Entry> {
-        Vec::new()
-    }
-    fn summary(&self) -> (u64, u64) {
-        (0, 0)
-    }
-    fn clear_all(&self) -> (bool, String, u64, u64) {
-        (true, String::new(), 0, 0)
-    }
-    fn begin_group(
-        &self,
-        _title: &str,
-        _area: &str,
-        _extra: Option<gremlin_core::history::Entry>,
-    ) -> String {
-        String::new()
-    }
-    fn end_group(&self, _token: &str) {}
-    fn add_written_listener(&self, _listener: Box<dyn Fn() + Send>) {}
-    fn add_cleared_listener(&self, _listener: Box<dyn Fn() + Send>) {}
-    fn close(&self) {}
 }

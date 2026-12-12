@@ -1382,6 +1382,36 @@ impl LibraryEnv for LibraryStore {
     }
 }
 
+/// `LibraryEnv` for the Library's folder, over the shared store (the Library host's `env`).
+pub(crate) struct EnvOf(pub(crate) Arc<LibraryStore>);
+
+impl LibraryEnv for EnvOf {
+    fn connected(&self) -> Vec<(String, String)> {
+        self.0.connected()
+    }
+    fn set_up(&self) -> Vec<SetUp> {
+        self.0.set_up()
+    }
+    fn is_built_in_guid(&self, guid: &str) -> bool {
+        LibraryEnv::is_built_in_guid(&*self.0, guid)
+    }
+    fn internal_inputs(&self) -> Vec<InternalInput> {
+        self.0.internal_inputs()
+    }
+    fn device_kind(&self, guid: &str, own_name: &str) -> String {
+        LibraryEnv::device_kind(&*self.0, guid, own_name)
+    }
+    fn alias(&self, guid: &str, default: &str) -> String {
+        LibraryEnv::alias(&*self.0, guid, default)
+    }
+    fn set_alias(&self, guid: &str, name: &str) -> String {
+        LibraryEnv::set_alias(&*self.0, guid, name)
+    }
+    fn remove_device_folder(&self, name: &str, guid: &str) -> String {
+        self.0.remove_device_folder(name, guid)
+    }
+}
+
 /// `registry.is_built_in_input(module)`: `device_class.can("library_builtin", module=m)`.
 /// The bound id decides; with none, the module's name or its file-name form.
 fn module_is_built_in(ctx: &DeviceContext, bound_guid: &str, names: &[&str]) -> bool {

@@ -127,6 +127,8 @@ pub(crate) struct AppProgram {
     /// When the activity log's lines reach `logs.txt`.
     activity: Option<crate::activity::ActivityWriter>,
     runtime: Option<Runtime>,
+    /// The program's History (closed at S18).
+    history: Option<Arc<gremlin_core::history::History>>,
     version: String,
 }
 
@@ -155,6 +157,7 @@ impl AppProgram {
             folders: None,
             activity: None,
             runtime: None,
+            history: None,
             version,
         }
     }
@@ -177,6 +180,7 @@ impl AppProgram {
         let options = runtime::Options {
             no_hooks: self.no_hooks,
             user_folder: self.user_folder.clone(),
+            folders: self.folders.clone(),
         };
         match self.mode {
             Mode::Test => Runtime::build_test_mode(
@@ -234,7 +238,20 @@ impl AppProgram {
         runtime: &Runtime,
         config: &Arc<Config>,
         notices: &Arc<dyn NoticeHub>,
+        engine_address: usize,
     ) {
+        // What's New: its model reads the last-run version, so it is made before the Update
+        // window's model records the running one (01 S121).
+        if !crate::program_screens::install_whats_new(
+            engine_address,
+            config,
+            &self.version,
+            &self.root,
+        ) {
+            ::log::error!(target: "system", "What's New: the model could not be installed");
+        }
+        // The pages' edit lock follows the Run.
+        crate::program_screens::install_edit_lock(runtime);
         // Options rows (UI scale, Windows scaling, log level; 01 S10): follow the UI scale.
         let rows = Arc::new(backends::option::RustOptionBackend::new(
             Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
@@ -335,6 +352,27 @@ impl AppProgram {
             self.folders.as_deref(),
             &self.clock,
         );
+        // History, the Device Library's owners and Export / Import Device, over the program's
+        // one History, module store and open profile.
+        if let (Some(profile), Some(folders), Some(history)) =
+            (profile.as_ref(), self.folders.as_deref(), runtime.history())
+        {
+            crate::program_screens::install_history_library(
+                crate::program_screens::HistoryLibraryParts {
+                    runtime,
+                    config,
+                    notices,
+                    folders,
+                    clock: &self.clock,
+                    profile: Arc::clone(profile),
+                    record: crate::search_health::program_recorder(&history.history),
+                    install_root: &self.root,
+                    version: &self.version,
+                    modules: self.user_folder.join("modules"),
+                    test_mode: self.test_mode(),
+                },
+            );
+        }
         // WIRE-4: Reset Devices + Drivers + HidHide + Update
         self.install_device_tools(runtime, config, profile.clone());
         // WIRE-3: Xbox page + Xbox Setup + Auto Mapping, over the same open profile.
@@ -471,17 +509,13 @@ impl backends::option::LogLevelApplier for LogLevels {
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
 const NOT_INSTALLED: &[&str] = &[
     "Scripts",
-    "What's New",
-    "edit lock",
     "Device Map pairing",
-    "Device Library",
+    "Device Library window's model factory",
     "vJoy Viewer",
     "Keyboard page",
     "Logical Device page",
     "Device Bindings page",
     "OSC page",
-    "Export / Import Device",
-    "History",
     "Configure Module",
     "Device Mapping Editor",
     "tray",
@@ -632,6 +666,7 @@ impl Program for AppProgram {
         // The notice hub (J1-B): Qt's main thread delivers the queued notices.
         let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
         let runtime = self.build_runtime(&config, &notices)?;
+        self.history = runtime.history().map(|h| Arc::clone(&h.history));
         if self.test_mode() {
             ::log::warn!(
                 target: "system",
@@ -655,7 +690,7 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
-            self.install_screens(&runtime, &config, &notices);
+            self.install_screens(&runtime, &config, &notices, engine);
             let roots = app_shim::engine_load(
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),
@@ -759,9 +794,11 @@ impl Program for AppProgram {
         }
     }
 
+    /// S18: History writes what is queued and closes (`history.close()`).
     fn history_close(&mut self) {
-        // TEMP (TMP-80): removed at J3 (History's app host is built)
-        ::log::debug!(target: "system", "TODO (TMP-80): History is not built yet");
+        if let Some(history) = self.history.take() {
+            history.close();
+        }
     }
 
     fn start_pending_install(&mut self, _app: &mut App) -> bool {

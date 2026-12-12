@@ -26,6 +26,7 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::health::Facts;
+use gremlin_core::history::History;
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::modules::UUID_OSC;
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
@@ -44,7 +45,7 @@ use gremlin_ui::backends::search::{ListenPort, PluggedDevices, RustSearchBackend
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
-use crate::profile_host::{AppProfileFiles, HostEditEnv, ProfileEnv, ProfileHost};
+use crate::profile_host::{AppProfileFiles, HistoryRecorder, HostEditEnv, ProfileEnv, ProfileHost};
 use crate::runtime::devices::DeviceList;
 use crate::runtime::Runtime;
 use crate::test_mode::{Engine, EngineFacts};
@@ -262,22 +263,26 @@ impl ProfileEnv for ProgramProfileEnv {
     }
 }
 
-/// History's record of a save is not built yet; the index still reads a saved file again.
-// TEMP (TMP-90): removed at J3 (History's app host; `HistoryRecorder` takes its place)
-pub(crate) struct SaveNote;
-
-impl ProfileHistory for SaveNote {
-    fn note_saved(&self, path: &str) {
-        search_index::note_saved(std::path::Path::new(path));
-    }
-
-    fn record_save(&self, _path: &str, _before: Option<&str>, _text: &str) {}
+/// History's record of a save and the index's re-read of a saved file, over the program's
+/// History (`history_profile.record_save`, `search_index.note_saved`). The built-in inputs'
+/// names are `device_class.INTERNAL_INPUTS`' (lower-case ids).
+pub(crate) fn program_recorder(history: &Arc<History>) -> Arc<dyn ProfileHistory> {
+    let internal = [
+        (UUID_KEYBOARD, "Keyboard"),
+        (UUID_OSC, "OSC"),
+        (UUID_LOGICAL_DEVICE, "Logical Device"),
+    ]
+    .iter()
+    .map(|(id, name)| (id.to_lowercase(), (*name).to_owned()))
+    .collect();
+    Arc::new(HistoryRecorder::new(Arc::clone(history), internal))
 }
 
-/// The program's open profile: a new one, over the profiles folder.
-// TEMP (TMP-90): removed at J3 (the profile group's ProfileHost, with History, the Recent list)
+/// The program's open profile over the profiles folder: its saves are kept by History
+/// (`record`) and found again by the index.
 pub(crate) fn program_profile(
     env: Arc<dyn ProfileEnv>,
+    record: Arc<dyn ProfileHistory>,
     notices: &Arc<dyn NoticeHub>,
     folders: &DataFolders,
     clock: &Arc<dyn Clock>,
@@ -293,7 +298,7 @@ pub(crate) fn program_profile(
     );
     ProfileHost::new(
         env,
-        Arc::new(SaveNote),
+        record,
         Arc::new(AppProfileFiles::new(
             folders.profiles_dir(),
             Vec::new(),
@@ -422,9 +427,8 @@ pub(crate) fn install(parts: Parts<'_>) {
     health::install(backend, parts.notices.as_ref());
 }
 
-/// The program's Search and Health: its open profile is made here until the profile group
-/// builds it (TMP-90). Nothing is installed when the engine or the data folders are missing
-/// (the start has failed).
+/// The program's open profile, Search and Health. Nothing is installed when the engine, the
+/// History or the data folders are missing (the start has failed).
 pub(crate) fn install_program(
     runtime: &Runtime,
     config: &Arc<Config>,
@@ -432,7 +436,9 @@ pub(crate) fn install_program(
     folders: Option<&DataFolders>,
     clock: &Arc<dyn Clock>,
 ) -> Option<Arc<ProfileHost>> {
-    let (Some(engine), Some(folders)) = (runtime.engine(), folders) else {
+    let (Some(engine), Some(folders), Some(history)) =
+        (runtime.engine(), folders, runtime.history())
+    else {
         return None;
     };
     let facts = engine.program_facts();
@@ -442,7 +448,13 @@ pub(crate) fn install_program(
         Arc::downgrade(engine),
         Arc::clone(&facts),
     ));
-    let profile = program_profile(env, notices, folders, clock);
+    let profile = program_profile(
+        env,
+        program_recorder(&history.history),
+        notices,
+        folders,
+        clock,
+    );
     install(Parts {
         runtime,
         config,

@@ -3090,6 +3090,7 @@ mod tests {
             &crate::runtime::Options {
                 no_hooks: true,
                 user_folder: dir.clone(),
+                folders: None,
             },
         )
         .unwrap();

@@ -1098,6 +1098,7 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
         Options {
             no_hooks: true,
             user_folder: dir.clone(),
+            folders: None,
         },
     )
     .unwrap();
@@ -1142,6 +1143,7 @@ fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_option
         &Options {
             no_hooks: true,
             user_folder: dir.clone(),
+            folders: None,
         },
     )
     .unwrap();
@@ -1196,6 +1198,7 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
         Options {
             no_hooks: true,
             user_folder: dir.clone(),
+            folders: None,
         },
     )
     .unwrap();

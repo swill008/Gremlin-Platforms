@@ -35,8 +35,11 @@ use std::time::Duration;
 use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
+use gremlin_core::data_folder::DataFolders;
 use gremlin_core::error::GremlinError;
-use gremlin_core::module_store::NoModuleHistory;
+use gremlin_core::history::History;
+use gremlin_core::history_modules::ModuleHistory;
+use gremlin_core::module_store::FolderModuleHistory;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner};
 use gremlin_core::store_host::StoreHost;
@@ -49,8 +52,9 @@ use gremlin_core::osc_files::OscFiles;
 
 use crate::context::{AppContext, Mode};
 use crate::osc_files_env::AppOscFilesHooks;
+use crate::program_history::{self, HistoryParts, ProgramHistory};
 use crate::server::ControlSwitch;
-use crate::store_env::{AppStoreEnv, Devices, Refresh};
+use crate::store_env::{AppModuleHistoryEnv, AppStoreEnv, Devices, Refresh};
 use crate::test_mode::Engine;
 use devices::{DeviceList, HotPlug};
 use drivers::Drivers;
@@ -209,7 +213,7 @@ pub(crate) struct TestInputs {
 }
 
 /// What the build is given besides the context.
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Options {
     /// Off-screen: no keyboard or mouse hooks (start-up steps 16, 24). Test mode has none
     /// either way; normal mode's hooks read it.
@@ -219,6 +223,9 @@ pub(crate) struct Options {
     /// The user folder (`%USERPROFILE%/Gremlin Platforms`): the control API's endpoint file,
     /// the modules folder and the scripts below it.
     pub user_folder: PathBuf,
+    /// The data folders (History's and the profiles folder follow the settings); None (the
+    /// tests): the folders below the user folder.
+    pub folders: Option<Arc<DataFolders>>,
 }
 
 /// Runs one step; a failure (an error or a panic) is logged as `name` with the reason on
@@ -269,20 +276,25 @@ pub(crate) struct Runtime {
     activity: Option<Arc<ActivityLog>>,
     /// The module files' owner (the screens that make and delete modules read it).
     store: Option<Arc<dyn ModuleStoreOwner>>,
+    /// The program's one History and its app host (bound to the owners by the shell's install).
+    history: Option<ProgramHistory>,
+    /// The module store as itself (History's restores write module files through it).
+    store_host: Option<Arc<StoreHost>>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
 
-/// Test mode's module files' owner: `StoreHost` over no History (test mode has none: nothing is
-/// a module file there, so nothing is kept), with the engine's connected devices and Output
+/// The program's module files' owner: `StoreHost` over the program's History (every write and
+/// delete of a module file is kept, 08 S12), with the engine's connected devices and Output
 /// module behind it.
-fn test_mode_store(
+fn program_store(
     engine: &Arc<Engine>,
     activity: &Arc<ActivityLog>,
     clock: &Arc<dyn Clock>,
     notices: &Arc<dyn NoticeHub>,
+    history: &Arc<History>,
     options: &Options,
-) -> Arc<dyn ModuleStoreOwner> {
+) -> Arc<StoreHost> {
     let weak = Arc::downgrade(engine);
     let devices: Devices = {
         let weak = weak.clone();
@@ -292,6 +304,7 @@ fn test_mode_store(
                 .unwrap_or_default()
         })
     };
+    let devices_of = Arc::clone(&devices);
     let refresh: Refresh = Arc::new(move || {
         if let Some(engine) = weak.upgrade() {
             engine.refresh_output();
@@ -305,9 +318,18 @@ fn test_mode_store(
         engine.main_thread(),
         refresh,
     );
+    let modules = options.user_folder.join("modules");
+    // The module files' History (08 S12): every write and delete of a module file is kept.
+    let module_history = ModuleHistory::new(Arc::new(AppModuleHistoryEnv::new(
+        modules.clone(),
+        Arc::clone(&devices_of),
+    )));
     Arc::new(StoreHost::new(
-        options.user_folder.join("modules"),
-        Arc::new(NoModuleHistory),
+        modules,
+        Arc::new(FolderModuleHistory::new(
+            Arc::clone(history),
+            module_history,
+        )),
         Arc::clone(clock),
         Arc::new(env),
     ))
@@ -364,16 +386,41 @@ impl Runtime {
         .map_err(GremlinError::Gremlin)?;
         // The program's one activity log (`logs.txt`): the stores and the Live Log share it.
         let activity = Arc::new(ActivityLog::new());
-        let store = test_mode_store(&engine, &activity, &inputs.clock, &inputs.notices, options);
+        // The program's one History: its folder and the profiles folder follow the settings.
+        let (history_dir, profiles_dir) = match &options.folders {
+            Some(folders) => (folders.history_dir(), folders.profiles_dir()),
+            None => (
+                options.user_folder.join("history"),
+                options.user_folder.join("profiles"),
+            ),
+        };
+        let history = program_history::build(HistoryParts {
+            history_dir,
+            profiles_dir,
+            running: engine.running_check(),
+            notices: Arc::clone(&inputs.notices),
+            activity: Arc::clone(&activity),
+            clock: Arc::clone(&inputs.clock),
+        });
+        let store = program_store(
+            &engine,
+            &activity,
+            &inputs.clock,
+            &inputs.notices,
+            &history.history,
+            options,
+        );
         let mut runtime = Self::build_over(
             engine,
             inputs.clock,
             inputs.config as Arc<dyn ConfigOwner>,
             inputs.notices,
-            store,
+            Arc::clone(&store) as Arc<dyn ModuleStoreOwner>,
             options,
         )?;
         runtime.activity = Some(activity);
+        runtime.history = Some(history);
+        runtime.store_host = Some(store);
         Ok(runtime)
     }
 
@@ -520,6 +567,8 @@ impl Runtime {
             module_store: Some(module_store),
             activity: None,
             store: Some(program_store),
+            history: None,
+            store_host: None,
             log: Arc::default(),
         })
     }
@@ -537,6 +586,8 @@ impl Runtime {
             module_store: None,
             activity: None,
             store: None,
+            history: None,
+            store_host: None,
             log: Arc::default(),
         }
     }
@@ -595,6 +646,24 @@ impl Runtime {
     )]
     pub(crate) fn store(&self) -> Option<&Arc<dyn ModuleStoreOwner>> {
         self.store.as_ref()
+    }
+
+    /// The program's one History and its host.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens (feature qt)")
+    )]
+    pub(crate) fn history(&self) -> Option<&ProgramHistory> {
+        self.history.as_ref()
+    }
+
+    /// The module store as itself.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens (feature qt)")
+    )]
+    pub(crate) fn store_host(&self) -> Option<&Arc<StoreHost>> {
+        self.store_host.as_ref()
     }
 
     /// Test mode's engine.

@@ -175,6 +175,24 @@ fn pad_label(folder: &Path, pad: i64) -> String {
         .unwrap_or_else(|| pad_name(pad))
 }
 
+/// `output.xbox_driver_problem`: nothing when the bus answers; else what is wrong and what to
+/// do (`driver_file`: ViGEmBus's driver file).
+pub(crate) fn xbox_driver_problem(bus: &dyn XboxOutput, driver_file: &Path) -> (String, String) {
+    if bus.available() {
+        return (String::new(), String::new());
+    }
+    if driver_file.is_file() {
+        return (
+            "ViGEmBus is installed but not running".to_owned(),
+            "Restart Windows, or reinstall ViGEmBus 1.22, then restart the program.".to_owned(),
+        );
+    }
+    (
+        "ViGEmBus is not installed".to_owned(),
+        VIGEM_INSTALL.to_owned(),
+    )
+}
+
 /// The Xbox page's world.
 pub(crate) struct AppXboxWorld {
     profile: Arc<ProfileHost>,
@@ -278,19 +296,7 @@ impl XboxPageWorld for AppXboxWorld {
     /// `output.xbox_driver_problem`: nothing when the bus answers; else what is wrong. The
     /// client DLL's load error is the start's (the program does not start without it).
     fn driver_problem(&self) -> (String, String) {
-        if self.bus.available() {
-            return (String::new(), String::new());
-        }
-        if self.driver_installed() {
-            return (
-                "ViGEmBus is installed but not running".to_owned(),
-                "Restart Windows, or reinstall ViGEmBus 1.22, then restart the program.".to_owned(),
-            );
-        }
-        (
-            "ViGEmBus is not installed".to_owned(),
-            VIGEM_INSTALL.to_owned(),
-        )
+        xbox_driver_problem(&*self.bus, &self.driver_file)
     }
 
     fn open_url(&self, url: &str) {

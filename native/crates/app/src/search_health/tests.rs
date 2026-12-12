@@ -51,6 +51,7 @@ fn world(tag: &str) -> World {
         &Options {
             no_hooks: true,
             user_folder: dir.clone(),
+            folders: None,
         },
     )
     .unwrap();
@@ -78,7 +79,18 @@ impl World {
             Arc::downgrade(self.engine()),
             facts,
         ));
-        program_profile(env, &self.notices, &self.folders, &self.clock)
+        let history = &self
+            .runtime
+            .history()
+            .expect("the program's History")
+            .history;
+        program_profile(
+            env,
+            program_recorder(history),
+            &self.notices,
+            &self.folders,
+            &self.clock,
+        )
     }
 
     fn finish(self) {

@@ -32,6 +32,8 @@ mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
+mod library_wiring; // J3: the Device Library's owners over the running program
+#[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
 mod module_sources;
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
@@ -46,6 +48,9 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod profile_host; // J1-D2: the open profile's owner
+mod program_history; // J3: the program's one History and its host
+#[cfg(feature = "qt")]
+mod program_screens; // J3: History, Library, Export / Import, What's New, edit lock
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
@@ -234,6 +239,7 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
         &runtime::Options {
             no_hooks: true,
             user_folder: folder.to_path_buf(),
+            folders: None,
         },
     )
     .map_err(|e| e.to_string())?;

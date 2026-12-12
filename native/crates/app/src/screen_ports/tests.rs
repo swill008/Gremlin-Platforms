@@ -208,6 +208,7 @@ fn runtime_in(
         &Options {
             no_hooks: true,
             user_folder: dir.to_path_buf(),
+            folders: None,
         },
     )
     .unwrap();

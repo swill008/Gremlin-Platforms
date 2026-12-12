@@ -101,27 +101,11 @@ impl StoreEnv for AppStoreEnv {
 /// The module History's view of the store: the modules folder, and the pictures a document
 /// names (`store.named_refs`), the device photo only for an input device
 /// (`store.makes_device_photo`).
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 pub(crate) struct AppModuleHistoryEnv {
     folder: PathBuf,
     devices: Devices,
 }
 
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 impl AppModuleHistoryEnv {
     pub(crate) fn new(folder: PathBuf, devices: Devices) -> Self {
         Self { folder, devices }
@@ -129,14 +113,6 @@ impl AppModuleHistoryEnv {
 }
 
 /// `store.doc_direction(doc)`, "dest" or "source", for a module document.
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 fn is_destination(doc: &Value) -> bool {
     let text = |value: Option<&Value>| match value {
         Some(v) if truthy(Some(v)) => value_str(v),
@@ -171,14 +147,6 @@ impl ModuleHistoryEnv for AppModuleHistoryEnv {
 
 /// `store.makes_device_photo(doc)` (without a folder): input modules only; outputs and the
 /// Logical Device never get the background picture.
-// TEMP (TMP-53): removed at J3 (the switch: built with the real History owner)
-#[cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built with the real History owner at the switch (J3)"
-    )
-)]
 fn makes_device_photo(ctx: &DeviceContext, doc: &Value) -> bool {
     if !doc.is_object() {
         return true;
