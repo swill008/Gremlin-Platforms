@@ -21,9 +21,10 @@
 //! notify properties of the action's editor, so each is `ActionsChanged` then the signal; a
 //! condition editor's and a comparator editor's are plain signals.
 //!
-//! Counted edits (`EditNoted` attribute sets inside the condition and comparator objects)
-//! are not recorded; only the explicit `note_edit()` calls of the model and of
-//! `set_logical_input` are [`Effect::NoteEdit`]s.
+//! Counted edits: an `EditNoted` attribute set to another value inside the condition,
+//! comparator or action data (including the sets made while a new condition is made) is an
+//! [`Effect::EditNoted`]; the explicit `note_edit()` calls of the model and of
+//! `set_logical_input` are [`Effect::NoteEdit`]s. Both move the title's edit count.
 //!
 //! Part b (the Qt model) must:
 //! - pass the same [`Env`] to every call, built on the real owners (the stick list and its
@@ -41,6 +42,7 @@
 use serde_json::{json, Value};
 
 use gremlin_core::profile_xml::py_float;
+use gremlin_core::pytext;
 
 use super::{py_repr_str, Effect, Outcome, SlotError};
 
@@ -73,7 +75,7 @@ pub enum It {
 impl It {
     /// `InputType.to_enum(text)` (lower-cased lookup).
     pub fn from_name(text: &str) -> Option<It> {
-        Some(match text.to_lowercase().as_str() {
+        Some(match pytext::lower(text).as_str() {
             "axis" => It::Axis,
             "button" => It::Button,
             "hat" => It::Hat,
@@ -364,41 +366,59 @@ pub trait Env {
     fn osc_rows(&self) -> Vec<OscRow>;
 }
 
-/// Python's `int(text)` for a string: surrounding white space, a sign, digits with single
-/// underscores between them. The error is Python's `ValueError` text.
-pub fn py_int(text: &str) -> Result<i64, String> {
+/// Python's `int(text, base)` for a string (base 10 or 16): white space around it, a sign, a
+/// `0x` prefix for base 16, digits (any script's decimal digits, and `a`-`f` for base 16)
+/// with single underscores between them (after the prefix too). The error is Python's
+/// `ValueError` text. Results are limited to 128 bits.
+pub fn py_int_base(text: &str, base: u32) -> Result<i128, String> {
     let fail = || {
         format!(
-            "invalid literal for int() with base 10: {}",
+            "invalid literal for int() with base {base}: {}",
             py_repr_str(text)
         )
     };
-    let t = text.trim();
-    let (neg, digits) = match t.as_bytes().first() {
-        Some(b'-') => (true, &t[1..]),
-        Some(b'+') => (false, &t[1..]),
+    let t = pytext::strip(text);
+    let (neg, t) = match t.chars().next() {
+        Some('-') => (true, &t[1..]),
+        Some('+') => (false, &t[1..]),
         _ => (false, t),
     };
-    if digits.is_empty() || digits.starts_with('_') || digits.ends_with('_') {
+    let t = if base == 16 && (t.starts_with("0x") || t.starts_with("0X")) {
+        let rest = &t[2..];
+        // `0x_1` is fine; `0x` alone is not.
+        rest.strip_prefix('_').unwrap_or(rest)
+    } else {
+        t
+    };
+    if t.is_empty() || t.starts_with('_') || t.ends_with('_') {
         return Err(fail());
     }
-    let mut clean = String::new();
+    let mut value: i128 = 0;
     let mut prev_underscore = false;
-    for c in digits.chars() {
+    for c in t.chars() {
         if c == '_' {
             if prev_underscore {
                 return Err(fail());
             }
             prev_underscore = true;
-        } else if c.is_ascii_digit() {
-            prev_underscore = false;
-            clean.push(c);
-        } else {
-            return Err(fail());
+            continue;
         }
+        prev_underscore = false;
+        let digit = pytext::decimal_digit(c)
+            .or_else(|| c.to_digit(16).filter(|_| base == 16 && c.is_ascii()))
+            .filter(|d| *d < base)
+            .ok_or_else(fail)?;
+        value = value
+            .checked_mul(i128::from(base))
+            .and_then(|v| v.checked_add(i128::from(digit)))
+            .ok_or_else(fail)?;
     }
-    let n: i64 = clean.parse().map_err(|_| fail())?;
-    Ok(if neg { -n } else { n })
+    Ok(if neg { -value } else { value })
+}
+
+/// `int(text)`.
+pub fn py_int(text: &str) -> Result<i64, String> {
+    py_int_base(text, 10).and_then(|n| i64::try_from(n).map_err(|_| format!("{n} is out of range")))
 }
 
 fn guid_missing(guid: &str) -> String {
@@ -455,6 +475,13 @@ impl ConditionEditor {
         self.out.push(Effect::Signal(name));
     }
 
+    /// A comparator replaced: the attribute set is a counted edit.
+    fn counted(&mut self, changed: bool) {
+        if changed {
+            self.out.push(Effect::EditNoted);
+        }
+    }
+
     fn sig(&mut self, name: &'static str, i: usize) {
         self.out.push(Effect::ItemSignal(name, i));
     }
@@ -493,6 +520,7 @@ impl ConditionEditor {
                 Ok(n) => {
                     if n != s.logical_operator {
                         s.logical_operator = n;
+                        s.out.push(Effect::EditNoted);
                         s.emit("logicalOperatorChanged");
                     }
                 }
@@ -532,9 +560,13 @@ impl ConditionEditor {
             }
             let mut cond = match kind {
                 Kind::Joystick | Kind::Keyboard | Kind::CurrentInput => {
+                    // The type (not Current Input's own) and the states are set over
+                    // the base class's: counted edits.
                     let states = if kind == Kind::CurrentInput {
+                        s.out.push(Effect::EditNoted);
                         vec![State::Current]
                     } else {
+                        s.out.push(Effect::EditNoted);
                         Vec::new()
                     };
                     Cond {
@@ -553,7 +585,9 @@ impl ConditionEditor {
                             input: 1,
                         }],
                     };
-                    c.create_comparator(It::Button)?;
+                    s.out.push(Effect::EditNoted);
+                    s.out.push(Effect::EditNoted);
+                    s.counted(c.create_comparator(It::Button)?);
                     c
                 }
                 Kind::LogicalDevice => {
@@ -562,19 +596,22 @@ impl ConditionEditor {
                         comparator: None,
                         states: Vec::new(),
                     };
+                    s.out.push(Effect::EditNoted);
                     if let Some(&(it, id)) = env.logical_controls().first() {
                         c.states = vec![logical_state(None, it, id, env)];
-                        c.create_comparator(it)?;
+                        s.out.push(Effect::EditNoted);
+                        s.counted(c.create_comparator(it)?);
                     }
                     c
                 }
             };
             if let Some((vid, it, input)) = start {
-                cond.create_comparator(it)?;
+                s.counted(cond.create_comparator(it)?);
                 cond.states = vec![State::VJoy { id: vid, it, input }];
+                s.out.push(Effect::EditNoted);
             }
             if kind == Kind::CurrentInput {
-                cond.create_comparator(s.behavior)?;
+                s.counted(cond.create_comparator(s.behavior)?);
             }
             s.conds.push(cond);
             s.out.push(Effect::NoteEdit);
@@ -621,6 +658,7 @@ impl ConditionEditor {
     /// `_create_comparator(input_type)`, then its `comparatorChanged`.
     fn make_comparator(&mut self, i: usize, it: It, env: &dyn Env) -> Result<(), SlotError> {
         if self.conds[i].create_comparator(it)? {
+            self.out.push(Effect::EditNoted);
             self.changed(i, "comparator", env)?;
         }
         Ok(())
@@ -638,6 +676,7 @@ impl ConditionEditor {
             return Ok(());
         }
         self.conds[i].states = states;
+        self.out.push(Effect::EditNoted);
         self.changed(i, "states", env)
     }
 
@@ -936,7 +975,7 @@ impl ConditionEditor {
             .into_iter()
             .filter(|r| matches!(r.it, It::Axis | It::Button))
             .collect();
-        rows.sort_by_key(|r| r.label.to_lowercase());
+        rows.sort_by_key(|r| pytext::casefold(&r.label));
         rows.into_iter()
             .map(|r| {
                 let kind = if r.it == It::Axis { "Axis" } else { "Button" };
@@ -996,6 +1035,7 @@ impl ConditionEditor {
             if let Some(Comparator::Range { lower, .. }) = &mut s.conds[i].comparator {
                 if *lower != value {
                     *lower = value;
+                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.lowerLimitChanged", i);
                 }
             }
@@ -1009,6 +1049,7 @@ impl ConditionEditor {
             if let Some(Comparator::Range { upper, .. }) = &mut s.conds[i].comparator {
                 if *upper != value {
                     *upper = value;
+                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.upperLimitChanged", i);
                 }
             }
@@ -1022,6 +1063,7 @@ impl ConditionEditor {
             if let Some(Comparator::Pressed { is_pressed, .. }) = &mut s.conds[i].comparator {
                 if *is_pressed != value {
                     *is_pressed = value;
+                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.isPressedChanged", i);
                 }
             }
@@ -1038,6 +1080,7 @@ impl ConditionEditor {
             if let Some(Comparator::Pressed { test, .. }) = &mut s.conds[i].comparator {
                 if test != value {
                     *test = value.to_owned();
+                    s.out.push(Effect::EditNoted);
                     s.sig("comparator.testChanged", i);
                 }
             }

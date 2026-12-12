@@ -23,8 +23,10 @@
 
 use std::collections::HashSet;
 
-use super::condition::It;
-use super::{py_repr_str, Effect, Outcome, SlotError};
+use gremlin_core::pytext;
+
+use super::condition::{py_int_base, It};
+use super::{Effect, Outcome, SlotError};
 
 /// The library's `pick_list`: the actions it offers for a selector.
 pub type PickList<'a> = dyn Fn(&dyn Fn(&Act) -> bool) -> Vec<Act> + 'a;
@@ -80,28 +82,36 @@ enum Part {
     Num(usize, String),
 }
 
-/// `natural_key(text)`: numbers by value, capitals ignored, the text itself breaks ties.
+/// `natural_key(text)`: numbers by value, capitals ignored (`str.casefold`), the text itself
+/// breaks ties. Digits are Python's `\d`: every script's decimal digits.
 fn natural_key(text: &str) -> (Vec<Part>, String) {
     let mut parts = Vec::new();
     let mut run = String::new();
     let mut digits = false;
     let flush = |run: &mut String, digits: bool, parts: &mut Vec<Part>| {
         if digits {
-            let t = run.trim_start_matches('0');
+            let ascii: String = run
+                .chars()
+                .filter_map(|c| pytext::decimal_digit(c).and_then(|d| char::from_digit(d, 10)))
+                .collect();
+            let t = ascii.trim_start_matches('0');
             let t = if t.is_empty() { "0" } else { t };
             parts.push(Part::Num(t.len(), t.to_owned()));
         } else {
-            parts.push(Part::Text(run.to_lowercase()));
+            parts.push(Part::Text(pytext::casefold(run)));
         }
         run.clear();
     };
     // Python's split puts a (possibly empty) text part first, then alternates.
-    let mut chars = text.chars().peekable();
-    if chars.peek().is_some_and(char::is_ascii_digit) {
+    if text
+        .chars()
+        .next()
+        .is_some_and(|c| pytext::decimal_digit(c).is_some())
+    {
         parts.push(Part::Text(String::new()));
     }
     for c in text.chars() {
-        let is_digit = c.is_ascii_digit();
+        let is_digit = pytext::decimal_digit(c).is_some();
         if !run.is_empty() && is_digit != digits {
             flush(&mut run, digits, &mut parts);
         }
@@ -121,7 +131,8 @@ fn natural_key(text: &str) -> (Vec<Part>, String) {
     (parts, text.to_owned())
 }
 
-/// `uuid.UUID(text)` then `str()`: lower-case with hyphens.
+/// `uuid.UUID(text)` then `str()`: lower-case with hyphens. The 32 characters go through
+/// Python's `int(hex, 16)` (sign, `0x`, spaces, underscores), then must fit 128 bits.
 fn py_uuid(text: &str) -> Result<String, SlotError> {
     let hex = text.replace("urn:", "").replace("uuid:", "");
     let hex = hex.trim_matches(|c| c == '{' || c == '}').replace('-', "");
@@ -131,16 +142,14 @@ fn py_uuid(text: &str) -> Result<String, SlotError> {
             "badly formed hexadecimal UUID string",
         ));
     }
-    if !hex.chars().all(|c| c.is_ascii_hexdigit()) {
+    let n = py_int_base(&hex, 16).map_err(|e| SlotError::new("ValueError", e))?;
+    if n < 0 {
         return Err(SlotError::new(
             "ValueError",
-            format!(
-                "invalid literal for int() with base 16: {}",
-                py_repr_str(&hex)
-            ),
+            "int is out of range (need a 128-bit value)",
         ));
     }
-    let h = hex.to_lowercase();
+    let h = format!("{n:032x}");
     Ok(format!(
         "{}-{}-{}-{}-{}",
         &h[0..8],

@@ -36,7 +36,7 @@ from action_plugins.condition.comparator import (  # noqa: E402
     PressedComparator,
     RangeComparator,
 )
-from gremlin import common, device_aliases, error, keyboard  # noqa: E402
+from gremlin import common, device_aliases, edits, error, keyboard  # noqa: E402
 from gremlin.modules import ids  # noqa: E402
 from gremlin.signal import signal as program_signal  # noqa: E402
 from gremlin.types import Event, HatDirection, InputType, LogicalOperator  # noqa: E402
@@ -221,6 +221,7 @@ def install_fakes(env: dict, rec: list[str]) -> None:
     program_signal.showNotification.connect(
         lambda a, b: rec.append(f"program:showNotification:{a}:{b}")
     )
+    edits.note_edit = lambda: rec.append("edit_noted")
     cm.note_edit = lambda: rec.append("note_edit")
     ca.note_edit = lambda: rec.append("note_edit")
 
@@ -415,7 +416,6 @@ def run(variant: int, seed: int) -> dict:
     rec.clear()
     steps: list[list[Any]] = []
     results: list[dict] = []
-    removed_joystick = False
     for _ in range(70):
         ops = [
             "add", "add", "remove", "setop", "lower", "upper", "pressed", "test",
@@ -423,7 +423,7 @@ def run(variant: int, seed: int) -> dict:
             "names", "readonly",
         ]  # fmt: skip
         op = rng.choice(ops)
-        n = len(data.conditions)
+
         kinds = [ca_kind(c) for c in data.conditions]
 
         def pick(kind: str | None = None) -> int | None:
@@ -441,9 +441,6 @@ def run(variant: int, seed: int) -> dict:
         elif op == "remove":
             v = rng.choice([-5, -1, 0, 1, 2, 3, 6])
             step = ["remove", v]
-            if 0 <= v < n or -n <= v < 0:
-                if kinds[v] == "joystick":
-                    removed_joystick = True
             call = lambda v=v: model.removeCondition(v)  # noqa: E731
         elif op == "setop":
             v = rng.choice(
@@ -573,9 +570,8 @@ def run(variant: int, seed: int) -> dict:
                 else:
                     env["connected"].append(g)
         elif op == "names":
-            if not removed_joystick:
-                step = ["names"]
-                call = lambda: program_signal.deviceNamesChanged.emit()  # noqa: E731
+            step = ["names"]
+            call = lambda: program_signal.deviceNamesChanged.emit()  # noqa: E731
         else:
             step = ["readonly"]
 

@@ -44,6 +44,7 @@ LABELS = ["Map to vJoy", "Macro", "Condition", "Button 2", "Button 10", "Ärger"
 MODES = ["Default", "Combat", "default", "Mode 10", "Mode 2"]
 DEVICES = ["Stick", "Throttle", "stick", "Pedals 2", "Pedals 10"]
 INPUT_NAMES = ["Button 2", "Button 10", "Axis 1", "Hat 1", "Button 02", "button 3"]
+HEXDIGITS = "0123456789abcdefABCDEF"
 BAD = ["", "xyz", "1234", "g" * 32, "{12345678-1234-1234-1234-123456789abc}"]
 
 
@@ -299,6 +300,30 @@ def run(variant: int, seed: int) -> dict:
                     target = str(uuid.UUID(int=999))
             else:
                 target = rng.choice(BAD)
+            plain = target.replace("-", "")
+            if (
+                rng.random() < 0.35
+                and len(plain) == 32
+                and set(plain) <= set(HEXDIGITS)
+            ):
+                h = plain
+                if h:
+                    target = rng.choice(
+                        [
+                            "0x" + h[2:],
+                            "+" + h[1:],
+                            "-" + h[1:],
+                            " " + h[1:],
+                            h[:-1] + "\t",
+                            h[:10] + "_" + h[11:],
+                            "_" + h[1:],
+                            h[:-1] + "_",
+                            "0x_" + h[3:],
+                            "\u0663" + h[1:],
+                            h[:5] + "__" + h[7:],
+                            "0X" + h[2:],
+                        ]
+                    )
             steps.append(["ref" if op == "ref" else "dup", target])
             try:
                 if op == "ref":

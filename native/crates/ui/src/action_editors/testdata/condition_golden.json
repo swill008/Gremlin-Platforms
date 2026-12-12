@@ -514,6 +514,9 @@ true
 6
 ],
 [
+"names"
+],
+[
 "joy",
 6,
 [
@@ -696,6 +699,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -828,7 +832,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[3]",
+"edit_noted",
 "sig:statesChanged[3]",
 "sig:comparatorChanged[3]"
 ],
@@ -1094,6 +1100,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -1169,6 +1176,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -1404,6 +1414,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[3]"
 ],
 "error": null,
@@ -1730,6 +1741,7 @@ false
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[4]",
+"edit_noted",
 "sig:comparatorChanged[4]"
 ],
 "error": null,
@@ -1832,6 +1844,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -1955,6 +1970,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -2649,6 +2667,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[3]",
 "sig:comparatorChanged[3]"
 ],
@@ -2932,6 +2951,7 @@ false
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[4]",
+"edit_noted",
 "sig:comparatorChanged[4]"
 ],
 "error": null,
@@ -3296,6 +3316,10 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -3433,6 +3457,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -3577,6 +3602,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -4233,6 +4259,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -4364,9 +4391,11 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[7]",
 "log:ERROR:No device with guid '22222222-2222-2222-2222-222222222222' exists",
 "log:ERROR:No device with guid '22222222-2222-2222-2222-222222222222' exists",
+"edit_noted",
 "log:ERROR:No device with guid '22222222-2222-2222-2222-222222222222' exists",
 "log:ERROR:No device with guid '22222222-2222-2222-2222-222222222222' exists",
 "sig:statesChanged[7]",
@@ -4508,7 +4537,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[7]",
+"edit_noted",
 "sig:statesChanged[7]",
 "sig:comparatorChanged[7]"
 ],
@@ -4656,6 +4687,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[4]"
 ],
 "error": null,
@@ -4802,6 +4834,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[3]"
 ],
 "error": null,
@@ -5532,6 +5565,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[5]",
 "sig:comparatorChanged[5]"
 ],
@@ -5680,6 +5714,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -5848,6 +5885,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[7]",
 "sig:comparatorChanged[7]"
 ],
@@ -6687,6 +6725,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[8]"
 ],
 "error": null,
@@ -6857,6 +6896,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[5]",
 "sig:comparatorChanged[5]"
 ],
@@ -7028,7 +7068,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[7]",
+"edit_noted",
 "sig:statesChanged[7]",
 "sig:comparatorChanged[7]"
 ],
@@ -7343,7 +7385,162 @@ false
 },
 {
 "effects": [
+"sig:statesChanged[2]",
+"sig:statesChanged[6]"
+],
+"error": null,
+"ret": null,
+"state": {
+"op": "2",
+"conds": [
+{
+"type": "keyboard",
+"canSwitch": true,
+"isValid": true,
+"states": [
+"B"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": false,
+"test": "switched"
+},
+"typeName": "pressed"
+},
+{
+"type": "keyboard",
+"canSwitch": true,
+"isValid": true,
+"states": [
+"Left",
+"B"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": false,
+"test": "switched"
+},
+"typeName": "pressed"
+},
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"OSC - /fire"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": false,
+"test": "pressed"
+},
+"typeName": "pressed"
+},
+{
+"type": "logical_device",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"LD Axis 1"
+],
+"comparator": {
+"type": "range",
+"lower": "-1.0",
+"upper": "-0.25"
+},
+"typeName": "range",
+"logical": [
+"axis",
+1,
+"f0af472f-8e17-493b-a1eb-7333ee8543f2"
+]
+},
+{
+"type": "logical_device",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"LD Axis 1"
+],
+"comparator": {
+"type": "range",
+"lower": "2.0",
+"upper": "1.0"
+},
+"typeName": "range",
+"logical": [
+"axis",
+1,
+"f0af472f-8e17-493b-a1eb-7333ee8543f2"
+]
+},
+{
+"type": "vjoy",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"vJoy 3 - Button: 2"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": true,
+"test": "pressed"
+},
+"typeName": "pressed",
+"vjoy": [
+3,
+2,
+"button"
+]
+},
+{
+"type": "joystick",
+"canSwitch": true,
+"isValid": true,
+"states": [
+"Stick Two - Button 3",
+"Unknown Joystick - Button 3"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": true,
+"test": "pressed"
+},
+"typeName": "pressed"
+},
+{
+"type": "logical_device",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"LD Axis 1"
+],
+"comparator": {
+"type": "range",
+"lower": "2.0",
+"upper": "1.0"
+},
+"typeName": "range",
+"logical": [
+"axis",
+1,
+"f0af472f-8e17-493b-a1eb-7333ee8543f2"
+]
+}
+],
+"n": 8
+},
+"connected": [
+"11111111-1111-1111-1111-111111111111",
+"22222222-2222-2222-2222-222222222222",
+"33333333-3333-3333-3333-333333333333"
+]
+},
+{
+"effects": [
+"edit_noted",
 "sig:comparatorChanged[6]",
+"edit_noted",
 "sig:statesChanged[6]",
 "sig:comparatorChanged[6]"
 ],
@@ -7667,6 +7864,7 @@ false
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[3]",
+"edit_noted",
 "sig:comparatorChanged[3]"
 ],
 "error": null,
@@ -7837,6 +8035,10 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -8358,6 +8560,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -8685,7 +8888,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[2]",
+"edit_noted",
 "sig:statesChanged[2]",
 "sig:comparatorChanged[2]"
 ],
@@ -9299,6 +9504,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -9324,6 +9530,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -9356,6 +9563,8 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -9605,6 +9814,11 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -9670,6 +9884,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[2]"
 ],
 "error": null,
@@ -9857,6 +10072,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[2]"
 ],
 "error": null,
@@ -10042,6 +10258,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[2]"
 ],
 "error": null,
@@ -11172,7 +11389,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -11247,6 +11466,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[2]"
 ],
 "error": null,
@@ -12432,6 +12652,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -12553,6 +12774,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[1]"
 ],
 "error": null,
@@ -12614,6 +12836,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[1]"
 ],
 "error": null,
@@ -12831,6 +13054,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -13451,6 +13675,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -13576,6 +13801,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -13783,6 +14009,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[1]"
 ],
 "error": null,
@@ -13852,7 +14079,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[2]",
+"edit_noted",
 "sig:statesChanged[2]",
 "sig:comparatorChanged[2]"
 ],
@@ -13930,6 +14159,8 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -14118,7 +14349,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[1]",
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -14814,6 +15047,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[0]"
 ],
 "error": null,
@@ -15034,7 +15268,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -15138,6 +15374,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[1]"
 ],
 "error": null,
@@ -15444,6 +15681,8 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -15513,6 +15752,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -15582,6 +15822,7 @@ false
 {
 "effects": [
 "log:ERROR:No device with guid '22222222-2222-2222-2222-222222222222' exists",
+"edit_noted",
 "log:ERROR:No device with guid '22222222-2222-2222-2222-222222222222' exists",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
@@ -15720,7 +15961,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -15886,8 +16129,10 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
 "log:ERROR:No device with guid '11111111-1111-1111-1111-111111111111' exists",
+"edit_noted",
 "log:ERROR:No device with guid '11111111-1111-1111-1111-111111111111' exists",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
@@ -15955,6 +16200,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[2]"
 ],
 "error": null,
@@ -16020,6 +16266,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.testChanged[2]"
 ],
 "error": null,
@@ -16148,6 +16395,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[1]"
 ],
 "error": null,
@@ -16213,6 +16461,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[1]"
 ],
 "error": null,
@@ -16341,6 +16590,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -16521,6 +16771,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -16854,7 +17105,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -16901,6 +17154,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -17067,6 +17321,11 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -17643,6 +17902,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "program:actionsChanged",
 "sig:logicalOperatorChanged"
 ],
@@ -18532,6 +18792,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -18667,6 +18928,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[1]"
 ],
 "error": null,
@@ -18899,6 +19161,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -18963,7 +19226,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[2]",
+"edit_noted",
 "sig:statesChanged[2]",
 "sig:comparatorChanged[2]"
 ],
@@ -19375,7 +19640,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[1]",
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -19695,6 +19962,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -19776,6 +20044,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -20098,6 +20367,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[2]"
 ],
 "error": null,
@@ -20179,6 +20449,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[2]",
 "sig:comparatorChanged[2]"
 ],
@@ -20530,6 +20801,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -20611,6 +20883,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -20691,6 +20964,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -20772,6 +21046,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -20854,6 +21129,7 @@ true
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[0]",
+"edit_noted",
 "sig:comparatorChanged[0]"
 ],
 "error": null,
@@ -21046,6 +21322,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "program:actionsChanged",
 "sig:logicalOperatorChanged"
 ],
@@ -21268,6 +21545,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -21505,6 +21783,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -21575,6 +21854,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "program:actionsChanged",
 "sig:logicalOperatorChanged"
 ],
@@ -21645,7 +21925,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -21963,6 +22245,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -22518,6 +22801,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -22718,6 +23004,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -23076,6 +23363,7 @@ false
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[2]",
+"edit_noted",
 "sig:comparatorChanged[2]"
 ],
 "error": null,
@@ -23142,6 +23430,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -23229,6 +23520,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.testChanged[2]"
 ],
 "error": null,
@@ -23765,6 +24057,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "program:actionsChanged",
 "sig:logicalOperatorChanged"
 ],
@@ -24334,6 +24627,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -24537,6 +24831,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[0]"
 ],
 "error": null,
@@ -24622,6 +24917,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[1]"
 ],
 "error": null,
@@ -24909,7 +25205,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -25519,6 +25817,8 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -25617,6 +25917,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -25736,6 +26039,7 @@ false
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[4]",
+"edit_noted",
 "sig:comparatorChanged[4]"
 ],
 "error": null,
@@ -25964,7 +26268,9 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "log:ERROR:ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition."
 ],
 "error": "GremlinError: 'ConditionAction: Invalid InputType InputType.Keyboard in VJoyCondition.'",
@@ -26205,6 +26511,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[2]"
 ],
 "error": null,
@@ -26309,6 +26616,7 @@ false
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[2]"
 ],
 "error": null,
@@ -27219,6 +27527,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[0]"
 ],
 "error": null,
@@ -27371,6 +27680,7 @@ true
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[0]",
+"edit_noted",
 "sig:comparatorChanged[0]"
 ],
 "error": null,
@@ -27491,6 +27801,8 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -28263,6 +28575,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -28342,6 +28655,7 @@ true
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[0]",
+"edit_noted",
 "sig:comparatorChanged[0]"
 ],
 "error": null,
@@ -28664,6 +28978,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "program:actionsChanged",
 "sig:logicalOperatorChanged"
 ],
@@ -29150,6 +29465,7 @@ true
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[0]",
+"edit_noted",
 "sig:comparatorChanged[0]"
 ],
 "error": null,
@@ -29217,6 +29533,7 @@ true
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[0]",
+"edit_noted",
 "sig:comparatorChanged[0]"
 ],
 "error": null,
@@ -29282,6 +29599,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -29540,6 +29858,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -29614,6 +29933,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -30035,6 +30355,7 @@ true
 "results": [
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[0]"
 ],
 "error": null,
@@ -30372,7 +30693,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -30443,6 +30766,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -31301,6 +31625,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -31337,6 +31662,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.lowerLimitChanged[0]"
 ],
 "error": null,
@@ -31373,6 +31699,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -31418,6 +31745,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -31462,6 +31790,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -32170,6 +32499,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.testChanged[0]"
 ],
 "error": null,
@@ -32394,6 +32724,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[1]"
 ],
 "error": null,
@@ -32443,6 +32774,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -32493,6 +32825,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.testChanged[1]"
 ],
 "error": null,
@@ -32542,6 +32875,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -32629,6 +32963,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -32665,7 +33000,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -32803,6 +33140,8 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -32916,6 +33255,10 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -33004,6 +33347,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -33040,6 +33384,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -33143,6 +33488,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -33188,6 +33534,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -33359,6 +33706,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -33403,6 +33751,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -33447,6 +33796,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -33571,6 +33923,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[2]"
 ],
 "error": null,
@@ -34024,6 +34377,9 @@ true
 ]
 ],
 [
+"names"
+],
+[
 "readonly"
 ],
 [
@@ -34061,6 +34417,9 @@ true
 ],
 [
 "readonly"
+],
+[
+"names"
 ],
 [
 "pressed",
@@ -34114,6 +34473,9 @@ false
 0
 ],
 [
+"names"
+],
+[
 "pressed",
 0,
 true
@@ -34122,6 +34484,7 @@ true
 "results": [
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[1]"
 ],
 "error": null,
@@ -34523,6 +34886,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[1]"
 ],
 "error": null,
@@ -34591,6 +34955,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[1]"
 ],
 "error": null,
@@ -34999,6 +35364,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],
@@ -35046,7 +35412,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -35285,9 +35653,43 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
+],
+"error": null,
+"ret": null,
+"state": {
+"op": "1",
+"conds": [
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"OSC - /alpha",
+"Stick Two - 2222~button2"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": true,
+"test": "pressed"
+},
+"typeName": "pressed"
+}
+],
+"n": 1
+},
+"connected": [
+"11111111-1111-1111-1111-111111111111",
+"22222222-2222-2222-2222-222222222222"
+]
+},
+{
+"effects": [
+"sig:statesChanged[0]"
 ],
 "error": null,
 "ret": null,
@@ -35565,6 +35967,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -35648,6 +36051,37 @@ true
 ]
 ]
 },
+"state": {
+"op": "1",
+"conds": [
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"OSC - /fire",
+"Stick One - Button 2"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": true,
+"test": "pressed"
+},
+"typeName": "pressed"
+}
+],
+"n": 1
+},
+"connected": [
+"11111111-1111-1111-1111-111111111111"
+]
+},
+{
+"effects": [
+"sig:statesChanged[0]"
+],
+"error": null,
+"ret": null,
 "state": {
 "op": "1",
 "conds": [
@@ -35764,6 +36198,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[0]"
 ],
 "error": null,
@@ -35946,6 +36381,39 @@ true
 },
 {
 "effects": [
+"sig:statesChanged[0]"
+],
+"error": null,
+"ret": null,
+"state": {
+"op": "1",
+"conds": [
+{
+"type": "joystick",
+"canSwitch": false,
+"isValid": true,
+"states": [
+"OSC - /fire",
+"Stick One - Button 2"
+],
+"comparator": {
+"type": "pressed",
+"is_pressed": false,
+"test": "pressed"
+},
+"typeName": "pressed"
+}
+],
+"n": 1
+},
+"connected": [
+"33333333-3333-3333-3333-333333333333",
+"22222222-2222-2222-2222-222222222222"
+]
+},
+{
+"effects": [
+"edit_noted",
 "sig:comparator.isPressedChanged[0]"
 ],
 "error": null,
@@ -36401,6 +36869,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "program:actionsChanged",
 "sig:logicalOperatorChanged"
 ],
@@ -36437,6 +36906,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -36472,6 +36944,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparator.upperLimitChanged[0]"
 ],
 "error": null,
@@ -36637,6 +37110,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -36694,6 +37170,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -36915,6 +37394,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -37159,6 +37639,7 @@ true
 "effects": [
 "note_edit",
 "sig:logicalInputIdentifierChanged[2]",
+"edit_noted",
 "sig:comparatorChanged[2]"
 ],
 "error": null,
@@ -37240,6 +37721,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -37330,7 +37812,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[4]",
+"edit_noted",
 "sig:statesChanged[4]",
 "sig:comparatorChanged[4]"
 ],
@@ -37427,6 +37911,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -37657,7 +38144,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[4]",
+"edit_noted",
 "sig:statesChanged[4]",
 "sig:comparatorChanged[4]"
 ],
@@ -38145,6 +38634,11 @@ true
 },
 {
 "effects": [
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -38191,6 +38685,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38236,6 +38731,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38281,6 +38777,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38414,6 +38911,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38544,6 +39042,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38809,7 +39308,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[0]",
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38881,6 +39382,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:statesChanged[0]",
 "sig:comparatorChanged[0]"
 ],
@@ -38986,6 +39488,7 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "note_edit",
 "program:actionsChanged",
 "sig:conditionsChanged"
@@ -39113,7 +39616,9 @@ true
 },
 {
 "effects": [
+"edit_noted",
 "sig:comparatorChanged[1]",
+"edit_noted",
 "sig:statesChanged[1]",
 "sig:comparatorChanged[1]"
 ],

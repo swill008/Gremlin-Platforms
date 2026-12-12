@@ -32,6 +32,9 @@ pub enum Effect {
     ActionsChanged,
     /// `gremlin.edits.note_edit()`.
     NoteEdit,
+    /// An `EditNoted` object had an attribute set to another value (`gremlin.edits`): moves the
+    /// edit count like [`Effect::NoteEdit`].
+    EditNoted,
     /// One WINDOW trace line: control "Response Curve" etc., then the text. Only produced
     /// while the caller says the Window trace row is on.
     Trace(&'static str, String),
@@ -56,6 +59,7 @@ impl Effect {
             Effect::ItemSignal(name, i) => format!("sig:{name}[{i}]"),
             Effect::ActionsChanged => "program:actionsChanged".to_owned(),
             Effect::NoteEdit => "note_edit".to_owned(),
+            Effect::EditNoted => "edit_noted".to_owned(),
             Effect::Trace(control, text) => format!("trace:{control}:{text}"),
             Effect::ItemChanged(i) => format!("program:inputItemChanged:{i}"),
             Effect::Program(name) => format!("program:{name}"),
