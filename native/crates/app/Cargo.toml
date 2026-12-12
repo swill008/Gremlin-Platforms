@@ -24,5 +24,7 @@ gremlin_actions = { path = "../actions" }
 gremlin_scripting = { path = "../scripting" }
 log.workspace = true
 serde_json.workspace = true
+# OSC ids (`uuid.uuid4().hex`, J3 osc_files_env.rs).
+getrandom.workspace = true
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
 gremlin_ui = { path = "../ui", optional = true }

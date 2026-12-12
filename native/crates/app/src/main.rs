@@ -17,6 +17,7 @@ mod library_host; // J1-D2: the Device Library's owner
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 mod module_sources;
 mod osc_feedback;
+mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
 mod outputs;
 #[cfg_attr(

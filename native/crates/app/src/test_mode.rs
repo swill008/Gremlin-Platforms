@@ -653,6 +653,15 @@ impl Engine {
         self.output.refresh();
     }
 
+    /// OSC's port manager (the OSC screens follow it, J3).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the OSC screens (feature qt)")
+    )]
+    pub(crate) fn osc_manager(&self) -> OscManager {
+        self.osc_manager.clone()
+    }
+
     /// What other threads hand to the main thread (speech); the loop in `main` runs it.
     pub fn main_thread(&self) -> Arc<MainJobs> {
         Arc::clone(&self.main)
@@ -660,11 +669,7 @@ impl Engine {
 
     /// OSC's module file was written, replaced or restored (Python's oscFeedbackChanged,
     /// oscServerSettingsChanged, oscDeviceReloaded): Feedback reads its rows and settings
-    /// again, mid-Run too (09 S155). Any thread. The app has no OSC file writer yet.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "for OSC file writers; tests call it")
-    )]
+    /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it (J3).
     pub fn osc_file_changed(&self) {
         self.feedback.file_changed();
     }

@@ -19,8 +19,11 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::NoticeHub;
+use gremlin_core::owners::OscFilesOwner;
 use gremlin_core::threads::{self, TimerHandle};
+use gremlin_core::trace;
 use gremlin_os_win::instance_win::InstanceLock;
+use gremlin_ui::backends;
 use gremlin_ui::main_thread_qt::{self, QtMainThread};
 use gremlin_ui::window_plumbing::titles;
 use gremlin_ui_shim::app_ffi::app_shim;
@@ -202,17 +205,70 @@ impl AppProgram {
         )
     }
 
-    /// The screens' Rust backends (Python `install_defaults`): none is installed yet; each is
-    /// added as J3 step 3 reaches it (plan section 4).
-    // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
-    fn install_screens(&self) {
+    /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
+    /// joins as J3 step 3 reaches it (`claude/plans/rust-port-j3-assembly.md` section 4).
+    fn install_screens(&self, runtime: &Runtime) {
+        let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
+            return;
+        };
+        let files: Arc<dyn OscFilesOwner> = Arc::clone(files) as Arc<dyn OscFilesOwner>;
+        let manager = engine.osc_manager();
+        let tracer = trace::global().clone();
+        // OSC Monitor, the Home OSC card, its Add window text, the Companion check (09).
+        backends::osc_info::install(Arc::clone(&files));
+        backends::osc_card::install(manager.clone());
+        backends::osc_monitor::install(manager.clone(), Arc::clone(&files), tracer.clone());
+        let is_open = manager.clone();
+        backends::osc_companion::install(
+            files,
+            Arc::new(move || is_open.is_open()),
+            backends::osc_companion::real_holder(),
+            tracer,
+        );
+        // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
         ::log::error!(
             target: "system",
-            "TODO (TMP-80): no screen backend is installed in the Rust program yet \
-             (claude/plans/rust-port-j3-assembly.md section 4)"
+            "TODO (TMP-80): screens without a backend installed yet: {}",
+            NOT_INSTALLED.join(", ")
         );
     }
 }
+
+/// The screens whose backend the program does not install yet (TODO, TMP-80).
+// TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
+const NOT_INSTALLED: &[&str] = &[
+    "Options rows",
+    "Options window",
+    "Scripts",
+    "Calibration",
+    "OSC Server",
+    "OSC Feedback",
+    "Search",
+    "Health",
+    "Xbox Setup",
+    "Auto Mapping",
+    "Reset Devices",
+    "Drivers",
+    "HidHide",
+    "Update",
+    "What's New",
+    "edit lock",
+    "Xbox page",
+    "Device Map pairing",
+    "Device Library",
+    "vJoy Viewer",
+    "Keyboard page",
+    "Logical Device page",
+    "Device Bindings page",
+    "OSC page",
+    "Export / Import Device",
+    "History",
+    "Configure Module",
+    "Device Mapping Editor",
+    "Screen Saver Mode",
+    "Live Log, Trace, Save Diagnostics, debug mode",
+    "tray",
+];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
@@ -333,6 +389,13 @@ impl Program for AppProgram {
             }));
         }));
         let runtime = self.build_runtime(&config)?;
+        if self.test_mode() {
+            ::log::warn!(
+                target: "system",
+                "Test mode: fake joystick driver, vJoy, ViGEm, key and mouse output, and clock \
+                 (test.* control calls)"
+            );
+        }
         let mut app = App { qt, limit: None };
         let engine = self.make_engine();
         if engine == 0 {
@@ -349,7 +412,7 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
-            self.install_screens();
+            self.install_screens(&runtime);
             let roots = app_shim::engine_load(
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),

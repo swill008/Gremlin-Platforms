@@ -44,7 +44,10 @@ use gremlin_core::Result;
 
 use gremlin_core::control::ControlApi;
 
+use gremlin_core::osc_files::OscFiles;
+
 use crate::context::{AppContext, Mode};
+use crate::osc_files_env::AppOscFilesHooks;
 use crate::server::ControlSwitch;
 use crate::store_env::{AppStoreEnv, Devices, Refresh};
 use crate::test_mode::Engine;
@@ -255,6 +258,8 @@ pub(crate) struct Runtime {
     engine: Option<Arc<Engine>>,
     /// The control API's calls (the shell adds the window calls, J3).
     api: Option<Arc<ControlApi>>,
+    /// OSC's own file (J1-E `OscFiles`).
+    osc_files: Option<Arc<OscFiles>>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -354,6 +359,29 @@ impl Runtime {
         store: Arc<dyn ModuleStoreOwner>,
         options: &Options,
     ) -> Result<Runtime> {
+        // OSC's file: its folder follows the connected devices; a change reaches Feedback.
+        let osc_files = {
+            let (ctx, changed) = (Arc::downgrade(&engine), Arc::downgrade(&engine));
+            let hooks = AppOscFilesHooks::new(
+                &options.user_folder.join("modules"),
+                Arc::new(move || {
+                    ctx.upgrade()
+                        .map(|e| e.device_context())
+                        .unwrap_or_default()
+                }),
+                Arc::clone(&store),
+                Arc::new(move || {
+                    if let Some(engine) = changed.upgrade() {
+                        engine.osc_file_changed();
+                    }
+                }),
+            );
+            Arc::new(OscFiles::new(
+                Arc::clone(&store),
+                Arc::clone(&notices),
+                Arc::new(hooks),
+            ))
+        };
         // Steps 37-38: the device list and the vJoy checks over the fakes.
         let env = device_env::AppDeviceEnv::new(
             Arc::clone(&config),
@@ -454,6 +482,7 @@ impl Runtime {
             device_error,
             engine: Some(engine),
             api: Some(api),
+            osc_files: Some(osc_files),
             log: Arc::default(),
         })
     }
@@ -467,6 +496,7 @@ impl Runtime {
             device_error: None,
             engine: None,
             api: None,
+            osc_files: None,
             log: Arc::default(),
         }
     }
@@ -491,8 +521,20 @@ impl Runtime {
         self.devices.as_ref()
     }
 
+    /// OSC's own file.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens (feature qt)")
+    )]
+    pub(crate) fn osc_files(&self) -> Option<&Arc<OscFiles>> {
+        self.osc_files.as_ref()
+    }
+
     /// Test mode's engine.
-    #[cfg(test)]
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "tests and the screens")
+    )]
     pub(crate) fn engine(&self) -> Option<&Arc<Engine>> {
         self.engine.as_ref()
     }

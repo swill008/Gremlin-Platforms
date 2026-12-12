@@ -73,9 +73,10 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | Options rows | `backends::option::install(&RustOptionBackend)` | `ConfigOwner`, the hub | build at J3 step 3 |
 | Options window | `backends::options_window` | `ConfigOwner` | build at J3 step 3 |
 | Scripts | `backends::scripts::install(&RustScriptsBackend)` | a `ScriptHost` over `ProfileHost`'s scripts | build at J3 step 3 |
-| OSC Monitor / card / info | `osc_monitor::install(manager, files, tracer)`, `osc_card::install(manager)`, `osc_info::install(files)` | the `OscManager`, `OscFiles` | build at J3 step 3 |
+| OSC Monitor / card / info | `osc_monitor::install(manager, files, tracer)`, `osc_card::install(manager)`, `osc_info::install(files)` | the `OscManager`, `OscFiles` | **installed** (step 3a) |
 | Calibration | `calibration::install(world, modules, config)` → `CalibrationFeed` | `CalibrationWorld` over the device list; the runtime feeds joystick events and device changes | build at J3 step 3 |
-| OSC Server / Companion / Feedback | `osc_server::install(..)`, `osc_companion::install(..)`, `osc_feedback::install(..)` | discovery, `SystemHost`, the Qt clipboard, `OscManager::is_open`, Logical / vJoy / action ports | build at J3 step 3 |
+| OSC Companion check | `osc_companion::install(files, is_open, real_holder(), tracer)` | `OscManager::is_open` | **installed** (step 3a) |
+| OSC Server / Feedback | `osc_server::install(..)`, `osc_companion::install(..)`, `osc_feedback::install(..)` | discovery, `SystemHost`, the Qt clipboard, `OscManager::is_open`, Logical / vJoy / action ports | build at J3 step 3 |
 | Main window, device models | none in Rust (pyext hosts) | Rust `BackendHost`, `UiFacts`, `DeviceSource`, ... | **missing (section 2)** |
 | Device Library, Viewer, Keyboard / Logical / Hardware / OSC layout, Device Pack, History, Modules, Xbox page, Device Map, edit lock | not in main | — | TODO hooks (TMP), added as their branches land |
 | Search, Health, Reset Devices, Drivers, HidHide, Screen Saver Mode, Live Log / Trace / Diagnostics / Debug, Auto Mapping, Xbox Setup, Update, What's New, tray, window plumbing | `pyext` models, no Rust backend in main | — | TODO hooks (TMP) |
