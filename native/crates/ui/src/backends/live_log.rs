@@ -10,10 +10,11 @@
 //! Diagnostic logs level), `core::activity_log::ActivityLog` (`logs.txt`), `core::log_file`
 //! (a log file's own handle, emptied by `truncate`), the program clock for the time.
 //!
-//! Ports (no Rust owner yet): [`LogFeed`] (`gremlin/log_feed.py`: the caught lines of the
-//! Live session and its start and stop), [`InputMonitorFeed`] (`gremlin/input_monitor.py`),
-//! [`LogHandlers`] (the open log files by logger name) and the running-profile check. The
-//! app gives them at J3 (gap J2W5-FEED-OWNER).
+//! Ports: [`LogFeed`] (`gremlin/log_feed.py`: the caught lines of the Live session and its
+//! start and stop; the owner is `core::log_feed::LiveFeed`), [`InputMonitorFeed`]
+//! (`gremlin/input_monitor.py`; the owner is `core::input_monitor::InputMonitor`),
+//! [`LogHandlers`] (the open log files by logger name; [`OpenLogFiles`] over `LogFile`s) and
+//! the running-profile check. The app passes them in at J3 (gap J2W5-FEED-OWNER, closed).
 //!
 //! Differences from Python: none known. The three remembered choices and Start empty are
 //! settings the option registry registers at start (Python registered them on first use,
@@ -58,6 +59,62 @@ pub trait InputMonitorFeed: Send + Sync {
     /// `(ran, text)` oldest first (pending axis values recorded first).
     fn entries(&self) -> Vec<(bool, String)>;
     fn clear(&self);
+}
+
+/// The real owner: `core::log_feed::LiveFeed` (J2W5-FEED-OWNER). The program gives
+/// `Arc<LiveFeed>` as the port; its `FeedLog` is the process logger.
+impl LogFeed for gremlin_core::log_feed::LiveFeed {
+    fn active(&self) -> bool {
+        gremlin_core::log_feed::LiveFeed::active(self)
+    }
+    fn last_seq(&self) -> u64 {
+        gremlin_core::log_feed::LiveFeed::last_seq(self)
+    }
+    fn start(&self) {
+        gremlin_core::log_feed::LiveFeed::start(self);
+    }
+    fn stop(&self) {
+        gremlin_core::log_feed::LiveFeed::stop(self);
+    }
+    fn entries_after(&self, seq: u64) -> Vec<FeedEntry> {
+        gremlin_core::log_feed::LiveFeed::entries_after(self, seq)
+            .into_iter()
+            .map(|e| FeedEntry {
+                rank: e.rank,
+                source: e.source,
+                text: e.text,
+                seq: e.seq,
+            })
+            .collect()
+    }
+    fn clear(&self) {
+        gremlin_core::log_feed::LiveFeed::clear(self);
+    }
+    fn add_listener(&self, callback: Box<dyn Fn() + Send + Sync>) {
+        gremlin_core::log_feed::LiveFeed::add_listener(self, Arc::from(callback));
+    }
+}
+
+/// The real owner: `core::input_monitor::InputMonitor` (J2W5-FEED-OWNER).
+impl InputMonitorFeed for gremlin_core::input_monitor::InputMonitor {
+    fn enabled(&self) -> bool {
+        gremlin_core::input_monitor::InputMonitor::enabled(self)
+    }
+    fn set_enabled(&self, on: bool) {
+        gremlin_core::input_monitor::InputMonitor::set_enabled(self, on);
+    }
+    fn version(&self) -> i64 {
+        i64::try_from(gremlin_core::input_monitor::InputMonitor::version(self)).unwrap_or(i64::MAX)
+    }
+    fn entries(&self) -> Vec<(bool, String)> {
+        gremlin_core::input_monitor::InputMonitor::entries(self)
+            .into_iter()
+            .map(|(kind, text)| (kind == gremlin_core::input_monitor::Kind::Ran, text))
+            .collect()
+    }
+    fn clear(&self) {
+        gremlin_core::input_monitor::InputMonitor::clear(self);
+    }
 }
 
 /// The program's open log files, by logger name (`logging.getLogger(key).handlers`).
