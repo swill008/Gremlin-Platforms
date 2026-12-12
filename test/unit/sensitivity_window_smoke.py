@@ -35,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # The program's own controls style (joystick_gremlin.py).
 os.environ["QT_QUICK_CONTROLS_STYLE"] = "GremlinStyle"
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "test"))
 
 spec = importlib.util.spec_from_file_location(
     "fake_hardware", ROOT / "test" / "fake_hardware.py"
@@ -639,16 +640,18 @@ if "real-editor" in sys.argv:
 
     # As joystick_gremlin.py sets it: the editor's qmlPath uses it.
     QtCore.QDir.addSearchPath("core_plugins", str(ROOT / "action_plugins"))
-    # As the plugin manager registers each action's model.
-    QtQml.qmlRegisterType(
-        ResponseCurveModel, "Gremlin.ActionPlugins", 1, 0, "ResponseCurveModel"
-    )
+    # The editor's QML types are the Rust module's (ResponseCurveModel, Deadzone).
+    import rust_response_curve  # noqa: E402  # pyright: ignore[reportMissingImports]
+
+    from gremlin import rust_ui  # noqa: E402
+
+    rust_ui.load()
     # Round 8: the model's placeholder (a straight line, never saved) in
     # the real editor, grey, for a Basic curve.
     _placeholder = ResponseCurveModel.detached(
         ResponseCurveData(InputType.JoystickAxis), model
     )
-    model.put(placeholderEditor=_placeholder)
+    model.put(placeholderEditor=_placeholder.qobject)
     settle(400)
     shots = _shot_dir()
     if shots:
@@ -700,7 +703,7 @@ if "real-editor" in sys.argv:
         if hasattr(real, "setLive"):
             real.setLive(0.45)
         editors[which] = real
-        model.put(**{which + "Kind": "advanced", which + "CurveEditor": real})
+        model.put(**{which + "Kind": "advanced", which + "CurveEditor": real.qobject})
         settle(400)
         editor = find("sensitivity_" + which + "CurveEditor").property("item")
         grid = (
@@ -748,7 +751,7 @@ if "real-editor" in sys.argv:
             "editor": _rect(editor),
             "vis": _rect(vis),
             "visSize": vis.property("size"),
-            "widgetSize": real.widget_size,
+            "widgetSize": rust_response_curve.widget_size(real),
             "image": _rect(image),
             "line": _rect(line),
             "deadzoneLabel": _rect(dz_label),
@@ -963,7 +966,8 @@ out["greyAtOpen"] = look(
 _ph = find("sensitivity_normalCurveEditor").property("item")
 out["placeholderAtOpen"] = {
     "loaded": _ph is not None,
-    "action": _ph is not None and _ph.property("action") is _placeholder,
+    "action": _ph is not None
+    and _ph.property("action") is getattr(_placeholder, "qobject", _placeholder),
     "pointBoxesLeft": _ph.property("pointBoxesLeft") if _ph is not None else None,
     "showGrid": _ph.property("showGrid") if _ph is not None else None,
     "enabled": _ph.property("enabled") if _ph is not None else None,
@@ -1616,7 +1620,10 @@ model.put(normalCurveEditor=None)
 settle()
 # Basic again: the placeholder is back in the editor, grey.
 _back = find("sensitivity_normalCurveEditor").property("item")
-out["editorGone"] = _back is not None and _back.property("action") is _placeholder
+_placeholder_object = getattr(_placeholder, "qobject", _placeholder)
+out["editorGone"] = (
+    _back is not None and _back.property("action") is _placeholder_object
+)
 
 # No live value (the axis never seen): empty bar frames, no Output now.
 model.put(liveValue=math.nan, outputNow=math.nan)

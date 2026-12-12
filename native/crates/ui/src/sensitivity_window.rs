@@ -23,8 +23,8 @@
 //! [`Rules::trace`] (the model drains them when the Window row is ticked).
 
 use gremlin_actions::math::{
-    clamp_curvature, clamp_output_range, response_value, sensitivity, try_response_value, Curve,
-    GentleEnd, SensitivityShape,
+    clamp_curvature, clamp_output_range, py_max, py_min, response_value, sensitivity,
+    try_response_value, Curve, GentleEnd, SensitivityShape,
 };
 use gremlin_core::pytext;
 
@@ -383,24 +383,6 @@ impl Default for Rules {
     }
 }
 
-/// Python's `max(-1.0, x)`-style helpers: the second argument wins only when strictly
-/// greater / smaller.
-fn pmax(a: f64, b: f64) -> f64 {
-    if b > a {
-        b
-    } else {
-        a
-    }
-}
-
-fn pmin(a: f64, b: f64) -> f64 {
-    if b < a {
-        b
-    } else {
-        a
-    }
-}
-
 /// `_samples`: the curve at 101 points, x from -1 to 1.
 pub fn samples(value: &dyn Fn(f64) -> Result<f64, PyError>) -> Result<Vec<f64>, PyError> {
     let last = (GRAPH_SAMPLES - 1) as f64;
@@ -474,10 +456,10 @@ pub fn basic_to_bezier(
     let mut points = Vec::new();
     let mut slopes = Vec::new();
     for &x in xs {
-        let lo = pmax(-1.0, x - step);
-        let hi = pmin(1.0, x + step);
+        let lo = py_max(-1.0, x - step);
+        let hi = py_min(1.0, x + step);
         let slope = (y_at(hi) - y_at(lo)) / (hi - lo);
-        slopes.push(pmin(BEZIER_SLOPE_MAX, pmax(-BEZIER_SLOPE_MAX, slope)));
+        slopes.push(py_min(BEZIER_SLOPE_MAX, py_max(-BEZIER_SLOPE_MAX, slope)));
         points.push((x, y_at(x)));
     }
     (points, slopes)

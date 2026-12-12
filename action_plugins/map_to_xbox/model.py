@@ -2,7 +2,13 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Map to Xbox's editor (UI side; registered by gremlin.ui.action_models)."""
+"""Map to Xbox's editor (UI side; registered by gremlin.ui.action_models).
+
+The editor model is Rust (`MapToXboxModel` in the Rust UI module, table-driven:
+native/crates/ui/src/action_editors/simple.rs); its fields are read from and
+written to the action's data by gremlin.ui.rust_action_editors. The target
+and the lists the output module knows (targets, pads, the can't-send text)
+are read here."""
 
 from __future__ import annotations
 
@@ -10,181 +16,106 @@ from typing import TYPE_CHECKING, cast
 
 from PySide6 import QtCore
 
-from action_plugins.map_to_xbox import (
-    TRIGGER_FULL,
-    TRIGGER_UPPER,
-    MapToXboxData,
-    targets_for,
-)
+from action_plugins.map_to_xbox import MapToXboxData, targets_for
 from gremlin import signal
-from gremlin.base_classes import (
-    AbstractActionData,
-)
 from gremlin.modules import output
 from gremlin.modules.output import XboxTarget
-from gremlin.ui.action_model import ActionModel, SequenceIndex
+from gremlin.ui import rust_action_editors
 
 if TYPE_CHECKING:
-    from gremlin.ui.profile import InputItemBindingModel
+    from gremlin.ui.rust_action_editors import _Record
 
 
-class MapToXboxModel(ActionModel):
-    xboxDeviceIdChanged = QtCore.Signal()
-    xboxTargetChanged = QtCore.Signal()
-    buttonInvertedChanged = QtCore.Signal()
-    triggerRangeChanged = QtCore.Signal()
-    targetChoicesChanged = QtCore.Signal()
-    # The pad names and the ⚠: re-read on a pad pick (xboxDeviceIdChanged
-    # is the edit) and on the can't-send notice (not an edit).
-    cantSendTextChanged = QtCore.Signal()
+def _data(rec: _Record) -> MapToXboxData:
+    return cast(MapToXboxData, rec.data)
 
-    display_only_signals = frozenset({"cantSendTextChanged"})
 
-    def __init__(
-        self,
-        data: AbstractActionData,
-        binding_model: InputItemBindingModel,
-        action_index: SequenceIndex,
-        parent_index: SequenceIndex,
-        parent: QtCore.QObject,
-    ) -> None:
-        super().__init__(data, binding_model, action_index, parent_index, parent)
-        # Xbox output modules added or removed, the driver: the pad names
-        # and the ⚠ follow the output layer's notice (D-05-CANT-SEND-LIVE).
-        signal.signal.cantSendChanged.connect(self.cantSendTextChanged)
+def _qml_path(_rec: object) -> str:
+    return (
+        "file:///"
+        + QtCore.QFile("core_plugins:map_to_xbox/MapToXboxAction.qml").fileName()
+    )
+
+
+def _item_index(rec: _Record) -> int | None:
+    """The input row's number for `inputItemChanged`; None when it has none
+    (Python's _notify_item let that pass)."""
+    try:
+        return int(rec.binding.parent().enumeration_index)
+    except Exception:  # noqa: BLE001 - as _notify_item
+        return None
+
+
+def _set_xbox_target(rec: _Record, target: str) -> dict | None:
+    """`xboxTarget = target`: None when it is the same, else the row to
+    redraw (xboxTargetChanged and targetChoicesChanged go out first)."""
+    parsed = XboxTarget.from_string(target)
+    data = _data(rec)
+    if parsed == data.xbox_target:
+        return None
+    data.xbox_target = parsed
+    return {"item": _item_index(rec)}
+
+
+def _target_choices(rec: _Record) -> list:
+    """The Xbox controls this input can drive (targets_for); a saved target
+    outside them stays listed so the action keeps working."""
+    data = _data(rec)
+    items = targets_for(data.behavior_type)
+    if data.xbox_target not in items:
+        items = [*items, data.xbox_target]
+    return [{"value": item.value, "label": item.label} for item in items]
+
+
+def _pad_choices(rec: _Record) -> list:
+    """The pads that are on (Xbox Setup's count) by name, plus the pad this
+    action already uses, so a pad outside the count stays listed with its ⚠
+    until it is moved (D-XBOX-PADS)."""
+    current = int(_data(rec).xbox_device_id)
+    pads = {*output.xbox_pads_on(), current}
+    return [{"value": pad, "label": output.xbox_pad_label(pad)} for pad in sorted(pads)]
+
+
+class _Relay(QtCore.QObject):
+    """The program's notices the editor's ⚠ and pad list follow: a child of
+    the Rust model, so the connections end with it."""
+
+    def __init__(self, qobject: QtCore.QObject) -> None:
+        super().__init__(qobject)
+        self._model = qobject
+        # Xbox output modules added or removed, the driver: the pad names and
+        # the ⚠ follow the output layer's notice (D-05-CANT-SEND-LIVE).
+        signal.signal.cantSendChanged.connect(self.cant_send_changed)
         # The pad count changed in Xbox Setup: the pad list and the ⚠ too.
-        signal.signal.xboxPadsChanged.connect(self.cantSendTextChanged)
+        signal.signal.xboxPadsChanged.connect(self.cant_send_changed)
 
-    def _qml_path_impl(self) -> str:
-        return (
-            "file:///"
-            + QtCore.QFile("core_plugins:map_to_xbox/MapToXboxAction.qml").fileName()
-        )
+    @QtCore.Slot()
+    def cant_send_changed(self) -> None:
+        QtCore.QMetaObject.invokeMethod(self._model, "cantSendTextChanged")
 
-    def _action_behavior(self) -> str:
-        return self._binding_model.get_action_model_by_sidx(
-            self._parent_sequence_index.index
-        ).actionBehavior
 
-    def _notify_item(self) -> None:
-        try:
-            signal.signal.inputItemChanged.emit(
-                self._binding_model.parent().enumeration_index
-            )
-        except Exception:
-            pass
+def _created(rec: _Record) -> None:
+    assert rec.qobject is not None
+    rec.extra["relay"] = _Relay(rec.qobject)
 
-    def _get_xbox_device_id(self) -> int:
-        return self._data.xbox_device_id
 
-    def _set_xbox_device_id(self, xbox_device_id: int) -> None:
-        ident = int(xbox_device_id)
-        if ident == self._data.xbox_device_id:
-            return
-        self._data.xbox_device_id = ident
-        self.xboxDeviceIdChanged.emit()
-        self.targetChoicesChanged.emit()
-        self.cantSendTextChanged.emit()
-        self._notify_item()
+rust_action_editors.register_tag(
+    "map-to-xbox",
+    {
+        "qml_path": _qml_path,
+        "created": _created,
+        "xboxTarget": lambda rec: _data(rec).xbox_target.value,
+        "setXboxTarget": _set_xbox_target,
+        "xboxTargetKind": lambda rec: _data(rec).xbox_target.kind,
+        "targetChoices": _target_choices,
+        "padChoices": _pad_choices,
+        "cantSendText": lambda rec: (
+            output.xbox_cant_send_text(int(_data(rec).xbox_device_id)) or ""
+        ),
+        "padLabel": lambda rec: output.xbox_pad_label(int(_data(rec).xbox_device_id)),
+    },
+)
 
-    def _get_xbox_target(self) -> str:
-        return self._data.xbox_target.value
-
-    def _set_xbox_target(self, target: str) -> None:
-        parsed = XboxTarget.from_string(target)
-        if parsed == self._data.xbox_target:
-            return
-        self._data.xbox_target = parsed
-        self.xboxTargetChanged.emit()
-        self.targetChoicesChanged.emit()
-        self._notify_item()
-
-    def _get_xbox_target_kind(self) -> str:
-        return self._data.xbox_target.kind
-
-    def _get_button_inverted(self) -> bool:
-        return self._data.button_inverted
-
-    def _set_button_inverted(self, button_inverted: bool) -> None:
-        if button_inverted == self._data.button_inverted:
-            return
-        self._data.button_inverted = button_inverted
-        self.buttonInvertedChanged.emit()
-        self._notify_item()
-
-    def _get_trigger_range(self) -> str:
-        return self._data.trigger_range
-
-    def _set_trigger_range(self, trigger_range: str) -> None:
-        value = TRIGGER_UPPER if trigger_range == TRIGGER_UPPER else TRIGGER_FULL
-        if value == self._data.trigger_range:
-            return
-        self._data.trigger_range = value
-        self.triggerRangeChanged.emit()
-        self._notify_item()
-
-    def _get_target_choices(self) -> list:
-        """The Xbox controls this input can drive (targets_for); a saved
-        target outside them stays listed so the action keeps working."""
-        items = targets_for(self._data.behavior_type)
-        if self._data.xbox_target not in items:
-            items = [*items, self._data.xbox_target]
-        return [{"value": item.value, "label": item.label} for item in items]
-
-    def _get_pad_choices(self) -> list:
-        """The pads that are on (Xbox Setup's count) by name, plus the pad
-        this action already uses, so a pad outside the count stays listed
-        with its ⚠ until it is moved (D-XBOX-PADS)."""
-        current = int(cast("MapToXboxData", self._data).xbox_device_id)
-        pads = {*output.xbox_pads_on(), current}
-        return [
-            {"value": pad, "label": output.xbox_pad_label(pad)} for pad in sorted(pads)
-        ]
-
-    def _get_cant_send_text(self) -> str:
-        """Why this pad can't be sent to ("" when it can), for the red ⚠
-        tooltip (D-05-CANT-SEND-ALL)."""
-        pad = int(cast("MapToXboxData", self._data).xbox_device_id)
-        return output.xbox_cant_send_text(pad) or ""
-
-    def _get_pad_label(self) -> str:
-        pad = int(cast("MapToXboxData", self._data).xbox_device_id)
-        return output.xbox_pad_label(pad)
-
-    xboxDeviceId = QtCore.Property(
-        int,
-        fget=_get_xbox_device_id,
-        fset=_set_xbox_device_id,
-        notify=xboxDeviceIdChanged,
-    )
-    xboxTarget = QtCore.Property(
-        str, fget=_get_xbox_target, fset=_set_xbox_target, notify=xboxTargetChanged
-    )
-    xboxTargetKind = QtCore.Property(
-        str, fget=_get_xbox_target_kind, notify=xboxTargetChanged
-    )
-    buttonInverted = QtCore.Property(
-        bool,
-        fget=_get_button_inverted,
-        fset=_set_button_inverted,
-        notify=buttonInvertedChanged,
-    )
-    triggerRange = QtCore.Property(
-        str,
-        fget=_get_trigger_range,
-        fset=_set_trigger_range,
-        notify=triggerRangeChanged,
-    )
-    targetChoices = QtCore.Property(
-        "QVariant", fget=_get_target_choices, notify=targetChoicesChanged
-    )
-    padChoices = QtCore.Property(
-        "QVariant", fget=_get_pad_choices, notify=cantSendTextChanged
-    )
-    cantSendText = QtCore.Property(
-        str, fget=_get_cant_send_text, notify=cantSendTextChanged
-    )
-    padLabel = QtCore.Property(str, fget=_get_pad_label, notify=cantSendTextChanged)
-
+MapToXboxModel = rust_action_editors.RustModel("map-to-xbox", "MapToXboxModel")
 
 model = MapToXboxModel

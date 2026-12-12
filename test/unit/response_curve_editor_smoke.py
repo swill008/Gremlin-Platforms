@@ -22,6 +22,7 @@ from smoke_exit import smoke_exit
 ROOT = Path(__file__).resolve().parents[2]
 os.environ["QT_QUICK_CONTROLS_STYLE"] = "GremlinStyle"
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "test"))
 
 spec = importlib.util.spec_from_file_location(
     "fake_hardware", ROOT / "test" / "fake_hardware.py"
@@ -31,12 +32,14 @@ fake_hardware = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fake_hardware)
 fake_hardware.install()
 
+import rust_response_curve  # noqa: E402  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore, QtGui, QtQml, QtQuick  # noqa: E402
 
 import gremlin.ui.model_factory  # noqa: E402, F401  (the singleton)
 import gremlin.ui.window_placement  # noqa: E402, F401  (Gremlin.UI)
 from action_plugins.response_curve import ResponseCurveData  # noqa: E402
 from action_plugins.response_curve.model import ResponseCurveModel  # noqa: E402
+from gremlin import rust_ui  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 
 warnings: list[str] = []
@@ -72,9 +75,8 @@ QtQml.qmlRegisterSingletonType(
     "Style",
 )
 QtCore.QDir.addSearchPath("core_plugins", str(ROOT / "action_plugins"))
-QtQml.qmlRegisterType(
-    ResponseCurveModel, "Gremlin.ActionPlugins", 1, 0, "ResponseCurveModel"
-)
+# The editor's QML types (ResponseCurveModel, Deadzone) are the Rust module's.
+rust_ui.load()
 
 
 def settle(ms: int = 150) -> None:
@@ -108,7 +110,7 @@ component = QtQml.QQmlComponent(
         str(ROOT / "action_plugins" / "response_curve" / "ResponseCurveAction.qml")
     ),
 )
-editor = component.createWithInitialProperties({"action": model})
+editor = component.createWithInitialProperties({"action": model.qobject})
 if editor is None:
     print(
         "RESULT " + json.dumps({"errors": [e.toString() for e in component.errors()]}),
@@ -281,7 +283,7 @@ editor.setProperty("fixedSize", 300)
 settle(200)
 out["fixed"] = {
     "visSize": one("responseCurveVis").property("size"),
-    "widgetSize": model.widget_size,
+    "widgetSize": rust_response_curve.widget_size(model),
     "grid": rect(one("responseCurveGrid")),
 }
 put("liveValue", float("nan"))
@@ -404,7 +406,7 @@ settle(100)
 # model.controlPoints, which would refresh it).
 steps["dotsAfterAdd"] = [
     len(_named(editor, lambda i: "PointControl" in i.metaObject().className())),
-    len(model._data.curve.control_points()),
+    len(model.action_data.curve.control_points()),
 ]
 mid = next(i for i, p in enumerate(points()) if 0 < i < len(points()) - 1)
 start_pt = points()[mid]
@@ -519,7 +521,7 @@ from gremlin import spline as _spline  # noqa: E402
 bz_data = ResponseCurveData(InputType.JoystickAxis)
 bz_data.curve = _spline.PiecewiseLinear([(-1.0, -1.0), (0.0, 0.0), (1.0, 1.0)])
 bz_model = ResponseCurveModel.detached(bz_data, holder)
-bz = component.createWithInitialProperties({"action": bz_model})
+bz = component.createWithInitialProperties({"action": bz_model.qobject})
 bz.setParentItem(window.contentItem())
 bz.setProperty("x", 10)
 bz.setProperty("y", 10)
@@ -709,7 +711,7 @@ host_model = ResponseCurveModel.detached(
 )
 host_model.setLive(0.5)
 hosted = component.createWithInitialProperties(
-    {"action": host_model, "pointBoxesLeft": True, "fixedSize": 400}
+    {"action": host_model.qobject, "pointBoxesLeft": True, "fixedSize": 400}
 )
 hosted.setParentItem(window.contentItem())
 hosted.setProperty("x", 10)
@@ -754,7 +756,7 @@ out["noGrid"] = {
         )
     ],
     "clickAdded": len(host_model.controlPoints) - before_pts,
-    "widgetSize": host_model.widget_size,
+    "widgetSize": rust_response_curve.widget_size(host_model),
 }
 hosted.setProperty("enabled", False)
 settle(150)
@@ -817,15 +819,18 @@ out["fgDisabled"] = QtQml.QQmlExpression(
 # than the drawn dots, the missed-press trace, Reset to Default. A third
 # editor, the others hidden.
 hosted.setProperty("visible", False)
-from action_plugins.response_curve import model as _rc  # noqa: E402
+import action_plugins.response_curve as _rc  # noqa: E402
+from gremlin import trace as _trace  # noqa: E402
 
 grab_lines: list[tuple[str, str]] = []
-_rc.trace.window_on = lambda: True  # type: ignore[assignment]
-_rc.trace.window = lambda c, t: grab_lines.append((c, t))  # type: ignore[assignment]
+_trace.window_on = lambda: True  # type: ignore[assignment]
+_trace.window = lambda c, t: grab_lines.append((c, t))  # type: ignore[assignment]
 gb_data = ResponseCurveData(InputType.JoystickAxis)
 gb_data.curve = _rc.default_curve(_spline.CubicBezierSpline)
 gb_model = ResponseCurveModel.detached(gb_data, holder)
-gb = component.createWithInitialProperties({"action": gb_model, "fixedSize": 400})
+gb = component.createWithInitialProperties(
+    {"action": gb_model.qobject, "fixedSize": 400}
+)
 gb.setParentItem(window.contentItem())
 gb.setProperty("x", 10)
 gb.setProperty("y", 10)
@@ -954,7 +959,9 @@ def _r4_editor(curve_type, symmetric: bool):
     data.curve = _rc.default_curve(curve_type)
     data.curve.is_symmetric = symmetric
     mdl = ResponseCurveModel.detached(data, holder)
-    ed = component.createWithInitialProperties({"action": mdl, "fixedSize": 400})
+    ed = component.createWithInitialProperties(
+        {"action": mdl.qobject, "fixedSize": 400}
+    )
     ed.setParentItem(window.contentItem())
     ed.setProperty("x", 10)
     ed.setProperty("y", 10)

@@ -13,7 +13,7 @@ import Gremlin.Style
 Item {
     id: _root
 
-    property ActionModel actionNode
+    property QtObject actionNode
     property var callback: null
     // Text shown before the picker (e.g. "Short press"). The picker sits at
     // the right; when the row is too narrow for both, the label wraps down

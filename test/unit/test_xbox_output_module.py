@@ -105,7 +105,7 @@ def _map_to_xbox(pad: int, target: XboxTarget) -> SimpleNamespace:
     from gremlin.types import InputType
 
     return SimpleNamespace(
-        _data=SimpleNamespace(
+        data=SimpleNamespace(
             xbox_device_id=pad,
             xbox_target=target,
             behavior_type=InputType.JoystickButton,
@@ -116,23 +116,26 @@ def _map_to_xbox(pad: int, target: XboxTarget) -> SimpleNamespace:
 def test_map_to_xbox_offers_the_controls_for_the_input(folder: Path) -> None:
     # No claims (no "claimed" labels); the targets that make sense for the
     # input (a button: buttons and triggers), not every control.
+    from action_plugins.map_to_xbox import model as xbox_model
     from action_plugins.map_to_xbox import targets_for
-    from action_plugins.map_to_xbox.model import MapToXboxModel
     from gremlin.types import InputType
 
-    choices = MapToXboxModel._get_target_choices(_map_to_xbox(1, XboxTarget.B))
+    choices = xbox_model._target_choices(  # noqa: SLF001
+        _map_to_xbox(1, XboxTarget.B))
     expected = [t.value for t in targets_for(InputType.JoystickButton)]
     assert [c["value"] for c in choices] == expected
     assert all("claimed" not in c["label"] for c in choices)
 
 
 def test_map_to_xbox_pads(folder: Path) -> None:
-    from action_plugins.map_to_xbox.model import MapToXboxModel
+    from action_plugins.map_to_xbox import model as xbox_model
 
-    pads = MapToXboxModel._get_pad_choices(_map_to_xbox(1, XboxTarget.A))
+    pads = xbox_model._pad_choices(  # noqa: SLF001
+        _map_to_xbox(1, XboxTarget.A))
     assert pads == [{"value": 1, "label": "Xbox 360 Controller"}]
     # A saved pad outside the count stays listed (with its ⚠).
-    pads = MapToXboxModel._get_pad_choices(_map_to_xbox(2, XboxTarget.A))
+    pads = xbox_model._pad_choices(  # noqa: SLF001
+        _map_to_xbox(2, XboxTarget.A))
     assert pads == [
         {"value": 1, "label": "Xbox 360 Controller"},
         {"value": 2, "label": output.xbox_pad_label(2)},

@@ -14,6 +14,7 @@ import pathlib
 from collections.abc import Iterator
 
 import pytest
+from rust_response_curve import editor as _ed  # pyright: ignore[reportMissingImports]
 
 from gremlin import trace, util
 
@@ -69,7 +70,8 @@ def test_response_curve_editor_in_the_window_writes_window_lines(
     layout, _profile = page
     window = _window(layout, X)
     window.setKind("normal", "advanced")
-    editor = window.normalCurveEditor
+    # The Rust editor behind the QObject the property gives.
+    editor = _ed(window.normalCurveEditor)
     assert editor is not None
     editor.addControlPoint(0.25, 0.1)
     editor.invertCurve()

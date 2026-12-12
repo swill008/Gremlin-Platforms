@@ -1,0 +1,1370 @@
+[
+{
+"name": "kb-0",
+"initial": [],
+"table": {
+"42,False": [
+"Left Shift",
+true
+],
+"29,False": [
+"Left Control",
+true
+],
+"56,False": [
+"Left Alt",
+true
+],
+"30,False": [
+"A",
+false
+],
+"48,False": [
+"B",
+false
+],
+"72,True": [
+"Up",
+false
+],
+"54,False": [
+"Right Shift",
+true
+]
+},
+"steps": [
+[
+"29,False",
+"48,False",
+"30,False"
+],
+[
+"72,True",
+"54,False",
+"72,True"
+],
+[
+"30,False",
+"29,False"
+],
+[
+"56,False",
+"29,False",
+"48,False"
+],
+[
+"48,False"
+],
+[
+"48,False",
+"72,True"
+],
+[
+"42,False",
+"72,True"
+],
+[],
+[
+"30,False",
+"29,False",
+"72,True"
+],
+[
+"48,False"
+],
+[],
+[
+"48,False",
+"72,True",
+"48,False"
+],
+[],
+[
+"42,False",
+"54,False",
+"29,False"
+],
+[],
+[
+"42,False"
+],
+[
+"48,False",
+"48,False"
+],
+[
+"30,False",
+"30,False",
+"29,False"
+],
+[],
+[
+"42,False",
+"48,False",
+"48,False"
+]
+],
+"results": [
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + B + A",
+"keys": [
+"Left Control",
+"B",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift + Up + Up",
+"keys": [
+"Right Shift",
+"Up",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + A",
+"keys": [
+"Left Control",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Alt + Left Control + B",
+"keys": [
+"Left Alt",
+"Left Control",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B",
+"keys": [
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B + Up",
+"keys": [
+"B",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + Up",
+"keys": [
+"Left Shift",
+"Up"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Shift + Up",
+"keys": [
+"Left Shift",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + A + Up",
+"keys": [
+"Left Control",
+"A",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B",
+"keys": [
+"B"
+]
+},
+{
+"effects": [],
+"keyCombination": "B",
+"keys": [
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B + Up + B",
+"keys": [
+"B",
+"Up",
+"B"
+]
+},
+{
+"effects": [],
+"keyCombination": "B + Up + B",
+"keys": [
+"B",
+"Up",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + Right Shift + Left Control",
+"keys": [
+"Left Shift",
+"Right Shift",
+"Left Control"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Shift + Right Shift + Left Control",
+"keys": [
+"Left Shift",
+"Right Shift",
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift",
+"keys": [
+"Left Shift"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B + B",
+"keys": [
+"B",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + A + A",
+"keys": [
+"Left Control",
+"A",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Control + A + A",
+"keys": [
+"Left Control",
+"A",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + B + B",
+"keys": [
+"Left Shift",
+"B",
+"B"
+]
+}
+]
+},
+{
+"name": "kb-1",
+"initial": [
+"A"
+],
+"table": {
+"42,False": [
+"Left Shift",
+true
+],
+"29,False": [
+"Left Control",
+true
+],
+"56,False": [
+"Left Alt",
+true
+],
+"30,False": [
+"A",
+false
+],
+"48,False": [
+"B",
+false
+],
+"72,True": [
+"Up",
+false
+],
+"54,False": [
+"Right Shift",
+true
+]
+},
+"steps": [
+[
+"42,False"
+],
+[
+"42,False",
+"48,False"
+],
+[
+"56,False",
+"72,True"
+],
+[
+"48,False",
+"72,True"
+],
+[
+"29,False",
+"29,False"
+],
+[],
+[],
+[
+"72,True",
+"48,False",
+"54,False"
+],
+[
+"54,False"
+],
+[],
+[],
+[
+"30,False",
+"72,True",
+"48,False"
+],
+[
+"29,False"
+],
+[],
+[],
+[
+"30,False",
+"56,False"
+],
+[],
+[],
+[
+"42,False",
+"29,False",
+"48,False"
+],
+[
+"30,False",
+"42,False",
+"54,False"
+]
+],
+"results": [
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift",
+"keys": [
+"Left Shift"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + B",
+"keys": [
+"Left Shift",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Alt + Up",
+"keys": [
+"Left Alt",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B + Up",
+"keys": [
+"B",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + Left Control",
+"keys": [
+"Left Control",
+"Left Control"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Control + Left Control",
+"keys": [
+"Left Control",
+"Left Control"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Control + Left Control",
+"keys": [
+"Left Control",
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift + Up + B",
+"keys": [
+"Right Shift",
+"Up",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift",
+"keys": [
+"Right Shift"
+]
+},
+{
+"effects": [],
+"keyCombination": "Right Shift",
+"keys": [
+"Right Shift"
+]
+},
+{
+"effects": [],
+"keyCombination": "Right Shift",
+"keys": [
+"Right Shift"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "A + Up + B",
+"keys": [
+"A",
+"Up",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control",
+"keys": [
+"Left Control"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Control",
+"keys": [
+"Left Control"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Control",
+"keys": [
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Alt + A",
+"keys": [
+"Left Alt",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Alt + A",
+"keys": [
+"Left Alt",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Alt + A",
+"keys": [
+"Left Alt",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + Left Control + B",
+"keys": [
+"Left Shift",
+"Left Control",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + Right Shift + A",
+"keys": [
+"Left Shift",
+"Right Shift",
+"A"
+]
+}
+]
+},
+{
+"name": "kb-2",
+"initial": [],
+"table": {
+"42,False": [
+"Left Shift",
+true
+],
+"29,False": [
+"Left Control",
+true
+],
+"56,False": [
+"Left Alt",
+true
+],
+"30,False": [
+"A",
+false
+],
+"48,False": [
+"B",
+false
+],
+"72,True": [
+"Up",
+false
+],
+"54,False": [
+"Right Shift",
+true
+]
+},
+"steps": [
+[],
+[
+"54,False",
+"29,False",
+"42,False"
+],
+[
+"54,False",
+"42,False"
+],
+[
+"54,False",
+"72,True",
+"29,False"
+],
+[
+"56,False",
+"72,True"
+],
+[
+"56,False",
+"29,False"
+],
+[],
+[
+"72,True",
+"30,False"
+],
+[
+"30,False",
+"29,False"
+],
+[
+"30,False"
+],
+[
+"48,False",
+"30,False"
+],
+[
+"72,True"
+],
+[],
+[],
+[],
+[
+"56,False",
+"29,False"
+],
+[
+"29,False",
+"72,True",
+"48,False"
+],
+[
+"29,False"
+],
+[
+"48,False",
+"29,False"
+],
+[
+"54,False"
+]
+],
+"results": [
+{
+"effects": [],
+"keyCombination": "",
+"keys": []
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift + Left Control + Left Shift",
+"keys": [
+"Right Shift",
+"Left Control",
+"Left Shift"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift + Left Shift",
+"keys": [
+"Right Shift",
+"Left Shift"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift + Left Control + Up",
+"keys": [
+"Right Shift",
+"Left Control",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Alt + Up",
+"keys": [
+"Left Alt",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Alt + Left Control",
+"keys": [
+"Left Alt",
+"Left Control"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Alt + Left Control",
+"keys": [
+"Left Alt",
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Up + A",
+"keys": [
+"Up",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + A",
+"keys": [
+"Left Control",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "A",
+"keys": [
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B + A",
+"keys": [
+"B",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Up",
+"keys": [
+"Up"
+]
+},
+{
+"effects": [],
+"keyCombination": "Up",
+"keys": [
+"Up"
+]
+},
+{
+"effects": [],
+"keyCombination": "Up",
+"keys": [
+"Up"
+]
+},
+{
+"effects": [],
+"keyCombination": "Up",
+"keys": [
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Alt + Left Control",
+"keys": [
+"Left Alt",
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + Up + B",
+"keys": [
+"Left Control",
+"Up",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control",
+"keys": [
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + B",
+"keys": [
+"Left Control",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Right Shift",
+"keys": [
+"Right Shift"
+]
+}
+]
+},
+{
+"name": "kb-3",
+"initial": [
+"A"
+],
+"table": {
+"42,False": [
+"Left Shift",
+true
+],
+"29,False": [
+"Left Control",
+true
+],
+"56,False": [
+"Left Alt",
+true
+],
+"30,False": [
+"A",
+false
+],
+"48,False": [
+"B",
+false
+],
+"72,True": [
+"Up",
+false
+],
+"54,False": [
+"Right Shift",
+true
+]
+},
+"steps": [
+[],
+[
+"72,True",
+"42,False"
+],
+[
+"72,True",
+"29,False"
+],
+[
+"72,True",
+"42,False",
+"54,False"
+],
+[],
+[
+"48,False"
+],
+[],
+[],
+[
+"42,False",
+"30,False",
+"30,False"
+],
+[],
+[],
+[],
+[
+"29,False"
+],
+[
+"30,False",
+"29,False",
+"54,False"
+],
+[],
+[
+"29,False",
+"30,False"
+],
+[
+"42,False",
+"30,False"
+],
+[
+"29,False",
+"54,False",
+"48,False"
+],
+[
+"72,True"
+],
+[
+"30,False",
+"48,False"
+]
+],
+"results": [
+{
+"effects": [],
+"keyCombination": "A",
+"keys": [
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + Up",
+"keys": [
+"Left Shift",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + Up",
+"keys": [
+"Left Control",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + Right Shift + Up",
+"keys": [
+"Left Shift",
+"Right Shift",
+"Up"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Shift + Right Shift + Up",
+"keys": [
+"Left Shift",
+"Right Shift",
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "B",
+"keys": [
+"B"
+]
+},
+{
+"effects": [],
+"keyCombination": "B",
+"keys": [
+"B"
+]
+},
+{
+"effects": [],
+"keyCombination": "B",
+"keys": [
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + A + A",
+"keys": [
+"Left Shift",
+"A",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Shift + A + A",
+"keys": [
+"Left Shift",
+"A",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Shift + A + A",
+"keys": [
+"Left Shift",
+"A",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Shift + A + A",
+"keys": [
+"Left Shift",
+"A",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control",
+"keys": [
+"Left Control"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + Right Shift + A",
+"keys": [
+"Left Control",
+"Right Shift",
+"A"
+]
+},
+{
+"effects": [],
+"keyCombination": "Left Control + Right Shift + A",
+"keys": [
+"Left Control",
+"Right Shift",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + A",
+"keys": [
+"Left Control",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Shift + A",
+"keys": [
+"Left Shift",
+"A"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Left Control + Right Shift + B",
+"keys": [
+"Left Control",
+"Right Shift",
+"B"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "Up",
+"keys": [
+"Up"
+]
+},
+{
+"effects": [
+"edit_noted",
+"program:actionsChanged",
+"sig:changed",
+"program:actionsChanged",
+"sig:actionChanged"
+],
+"keyCombination": "A + B",
+"keys": [
+"A",
+"B"
+]
+}
+]
+}
+]

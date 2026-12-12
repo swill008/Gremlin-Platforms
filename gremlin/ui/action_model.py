@@ -273,7 +273,7 @@ class ActionModel(QtCore.QObject):
         return sorted(filtered_names, key=lambda x: position.get(x, len(position)))
 
     @QtCore.Slot(str, result=list)
-    def getActions(self, selector: str) -> list[ActionModel]:
+    def getActions(self, selector: str) -> list[QtCore.QObject]:
         """Returns the collection of actions corresponding to the selector.
 
         Args:
@@ -282,7 +282,11 @@ class ActionModel(QtCore.QObject):
         Returns:
             List of actions corresponding to the given container
         """
-        return self._binding_model.get_child_actions(self._sequence_index, selector)
+        from gremlin.ui.rust_action_editors import qml_object
+
+        # A Rust editor goes to QML as its QObject.
+        found = self._binding_model.get_child_actions(self._sequence_index, selector)
+        return [qml_object(m) for m in found]
 
     @QtCore.Slot(str, str)
     def appendAction(self, action_name: str, selector: str) -> None:

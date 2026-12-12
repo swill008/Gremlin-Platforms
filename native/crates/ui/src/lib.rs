@@ -34,6 +34,8 @@
 //!   `whats_new_model.rs`), listed in `build.rs` `files`.
 //! - Whether to split into one crate per URI is decided when PySide6 leaves (stage I/J).
 
+pub mod action_editor_host; // H24 part b: backend and replay of the action editor models
+pub mod action_editors; // H24: the action editors' model rules
 pub mod auto_mapping_tool_window; // H18: Auto Mapping Tool lists
 pub mod binding_pages; // H24: the binding pages' row models
 pub mod calibration; // H5: Calibration window rules
@@ -107,6 +109,8 @@ pub mod drivers_model;
 pub mod hidhide_model;
 // H11 (Health window)
 #[cfg(feature = "qt")]
+mod action_editor_python;
+#[cfg(feature = "qt")]
 pub mod health_model;
 #[cfg(feature = "qt")]
 mod health_python;
@@ -130,7 +134,9 @@ pub mod auto_mapping_tool_modules;
 
 // H20 (Scripts models)
 #[cfg(feature = "qt")]
-pub mod scripts_model;
+pub mod action_editor_models;
+#[cfg(feature = "qt")]
+pub mod scripts_model; // H24 part b: the action editor models
 
 // H16 (Live Log Reader, Trace tab, Save Diagnostics, red debug mode)
 #[cfg(feature = "qt")]

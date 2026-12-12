@@ -4,8 +4,8 @@
 //! Spline and Cubic Bezier Spline), Axis Sensitivity, Dual Axis Deadzone, Merge Axis and Split Axis.
 //! Python's `min`/`max`/`clamp` NaN behaviour is kept, so results match the Python code.
 
-/// Python's `min(a, b)`: `b` only when `b < a`.
-fn py_min(a: f64, b: f64) -> f64 {
+/// Python's `min(a, b)`: `b` only when `b < a` (the one owner).
+pub fn py_min(a: f64, b: f64) -> f64 {
     if b < a {
         b
     } else {
@@ -13,8 +13,8 @@ fn py_min(a: f64, b: f64) -> f64 {
     }
 }
 
-/// Python's `max(a, b)`: `b` only when `b > a`.
-fn py_max(a: f64, b: f64) -> f64 {
+/// Python's `max(a, b)`: `b` only when `b > a` (the one owner).
+pub fn py_max(a: f64, b: f64) -> f64 {
     if b > a {
         b
     } else {
@@ -157,6 +157,14 @@ impl PiecewiseLinear {
         }
     }
 
+    /// A curve through `points` kept in the order given (an editor's list, which Python
+    /// sorts with its own stable sort: -0.0 and NaN would sort differently here).
+    pub fn from_sorted(points: &[(f64, f64)]) -> Self {
+        Self {
+            points: points.to_vec(),
+        }
+    }
+
     /// The interpolated value at `x`.
     pub fn eval(&self, x: f64) -> f64 {
         let x = curve_x(x);
@@ -190,7 +198,12 @@ pub struct CubicSpline {
 impl CubicSpline {
     /// A spline through `points` (sorted by x); at least two are needed.
     pub fn new(points: &[(f64, f64)]) -> Self {
-        let points = sorted_points(points);
+        Self::from_sorted(&sorted_points(points))
+    }
+
+    /// A spline through `points` kept in the order given (see `PiecewiseLinear::from_sorted`).
+    pub fn from_sorted(points: &[(f64, f64)]) -> Self {
+        let points = points.to_vec();
         let mut z = vec![0.0; points.len()];
         let n = points.len() - 1;
         if n >= 2 {
@@ -236,6 +249,15 @@ impl CubicSpline {
             -(h / 6.0) * (self.z[i + 1] + 2.0 * self.z[i]) + (p1.1 - p0.1) / h + (x - p0.0) * tmp;
         clamp(p0.1 + (x - p0.0) * tmp, -1.0, 1.0)
     }
+}
+
+/// Why a stale Bezier lookup could not be read (`CubicBezierSpline::eval_with_centers`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BezierEvalError {
+    /// A list index out of range.
+    IndexOutOfRange,
+    /// ZeroDivisionError.
+    ZeroDivision,
 }
 
 /// One Cubic Bezier Spline knot with its handles (`CubicBezierSpline.ControlPoint`).
@@ -308,10 +330,36 @@ impl CubicBezierSpline {
         Ok(spline)
     }
 
+    /// The spline of `controls` already sorted by x (an editor's curve): the lookup built
+    /// as `fit` does; an end point inside the curve is the error.
+    pub fn from_controls(controls: &[BezierPoint]) -> Result<Self, String> {
+        let mut spline = Self {
+            controls: Vec::new(),
+            lookup: Vec::new(),
+        };
+        spline.fit_ordered(controls.to_vec())?;
+        Ok(spline)
+    }
+
+    /// A lookup Python already built (each segment's 101 `(x, y)` points), as a Python
+    /// curve object holds it after a failed `fit` left it behind: for
+    /// [`Self::eval_with_centers`] only.
+    pub fn from_lookup(lookup: Vec<Vec<(f64, f64)>>) -> Self {
+        Self {
+            controls: Vec::new(),
+            lookup,
+        }
+    }
+
     /// `fit`: sorted by x, the lookup built; nothing changes when it fails.
     fn fit(&mut self) -> Result<(), String> {
         let mut ordered = self.controls.clone();
         ordered.sort_by(|a, b| a.center.0.total_cmp(&b.center.0));
+        self.fit_ordered(ordered)
+    }
+
+    /// The lookup of `ordered` (kept in the order given); nothing changes when it fails.
+    fn fit_ordered(&mut self, ordered: Vec<BezierPoint>) -> Result<(), String> {
         let mut lookup = Vec::new();
         for pair in ordered.windows(2) {
             let (Some(right), Some(left)) = (pair[0].handle_right, pair[1].handle_left) else {
@@ -361,6 +409,55 @@ impl CubicBezierSpline {
             );
         }
         Ok(())
+    }
+
+    /// `__call__` as Python runs it when the control points are not the ones the lookup was
+    /// built from (a failed `fit` leaves the lookup behind): the segment is found among
+    /// `centers` (the current control points' x, in list order) and read from this lookup.
+    /// Python's list indexing: a segment past the lookup is an IndexError.
+    pub fn eval_with_centers(&self, centers: &[f64], x: f64) -> Result<f64, BezierEvalError> {
+        let x = curve_x(x);
+        let (Some(first), Some(last)) = (centers.first(), centers.last()) else {
+            return Err(BezierEvalError::IndexOutOfRange);
+        };
+        let lookup_len = self.lookup.len() as i64;
+        let index: i64 = if *first > x {
+            0
+        } else if *last < x {
+            lookup_len - 1
+        } else {
+            let mut index = 0;
+            for pair in centers.windows(2) {
+                if pair[0] <= x && x <= pair[1] {
+                    break;
+                }
+                index += 1;
+            }
+            index
+        };
+        let index = if index < 0 { index + lookup_len } else { index };
+        let Some(segment) = usize::try_from(index).ok().and_then(|i| self.lookup.get(i)) else {
+            return Err(BezierEvalError::IndexOutOfRange);
+        };
+        let (mut lo, mut hi) = (0, segment.len() - 1);
+        while hi - lo != 1 {
+            let center = lo + (hi - lo) / 2;
+            if segment[center].0 < x {
+                lo = center;
+            } else {
+                hi = center;
+            }
+        }
+        let (low, high) = (segment[lo], segment[hi]);
+        let dx = high.0 - low.0;
+        if dx == 0.0 {
+            return Err(BezierEvalError::ZeroDivision);
+        }
+        Ok(clamp(
+            low.1 + (x - low.0) * ((high.1 - low.1) / dx),
+            -1.0,
+            1.0,
+        ))
     }
 
     /// The value at `x`; `None` where Python raises ZeroDivisionError.

@@ -19,6 +19,7 @@ from xml.etree import ElementTree
 import pytest
 import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
+from rust_response_curve import editor as _ed  # pyright: ignore[reportMissingImports]
 
 from action_plugins.response_curve import (
     ResponseCurveData,
@@ -141,7 +142,7 @@ def test_chosen_point_on_bezier_end_point_keeps_it_at_the_edge() -> None:
     m.selectedPoint = 0
     # Old code: AttributeError in spline._value_at_t, curve half-built.
     m.updateSelectedPoint(0.1, 0.2)
-    curve = m._data.curve
+    curve = m.action_data.curve
     assert _centers(curve)[0] == pytest.approx((-1.0, 0.2))
     assert len(curve.control_points()) == 3
     for x in _XS:
@@ -154,12 +155,12 @@ def test_chosen_point_on_bezier_end_point_keeps_it_at_the_edge() -> None:
 
 def test_set_control_point_on_bezier_moves_the_center() -> None:
     m = _bezier_model()
-    before = m._data.curve(0.0)
+    before = m.action_data.curve(0.0)
     m.setControlPoint(0.0, 0.5, 1, False)
     # Old code wrote .x/.y the Bezier ignores (or raised).
-    assert _centers(m._data.curve)[1] == pytest.approx((0.0, 0.5))
-    assert m._data.curve(0.0) == pytest.approx(0.5, abs=1e-3)
-    assert m._data.curve(0.0) != before
+    assert _centers(m.action_data.curve)[1] == pytest.approx((0.0, 0.5))
+    assert m.action_data.curve(0.0) == pytest.approx(0.5, abs=1e-3)
+    assert m.action_data.curve(0.0) != before
 
 
 def test_point_cannot_pass_its_neighbour() -> None:
@@ -171,12 +172,12 @@ def test_point_cannot_pass_its_neighbour() -> None:
         m = _model(curve)
         m.selectedPoint = 1
         m.updateSelectedPoint(0.9, 0.0)
-        xs = [p[0] for p in _centers(m._data.curve)]
+        xs = [p[0] for p in _centers(m.action_data.curve)]
         assert xs == sorted(xs)
         assert xs[1] < 0.4
         assert xs[0] == -1.0 and xs[-1] == 1.0
         for x in _XS:
-            assert math.isfinite(m._data.curve(x))
+            assert math.isfinite(m.action_data.curve(x))
 
 
 @pytest.mark.parametrize("kind", [spline.PiecewiseLinear, spline.CubicSpline])
@@ -184,7 +185,7 @@ def test_chosen_point_end_points_stay_at_the_edge(kind: type) -> None:
     m = _model(kind([(-1.0, -1.0), (0.0, 0.0), (1.0, 1.0)]))
     m.selectedPoint = 0
     m.updateSelectedPoint(0.1, 0.2)
-    assert _centers(m._data.curve)[0] == pytest.approx((-1.0, 0.2))
+    assert _centers(m.action_data.curve)[0] == pytest.approx((-1.0, 0.2))
 
 
 def test_symmetric_bezier_mirror_end_point_stays_at_the_edge() -> None:
@@ -193,7 +194,7 @@ def test_symmetric_bezier_mirror_end_point_stays_at_the_edge() -> None:
     m = _model(curve)
     m.selectedPoint = 0
     m.updateSelectedPoint(0.5, -0.6)
-    c = _centers(m._data.curve)
+    c = _centers(m.action_data.curve)
     assert c[0] == pytest.approx((-1.0, -0.6))
     assert c[-1] == pytest.approx((1.0, 0.6))
 
@@ -227,7 +228,7 @@ def test_type_change_gives_new_point_objects_with_handles() -> None:
 def test_replaced_curve_gives_new_point_objects() -> None:
     m = _model(spline.PiecewiseLinear([(-1.0, -1.0), (1.0, 1.0)]))
     old = list(m.controlPoints)
-    m._data.curve = spline.bezier_through([(-1.0, -1.0), (1.0, 1.0)])
+    m.action_data.curve = spline.bezier_through([(-1.0, -1.0), (1.0, 1.0)])
     m.redrawElements()
     new = list(m.controlPoints)
     assert all(p.hasHandles for p in new)
@@ -298,7 +299,7 @@ def test_picking_a_curve_type_loads_the_default_s(name: str) -> None:
         spline.CubicSpline if name == "Piecewise Linear" else spline.PiecewiseLinear
     )
     m.curveType = name
-    curve = m._data.curve
+    curve = m.action_data.curve
     assert m.curveType == name
     for x in (-1.0, -0.5, 0.0, 0.5, 1.0):
         assert curve(x) == pytest.approx(0.5 * x + 0.5 * x**3, abs=1e-3)
@@ -309,7 +310,7 @@ def test_picking_a_curve_type_loads_the_default_s(name: str) -> None:
 def test_default_piecewise_linear_has_corners_and_five_points() -> None:
     m = _shaped_model(spline.CubicSpline)
     m.curveType = "Piecewise Linear"
-    curve = m._data.curve
+    curve = m.action_data.curve
     assert _centers(curve) == [
         (-1.0, -1.0),
         (-0.5, -0.3125),
@@ -324,25 +325,26 @@ def test_default_piecewise_linear_has_corners_and_five_points() -> None:
 def test_default_cubic_spline_has_five_points() -> None:
     m = _shaped_model()
     m.curveType = "Cubic Spline"
-    assert len(_centers(m._data.curve)) == 5
+    assert len(_centers(m.action_data.curve)) == 5
     assert m.selectedPoint == 2
 
 
 def test_default_bezier_has_three_points_with_handles() -> None:
     m = _shaped_model()
     m.curveType = "Cubic Bezier Spline"
-    cps = m._data.curve.control_points()
+    cps = m.action_data.curve.control_points()
     assert len(cps) == 3
     assert cps[0].handle_right is not None and cps[1].handle_left is not None
     assert cps[1].handle_right is not None and cps[2].handle_left is not None
     assert all(p.hasHandles for p in m.controlPoints)
     assert m.selectedPoint == 1
     # Slope 0.5 at the middle, 2.0 at the ends: the same S exactly.
-    assert (m._data.curve(0.01) - m._data.curve(-0.01)) / 0.02 == pytest.approx(
+    curve = m.action_data.curve
+    assert (curve(0.01) - curve(-0.01)) / 0.02 == pytest.approx(
         0.5, abs=1e-2
     )
     for x in _XS:
-        assert m._data.curve(x) == pytest.approx(0.5 * x + 0.5 * x**3, abs=1e-3)
+        assert m.action_data.curve(x) == pytest.approx(0.5 * x + 0.5 * x**3, abs=1e-3)
 
 
 def test_type_change_keeps_symmetric_and_traces() -> None:
@@ -377,7 +379,7 @@ def test_type_change_is_one_undo_step_in_the_sensitivity_window(
     layout, _profile = page
     window = _window(layout)
     window.setKind("normal", "advanced")
-    editor = window.normalCurveEditor
+    editor = _ed(window.normalCurveEditor)
     for y in (0.3, 0.25, 0.2):
         editor.setControlPoint(0.0, y, 1, False)
     window.commitStep()
@@ -386,12 +388,12 @@ def test_type_change_is_one_undo_step_in_the_sensitivity_window(
     editor.curveType = "Cubic Spline"
     window.commitStep()
     assert len(_centers(window._advanced["normal"].curve)) == 5
-    assert window.normalCurveEditor.curveType == "Cubic Spline"
+    assert _ed(window.normalCurveEditor).curveType == "Cubic Spline"
     window.undo()
     assert _centers(window._advanced["normal"].curve) == pytest.approx(shaped)
-    assert window.normalCurveEditor.curveType == "Cubic Bezier Spline"
+    assert _ed(window.normalCurveEditor).curveType == "Cubic Bezier Spline"
     window.redo()
-    assert window.normalCurveEditor.curveType == "Cubic Spline"
+    assert _ed(window.normalCurveEditor).curveType == "Cubic Spline"
 
 
 def test_picking_a_type_ends_the_step_once() -> None:
@@ -422,12 +424,12 @@ def test_reset_to_default_restores_the_types_s(
     m.isSymmetric = True
     m.deadzone.low = -0.9
     m.selectedPoint = 0
-    old = m._data.curve
+    old = m.action_data.curve
     signals: list[str] = []
     m.curveChanged.connect(lambda: signals.append("curve"))
     m.controlPointChanged.connect(lambda: signals.append("points"))
     m.resetToDefault()
-    curve = m._data.curve
+    curve = m.action_data.curve
     assert curve is not old
     assert m.curveType == name
     assert m.isSymmetric is True
@@ -450,7 +452,7 @@ def test_missed_press_names_the_nearest(
         "press missed at (0.100, 0.000); nearest point 1 at (0.000, 0.000), 20 px",
     )
     m.curveType = "Cubic Bezier Spline"
-    cps = m._data.curve.control_points()
+    cps = m.action_data.curve.control_points()
     h = cps[1].handle_right
     m.traceMissedPress(h.x + 0.05, h.y)
     assert traced_lines[-1][1] == (
@@ -494,26 +496,26 @@ def _shaped_bezier_model() -> ResponseCurveModel:
     m = _shaped_model(spline.CubicSpline)
     m.curveType = "Cubic Bezier Spline"
     m.setControlPoint(0.0, 0.4, 1, False)
-    assert m._data.curve(0.0) == pytest.approx(0.4, abs=1e-6)
+    assert m.action_data.curve(0.0) == pytest.approx(0.4, abs=1e-6)
     return m
 
 
 def test_switching_back_gives_the_shaped_curve() -> None:
     m = _shaped_bezier_model()
-    shaped = _centers(m._data.curve)
+    shaped = _centers(m.action_data.curve)
     m.curveType = "Cubic Spline"
     # Cubic Spline was shaped (the hump) before: it comes back as such.
-    assert m._data.curve(0.0) == pytest.approx(0.8, abs=1e-6)
+    assert m.action_data.curve(0.0) == pytest.approx(0.8, abs=1e-6)
     m.curveType = "Cubic Bezier Spline"
-    assert _centers(m._data.curve) == pytest.approx(shaped)
-    assert m._data.curve(0.0) == pytest.approx(0.4, abs=1e-6)
+    assert _centers(m.action_data.curve) == pytest.approx(shaped)
+    assert m.action_data.curve(0.0) == pytest.approx(0.4, abs=1e-6)
     assert all(p.hasHandles for p in m.controlPoints)
 
 
 def test_unedited_type_gives_its_default() -> None:
     m = _shaped_bezier_model()
     m.curveType = "Piecewise Linear"
-    assert _centers(m._data.curve) == [
+    assert _centers(m.action_data.curve) == [
         (-1.0, -1.0),
         (-0.5, -0.3125),
         (0.0, 0.0),
@@ -541,13 +543,13 @@ def test_reset_to_default_drops_the_kept_copy() -> None:
     m.curveType = "Cubic Spline"
     m.curveType = "Cubic Bezier Spline"
     for x in _XS:
-        assert m._data.curve(x) == pytest.approx(0.5 * x + 0.5 * x**3, abs=1e-3)
+        assert m.action_data.curve(x) == pytest.approx(0.5 * x + 0.5 * x**3, abs=1e-3)
     assert "Cubic Bezier Spline" in m.keptCurves()
     m.curveType = "Cubic Spline"
     m.resetToDefault()
     m.curveType = "Cubic Bezier Spline"
     m.curveType = "Cubic Spline"
-    assert m._data.curve(0.0) == pytest.approx(0.0, abs=1e-6)
+    assert m.action_data.curve(0.0) == pytest.approx(0.0, abs=1e-6)
 
 
 def test_kept_copies_are_independent() -> None:
@@ -558,11 +560,11 @@ def test_kept_copies_are_independent() -> None:
     m.setControlPoint(0.0, -0.2, 1, False)
     m.curveType = "Cubic Spline"
     m.curveType = "Cubic Bezier Spline"
-    assert m._data.curve(0.0) == pytest.approx(-0.2, abs=1e-6)
+    assert m.action_data.curve(0.0) == pytest.approx(-0.2, abs=1e-6)
     kept = m.keptCurves()
     kept["Cubic Bezier Spline"].control_points()[1].center.y = 0.9
-    assert m._data.curve(0.0) == pytest.approx(-0.2, abs=1e-6)
-    assert kept["Cubic Bezier Spline"] is not m._data.curve
+    assert m.action_data.curve(0.0) == pytest.approx(-0.2, abs=1e-6)
+    assert kept["Cubic Bezier Spline"] is not m.action_data.curve
 
 
 def test_kept_curves_restore_round_trip() -> None:
@@ -579,7 +581,7 @@ def test_kept_curves_restore_round_trip() -> None:
     m.restoreKept(snapshot)
     snapshot["Cubic Bezier Spline"].control_points()[1].center.y = 0.9
     m.curveType = "Cubic Bezier Spline"
-    assert m._data.curve(0.0) == pytest.approx(0.4, abs=1e-6)
+    assert m.action_data.curve(0.0) == pytest.approx(0.4, abs=1e-6)
     assert m.keptCurves()["Cubic Spline"](0.0) == pytest.approx(0.8, abs=1e-6)
 
 
@@ -587,10 +589,11 @@ def test_xml_holds_only_the_selected_curve() -> None:
     m = _shaped_bezier_model()
     m.curveType = "Cubic Spline"
     m.curveType = "Piecewise Linear"
-    xml = m._data._to_xml()
+    xml = m.action_data._to_xml()
     text = ElementTree.tostring(xml, encoding="unicode")
     assert len(m.keptCurves()) == 3
     assert "PiecewiseLinear" in text
     assert "Bezier" not in text and "CubicSpline" not in text
     assert len(xml.findall("control-points")) == 1
-    assert len(xml.findall("control-points/property")) == len(_centers(m._data.curve))
+    centers = _centers(m.action_data.curve)
+    assert len(xml.findall("control-points/property")) == len(centers)

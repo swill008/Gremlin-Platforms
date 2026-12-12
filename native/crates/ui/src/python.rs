@@ -1715,7 +1715,7 @@ struct PyLibraryBackend {
     backend: Py<PyAny>,
 }
 
-fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
+pub(crate) fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
     use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
     use serde_json::Value as J;
     if obj.is_none() {
@@ -1749,7 +1749,7 @@ fn json_of_py(obj: &Bound<'_, PyAny>) -> serde_json::Value {
     }
 }
 
-fn py_of_json(py: Python<'_>, value: &serde_json::Value) -> PyResult<Py<PyAny>> {
+pub(crate) fn py_of_json(py: Python<'_>, value: &serde_json::Value) -> PyResult<Py<PyAny>> {
     use pyo3::types::PyBool;
     use serde_json::Value as J;
     Ok(match value {
@@ -4861,5 +4861,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
     crate::binding_pages::keyboard_python::register(m)?;
     crate::binding_pages::logical_python::register(m)?; // H24 part b: Logical Device page
+    crate::action_editor_python::register(m)?; // H24 part b: action editor models
     Ok(())
 }
