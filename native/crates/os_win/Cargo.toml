@@ -21,6 +21,8 @@ disallowed_methods = "warn"
 gremlin_core = { path = "../core" }
 getrandom.workspace = true
 log.workspace = true
+mdns-sd.workspace = true
+rodio.workspace = true
 serde_json.workspace = true
 windows.workspace = true
 

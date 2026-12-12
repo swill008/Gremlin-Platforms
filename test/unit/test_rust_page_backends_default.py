@@ -9,7 +9,6 @@ gave. Before the port the Python models worked wherever their QML loaded."""
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -58,13 +57,14 @@ APP_EXPLICIT = {"install_hardware_layout"}
 
 
 def _run() -> dict[str, str]:
+    import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
     with tempfile.TemporaryDirectory() as home:
         env = dict(os.environ, USERPROFILE=home, QT_QPA_PLATFORM="offscreen",
                    PYTHONUNBUFFERED="1")
-        done = subprocess.run(
+        done = proc_tree.run(
             [sys.executable, "-c",
              SCRIPT.format(root=str(ROOT), test=str(ROOT / "test"))],
-            env=env, cwd=ROOT, capture_output=True, text=True, timeout=120,
+            env=env, cwd=ROOT, text=True, timeout=120,
         )
     lines = dict(
         line.split(" ", 1) for line in done.stdout.splitlines() if " " in line

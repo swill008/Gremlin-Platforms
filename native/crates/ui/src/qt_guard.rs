@@ -79,7 +79,7 @@ fn normalise_path(path: &str) -> String {
 }
 
 /// The Qt this code is bound to, read through the C++ shim.
-#[cfg(feature = "qt")]
+#[cfg(feature = "qt_base")]
 pub fn rust_qt() -> RustQt {
     RustQt {
         built: gremlin_ui_shim::qt_build_version(),
@@ -184,8 +184,8 @@ mod tests {
         );
     }
 
-    /// Feature `qt`: the shim reads the bound Qt (needs the Qt DLL folder on PATH).
-    #[cfg(feature = "qt")]
+    /// Feature `qt_base`: the shim reads the bound Qt (needs the Qt DLL folder on PATH).
+    #[cfg(feature = "qt_base")]
     #[test]
     fn rust_qt_reads_the_bound_qt() {
         let qt = rust_qt();

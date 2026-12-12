@@ -32,9 +32,11 @@ pub mod log;
 pub mod module_file_io;
 pub mod module_store;
 pub mod modules;
+pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
 pub mod osc;
 pub mod osc_rows;
 pub mod output;
+pub mod owners; // J0: the file owner traits (one writer per file)
 pub mod profile_model;
 pub mod profile_xml;
 pub mod py_repr;
