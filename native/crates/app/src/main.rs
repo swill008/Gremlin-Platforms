@@ -8,6 +8,11 @@
 
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
 #[cfg_attr(
     not(test),

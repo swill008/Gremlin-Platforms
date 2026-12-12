@@ -1520,7 +1520,7 @@ fn roots_of<'a>(inputs: impl IntoIterator<Item = &'a Input>) -> Vec<String> {
 }
 
 /// `parse_guid(text)` as the model's normalised id (None: not a UUID).
-fn parse_guid(text: &str) -> Option<String> {
+pub fn parse_guid(text: &str) -> Option<String> {
     let n = normalize_uuid(text);
     let ok = n.len() == 36
         && n.bytes().enumerate().all(|(i, c)| {
@@ -3325,7 +3325,7 @@ mod new_device;
 mod undo;
 pub(crate) mod xml_error;
 
-pub use describe::{driver_notes, needs};
+pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
 pub use undo::{ImportUndo, LastImport, UndoOutcome};
