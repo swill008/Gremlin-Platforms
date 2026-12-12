@@ -53,11 +53,30 @@ pub fn device_dir(folder: &Path, ctx: &DeviceContext, name: &str, guid: &str) ->
 }
 
 /// `store._key_dir(key)`: an id key as a folder name (":" can't be in one).
-fn key_dir(key: &str) -> String {
+pub(crate) fn key_dir(key: &str) -> String {
     let text = key.replace(':', "_");
     let text = text.trim();
     let text = if text.is_empty() { "device" } else { text };
     text.chars().take(NAME_LIMIT).collect()
+}
+
+/// `store.edit_temp_dir(name, guid, owner)`: an edit's temporary folder (07 S107):
+/// `cache/edit/<id key>` for the Device Mapping Editor, `cache/edit-<owner>/<id key>` for
+/// another window. Keyed by id, so a rename can't race it.
+pub fn edit_temp_dir(
+    folder: &Path,
+    ctx: &DeviceContext,
+    name: &str,
+    guid: &str,
+    owner: &str,
+) -> PathBuf {
+    let key = ctx.id_key(name, &ctx.lookup_guid(name, guid));
+    let base = if owner.is_empty() {
+        "edit".to_owned()
+    } else {
+        format!("edit-{owner}")
+    };
+    folder.join("cache").join(base).join(key_dir(&key))
 }
 
 /// `store._edit_dirs(name, guid)`: every window's edit folder of the device.
