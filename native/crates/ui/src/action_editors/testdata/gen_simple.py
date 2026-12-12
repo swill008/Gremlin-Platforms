@@ -431,7 +431,6 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
             try:
                 if op[1] == "setLogicalInputIdentifier":
                     import dill
-
                     from gremlin.ui.device import InputIdentifier
 
                     model.logicalInputIdentifier = InputIdentifier(
