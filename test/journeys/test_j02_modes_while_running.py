@@ -77,7 +77,7 @@ def story(j: Journey) -> None:
         j.press(stick, 2, False)
         return j.await_value(current, expected)
 
-    j.backend.uiState.setCurrentMode("Default")
+    j.backend.ui_state.setCurrentMode("Default")
     j.backend.toggleActiveState()
     out["running"] = j.await_run(True)
     out["start"] = current()

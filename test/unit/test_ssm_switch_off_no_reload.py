@@ -27,6 +27,7 @@ import dill
 from gremlin import clock, device_initialization, event_handler, input_cache
 from gremlin import device_disable as dd
 from test import fake_hardware
+from test.unit.backend_fakes import call
 from test.unit.test_ssm_disable import PAD, FakeConn, FakeWindows
 
 _STICK = dill.GUID(fake_hardware.raw_guid(is_virtual=False)).uuid
@@ -83,8 +84,6 @@ def wired(
     """The real device list re-read with the stick unplugged, the real
     Backend._device_change (Reload, profile running) and another listener
     on the same signal."""
-    from gremlin.ui import backend as backend_mod
-
     calls: list[bool] = []
     others: list[bool] = []
 
@@ -99,7 +98,7 @@ def wired(
     )
 
     def backend_slot() -> None:
-        backend_mod.Backend.klass._device_change(stub)
+        call(stub, "_device_change")
 
     def other_slot() -> None:
         others.append(True)

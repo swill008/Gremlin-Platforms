@@ -96,16 +96,13 @@ def test_the_uid_wins_over_the_number(rows: object) -> None:
 
 def test_the_label_is_the_shared_rows_address(rows: object) -> None:
     from gremlin.osc_persist import osc_label
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
     rows.create(_B, "/fire")  # type: ignore[attr-defined]
     assert osc_label(_B, 1) == "OSC - /fire"
     assert osc_label(_B, 4) == "OSC - Button 4"
-    ident = InputIdentifier()
-    ident.device_guid = OSC_DEVICE_UUID
-    ident.input_type = _B
-    ident.input_id = 1
-    assert ident.label == "OSC - /fire"
+    ident = input_identifier.make(OSC_DEVICE_UUID, _B, 1)
+    assert input_identifier.label(ident) == "OSC - /fire"
 
 
 # --- the profile check --------------------------------------------------------

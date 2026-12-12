@@ -370,7 +370,7 @@ pub fn utf8_error_text(bytes: &[u8]) -> Option<String> {
 // ---- What Python reads --------------------------------------------------------------
 
 const INT_PREFIX: &str = "\u{0}py-int:";
-const SURROGATE_PREFIX: &str = "\u{0}py-surrogate:";
+pub const SURROGATE_PREFIX: &str = "\u{0}py-surrogate:";
 
 /// `NaN`, `Infinity` and `-Infinity`, with the text that holds each.
 const NON_FINITE: [(&str, &str); 3] = [

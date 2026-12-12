@@ -73,11 +73,14 @@ def story(j: Journey) -> None:
     )
     # Both axes recorded as the Rec buttons do (the selected input).
     merge = j.pane_actions(catalog)[1]
-    current = j.backend.uiState.currentInput
+    current = j.backend.ui_state.currentInput
     merge.firstAxis = current
     merge.secondAxis = current
     j.QTest.qWait(400)
-    out["labels"] = [merge.firstAxis.label, merge.secondAxis.label]
+    out["labels"] = [
+        merge.firstAxis.property("label"),
+        merge.secondAxis.property("label"),
+    ]
     out["page-width"] = page.width()
     out["pane-units"] = j.ev("paneUnits", page)
     out["wide"] = next(

@@ -19,7 +19,6 @@ import pytest
 from PySide6 import QtCore, QtGui
 
 from gremlin import util
-from gremlin.ui import backend
 
 _ROOT = pathlib.Path(__file__).parents[2]
 
@@ -54,10 +53,11 @@ def test_the_actions_open_those_folders(
     opened: list[str], monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
     monkeypatch.setattr(util, "data_folder", lambda: str(tmp_path))
-    # The class behind the one shared Backend (no window needed).
-    klass = backend.Backend.klass
-    klass.openProgramFolder(None)  # type: ignore[arg-type]
-    klass.openDataFolder(None)  # type: ignore[arg-type]
+    from test.unit.backend_fakes import fake_backend
+
+    be = fake_backend()
+    be.openProgramFolder()
+    be.openDataFolder()
     assert [pathlib.Path(p) for p in opened] == [_ROOT.resolve(), tmp_path]
 
 

@@ -16,7 +16,12 @@ import pytest
 from gremlin import config
 from gremlin.ui import backend
 
-_AUTOLOAD: Any = backend.Backend.klass._active_process_changed_cb
+
+def _AUTOLOAD(stub: Any, path: str) -> None:  # noqa: N802, ANN401
+    """The real Backend's auto-load for a program coming to the front."""
+    from test.unit.backend_fakes import call
+
+    call(stub, "_active_process_changed_cb", path)
 _ACTION = ("profile", "automation", "no-profile-action")
 _DEFAULT = ("profile", "automation", "default-profile")
 

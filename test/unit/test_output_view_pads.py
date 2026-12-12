@@ -104,7 +104,7 @@ def test_button_grid_uses_columns_and_width() -> None:
 @pytest.fixture
 def view_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """An empty modules folder of its own; History in the temporary folder."""
-    from gremlin import history, history_modules
+    from gremlin import history
     from gremlin.modules import registry, store
 
     qt_app.app()
@@ -113,7 +113,6 @@ def view_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(store, "folder", lambda: modules)
     monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
     monkeypatch.setattr(history, "_pruned", True)
-    monkeypatch.setattr(history_modules, "_last_pictures", {})
     registry._cache.clear()
     return modules
 

@@ -28,7 +28,7 @@ from pathlib import Path
 import pytest
 import rust_history as history_model  # pyright: ignore[reportMissingImports]  (test/)
 
-from gremlin import history, history_modules, history_profile, history_restore, util
+from gremlin import history, history_profile, history_restore, util
 from gremlin.modules import store as module_store
 from test.unit import test_stage1_modules
 from test.unit._device_folders import ensure_dir, picture_file, put_picture
@@ -43,7 +43,6 @@ def hist(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Path]:
     monkeypatch.setattr(history, "folder", lambda: folder)
     monkeypatch.setattr(history, "_pruned", True)
     monkeypatch.setattr(history, "_kept_now", set(), raising=False)
-    monkeypatch.setattr(history_modules, "_last_pictures", {})
     yield folder
     test_stage1_modules.settle_history()
 

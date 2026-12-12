@@ -100,13 +100,15 @@ def _set_identifier(rec: _Record, address: int) -> bool:
     identifier the editor's rule does not take; whether the target changed."""
     data: Any = rec.data
     identifier = _object(address)
+    if identifier is None:
+        return False  # no identifier given: nothing to take
     current = input_identifier.make(
         LogicalDevice().device_guid,
         data.logical_input_type,
         data.logical_input_id,
         parent=rec.qobject,
     )
-    if current != identifier:
+    if not input_identifier.same(current, identifier):
         _guid, kind, ident = input_identifier.fields(identifier)  # type: ignore[arg-type]
         data.logical_input_id = ident
         data.logical_input_type = kind

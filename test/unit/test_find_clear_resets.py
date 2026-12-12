@@ -61,7 +61,7 @@ def story(j: Journey) -> None:
     j.map_button(uid, 1, mode, 1)
     j.map_button(uid, 2, mode, 2)
     j.settle()
-    ui = j.backend.uiState
+    ui = j.backend.ui_state
     ui.setCurrentDevice(str(uid))
     ui.setCurrentTab("physical")
     ui.setCurrentRoom("settings")

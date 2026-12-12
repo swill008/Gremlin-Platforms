@@ -40,7 +40,7 @@ from _harness import (  # noqa: E402  # pyright: ignore[reportMissingImports]
 def _page(j: Journey) -> Any:  # noqa: ANN401
     """Opens the OSC page; returns the page item."""
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
-    j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
+    j.wait_until(lambda: j.backend.ui_state.currentTab == "osc", "the OSC page")
 
     def find() -> Any:  # noqa: ANN401
         for item in j.walk(j.win.contentItem()):
@@ -56,7 +56,7 @@ def _page(j: Journey) -> Any:  # noqa: ANN401
 def _leave_and_back(j: Journey) -> Any:  # noqa: ANN401
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(
-        lambda: j.backend.uiState.currentTab == "keyboard", "the Keyboard page"
+        lambda: j.backend.ui_state.currentTab == "keyboard", "the Keyboard page"
     )
     j.settle()
     return _page(j)

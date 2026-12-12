@@ -56,12 +56,12 @@ def _release(obj: object) -> None:
 
 
 def test_an_axis_label_uses_the_axis_name(stick: dict[str, Any]) -> None:
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
     stick["mode"] = "Numerical"
-    ident = InputIdentifier(_GUID, InputType.JoystickAxis, 1)
+    ident = input_identifier.make(_GUID, InputType.JoystickAxis, 1)
     try:
-        assert ident.label == "Stick - X Axis"
+        assert input_identifier.label(ident) == "Stick - X Axis"
     finally:
         _release(ident)
 
@@ -69,16 +69,16 @@ def test_an_axis_label_uses_the_axis_name(stick: dict[str, Any]) -> None:
 def test_the_device_database_name_shows_when_input_names_asks(
     stick: dict[str, Any],
 ) -> None:
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
-    ident = InputIdentifier(_GUID, InputType.JoystickAxis, 1)
+    ident = input_identifier.make(_GUID, InputType.JoystickAxis, 1)
     try:
-        assert ident.label == "Stick - Pitch"
+        assert input_identifier.label(ident) == "Stick - Pitch"
         stick["mode"] = "Numerical and Label"
-        assert ident.label == "Stick - X Axis - Pitch"
+        assert input_identifier.label(ident) == "Stick - X Axis - Pitch"
         # An input the database doesn't name keeps the plain name.
-        other = InputIdentifier(_GUID, InputType.JoystickButton, 3)
-        assert other.label == "Stick - Button 3"
+        other = input_identifier.make(_GUID, InputType.JoystickButton, 3)
+        assert input_identifier.label(other) == "Stick - Button 3"
         _release(other)
     finally:
         _release(ident)
@@ -108,17 +108,17 @@ def test_an_open_editor_follows_an_input_names_change(
     read again."""
     from gremlin import device_aliases
     from gremlin.signal import signal
-    from gremlin.ui.device import InputIdentifier
+    from gremlin.ui import input_identifier
 
     assert device_aliases.watch_names() is not None
     signal.configChanged.emit()  # settle the announced state
     qtbot.wait(10)
-    ident = InputIdentifier(_GUID, InputType.JoystickAxis, 1)
+    ident = input_identifier.make(_GUID, InputType.JoystickAxis, 1)
     try:
-        assert ident.label == "Stick - Pitch"
+        assert input_identifier.label(ident) == "Stick - Pitch"
         stick["mode"] = "Numerical"
-        with qtbot.waitSignal(ident.changed, timeout=2000):
+        with qtbot.waitSignal(input_identifier.changed_signal(ident), timeout=2000):
             signal.configChanged.emit()
-        assert ident.label == "Stick - X Axis"
+        assert input_identifier.label(ident) == "Stick - X Axis"
     finally:
         _release(ident)

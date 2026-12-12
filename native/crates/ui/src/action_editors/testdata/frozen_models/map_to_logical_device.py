@@ -20,7 +20,7 @@ from gremlin.ui.action_model import (
     ActionModel,
     SequenceIndex,
 )
-from gremlin.ui.device import InputIdentifier
+from test.unit.frozen_input_identifier import InputIdentifier
 
 if TYPE_CHECKING:
     from gremlin.base_classes import AbstractActionData
@@ -114,7 +114,7 @@ class MapToLogicalDeviceModel(ActionModel):
         self.buttonInvertedChanged.emit()
 
     logicalInputIdentifier = QtCore.Property(
-        InputIdentifier,
+        QtCore.QObject,
         fget=_get_logical_input_identifier,
         fset=_set_logical_input_identifier,
         notify=logicalInputIdentifierChanged,

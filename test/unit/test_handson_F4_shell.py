@@ -104,7 +104,7 @@ def _keyboard_pane(j: Journey) -> object:
     import rust_keyboard_layout  # pyright: ignore[reportMissingImports]  (test/)
     import rust_listener  # pyright: ignore[reportMissingImports]  (test/)
 
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(lambda: j.ev("keyboardPane()"), "the Keyboard page item")

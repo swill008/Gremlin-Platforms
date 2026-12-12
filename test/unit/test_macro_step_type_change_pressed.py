@@ -20,7 +20,7 @@ from PySide6 import QtCore
 
 from gremlin.logical_device import LogicalDevice
 from gremlin.types import Event, InputType
-from gremlin.ui.device import InputIdentifier
+from gremlin.ui import input_identifier
 
 A = InputType.JoystickAxis
 B = InputType.JoystickButton
@@ -73,7 +73,7 @@ def test_logical_device_step_changed_to_a_button_is_pressed() -> None:
         action = LogicalDeviceAction(A, axis.id, 0.0)
         model = rust_macro.step_model(action)
         _KEEP.append(model)
-        model.logicalInputIdentifier = InputIdentifier(
+        model.logicalInputIdentifier = input_identifier.make(
             LogicalDevice.device_guid, B, button.id
         )
         assert action.input_type == B

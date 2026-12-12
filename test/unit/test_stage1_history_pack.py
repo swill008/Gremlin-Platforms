@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import json
 import re
-import threading
 import uuid
 import zipfile
 from collections.abc import Iterator
@@ -132,27 +131,33 @@ def vjoy_targets(profile: Profile) -> list[tuple[int, int]]:
 def test_reading_history_while_the_writer_works_keeps_its_work_on_the_writer(
     folder: Path,
 ) -> None:
-    started, release = threading.Event(), threading.Event()
-    ran_on: list[str] = []
-
-    def slow() -> None:
-        started.set()
-        release.wait(10.0)
-
-    def compare() -> None:
-        ran_on.append(threading.current_thread().name)
-        history.write_now("settings", "Changed an option", {}, 1, 2)
-
-    history.later(slow)
-    assert started.wait(10.0)
-    history.later(compare)
-    try:
-        history.entries()  # the History window opening (UI thread)
-    finally:
-        release.set()
+    """S23: comparing a save runs on the History writer; the History window
+    opening (UI thread) waits for it and reads what it wrote."""
+    _busy_profile_save(folder)
+    history.record("settings", "Changed an option", {}, 1, 2)
+    found = history.entries()  # the History window opening (UI thread)
+    titles = [e["title"] for e in found]
+    assert "Changed an option" in titles
+    assert any(t.startswith("Saved busy.xml (120 inputs") for t in titles)
     settle_history()
-    # S23: comparing and picture copies run on the History thread.
-    assert ran_on and ran_on[0].endswith("History")
+
+
+def _busy_profile_save(folder: Path) -> None:
+    """Queues a profile save with many inputs: the writer is busy comparing it
+    for a while (what an earlier save does)."""
+    from gremlin import history_profile
+
+    inputs = "".join(
+        f"<input><device-id>{{00000000-0000-0000-0000-{i:012d}}}</device-id>"
+        f"<input-type>button</input-type><input-id>{i}</input-id>"
+        "<mode>Default</mode></input>"
+        for i in range(120)
+    )
+    history_profile.record_save(
+        folder / "busy.xml",
+        "<profile><inputs/></profile>",
+        f"<profile><inputs>{inputs}</inputs></profile>",
+    )
 
 
 def _photo_node(ref: str) -> dict:
@@ -166,23 +171,13 @@ def test_a_saves_before_picture_is_the_picture_it_had(folder: Path) -> None:
     path = write_module(
         folder, "pjoy_pro", stick_doc(nodes=[_photo_node("pictures/photo.png")])
     )
-    started, release = threading.Event(), threading.Event()
-
-    def busy() -> None:
-        started.set()
-        release.wait(10.0)
-
-    history.later(busy)  # the writer is busy with an earlier save
-    assert started.wait(10.0)
-    try:
-        doc = stick_doc(
-            nodes=[_photo_node("pictures/photo.png")],
-            calibration={"1": [0, 1, 2, 3, True]},
-        )
-        module_file.write_json(path, doc)
-        photo.write_bytes(b"new photo")  # the next save's picture
-    finally:
-        release.set()
+    _busy_profile_save(folder)  # the writer is busy with an earlier save
+    doc = stick_doc(
+        nodes=[_photo_node("pictures/photo.png")],
+        calibration={"1": [0, 1, 2, 3, True]},
+    )
+    module_file.write_json(path, doc)
+    photo.write_bytes(b"new photo")  # the next save's picture
     settle_history()
     entry = history.entries("modules")[0]
     assert entry["title"] == "Saved pJoy Pro: calibration"

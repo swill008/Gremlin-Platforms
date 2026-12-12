@@ -7,7 +7,7 @@
 //! holds the lines and writes the file's bytes.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use gremlin_core::activity_log::{line, ActivityLog};
 use pyo3::exceptions::{PyFileNotFoundError, PyOSError, PyPermissionError};
@@ -23,6 +23,13 @@ fn os_error(e: &std::io::Error) -> PyErr {
     }
 }
 
+/// The process's one activity log: Python's `RustActivityLog` and the History writer
+/// (J1-F2) add lines to the same buffer, in the order they happen.
+pub fn shared() -> Arc<ActivityLog> {
+    static LOG: OnceLock<Arc<ActivityLog>> = OnceLock::new();
+    Arc::clone(LOG.get_or_init(|| Arc::new(ActivityLog::new())))
+}
+
 #[pyclass(name = "RustActivityLog", module = "gremlin_ui")]
 pub struct RustActivityLog {
     log: Arc<ActivityLog>,
@@ -32,9 +39,7 @@ pub struct RustActivityLog {
 impl RustActivityLog {
     #[new]
     fn new() -> Self {
-        Self {
-            log: Arc::new(ActivityLog::new()),
-        }
+        Self { log: shared() }
     }
 
     /// Adds the line of one read or save.

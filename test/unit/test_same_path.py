@@ -61,7 +61,7 @@ def test_is_inside_a_drive_root() -> None:
 MODULES = {
     "gremlin/library_copy.py": "util.same_path",
     "gremlin/library_profiles.py": "util.same_path",
-    "gremlin/ui/backend.py": "util.same_path",
+    "gremlin/ui/backend_host.py": "util.same_path",
     "gremlin/history_restore.py": "util.same_path",
     "gremlin/mode_manager.py": "util.same_path",
     "gremlin/device_library.py": "util.is_inside",

@@ -39,11 +39,17 @@ def test_the_setting_is_not_registered_or_laid_out() -> None:
 
 def test_no_list_model_has_the_icon_strip_roles() -> None:
     for model in (
-        device.Device,
         osc_device_model.OscDeviceManagementModel,
     ):
         names = {bytes(n.data()) for n in model.roles.values()}
         assert not names & _GONE_ROLES, model.__name__
+    # The input list of a device is Rust (H25): its roles as the model names them.
+    from gremlin.ui import device_models
+
+    names = {
+        bytes(n.data()) for n in device_models.new_device().roleNames().values()
+    }
+    assert not names & _GONE_ROLES
     # The Device Bindings list is Rust (H17): its roles as the model names them.
     from rust_viewer import (
         ModuleClaimedInputModel,  # pyright: ignore[reportMissingImports]  (test/)

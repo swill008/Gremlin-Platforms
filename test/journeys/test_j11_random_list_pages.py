@@ -163,7 +163,7 @@ class _Random:
             f"openDeviceBindingsForCard(_moduleModel.cardMap({json.dumps(SLUG[page])}))"
         )
         j.wait_until(
-            lambda: j.backend.uiState.currentTab == TAB[page], f"tab {page}", 10
+            lambda: j.backend.ui_state.currentTab == TAB[page], f"tab {page}", 10
         )
         j.wait_until(lambda: self.model() is not None, f"model {page}", 10)
         j.settle()
@@ -288,7 +288,7 @@ class _Random:
                 m.addMany(op["type"], op["n"], "", "")
             elif self.page == "keyboard":
                 m.addKey(
-                    [[op["scan"], False]], j.backend.uiState.currentMode or "Default"
+                    [[op["scan"], False]], j.backend.ui_state.currentMode or "Default"
                 )
             elif self.page == "osc":
                 from gremlin.ui.osc_device_model import OscDeviceManagementModel
@@ -379,7 +379,7 @@ class _Random:
             elif how == "down" and op["group"]:
                 m.moveGroupDown(op["group"])
         elif kind == "switch_mode":
-            j.backend.uiState.setCurrentMode(op["mode"])
+            j.backend.ui_state.setCurrentMode(op["mode"])
         elif kind == "save":
             self.save_and_check()
         elif kind == "discard_reopen":
@@ -406,11 +406,11 @@ class _Random:
         """The profile opened again, on the mode shown before (Last Active
         with no Run record opens the top-listed mode, 04 S52)."""
         j = self.j
-        mode_before = j.backend.uiState.currentMode
+        mode_before = j.backend.ui_state.currentMode
         j.backend.newProfile()
         j.backend.loadProfile(self.url)
         j.settle()
-        j.backend.uiState.setCurrentMode(mode_before)
+        j.backend.ui_state.setCurrentMode(mode_before)
         j.settle()
         self.open_page(self.page)
 

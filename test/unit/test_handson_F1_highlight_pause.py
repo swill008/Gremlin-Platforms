@@ -1,3 +1,4 @@
+# ruff: noqa: ANN401
 # -*- coding: utf-8; -*-
 
 # SPDX-License-Identifier: GPL-3.0-only
@@ -9,7 +10,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Iterator
-from types import SimpleNamespace
+from typing import Any
 
 sys.path.append(".")
 
@@ -18,8 +19,6 @@ import qt_app  # pyright: ignore[reportMissingImports]  (test/)
 from PySide6 import QtCore
 
 from gremlin import shared_state
-from gremlin.profile import Profile
-from gremlin.ui import backend
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -27,47 +26,23 @@ def _app() -> Iterator[QtCore.QCoreApplication]:
     yield qt_app.app()
 
 
-class _Runner:
-    def __init__(self) -> None:
-        self.running = False
-
-    def start(self, _profile: object, _mode: str) -> None:
-        self.running = True
-
-    def stop(self) -> None:
-        self.running = False
-
-    def is_running(self) -> bool:
-        return self.running
-
-
-class _Backend(backend.Backend.klass):  # type: ignore[name-defined, misc]
+def _Backend() -> Any:  # noqa: ANN401, N802
     """The real Backend's Run/Stop and highlight pause, without the
     program's start-up (drivers, profile, process monitor)."""
+    from test.unit.backend_fakes import fake_backend
 
-    def __init__(self) -> None:
-        QtCore.QObject.__init__(self)
-        self.runner = _Runner()
-        self._run_control = SimpleNamespace(
-            start=self.runner.start, stop=self.runner.stop
-        )
-        self._starting = False
-        self._wanted_active = False
-        self.profile = Profile()
-        self.ui_state = SimpleNamespace(currentMode="Default")
-        self.config = SimpleNamespace(value=lambda *_a: True)
-        self._highlight_holders = set()
+    return fake_backend()
 
 
 @pytest.fixture
-def be() -> Iterator[_Backend]:
+def be() -> Iterator[Any]:
     shared_state.set_suspend_input_highlighting(False)
     yield _Backend()
     shared_state.set_suspend_input_highlighting(False)
 
 
 def test_stop_keeps_highlighting_paused_while_calibration_is_open(
-    be: _Backend,
+    be: Any,
 ) -> None:
     be.pauseInputHighlighting("calibration")
     be.activate_gremlin(True)
@@ -78,7 +53,7 @@ def test_stop_keeps_highlighting_paused_while_calibration_is_open(
 
 
 def test_closing_calibration_while_running_keeps_the_run_pause(
-    be: _Backend,
+    be: Any,
 ) -> None:
     be.activate_gremlin(True)
     be.pauseInputHighlighting("calibration")
@@ -88,14 +63,14 @@ def test_closing_calibration_while_running_keeps_the_run_pause(
     assert shared_state.suspend_input_highlighting() is False
 
 
-def test_run_pauses_and_stop_resumes_with_no_window_open(be: _Backend) -> None:
+def test_run_pauses_and_stop_resumes_with_no_window_open(be: Any) -> None:
     be.activate_gremlin(True)
     assert shared_state.suspend_input_highlighting() is True
     be.activate_gremlin(False)
     assert shared_state.suspend_input_highlighting() is False
 
 
-def test_osc_add_and_calibration_each_hold_their_own_pause(be: _Backend) -> None:
+def test_osc_add_and_calibration_each_hold_their_own_pause(be: Any) -> None:
     be.pauseInputHighlighting("calibration")
     be.pauseInputHighlighting("osc-add")
     be.resumeInputHighlighting("osc-add")

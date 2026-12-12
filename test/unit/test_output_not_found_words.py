@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 from gremlin.modules import output
-from gremlin.ui import backend, module_model
+from gremlin.ui import module_model
+from test.unit.backend_fakes import cant_send_notice
 
 _QML = Path(__file__).resolve().parents[2] / "qml"
 
@@ -29,11 +30,11 @@ def test_home_card_line_counts_outputs() -> None:
 def test_load_notice_counts_outputs(monkeypatch: pytest.MonkeyPatch) -> None:
     found = [{"device_name": "VKBSim NXT"}] * 94 + [{"device_name": "OSC"}]
     monkeypatch.setattr(output, "cant_send_bindings", lambda loaded: found)
-    assert backend._cant_send_notice(object()) == (
+    assert cant_send_notice(object()) == (
         "VKBSim NXT: 94 binding outputs not found. OSC: 1."
     )
     monkeypatch.setattr(output, "cant_send_bindings", lambda loaded: found[-1:])
-    assert backend._cant_send_notice(object()) == "OSC: 1 binding output not found."
+    assert cant_send_notice(object()) == "OSC: 1 binding output not found."
 
 
 def test_find_tick_and_input_monitor_words() -> None:

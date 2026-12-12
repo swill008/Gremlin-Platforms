@@ -8,6 +8,7 @@ pub mod device_reset;
 pub mod device_watch_win;
 pub mod diagnostics;
 pub mod event_hook;
+pub mod file_identity;
 pub mod hid_report_scan;
 pub mod http;
 pub mod key_layout;

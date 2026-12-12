@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from gremlin import device_library as library
-from gremlin import device_pack, history, history_modules, library_copy, library_swap
+from gremlin import device_pack, history, library_copy, library_swap
 from gremlin.modules import module_file, store
 from gremlin.ui import window_placement
 from test.unit.test_device_library_LC_copy import (  # noqa: F401
@@ -109,18 +109,21 @@ def test_a_damaged_module_file_is_not_written(
 def test_history_names_a_layout_save(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    written: list[tuple] = []
-    monkeypatch.setattr(
-        history, "write_now", lambda area, title, *a, **k: written.append((area, title))
-    )
-    monkeypatch.setattr(history_modules, "_keep_pictures", lambda path, doc: [])
+    monkeypatch.setattr(history, "folder", lambda: tmp_path / "history")
+    monkeypatch.setattr(history, "_pruned", True)
+    path = tmp_path / "pJoy Pro" / "module.json"
     old = {"device": "pJoy Pro", "claim": {"buttons": [1]}}
     new = dict(old, layout=LAYOUT)
-    history_modules._record(
-        tmp_path / "pJoy Pro" / "module.json", json.dumps(old), json.dumps(new), "save"
+    history.module_saved(path, json.dumps(new), json.dumps(old), "", [], [])
+    found = history.entries("modules")
+    assert [(e["area"], e["title"]) for e in found] == [
+        ("modules", "Saved pJoy Pro: Device Bindings layout")
+    ]
+    # A catalog change has no words of its own.
+    history.module_saved(
+        path, json.dumps(dict(new, catalog=[1])), json.dumps(new), "", [], []
     )
-    assert written == [("modules", "Saved pJoy Pro: Device Bindings layout")]
-    assert "catalog" not in history_modules._WORDS
+    assert history.entries("modules")[0]["title"] == "Saved pJoy Pro"
 
 
 # --- Device Pack ---------------------------------------------------------------------

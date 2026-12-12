@@ -194,7 +194,7 @@ def test_script_paths_save_relative_inside_the_scripts_folder(
 
 
 def test_is_active_after_a_backend_is_deleted_raises_nothing(
-    monkeypatch: pytest.MonkeyPatch,
+    qapp: object, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     import shiboken6
     from PySide6.QtCore import QCoreApplication
@@ -210,8 +210,8 @@ def test_is_active_after_a_backend_is_deleted_raises_nothing(
     source.is_active.emit(True)
     QCoreApplication.processEvents()  # is_active is queued to the UI
     assert received == [True]
-    shiboken6.delete(instance)
-    assert not shiboken6.isValid(instance)
+    shiboken6.delete(instance.object)
+    assert not shiboken6.isValid(instance.object)
     del instance
     # A slot's error goes to sys.excepthook, not to the sender.
     errors: list[BaseException] = []

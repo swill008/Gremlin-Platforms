@@ -87,7 +87,7 @@ def _logical(j: Journey) -> None:  # noqa: PLR0915 (one page, several parts)
     import rust_layout  # pyright: ignore[reportMissingImports]
 
     out = j.out
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("logical"))')
     j.wait_until(lambda: state.currentTab == "logical", "the Logical Device page")
     page = j.wait_until(
@@ -196,7 +196,7 @@ def _keyboard(j: Journey) -> None:
     from gremlin.ui.keyboard_layout import GUID, key_row
 
     out = j.out
-    state = j.backend.uiState
+    state = j.backend.ui_state
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("keyboard"))')
     j.wait_until(lambda: state.currentTab == "keyboard", "the Keyboard page")
     page = j.wait_until(

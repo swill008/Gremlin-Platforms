@@ -43,7 +43,11 @@ from gremlin.user_script import Script
 _STICK = uuid.UUID("55555555-6666-7777-8888-999999999999")
 _OTHER = uuid.UUID("11111111-2222-3333-4444-555555555555")
 _APP = qt_app.app()
-_AUTOLOAD = backend.Backend.klass._active_process_changed_cb
+def _AUTOLOAD(stub: Any, path: str) -> None:  # noqa: N802, ANN401
+    """The real Backend's auto-load for a program coming to the front."""
+    from test.unit.backend_fakes import call
+
+    call(stub, "_active_process_changed_cb", path)
 
 
 def _release(obj: QtCore.QObject) -> None:
@@ -385,26 +389,24 @@ def test_auto_load_held_by_unsaved_edits_stops_the_open_profile(
 
 
 def test_a_missing_recent_profile_offers_forget_it(tmp_path: Path) -> None:
+    from test.unit.backend_fakes import fake_backend
+
     failed: list[tuple[str, str]] = []
-    recorded: list[Path] = []
+    recorded: list[object] = []
     errors: list[str] = []
-    fake = types.SimpleNamespace(
-        recentProfileFailed=types.SimpleNamespace(
-            emit=lambda path, why: failed.append((path, why))
-        ),
-        profileChanged=types.SimpleNamespace(emit=lambda: None),
-        _record_profile_use=recorded.append,
-        _load_problem="",
+    fake = fake_backend(
         profile=types.SimpleNamespace(fpath=Path("open.xml")),
+        config=types.SimpleNamespace(
+            value=lambda *_a: [],
+            set=lambda _s, _g, key, value: recorded.append((key, value)),
+        ),
     )
-    fake._load_profile = lambda path, report=True: backend.Backend.klass._load_profile(
-        fake, path, report
-    )
+    fake.recentProfileFailed.connect(lambda path, why: failed.append((path, why)))
     gone = tmp_path / "gone.xml"
     orig = backend.display_error
     backend.display_error = lambda *a, **k: errors.append(str(a))
     try:
-        backend.Backend.klass.loadRecentProfile(fake, str(gone))
+        fake.loadRecentProfile(str(gone))
     finally:
         backend.display_error = orig
     assert failed == [(str(gone), "The file isn't there any more.")]

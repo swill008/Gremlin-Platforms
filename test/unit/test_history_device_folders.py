@@ -32,7 +32,7 @@ _KEY = ids.stored_guid_key(str(_STICK))
 
 def _settle() -> list[dict]:
     deadline = time.monotonic() + 5
-    while history._writer is not None and time.monotonic() < deadline:
+    while history.writer_running() and time.monotonic() < deadline:
         time.sleep(0.02)
     return history.entries()
 

@@ -209,8 +209,6 @@ def test_auto_load_restarts_the_run_after_the_profile_change(
         lambda _self, *key: wanted.get(key, real_value(*key)),
     )
     monkeypatch.setattr(config, "get_profile_with_regex", lambda _path: str(game))
-    monkeypatch.setattr(be, "_record_profile_use", lambda _path: None)
-    monkeypatch.setattr(be, "_opened_by_user", lambda _path: None)
     control.gate.set()
     be.activate_gremlin(True)
     assert _pump_until(lambda: be.gremlinActive and not be.gremlinStarting)

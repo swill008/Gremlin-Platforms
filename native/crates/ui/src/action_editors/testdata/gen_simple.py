@@ -460,7 +460,7 @@ def run_scenario(name: str, spec: dict, seed: int, variant: int) -> dict:
                     )
                 elif op[1] == "setLogicalInputIdentifier":
                     import dill
-                    from gremlin.ui.device import InputIdentifier
+                    from test.unit.frozen_input_identifier import InputIdentifier
 
                     model.logicalInputIdentifier = InputIdentifier(
                         dill.UUID_LogicalDevice, InputType.to_enum(args[0]), args[1]

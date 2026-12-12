@@ -397,8 +397,7 @@ def story(j):
     root = item.add_item_binding().root_action
     root.insert_action(pm.create_instance('Change Mode', InputType.JoystickButton),
                        'children')
-    state = j.backend.uiState
-
+    state = j.backend.ui_state
     def page_round():
         catalog = j.open_device_bindings('pjoy_pro')
         j.open_input(catalog, 'button', 1)
@@ -502,8 +501,7 @@ def story(j):
 
     classes = {n: ta.QML_TYPES[n] for n in NAMES if n in ta.QML_TYPES}
     j.out['missing'] = sorted(set(NAMES) - set(classes))
-    state = j.backend.uiState
-
+    state = j.backend.ui_state
     def counts():
         pump(100)
         gc.collect()

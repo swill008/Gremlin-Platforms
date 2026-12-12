@@ -22,6 +22,7 @@ pub mod fingerprint;
 pub mod health;
 pub mod history;
 pub mod history_modules;
+pub mod history_profile;
 pub mod input_thread;
 pub mod keys;
 pub mod library;

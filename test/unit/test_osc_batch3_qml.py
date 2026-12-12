@@ -153,7 +153,7 @@ def _open_page(j: Journey) -> tuple[Any, Any]:  # noqa: ANN401
         return None
 
     j.ev('openDeviceBindingsForCard(_moduleModel.cardMap("osc"))')
-    j.wait_until(lambda: j.backend.uiState.currentTab == "osc", "the OSC page")
+    j.wait_until(lambda: j.backend.ui_state.currentTab == "osc", "the OSC page")
     layout = j.wait_until(find_layout, "the layout model")
     page = j.wait_until(lambda: _page(j), "the OscPage item")
     return page, layout
