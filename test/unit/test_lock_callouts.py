@@ -24,7 +24,8 @@ Call-outs: Tracer methods (`.raw(`, `.wiring(`, `.output(`, `.event(`,
 a Config write (`config.set(..)`, which runs the `on_change` hook), a
 notice `.send(` on a hub/notice receiver, `send_notice(`, `call_wait(` /
 `wait_main(`, `log::` while a Config lock is held (the HANG-FIX rule), a stored
-hook or closure field (`(self.x)(`, `.hook(`, `on_change`), `with_gil`.
+hook or closure field (`(self.x)(`, `.hook(`, `on_change`), `with_gil`, the Device
+Library's `background(` (it turns the event loop while it waits).
 
 A reviewed exception is `// LOCK-OK: <reason>` on the line of the call-out or
 the line above it.
@@ -79,6 +80,9 @@ _CALLOUTS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("main-thread wait", re.compile(r"\bcall_wait\s*\(|\bwait_main\s*\(")),
     ("stored hook or closure", re.compile(r"\(\s*self\s*\.\s*\w+\s*\)\s*\(|\.\s*hook\s*\(|\bon_change\s*\(|\bon_change\s*\)\s*\(")),
     ("Python (with_gil)", re.compile(r"\bwith_gil\b")),
+    # The Device Library's `library_profiles::background` turns the event loop while it waits
+    # (LIB-BG-PACKS, 2026-12-13): a repaint or timer could take the held lock again.
+    ("event-loop turn (background)", re.compile(r"(?<![\w.])(?:\w+::)*background\s*\(")),
 )
 _LOG = re.compile(r"\blog::(?:error|warn|info|debug|trace)\s*!")
 _OK = re.compile(r"//\s*LOCK-OK:\s*\S")
@@ -358,6 +362,14 @@ def test_a_hook_call_and_with_gil_are_found() -> None:
     src = "fn f(&self) {\n    let g = lock(&self.m);\n    (self.cb)(1);\n    with_gil(|p| p);\n}\n"
     kinds = " ".join(_scan(src))
     assert "stored hook" in kinds and "with_gil" in kinds
+
+
+def test_a_background_step_under_a_lock_is_found() -> None:
+    """LIB-BG-PACKS: `background` turns the event loop, so it never runs under a lock."""
+    src = "fn f(&self) {\n    let g = lock(&self.lock);\n    background(\"write\", move || 1);\n}\n"
+    assert any("background" in f for f in _scan(src))
+    after = "fn f(&self) {\n    {\n        let g = lock(&self.lock);\n    }\n    background(\"w\", || 1);\n}\n"
+    assert _scan(after) == []
 
 
 def test_a_log_line_is_only_a_finding_under_a_config_lock() -> None:

@@ -634,6 +634,7 @@ fn export_says_which_file_which_folder_and_why_when_it_cannot_write() {
 }
 
 /// A port whose file reads back as something else.
+#[derive(Clone)]
 struct Garbled(DiskExport);
 
 impl ExportPort for Garbled {
@@ -664,7 +665,12 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
     let port = exporter(&dir);
     let key = lib.devices().into_iter().next().unwrap().key;
     let dest = dir.0.join("out").join("now");
-    let out = build.export_current(&key, &dest, Some(&profile()), &port);
+    let out = build.export_current(
+        &key,
+        &dest,
+        build.current_pack(&key, Some(&profile())),
+        &port,
+    );
     assert!(out.ok, "{}", out.error);
     assert_eq!(out.device, "Left stick");
     let written = std::fs::read(dir.0.join("out").join("now.gmap")).unwrap();
@@ -676,18 +682,33 @@ fn export_current_builds_the_current_settings_and_keeps_no_saved_setup() {
         "no saved setup is kept"
     );
     // The device checks come first; the modules folder is refused.
-    let none = build.export_current("dev-nope", &dest, None, &port);
+    let none = build.export_current(
+        "dev-nope",
+        &dest,
+        build.current_pack("dev-nope", None),
+        &port,
+    );
     assert_eq!(
         none.error,
         "That device is no longer in the Device Library."
     );
-    let inside = build.export_current(&key, &dir.0.join("modules").join("a"), None, &port);
+    let inside = build.export_current(
+        &key,
+        &dir.0.join("modules").join("a"),
+        build.current_pack(&key, None),
+        &port,
+    );
     assert_eq!(
         inside.error,
         "A device file can't be saved inside the modules folder."
     );
     // A file that does not read back is said so.
-    let out = build.export_current(&key, &dir.0.join("out").join("bad"), None, &Garbled(port));
+    let out = build.export_current(
+        &key,
+        &dir.0.join("out").join("bad"),
+        build.current_pack(&key, None),
+        &Garbled(port),
+    );
     assert!(!out.ok);
     assert!(
         out.error
