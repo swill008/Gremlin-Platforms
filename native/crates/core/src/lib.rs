@@ -56,11 +56,13 @@ pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
 pub mod os_errors; // D78: Python's OSError words for every Windows error code
 pub mod osc;
+pub mod osc_bulk; // OSC-GAPS: Bulk capture (gremlin/ui/osc_bulk.py)
 pub mod osc_companion_check;
 pub mod osc_device;
 pub mod osc_device_model;
 pub mod osc_files; // J1-E: OSC file owner (RUST-OSC-FILE-WRITERS)
 pub mod osc_rows;
+pub mod osc_tosc; // OSC-GAPS: the TouchOSC layout reader (gremlin/osc_tosc.py)
 pub mod output;
 pub mod output_devices; // MH-OUTDEV: gremlin/ui/output_modules.py (the Map to vJoy selector's rules)
 pub mod owners; // J0: the file owner traits (one writer per file)

@@ -77,6 +77,12 @@ impl Drop for Quiet {
     }
 }
 
+/// `_reindex`'s answer: the exact rows by casefolded address, the pattern rows compiled.
+type RowIndex<'a> = (
+    Vec<(String, Vec<&'a OscRow>)>,
+    Vec<(osc::Pattern, &'a OscRow)>,
+);
+
 /// A `GremlinError`: its `value` is the text it was made with; made, it logs (unless quiet).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RowError {
@@ -809,6 +815,97 @@ impl OscRows {
         self.rows
             .iter()
             .find(|r| r.input_type == input_type && r.input_id == input_id)
+    }
+
+    /// `_reindex`'s exact side: the rows with a plain address, grouped by its casefold in the
+    /// order each address first appears; and the pattern rows with their compiled patterns.
+    fn index(&self) -> RowIndex<'_> {
+        let mut exact: Vec<(String, Vec<&OscRow>)> = Vec::new();
+        let mut patterns = Vec::new();
+        for row in &self.rows {
+            if row.is_pattern() {
+                if let Ok(pattern) = osc::Pattern::compile(&row.label) {
+                    patterns.push((pattern, row));
+                }
+                continue;
+            }
+            let key = pytext::casefold(&row.label);
+            match exact.iter_mut().find(|(k, _)| *k == key) {
+                Some((_, group)) => group.push(row),
+                None => exact.push((key, vec![row])),
+            }
+        }
+        (exact, patterns)
+    }
+
+    /// `OscRows.matches(address, args)` (S147, S148): the rows answering this message. A "data"
+    /// row also needs the message's values to equal its data. Exact-address rows win; only
+    /// when none answers do pattern rows (all that match) get it. An incoming address that is
+    /// itself a pattern reaches exact rows only.
+    pub fn matches(&self, address: &str, args: &[osc::Value]) -> Vec<OscRow> {
+        let text = pytext::strip(address);
+        let values: Vec<osc::Norm> = args.iter().map(osc::norm_value).collect();
+        let wanted = |row: &OscRow| {
+            row.cmd_mode != "data"
+                || row
+                    .data
+                    .iter()
+                    .map(|d| osc::norm_text(d))
+                    .collect::<Vec<_>>()
+                    == values
+        };
+        let (exact, patterns) = self.index();
+        if osc::is_pattern(text) {
+            if !osc::check(text, true).is_empty() {
+                return Vec::new();
+            }
+            let Ok(pattern) = osc::Pattern::compile(text) else {
+                return Vec::new();
+            };
+            return exact
+                .iter()
+                .filter(|(key, _)| pattern.matches(&pytext::lower(key)))
+                .flat_map(|(_, group)| group.iter().copied())
+                .filter(|row| wanted(row))
+                .cloned()
+                .collect();
+        }
+        let key = pytext::casefold(text);
+        let found: Vec<OscRow> = exact
+            .iter()
+            .filter(|(k, _)| *k == key)
+            .flat_map(|(_, group)| group.iter().copied())
+            .filter(|row| wanted(row))
+            .cloned()
+            .collect();
+        if !found.is_empty() {
+            return found;
+        }
+        patterns
+            .iter()
+            .filter(|(pattern, row)| pattern.matches(text) && wanted(row))
+            .map(|(_, row)| (*row).clone())
+            .collect()
+    }
+
+    /// `OscRows.answered_by(address)`: rows (exact or pattern) whose address answers this one,
+    /// whatever the data; Bulk capture skips these (S151).
+    pub fn answered_by(&self, address: &str) -> Vec<OscRow> {
+        let text = pytext::strip(address);
+        let key = pytext::casefold(text);
+        let (exact, patterns) = self.index();
+        let mut found: Vec<OscRow> = exact
+            .iter()
+            .filter(|(k, _)| *k == key)
+            .flat_map(|(_, group)| group.iter().copied().cloned())
+            .collect();
+        found.extend(
+            patterns
+                .iter()
+                .filter(|(pattern, _)| pattern.matches(text))
+                .map(|(_, row)| (*row).clone()),
+        );
+        found
     }
 
     pub fn uid_of(&self, input_type: InputType, input_id: i64) -> Option<String> {

@@ -39,7 +39,7 @@ use gremlin_core::clock::Clock;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
 use gremlin_core::input_thread::InputThread;
 use gremlin_core::modules::UUID_OSC;
-use gremlin_core::osc::{self, Pattern, Value};
+use gremlin_core::osc::{self, norm_text, norm_value, Norm, Pattern, Value};
 use gremlin_core::profile_xml::Profile;
 use gremlin_core::run_scope::{HostTimer, TimerHost};
 use gremlin_core::sync::lock;
@@ -121,20 +121,6 @@ impl Row {
 /// Where a message's state is kept: the input's uid and, for a pattern input, the address.
 type Key = (String, String);
 
-/// `_norm_value`: numbers compare as numbers ("1" == 1.0), everything else as text.
-#[derive(Clone, Debug, PartialEq)]
-enum Norm {
-    Num(f64),
-    Text(String),
-}
-
-fn norm_text(text: &str) -> Norm {
-    match gremlin_core::pyfloat::python_float(text) {
-        Some(n) if n.is_finite() => Norm::Num(n),
-        _ => Norm::Text(text.to_owned()),
-    }
-}
-
 /// Python's `str(value)` of a received value.
 fn text_of(value: &Value) -> String {
     match value {
@@ -148,21 +134,6 @@ fn text_of(value: &Value) -> String {
         Value::False => "False".to_owned(),
         Value::Nil => "None".to_owned(),
         other => format!("{other:?}"),
-    }
-}
-
-fn norm_value(value: &Value) -> Norm {
-    match value {
-        // A bool is text, never a number (`_norm_value`).
-        Value::True | Value::False => Norm::Text(text_of(value)),
-        Value::Str(s) => norm_text(s),
-        Value::Blob(_) | Value::Nil | Value::Midi(_) | Value::Timetag { .. } | Value::Array(_) => {
-            Norm::Text(text_of(value))
-        }
-        other => match osc::number(other) {
-            Some(n) => Norm::Num(n),
-            None => Norm::Text(text_of(other)),
-        },
     }
 }
 
