@@ -38,6 +38,7 @@ pub mod osc_info; // J2-W2A
 pub mod osc_monitor; // J2-W2A
 pub mod osc_py; // J2-W2A: OSC values as Python's `str` / `repr` show them (shared by Monitor and card)
 pub mod osc_senders; // J2-W2A: `osc_option.add_sender` (shared by Monitor, later the Server section)
+pub mod osc_test; // OSC-SWITCH: OSC test mode's switch, status line and Send test message
 
 // J2-W4A: Reset Devices, Drivers, HidHide, Update, What's New.
 pub mod drivers;

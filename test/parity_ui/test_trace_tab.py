@@ -39,6 +39,10 @@ from .j3_pending import WINDOW_CALLS
 LOG = "Live Log Reader"
 SIZE = (1200, 4000)  # tall: the list draws only the rows in view
 OSC_AREAS = ("Receive", "Inputs", "Output", "Feedback", "Setup and files")
+OSC_TEST_STATUS = (
+    "OSC test mode: listening on 127.0.0.1:{port} only. Your OSC settings are paused "
+    "until you switch it off."
+)
 STARTED_LINES = ("Tracing on", "Trace rows ticked: 1 device(s)")
 
 
@@ -315,3 +319,44 @@ def test_no_qml_warnings_from_the_trace_tab(program: Program, ui: Ui) -> None:
         or "trace_model" in line
     ]
     assert bad == [], "\n".join(bad)
+
+
+@WINDOW_CALLS
+def test_osc_test_mode_switch_status_and_send_test_message(ui: Ui) -> None:
+    """09 S178-S180 (OSC-SWITCH): the OSC area's switch is off at start; on, it shows the
+    status line and Send test message, whose message comes back through the real receive
+    path; off, both go again. Off-screen like every window here (the harness runs the
+    program on the test desktop)."""
+    items = _open_trace(ui)
+    assert wtools.named_all(items, "traceOscTestMode"), "the switch is in the OSC area"
+    assert not wtools.named_all(items, "traceOscSendTest"), "no button while off"
+    assert not wtools.named_all(items, "traceOscTestStatus"), "no status line while off"
+    ui.press(LOG, "traceOscTestMode")
+    on = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "traceOscTestStatus")),
+        "the status line while OSC test mode is on",
+    )
+    status = str(wtools.first(on, "traceOscTestStatus")["text"])
+    assert status.startswith("OSC test mode: listening on 127.0.0.1:"), status
+    port = status.split("127.0.0.1:")[1].split(" ")[0]
+    assert status == OSC_TEST_STATUS.format(port=port)
+    assert wtools.named_all(on, "traceOscSendTest"), "the button shows while on"
+    ui.press(LOG, "traceOscSendTest")
+    done = wtools.wait(
+        ui,
+        LOG,
+        lambda i: bool(wtools.named_all(i, "traceOscTestResult")),
+        "the test message's result",
+    )
+    result = str(wtools.first(done, "traceOscTestResult")["text"])
+    assert result.startswith("Test message received in ") and result.endswith(" ms."), result
+    ui.press(LOG, "traceOscTestMode")
+    off = wtools.wait(
+        ui,
+        LOG,
+        lambda i: not wtools.named_all(i, "traceOscTestStatus"),
+        "the status line gone after the switch is turned off",
+    )
+    assert not wtools.named_all(off, "traceOscSendTest")

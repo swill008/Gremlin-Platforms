@@ -28,6 +28,8 @@ const QT_FILES: &[&str] = &[
     // J2-W2A (OSC Monitor, Home OSC card line and its Add window text: Rust backends)
     "src/osc_monitor_model.rs",
     "src/osc_card_model.rs",
+    // OSC-SWITCH (OSC test mode: switch, status line, Send test message)
+    "src/osc_test_model.rs",
     // J2-W2A (Calibration window)
     "src/axis_calibration_model.rs",
     "src/module_calibration_model.rs",

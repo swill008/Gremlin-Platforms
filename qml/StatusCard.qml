@@ -83,8 +83,18 @@ Rectangle {
         delegate: QtObject {
             id: _oscHolder
             readonly property OscCardStatus status: OscCardStatus {}
+            // OSC test mode (09 S178): its status line shows on the card while it is on.
+            readonly property OscTestMode testMode: OscTestMode {}
+            property Timer refresher: Timer {
+                interval: 250
+                running: _card.visible
+                repeat: true
+                triggeredOnStart: true
+                onTriggered: _oscHolder.testMode.refresh()
+            }
         }
     }
+    readonly property QtObject _oscTest: _oscMaker.object ? _oscMaker.object.testMode : null
     z: stackIndex + (lifting || resizing ? 100 : 0)
 
     signal cardFocused()
@@ -271,6 +281,17 @@ Rectangle {
                     // A long message is cut with "…" (other cards as before).
                     elide: oscLine ? Text.ElideRight : Text.ElideNone
                     Layout.fillWidth: oscLine
+                }
+
+                Label {
+                    objectName: "cardOscTestStatus"
+                    visible: _card._oscTest !== null && _card._oscTest.on
+                        && _card._oscTest.statusText.length > 0
+                    text: _card._oscTest !== null ? _card._oscTest.statusText : ""
+                    color: Style.warn
+                    font.pixelSize: Style.dp(11)
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
                 }
 
                 Label {
