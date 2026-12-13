@@ -19,6 +19,16 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
 
+## PY-TRAY-AUTO-QUIT: with Minimize to tray on, the program can quit by itself after the X hides it
+
+- **Status:** logged only, found by F-TRAYCLOSE (fu21-ftrayclose, 2026-12-13, user report on the Rust program); not fixed in Python (decision 13); fixed in Rust
+- **Affects:** main Python repo (`gremlin/ui/system_tray.py` `SystemTrayIcon.eventFilter` hides the main window on the X; nothing sets `QGuiApplication.setQuitOnLastWindowClosed(False)` or `QCoreApplication.setQuitLockEnabled(False)`)
+- **Symptom / how to trigger:** with Minimize to tray on, press X (the window hides to the tray), then let any other window close (for example Help > About) or any Qt part release its event-loop lock: Qt sees no visible window and quits the program (exit code 0, "Terminating Gremlin"), though the user asked only to hide it.
+- **Cause:** Qt's two automatic quits (last window closed, quit lock) stay on while the only window is hidden in the tray.
+- **Fix:** the tray turns both off while it is installed and restores them when it is released (Rust: `native/crates/ui/src/system_tray.cpp` `gremlin_ui_st_install_filters`); the program then quits only on File > Exit, the tray's Exit, or X with Minimize to tray off.
+- **Test:** `rs:ui::system_tray::tests::a_window_hidden_to_the_tray_keeps_the_program_running_until_asked_to_quit`.
+- **Spec:** 01 S85, S86 (TRAY-X-QUITS, closed)
+
 ## PY-XBOX-TARGET-DEFAULT-DEAD: Map to Xbox's per-input-type default target is never used when a profile is read
 
 - **Status:** logged only, found by XBOX-DEFAULT (fu21-xboxdefault, 2026-12-12); not fixed (decision 13); no effect a user can see
