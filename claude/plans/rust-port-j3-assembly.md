@@ -146,3 +146,61 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | - | edit lock | needs one program-wide Run scope and the main window's `Backend` address (MAIN-HOSTS) | blocked |
 | - | Screen Saver Mode (real) | SSM-REAL | installed (merged); left for J3-ASM: RUST-SSM-CONTROLLER-FEED, RUST-SSM-OUTPUT-INFO, RUST-SSM-TRAY |
 
+## 11. Handover from J3-WIRE (Sonnet) to the next agent (2026-12-12, 21:10; branch `fu21-j3`)
+
+Worktree `C:\Users\Stacie\AppData\Local\Temp\claude\906eff5ad66bc77c\92da7f9b-4d46-40ac-95ec-690942d95479\scratchpad\wt\j3`. You own `app/src/shell/program.rs` (`install_screens`, `install_main_window`, `build_app`), `program_screens.rs` and the merges into fu21-j3. Never push or switch branches. Rules: `claude/plans/rust-port-j3-assembly.md` section 10, `scratchpad/wt_rules.md`, `rust_rules.md`; tests only through `cargo test` (never a test exe), program runs off-screen with the temporary USERPROFILE.
+
+### Build and checks (what I run before every commit)
+
+    cd <worktree>\native ; source <scratchpad>/j3env.sh     (PATH has the Qt bin; CARGO_TARGET_DIR=E:/RustBuild/j3; sccache; CARGO_INCREMENTAL=0)
+    cargo fmt -p gremlin_app -p gremlin_ui -p gremlin_drivers -p gremlin_core
+    cargo clippy -p gremlin_app --all-targets --locked -- -D warnings
+    cargo clippy -p gremlin_app --features qt --all-targets --locked -- -D warnings
+    cargo test -p gremlin_app --features qt --locked          (plain: cargo test -p gremlin_app --locked)
+    <poetry venv>/Scripts/python.exe -m pytest test/unit/test_spec_line.py test/unit/test_program_map_covers_files.py test/unit/test_temporary_code.py test/unit/test_real_mode_guard.py -q -p no:cacheprovider
+
+`j3env.sh` is `scratchpad/j3env.sh` (PATH with `$HOME/.cargo/bin` and `/c/Qt/6.11.2/msvc2022_64/bin`, `CARGO_TARGET_DIR=E:/RustBuild/j3 RUSTC_WRAPPER=E:/Tools/sccache/sccache.exe SCCACHE_DIR=E:/RustBuild/sccache-cache SCCACHE_CACHE_SIZE=80G CARGO_INCREMENTAL=0 QMAKE=C:/Qt/6.11.2/msvc2022_64/bin/qmake.exe`). Pipe commands through `python E:/Users/Stacie/Documents/GitHub/Gremlin-Platforms/tools/agent_log.py J3-WIRE`. Merge conflicts are almost always page 14, the tracker, `main.rs` module lines and `runtime/mod.rs`; `scratchpad/resolve_docs.py <branch>` unions the two docs and keeps a row's `removed` status.
+
+### Smoke (one instance, off-screen, always ends by itself)
+
+    cd <worktree>/native ; cargo build -p gremlin_app --features qt --locked
+    W=<scratchpad path>; UP="$W/smoke_profile"; rm -rf "$UP"; mkdir "$UP"
+    export PATH="/c/Qt/6.11.2/msvc2022_64/bin:$PATH"
+    QT_PLUGIN_PATH=C:/Qt/6.11.2/msvc2022_64/plugins USERPROFILE="$UP" QT_QPA_PLATFORM=offscreen GREMLIN_RESOURCE_DIR="$W/wt/j3" GREMLIN_TEST_HANG_LIMIT=25 GREMLIN_ASSEMBLY_KEEP_RUNNING=1 E:/RustBuild/j3/debug/gremlin_app.exe --test-api > smoke_out.txt 2>&1 &
+    sleep 12 ; (cd <main repo> && USERPROFILE="$UP" <poetry venv>/Scripts/python.exe -m gremlin_ctl state)   # a short start check first; wait for the app to quit itself (exit 0)
+    grep -h "ReferenceError\|ERROR" smoke_out.txt "$UP/Gremlin Platforms/logs/system.log"
+
+Last smoke (before the 8j merge): exit 0, `Main.qml` loads, no `signal`/`updater` ReferenceError; the log's TMP-80 line lists what is not installed.
+
+### Merged into fu21-j3 (all green unless said)
+
+main (rust-port) through batch 8j (real-port guard, `real_mode::enable()` in `main.rs`), fu21-ssmgaps, mlaneb (viewerapp, libhist, testerlink, devdb, hhwatch), mlanec (scripts, dmehost, signal, outdev, actfb, edrest), wirepages, mhwin, ssmfix, owners, ctlwin, ctlcalls.
+
+### Installed by me (page 14 groups 7, 7b-7e)
+
+History (one host, recorder, closed at S18), Device Library owners + `deviceLibrary` model (refresh on device and name change, `stepsChanged` after History's Clear), Export / Import Device, What's New (`install_screens`, before the Update model), the `updater` model, edit lock, Device Map pairing, DEV-DB (database once, `AppAliasPort` + `DeviceAliases`, `scanned()` after every scan, `device_names::program()`, real driver `device_name`), vJoy Viewer (`AppViewerOwners`), Input Tester link + HidHide watch (`tester_wiring.rs`, one driver/link/watch), the settings (`open_config`: save 1 s after a change, flushed at quit; `install_config_hooks`: trace, titles, History), window trace attach + Screen Saver Mode text, the program's owners (`program_screens::install_owners`: Logical rows, OSC rows, key table; used by the layout pages, the packs' world, the Viewer's OSC uids, Device Map names, the main window's unsaved checks, reloads, Discard and the profile's Save; `close_owners` at quit), the four binding pages (`layout_pages::install_program`, input names passed), control API `state` and `profile.load` from the main window's profile (`shell/profile_calls.rs`, 13 S20, tests with a fake window; two Backend arms `contains_unsaved`, `window_title` in `ui/src/backend_model.rs`).
+
+### In progress when I stopped (check `git status` first)
+
+- Home cards (Modules page): `app/src/modules_world.rs` (`ProgramModulesWorld`, TMP-319) and `program_screens::install_modules` (called in `install_screens`) are written and `cargo check --features qt` passes; clippy/tests were running; **not committed, not smoked**: check Home shows devices after `test.plug` (FAM-RUN). Before this the 8j merge needed my own guard fixes: `drivers/src/vjoy.rs` (`is_test_run()` = `cfg!(test) || real_mode::refused()`, `mark_test_run` deleted), `app/src/ssm.rs` `under_test`, `runtime/drivers.rs`, `main.rs` (the three `mark_test_run` calls gone), and `tool_hosts/hidhide_tool.rs` (`local_file: qt_local_file`). PACK-SENS fixed the same three guard lines in `f64c97731` on fu21-packsens: when you merge that branch, take ITS version of those lines and drop mine (conflicts are small).
+
+### Queued by the lead, not started
+
+1. Merge fu21-optfix (options_host::rows_in resolves the `qml:` rows; `leave_text.cpp` always built, `main_thread_qt::install_leave_text()` from `main_window::install_program_types`; one line in program.rs marked `// OPT-FIX` passing `&self.root` to `options_host::backend`).
+2. Merge fu21-listentray (477593c61, 3323f457a; conflicts in main.rs, runtime/mod.rs, test_mode.rs, tracker, page 14). Its J3 list: `listener_host::install(&engine, Arc<HighlightHolds::new(clock)>, clock)` before QML loads; `TrayHost::new(config, WindowCalls{active,toggle,quit,save_window}, Some(SsmTray{backend,manager,notices}), startup, install_root)`; `make_tray(main_window_address, native, &host)` with `native` true ONLY in normal mode (behind `real_mode`); `tray_host::activity_changed` on `Backend.activityChanged`; `release_tray` at quit; then close TMP-450 (`test.read_tray`), TMP-92.
+3. Title bars: the Rust program never calls `install_title_bars` (Python 01 S57): wire it.
+4. ACT-INSTALL (batch 8i, on main): `editor_world::install` is to be called by the switch (TMP-340, the allow on `mod editor_world`).
+5. Scripts: SCRIPTS-OWN's J3 list (one `ScriptList` over `ProfileHost` + `ScriptDeclarer` + `LogicalDeviceRows` + `OscDevice` + `TableKeys` — the owners now exist in `program_owners`; reload after load/new/Restore then `scripts_model::changed`; `ScriptsParts` install; drop `app::scripts::begin_profile_load`'s second load if the list's load error covers it).
+6. DME-HOST's J3 list (`RustHardwareHost::new` + `HardwareWorld` + `label_profile` over core `dest_text`'s short wording through a small `dest_label` tag dispatch + `hook_profile_generation` + `hook_clipboard` on the Qt thread); it gives Home's cards their photos (`ProgramModulesWorld::photo`, TMP-319).
+7. TMP-316 leftovers: pass `device_names::program()` (`AppInputNames`) to the main window's device facts (`main_window` `DeviceFacts::load_mapping`/`input_label`), the Hardware page's names and `binding_summary::InputName` (the layout pages and the Viewer already get it).
+8. Key layout: the engine still uses `WinKeyLayout` at five places in `test_mode.rs` (lines ~381, 671, 1202, 1282, 2154); OWNERS' `program_owners::layout_for(test_mode)` gives test mode the no-keys layout. I did NOT switch the engine: key-name resolution in test mode changes (existing tests and goldens expect this PC's layout). Needs the lead's decision.
+9. Lead's note: the main window's Run (`NoRun`, TMP-83) is still not the engine's; `profile.load` therefore loads the file twice (main window, then `engine.profile_load`).
+10. Normal mode (TMP-82) and the real tray stay behind `real_mode`; nothing was ever run in normal mode.
+
+### Open TMP rows (see the tracker for the full list)
+
+TMP-80 (the loud TODO line and `GREMLIN_ASSEMBLY_KEEP_RUNNING`), TMP-83 (main window's ports: Run, modes, Health, scripts step, layouts...), TMP-82, TMP-90, TMP-91, TMP-93 (window state), TMP-96, TMP-311 (forget, split in memory, move), TMP-312 (pack autosave), TMP-316 (names still to pass), TMP-318 (stick HID path, Xbox slot), TMP-319 (Home cards' stand-ins), TMP-340, TMP-450 (`test.read_tray`). Removed by me: 53, 62, 64, 94, 98, 240, 258, 300, 310, 313, 314, 315, 317, 390, 460 (and TMP-140 by OWNERS).
+
+### Gaps and differences I found
+
+`history_close` runs at S18; the Device Photo Maker goes with the engine (no `close` call); the window state's "Not responding" dump has no consumer in the Rust program; `OptionsHost`/`whatsNew` are made once in `install_screens` (the main window's own copy was deleted).

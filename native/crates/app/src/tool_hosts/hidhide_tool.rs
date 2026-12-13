@@ -186,5 +186,6 @@ pub(crate) fn build(env: &ToolEnv) -> Arc<RustHidHideBackend> {
         photos: Arc::new(NoPhotos),
         splits: Arc::new(PlacementSplits(placement)),
         shell: Arc::new(AppShell::new(env.test_mode)),
+        local_file: Arc::new(gremlin_ui::backends::hidhide::qt_local_file),
     }))
 }

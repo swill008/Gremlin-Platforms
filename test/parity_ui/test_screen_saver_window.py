@@ -251,13 +251,6 @@ def test_window_wait_boxes_type_and_clear_per_row(ui: Ui) -> None:
     assert ss.text_of(ss.rows(ui), "ssmOffWaitBox") == ""
 
 
-@pytest.mark.xfail(
-    reason="J3: finding: in test mode the settings do not survive a stop and "
-    "start on the same user folder (enabled and the typed wait are back at "
-    "their defaults after Program.stop() and start()); Python's journey "
-    "kept them",
-    strict=True,
-)
 def test_the_typed_waits_and_switches_carry_over_a_restart(
     program: Program, ui: Ui
 ) -> None:

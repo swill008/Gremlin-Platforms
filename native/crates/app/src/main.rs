@@ -14,7 +14,7 @@ mod context; // J0: the app context (owners and their threads)
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
-                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
+                 // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
 #[cfg_attr(
@@ -55,6 +55,8 @@ mod logs; // J3: the program's three logs (system, user, event)
 #[cfg(feature = "qt")]
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
+#[cfg(feature = "qt")]
+mod modules_world; // J3: what Home's cards and Configure Module ask of the program
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;
@@ -192,10 +194,6 @@ fn user_folder() -> Option<PathBuf> {
 
 fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     let test = test_mode::requested(args, test_env);
-    if test {
-        // Test mode is a test run: the real vJoy DLL is refused (the program loads it).
-        gremlin_drivers::vjoy::mark_test_run();
-    }
     // J3: with the Qt side built, the whole program (test mode = the same program over fakes)
     // with Python's three logs.
     #[cfg(feature = "qt")]

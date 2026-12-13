@@ -48,10 +48,11 @@ use gremlin_drivers::xbox_own_pads::OwnPads;
 use gremlin_os_win::screen_saver_win::{RawListener, RealDisablerSeams, WinApi};
 use serde_json::Value;
 
-/// True under any cargo test: the real Windows layer is never built (the same rule as the
-/// other refusing seams, `os_win::hid_report_scan`, `power_requests`).
+/// True when the real Windows layer is never built: a test, test mode or any program that did
+/// not turn real mode on (`core::real_mode`; the same rule as the other refusing seams,
+/// `os_win::hid_report_scan`, `power_requests`).
 fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 /// A listener that never listens (no raw input window in test mode).

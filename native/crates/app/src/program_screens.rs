@@ -159,6 +159,67 @@ pub(crate) fn close_owners() {
     }
 }
 
+/// Where the Home cards' and Configure Module's models hear the page's notices (class 0 Home,
+/// 1 Configure Module's list, 2 the module file watch).
+struct ModelNotices;
+
+impl gremlin_ui::backends::modules::ModulesSink for ModelNotices {
+    fn notice(&self, class: i32, kind: &str) {
+        gremlin_ui::module_model::notice(class, kind, "", "", 0.0, false);
+    }
+}
+
+/// Home's cards, Configure Module and the module file watch (`rust_install.install_modules`):
+/// the Rust `ModulesBackend` over the program's owners, following the program's notices and the
+/// device changes.
+#[allow(clippy::too_many_arguments, reason = "the owners the cards read")]
+pub(crate) fn install_modules(
+    runtime: &Runtime,
+    config: &Arc<Config>,
+    notices: &Arc<dyn NoticeHub>,
+    profile: &Arc<ProfileHost>,
+    names: &DeviceNames,
+    owners: &Arc<ProgramOwners>,
+    clock: &Arc<dyn Clock>,
+    user_folder: &Path,
+) -> bool {
+    use gremlin_ui::backends::modules::{self, ModulesSink, RustModulesBackend};
+    let (Some(engine), Some(devices), Some(store), Some(activity)) = (
+        runtime.engine(),
+        runtime.devices(),
+        runtime.store_host(),
+        runtime.activity(),
+    ) else {
+        return false;
+    };
+    let world = crate::modules_world::ProgramModulesWorld::new(
+        engine,
+        Arc::clone(devices),
+        Arc::clone(profile),
+        Arc::clone(&names.aliases),
+        Arc::clone(owners),
+        Arc::clone(notices),
+        Arc::clone(activity),
+        user_folder.to_path_buf(),
+    );
+    let backend = Arc::new(RustModulesBackend::new(
+        Arc::clone(store) as Arc<dyn gremlin_core::module_pictures::ModulePicturesOwner>,
+        Arc::clone(config) as Arc<dyn ConfigOwner>,
+        Arc::new(world),
+        Arc::clone(clock),
+    ));
+    modules::install(backend);
+    let sink: Arc<dyn ModulesSink> = Arc::new(ModelNotices);
+    // The subscriptions live as long as the hub (the program).
+    let _ = RustModulesBackend::follow(&**notices, Arc::clone(&sink));
+    // A device came or went: the cards and the list read the devices again.
+    engine.follow_device_changes(Arc::new(move || {
+        sink.notice(0, "devices");
+        sink.notice(1, "devices");
+    }));
+    true
+}
+
 /// What the History, Library and Export / Import Device installs are given.
 pub(crate) struct HistoryLibraryParts<'a> {
     pub(crate) runtime: &'a Runtime,

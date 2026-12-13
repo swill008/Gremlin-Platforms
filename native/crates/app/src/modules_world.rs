@@ -47,6 +47,7 @@ pub(crate) struct ProgramModulesWorld {
 }
 
 impl ProgramModulesWorld {
+    #[allow(clippy::too_many_arguments, reason = "the owners the cards read")]
     pub(crate) fn new(
         engine: &Arc<Engine>,
         devices: Arc<DeviceList>,
@@ -98,7 +99,11 @@ fn physical(d: &ListedDevice) -> PhysicalDevice {
 
 impl ModulesWorld for ProgramModulesWorld {
     fn physical_devices(&self) -> Vec<PhysicalDevice> {
-        self.devices.physical_devices().iter().map(physical).collect()
+        self.devices
+            .physical_devices()
+            .iter()
+            .map(physical)
+            .collect()
     }
 
     fn vjoy_devices(&self) -> Vec<VJoyDevice> {
@@ -207,7 +212,11 @@ impl ModulesWorld for ProgramModulesWorld {
             }
         }
         let guess = vjoy_id_from_name(name);
-        if guess != 0 && listed.iter().any(|d| d.vjoy_id == i32::try_from(guess).unwrap_or(-1)) {
+        if guess != 0
+            && listed
+                .iter()
+                .any(|d| d.vjoy_id == i32::try_from(guess).unwrap_or(-1))
+        {
             i64::from(guess)
         } else {
             0

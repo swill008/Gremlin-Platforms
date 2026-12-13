@@ -534,6 +534,21 @@ impl AppProgram {
                     &self.user_folder.join("modules"),
                 );
             }
+            // Home's cards and Configure Module.
+            if let Some((names, owners)) = names.as_ref().zip(owners.as_ref()) {
+                if !crate::program_screens::install_modules(
+                    runtime,
+                    config,
+                    notices,
+                    profile,
+                    names,
+                    owners,
+                    &self.clock,
+                    &self.user_folder,
+                ) {
+                    ::log::error!(target: "system", "Home's cards could not be installed");
+                }
+            }
             if let Some(library) = library {
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
                 if !crate::program_screens::install_library_model(

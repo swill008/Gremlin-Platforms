@@ -139,8 +139,6 @@ pub(crate) struct Drivers {
 impl Drivers {
     /// Test mode: the "Test Stick", vJoy devices `vjoy_ids`, the Xbox bus and the test clock.
     pub(crate) fn fakes(vjoy_ids: &[u32]) -> Drivers {
-        // A process on the fakes is a test run: the real vJoy DLL stays refused.
-        vjoy::mark_test_run();
         let clock = VirtualClock::starting_now();
         let source = Arc::new(FakeJoystickSource::with_vjoy(vjoy_ids));
         let vjoy = Arc::new(FakeVJoy::new(vjoy_ids));
@@ -174,9 +172,6 @@ impl Drivers {
         hooks: bool,
         config: Arc<dyn ConfigOwner>,
     ) -> Result<Drivers, String> {
-        if cfg!(test) {
-            vjoy::mark_test_run();
-        }
         let dill = Dill::load(&dll_path(exe_dir, root, "dill", dill::DLL_NAME))
             .map_err(|e| e.to_string())?;
         let vjoy = VJoy::load(&dll_path(exe_dir, root, "vjoy", vjoy::DLL_NAME))
