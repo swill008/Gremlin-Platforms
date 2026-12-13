@@ -22,11 +22,24 @@ use gremlin_ui::backends::options_window::StartupEntry;
 use gremlin_ui::backends::screen_saver::SsmManager;
 use gremlin_ui::screen_saver_state::ScreenSaverBackend;
 use gremlin_ui::screen_saver_window as w;
+use gremlin_ui::window_plumbing::state as window_state;
 use gremlin_ui::window_plumbing::tray::{ACTIVE_ICON, IDLE_ICON};
 use gremlin_ui::window_plumbing::tray_backend::{BackendError, ErrorContext, Reply, TrayBackend};
 
 /// The Window trace's name for the main window (`window_state.MAIN`).
 const MAIN: &str = "Main window";
+
+/// The tray's own "hidden to the tray" flag (a plain read, any thread).
+#[cfg(feature = "qt")]
+fn tray_trayed(tray: u64) -> bool {
+    gremlin_ui::system_tray::system_tray_get(tray, "trayed") == 1
+}
+
+/// Without the Qt side there is no tray object to ask.
+#[cfg(not(feature = "qt"))]
+fn tray_trayed(_tray: u64) -> bool {
+    false
+}
 
 /// What only the window, the Backend and the Run know.
 pub(crate) trait TrayProgram: Send + Sync {
@@ -243,6 +256,9 @@ impl TrayBackend for TrayHost {
 
     fn set_tray_reader(&self, tray: u64) -> Reply {
         self.tray.store(tray, Ordering::SeqCst);
+        // `window_state.set_tray_state_reader(lambda: self._trayed)`: Save Window State and
+        // the Not responding dump show the tray's own flag (01 S100's dump, S87).
+        window_state::global().set_tray_state_reader(Some(Arc::new(move || tray_trayed(tray))));
         Ok(())
     }
 
@@ -427,6 +443,8 @@ pub(crate) fn activity_changed(host: &TrayHost) {
 /// The program quit: the tray icon, its window and the native filter go.
 #[cfg(feature = "qt")]
 pub(crate) fn release_tray(tray: u64) {
+    // The reader holds the tray's address: it goes before the tray does.
+    window_state::global().set_tray_state_reader(None);
     gremlin_ui::system_tray::system_tray_release(tray);
 }
 

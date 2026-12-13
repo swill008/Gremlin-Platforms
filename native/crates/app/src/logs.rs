@@ -234,6 +234,45 @@ pub(crate) fn feed() -> Option<Arc<LiveFeed>> {
     INSTALLED.get().map(|i| Arc::clone(&i.feed))
 }
 
+/// `gremlin.error_report.install` (01 S100): a hard crash in native code leaves a minidump and
+/// a line in `crash.log` ([`gremlin_os_win::crash_dump`]), and a Rust panic is appended there
+/// with its place and backtrace. Called once the log files are open (Python's order), with
+/// the logs folder. The panic is already in the system log (the hook `main` installs first),
+/// so this hook only adds the `crash.log` line and runs the hook that was there.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the program's start-up (feature qt)")
+)]
+pub(crate) fn install_crash_records(folder: &Path) -> std::io::Result<()> {
+    gremlin_os_win::crash_dump::install(folder)?;
+    let crash_log = folder.join(gremlin_os_win::crash_dump::CRASH_LOG);
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let current = std::thread::current();
+        let place = info.location().map_or_else(
+            || "an unknown place".to_owned(),
+            |l| format!("{}:{}:{}", l.file(), l.line(), l.column()),
+        );
+        let text = format!(
+            "Panic on {} at {place}: {}\n{}",
+            current.name().unwrap_or("(unnamed thread)"),
+            gremlin_core::log::panic_text(info.payload()),
+            std::backtrace::Backtrace::force_capture()
+        );
+        let line = gremlin_core::log::format_line(SystemTime::now(), Level::Error, &text);
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&crash_log)
+        {
+            use std::io::Write as _;
+            let _ = writeln!(file, "{line}");
+        }
+        previous(info);
+    }));
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -287,5 +326,22 @@ mod tests {
         assert!(read("event.log").trim_end().ends_with(",WARNING,e"));
         drop(logs);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_panic_after_the_crash_records_are_installed_is_appended_to_crash_log() {
+        let dir = std::env::temp_dir().join(format!("fcrash-logs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        install_crash_records(&dir).unwrap();
+        let panicked = std::thread::Builder::new()
+            .name("fcrash-test-thread".to_owned())
+            .spawn(|| panic!("fcrash marker panic"))
+            .unwrap()
+            .join();
+        assert!(panicked.is_err());
+        let text = std::fs::read_to_string(dir.join("crash.log")).unwrap();
+        assert!(text.contains("fcrash marker panic"), "{text}");
+        assert!(text.contains("fcrash-test-thread"), "{text}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
