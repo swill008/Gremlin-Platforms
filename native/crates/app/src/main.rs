@@ -251,6 +251,11 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let env = std::env::var(test_mode::ENV).ok();
+    // The real ports act only for the real program in normal mode; test mode (and every
+    // test, which never runs this `main`) keeps them refusing.
+    if !test_mode::requested(&args, env.as_deref()) {
+        gremlin_core::real_mode::enable();
+    }
     run(&args, env.as_deref())
 }
 

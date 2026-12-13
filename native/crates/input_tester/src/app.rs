@@ -79,6 +79,9 @@ fn start_detached(args: &[String]) -> std::io::Result<()> {
     let Some((program, rest)) = args.split_first() else {
         return Err(std::io::Error::other("nothing to start"));
     };
+    if gremlin_core::real_mode::refused() {
+        return Err(std::io::Error::other(gremlin_core::real_mode::REFUSED_TEXT));
+    }
     let mut command = std::process::Command::new(program);
     command.args(rest);
     #[cfg(windows)]
