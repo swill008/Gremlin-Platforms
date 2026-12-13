@@ -3,7 +3,7 @@
 //! Response Curve: the axis value through a deadzone, then a curve (Piecewise Linear,
 //! Cubic Spline or Cubic Bezier Spline). The math is `math.rs`.
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{Event, InputValue, Value};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::wiring::{Action, ActionContext, ActionFactory, Activation, BuildContext};
@@ -125,7 +125,9 @@ fn build(element: &Element, _: &BuildContext<'_>) -> Result<Option<Box<dyn Actio
 /// The curve as `_from_xml` (:175) builds it: it fails here only where Python's load does;
 /// a curve that Python builds but cannot evaluate is kept ([`Shape`]).
 fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape> {
-    let fail = |text: &str| GremlinError::profile(text.to_owned());
+    // The texts passed are Python's IndexError, KeyError and AttributeError at load.
+    // UNLOGGED: not GremlinErrors in Python (spline.py, response_curve/__init__.py).
+    let fail = |text: &str| GremlinError::Profile(ErrorText::unlogged(text.to_owned()));
     match kind {
         "PiecewiseLinear" | "CubicSpline" => {
             // Symmetric makes at most one point out of none or one: (0, 0), the middle
@@ -138,8 +140,9 @@ fn shape_of(kind: &str, points: &[(f64, f64)], symmetric: bool) -> Result<Shape>
             if count >= 2 {
                 return Curve::from_profile(kind, points, symmetric)
                     .map(Shape::Curve)
-                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                    .map_err(GremlinError::profile);
+                    // Only "needs at least two points", which the `count >= 2` test above already excludes.
+                    // UNLOGGED: Rust-only guard, Python has no such error.
+                    .map_err(|text| GremlinError::Profile(ErrorText::unlogged(text)));
             }
             Ok(if kind == "PiecewiseLinear" && count == 1 {
                 Shape::Constant(if symmetric { 0.0 } else { points[0].1 })

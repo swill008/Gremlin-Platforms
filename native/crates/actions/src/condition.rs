@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::error::{ErrorText, GremlinError, Result};
 use gremlin_core::event::{
     normalize_guid, Event, HatDirection, InputType, InputValue, ModeType, Value,
 };
@@ -65,8 +65,11 @@ impl Comparator {
                         let text = p.child("value").and_then(Element::text).unwrap_or_default();
                         directions.push(
                             HatDirection::from_name(&text)
-                                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                                .map_err(|e| GremlinError::profile(e.to_string()))?,
+                                .map_err(|e| {
+                                    // Python lets `HatDirection.to_enum`'s GremlinError pass as it is (types.py).
+                                    // UNLOGGED: `from_name` already logged it.
+                                    GremlinError::Profile(ErrorText::unlogged(e.to_string()))
+                                })?,
                         );
                     }
                 }
@@ -387,13 +390,17 @@ impl Check {
         let comparator = Comparator::from_condition(node)?;
         let input_type = |e: &Element| -> Result<InputType> {
             InputType::from_name(&read_named(e, "input-type", "input_type")?)
-                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                .map_err(|err| GremlinError::profile(err.to_string()))
+                .map_err(|err| {
+                    // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
+                    GremlinError::Profile(ErrorText::unlogged(err.to_string()))
+                })
         };
         let number = |e: &Element, name: &str| -> Result<u32> {
             let n = read_int(e, name)?;
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            u32::try_from(n).map_err(|_| GremlinError::profile(format!("Bad {name} {n}")))
+            u32::try_from(n).map_err(|_| {
+                // UNLOGGED: Rust-only range check; Python keeps the int as it is.
+                GremlinError::Profile(ErrorText::unlogged(format!("Bad {name} {n}")))
+            })
         };
         let inputs = || node.elements().filter(|e| e.tag == "input");
         let states = match kind {
@@ -678,10 +685,12 @@ fn build_with(element: &Element, ctx: &BuildContext<'_>, behavior: InputType) ->
     let activation = Activation::from_element(element)?;
     let list = |tag: &str| -> Result<Vec<Box<dyn Action>>> {
         let node = element.child(tag).ok_or_else(|| {
-            GremlinError::profile(format!(
+            // Python's `node.find(tag)` gives None, then an AttributeError (condition/__init__.py).
+            // UNLOGGED: not a GremlinError in Python.
+            GremlinError::Profile(ErrorText::unlogged(format!(
                 "Condition {}: no <{tag}>",
                 element.attribute("id").unwrap_or("?")
-            ))
+            )))
         })?;
         ctx.build_ids(&action_ids(node))
     };

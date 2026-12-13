@@ -540,4 +540,36 @@ mod type_text_tests {
             "Property type mismatch, got 'PropertyType.String' expected one of: [PropertyType.InputType]"
         );
     }
+
+    /// ERR-G3, D-14-ERRORS-LOG-WHEN-MADE: a missing property is Python's `ProfileError` made
+    /// in `util._process_property`, which logs it once when made; a Rust-only plumbing error
+    /// (a missing slot, an AttributeError in Python) logs nothing. The slot assertion fails
+    /// on the ERR-STEP0 code (that site logged then); the property assertion fails on a
+    /// copy of the line written by hand next to the constructor (none exists in G3) and on
+    /// the pre-ERR-STEP0 code (which logged nothing when made).
+    #[test]
+    fn a_missing_property_logs_one_error_line_and_plumbing_none() {
+        use crate::test_log::{capture_logs, logged};
+        capture_logs();
+        let element =
+            gremlin_core::profile_xml::parse_element("<action id=\"a\" type=\"x\"></action>")
+                .unwrap();
+        let told = |text: &str| {
+            logged()
+                .iter()
+                .filter(|l| l.starts_with("ERROR ") && l.contains(text))
+                .count()
+        };
+
+        let err = crate::props::read_string(&element, "errg3-unique-property").unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "A property named 'errg3-unique-property' is missing."
+        );
+        assert_eq!(told("errg3-unique-property"), 1);
+
+        let err = crate::split_axis::list_ids(&element, "errg3-unique-slot").unwrap_err();
+        assert_eq!(err.to_string(), "Missing 'errg3-unique-slot' node");
+        assert_eq!(told("errg3-unique-slot"), 0);
+    }
 }
