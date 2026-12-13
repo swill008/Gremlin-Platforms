@@ -198,6 +198,15 @@ QJsonValue node(QQuickItem* item)
     o.insert(QStringLiteral("color"), colour_of(item));
     o.insert(QStringLiteral("selected"), selected_of(item));
     o.insert(QStringLiteral("tooltip"), tooltip_of(item));
+    o.insert(QStringLiteral("visible"), item->isVisible());
+    o.insert(QStringLiteral("opacity"), item->opacity());
+    // An item that declares a side panel (QML properties `open` and `panelWidth`, 13 S52).
+    const QVariant open = item->property("open");
+    const QVariant panel_width = item->property("panelWidth");
+    if (open.metaType().id() == QMetaType::Bool && panel_width.metaType().id() == QMetaType::Double) {
+        o.insert(QStringLiteral("open"), open.toBool());
+        o.insert(QStringLiteral("panelWidth"), panel_width.toDouble());
+    }
     if (classes & 1024) {
         const QObject* popup = item->parent();
         const QString name = popup != nullptr ? popup->objectName() : QString();

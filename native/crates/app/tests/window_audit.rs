@@ -11,15 +11,15 @@
 //! window with `details`, closes what it opened and, last, ends the program with `file.exit`.
 //!
 //! It FAILS on:
-//! * a new line in `logs/qt.log` that is a QML or Qt problem (a binding loop, "is not a type",
+//! * a new line of Qt's messages (the `qt.log` call, 13 S54; `logs/qt.log` after the program has
+//!   ended) that is a QML or Qt problem (a binding loop, "is not a type",
 //!   "unavailable", ReferenceError, TypeError, "Cannot assign", a file not found, any line that
 //!   names a `.qml` file, a "warning" or "error"), after the `KNOWN` list below is taken away;
 //! * a window or item whose x, y, width or height is not a finite number (a NaN comes through
 //!   the control API as null), is negative, or is zero-sized while it shows text (text and
 //!   button rows);
-//! * an editor side panel marked open that is drawn narrower than its width (needs the `open`
-//!   and `panelWidth` fields of the window read, which the control API does not give yet; the
-//!   check is written and sleeps until they exist, see `API_GAPS`);
+//! * an editor side panel marked open that is drawn narrower than its width (the `open` and
+//!   `panelWidth` fields of the window read, 13 S52);
 //! * a menu command the program lists that this test does not know (add it to `NOT_RUN` or
 //!   `PAGE_COMMANDS`, with a reason), a window command that opens no window, a window that
 //!   will not close, a missing qt.log capture marker, a program that does not exit.
@@ -123,20 +123,15 @@ const PAGE_COMMANDS: &[&str] = &[
 ];
 
 /// API additions the guard still needs (each changes spec page 13 and goes to the user).
-/// Nothing reads this list; it is the one place the guard says what it cannot see yet.
+/// Nothing reads this list; it is the one place the guard says what it cannot see yet. The
+/// window read's `visible`, `opacity`, `open` and `panelWidth` (13 S52), `window.list`'s popups
+/// (S53) and the `qt.log` call (S54) are built and used below.
 #[allow(
     dead_code,
     reason = "a record in code, read by the person fixing a KNOWN entry"
 )]
-const API_GAPS: &[&str] = &[
-    "window.read details: `visible` and `opacity` per row (read here when present, rows are \
-     taken as shown when absent)",
-    "window.read details: `open` and `panelWidth` on a side panel row (chipsSide, layersSide), \
-     for the open-but-narrow check",
-    "window.list: popups (the Command Palette, menus, combo popups) are not listed",
-    "log: the QML warnings are only in qt.log, not reachable by a call",
-    "a way to dismiss the Command Palette by key (window.key Esc / Enter did not reach it)",
-];
+const API_GAPS: &[&str] =
+    &["a way to dismiss the Command Palette by key (window.key Esc / Enter did not reach it)"];
 
 // ---- The KNOWN list ---------------------------------------------------------------------------
 
@@ -252,9 +247,9 @@ fn row_label(row: &Value) -> String {
     )
 }
 
-/// What is wrong in one `window.read` answer with `details` (spec 13 S42). Rows the answer
-/// marks `visible: false` or `opacity: 0` are not checked (the fields are optional: today the
-/// program lists shown rows only).
+/// What is wrong in one `window.read` answer with `details` (spec 13 S42, S52). Rows the answer
+/// marks `visible: false` or `opacity: 0` are not checked (the program lists shown rows only,
+/// so this is a guard for a program that lists the others).
 fn check_window_read(read: &Value) -> Vec<String> {
     let mut out = Vec::new();
     let geometry = &read["geometry"];
@@ -438,7 +433,8 @@ struct Audit {
     problems: Vec<String>,
     notes: Vec<String>,
     known_seen: BTreeSet<&'static str>,
-    qt_offset: usize,
+    /// The lines of Qt's messages looked at so far (the `qt.log` call's marker).
+    qt_marker: u64,
     marker_seen: bool,
     reads: usize,
     out_dir: Option<PathBuf>,
@@ -482,10 +478,30 @@ impl Audit {
         match self.call("window.list", &json!({})) {
             Ok(Value::Array(rows)) => rows
                 .iter()
+                .filter(|r| r["popup"].as_bool() != Some(true))
                 .map(|r| {
                     (
                         r["title"].as_str().unwrap_or("").to_owned(),
                         r["visible"].as_bool().unwrap_or(false),
+                    )
+                })
+                .collect(),
+            Ok(other) => panic!("window.list answered {other}"),
+            Err(e) => panic!("window.list failed: {} ({})", e.text(), e.code()),
+        }
+    }
+
+    /// The popups open now (13 S53): their names, from `window.list`.
+    fn popups(&mut self) -> Vec<String> {
+        match self.call("window.list", &json!({})) {
+            Ok(Value::Array(rows)) => rows
+                .iter()
+                .filter(|r| r["popup"].as_bool() == Some(true))
+                .map(|r| {
+                    format!(
+                        "{} (in {})",
+                        r["title"].as_str().unwrap_or(""),
+                        r["window"].as_str().unwrap_or("")
                     )
                 })
                 .collect(),
@@ -562,9 +578,33 @@ impl Audit {
         );
     }
 
-    /// New lines of qt.log since the last look, sorted into problems, known findings and notes.
-    /// A half-written last line waits for the next look unless `last`.
-    fn scan_qt_log(&mut self, ctx: &str, last: bool) {
+    /// New lines of Qt's messages since the last look (the `qt.log` call, 13 S54), sorted into
+    /// problems, known findings and notes.
+    fn scan_qt_log(&mut self, ctx: &str) {
+        let answer = self.call("qt.log", &json!({"after": self.qt_marker}));
+        match answer {
+            Ok(read) => {
+                let lines: Vec<String> = read["lines"]
+                    .as_array()
+                    .map(|rows| {
+                        rows.iter()
+                            .filter_map(|l| l.as_str().map(str::to_owned))
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                self.qt_marker = read["next"].as_u64().unwrap_or(self.qt_marker);
+                self.take_qt_lines(ctx, &lines);
+            }
+            Err(e) => self.problem(
+                ctx,
+                format!("the qt.log call failed: {} ({})", e.text(), e.code()),
+            ),
+        }
+    }
+
+    /// The program has ended: the lines of the file the calls did not show (the file has the
+    /// same lines, in the same order).
+    fn scan_qt_file(&mut self, ctx: &str) {
         let path = self
             .guard
             .home
@@ -572,18 +612,15 @@ impl Audit {
             .join("logs")
             .join("qt.log");
         let Ok(bytes) = fs::read(&path) else { return };
-        if bytes.len() <= self.qt_offset {
-            return;
-        }
-        let tail = &bytes[self.qt_offset..];
-        let end = if last {
-            tail.len()
-        } else {
-            tail.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1)
-        };
-        self.qt_offset += end;
-        let text = String::from_utf8_lossy(&tail[..end]).into_owned();
-        for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
+        let text = String::from_utf8_lossy(&bytes).into_owned();
+        let skip = usize::try_from(self.qt_marker).unwrap_or(usize::MAX);
+        let lines: Vec<String> = text.lines().skip(skip).map(str::to_owned).collect();
+        self.qt_marker += lines.len() as u64;
+        self.take_qt_lines(ctx, &lines);
+    }
+
+    fn take_qt_lines(&mut self, ctx: &str, lines: &[String]) {
+        for line in lines.iter().map(|l| l.trim()).filter(|l| !l.is_empty()) {
             if line.contains(QT_MARKER) {
                 self.marker_seen = true;
             }
@@ -607,7 +644,7 @@ impl Audit {
         };
         if let Err(e) = self.call(call, &json!({"id": id})) {
             self.problem(id, format!("{call} failed: {} ({})", e.text(), e.code()));
-            self.scan_qt_log(id, false);
+            self.scan_qt_log(id);
             return;
         }
         let wait = if opens_window {
@@ -648,7 +685,12 @@ impl Audit {
         for title in new.iter().filter(|t| !self.base.contains(t)) {
             self.close_window(id, title);
         }
-        self.scan_qt_log(id, false);
+        let left = self.popups();
+        if !left.is_empty() {
+            self.notes
+                .push(format!("{id}: popups still open: {left:?}"));
+        }
+        self.scan_qt_log(id);
     }
 }
 
@@ -781,7 +823,7 @@ fn start() -> Result<Audit, Skip> {
         problems: Vec::new(),
         notes: Vec::new(),
         known_seen: BTreeSet::new(),
-        qt_offset: 0,
+        qt_marker: 0,
         marker_seen: false,
         reads: 0,
         out_dir,
@@ -854,7 +896,7 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
     a.notes
         .push(format!("{} menu commands listed", commands.len()));
 
-    a.scan_qt_log("start-up", false);
+    a.scan_qt_log("start-up");
     // Every window shown at the start reads clean too.
     for title in a.base.clone() {
         a.read_window("start-up", &title);
@@ -898,7 +940,7 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
             );
         }
         a.pause(PAGE_SETTLE);
-        a.scan_qt_log(id, false);
+        a.scan_qt_log(id);
     }
 
     // End the program the way a user does, then read the rest of qt.log.
@@ -930,7 +972,7 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
         let _ = a.guard.child.kill();
         let _ = a.guard.child.wait();
     }
-    a.scan_qt_log("end", true);
+    a.scan_qt_file("end");
     if !a.marker_seen {
         a.problem(
             "end",

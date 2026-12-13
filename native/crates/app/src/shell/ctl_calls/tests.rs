@@ -565,3 +565,57 @@ fn the_devices_call_lists_devices_as_python_does() {
     assert_eq!(api.dispatch("devices", None)["code"], json!("not_ready"));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn the_qt_log_call_gives_the_lines_since_the_start_or_a_marker() {
+    // 13 S54, through the real writer and the call's dispatch. Fails on the old code: no
+    // `qt.log` call ("unknown_call"), the lines were only in the file.
+    let dir = temp_dir("qtlog");
+    let (api, _) = api(&dir, 0);
+    let before = api.dispatch("qt.log", Some(&json!({})));
+    assert!(before["ok"].as_bool().unwrap_or(true), "{before}");
+    let marker = before["result"]["next"].as_u64().unwrap();
+    // A tiny file cap: the file is full after the first line, the call still has them all.
+    let mut log = super::super::qt_log::QtLog::open(
+        &dir,
+        10,
+        super::super::qt_log::MAX_BYTES,
+        Arc::new(SystemClock) as Arc<dyn Clock>,
+    );
+    log.write_chunk(b"qml: QtLogCallTest binding loop one\r\nqml: QtLogCallTest two\nhalf");
+    log.write_chunk(b" a line\n");
+    let got = api.dispatch("qt.log", Some(&json!({"after": marker})));
+    let lines: Vec<String> = got["result"]["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| l.as_str().unwrap().to_owned())
+        .collect();
+    let mine: Vec<&String> = lines
+        .iter()
+        .filter(|l| l.contains("QtLogCallTest") || l.ends_with("half a line"))
+        .collect();
+    assert_eq!(mine.len(), 3, "{lines:?}");
+    // Each line has the time (`YYYY-MM-DD HH:MM:SS `) and loses its carriage return.
+    assert!(mine[0].ends_with("qml: QtLogCallTest binding loop one"));
+    assert_eq!(mine[0].as_bytes()[19], b' ');
+    assert!(mine[1].ends_with("qml: QtLogCallTest two"));
+    assert!(mine[2].ends_with("half a line"));
+    // The marker the answer gives goes past them; the oldest kept is not after it.
+    let next = got["result"]["next"].as_u64().unwrap();
+    assert!(next >= marker + 3);
+    assert!(got["result"]["first"].as_u64().unwrap() <= marker);
+    let later = api.dispatch("qt.log", Some(&json!({"after": next})));
+    let none = later["result"]["lines"].as_array().unwrap();
+    assert!(none
+        .iter()
+        .all(|l| !l.as_str().unwrap().contains("QtLogCallTest")));
+    // A marker past the end gives nothing; a negative one is refused.
+    let far = api.dispatch("qt.log", Some(&json!({"after": 1_000_000_000u64})));
+    assert_eq!(far["result"]["lines"], json!([]));
+    assert_eq!(
+        api.dispatch("qt.log", Some(&json!({"after": -1})))["code"],
+        json!("bad_args")
+    );
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -54,6 +54,12 @@ pub struct Extra {
     /// The popup's name when this is a popup's own item.
     pub popup: Option<String>,
     pub value: Value,
+    /// The item's own `visible` and `opacity` (S52).
+    pub visible: bool,
+    pub opacity: f64,
+    /// A side panel's `open` and `panelWidth`, for an item that declares both (S52).
+    pub open: Option<bool>,
+    pub panel_width: Option<f64>,
 }
 
 /// A window's shown items: the tree (ids are pre-order, as the C++ walk numbers them) and
@@ -85,6 +91,10 @@ fn node(v: &Value, extra: &mut Vec<Extra>) -> Item {
         tooltip: v["tooltip"].as_str().unwrap_or("").to_owned(),
         popup: text("popup"),
         value: v["value"].clone(),
+        visible: v["visible"].as_bool().unwrap_or(true),
+        opacity: v["opacity"].as_f64().unwrap_or(1.0),
+        open: v["open"].as_bool(),
+        panel_width: v["panelWidth"].as_f64(),
     };
     Item {
         id,
@@ -208,6 +218,42 @@ fn popup_of(tree: &Tree, item: &Item, up: &[&Item]) -> String {
         .unwrap_or_default()
 }
 
+/// `window.list` (S53): every titled window, then every popup open in a shown window.
+pub fn list_call(seam: &dyn Seam) -> Value {
+    let wins = seam.windows();
+    let all = wins
+        .iter()
+        .enumerate()
+        .map(|(id, w)| cw::Win {
+            id,
+            title: w.title.clone(),
+            visible: w.visible,
+        })
+        .collect();
+    let titled = cw::titled(all);
+    let mut rows: Vec<Value> = titled
+        .iter()
+        .map(|w| json!({"title": w.title, "visible": w.visible, "popup": false}))
+        .collect();
+    for w in &titled {
+        if !w.visible {
+            continue;
+        }
+        let Some(tree) = seam.items(wins[w.id].ptr) else {
+            continue;
+        };
+        for (it, _) in cw::walk(&tree.root) {
+            if it.classes & class::POPUP != 0 {
+                let name = tree.extra(it.id).popup.unwrap_or_else(|| "popup".into());
+                rows.push(json!({
+                    "title": name, "visible": true, "popup": true, "window": w.title,
+                }));
+            }
+        }
+    }
+    Value::Array(rows)
+}
+
 fn detail_row(tree: &Tree, item: &Item, up: &[&Item], kind: &str, base: Option<cw::Row>) -> Value {
     let e = tree.extra(item.id);
     let mut row = Map::new();
@@ -240,6 +286,12 @@ fn detail_row(tree: &Tree, item: &Item, up: &[&Item], kind: &str, base: Option<c
     row.insert("tooltip".into(), json!(e.tooltip));
     row.insert("popup".into(), json!(popup_of(tree, item, up)));
     row.insert("value".into(), e.value);
+    row.insert("visible".into(), json!(e.visible));
+    row.insert("opacity".into(), json!(e.opacity));
+    if let (Some(open), Some(width)) = (e.open, e.panel_width) {
+        row.insert("open".into(), json!(open));
+        row.insert("panelWidth".into(), json!(width));
+    }
     Value::Object(row)
 }
 
@@ -1149,6 +1201,7 @@ pub const TEST_CALLS: [&str; 2] = ["test.clipboard", "test.fire_timers"];
 /// is the program's title (windows may be named by their title bar text).
 pub fn call(seam: &dyn Seam, name: &str, args: &Value, program: &str) -> Result<Done, CallError> {
     match name {
+        "window.list" => done(list_call(seam), None),
         "window.key" => key_call(seam, args, program),
         "window.click" => click_call(seam, args, program),
         "window.drag" => drag_call(seam, args, program),
