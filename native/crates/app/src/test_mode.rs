@@ -2501,7 +2501,7 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
         "test.set_scans",
         CallSpec::new(
             "Test mode: what the Screen Saver Mode window's Refresh buttons find \
-             {devices, requests, set_ignored}.",
+             {devices, requests, set_ignored, helper, remembered}.",
         )
         .arg(
             "devices",
@@ -2518,12 +2518,67 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             Arg::new(ArgType::Str)
                 .help("Whether Windows lets a program be ignored.")
                 .choices(vec![json!("accepted"), json!("refused")]),
+        )
+        .arg(
+            "helper",
+            Arg::new(ArgType::Str)
+                .help("The Device Helper: refused (test mode never starts it).")
+                .choices(vec![json!("refused")]),
+        )
+        .arg(
+            "remembered",
+            Arg::new(ArgType::List)
+                .help("[{id, mode, name?}]: the Devices tab's saved rows, mode automatic or manual."),
+        ),
+        |e, args| {
+            let Some(fakes) = e.screen_saver().fakes() else {
+                return Err(CallError::new(NO_FAKES.to_owned(), Code::Failed));
+            };
+            let answer = fakes.scans.set(args)?;
+            if let Some(rows) = args.get("remembered") {
+                save_remembered(e, crate::ssm::fakes::remembered_rows(rows)?)?;
+            }
+            Ok(answer)
+        },
+    );
+    add(
+        "test.plug_keyboard",
+        CallSpec::new(
+            "Test mode: plugs in a fake keyboard or mouse {name, kinds} on Screen Saver Mode's \
+             Wake PC list.",
+        )
+        .arg(
+            "name",
+            Arg::new(ArgType::Str).required().help("The device's name."),
+        )
+        .arg(
+            "kinds",
+            Arg::new(ArgType::Str)
+                .help("keyboard, mouse or \"keyboard, mouse\" (default keyboard)."),
         ),
         |e, args| match e.screen_saver().fakes() {
-            Some(fakes) => fakes.scans.set(args),
+            Some(fakes) => fakes.windows.plug_keyboard(args),
             None => Err(CallError::new(NO_FAKES.to_owned(), Code::Failed)),
         },
     );
+}
+
+/// `test.set_scans` `remembered`: the Devices tab's saved list (the window's own option).
+fn save_remembered(e: &Engine, rows: Vec<Value>) -> Result<(), CallError> {
+    use gremlin_ui::backends::screen_saver::OptionRegistrar;
+    use gremlin_ui::screen_saver_window as w;
+    let config = e.sources.config();
+    if !config.exists(w::SECTION, w::GROUP, w::DEVICES) {
+        OptionRegistrar::register(config, &w::option_rows());
+    }
+    config
+        .set(
+            w::SECTION,
+            w::GROUP,
+            w::DEVICES,
+            gremlin_core::config::Value::Json(Value::Array(rows)),
+        )
+        .map_err(|error| CallError::new(error.to_string(), Code::Failed))
 }
 
 const NO_FAKES: &str = "Screen Saver Mode is not on the test-mode fakes.";
@@ -2556,11 +2611,6 @@ fn windows_spec() -> CallSpec {
             "display_required",
             ArgType::Bool,
             "A program keeps the display on.",
-        ),
-        (
-            "display_request_program",
-            ArgType::Str,
-            "Which program that is.",
         ),
         (
             "screen_saver_running",
@@ -3480,6 +3530,76 @@ mod tests {
         assert_eq!(wrong["code"], json!("bad_args"), "{wrong}");
         let rows = api.dispatch("test.set_scans", Some(&json!({"devices": [{"rate": 1}]})));
         assert_eq!(rows["code"], json!("bad_args"), "{rows}");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// `test.plug_keyboard` and `test.set_scans` `helper` / `remembered` (13 S51): the plugged
+    /// keyboards and mice are what the Wake PC list reads, the remembered rows are the Devices
+    /// tab's saved list, and a bad value is `bad_args`. `display_request_program` is gone: the
+    /// mode names no program for a display request (Python's `hold_program` is the full-screen
+    /// program only).
+    #[test]
+    fn plug_keyboard_and_the_remembered_devices_through_the_test_calls() {
+        let (runtime, engine, dir) = runtime_engine("plug-keyboard");
+        let api = control_api(&engine);
+        let windows = engine.screen_saver().windows();
+        assert!(windows.input_devices().is_empty());
+        let first = api.dispatch(
+            "test.plug_keyboard",
+            Some(&json!({"name": "Logitech G815"})),
+        );
+        assert_eq!(first["ok"], json!(true), "{first}");
+        api.dispatch(
+            "test.plug_keyboard",
+            Some(&json!({"name": "Steam Controller", "kinds": "mouse, keyboard"})),
+        );
+        let found = windows.input_devices();
+        assert_eq!(found.len(), 2);
+        assert_eq!(found[0].name, "Logitech G815");
+        assert_eq!(found[0].kinds, ["keyboard"]);
+        assert_eq!(found[1].kinds, ["keyboard", "mouse"]);
+        assert_ne!(found[0].physical_id, found[1].physical_id);
+        for bad in [
+            json!({"kinds": "keyboard"}),
+            json!({"name": "X", "kinds": "joystick"}),
+            json!({"name": "X", "kinds": ""}),
+        ] {
+            let answer = api.dispatch("test.plug_keyboard", Some(&bad));
+            assert_eq!(answer["code"], json!("bad_args"), "{bad}: {answer}");
+        }
+        let set = api.dispatch(
+            "test.set_scans",
+            Some(&json!({
+                "helper": "refused",
+                "remembered": [{"id": "HID\\VID_1&PID_2\\1", "mode": "automatic"}],
+            })),
+        );
+        assert_eq!(set["ok"], json!(true), "{set}");
+        let saved = engine
+            .sources
+            .config()
+            .value("global", "screen-saver-mode", "devices");
+        let rows = gremlin_ui::screen_saver_window::saved_devices(&match saved.unwrap() {
+            gremlin_core::config::Value::Json(v) => v,
+            other => panic!("{other:?}"),
+        });
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].choice, "automatic");
+        assert_eq!(rows[0].instance_ids, ["HID\\VID_1&PID_2\\1"]);
+        for bad in [
+            json!({"helper": "running"}),
+            json!({"remembered": [{"id": "A", "mode": "sometimes"}]}),
+            json!({"remembered": [{"mode": "manual"}]}),
+        ] {
+            let answer = api.dispatch("test.set_scans", Some(&bad));
+            assert_eq!(answer["code"], json!("bad_args"), "{bad}: {answer}");
+        }
+        let gone = api.dispatch(
+            "test.set_windows",
+            Some(&json!({"display_request_program": "chrome.exe"})),
+        );
+        assert_eq!(gone["code"], json!("bad_args"), "{gone}");
         runtime.shutdown(Duration::from_secs(2));
         let _ = fs::remove_dir_all(dir);
     }

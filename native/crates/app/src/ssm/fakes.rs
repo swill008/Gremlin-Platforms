@@ -10,7 +10,7 @@
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::control::{CallError, Code};
-use gremlin_core::screen_saver::WindowsApi;
+use gremlin_core::screen_saver::{InputDevice, WindowsApi};
 use gremlin_core::sync::lock;
 use gremlin_os_win::hid_report_scan::PresentDevice;
 use gremlin_os_win::power_requests::ProgramRequest;
@@ -25,7 +25,6 @@ struct Readings {
     display_off_wait_s: i64,
     windows_idle_s: f64,
     display_required: bool,
-    display_request_program: String,
     screen_saver_running: bool,
     fullscreen_busy: bool,
     locked: bool,
@@ -40,7 +39,6 @@ impl Readings {
             "display_off_wait_s": self.display_off_wait_s,
             "windows_idle_s": self.windows_idle_s,
             "display_required": self.display_required,
-            "display_request_program": self.display_request_program,
             "screen_saver_running": self.screen_saver_running,
             "fullscreen_busy": self.fullscreen_busy,
             "locked": self.locked,
@@ -54,6 +52,8 @@ impl Readings {
 #[derive(Default)]
 pub(crate) struct FakeWindows {
     readings: Mutex<Readings>,
+    /// The keyboards and mice `test.plug_keyboard` plugged (the Wake PC tab's list).
+    keyboards: Mutex<Vec<InputDevice>>,
 }
 
 fn text_arg(args: &Map<String, Value>, key: &str, into: &mut String) -> Result<(), CallError> {
@@ -97,13 +97,12 @@ fn number_arg(args: &Map<String, Value>, key: &str) -> Result<Option<f64>, CallE
 impl FakeWindows {
     /// `test.set_windows`: the named readings change, the others stay; answers all of them.
     pub(crate) fn set(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
-        const KEYS: [&str; 10] = [
+        const KEYS: [&str; 9] = [
             "screen_saver_path",
             "screen_saver_wait_s",
             "display_off_wait_s",
             "windows_idle_s",
             "display_required",
-            "display_request_program",
             "screen_saver_running",
             "fullscreen_busy",
             "locked",
@@ -117,11 +116,6 @@ impl FakeWindows {
         }
         let mut next = lock(&self.readings).clone();
         text_arg(args, "screen_saver_path", &mut next.screen_saver_path)?;
-        text_arg(
-            args,
-            "display_request_program",
-            &mut next.display_request_program,
-        )?;
         text_arg(args, "foreground_program", &mut next.foreground_program)?;
         flag_arg(args, "display_required", &mut next.display_required)?;
         flag_arg(args, "screen_saver_running", &mut next.screen_saver_running)?;
@@ -138,6 +132,54 @@ impl FakeWindows {
         }
         let answer = next.json();
         *lock(&self.readings) = next;
+        Ok(answer)
+    }
+
+    /// `test.plug_keyboard`: a keyboard, a mouse or both on the Wake PC tab's list; answers the
+    /// device. `kinds` is "keyboard", "mouse" or both, separated by commas.
+    pub(crate) fn plug_keyboard(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
+        let name = match args.get("name") {
+            Some(Value::String(s)) if !s.is_empty() => s.clone(),
+            _ => return Err(CallError::new("'name' is text.".to_owned(), Code::BadArgs)),
+        };
+        let mut kinds: Vec<String> = Vec::new();
+        let text = match args.get("kinds") {
+            None => "keyboard",
+            Some(Value::String(s)) => s.as_str(),
+            Some(_) => {
+                return Err(CallError::new("'kinds' is text.".to_owned(), Code::BadArgs));
+            }
+        };
+        for word in text.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+            if word != "keyboard" && word != "mouse" {
+                return Err(CallError::new(
+                    format!("'kinds' is keyboard, mouse or both, not '{word}'."),
+                    Code::BadArgs,
+                ));
+            }
+            if !kinds.iter().any(|k| k == word) {
+                kinds.push(word.to_owned());
+            }
+        }
+        if kinds.is_empty() {
+            return Err(CallError::new(
+                "'kinds' is keyboard, mouse or both.".to_owned(),
+                Code::BadArgs,
+            ));
+        }
+        kinds.sort();
+        let mut devices = lock(&self.keyboards);
+        let device = InputDevice {
+            physical_id: format!("FAKE\\INPUT_{}", devices.len() + 1),
+            name,
+            kinds,
+        };
+        let answer = json!({
+            "physical_id": device.physical_id,
+            "name": device.name,
+            "kinds": device.kinds,
+        });
+        devices.push(device);
         Ok(answer)
     }
 
@@ -182,6 +224,9 @@ impl WindowsApi for FakeWindows {
     }
     fn foreground_program(&self) -> String {
         self.read().foreground_program
+    }
+    fn input_devices(&self) -> Vec<InputDevice> {
+        lock(&self.keyboards).clone()
     }
     fn device_name(&self, _handle: u64) -> String {
         String::new()
@@ -265,10 +310,42 @@ fn request_rows(value: &Value) -> Result<Vec<ProgramRequest>, CallError> {
         .collect()
 }
 
+/// The Devices tab's saved rows `test.set_scans` `remembered` gives, as the window stores them
+/// (`DeviceRow::to_json`); `[{id, mode, name?}]`, `mode` automatic or manual.
+pub(crate) fn remembered_rows(value: &Value) -> Result<Vec<Value>, CallError> {
+    let bad = || {
+        CallError::new(
+            "'remembered' is a list of {id, mode, name?}; mode is automatic or manual.".to_owned(),
+            Code::BadArgs,
+        )
+    };
+    let list = value.as_array().ok_or_else(bad)?;
+    list.iter()
+        .map(|row| {
+            let row = row.as_object().ok_or_else(bad)?;
+            let id = row.get("id").and_then(Value::as_str).ok_or_else(bad)?;
+            let mode = match row.get("mode").and_then(Value::as_str) {
+                Some(m @ ("automatic" | "manual")) => m,
+                _ => return Err(bad()),
+            };
+            let name = row.get("name").and_then(Value::as_str).unwrap_or(id);
+            Ok(json!({
+                "key": gremlin_ui::screen_saver_window::device_key(name, id),
+                "name": name,
+                "instance_ids": [id],
+                "rate": 0.0,
+                "choice": mode,
+                "virtual": false,
+                "last_seen": "",
+            }))
+        })
+        .collect()
+}
+
 impl FakeScans {
     /// `test.set_scans`: the named parts change, the others stay; answers the counts.
     pub(crate) fn set(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
-        const KEYS: [&str; 3] = ["devices", "requests", "set_ignored"];
+        const KEYS: [&str; 5] = ["devices", "requests", "set_ignored", "helper", "remembered"];
         if let Some(bad) = args.keys().find(|k| !KEYS.contains(&k.as_str())) {
             return Err(CallError::new(
                 format!("No scan '{bad}'; use {}.", KEYS.join(", ")),
@@ -293,6 +370,18 @@ impl FakeScans {
                     ))
                 }
             };
+        }
+        if let Some(v) = args.get("helper") {
+            // Test mode never starts the Device Helper: the one answer there is.
+            if v.as_str() != Some("refused") {
+                return Err(CallError::new(
+                    "'helper' is refused: test mode never starts the Device Helper.".to_owned(),
+                    Code::BadArgs,
+                ));
+            }
+        }
+        if let Some(v) = args.get("remembered") {
+            remembered_rows(v)?;
         }
         let answer = json!({
             "devices": next.devices.len(),

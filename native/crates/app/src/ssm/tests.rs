@@ -590,3 +590,65 @@ fn the_refresh_buttons_in_test_mode_reach_only_the_fake_scans() {
         let _ = std::fs::remove_dir_all(dir);
     }
 }
+
+/// A hub that only records who subscribed to what (no notice is delivered).
+#[cfg(feature = "qt")]
+#[derive(Default)]
+struct RecordingHub {
+    topics: std::sync::Mutex<Vec<gremlin_core::notices::Topic>>,
+}
+
+#[cfg(feature = "qt")]
+impl gremlin_core::notices::NoticeHub for RecordingHub {
+    fn subscribe(
+        &self,
+        topic: gremlin_core::notices::Topic,
+        _delivery: gremlin_core::notices::Delivery,
+        _handler: gremlin_core::notices::Handler,
+    ) -> gremlin_core::notices::SubscriptionId {
+        let mut topics = self.topics.lock().unwrap();
+        topics.push(topic);
+        gremlin_core::notices::SubscriptionId(topics.len() as u64)
+    }
+    fn unsubscribe(&self, _id: gremlin_core::notices::SubscriptionId) {}
+    fn send(&self, _notice: gremlin_core::notices::Notice, _origin: gremlin_core::notices::Origin) {
+    }
+}
+
+/// D51: the window's models follow the config only after the mode has its settings, as
+/// Python's model connected when the window opened: installing the window subscribes to
+/// nothing; the program's start (which applies the saved settings first) subscribes the mode's
+/// own follower and then the models', in that order.
+#[cfg(feature = "qt")]
+#[test]
+fn the_windows_models_follow_the_config_only_after_the_mode_has_its_settings() {
+    use gremlin_core::clock::Clock;
+    use gremlin_core::config::Config;
+    use gremlin_core::notices::Topic;
+    let ssm = build(None, "d51");
+    let dir = folder("d51_config");
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::clone(&clock),
+    ));
+    let hub = Arc::new(RecordingHub::default());
+    window::install(
+        &ssm,
+        &config,
+        &(Arc::clone(&hub) as Arc<dyn gremlin_core::notices::NoticeHub>),
+        &clock,
+    );
+    let config_follows = || {
+        hub.topics
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|t| **t == Topic::ConfigChanged)
+            .count()
+    };
+    assert_eq!(config_follows(), 0, "nothing follows before the start");
+    ssm.start();
+    assert_eq!(config_follows(), 2, "the mode's follower, then the models'");
+    ssm.shutdown();
+}

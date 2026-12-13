@@ -190,9 +190,6 @@ const PYEXT_CPP: &[&str] = &[
     // H25 (WindowPlacement's screens and windows)
     // H26
     "src/window_plumbing.cpp",
-    // Screen 25
-    "src/input_listener_model.cpp",
-    "src/system_tray.cpp",
 ];
 
 /// The `pyext` lists, or none without `pyext`.
