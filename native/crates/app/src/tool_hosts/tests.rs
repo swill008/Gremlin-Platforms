@@ -297,9 +297,18 @@ fn module_photos_follow_the_host_and_fall_back_to_the_vjoy_picture() {
         _ => String::new(),
     }));
     photos.begin();
-    assert_eq!(photos.photo("Stick"), "file:///modules/Stick/device-photo.png?t=1");
-    assert_eq!(photos.photo("vJoy 3"), "file:///modules/vJoy/device-photo.png?t=2");
-    assert_eq!(photos.photo("VJOY 1"), "file:///modules/vJoy/device-photo.png?t=2");
+    assert_eq!(
+        photos.photo("Stick"),
+        "file:///modules/Stick/device-photo.png?t=1"
+    );
+    assert_eq!(
+        photos.photo("vJoy 3"),
+        "file:///modules/vJoy/device-photo.png?t=2"
+    );
+    assert_eq!(
+        photos.photo("VJOY 1"),
+        "file:///modules/vJoy/device-photo.png?t=2"
+    );
     assert_eq!(photos.photo("Other"), "");
     assert_eq!(photos.photo(""), "");
     // No host: nothing, as `hardware_profile()` failing.

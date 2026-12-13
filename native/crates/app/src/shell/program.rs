@@ -491,7 +491,8 @@ impl AppProgram {
         // The Sensitivity window's names of a stick's inputs (TMP-550).
         let mut sensitivity_names: Option<Arc<crate::device_names::AppInputNames>> = None;
         // The Device Mapping Editor's host, for the HidHide rows' module pictures too.
-        let mut hardware_host: Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>> = None;
+        let mut hardware_host: Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>> =
+            None;
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
         if let (Some(profile), Some(folders), Some(history)) =

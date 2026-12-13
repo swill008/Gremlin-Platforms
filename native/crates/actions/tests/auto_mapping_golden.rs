@@ -117,8 +117,7 @@ impl MapperWorld for World {
     }
 
     fn vjoy_limits(&self, vjoy_id: u32) -> Option<Limits> {
-        let entry = self
-            .case["limits"]
+        let entry = self.case["limits"]
             .get(vjoy_id.to_string())
             .cloned()
             .unwrap_or_else(|| serde_json::json!({"axes": [], "buttons": [], "hats": []}));
@@ -165,8 +164,7 @@ impl MapperWorld for World {
 fn set_value(action: &mut Element, name: &str, text: &str) {
     for node in &mut action.children {
         let Node::Element(p) = node else { continue };
-        if p.tag == "property" && p.child("name").and_then(Element::text).as_deref() == Some(name)
-        {
+        if p.tag == "property" && p.child("name").and_then(Element::text).as_deref() == Some(name) {
             for inner in &mut p.children {
                 if let Node::Element(v) = inner {
                     if v.tag == "value" {
@@ -211,7 +209,9 @@ fn add_existing(model: &mut ProfileModel, ex: &Value) {
         set_value(a, "vjoy-input-id", &vjoy[2].to_string());
     });
     let root = model.add_binding(&key);
-    model.insert_action(&root, "actions", None, &action).unwrap();
+    model
+        .insert_action(&root, "actions", None, &action)
+        .unwrap();
 }
 
 /// Every Map to vJoy action an input has: (device, type, id, mode, vJoy, vJoy type, vJoy input).
@@ -219,22 +219,28 @@ fn sends(model: &ProfileModel) -> BTreeSet<String> {
     let mut found = BTreeSet::new();
     for input in model.inputs() {
         for binding in &input.bindings {
-            for child in model.container(&binding.root_action, "actions").unwrap_or_default() {
+            for child in model
+                .container(&binding.root_action, "actions")
+                .unwrap_or_default()
+            {
                 let Some(action) = model.action(&child) else {
                     continue;
                 };
                 if action.attribute("type") != Some("map-to-vjoy") {
                     continue;
                 }
-                found.insert(Value::Array(vec![
-                    Value::from(input.device_id.clone()),
-                    Value::from(input.input_type.clone()),
-                    Value::from(input.input_id.parse::<i64>().unwrap()),
-                    Value::from(input.mode.clone()),
-                    Value::from(property(action, "vjoy-device-id").parse::<i64>().unwrap()),
-                    Value::from(property(action, "vjoy-input-type")),
-                    Value::from(property(action, "vjoy-input-id").parse::<i64>().unwrap()),
-                ]).to_string());
+                found.insert(
+                    Value::Array(vec![
+                        Value::from(input.device_id.clone()),
+                        Value::from(input.input_type.clone()),
+                        Value::from(input.input_id.parse::<i64>().unwrap()),
+                        Value::from(input.mode.clone()),
+                        Value::from(property(action, "vjoy-device-id").parse::<i64>().unwrap()),
+                        Value::from(property(action, "vjoy-input-type")),
+                        Value::from(property(action, "vjoy-input-id").parse::<i64>().unwrap()),
+                    ])
+                    .to_string(),
+                );
             }
         }
     }
@@ -277,7 +283,12 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
         let name = case["name"].as_str().unwrap();
         let expected = &case["expected"];
         let mut model = new_model();
-        for ex in case.get("existing").and_then(Value::as_array).into_iter().flatten() {
+        for ex in case
+            .get("existing")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
             add_existing(&mut model, ex);
         }
         let before = sends(&model);
@@ -293,7 +304,11 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
             &options_of(case),
         )
         .unwrap();
-        assert_eq!(report, expected["report"].as_str().unwrap(), "{name}: the result line");
+        assert_eq!(
+            report,
+            expected["report"].as_str().unwrap(),
+            "{name}: the result line"
+        );
         // The actions made: those now sending that were not before (an overwritten one that is
         // made again is in both).
         let made: BTreeSet<String> = expected["created"]
@@ -332,7 +347,10 @@ fn the_mapper_matches_the_python_mapper_case_by_case() {
         );
         assert_eq!(
             report.contains(NOT_SAVED_NOTE),
-            expected["report"].as_str().unwrap().contains(NOT_SAVED_NOTE),
+            expected["report"]
+                .as_str()
+                .unwrap()
+                .contains(NOT_SAVED_NOTE),
             "{name}: the not-saved note"
         );
     }

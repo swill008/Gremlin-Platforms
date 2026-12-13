@@ -151,8 +151,8 @@ pub fn clipboard_on_change(callback: Box<dyn Fn() + Send + Sync>) -> bool {
 }
 
 #[cfg(test)]
-pub(crate) mod test_app;
-#[cfg(test)]
 mod debug_frame_tests;
+#[cfg(test)]
+pub(crate) mod test_app;
 #[cfg(test)]
 mod tests;

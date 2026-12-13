@@ -195,7 +195,7 @@ fn the_slot_maps_in_the_open_profile() {
         answer.starts_with("Made 2 actions in Default; 0 inputs kept their actions."),
         "{answer}"
     );
-    assert!(answer.contains("Skipped vJoy 1 buttons 3: not claimed by the output module."));
+    assert!(answer.contains("Skipped vjoy_1 buttons 3: not claimed by the output module."));
     setup.world.host.with_open(|model| {
         let made: Vec<(String, String)> = model
             .inputs()
@@ -262,7 +262,10 @@ fn a_module_without_an_id_finds_its_device_by_folder() {
         unbound,
         vec![
             ("NXT".to_owned(), DEVICE.to_owned()),
-            ("NXT".to_owned(), "22222222-2222-4222-8222-222222222222".to_owned()),
+            (
+                "NXT".to_owned(),
+                "22222222-2222-4222-8222-222222222222".to_owned(),
+            ),
         ],
     );
     assert!(run(&twins, &options())
