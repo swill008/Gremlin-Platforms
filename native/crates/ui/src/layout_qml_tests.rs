@@ -81,11 +81,21 @@ STUB
         NOTE
     }
     function run() {
-        row.forceLayout()
-        var n = row.children[3]
-        // the note's right edge, its width, its full text width
-        return [n.x + n.width, n.width, n.implicitWidth, row.children[0].width].map(
-            (v) => Math.round(v * 10) / 10).join(",")
+        try {
+            row.forceLayout()
+            var n = null
+            for (var i = 0; i < row.children.length; ++i) {
+                if (row.children[i].objectName === "tLockedNote")
+                    n = row.children[i]
+            }
+            if (n === null)
+                return "exception: the note is not a child of the row (" + row.children.length + " children)"
+            // the note's right edge, its width, its full text width, the search box's width
+            return [n.x + n.width, n.width, n.implicitWidth, row.children[0].width].map(
+                (v) => Math.round(v * 10) / 10).join(",")
+        } catch (e) {
+            return "exception: " + e
+        }
     }
 }
 "#;
@@ -138,23 +148,38 @@ STUB
     }
     ROW
     function run() {
-        var row = _lib.children[_lib.children.length - 1]
-        row.forceLayout()
-        var out = []
-        for (var i = 0; i < row.children.length; ++i) {
-            var c = row.children[i]
-            if (!c.visible)
-                continue
-            out.push((c.text !== undefined && String(c.text).indexOf("Library folder") === 0 ? "folder" : "item")
-                     + ":" + Math.round((c.x + c.width) * 10) / 10)
+        try {
+            var row = _footerRow
+            row.forceLayout()
+            var out = []
+            for (var i = 0; i < row.children.length; ++i) {
+                var c = row.children[i]
+                if (!c.visible)
+                    continue
+                out.push((c.text !== undefined && String(c.text).indexOf("Library folder") === 0 ? "folder" : "item")
+                         + ":" + Math.round((c.x + c.width) * 10) / 10)
+            }
+            return out.join(",")
+        } catch (e) {
+            return "exception: " + e
         }
-        return out.join(",")
     }
 }
 "#;
     tpl.replace("WIDTH", &width.to_string())
         .replace("STUB", STUB)
-        .replace("ROW", &row)
+        .replace("ROW", &row.replacen("RowLayout {", "RowLayout {\n    id: _footerRow", 1))
+}
+
+/// The comma-separated numbers a find-bar run printed; a load error or script exception (the
+/// QML check answers with its text) fails the test with that text instead of an empty parse.
+fn numbers(got: &str) -> Vec<f64> {
+    got.split(',')
+        .map(|s| {
+            s.parse()
+                .unwrap_or_else(|_| panic!("the QML answered numbers, not: {got:?}"))
+        })
+        .collect()
 }
 
 /// `item:<right edge>` and `folder:<right edge>` entries, read back.
@@ -163,7 +188,7 @@ fn edges(got: &str) -> Vec<(String, f64)> {
         .map(|e| {
             let (name, edge) = e
                 .split_once(':')
-                .unwrap_or_else(|| panic!("an entry: {got}"));
+                .unwrap_or_else(|| panic!("the QML answered name:edge entries, not: {got:?}"));
             (
                 name.to_owned(),
                 edge.parse().unwrap_or_else(|_| panic!("a number: {got}")),
@@ -224,10 +249,7 @@ fn narrow_rows_stay_inside_the_window() {
     // Finding 5: in a 500 wide row the note ends inside it (old source: it kept its full width
     // and ended past the edge), is not squeezed to nothing, and with room keeps its full text.
     let narrow = qml_check(&find_bar_qml(500), &[]);
-    let v: Vec<f64> = narrow
-        .split(',')
-        .map(|s| s.parse().expect("a number"))
-        .collect();
+    let v = numbers(&narrow);
     assert!(
         v[0] <= 500.5,
         "narrow row: the note ends at {} of 500 ({narrow})",
@@ -238,10 +260,7 @@ fn narrow_rows_stay_inside_the_window() {
         "narrow row: the note keeps some width ({narrow})"
     );
     let wide = qml_check(&find_bar_qml(1500), &[]);
-    let v: Vec<f64> = wide
-        .split(',')
-        .map(|s| s.parse().expect("a number"))
-        .collect();
+    let v = numbers(&wide);
     assert!(
         v[0] <= 1500.5,
         "wide row: the note ends at {} ({wide})",
