@@ -60,9 +60,12 @@ impl MapToLogicalDeviceCalls {
     /// A new identifier of the target.
     fn make_identifier(&self, cx: &CallCx<'_>) -> Result<u64, PyError> {
         let (kind, id) = Self::target(cx)?;
-        Ok(self
-            .ids
-            .make(Some(UUID_LOGICAL_DEVICE), Some(kind), &json!(id)))
+        Ok(self.ids.make(
+            cx.record.handle,
+            Some(UUID_LOGICAL_DEVICE),
+            Some(kind),
+            &json!(id),
+        ))
     }
 }
 

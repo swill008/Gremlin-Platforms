@@ -88,6 +88,9 @@ pub mod qobject {
         /// `tag` its kind), a child of `parent`.
         #[cxx_name = "gremlin_ui_new_macro_step"]
         fn new_macro_step(parent: usize, handle: u64, key: u64, tag: &QString) -> usize;
+        /// The int property `name` of the QObject at `address` (-1: none such).
+        #[cxx_name = "gremlin_ui_editor_int_property"]
+        fn editor_int_property(address: usize, name: &QString) -> i32;
         /// Calls the slot or invokable `name` of the QObject at `address` with `args`.
         #[cxx_name = "gremlin_ui_editor_invoke"]
         fn editor_invoke(
@@ -3970,7 +3973,45 @@ type VariantMap = QMap<QMapPair_QString_QVariant>;
 /// `gremlin_ui.new_action_editor`: the new model's address, or 0 for a tag with no Rust
 /// editor.
 pub fn new_editor(tag: &str, handle: u64, parent: usize) -> usize {
-    qobject::new_action_editor(&QString::from(tag), handle, parent)
+    let address = qobject::new_action_editor(&QString::from(tag), handle, parent);
+    if address != 0 {
+        EDITOR_MODELS.with(|map| map.borrow_mut().insert(handle, address));
+    }
+    address
+}
+
+thread_local! {
+    /// The editors' models by handle (`rec.qobject`): the worlds' Qt objects are children
+    /// of them, and the Macro recorder's queued events reach them. A Macro model's drop
+    /// takes its entry out (an event may still be queued to it).
+    static EDITOR_MODELS: RefCell<HashMap<Handle, usize>> = RefCell::new(HashMap::new());
+}
+
+/// The editor model of this handle (main thread). A Macro model's entry goes with the
+/// model; the others stay until the editor's record is closed (their handle is not used
+/// again).
+pub fn editor_address(handle: Handle) -> Option<usize> {
+    EDITOR_MODELS
+        .try_with(|map| map.borrow().get(&handle).copied())
+        .ok()
+        .flatten()
+}
+
+/// The model of a Macro editor is gone.
+pub(crate) fn macro_model_gone(handle: Handle) {
+    let _ = EDITOR_MODELS.try_with(|map| map.borrow_mut().remove(&handle));
+}
+
+/// The slot or invokable `name` of the QObject at `address` called with JSON `args`
+/// (`QMetaObject` call by the parameter types); false when it has no such method.
+pub fn invoke_json(address: usize, name: &str, args: &[Value]) -> bool {
+    invoke(address, name, &list_of(args)).is_some()
+}
+
+/// The int property `name` of the QObject at `address` (None: it has none).
+pub fn int_property(address: usize, name: &str) -> Option<i32> {
+    let value = qobject::editor_int_property(address, &QString::from(name));
+    (value >= 0).then_some(value)
 }
 
 /// Deletes the QObject at `address` once control is back in the event loop.

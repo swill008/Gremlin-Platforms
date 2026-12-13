@@ -433,6 +433,7 @@ thread_local! {
 
 impl Drop for MacroModelRust {
     fn drop(&mut self) {
+        super::macro_model_gone(self.handle);
         let Some(editor) = self.editor.get_mut().take() else {
             return;
         };

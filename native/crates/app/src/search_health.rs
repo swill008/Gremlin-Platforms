@@ -45,6 +45,7 @@ use gremlin_ui::backends::search::{ListenPort, PluggedDevices, RustSearchBackend
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
+use crate::editor_worlds::creation::CreationFacts;
 use crate::profile_host::{AppProfileFiles, HistoryRecorder, HostEditEnv, ProfileEnv, ProfileHost};
 use crate::runtime::devices::DeviceList;
 use crate::runtime::Runtime;
@@ -199,6 +200,8 @@ pub(crate) struct ProgramProfileEnv {
     devices: Option<Arc<DeviceList>>,
     engine: Weak<Engine>,
     facts: Arc<EngineFacts>,
+    /// What a new action takes from the program (the Logical Device, the vJoy outputs, OSC).
+    creation: Option<Arc<dyn CreationFacts>>,
 }
 
 impl ProgramProfileEnv {
@@ -213,7 +216,14 @@ impl ProgramProfileEnv {
             devices,
             engine,
             facts,
+            creation: None,
         }
+    }
+
+    /// A new action's defaults come from the program's owners (`CreationFacts`).
+    pub(crate) fn with_creation(mut self, creation: Arc<dyn CreationFacts>) -> Self {
+        self.creation = Some(creation);
+        self
     }
 
     /// The connected device's name; None when it isn't connected.
@@ -260,6 +270,18 @@ impl ProfileEnv for ProgramProfileEnv {
 
     fn driver_name(&self, uid: &str) -> String {
         self.connected(uid).unwrap_or_default()
+    }
+
+    fn osc_first_target(&self) -> Option<(String, String)> {
+        self.creation.as_ref()?.osc_first_target()
+    }
+
+    fn logical_first(&self, kind: InputType) -> Option<(i64, String)> {
+        self.creation.as_ref()?.logical_first(kind)
+    }
+
+    fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
+        self.creation.as_ref()?.vjoy_first()
     }
 }
 

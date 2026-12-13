@@ -14,9 +14,12 @@ mod context; // J0: the app context (owners and their threads)
              // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
+                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_worlds::install_editors`
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
+mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -77,10 +80,10 @@ mod program_owners; // J3: the program's one Logical Device rows, OSC rows and k
 #[cfg(feature = "qt")]
 mod program_screens; // J3: History, Library, Export / Import, What's New, edit lock
 mod runtime; // J1 group C
-#[cfg(test)]
-mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
+#[cfg(test)]
+mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side
