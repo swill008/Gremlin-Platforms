@@ -39,15 +39,6 @@ pub mod qobject {
         /// Emits the object's signal `name` (one string argument), directly.
         #[cxx_name = "gremlin_ui_logical_emit_text"]
         fn logical_emit_text(address: usize, name: &QString, text: &QString) -> bool;
-        /// Calls the object's slot `name` with `count` (0 to 2) string arguments, directly.
-        #[cxx_name = "gremlin_ui_logical_invoke"]
-        fn logical_invoke(
-            address: usize,
-            name: &QString,
-            a: &QString,
-            b: &QString,
-            count: i32,
-        ) -> bool;
         /// Starts the 33 ms single-shot axis timer of the object at `address`.
         #[cxx_name = "gremlin_ui_logical_start_axis_timer"]
         fn logical_start_axis_timer(address: usize);
@@ -106,6 +97,16 @@ pub mod qobject {
         /// The 33 ms axis timer ran out.
         #[qinvokable]
         fn axis_timer_fired(self: Pin<&mut LogicalLayoutModel>);
+        /// A notice from the program, by name (`_on_logical_external`, `_on_logical_reloaded`,
+        /// `_on_logical_input` with the event as JSON text); sent by the C++ hub.
+        #[qinvokable]
+        #[cxx_name = "_onNotice"]
+        fn on_notice(
+            self: Pin<&mut LogicalLayoutModel>,
+            what: &QString,
+            first: &QString,
+            second: &QString,
+        );
     }
 
     impl cxx_qt::Initialize for LogicalLayoutModel {}
@@ -120,13 +121,14 @@ use cxx_qt_lib::{QList, QString, QStringList, QVariant};
 use gremlin_core::event::InputType;
 use serde_json::Value;
 
+use crate::backends::layout_profile::RustLayoutProfile;
+use crate::backends::logical_layout::RustLogicalBackend;
 use crate::binding_pages::control_layout::ControlLayout;
 use crate::binding_pages::logical_layout::{InputEvent, InputHandle, LogicalPage};
-use crate::binding_pages::logical_python::{self, PyLogical};
 use crate::binding_pages::qt_base::{BaseSignal, Call, Driver, EventQueue, QtSink};
 use crate::control_layout_model::{self, ModelSink};
 
-type LogicalDriver = Driver<LogicalPage<PyLogical>>;
+type LogicalDriver = Driver<LogicalPage<RustLogicalBackend<RustLayoutProfile>>>;
 
 /// The object as its base `ControlLayoutModel`.
 fn base_of(model: Pin<&mut qobject::LogicalLayoutModel>) -> Pin<&mut qobject::ControlLayoutModel> {
@@ -141,7 +143,7 @@ pub struct LogicalLayoutModelRust {
 }
 
 /// The base model's sink, plus the page's own signals: `followInput|<key>` and
-/// `axisTimerStarted` are queued by name ([`PyLogical::logical_event`]) and done here.
+/// `axisTimerStarted` are queued by name (the backend's hooks) and done here.
 struct LogicalSink<'a> {
     base: ModelSink<'a>,
     address: usize,
@@ -201,13 +203,14 @@ impl QtSink for LogicalSink<'_> {
 
 impl cxx_qt::Initialize for qobject::LogicalLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        let address = std::ptr::from_ref::<qobject::LogicalLayoutModel>(&self) as usize;
-        let queue = EventQueue::new();
-        let Some((page, host)) = logical_python::make(address, &queue) else {
-            log::error!("LogicalLayoutModel: no page backend installed");
+        let Some(makers) = crate::layout_pages::makers() else {
+            log::error!("LogicalLayoutModel: no page makers installed");
             return;
         };
-        let page = LogicalPage::new(page);
+        let queue = EventQueue::new();
+        let made = makers.logical(queue.clone());
+        let host = made.host;
+        let page = LogicalPage::new(made.backend);
         let handle = page.handle();
         let driver: Rc<LogicalDriver> = Rc::new(Driver::new(ControlLayout::new(page), queue));
         {
@@ -335,6 +338,16 @@ impl qobject::LogicalLayoutModel {
         }
     }
 
+    fn on_notice(mut self: Pin<&mut Self>, what: &QString, first: &QString, _second: &QString) {
+        match what.to_string().as_str() {
+            "_on_logical_external" => base_of(self).notice(&QString::from("_on_external")),
+            "_on_logical_reloaded" => base_of(self).notice(&QString::from("_on_reloaded")),
+            "_on_logical_input" => self.as_mut().on_input(first),
+            // The other pages' notices (and the base's, which come as program notices).
+            _ => {}
+        }
+    }
+
     fn axis_timer_fired(self: Pin<&mut Self>) {
         let (Some(driver), Some(handle)) = (self.driver(), self.handle()) else {
             return;
@@ -347,19 +360,7 @@ impl qobject::LogicalLayoutModel {
     }
 }
 
-/// Calls a slot of the model at `address` (Python's relay, which keeps no wrapper of it).
-pub fn invoke(address: usize, name: &str, args: &[String]) -> bool {
-    let text = |i: usize| QString::from(args.get(i).map_or("", String::as_str));
-    qobject::logical_invoke(
-        address,
-        &QString::from(name),
-        &text(0),
-        &text(1),
-        i32::try_from(args.len().min(2)).unwrap_or(2),
-    )
-}
-
-/// An input event as `rust_install`'s relay sends it: `{"type": kind name, "id": int,
+/// An input event as the program sends it (`_on_logical_input`): `{"type": kind name, "id": int,
 /// "value": repr of the float or null, "pressed": bool, "hat_centered": bool,
 /// "synthetic": bool}` (only for this device's events).
 fn parse_event(text: &str) -> Option<InputEvent> {

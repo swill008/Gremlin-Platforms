@@ -11,9 +11,9 @@
 //!
 //! The page's rules are [`crate::binding_pages::keyboard_layout`]; the Qt-free core that holds
 //! the engine, the live tint and the notice handling is
-//! [`crate::binding_pages::keyboard_qt`]; the Python side (the profile, the Keyboard module
-//! file's layout and names, the key table) is
-//! [`crate::binding_pages::keyboard_python`]. The program's key events and unsaved-layout
+//! [`crate::binding_pages::keyboard_qt`]; the backend (the profile, the Keyboard module
+//! file's layout and names, the key table) is [`crate::backends::keyboard_layout`], made by the
+//! program's makers ([`crate::layout_pages`]). The program's key events and unsaved-layout
 //! notices reach every live model at once and directly (`keyboard_layout_model.cpp`), on the
 //! main thread, as the queued connection to Python's slot did.
 
@@ -100,34 +100,35 @@ use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
 
+use crate::backends::keyboard_layout::RustKeyboardBackend;
+use crate::backends::layout_profile::RustLayoutProfile;
 use crate::binding_pages::keyboard_layout::KeyLive;
-use crate::binding_pages::keyboard_python::{new_parts, PyKeyboard};
 use crate::binding_pages::keyboard_qt::KeyboardCore;
+use crate::binding_pages::qt_base::EventQueue;
 use crate::control_layout_model::qobject::ControlLayoutModel;
 
 /// The Rust side of `KeyboardLayoutModel`.
 #[derive(Default)]
 pub struct KeyboardLayoutModelRust {
-    core: Option<Rc<KeyboardCore<PyKeyboard>>>,
+    core: Option<Rc<KeyboardCore<RustKeyboardBackend<RustLayoutProfile>>>>,
 }
 
 impl cxx_qt::Initialize for qobject::KeyboardLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        let Some(parts) = new_parts() else {
+        let Some(makers) = crate::layout_pages::makers() else {
+            log::error!("KeyboardLayoutModel: no page makers installed");
             return;
         };
+        let queue = EventQueue::new();
+        let made = makers.keyboard(queue.clone());
         let live = KeyLive::new();
-        let core = Rc::new(KeyboardCore::new(
-            parts.backend,
-            parts.queue,
-            parts.hooks,
-            live,
-        ));
+        let hooks = made.backend.hooks();
+        let core = Rc::new(KeyboardCore::new(made.backend, queue, hooks, live));
         self.as_mut().rust_mut().core = Some(core.clone());
         qobject::keyboard_register(&self);
         // The first rebuild, through the base.
         let base: Pin<&mut ControlLayoutModel> = self.upcast_pin();
-        base.install(core.driver.clone(), parts.host);
+        base.install(core.driver.clone(), made.host);
     }
 }
 

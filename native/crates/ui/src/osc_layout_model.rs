@@ -5,9 +5,8 @@
 //! subclass of [`ControlLayoutModel`](crate::control_layout_model): the roles, rows, Undo, the
 //! pane and the 30 base slots are the base's; this file adds the page's own names, all kept.
 //!
-//! The page's rules are [`OscPage`]; its Python side is one backend object per model
-//! (`gremlin.ui.rust_install._OscLayoutBackend`, made by the factory installed with
-//! `set_osc_layout_backend`). The program's notices reach the model through `_onNotice`, sent by
+//! The page's rules are [`OscPage`] over [`RustOscBackend`], one backend per model (made by the
+//! program's makers, [`crate::layout_pages`]). The program's notices reach the model through `_onNotice`, sent by
 //! the one C++ list of live page models: at once on the Qt thread, queued from any other. An OSC
 //! notice that arrives while the page's own step runs (its write made Python's signal fire) is
 //! kept for the page to run nested in the step; the other notices that arrive then are
@@ -149,10 +148,6 @@ pub mod qobject {
             first: &QString,
             second: &QString,
         );
-        /// The page signal for `followInput(key)`: the key is read from the queue.
-        #[qinvokable]
-        #[cxx_name = "_emitFollowInput"]
-        fn emit_follow_input(self: Pin<&mut OscLayoutModel>);
     }
 
     impl cxx_qt::Initialize for OscLayoutModel {}
@@ -161,22 +156,21 @@ pub mod qobject {
 use std::cell::RefCell;
 use std::pin::Pin;
 use std::rc::Rc;
-use std::sync::Arc;
 
 use cxx_qt::casting::Upcast;
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QList, QString, QVariant};
 
+use crate::backends::layout_profile::RustLayoutProfile;
+use crate::backends::osc_layout::{Notices as OscNotices, RustOscBackend};
 use crate::binding_pages::control_layout::{ControlLayout, Res};
 use crate::binding_pages::osc_layout::{truthy, OscBackend, OscNotice, OscPage};
-use crate::binding_pages::osc_python::{make_backend, OscNotices, PyOscBackend, FOLLOW};
-use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver, LayoutHost};
+use crate::binding_pages::qt_base::{Call, Driver, EventQueue, LayoutDriver};
 use crate::device_library_model::{json_map, json_of, map_value, VariantMap};
 use crate::osc_feedback_window::Arg;
-use crate::python::PyLayoutProfile;
 
-type OscDriver = Driver<OscPage<PyOscBackend>>;
-type Engine = ControlLayout<OscPage<PyOscBackend>>;
+type OscDriver = Driver<OscPage<RustOscBackend<RustLayoutProfile>>>;
+type Engine = ControlLayout<OscPage<RustOscBackend<RustLayoutProfile>>>;
 
 /// The Rust side of `OscLayoutModel`.
 #[derive(Default)]
@@ -187,31 +181,23 @@ pub struct OscLayoutModelRust {
 
 impl cxx_qt::Initialize for qobject::OscLayoutModel {
     fn initialize(mut self: Pin<&mut Self>) {
-        // `__init__`: the page over its Python backend, its first rebuild through the base.
-        let Some(backend) = make_backend() else {
+        // `__init__`: the page over its backend, its first rebuild through the base.
+        let Some(makers) = crate::layout_pages::makers() else {
+            log::error!("OscLayoutModel: no page makers installed");
             return;
         };
         let queue = EventQueue::new();
         let notices: OscNotices = Rc::new(RefCell::new(Vec::new()));
-        // TEMP (TMP-26): removed at J2 OSC layout screen; Python layout profile adapter
-        let host = crate::python::with_gil(|py| {
-            Arc::new(PyLayoutProfile::new(
-                backend.clone_ref(py),
-                crate::binding_pages::osc_layout::OSC_DEVICE_UUID,
-            ))
-        });
-        let page = OscPage::new(PyOscBackend::new(backend, queue.clone(), notices.clone()));
+        let made = makers.osc(queue.clone(), notices.clone());
+        let page = OscPage::new(made.backend);
         let driver = Rc::new(Driver::new(ControlLayout::new(page), queue));
         {
             let mut rust = self.as_mut().rust_mut();
             rust.driver = Some(driver.clone());
             rust.notices = Some(notices);
         }
-        let address = std::ptr::from_ref::<Self>(&self) as usize;
-        host.call("bind", (address,), (), |_| Ok(()));
-        let layout_host: Arc<dyn LayoutHost> = host;
         let layout_driver: Rc<dyn LayoutDriver> = driver;
-        base(self).install(layout_driver, layout_host);
+        base(self).install(layout_driver, made.host);
     }
 }
 
@@ -509,12 +495,6 @@ impl qobject::OscLayoutModel {
             "_on_live" => self.osc_notice(OscNotice::Live(first)),
             // The other pages' notices (config, devices, input, pending): not this page's.
             _ => {}
-        }
-    }
-
-    fn emit_follow_input(mut self: Pin<&mut Self>) {
-        if let Some(key) = FOLLOW.with(|f| f.borrow_mut().pop_front()) {
-            self.as_mut().follow_input(&q(&key));
         }
     }
 }
