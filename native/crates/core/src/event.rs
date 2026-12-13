@@ -225,8 +225,8 @@ pub enum InputValue {
 
 /// One input event (Python `gremlin.types.Event`).
 ///
-/// Not ported yet: `raw_value` (the uncalibrated axis), `osc_address`, `ld_chain`, `t_rx`.
-#[derive(Clone, Debug, PartialEq)]
+/// Not ported yet: `raw_value` (the uncalibrated axis), `osc_address`, `ld_chain`.
+#[derive(Clone, Debug)]
 pub struct Event {
     pub event_type: InputType,
     pub identifier: InputId,
@@ -237,6 +237,19 @@ pub struct Event {
     pub value: InputValue,
     /// Made by the program, not the hardware.
     pub synthetic: bool,
+    /// The Timing probes' stamps (`t_rx`); not part of equality.
+    pub t_rx: Option<crate::trace_timing::RxStamp>,
+}
+
+impl PartialEq for Event {
+    fn eq(&self, other: &Self) -> bool {
+        self.event_type == other.event_type
+            && self.identifier == other.identifier
+            && self.device_guid == other.device_guid
+            && self.mode == other.mode
+            && self.value == other.value
+            && self.synthetic == other.synthetic
+    }
 }
 
 impl Event {
@@ -253,6 +266,7 @@ impl Event {
             mode: String::new(),
             value,
             synthetic: false,
+            t_rx: None,
         }
     }
 

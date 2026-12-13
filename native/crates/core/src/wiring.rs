@@ -31,6 +31,7 @@ use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::pyfloat::python_float;
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
+use crate::trace::{self, Tracer};
 
 /// How deep containers may nest before the build gives up (a library that loops).
 pub const BUILD_DEPTH_LIMIT: usize = 64;
@@ -2075,6 +2076,8 @@ struct Dispatch {
     profile_loads: Vec<String>,
     /// The Input Monitor's tap (the app sets it).
     monitor: Option<Arc<dyn MonitorTap>>,
+    /// The tracer the Timing probes use (none: the program's own).
+    tracer: Option<Tracer>,
 }
 
 impl Wiring {
@@ -2261,6 +2264,7 @@ impl Wiring {
                 mode_watchers: Vec::new(),
                 profile_loads: Vec::new(),
                 monitor: None,
+                tracer: None,
             },
             outputs: Outputs::default(),
         })
@@ -2330,6 +2334,11 @@ impl Wiring {
     /// Where each processed event and its matching bindings go while the Input Monitor is on.
     pub fn set_monitor(&mut self, tap: Arc<dyn MonitorTap>) {
         self.dispatch.monitor = Some(tap);
+    }
+
+    /// The tracer whose Timing probes this wiring feeds (tests; the program's own by default).
+    pub fn set_tracer(&mut self, tracer: Tracer) {
+        self.dispatch.tracer = Some(tracer);
     }
 
     /// What actions read of other inputs and outputs (the app sets the real one).
@@ -2413,7 +2422,24 @@ impl Wiring {
     /// Dispatches one event (`EventHandler.process_event`): the pending bindings of an
     /// earlier mode get it first as Foreign, then the current mode's bindings as Native.
     pub fn process_event(&mut self, event: Event) {
+        // Timing probes (01 S179): dispatch start (t2), wiring start (t3), actions done (t4);
+        // one atomic load when off.
+        let timing = {
+            let tracer = self
+                .dispatch
+                .tracer
+                .as_ref()
+                .unwrap_or_else(|| trace::global());
+            tracer.timing_fast().then(|| tracer.clone())
+        };
+        if let Some(tracer) = &timing {
+            tracer.timing_dispatch(&event);
+            tracer.timing_begin(&event);
+        }
         self.dispatch.process_event(&mut self.outputs, event);
+        if let Some(tracer) = &timing {
+            tracer.timing_end();
+        }
     }
 }
 
@@ -2967,6 +2993,47 @@ mod tests {
         assert_eq!(seen(), ["parent true Native", "parent false Native"]);
         w.process_event(button(9, true));
         assert!(seen().is_empty());
+    }
+
+    /// 01 S179: an event the pump stamped, handled by the wiring, gives the driver-to-emit,
+    /// queue-wait, gate-to-wiring and actions hops in the 10 s TIMING line; an unstamped
+    /// event counts nowhere.
+    #[test]
+    fn process_event_feeds_the_timing_probes() {
+        use crate::trace_timing::{counter, RxStamp};
+        let clock = crate::clock::VirtualClock::new(
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::from_secs(1000),
+        );
+        let tracer = Tracer::new(Arc::new(clock.clone()), None);
+        tracer.set_timing(true);
+        tracer.set_enabled(true);
+        let mut w = wiring(&two_mode_profile(), "Default");
+        w.set_tracer(tracer.clone());
+        let mut stamped = button(1, true);
+        let t0 = counter();
+        stamped.t_rx = Some(RxStamp(t0, t0 + 500_000));
+        w.process_event(stamped);
+        w.process_event(button(2, true)); // not stamped by the pump
+        assert_eq!(seen(), ["parent true Native", "base true Native"]);
+        clock.step(Duration::from_secs(10));
+        let lines: Vec<String> = tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == trace::TIMING)
+            .map(|l| l.detail)
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].contains(" 10 s: 1 events (1 devices) · driver to emit median 0.50 ms"));
+        for hop in ["hand-over", "gate to wiring", "actions"] {
+            assert!(lines[0].contains(hop), "{hop}: {}", lines[0]);
+        }
+        // Timing off: the same call leaves no trace.
+        tracer.set_timing(false);
+        let before = tracer.lines().len();
+        w.process_event(button(1, false));
+        clock.step(Duration::from_secs(20));
+        assert_eq!(tracer.lines().len(), before);
     }
 
     /// The Input Monitor tap's records: (event, bindings, paused).

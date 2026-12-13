@@ -2231,6 +2231,8 @@ impl OutputModule {
         };
         let name = output_trace_name(kind, index);
         self.tap.with(|tracer, labeler| {
+            // Timing probes (01 S179): the first output write of the event (t5).
+            tracer.timing_output();
             if !tracer.enabled() {
                 return;
             }
@@ -3886,6 +3888,34 @@ mod tests {
             lines_of(&tracer, trace::OUTPUT).last().unwrap().0,
             "Stick Button 5"
         );
+    }
+
+    // 01 S179: the first output write after an event's dispatch ends its end-to-end time;
+    // the next writes of the same event add nothing.
+    #[test]
+    fn the_first_output_write_ends_the_end_to_end_hop() {
+        use crate::event::{Event, InputId, InputType, InputValue};
+        use crate::trace_timing::{counter, RxStamp};
+        let (mut r, tracer, _) = tracing_rig("timing-output");
+        tracer.set_timing(true);
+        r.module.run_started(r.scope.clone());
+        let mut e = Event::new(
+            InputType::JoystickButton,
+            InputId::Index(5),
+            STICK,
+            InputValue::Button(true),
+        );
+        let t0 = counter();
+        e.t_rx = Some(RxStamp(t0, t0 + 1_000));
+        tracer.timing_dispatch(&e);
+        tracer.timing_begin(&e);
+        r.module.write_vjoy(1, VJoyWrite::Axis(1, 0.5));
+        r.module.write_vjoy(1, VJoyWrite::Button(2, true));
+        tracer.timing_end();
+        r.clock.step(Duration::from_secs(10));
+        let line = lines_of(&tracer, trace::TIMING).remove(0).1;
+        assert!(line.contains("end to end median"), "{line}");
+        assert!(line.contains("1 events"), "{line}");
     }
 
     // test_trace_additions.py::test_a_keep_alive_reset_writes_an_output_trace_line.
