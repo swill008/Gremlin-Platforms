@@ -113,7 +113,12 @@ fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
     <devices/>
 </profile>"#
     );
-    let model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    // The program's own action rules carry the write hooks (no rules: the XML is copied as is).
+    let context = LoadContext {
+        rules: Some(Arc::new(gremlin_actions::validity::rules())),
+        ..LoadContext::default()
+    };
+    let model = ProfileModel::load(&text, None, &context).unwrap();
     let out = collect_wires(&model, "11111111-2222-3333-4444-555555555555", None, &wires);
     let actions: Vec<&str> = out["actions"]
         .as_array()
