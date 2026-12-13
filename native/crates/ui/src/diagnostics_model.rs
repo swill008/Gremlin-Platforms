@@ -81,27 +81,10 @@ fn backend() -> Option<Arc<dyn DiagnosticsBackend>> {
     BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
-// TEMP (TMP-61): removed at J3 (the switch); the hook, `set_worker_starter` and its one caller.
-/// How the worker thread is started: the program's own thread list by default; the hybrid
-/// lists it in Python's `gremlin.threads` too (`python::start_tracked`, set when the Python
-/// backends are installed).
-pub type WorkerStarter = fn(&str, Box<dyn FnOnce() + Send>) -> Result<(), String>;
-
-static STARTER: Mutex<Option<WorkerStarter>> = Mutex::new(None);
-
-/// Replaces how the worker is started (the hybrid's Python-listed thread).
-pub fn set_worker_starter(starter: Option<WorkerStarter>) {
-    *STARTER.lock().unwrap_or_else(|e| e.into_inner()) = starter;
-}
-
 fn start_worker(name: &str, body: Box<dyn FnOnce() + Send>) -> Result<(), String> {
-    let starter = *STARTER.lock().unwrap_or_else(|e| e.into_inner());
-    match starter {
-        Some(start) => start(name, body),
-        None => gremlin_core::threads::start(name, body, None)
-            .map(|_| ())
-            .map_err(|e| e.to_string()),
-    }
+    gremlin_core::threads::start(name, body, None)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// The rules' environment for one model: the backend, the plan collected for it, and the way
@@ -135,7 +118,6 @@ impl DiagnosticsEnv for ModelEnv {
         let backend = self.backend.clone();
         let handle = self.handle.clone();
         let dest = dest.to_string();
-        // Listed in Python's gremlin.threads as Python's threads.start listed it.
         let started = start_worker(
             "Save diagnostics",
             Box::new(move || {
