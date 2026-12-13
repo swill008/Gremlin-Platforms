@@ -358,3 +358,90 @@ fn a_detached_response_curve_editor_answers_as_python() {
     }
     assert!(calls > 80, "only {calls} calls compared");
 }
+
+/// LOG-ERRS finding 1 (J3-SMOKE2): opening Button 1's pane (Map to Xbox in its tree) logged
+/// `xboxTarget raised: ... 'No action with sequence index None exists'` and `xboxDeviceId
+/// raised: KeyError`. The pane's draft was thrown away (the selection changed) while the
+/// editor object still lived, and the QML read it once more (`Qt.callLater`). Python's
+/// model held its own data object, so that read worked and logged nothing: the same read
+/// here answers nothing, with no error.
+#[test]
+fn an_editor_whose_panes_draft_is_gone_is_read_without_an_error() {
+    struct Pads;
+    impl map_to_xbox::XboxWorld for Pads {
+        fn pads_on(&self) -> Vec<i64> {
+            vec![1]
+        }
+        fn pad_label(&self, pad: i64) -> String {
+            format!("Xbox 360 {pad}")
+        }
+        fn cant_send_text(&self, _pad: i64) -> String {
+            String::new()
+        }
+    }
+    let mut model = fake::load("actions_all.xml");
+    model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
+    let keys: Vec<InputKey> = model.inputs().map(InputKey::of).collect();
+    let port = Arc::new(FakePort::new(Some(model)));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: json!({}),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world);
+    map_to_xbox::register(&backend, Arc::new(Pads));
+    let mut found = None;
+    for key in &keys {
+        let Some(draft) =
+            with_open(&*port, |m| m.open_draft(Some(key), None, None, false).ok()).flatten()
+        else {
+            continue;
+        };
+        let root = with_open(&*port, |m| m.draft(draft).map(|d| d.roots()))
+            .flatten()
+            .and_then(|r| r.into_iter().next());
+        if let Some(root) = root {
+            let at = BindingAt {
+                item: ItemRef::Draft(draft),
+                root,
+            };
+            let nodes = backend.tree(&at).tree().nodes().to_vec();
+            let xbox = nodes.iter().position(|n| {
+                with_open(&*port, |m| {
+                    m.action(&n.action)
+                        .and_then(|a| a.attribute("type").map(str::to_owned))
+                })
+                .flatten()
+                .as_deref()
+                    == Some("map-to-xbox")
+            });
+            if let Some(node) = xbox {
+                found = Some((draft, at, node));
+                break;
+            }
+        }
+        with_open(&*port, |m| m.discard(Some(draft)));
+    }
+    let (draft, at, node) = found.expect("a binding with a Map to Xbox");
+    let handle = backend
+        .open_editor(&at, node, ENUMERATION_INDEX)
+        .expect("the editor");
+    assert!(backend
+        .call(handle, "xboxTarget", vec![])
+        .unwrap()
+        .is_string());
+    assert!(backend
+        .call(handle, "xboxTargetKind", vec![])
+        .unwrap()
+        .is_string());
+    with_open(&*port, |m| m.discard(Some(draft)));
+    assert_eq!(
+        backend.call(handle, "xboxTarget", vec![]).unwrap(),
+        Value::Null
+    );
+    assert_eq!(
+        backend.call(handle, "padChoices", vec![]).unwrap(),
+        Value::Null
+    );
+    assert!(backend.call(handle, "id", vec![]).unwrap().is_null());
+}

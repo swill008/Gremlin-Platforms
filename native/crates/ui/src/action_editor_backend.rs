@@ -908,6 +908,17 @@ const NOTICE_CALLS: [&str; 7] = [
     "later",
 ];
 
+impl RustEditorBackend {
+    /// The editor's binding is no longer in the profile (its pane's draft was discarded or
+    /// committed, the input lost the binding) while the editor object still lives: Qt frees
+    /// it a moment later, and its QML may read it once more in between (`Qt.callLater` in
+    /// `MapToXboxAction.qml`). Python's model held its own data object, so those reads
+    /// worked and logged nothing; here they answer nothing, also without a log line.
+    fn outlived_binding(&self, record: &Record) -> bool {
+        with_open(&*self.port, |m| record.at.binding(m).is_none()).unwrap_or(false)
+    }
+}
+
 impl EditorBackend for RustEditorBackend {
     fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
         if let Some(answer) = self.detached_call(handle, name, &args) {
@@ -916,6 +927,9 @@ impl EditorBackend for RustEditorBackend {
         let mut record = self
             .record(handle)
             .ok_or_else(|| key_error(&handle.to_string()))?;
+        if self.outlived_binding(&record) {
+            return Ok(Value::Null);
+        }
         if let Some(calls) = self.tag_calls(&record.tag) {
             let cx = CallCx {
                 backend: self,
