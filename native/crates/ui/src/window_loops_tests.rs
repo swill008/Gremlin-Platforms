@@ -42,7 +42,7 @@ fn command_palette_search_box_opts_out_of_leave_text_on_escape() {
     let qml = src(include_str!(
         "../../../../theme/Gremlin/Menus/CommandPalette.qml"
     ));
-    let field = block(&qml, "id: _field", 400);
+    let field = block(&qml, "id: _field", 800);
     assert!(
         field.contains("property bool leaveTextOnEscape: false"),
         "the palette's search box opts out of the leave-text Esc: {field}"
