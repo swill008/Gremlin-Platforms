@@ -172,11 +172,17 @@ pub(crate) fn mouse_event(hook: &MouseEvent) -> Option<Event> {
     ))
 }
 
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "kept by the Qt program")
+)]
 static PROGRAM: OnceLock<Arc<ProgramBus>> = OnceLock::new();
 
 /// Keeps the program's bus (once): the shell gives the engine's.
-// TEMP (TMP-923): removed at J3, when the shell calls it (HOOK-B and later read it).
-#[cfg_attr(not(test), allow(dead_code, reason = "the shell's call (J3, TMP-923)"))]
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "called by the Qt program")
+)]
 pub(crate) fn set_program_bus(bus: Arc<ProgramBus>) {
     // A test's bus is never the process's: other tests read `program_bus()` for none.
     #[cfg(not(test))]
@@ -186,10 +192,9 @@ pub(crate) fn set_program_bus(bus: Arc<ProgramBus>) {
 }
 
 /// The program's bus; `None` before the shell kept it.
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "read by the hook feeds (TMP-923)")
-)]
+// Nothing in the program reads the process bus yet (HOOK-B pumps through `MouseFeed`): a test
+// reads it to show a test never sets it.
+#[cfg(test)]
 pub(crate) fn program_bus() -> Option<Arc<ProgramBus>> {
     PROGRAM.get().cloned()
 }

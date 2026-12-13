@@ -117,16 +117,14 @@ fn quit_stops_both_hooks_whatever_the_mouse_count() {
 }
 
 #[test]
-fn no_hooks_starts_nothing_and_says_hooks_are_off() {
+fn no_hooks_starts_nothing() {
     let r = rig(true);
-    assert!(!r.host.hooks_enabled());
     assert!(!r.host.start());
     r.host.mouse_acquire();
     assert_eq!(r.host.mouse_users(), 1, "the count still runs, as Python's");
     assert!(!r.host.mouse_running());
     r.host.mouse_release();
     assert!(r.fake.calls().is_empty(), "no port call at all");
-    assert!(rig(false).host.hooks_enabled());
 }
 
 #[test]

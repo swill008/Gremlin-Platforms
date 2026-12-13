@@ -1116,7 +1116,6 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
     let runtime = Runtime::build(
         &context,
         Options {
-            no_hooks: true,
             user_folder: dir.clone(),
             folders: None,
         },
@@ -1160,7 +1159,6 @@ fn the_event_listener_step_starts_the_keyboard_hook_once_and_quit_stops_it() {
         Arc::clone(&context.notices),
         Arc::clone(&context.module_store),
         &Options {
-            no_hooks: false,
             user_folder: dir.clone(),
             folders: None,
         },
@@ -1191,7 +1189,6 @@ fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_option
         },
         super::drivers::Drivers::fakes_as_normal(&crate::test_mode::VJOY_IDS),
         &Options {
-            no_hooks: true,
             user_folder: dir.clone(),
             folders: None,
         },
@@ -1246,7 +1243,6 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
     let runtime = Runtime::build(
         &context,
         Options {
-            no_hooks: true,
             user_folder: dir.clone(),
             folders: None,
         },

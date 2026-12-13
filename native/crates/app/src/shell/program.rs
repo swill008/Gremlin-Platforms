@@ -152,6 +152,8 @@ pub(crate) struct AppProgram {
     main_window_address: Arc<std::sync::atomic::AtomicUsize>,
     /// The module store (the control API's `devices` call reads it), set by `install_screens`.
     library_store: std::sync::OnceLock<Arc<crate::library_store::LibraryStore>>,
+    /// Log When Not Responding (`watchdog.py`): the beat, the option and the input heartbeat.
+    watchdog: Option<crate::watchdog::Wired>,
 }
 
 impl AppProgram {
@@ -186,6 +188,7 @@ impl AppProgram {
             restart_on_exit: Arc::default(),
             main_window_address: Arc::default(),
             library_store: std::sync::OnceLock::new(),
+            watchdog: None,
         }
     }
 
@@ -205,7 +208,6 @@ impl AppProgram {
     ) -> Result<Runtime, StartupError> {
         let notices = Arc::clone(notices);
         let options = runtime::Options {
-            no_hooks: self.no_hooks,
             user_folder: self.user_folder.clone(),
             folders: self.folders.clone(),
         };
@@ -958,6 +960,22 @@ impl Program for AppProgram {
         let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
         self.notices = Some(Arc::clone(&notices));
         let runtime = self.build_runtime(&config, &notices)?;
+        if let Some(engine) = runtime.engine() {
+            // The program's one bus and hook host (TMP-923, TMP-930), kept before the editors,
+            // the listener and the tray use them.
+            crate::program_bus::set_program_bus(engine.program_bus());
+            crate::hook_host::set_program_hooks(engine.hook_host());
+            // WATCHDOG-WIRE (TMP-970): installed on the window thread, input thread watched.
+            match crate::watchdog::wire(
+                Arc::clone(&self.clock),
+                &config,
+                Arc::new(main_thread_qt::QtMainThread),
+                engine.input_heartbeat(),
+            ) {
+                Ok(wired) => self.watchdog = Some(wired),
+                Err(error) => ::log::error!(target: "system", "{error}"),
+            }
+        }
         self.history = runtime.history().map(|h| Arc::clone(&h.history));
         if self.test_mode() {
             ::log::warn!(
@@ -1100,6 +1118,9 @@ impl Program for AppProgram {
     }
 
     fn shutdown_cleanup(&mut self) {
+        if let Some(wired) = self.watchdog.take() {
+            wired.stop();
+        }
         crate::search_health::stop(); // WIRE-2
         crate::tester_wiring::stop();
         crate::program_screens::close_owners();

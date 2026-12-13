@@ -293,3 +293,65 @@ fn the_option_is_off_by_default_and_read_from_the_settings() {
     assert!(wanted(&config));
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// The window thread, run inline: every posted job runs at once and is counted.
+struct InlineMain {
+    posted: Mutex<u32>,
+    beats: Event,
+}
+
+impl MainThread for InlineMain {
+    fn is_main(&self) -> bool {
+        true
+    }
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        *lock(&self.posted) += 1;
+        job();
+        self.beats.set();
+    }
+}
+
+/// WATCHDOG-WIRE: the program's wiring beats from the timer through the window thread, applies
+/// the option on a settings change, and stops everything at quit.
+#[test]
+fn wired_the_timer_beats_the_window_a_setting_starts_the_thread_and_stop_ends_both() {
+    let dir = std::env::temp_dir().join(format!("gremlin-watchdog-wire-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let clock = Arc::new(VirtualClock::starting_now());
+    let config = Arc::new(Config::open(dir.join("configuration.json"), clock.clone()));
+    let (s, g, n) = OPTION;
+    config
+        .register(
+            s,
+            g,
+            n,
+            PropertyType::Bool,
+            Setting::Bool(false),
+            "",
+            Map::new(),
+            true,
+        )
+        .unwrap();
+    let main = Arc::new(InlineMain {
+        posted: Mutex::new(0),
+        beats: Event::new(),
+    });
+    let input = FakeInput::new(&clock);
+    let wired = wire(clock.clone(), &config, main.clone(), input).unwrap();
+    assert!(
+        main.beats.wait_timeout(Duration::from_secs(5)),
+        "a beat came"
+    );
+    assert!(!wired.watchdog.running(), "the option is off");
+    main.beats.clear();
+    config.set(s, g, n, Setting::Bool(true)).unwrap();
+    assert!(main.beats.wait_timeout(Duration::from_secs(5)));
+    assert!(wired.watchdog.running(), "the setting started the thread");
+    wired.stop();
+    assert!(!wired.watchdog.running(), "quit stopped it");
+    let posted = *lock(&main.posted);
+    config.set(s, g, n, Setting::Bool(false)).unwrap();
+    assert_eq!(*lock(&main.posted), posted, "nothing posts after the stop");
+    let _ = std::fs::remove_dir_all(&dir);
+}

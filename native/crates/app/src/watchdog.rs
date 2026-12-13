@@ -25,20 +25,18 @@
 //! sample per thread (Python's were Python frames from `faulthandler`), and the low-level
 //! hooks line says they run on their own threads (they always do here).
 
-// TEMP (TMP-970): removed at J3 (the switch): the dead_code allow below, when the shell installs
-// the watchdog (`watchdog::install` from `shell/program.rs`).
-#![allow(dead_code, reason = "installed by the shell at J3")]
-
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::config::{Config, Value as Setting};
+use gremlin_core::error::GremlinError;
 use gremlin_core::input_thread::InputThread;
+use gremlin_core::notices::MainThread;
 use gremlin_core::sync::{lock, Event};
-use gremlin_core::threads::{self, ThreadHandle};
+use gremlin_core::threads::{self, ThreadHandle, TimerHandle};
 use gremlin_core::trace;
 use gremlin_os_win::stall_report;
 use gremlin_ui::window_plumbing::state as window_state;
@@ -50,6 +48,8 @@ pub const OPTION: (&str, &str, &str) = ("global", "general", "log-when-not-respo
 pub const THRESHOLD: Duration = Duration::from_secs(5);
 /// How often the window thread beats.
 pub const BEAT: Duration = Duration::from_millis(250);
+/// The beat timer's thread name after `threads::PREFIX`.
+const TIMER_NAME: &str = "not-responding beat";
 /// The thread's name after `threads::PREFIX`.
 pub const NAME: &str = "not-responding watchdog";
 /// The longest [`Watchdog::stop`] waits for the thread.
@@ -408,6 +408,65 @@ pub fn install(clock: Arc<dyn Clock>, config: &Config) -> Watchdog {
     let watchdog = Watchdog::new(Arc::clone(&clock), Arc::new(ProgramReporter::new(clock)));
     watchdog.apply(config);
     watchdog
+}
+
+/// The watchdog as the program runs it (J3, WATCHDOG-WIRE): [`install`], the window thread's
+/// beat every [`BEAT`], [`Watchdog::apply`] on every settings change, the input thread's
+/// heartbeat, and the stop at quit.
+pub struct Wired {
+    watchdog: Arc<Watchdog>,
+    config: Arc<Config>,
+    timer: TimerHandle,
+}
+
+/// Installs the watchdog and wires it to the program: `beat()` runs on the window thread (a
+/// timer thread only posts it, one post at a time, so a stalled window never queues beats),
+/// `apply` runs there after every settings change.
+pub fn wire(
+    clock: Arc<dyn Clock>,
+    config: &Arc<Config>,
+    main: Arc<dyn MainThread>,
+    input: Arc<dyn Heartbeat>,
+) -> Result<Wired, GremlinError> {
+    let watchdog = Arc::new(install(clock, config));
+    watchdog.watch_input(input);
+    let pending = Arc::new(AtomicBool::new(false));
+    let beat = {
+        let (watchdog, main) = (Arc::clone(&watchdog), Arc::clone(&main));
+        Arc::new(move || {
+            if pending.swap(true, Ordering::SeqCst) {
+                return;
+            }
+            let (watchdog, pending) = (Arc::clone(&watchdog), Arc::clone(&pending));
+            main.post(Box::new(move || {
+                watchdog.beat();
+                pending.store(false, Ordering::SeqCst);
+            }));
+        })
+    };
+    let timer = threads::repeat(TIMER_NAME, BEAT, beat)?;
+    let changed = {
+        let (watchdog, config) = (Arc::clone(&watchdog), Arc::clone(config));
+        Arc::new(move || {
+            let (watchdog, config) = (Arc::clone(&watchdog), Arc::clone(&config));
+            main.post(Box::new(move || watchdog.apply(&config)));
+        })
+    };
+    config.use_on_change(Some(changed));
+    Ok(Wired {
+        watchdog,
+        config: Arc::clone(config),
+        timer,
+    })
+}
+
+impl Wired {
+    /// Quit: no more beats or settings calls, the watchdog thread stopped (bounded).
+    pub fn stop(&self) {
+        self.config.use_on_change(None);
+        self.timer.cancel();
+        self.watchdog.stop();
+    }
 }
 
 #[cfg(test)]

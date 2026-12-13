@@ -427,6 +427,8 @@ fn a_backend_not_installed_yet_drops_the_call() {
 fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
     let w = World::new("loadprofile");
     let events = WindowEvents {
+        modes: crate::mode_manager::tests::manager("main-run-load"),
+        profile: Arc::clone(&w.host.host),
         window: Arc::clone(&w.window) as _,
         waits: Arc::clone(&w.waits),
         notices: Arc::clone(&w.notices),

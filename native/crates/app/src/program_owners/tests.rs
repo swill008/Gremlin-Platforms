@@ -112,7 +112,6 @@ fn world(tag: &str, before: impl FnOnce(&Path)) -> World {
             main,
         },
         &Options {
-            no_hooks: true,
             user_folder: dir.clone(),
             folders: None,
         },

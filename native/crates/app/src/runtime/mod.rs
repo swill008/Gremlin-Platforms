@@ -216,11 +216,6 @@ pub(crate) struct TestInputs {
 /// What the build is given besides the context.
 #[derive(Clone, Default)]
 pub(crate) struct Options {
-    /// Off-screen: no keyboard or mouse hooks (start-up steps 16, 24). Test mode has none
-    /// either way; normal mode's hooks read it.
-    // TEMP (TMP-37): removed at J3 (the switch: normal mode's hooks read it)
-    #[allow(dead_code, reason = "normal mode's hooks read it at J3 (TMP-37)")]
-    pub no_hooks: bool,
     /// The user folder (`%USERPROFILE%/Gremlin Platforms`): the control API's endpoint file,
     /// the modules folder and the scripts below it.
     pub user_folder: PathBuf,

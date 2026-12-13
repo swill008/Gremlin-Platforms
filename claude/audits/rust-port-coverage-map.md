@@ -8,17 +8,17 @@ Scope: every `*.py` under `gremlin/` and `action_plugins/`, plus `joystick_greml
 
 | Status | Files |
 |---|---|
-| ported | 198 |
+| ported | 202 |
 | hybrid-only | 47 |
 | frozen test reference | 0 |
 | data side | 9 |
-| not ported / gap | 8 |
+| not ported / gap | 4 |
 | not needed | 6 |
 | **Total** | **268** |
 
 The "frozen test reference" count is 0 on purpose: the frozen copies are the `testdata/frozen_*.py` files inside `native/crates/**` and `test/unit/frozen_*.py` (tracker TMP-31, TMP-32), which are outside this scope. Every Python file marked ported or hybrid-only here is still in the tree, because the golden generators (`test/golden_files/make_*.py`) import them until the user answers the delete list question 1 (D-RUST-J-PY-SOURCES keeps a frozen copy under `reference/python/` after J3, not made yet).
 
-Unverified rows: 2 of the 26 first marked (MAP-VERIFY, 2026-12-13, rechecked 24: 15 confirmed, 9 corrected, see the end of this section). The two left are `gremlin/validate.py` and `gremlin/ui/osc_bulk.py`, which other agents were handling (TEST-RULES, OSC-GAPS); the lead updates them at merge.
+Unverified rows: none left. 2 of the 26 first marked were handled by other agents and are closed: `gremlin/validate.py` (TEST-RULES, ported as test support) and `gremlin/ui/osc_bulk.py` (OSC-GAPS, ported). MAP-VERIFY rechecked the other 24 (15 confirmed, 9 corrected, see the end of this section).
 
 ### Not ported / gap rows (J3 checklist item 1)
 
@@ -27,29 +27,30 @@ Unverified rows: 2 of the 26 first marked (MAP-VERIFY, 2026-12-13, rechecked 24:
 | `gremlin/trace_timing.py` | not ported / gap (checked 2026-12-13: core/src/trace.rs has only the TIMING channel and the Timing tick; nothing makes the per-hop stamps, the 10 s percentile summary or the stall line) | 01 S179 (spec); to confirm with the lead |
 | `gremlin/trace_watch.py` | not ported / gap (checked 2026-12-13: the 1 s out-of-step watch (axis read compared with the last raw value, vJoy read-back, quiet-spell line) has no Rust code; core/src/trace.rs keeps only the data it reads and the OUT OF STEP point) | 06 S87, 01 S150 |
 | `gremlin/ui/unknown_action_model.py` | not ported / gap (checked 2026-12-13: the editor page of an action of an unknown type has no Rust owner; `qml_file` has no entry for an unknown tag and nothing gives the `note` that qml/UnknownAction.qml shows) | 04 Q7 |
-| `gremlin/validate.py` | not ported / gap (unverified: report-only rule checks that the Python tests run after every test (page 01 line 83); no Rust owner and no decision that drops it found) | ask whether it is a test tool (then not needed) or a program feature |
-| `gremlin/watchdog.py` | not ported / gap (Log When Not Responding: stall detection, wait chain and stack samples; page 14 says "the watchdog is not wired"; stage-j section 2a names it as a port) | page 14 s10 (window state note); stage-j group F |
 | `gremlin/device_paths.py` | not ported / gap (the HID instance path owner does not exist; TMP-318) | TMP-318 (open); the hid_path trait is answered with "" in app/src/tester_wiring.rs |
-| `gremlin/osc_tosc.py` | not ported / gap (TouchOSC `.tosc` import: `touchosc_rows`, `touchosc_preview`, `import_touchosc`; page 14 OSC-ROWS-NOT-MOVED, open) | OSC-ROWS-NOT-MOVED (page 14 s10) |
-| `gremlin/ui/osc_bulk.py` | not ported / gap (unverified: capture exists, the bulk skip logic found nowhere; page 14 OSC-ROWS-NOT-MOVED lists the Listen and Bulk capture slots as the runtime's) | OSC-ROWS-NOT-MOVED |
 
 Not in this list but related, because the Python file is marked ported while a part of it is open: `gremlin/auto_mapping_tool.py` (the mapper run, TMP-83), `gremlin/profile_switch.py` (TMP-760), `gremlin/mode_manager.py` and `gremlin/mode_delete.py` (TMP-661), `gremlin/edits.py` and `gremlin/logical_device.py` (R20), `gremlin/trace_watch.py`, `gremlin/modules/device_class.py` (the `devices` control call, D95). See their rows.
 
 ### Parity proof: none found (J3 checklist item 2)
 
-Ported or data-side rows for which no golden, parity test, behaviour test or smoke was found that names the file's behaviour.
+Rows for which no golden, parity test, behaviour test or smoke was found that names the file's behaviour. PARITY (2026-12-13, fu21-parity) added 11 tests over one golden, `test/golden_files/parity_helpers_expected.json` (made by `test/golden_files/make_parity_helpers_expected.py` from the pure Python helpers), and rechecked the rest.
+
+Now proved:
+
+| Python file | Proof |
+|---|---|
+| `gremlin/error.py` | `core::error::parity_tests` (classes, text, the vJoy family) |
+| `gremlin/log_level.py` | `ui::diagnostics_window::parity_tests` (`normalize_level`); the copy in `app/src/logs.rs` (`normalize_level`) is not covered by it and has no parity test |
+| `gremlin/util.py` | `core::action_write::parity_tests` (`parse_bool`), `actions::math::parity_tests` (`clamp`), `core::updater::parity_tests` (`version_from_tag`), `core::modules::parity_tests` (center calibration) |
+| `gremlin/modules/device_class.py` | `core::fingerprint::parity_tests` (`device_kind`) |
+| `gremlin/common.py` | `core::pytext::parity_tests` and `ui::binding_pages::keyboard_layout::parity_tests` (`natural_key`), `core::references::parity_tests` (`input_to_ui_string`) |
+| `gremlin/modules/hardware.py`, `gremlin/ui/util.py`, `gremlin/osc_persist.py` | already had goldens (found by PARITY); not new |
+
+Still none found:
 
 | Python file | Note |
 |---|---|
-| `gremlin/error.py` | none found |
-| `gremlin/log_level.py` | none found as its own test |
-| `gremlin/util.py` | none found as one test |
-| `gremlin/modules/device_class.py` | none found |
-| `gremlin/modules/hardware.py` | none found |
-| `gremlin/common.py` | none found |
-| `gremlin/ui/unknown_action_model.py` | none found |
-| `gremlin/ui/util.py` | none found |
-| `gremlin/osc_persist.py` | none found |
+| `gremlin/ui/unknown_action_model.py` | a gap, not a parity question: the Rust owner does not exist (see the gap table). PARITY's `action_feedback::parity_tests` covers `unknown_action.unknown_note`, a different file. |
 
 ### Parity proof: Rust unit tests only (weaker, J3 checklist item 3)
 
@@ -67,7 +68,7 @@ All 26 rows first marked "unverified" were rechecked by MAP-VERIFY on 2026-12-13
 | `gremlin/trace_timing.py` | confirmed gap | nothing in native/crates makes the hop stamps, summary or stall line; spec S179 |
 | `gremlin/trace_watch.py` | corrected: ported to not ported / gap | no Rust code runs the out-of-step watch; modules.rs:3872 is a test of another thing |
 | `gremlin/util.py` | confirmed (by function list; bodies of the calibration, folder and path helpers not compared) | each of the 48 `def`s looked up for an owner |
-| `gremlin/validate.py` | still unverified | left to TEST-RULES (running); not changed here |
+| `gremlin/validate.py` | closed by TEST-RULES | ported as test support (core/src/rules.rs, `rules_check` at the engine's shutdown in tests) |
 | `gremlin/ui/model_factory.py` | corrected: hybrid-only to ported, owner named | C++ `ModelFactory.create` against Python `create`, `make`, `_props_from_js` |
 | `gremlin/ui/type_aliases.py` | confirmed | no Rust code needed (a PySide6 decorator); not on tracker or delete list |
 | `gremlin/event_helpers.py` | confirmed | register, unregister, reset, fire against `ModeChangeActions` in wiring.rs |
@@ -84,7 +85,7 @@ All 26 rows first marked "unverified" were rechecked by MAP-VERIFY on 2026-12-13
 | `gremlin/ui/util.py` | corrected: owner paths (`MacroRecorder` in ui/src/action_editors/macro.rs) | all nine functions and the recorder found |
 | `gremlin/fsm.py` | confirmed | transition tables of double_tap, smart_toggle, tempo, hat_buttons against the Rust `perform` functions |
 | `gremlin/osc_persist.py` | confirmed | all six functions found; address equals label in both |
-| `gremlin/ui/osc_bulk.py` | still unverified | left to OSC-GAPS (done on fu21-oscgaps); not changed here |
+| `gremlin/ui/osc_bulk.py` | closed by OSC-GAPS | ported (core/src/osc_bulk.rs) |
 | `gremlin/device_key.py` | corrected: owner | `device_key`, `device_numbers`, `has_numbers` in ui/src/screen_saver_window.rs, not fingerprint.rs `DeviceKey` |
 | `action_plugins/common.py` | corrected: owner paths | `RelativeAxisLoop` against both Rust loop steps; `joystick_label` found |
 
@@ -157,8 +158,8 @@ Sources read, all named files: `claude/program-map/01` to `14` (section 2 file l
 | `gremlin/ui/windows_scale_option.py` (55) | ui/src/option_models.rs, ui/src/backends/option.rs | ported | ui/src/backends/option/tests.rs (`windows_scale_disabled_reads_python_truthy_texts`) | none |
 | `gremlin/updater.py` (225) | core/src/updater.rs, os_win/src/http.rs (+ proxy.rs, url.rs), core/src/data_folder.rs | ported | core updater tests; os_win/src/http/tests.rs; test/golden_files/update_backend.json (UI) | TMP-6 (marker); D5, D31, D60; RUST-UPDATER-NET (page 14); accepted J1-I rows (table 1) |
 | `gremlin/util.py` (1162) | core/src/modules.rs (calibration), core/src/data_folder.rs (data folder and child folders), core/src/pytext.rs, core/src/fingerprint.rs, drivers/src/hat.rs (hat lookup), actions/src/math.rs (`clamp`), core/src/action_write.rs and app/src/history_host.rs (property and node helpers), os_win/src/process_paths.rs and others | ported (checked 2026-12-13 by function list: every one of the 48 `def`s was looked up in native/crates and has an owner by name or by job; bodies of the calibration, folder and path helpers not compared; `safe_read`, `safe_format`, `create_subelement_node`, `read_uuid`, `determine_value_type`, `parse_id_or_uuid`, `create_calibration_function` and `setup_userprofile` have no same-named Rust function: their callers are the Python profile, user-script and event-handler code, which Rust replaces as a whole) | none found as one test | none |
-| `gremlin/validate.py` (562) | none found | not ported / gap (unverified: report-only rule checks that the Python tests run after every test (page 01 line 83); no Rust owner and no decision that drops it found) | none found | ask whether it is a test tool (then not needed) or a program feature |
-| `gremlin/watchdog.py` (846) | none: the setting `log-when-not-responding` exists (core/src/settings_registry/table.rs) and the Options row is shown, but nothing reads it | not ported / gap (Log When Not Responding: stall detection, wait chain and stack samples; page 14 says "the watchdog is not wired"; stage-j section 2a names it as a port) | none found | page 14 s10 (window state note); stage-j group F |
+| `gremlin/validate.py` (562) | core/src/rules.rs (+ rules/tests.rs), app/src/test_mode.rs (`rules_check` at `shutdown`, tests only), app/src/profile_host.rs | ported as test support (TEST-RULES, 2026-12-13, D-TEST-RULES-FAIL: the report-only rule checks Python runs after every test now fail the Rust test that left the profile, module files or Run damaged; the Rust program itself has no such check) | `core::rules::tests::*` 16, `app::test_mode::tests` (2), `app::profile_host::tests` (2) | none |
+| `gremlin/watchdog.py` (846) | app/src/watchdog.rs (`Watchdog`, `Reporter`, `ProgramReporter`, `wire`), os_win/src/stall_report.rs; installed by shell/program.rs | ported (WATCHDOG, 2026-12-13; wired by J3-OWN6: beat posted to the window thread every 250 ms, `apply` on every settings change, input thread watched, stop at quit) | `app::watchdog::tests::*` 10, `os_win::stall_report::tests` 4 (no golden: the output is a live thread dump) | none (differences from Python in page 14 WATCHDOG-WIRE: native stack samples instead of Python frames) |
 | `gremlin/window_state.py` (139) | ui/src/window_plumbing/state.rs, ui/src/backends/window_trace.rs | ported | ui/src/window_plumbing/state/tests.rs | D83, D96; TMP-93 |
 | `gremlin/write_failure.py` (53) | os_win/src/diagnostics.rs, core/src/library_build.rs, ui/src/device_map/hardware.rs (three copies) | ported | core/src/device_pack/export_tests.rs; app/src/pack_owners/tests.rs | page 14 s10 difference (f): three Rust copies, one shared owner recommended |
 | `joystick_gremlin.py` (1574) | app/src/shell/{mod,startup,quit,instance,dialogs,program,qt_app,qt_log,ctl_calls,window_calls}.rs, app/src/main.rs, app/src/runtime/*.rs | hybrid-only (the PySide6 shell; its behaviour is app::shell) | test/golden_files/shell_expected.json, test/golden_files/settings_registry_expected.json, test/golden_files/runtime_order_expected.json; app shell tests; live smokes J3-SMOKE 1 to 3 (claude/audits/2026-12-12-j3-smoke-results.md, 2026-12-13-j3-smoke2-results.md, on branch rust-port) | TMP-7, TMP-80, TMP-81, TMP-83, TMP-37, TMP-38, TMP-52; D1, D91; delete list A |
@@ -393,9 +394,9 @@ Sources read, all named files: `claude/program-map/01` to `14` (section 2 file l
 | `gremlin/osc_pattern.py` (151) | core/src/osc.rs (pattern compile), app/src/osc_host.rs | ported | test/golden_files/osc_vectors.json | none |
 | `gremlin/osc_persist.py` (74) | actions/src/condition.rs (`resolve_osc_reference`), app/src/main_facts.rs (`osc_label`), app/src/modules_world.rs (`osc_address`), app/src/device_map_world.rs (`osc_names` = `osc_addresses`), ui/src/main_window/device.rs (`osc_linear_index`) | ported (checked 2026-12-13: all six functions found; the address is the row label in both, as in Python where `address` returns `label`) | none found | TMP-315, TMP-317 (removed) |
 | `gremlin/osc_rows.py` (551) | core/src/osc_rows.rs | ported | test/golden_files/osc_rows_expected.json; core/src/osc_rows/tests.rs | D10, D11, D12, D13 |
-| `gremlin/osc_tosc.py` (274) | none: core/src/osc_device_model.rs says the TouchOSC reader is not there | not ported / gap (TouchOSC `.tosc` import: `touchosc_rows`, `touchosc_preview`, `import_touchosc`; page 14 OSC-ROWS-NOT-MOVED, open) | none found | OSC-ROWS-NOT-MOVED (page 14 s10) |
+| `gremlin/osc_tosc.py` (274) | core/src/osc_tosc.rs, core/src/osc_device_model/tosc.rs | ported (OSC-GAPS, 2026-12-13) | `core::osc_tosc::tests::*` 4 (40 files against Python's rows), `osc_device_model::tests` (the import over the same rows) | OSC-MODEL-WAIT (the QML slots wait for the Rust OSC model) |
 | `gremlin/osc_traffic.py` (163) | os_win/src/osc_traffic.rs, ui/src/osc_monitor_window.rs | ported | os_win osc_traffic tests | none |
-| `gremlin/ui/osc_bulk.py` (115) | os_win/src/osc_manager.rs has `listen_bulk`; the Add dialog's skip and debounce logic (`start_bulk`, `on_bulk_learned`) has no named owner | not ported / gap (unverified: capture exists, the bulk skip logic found nowhere; page 14 OSC-ROWS-NOT-MOVED lists the Listen and Bulk capture slots as the runtime's) | none found | OSC-ROWS-NOT-MOVED |
+| `gremlin/ui/osc_bulk.py` (115) | core/src/osc_bulk.rs (`BulkCapture`, `OscDevice::bulk_learned`), os_win/src/osc_manager.rs (`listen_bulk`) | ported (OSC-GAPS, 2026-12-13) | `core::osc_bulk::tests::*` 2 (7 scenarios, 37 messages) | OSC-MODEL-WAIT |
 | `gremlin/ui/osc_device_model.py` (928) | core/src/osc_device_model.rs, ui/src/backends/{osc_layout,osc_card,osc_py,osc_support}.rs, ui/src/osc_card_model.rs | ported | test/golden_files/osc_page_backend_expected.json; core/src/osc_device_model/tests.rs | D10, D11, D12, D29, D72/R20 |
 | `gremlin/ui/osc_feedback_model.py` (281) | ui/src/osc_feedback_model.rs, osc_feedback_window.rs, backends/osc_feedback.rs | ported | test/golden_files/osc_feedback_backend_expected.json; ui/testdata frozen_osc_feedback_model.py (test/golden_files/frozen_osc_feedback_model.py) | TMP-140 |
 | `gremlin/ui/osc_option.py` (87) | ui/src/osc_server_model.rs, osc_server_window.rs, osc_setup_link_model.rs, backends/osc_server.rs | ported | test/golden_files/osc_server_backend_expected.json | none |

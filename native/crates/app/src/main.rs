@@ -26,15 +26,14 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
-                   // TEMP (TMP-930): removed at J3 (the program's install builds the host)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
-#[allow(
-    dead_code,
-    reason = "J3-OWN installs HookHost in the program (TMP-930)"
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod hook_host; // HOOK-B: the keyboard and mouse hooks' one owner
 mod host;
@@ -144,7 +143,11 @@ mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
 #[cfg(feature = "qt")]
 mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
-mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py); the shell installs it at J3
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
+mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py), installed by the shell
               // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(
     dead_code,
@@ -335,7 +338,6 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
             main: Arc::clone(&main_jobs),
         },
         &runtime::Options {
-            no_hooks: true,
             user_folder: folder.to_path_buf(),
             folders: None,
         },

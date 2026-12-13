@@ -170,7 +170,6 @@ pub(crate) fn kit(tag: &str, before: impl FnOnce(&std::path::Path)) -> Kit {
             main,
         },
         &Options {
-            no_hooks: true,
             user_folder: dir.clone(),
             folders: None,
         },

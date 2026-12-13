@@ -47,7 +47,6 @@ pub(crate) fn world(tag: &str) -> World {
             main,
         },
         &Options {
-            no_hooks: true,
             user_folder: dir.clone(),
             folders: Some(Arc::clone(&folders)),
         },

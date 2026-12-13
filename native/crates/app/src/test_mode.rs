@@ -952,6 +952,15 @@ impl Engine {
         self.own_pads.clone()
     }
 
+    /// The input thread's heartbeat, for Log When Not Responding (`watchdog::wire`).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "called by the Qt program")
+    )]
+    pub(crate) fn input_heartbeat(&self) -> Arc<dyn crate::watchdog::Heartbeat> {
+        Arc::new(self.input.clone())
+    }
+
     /// The keyboard and mouse hooks' one owner: the program keeps it for the Macro recorder's
     /// and the listener's mouse hook (`hook_host::set_program_hooks`).
     pub(crate) fn hook_host(&self) -> Arc<HookHost> {
@@ -4000,7 +4009,6 @@ mod tests {
                 main,
             },
             &crate::runtime::Options {
-                no_hooks: true,
                 user_folder: dir.clone(),
                 folders: None,
             },

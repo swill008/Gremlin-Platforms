@@ -18,7 +18,7 @@
 //!   unknown button are dropped here too.
 //! - `no_hooks` is the one switch (D-HOOK-ONE-SWITCH): it keeps every hook off and is what the
 //!   program passes to Screen Saver Mode's raw input (its `hooks` flag; the answer "input hooks
-//!   are off" in `os_win::screen_saver_win`) -- see [`HookHost::hooks_enabled`].
+//!   are off" in `os_win::screen_saver_win`); the engine reads it from `Live.hooks`.
 
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -188,12 +188,6 @@ impl HookHost {
         Self::new(port, feed, no_hooks, wake)
     }
 
-    /// False when `no_hooks` is set. The program hands this to Screen Saver Mode's raw input
-    /// (`Drivers::real`'s hooks flag), so one switch answers "input hooks are off" there too.
-    pub(crate) fn hooks_enabled(&self) -> bool {
-        !self.no_hooks
-    }
-
     /// `EventListener.__init__` / `restart`: starts the keyboard hook (once; false when it
     /// is off, already on or did not start). Call where `Step::EventListener` is built.
     pub(crate) fn start(&self) -> bool {
@@ -263,14 +257,17 @@ impl HookHost {
         }
     }
 
+    #[cfg(test)]
     pub(crate) fn mouse_users(&self) -> u32 {
         lock(&self.state).mouse_users
     }
 
+    #[cfg(test)]
     pub(crate) fn keys_running(&self) -> bool {
         lock(&self.state).keys.is_some()
     }
 
+    #[cfg(test)]
     pub(crate) fn mouse_running(&self) -> bool {
         lock(&self.state).mouse.is_some()
     }
@@ -319,7 +316,6 @@ impl HookHost {
 static PROGRAM: OnceLock<Arc<HookHost>> = OnceLock::new();
 
 /// Keeps the program's hook host (once): the shell gives the one it built.
-// J3 line: `crate::hook_host::set_program_hooks(host)` where the shell builds the host.
 pub(crate) fn set_program_hooks(host: Arc<HookHost>) {
     // A test's host is never the process's: other tests read `program_hooks()` for none.
     #[cfg(not(test))]

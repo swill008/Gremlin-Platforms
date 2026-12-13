@@ -206,7 +206,6 @@ fn runtime_in(
             main: Arc::clone(main),
         },
         &Options {
-            no_hooks: true,
             user_folder: dir.to_path_buf(),
             folders: None,
         },

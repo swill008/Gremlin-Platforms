@@ -111,6 +111,7 @@ fn osc_rig(
     Arc<HostOsc>,
     Arc<Mutex<Vec<String>>>,
 ) {
+    use gremlin_core::event::Event;
     use gremlin_core::input_thread::InputThread;
     let clock = VirtualClock::starting_now();
     let input: InputThread<Event> = InputThread::new(Arc::new(clock) as Arc<dyn Clock>);
