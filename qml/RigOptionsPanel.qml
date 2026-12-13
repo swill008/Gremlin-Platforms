@@ -28,7 +28,18 @@ Item {
         if (!opts)
             return []
         var g = group
-        return opts.entries.filter(function(e) { return e.group === g })
+        return opts.entries.filter(function(e) { return e.group === g && !e.parent })
+    }
+    // A setting's own row, then its sub-options' rows (an entry's `parent` names the Bool
+    // it hangs under); each set is one cell of the grid, so a sub-option sits right under
+    // its parent, one step in.
+    function rowsOf(e) {
+        var all = opts ? opts.entries : []
+        return [e].concat(all.filter(function(c) { return c.group === e.group && c.parent === e.key }))
+    }
+    // A sub-option is on only while its parent is on.
+    function rowOn(e) {
+        return !e.parent || (!!opts && opts.values[e.parent] === true)
     }
     readonly property int columns: _settings.width >= Style.dp(560) ? 2 : 1
 
@@ -186,89 +197,108 @@ Item {
 
                 Repeater {
                     model: _panel.shown
-                    delegate: RowLayout {
-                        id: _row
+                    delegate: ColumnLayout {
+                        id: _cell
                         required property var modelData
-                        readonly property var value: _panel.opts ? _panel.opts.values[modelData.key] : undefined
-                        objectName: "option:" + modelData.key
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        spacing: Style.dp(6)
+                        Layout.alignment: Qt.AlignTop
+                        spacing: Style.dp(10)
+                        Repeater {
+                            model: _panel.rowsOf(_cell.modelData)
+                            delegate: RowLayout {
+                                id: _row
+                                required property var modelData
+                                readonly property var value: _panel.opts ? _panel.opts.values[modelData.key] : undefined
+                                objectName: "option:" + modelData.key
+                                // Off while its parent is off; the (i) still answers.
+                                readonly property bool on: _panel.rowOn(modelData)
+                                opacity: on ? 1 : 0.5
+                                Layout.fillWidth: true
+                                Layout.leftMargin: modelData.parent ? Style.dp(22) : 0
+                                spacing: Style.dp(6)
 
-                        // Short of room it goes onto more lines, never cut;
-                        // it and the list or number box share what is left.
-                        Label {
-                            text: _row.modelData.title
-                            color: Style.fg
-                            wrapMode: Text.Wrap
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: Math.min(implicitWidth, Style.dp(64))
-                        }
-                        // The description, on hover.
-                        Label {
-                            text: "\uF431"
-                            font.family: Style.iconFont
-                            font.pixelSize: Style.dp(12)
-                            color: _info.containsMouse ? Style.fg : Style.fgMuted
-                            MouseArea {
-                                id: _info
-                                anchors.fill: parent
-                                anchors.margins: -Style.dp(4)
-                                hoverEnabled: true
-                            }
-                            ToolTip.visible: _info.containsMouse
-                            ToolTip.text: _row.modelData.description
-                        }
+                                // Short of room it goes onto more lines, never cut;
+                                // it and the list or number box share what is left.
+                                Label {
+                                    text: _row.modelData.title
+                                    color: Style.fg
+                                    wrapMode: Text.Wrap
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: Math.min(implicitWidth, Style.dp(64))
+                                }
+                                // The description, on hover.
+                                Label {
+                                    text: "\uF431"
+                                    font.family: Style.iconFont
+                                    font.pixelSize: Style.dp(12)
+                                    color: _info.containsMouse ? Style.fg : Style.fgMuted
+                                    MouseArea {
+                                        id: _info
+                                        anchors.fill: parent
+                                        anchors.margins: -Style.dp(4)
+                                        hoverEnabled: true
+                                    }
+                                    ToolTip.visible: _info.containsMouse
+                                    ToolTip.text: _row.modelData.description
+                                }
 
-                        Switch {
-                            visible: _row.modelData.kind === "bool"
-                            checked: _row.value === true
-                            onToggled: _panel.opts.set(_row.modelData.key, checked)
-                        }
-                        ComboBox {
-                            visible: _row.modelData.kind === "choice"
-                            Layout.preferredWidth: Style.dp(150)
-                            Layout.minimumWidth: Style.dp(90)
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: Style.dp(150)
-                            model: _row.modelData.choices
-                            currentIndex: Math.max(0, _row.modelData.choices.indexOf(String(_row.value)))
-                            onActivated: (i) => _panel.opts.set(_row.modelData.key, _row.modelData.choices[i])
-                        }
-                        SpinBox {
-                            visible: _row.modelData.kind === "int"
-                            Layout.preferredWidth: Style.dp(130)
-                            Layout.minimumWidth: Style.dp(120)
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: Style.dp(130)
-                            from: _row.modelData.min
-                            to: _row.modelData.max
-                            editable: true
-                            value: Number(_row.value) || 0
-                            onValueModified: _panel.opts.set(_row.modelData.key, value)
-                        }
-                        Rectangle {
-                            id: _swatch
-                            visible: _row.modelData.kind === "color"
-                            implicitWidth: Style.dp(44)
-                            implicitHeight: Style.dp(22)
-                            radius: Style.dp(3)
-                            color: /^#[0-9A-Fa-f]{6}$/.test(String(_row.value)) ? String(_row.value) : Style.dangerBright
-                            border.color: Style.lineStrong
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: _panel.colorRequested(_row.modelData.key, String(_swatch.color), _swatch)
+                                Switch {
+                                    enabled: _row.on
+                                    visible: _row.modelData.kind === "bool"
+                                    checked: _row.value === true
+                                    onToggled: _panel.opts.set(_row.modelData.key, checked)
+                                }
+                                ComboBox {
+                                    enabled: _row.on
+                                    visible: _row.modelData.kind === "choice"
+                                    Layout.preferredWidth: Style.dp(150)
+                                    Layout.minimumWidth: Style.dp(90)
+                                    Layout.fillWidth: true
+                                    Layout.maximumWidth: Style.dp(150)
+                                    model: _row.modelData.choices
+                                    currentIndex: Math.max(0, _row.modelData.choices.indexOf(String(_row.value)))
+                                    onActivated: (i) => _panel.opts.set(_row.modelData.key, _row.modelData.choices[i])
+                                }
+                                SpinBox {
+                                    enabled: _row.on
+                                    visible: _row.modelData.kind === "int"
+                                    Layout.preferredWidth: Style.dp(130)
+                                    Layout.minimumWidth: Style.dp(120)
+                                    Layout.fillWidth: true
+                                    Layout.maximumWidth: Style.dp(130)
+                                    from: _row.modelData.min
+                                    to: _row.modelData.max
+                                    editable: true
+                                    value: Number(_row.value) || 0
+                                    onValueModified: _panel.opts.set(_row.modelData.key, value)
+                                }
+                                Rectangle {
+                                    id: _swatch
+                                    visible: _row.modelData.kind === "color"
+                                    implicitWidth: Style.dp(44)
+                                    implicitHeight: Style.dp(22)
+                                    radius: Style.dp(3)
+                                    color: /^#[0-9A-Fa-f]{6}$/.test(String(_row.value)) ? String(_row.value) : Style.dangerBright
+                                    border.color: Style.lineStrong
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: _row.on
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: _panel.colorRequested(_row.modelData.key, String(_swatch.color), _swatch)
+                                    }
+                                }
+                                TextField {
+                                    enabled: _row.on
+                                    visible: _row.modelData.kind === "text"
+                                    Layout.preferredWidth: Style.dp(150)
+                                    Layout.minimumWidth: Style.dp(90)
+                                    Layout.fillWidth: true
+                                    Layout.maximumWidth: Style.dp(150)
+                                    text: String(_row.value === undefined ? "" : _row.value)
+                                    onEditingFinished: _panel.opts.set(_row.modelData.key, text)
+                                }
                             }
-                        }
-                        TextField {
-                            visible: _row.modelData.kind === "text"
-                            Layout.preferredWidth: Style.dp(150)
-                            Layout.minimumWidth: Style.dp(90)
-                            Layout.fillWidth: true
-                            Layout.maximumWidth: Style.dp(150)
-                            text: String(_row.value === undefined ? "" : _row.value)
-                            onEditingFinished: _panel.opts.set(_row.modelData.key, text)
                         }
                     }
                 }
