@@ -10,8 +10,7 @@
 //! `BurstNotice`), so a save and a delete in one burst say it once.
 //!
 //! History is a trait ([`ModuleHistoryPort`]) that `core::history` implements through
-//! `FolderModuleHistory` (the Rust History writer, J1-F2); the Python module store is a
-//! facade over this owner (`ui/src/facade/module_store.rs`).
+//! `FolderModuleHistory` (the Rust History writer).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -50,15 +49,6 @@ pub trait StoreEnv: Send + Sync {
     /// never stops a save.
     fn refresh_output(&self) -> Result<(), String> {
         Ok(())
-    }
-    /// `_saved()`: a module file changed: the claims refresh (a failure is logged as an
-    /// error, never stops a save), then the burst notice. The hybrid's Python environment
-    /// replaces it with Python's own `_saved`, the seam its tests patch.
-    fn saved(&self) {
-        if self.refresh_output().is_err() {
-            self.error("Output claims could not be re-read after a save");
-        }
-        self.notify_module_files();
     }
     /// `syslog.exception` (an error line; no Python traceback, user 2026-12-12).
     fn error(&self, _message: &str) {}
@@ -127,9 +117,14 @@ impl ModuleStoreHooks for HostHooks {
         self.env.drop_replaced(held, text);
     }
 
-    /// `_saved()`.
+    /// `_saved()`: a module file changed: the claims refresh (a failure is logged as an
+    /// error, never stops a save), then the burst notice.
     fn saved(&self) {
-        self.env.saved();
+        if self.env.refresh_output().is_err() {
+            self.env
+                .error("Output claims could not be re-read after a save");
+        }
+        self.env.notify_module_files();
     }
 
     fn dirs_changed(&self) {
@@ -325,7 +320,7 @@ impl StoreHost {
         self.pictures(run)
     }
 
-    /// The writer the folder functions and the facade use.
+    /// The writer the folder functions use.
     pub fn store(&self) -> &ModuleStore {
         &self.store
     }

@@ -3,8 +3,7 @@
 //! The activity log (Python `gremlin/activity_log.py`): one line per read or save, held in a
 //! buffer and appended to `logs.txt` in one write. The owner of the file's bytes: Python's
 //! text mode wrote `\n` as `\r\n` on Windows, so does this. When the lines are written
-//! (about a second after the last one, on quit, before the Config tab reads) is the caller's:
-//! the hybrid's `activity_log.py` schedules it through `deferred_write`.
+//! (about a second after the last one, on quit, before the Config tab reads) is the caller's.
 
 use std::fs::OpenOptions;
 use std::io::{self, Write};

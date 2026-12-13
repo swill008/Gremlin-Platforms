@@ -5,8 +5,8 @@
 //! is J1 group B's (`notices/hub.rs`, `notices/tests.rs`). Changing a topic, a payload or a
 //! delivery rule here is a contract change for the lead (claude/plans/rust-port-j0-contract.md).
 //!
-//! Topics keep the Python signal names ([`Topic::python_name`]), so the hybrid's bridge and
-//! QML's `signal.<name>` handlers map one to one. Payloads are the Python signal's arguments
+//! Topics keep the Python signal names ([`Topic::python_name`]), so QML's
+//! `signal.<name>` handlers map one to one. Payloads are the Python signal's arguments
 //! in order. Delivery follows Qt's connection types as the Python program used them: the
 //! `Signal` object lives on the main thread, so a slot of a main-thread object ran at once
 //! when the sender was on the main thread and was queued to the main thread otherwise
@@ -114,7 +114,7 @@ impl Topic {
         Topic::ShowNotification,
     ];
 
-    /// The Python signal's name (the QML `signal.<name>` handler and the hybrid bridge key).
+    /// The Python signal's name (the QML `signal.<name>` handler).
     pub fn python_name(self) -> &'static str {
         match self {
             Topic::ReloadCurrentInputItem => "reloadCurrentInputItem",
@@ -233,14 +233,13 @@ pub enum Delivery {
     Queued,
 }
 
-/// Where a notice came from while the hybrid lives (D-RUST-J-HANDOVER). The bridge
-/// forwards each notice once to the other side and never back.
+/// Where a notice came from. The hub delivers both the same way; `Python` is only still
+/// named by the UI crate's tests (see the HYB-CORE entry in claude/program-map/14-native.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
-    /// Sent by a Rust owner: delivered to Rust subscribers and forwarded to Python's
-    /// `signal` while the hybrid lives.
+    /// Sent by a Rust owner.
     Rust,
-    /// Forwarded from Python's `signal` by the bridge: delivered to Rust subscribers only.
+    /// Kept only for the UI crate's tests (health, option); no longer different from `Rust`.
     Python,
 }
 

@@ -19,10 +19,6 @@
 //!   others still run (PySide printed a slot's exception and went on);
 //! - after [`Hub::close`] nothing more is sent and queued notices still waiting are dropped
 //!   (Qt dropped the posted calls when the application ended).
-//!
-//! While the hybrid lives, the Python bridge (`ui/src/facade/notices.rs`) is one subscriber
-//! per topic made with [`Hub::subscribe_bridge`]: it hears only Rust-origin notices, so a
-//! notice forwarded from Python is never sent back (D-RUST-J-HANDOVER).
 
 use std::collections::HashMap;
 use std::panic::{self, AssertUnwindSafe};
@@ -54,8 +50,6 @@ struct State {
 struct Subscriber {
     id: u64,
     delivery: Delivery,
-    /// The hybrid's Python bridge: hears Rust-origin notices only.
-    rust_origin_only: bool,
     handler: Handler,
 }
 
@@ -71,12 +65,6 @@ impl Hub {
         }
     }
 
-    /// The hybrid's bridge to Python's `signal`: a [`Delivery::Auto`] subscriber that hears
-    /// only [`Origin::Rust`] notices (a notice from Python is not echoed back to it).
-    pub fn subscribe_bridge(&self, topic: Topic, handler: Handler) -> SubscriptionId {
-        self.shared.add(topic, Delivery::Auto, true, handler)
-    }
-
     /// Stops the hub at program end: later sends do nothing and queued notices still
     /// waiting are dropped. Subscribers are let go.
     pub fn close(&self) {
@@ -85,7 +73,7 @@ impl Hub {
         state.topics.clear();
     }
 
-    /// The number of subscribers of `topic` (tests and the bridge's checks).
+    /// The number of subscribers of `topic` (tests).
     pub fn subscriber_count(&self, topic: Topic) -> usize {
         lock(&self.shared.state)
             .topics
@@ -99,7 +87,6 @@ impl Shared {
         &self,
         topic: Topic,
         delivery: Delivery,
-        rust_origin_only: bool,
         handler: Handler,
     ) -> SubscriptionId {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
@@ -108,7 +95,6 @@ impl Shared {
             state.topics.entry(topic).or_default().push(Subscriber {
                 id,
                 delivery,
-                rust_origin_only,
                 handler,
             });
         }
@@ -148,7 +134,7 @@ impl Shared {
 
 impl NoticeHub for Hub {
     fn subscribe(&self, topic: Topic, delivery: Delivery, handler: Handler) -> SubscriptionId {
-        self.shared.add(topic, delivery, false, handler)
+        self.shared.add(topic, delivery, handler)
     }
 
     fn unsubscribe(&self, id: SubscriptionId) {
@@ -161,7 +147,7 @@ impl NoticeHub for Hub {
         }
     }
 
-    fn send(&self, notice: Notice, origin: Origin) {
+    fn send(&self, notice: Notice, _origin: Origin) {
         // A copy of the list as it is now: one subscribed during this send is not called
         // for it (Qt's emit walked the connections that existed when it began).
         let targets: Vec<Subscriber> = {
@@ -170,11 +156,7 @@ impl NoticeHub for Hub {
                 return;
             }
             match state.topics.get(&notice.topic()) {
-                Some(list) => list
-                    .iter()
-                    .filter(|s| origin == Origin::Rust || !s.rust_origin_only)
-                    .cloned()
-                    .collect(),
+                Some(list) => list.to_vec(),
                 None => return,
             }
         };

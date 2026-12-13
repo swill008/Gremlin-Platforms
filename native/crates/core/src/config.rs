@@ -354,16 +354,13 @@ pub type TraceFn = Arc<dyn Fn(&str, &str, &str, &str, &str) + Send + Sync>;
 /// The names Options shows: `(name, key)` to the title (Python `use(title=)`).
 pub type TitleFn = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 
-/// Writes the settings file in place of the built-in safe write (the hybrid's facade hands
-/// Python's `_write_text`, which tests and the program replace).
+/// Writes the settings file in place of the built-in safe write (tests replace it to make
+/// a write fail).
 pub type WriteFn = Arc<dyn Fn(&Path, &str) -> std::io::Result<()> + Send + Sync>;
 /// Called after a change was made (see [`Config::use_on_change`]).
 pub type ChangeFn = Arc<dyn Fn() + Send + Sync>;
 /// Tells the user a notice at once (see [`Config::use_on_notice`]).
 pub type NoticeFn = Arc<dyn Fn(Notice) + Send + Sync>;
-/// Records one History entry for the settings a save changed: `(title, subject, before,
-/// after)` (see [`Config::use_recorder`]).
-pub type RecordFn = Arc<dyn Fn(&str, Json, Json, Json) + Send + Sync>;
 
 /// The deferred save's delay (Python `deferred_write.schedule` default, 1000 ms).
 pub const SAVE_DELAY: Duration = Duration::from_millis(1000);
@@ -385,13 +382,10 @@ struct Inner {
     view: Option<BTreeMap<String, Json>>,
     /// The deferred save's delay; none: changes only set `dirty`.
     deferred: Option<Duration>,
-    /// Called after every change, where Python's `Configuration.save()` is called (the
-    /// hybrid's facade schedules its own write with it; J1-F).
+    /// Called after every change, where Python's `Configuration.save()` was called (the
+    /// watchdog's settings listener hangs on it).
     on_change: Option<ChangeFn>,
     writer: Option<WriteFn>,
-    /// Takes the place of [`History`] while the History owner is still Python's: gets the
-    /// title, the subject and the before and after values of one settings entry (J1-F).
-    recorder: Option<RecordFn>,
     /// A deferred write is waiting (Python `deferred_write._pending`).
     pending: bool,
     timer: Option<TimerHandle>,
@@ -513,16 +507,6 @@ impl Config {
         };
         config.load();
         config
-    }
-
-    /// The settings of `path`, not read yet: the caller reads them with [`Config::load_now`]
-    /// (the hybrid's facade makes the load itself, so it traces and logs once).
-    pub fn unloaded(path: impl Into<PathBuf>, clock: Arc<dyn Clock>) -> Self {
-        Self {
-            path: path.into(),
-            clock,
-            inner: Arc::new(Mutex::new(Inner::default())),
-        }
     }
 
     pub fn path(&self) -> &Path {
@@ -804,12 +788,6 @@ impl Config {
         lock(&self.inner).writer = writer;
     }
 
-    /// Records the History entry of a save through `recorder` instead of a [`History`] (the
-    /// History owner is still Python's in the hybrid until its own move).
-    pub fn use_recorder(&self, recorder: Option<RecordFn>) {
-        lock(&self.inner).recorder = recorder;
-    }
-
     /// Where the unreadable settings file was kept (or the file's own name when it could not
     /// be moved), once; empty when nothing was damaged since the last call.
     pub fn take_damaged_copy(&self) -> String {
@@ -819,16 +797,6 @@ impl Config {
     /// What History compares now (Python `_settings_view()`), not stored.
     pub fn current_view(&self) -> BTreeMap<String, Json> {
         settings_view(&lock(&self.inner).data)
-    }
-
-    /// The settings History compares as of the last read or save (Python `_history_view`).
-    pub fn history_view(&self) -> Option<BTreeMap<String, Json>> {
-        lock(&self.inner).view.clone()
-    }
-
-    /// Sets what History compares changes against (Python `cfg._history_view = ...`).
-    pub fn set_history_view(&self, view: Option<BTreeMap<String, Json>>) {
-        lock(&self.inner).view = view;
     }
 
     /// Every setting as held, in key order (a copy).
@@ -1262,7 +1230,7 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
 /// Tools > History: the settings this save changed (only ones that were there before: a
 /// setting appearing for the first time isn't a change) (Python `_record_history`).
 fn record_history(shared: &Mutex<Inner>) {
-    let (before, after, history, title, recorder) = {
+    let (before, after, history, title) = {
         let mut inner = lock(shared);
         let after = settings_view(&inner.data);
         let before = inner.view.replace(after.clone());
@@ -1271,7 +1239,6 @@ fn record_history(shared: &Mutex<Inner>) {
             after,
             inner.history.clone(),
             inner.title.clone(),
-            inner.recorder.clone(),
         )
     };
     let Some(before) = before else {
@@ -1293,15 +1260,6 @@ fn record_history(shared: &Mutex<Inner>) {
                 .collect(),
         )
     };
-    if let Some(recorder) = recorder {
-        recorder(
-            &settings_history_title(title.as_ref(), &changed),
-            serde_json::json!({ "keys": changed }),
-            pick(&before),
-            pick(&after),
-        );
-        return;
-    }
     let Some(history) = history else {
         return;
     };
@@ -3582,7 +3540,7 @@ mod tests {
         }
     }
 
-    // ---- J1-F: what the hybrid's facade uses ---------------------------------------------
+    // ---- the wire form, the change hook, the writer ----------------------------------------
 
     #[test]
     fn the_wire_form_round_trips_every_kind() {
@@ -3606,17 +3564,12 @@ mod tests {
     }
 
     #[test]
-    fn the_change_hook_runs_where_python_saves_and_the_recorder_gets_the_entry() {
+    fn the_change_hook_runs_where_python_saves() {
         let dir = Dir::new();
         let cfg = open(&dir);
         let saves = Arc::new(Mutex::new(0_u32));
         let seen = Arc::clone(&saves);
         cfg.use_on_change(Some(Arc::new(move || *lock(&seen) += 1)));
-        let records = Arc::new(Mutex::new(Vec::<(String, Json, Json)>::new()));
-        let sink = Arc::clone(&records);
-        cfg.use_recorder(Some(Arc::new(move |title, _subject, before, after| {
-            lock(&sink).push((title.to_owned(), before, after));
-        })));
         cfg.register(
             "global",
             "general",
@@ -3629,7 +3582,6 @@ mod tests {
         )
         .unwrap_or_default();
         assert_eq!(*lock(&saves), 1);
-        cfg.save_now().unwrap_or_default();
         // The same value again is no change; a different one is one.
         cfg.set("global", "general", "n", Value::Int(1))
             .unwrap_or_default();
@@ -3640,16 +3592,6 @@ mod tests {
             Some(true)
         );
         assert_eq!(*lock(&saves), 2);
-        cfg.save_now().unwrap_or_default();
-        let held = lock(&records).clone();
-        assert_eq!(
-            held,
-            vec![(
-                "Changed n".to_owned(),
-                json!({"global/general/n": "1"}),
-                json!({"global/general/n": "4"})
-            )]
-        );
     }
 
     #[test]
