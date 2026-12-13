@@ -2487,3 +2487,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | ERR-CONTRACT: error logging contract (ErrorText newtype, 8 constructors, Quiet move, guard scan; step 0 + G1-G5) | agent (Opus) read-only design | 5-10 min | 5 min | 05:49-05:54 |
 | 2026-12-13 | LOGS-DUP: app logs.rs uses ui diagnostics_window::normalize_level (old copy failed 3/40 golden rows); app golden test (fu21-logsdup a49086f02) | agent fixes | 3-8 min | 14 min | 05:45-05:59 |
 | 2026-12-13 | J3-OWN6: merges docscatch, coverage, hookc, loadwindow, watchdog, oscgaps, threadstest, testrules, parity, editlock + hook/bus/watchdog J3 lines; 547 app, 869 ui, 1245 core; TMP-930/923/970 closed (fu21-j3 864c8e7e6) | merge batch (Sonnet) | 25-40 min | 22 min | 05:44-06:06 |
+| 2026-12-13 | Lead: warm build of gremlin_app --features qt in E:/RustBuild/j3 after batch 1 (no sccache) | lead build | ~5-10 min | 51 s | 06:08-06:09 |
