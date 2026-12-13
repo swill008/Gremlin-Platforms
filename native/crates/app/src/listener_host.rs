@@ -17,8 +17,10 @@
 //! host's `incoming` stream ([`OscSource`]) and the first message's address goes to the
 //! window (`search_model._on_osc`); RUST-LISTEN-OSC is closed.
 //!
-//! Open gap (page 14, section 10): RUST-LISTEN-MOUSE (the program has no mouse hook feed
-//! yet: a listener for the mouse hears nothing).
+//! The mouse: a listener that wants "mouse" takes the program's one mouse hook through
+//! [`ProgramSource::mouse_hook_acquire`] (`HookHost`), the engine drains its clicks onto the
+//! bus's mouse stream and the listener hears them (RUST-LISTEN-MOUSE closed by HOOK-D / HOOK-E;
+//! `hook_host/tests.rs` drives the whole path).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
