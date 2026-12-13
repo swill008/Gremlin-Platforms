@@ -121,7 +121,7 @@ Actions are what an input does: send to vJoy or Xbox, press keys, run a macro, c
 - `action_plugins/load_profile/` (282 on 2026-12-11 with `LoadProfileAction.qml`; was 222, `__init__.py` only): open another profile and run it. From 2026-11-19 (D-06-INPUT-THREAD, thread batch 4): the whole hand-off goes to the main thread through `threads.main_call(_load_on_main, run number, path)`; a stale-Run check (the Run number) drops a hand-off from an earlier Run; the unsaved-changes check, the notice and `Backend().run_profile` (through `run_scope.timer`) run there (06 S105, Q13). Built. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - `action_plugins/pause_resume/` (253 on 2026-12-11, was 252): pause, resume or toggle the running profile. From 2026-11-19 (D-06-INPUT-THREAD, thread batch 4): the functor runs on the input thread and makes no window call (`__init__.py` 192 lines; built). [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 - `action_plugins/play_sound/` (331): play a sound file.
-- `action_plugins/text_to_speech/` (400): speak a text.
+- `action_plugins/text_to_speech/` (400): speak a text. Since 2026-12-13 (D-NF-MERGE, S182; not yet built: NF-BUILD) its Rate and Volume scale the master Speed and Volume of Options → Voice Settings and the Pitch row says only Windows voices use it; the engine and voice are chosen in Voice Settings (page 09 section 2 lists the files).
 - `action_plugins/send_osc/` (709; `__init__.py` 461, `SendOscAction.qml` 248 from 2026-10-10; from 2026-10-10 (XMARK, D-05-CANT-SEND-ALL) the target box shows a red ⚠ with `cantSendText` (`output.osc_cant_send_text`) and (OSCNAME, D-09-SENDOSC-TARGET-NAME) the action keeps its target's name, page 09; new 2026-10-09, D-09-OSC-OUTPUT): Send OSC (the editor stays clear of the pane's scrollbar, O2), send one OSC message to a target (09 S98-S101); the functor calls `gremlin/osc_output.send`. Spec here: S109-S111.
 - `action_plugins/run_command/` (351; `__init__.py` 214, 2026-10-12): start a program with arguments; a program that can't be started is reported once in the user log through `gremlin.log_once` (S97).
 - `action_plugins/description/` (214): a note; does nothing.
@@ -222,7 +222,7 @@ Actions are what an input does: send to vJoy or Xbox, press keys, run a macro, c
 | Load Profile | button, key | refuses with unsaved changes or missing file (notification); else `Backend.loadProfile`, Stop, Run | file, Select File | `LoadProfileAction.qml` | file name |
 | Pause and Resume | button, key | `EventHandler` pause/resume/toggle | operation | `PauseResumeAction.qml` | operation |
 | Play Sound | button, key | `AudioPlayer().enqueue` (own thread); missing file logged once | file, volume | `PlaySoundAction.qml` | file, volume |
-| Text to Speech | button (key in practice, see Q7) | `TTSManager().enqueue` with `${current_mode}` | text, queue mode, volume, rate, pitch | `TextToSpeechAction.qml` | text, queue mode, volume, rate, pitch |
+| Text to Speech | button (key in practice, see Q7) | `TTSManager().enqueue` with `${current_mode}` (Rust: `SpeechService` / `SpeechHost`; since 2026-12-13, D-NF-MERGE, S182, the action's Rate and Volume scale the Voice Settings Speed and Volume, and the engine is the one chosen in Options → Voice Settings, page 09; not yet built) | text, queue mode, volume, rate, pitch | `TextToSpeechAction.qml` | text, queue mode, volume, rate, pitch |
 | Run Command | button, key | `QProcess.startDetached` | executable, arguments | `RunCommandAction.qml` | executable, arguments |
 | Description | all four | nothing | text | `DescriptionAction.qml` | text |
 | Root (internal) | all four | runs its children in order | none (top of every binding) | none (shown by `qml/RootActionNode.qml`; RootAction.qml removed 2026-10-10, R1) | child ids |
@@ -321,6 +321,7 @@ Actions are what an input does: send to vJoy or Xbox, press keys, run a macro, c
 | Event helpers (`ModeChangeActions`) | calls out | Map to Mouse's mode-change callback. `ButtonReleaseActions` was removed in B3 (2026-11-23, D-06-MODE-RELEASE): functors answer `waits_for_end()` and the event handler's pending table sends the ending event to the press mode's bindings (06 S38, S38a-S38d) |
 | Threads (`gremlin.threads`) | calls out | relative-axis loops (`start`), timers (`main_timer`) |
 | Audio / TTS (`audio_player.py`, `tts.py`) | calls out | Play Sound, Text to Speech |
+| Voice Settings (page 09; D-NF-MERGE 2026-12-13, not yet built) | calls out | the Text to Speech action's phrase goes to `SpeechHost` with its Rate, Volume and Pitch, which `core::voice` (`PhraseNumbers`: the action's numbers and the master) scales by the master Speed and Volume (S182, 09 S187); `native/crates/actions/src/text_to_speech.rs` is unchanged by the merge |
 | Axis maths (`gremlin/axis_shaping.py`, page 09) | calls out | Response Curve `deadzone`; Axis Sensitivity `sensitivity`, `clamp_curvature`, `clamp_output_range` and the limits (2026-12-05, S151, S152) |
 | Trace (`gremlin/trace.py`, page 01 S176) from the Sensitivity window and the Response Curve editor (2026-12-06, S173) | calls out | `gremlin.trace.window(control, text)`, only when `window_on()` |
 | Input modules' claimed feed (`gremlin/modules/runtime.py` `InputModuleRuntime`, page 02) from the Response Curve editor (2026-12-06, S163) | calls out | an open Response Curve editor on an axis binding listens to `InputModuleRuntime().event` for its own axis (claimed inputs only, 02 S44) to move its live dot, Run off and on; disconnected when the editor goes |
@@ -855,6 +856,8 @@ Checked 2026-12-11 (gap audit): the tracker these refs point to was dropped and 
 - F-SOURCES (2026-12-13, CS-G1): `rs:app::editor_worlds::tests::the_send_osc_and_xbox_editors_follow_the_oscs_cant_send_and_pad_notices`; the install test counts 6 subscriptions.
 - WIN-LOOPS (2026-12-13): `rs:ui::window_loops_tests::*` (source pins that fail on the old QML: tab bar width, `keysHere`, pool filter row).
 - TTS-PITCH-NOTE (2026-12-13, S182): `rs:ui::window_loops_tests::text_to_speech_editor_says_only_windows_voices_use_pitch` (source pin; fails on the old QML, which has no note text).
+- Text to Speech scaling (S182, 2026-12-13, D-NF-MERGE; written, not yet run: NF-BUILD): the master Speed and Volume rules are tested in core `voice/tests.rs` (10, page 09 section 11) and `HostCall::Voice` in `core::output`; the action editor's Pitch note is not there yet (gap TTS-PITCH-NOTE, section 10).
+
 ## 12. Review (user, 2026-10-06)
 
 All [code only] statements in section 8 confirmed, except that S78 and S80
