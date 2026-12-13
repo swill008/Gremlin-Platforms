@@ -2523,3 +2523,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | LINT-FIX: drop_tightening allowed with note; 13 match/if-let lock sites release before the body (log had no clippy locations, found by reading); fu21-lintfix 5209bbede | agent write-only | 3-10 min | ~3 min | 09:07-09:09 |
 | 2026-12-13 | PROOF-SSM: switch-off/shutdown test now arms a listener probe calling hold_now (old code ran listener.stop under the lock); fu21-proofssm e3534a7d8 | agent write-only | 3-10 min | ~3 min | 09:07-09:09 |
 | 2026-12-13 | CODE-B: code audit pages 03/05/06 (7 not wired, 3 missing, 5 differs; 44 OK lines; 22 action runtimes unverified) | audit agent (Sonnet) | no data; guess 30-60 min | 24 min | 08:48-09:12 |
+| 2026-12-13 | PROOF-SIDE: side-panel test cuts the real restoreSides/shownWidth from QML; no host -> NaN on old code, 260 on new; fu21-proofside 3dc07f7c1 | agent write-only | 3-10 min | ~2 min | 09:09-09:11 |
