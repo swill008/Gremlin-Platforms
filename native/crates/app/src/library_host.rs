@@ -28,7 +28,7 @@ use gremlin_core::history::History;
 use gremlin_core::library::{
     HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
 };
-use gremlin_core::library_build::{ExportPort, Exported, LibraryBuild};
+use gremlin_core::library_build::{BuildPort, ExportPort, Exported, LibraryBuild};
 use gremlin_core::library_copy::{Copier, OpResult, PackPort, StickPort};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
@@ -193,6 +193,21 @@ impl LibraryHost {
             env: world.gmap,
             profiles: &self.profiles,
         }
+    }
+
+    /// `device_library.autosave(name, guid, trigger, reason, profiles)` (S16-S20): an autosave
+    /// of the stick, one per profile the action changes. Not `ok`: the caller must not go on.
+    pub fn autosave(
+        &self,
+        world: &StoreWorld<'_>,
+        name: &str,
+        guid: &str,
+        trigger: &str,
+        reason: &str,
+        profiles: &[String],
+    ) -> LibResult {
+        self.build(world)
+            .autosave(name, guid, trigger, reason, profiles)
     }
 
     /// Copy to Another Stick (S22-S25): `library_copy.copy`.

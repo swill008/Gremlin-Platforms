@@ -26,8 +26,8 @@
 
 use std::collections::{HashMap, HashSet};
 use std::io;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, RwLock};
 
 use serde_json::{json, Map, Value};
 use sha1::{Digest, Sha1};
@@ -40,6 +40,7 @@ use crate::history::KeptFiles;
 use crate::stores::{DevicePack, LibraryFile, PackMembers};
 use crate::sync::lock;
 
+mod move_to;
 mod record;
 use record::RecordingFs;
 pub use record::{HistoryRecorder, LibraryRecorder};
@@ -201,19 +202,46 @@ pub trait LibraryFs: Send + Sync {
     fn display(&self, rel: &str) -> String;
 }
 
+/// The Library's folder, shared by whoever reads or moves it (`device_library.folder()`, which
+/// Python read from the settings on every call): Move… (10 S36) switches it for them all.
+#[derive(Debug, Clone)]
+pub struct LibraryRoot(Arc<RwLock<PathBuf>>);
+
+impl LibraryRoot {
+    pub fn new(folder: impl Into<PathBuf>) -> LibraryRoot {
+        LibraryRoot(Arc::new(RwLock::new(folder.into())))
+    }
+
+    /// The folder now.
+    pub fn get(&self) -> PathBuf {
+        self.0.read().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn set(&self, folder: &Path) {
+        *self.0.write().unwrap_or_else(|e| e.into_inner()) = folder.to_path_buf();
+    }
+}
+
 /// [`LibraryFs`] over a real folder.
 #[derive(Debug, Clone)]
 pub struct DiskFs {
-    root: PathBuf,
+    root: LibraryRoot,
 }
 
 impl DiskFs {
     pub fn new(root: impl Into<PathBuf>) -> DiskFs {
-        DiskFs { root: root.into() }
+        DiskFs {
+            root: LibraryRoot::new(root),
+        }
+    }
+
+    /// The folder, for whoever else reads it or moves the Library ([`Library::move_to`]).
+    pub fn root(&self) -> &LibraryRoot {
+        &self.root
     }
 
     fn path(&self, rel: &str) -> PathBuf {
-        let mut p = self.root.clone();
+        let mut p = self.root.get();
         for part in rel.split('/').filter(|s| !s.is_empty()) {
             p.push(part);
         }
@@ -264,7 +292,7 @@ impl LibraryFs for DiskFs {
     }
 
     fn dirs(&self) -> Vec<String> {
-        let Ok(rd) = std::fs::read_dir(&self.root) else {
+        let Ok(rd) = std::fs::read_dir(self.root.get()) else {
             return Vec::new();
         };
         let mut out: Vec<String> = rd
@@ -295,7 +323,7 @@ impl LibraryFs for DiskFs {
             }
         }
         let mut out = Vec::new();
-        walk(&self.root, &self.path(dir), &mut out);
+        walk(&self.root.get(), &self.path(dir), &mut out);
         out.sort();
         out
     }
