@@ -51,3 +51,11 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - [2026-12-13-j3-smoke2-results.md](2026-12-13-j3-smoke2-results.md) — J3-SMOKE2 on fu21-j3: 6 of 6 pass; findings A-E (A fixed, B/C/D match Python, E offscreen fonts)
 - [2026-12-13-open-gaps-recount.md](2026-12-13-open-gaps-recount.md) — the map README Gaps column recounted under the new rule (open gaps only, one per named gap ID): 134, the IDs per page
 - [rust-port-coverage-map.md](rust-port-coverage-map.md) — Python-to-Rust coverage map for the J3 checkpoint: one row per Python program file (268) with Rust owner, status, parity proof and open items; summary of the not-ported gaps and files with no parity proof; guard-test outline (2026-12-13, COVERAGE-MAP)
+- `2026-12-13-behaviour-walk-A.md` — Behaviour walk A: pages 01 (app shell), 02 (devices and input), 04 (profile and modes)
+- `2026-12-13-behaviour-walk-B.md` — Behaviour walk B (WALK-B): modules, actions and editors, runtime and outputs
+- `2026-12-13-behaviour-walk-C.md` — Behaviour walk C: pages 07, 08, 09, 10, 12, 13 (Rust program, batch 8 build, test mode, off-screen)
+- `2026-12-13-ci-workflow-check.md` — CI workflow check on fu21-b9 (2026-12-13)
+- `2026-12-13-code-audit-A.md` — Code audit A: Python program vs Rust program (pages 01 app shell, 02 devices and input, 04 profile and modes)
+- `2026-12-13-code-audit-B.md` — Code audit B: Python program vs Rust program (pages 03 modules, 05 actions and editors, 06 runtime and outputs)
+- `2026-12-13-code-audit-C.md` — Code audit C (2026-12-13): Python program vs Rust program, pages 07, 08, 09, 10, 12, 13
+- `2026-12-13-window-audit.md` — Window audit of the Rust program (batch 8 build, test mode, off-screen)
