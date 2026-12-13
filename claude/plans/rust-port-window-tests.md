@@ -218,6 +218,8 @@ Left of family C: its second half (21 files, about 60 tests) and the Library fil
 
 Program findings (not fixed, no program code changes): (1) a module file whose Device Image key was removed by hand (while the program runs) is not read again: the card kept offering Change Image… and Remove Image. (2) the picker window "Choose Image" was still listed about 2 s after it was answered.
 
+Run on Rust 2026-12-12 (FAM-RUN, decision 14, `gremlin_app --features qt` from fu21-j3, off-screen, one file at a time): the program starts and answers the API, but the window calls `window.open` / `close` / `press` / `type` / `screenshot` (TMP-81), `option.get` / `option.set`, `commands` / `command.run`, `test.read_tray`, `test.answer_dialog` are not built, and Home shows no device cards (TMP-83). Every parity_ui test that cannot pass is a strict xfail from `test/parity_ui/j3_pending.py` (it turns into a failure once the call works, so the mark must then go). Passing on Rust: `test_test_tools` 2 (timers, clipboard), `test_one_help_window` 1 (Main F1), `test_trace_tab` 1 (tracing off at start). Environment to run: GREMLIN_RESOURCE_DIR=<repo>, QT_PLUGIN_PATH=<Qt>/plugins, QML_IMPORT_PATH=<Qt>/qml, <Qt>/bin on PATH, QT_QPA_PLATFORM=offscreen; pytest with `--confcutdir=test/parity_ui` and PYTHONPATH=test:. so test/conftest.py (which needs the hybrid's gremlin_ui module) is not loaded.
+
 ## 6. Order for the rest (T, J2 and J3)
 
 Family size, tool cost and what the screen owners need first: E (rest, after W1-W3), H and L (text pages; need W1
