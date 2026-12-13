@@ -652,8 +652,11 @@ ApplicationWindow {
     // with its action set (the editor reads action.deadzone as it is made).
     // parts is which part of the editor this one shows (its partsShown):
     // "type" the curve-type row, "grid" the grid alone on the chart square,
-    // "values" the Chosen Point and Deadzone rows. Every instance has the
-    // chart's size, since each sets the model's widget size.
+    // "values" the Chosen Point and Deadzone rows; set as it is made, so it
+    // never lays out as the whole editor. Every instance has the chart's
+    // size, since each sets the model's widget size. Its height is
+    // item.implicitHeight, never the Loader's: a cleared Loader keeps the
+    // last item's implicit size.
     component CurveEditor: Loader {
         id: _editorLoader
         property var editor: null
@@ -665,17 +668,11 @@ ApplicationWindow {
                 setSource("")
                 return
             }
-            setSource(Qt.resolvedUrl(editor.qmlPath), { action: editor })
+            setSource(Qt.resolvedUrl(editor.qmlPath),
+                      { action: editor, partsShown: parts })
         }
         // RestoreNone: the editor is replaced as a whole, so there is
         // nothing to restore.
-        Binding {
-            target: _editorLoader.item
-            property: "partsShown"
-            restoreMode: Binding.RestoreNone
-            value: _editorLoader.parts
-            when: !!_editorLoader.item && _editorLoader.item.partsShown !== undefined
-        }
         Binding {
             target: _editorLoader.item
             property: "fixedSize"
@@ -1020,7 +1017,8 @@ ApplicationWindow {
                             objectName: "sensitivityCurveTools"
                             Layout.fillWidth: true
                             Layout.leftMargin: _root._indent
-                            implicitHeight: Math.max(_basicTools.implicitHeight, _typePart.implicitHeight)
+                            implicitHeight: Math.max(_basicTools.implicitHeight,
+                                _typePart.item ? _typePart.item.implicitHeight : 0)
 
                             Item {
                                 anchors.fill: parent

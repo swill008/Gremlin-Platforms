@@ -168,19 +168,29 @@ def test_the_bottom_bar_texts() -> None:
 
 
 def test_the_response_curve_editor_defaults_to_the_full_editor() -> None:
-    """The Sensitivity window splits the editor (grid alone, controls alone); both host
-    options default to the full editor the action pane shows. D-RC-EDITOR-FIT: the chosen
-    point's boxes sit under the grid, the grid at most 360 dp. Fails on the old code: no
-    controlsShown / gridRoomShown, the boxes beside the grid (pointBoxesLeft)."""
+    """The Sensitivity window shows the editor in one-part instances (partsShown "type",
+    "grid", "values"); the default "all" is the full editor the action pane shows.
+    D-RC-EDITOR-FIT: the chosen point's boxes sit under the grid, the grid at most 360 dp.
+    The part is set as the editor is made, and the reserve above the chart reads the
+    type row's own height (a cleared Loader keeps its last size: the chart moved down).
+    Fails on the old code: controlsShown / gridRoomShown and clipped copies, the boxes
+    beside the grid (pointBoxesLeft), the reserve from the Loader's implicitHeight."""
     text = _read("action_plugins/response_curve/ResponseCurveAction.qml")
-    assert "property bool controlsShown: true" in text
-    assert "property bool gridRoomShown: true" in text
+    assert 'property string partsShown: "all"' in text
+    assert "controlsShown" not in text
+    assert "gridRoomShown" not in text
     assert "pointBoxesLeft" not in text
     assert 'objectName: "responseCurvePointBoxes"' in text
     assert "Style.dp(360)" in text
     window = _read("qml/SensitivityWindow.qml")
-    assert 'property: "controlsShown"' in window
-    assert 'property: "gridRoomShown"' in window
+    for part in ("type", "grid", "values"):
+        assert f'parts: "{part}"' in window
+    assert "{ action: editor, partsShown: parts }" in window
+    assert "_typePart.item ? _typePart.item.implicitHeight : 0" in window
+    assert "_typePart.implicitHeight" not in window
+    assert "controlsShown" not in window
+    assert "gridRoomShown" not in window
+    assert "EditorPart" not in window
 
 
 def test_the_chart_fits_the_height_and_the_steps_scroll_with_a_bar() -> None:
