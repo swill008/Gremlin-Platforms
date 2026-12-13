@@ -447,6 +447,14 @@ impl ModulePicturesOwner for StoreHost {
     fn module_files(&self) -> Vec<PathBuf> {
         self.reading(|w| w.module_files())
     }
+
+    fn makes_device_photo(&self, doc: Option<&Json>, folder: Option<&Path>) -> bool {
+        self.reading(|w| w.makes_device_photo(doc, folder))
+    }
+
+    fn device_photo_current(&self, folder: &Path, doc: Option<&Json>) -> bool {
+        self.reading(|w| w.device_photo_current(folder, doc))
+    }
 }
 
 #[cfg(test)]

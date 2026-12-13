@@ -71,6 +71,10 @@ pub mod xbox_page; // J2-W6
 // J2-W9B (the Device Map editor's store and the photo maker's store).
 pub mod map_store; // J2-W9B
 
+// MAIN-HOSTS (DME-HOST): the Device Mapping Editor's `HardwareProfile` host (the model is `qt_base`).
+#[cfg(feature = "qt_base")]
+pub mod hardware_host;
+
 pub mod logical_layout; // J2-W7: the Logical Device page
 
 /// The clipboard (`search_model._set_clipboard`): text goes on it, on the GUI thread only.

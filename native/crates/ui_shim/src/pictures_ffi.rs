@@ -50,6 +50,12 @@ pub mod ffi {
         fn with_key(on_black: &str, on_white: &str, key: &str) -> Vec<u8>;
         /// `QImage(str(path))`.
         fn load_picture(path: &str) -> QImage;
+        /// The Device Mapping Editor's models' picture (16 bytes: width, height, bytes per
+        /// line, format as little-endian i32; then the bits) as a picture: null when cut short
+        /// (`_ProfileHardwareBackend._image`).
+        fn image_from_raw(raw: &[u8]) -> QImage;
+        /// `QImageReader(source).size()`: `[width, height]`, `[0, 0]` when unreadable.
+        fn image_size(source: &str) -> Vec<i32>;
         /// The pixel step of `color_at`: `#RRGGBB` or empty.
         fn color_at_image(image: &QImage, x: f64, y: f64) -> String;
 
@@ -191,6 +197,20 @@ pub fn with_key(on_black: &Path, on_white: &Path, key: &str) -> Option<Vec<u8>> 
 /// `QImage(str(path))`; null when it can't be read.
 pub fn load_picture(path: &Path) -> QImage {
     ffi::load_picture(&path.to_string_lossy())
+}
+
+/// `_ProfileHardwareBackend._image`: the models' picture (see [`ffi::image_from_raw`]); null
+/// for a header cut short.
+pub fn image_from_raw(raw: &[u8]) -> QImage {
+    ffi::image_from_raw(raw)
+}
+
+/// `QImageReader(source).size()` (a `qrc:` address or a path): `(0, 0)` when unreadable.
+pub fn image_size(source: &str) -> (i64, i64) {
+    match ffi::image_size(source).as_slice() {
+        [w, h] => (i64::from(*w), i64::from(*h)),
+        _ => (0, 0),
+    }
 }
 
 /// The pixel step of `color_at`.
