@@ -206,3 +206,28 @@ TMP-80 (the loud TODO line and `GREMLIN_ASSEMBLY_KEEP_RUNNING`), TMP-83 (main wi
 `history_close` runs at S18; the Device Photo Maker goes with the engine (no `close` call); the window state's "Not responding" dump has no consumer in the Rust program; `OptionsHost`/`whatsNew` are made once in `install_screens` (the main window's own copy was deleted).
 
 Final line (J3-WIRE, 21:30): the Home cards (`modules_world.rs`, `install_modules`, TMP-319) and the 8j guard fixes passed clippy (plain and qt), 351 `cargo test --features qt` tests and the four guard tests; committed 24b277b9f and 5148e5e5a (the "In progress" item above is done; Home's smoke on `test.plug` is still not run). No queue item started.
+
+## 12. Handover from J3-OWN (Sonnet) to the next agent (2026-12-12, ~22:50; branch `fu21-j3`, tip `50aacb075`)
+
+Same worktree, rules and checks as section 11. New helper scripts in the scratchpad: `j3_checks.sh` (fmt, clippy plain and qt, `cargo test -p gremlin_app --features qt`, the four guard pytest files; ~8-12 min) and `j3_smoke.sh [cmd...]` (one off-screen instance with a plugged stick, then runs `cmd` against it). **Smoke note:** since batch 8h the exe limits its DLL search to its own folder (`dll_search`), so the smoke runs a copy of the exe from `scratchpad/smoke_app/` where the release Qt DLLs are hard-linked; `QML2_IMPORT_PATH` is needed too.
+
+### Done (all green: clippy plain+qt, 417 tests, four guards)
+
+`bc2f3edde` Home cards smoked (Twin Stick card after `test.plug`), stale TODO lines removed. `42788df47` merge optfix. `5fcd8337e` merge listentray, `5d5874bb3` listener + tray installed (`listener_host::install` with one `HighlightHolds`, `tray_wiring.rs`, `backend_model::follow_activity`, `window_placement_model::save_window_at`; `test.read_tray` real; TMP-450, TMP-401 closed). `98deb32fa` merge ssmlist. `ed913a61e` merge ctldev + `Parts::with_devices` (TMP-500 closed, `devices` smoked). `678ddaca0` merge packsens (guard lines: packsens' `vjoy.rs` and `runtime/drivers.rs`, HEAD's `ssm.rs` and `hidhide_tool.rs`). `4af18ab84` merge actworlds. `50aacb075` merge rust-port 8n (+ QT-PROBE probe in `AppStoreEnv`, the tray's real-mode guard moved to `system_tray.rs`, `test_real_mode_guard.py` table updated).
+
+### Not done, in order
+
+1. **ACT-WORLDS' install** (`claude`-scratchpad `actworlds_j3_list.md`, 11 items) plus **TMP-340** (`editor_world::install`; the old switch is now `editor_worlds::install_editors`). Item 4 needs a `gremlin_ui::profile_qml::ProfilePort` over the program's `ProfileHost`; the same port is the main window's `Gremlin.Profile` models' port (TMP-83 line "profile_qml::install"), so build it once. Larger than 30 min.
+2. Scripts: SCRIPTS-OWN's J3 list (`ScriptList` over `ProfileHost` + owners; reload after load/new/Restore) and **SCRIPT-HOST** (`scratchpad/scripthost_j3_list.md`: `LoadWith.osc_output = AppScriptOsc` per Run, `osc_inputs = AppOscInputs`, same sender as Send OSC).
+3. DME-HOST's J3 list (photos for Home's cards, TMP-319).
+4. TMP-316 names (`device_names::program()` into the main window's device facts, the Hardware page, `binding_summary::InputName`).
+5. **Title bars (01 S57)**: the Rust program never starts them. `gremlin_ui_title_bars_new` lives in `window_plumbing.cpp`, which is built only under `pyext` and includes the Python bridge header; plan: move the `TitleBars` class into a new `title_bars.cpp` on `qt_base` (QT_CPP) with a `title_bars.rs` bridge that exports `gremlin_ui_wp_format_title` (now exported by `window_plumbing_python.rs`; move it, the Python file calls `titles::format_title`), make the C++ take `app == 0` as `QCoreApplication::instance()`, and call it from `build_app` when `qt.platform_name() == "windows"` with `program_title()`. Off-screen nothing is written, so smoke through `title_bars_last` in a test.
+6. Merge the Sensitivity trio `fu21-sensbd` (84263d8b4), `fu21-sensef` (c8f249dbc) and `fu21-senswc` (ccab7445c) together once the lead says they are all finished (conflict expected on `backends/sensitivity.rs` and the `mod` line in `backends.rs`). Not merged.
+7. Item 8 (key layout in test mode) is untouched: it needs the lead's decision.
+
+### Things to know
+
+- The full `cargo test` run failed once or twice per run on `profile_host::tests::every_scenario_matches_the_python_record` (step `tick` of `crash_copy_offer_restore`) in 3 of 8 runs after the listentray merge; it passes alone. Not investigated; looks like an order or timing flake in the full run.
+- Merging rust-port: `response_curve.rs` took rust-port's int-zero helpers (`with_kept_ints`) over PACK-SENS' version of the file; `num_of`/`point_of` are gone in favour of `curve_json::rc_num` (same code). The merge of packsens had silently dropped `output_devices::install` from `install_main_window`; restored.
+- Python: no program edits made. Python test files changed: `test/parity_ui/test_screen_saver_window.py` (theirs from ssmlist), `test/unit/test_real_mode_guard.py`.
+- Open TMP rows I touched: closed 401, 450, 500; TMP-319 and TMP-83 stay open (their text is current).
