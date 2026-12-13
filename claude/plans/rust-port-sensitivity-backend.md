@@ -95,3 +95,32 @@ The model's own callbacks Python made through `rust_action_editors.invoke(model,
 Rules for every piece: no Python in the Rust program; tests Rust-only, replaying `expected.json`; a TMP row for any
 temporary code (numbers from 410 up; next free); page 05 section 2 and page 14 updated in the commit; commit with a
 `Spec:` line; run tests only through `cargo test`.
+
+## Pieces B and D: done (fu21-sensbd, 2026-12-12) and the extension points
+
+`backends/sensitivity.rs` holds `SensitivityRust::new(world: Arc<dyn SensitivityWorld>, editors: Arc<dyn DetachedEditors>)`
+(`impl SensitivityBackend`). Calls answered: `running`, `item_present`, `pane_holds`, `pane_block`, `trace`,
+`trace_opened`, `read`, `data_state`, `editor_new`, `editor_drop`, `make_button`, `button_name`, `button_test`
+(`running`, `trace` and `trace_opened` are one line each over the world, so the golden replays whole; piece E need not
+write them). Test: `backends::sensitivity::tests` replays the golden's 49 steps; the 10 steps of `save_write` and
+`remove_write` are not called, the profile is set to the XML the golden recorded after them (Python's unfinished Dual
+Axis Deadzone was left out of that XML, so the test puts it back).
+
+- Piece C (write.rs): add `mod write;` and the arms `"save_write"` and `"remove_write"` in `SensitivityRust::dispatch`
+  (the marked comment). Helpers on `SensitivityRust` for a write: `page(handle)`, `item(handle, key)`,
+  `device_guid(handle)`, `mode(handle)`, `ordered_items(handle)`, `input_key(handle, key)` (the profile's `InputKey` of
+  a page key, asking the page in Python's order), `button(handle, ident)`, `set_held(handle, Option<Held>)` (Python's
+  `rec.held`: the page's facts while the edit runs; `item`, `device_guid` and `mode` answer from it), `with_profile`
+  (never call it inside another `with_profile` or a world call that locks the profile), `self.world` and
+  `self.editors`. The slot's private data: `record(handle, |rec| rec.editors[slot])` is the editor handle,
+  `editors.data(handle)` the curve and deadzone, `read::curve_of_adv` / `adv_of_curve` the JSON forms (both
+  `pub(crate)` in `read.rs`). The Condition's test element for the Precision button: `Button::condition_element(works)`.
+  `SensitivityPage::apply_edit(key, label)` is the `applyEdit` ask; the pending-edit accessor on the page model is
+  yours (add a method to the trait if the page needs to be handed the edit).
+- Piece E: implements `SensitivityPage` (over the page model's invokables), `EditorViews` (`new_editor`,
+  `setCurveColor`, `setShowUnchanged(true)`, `dispose`) and wraps `SensitivityRust` in its own `SensitivityBackend` that
+  answers `created`, `set_layout` (calls `set_page(handle, ..)`), `connect_feed`, `cached_live`, `timer` and hands every
+  other name to the inner backend; `set_views(handle, ..)`, `forget(handle)` and `axis_of(handle)` (the axis and device
+  `read` last saw, for the feed) are on `SensitivityRust`.
+- Piece F: implements `SensitivityWorld` (`LayoutWorld` plus `shown_name` = `device_aliases.shown_name`, `key_name`,
+  `button_state`, `key_state`, `log_info` as a `log::info!(target: "system", ..)`, `window_trace`).

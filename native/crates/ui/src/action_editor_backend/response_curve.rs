@@ -124,7 +124,18 @@ fn read_point(property: &Element) -> Option<(f64, f64)> {
 }
 
 /// `_from_xml`: the curve and the deadzone of the action.
-fn read_data(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
+pub(crate) fn read_data(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
+    read_data_with(action, true)
+}
+
+/// The curve and deadzone as the action stores them: the Symmetric flag is taken as it is
+/// and the points are not made symmetric (a copy of what is in the profile; the Sensitivity
+/// window's Advanced curves).
+pub(crate) fn read_data_as_stored(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
+    read_data_with(action, false)
+}
+
+fn read_data_with(action: &Element, mirror: bool) -> Result<(Curve, [f64; 4]), PyError> {
     let dz = action
         .child("deadzone")
         .ok_or_else(|| unreadable("Missing deadzone node"))?;
@@ -149,7 +160,11 @@ fn read_data(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
     let mut curve = Curve::new(kind, &coords).map_err(slot)?;
     let symmetric = read_bool_or(action, "symmetric", false)
         .ok_or_else(|| unreadable("Property 'symmetric' can't be read"))?;
-    curve.set_symmetric(symmetric).map_err(slot)?;
+    if mirror {
+        curve.set_symmetric(symmetric).map_err(slot)?;
+    } else {
+        curve.set_symmetric_flag(symmetric);
+    }
     Ok((curve, deadzone))
 }
 
@@ -189,7 +204,7 @@ pub(super) fn curve_state(curve: &Curve, with_lookup: bool) -> Value {
 
 /// What `_fill` made: the curve (also when the fit raised), whether the lookup was rebuilt,
 /// and the error.
-pub(super) struct Filled {
+pub(crate) struct Filled {
     pub curve: Curve,
     pub fits: bool,
     pub error: Option<PyError>,
@@ -197,7 +212,7 @@ pub(super) struct Filled {
 
 /// `_fill`: the editor's points into a curve of `kind`, as Python's own edits of it left it
 /// (the lookup rebuilt only when it can be).
-pub(super) fn fill(kind: Kind, state: &Value) -> Filled {
+pub(crate) fn fill(kind: Kind, state: &Value) -> Filled {
     let symmetric = state
         .get("symmetric")
         .is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)));
