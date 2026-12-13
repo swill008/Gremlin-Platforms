@@ -125,6 +125,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     It changes 03 S96 (and the wording of Q10 and S81) once the user answers questions 4-6.
     Plan `claude/plans/sensitivity-on-cards-and-disconnected-cards.md`; map 03 sections 9 and 10.
     Kept: the user's request of 2026-12-11 (same request as 159); waits for the user's answers.
+    Answer 6 (user, 2026-12-13, on a screenshot of Home: "lets put the show disconnected next to the compact view, deal?"): a "Show disconnected" tick box on the Home band, right after Compact view (before Layout). Default and remembering as in 6a (on, kept across restarts) unless the user says otherwise. Questions 4 and 5 still open.
 
 166. PLANNED (checked 2026-12-11) Idea: a "Racing wheel" vJoy device type with Steering, Accelerator and Brake, so driving games accept vJoy as a wheel.
     (Numbered 0g before 2026-12-11.)
