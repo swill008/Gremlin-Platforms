@@ -34,7 +34,9 @@ zeroconf = "0.147.0"
 mcp = "^2.3.0"
 
 [tool.pytest.ini_options]
-pythonpath = "."
+# "." first: while the program's own gremlin/ exists it wins; after the J3 gate
+# deletes it, the frozen copy in reference/python/ answers the same imports.
+pythonpath = [".", "reference/python"]
 addopts = "--import-mode=importlib"
 
 [build-system]
@@ -45,7 +47,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 88
 indent-width = 4
 target-version = "py313"
-extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "test/golden_files/scripts_owner_fixtures/", "resources.py", "dist", "doc", "rust/spike"]
+extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "test/golden_files/scripts_owner_fixtures/", "resources.py", "reference/python", "dist", "doc", "rust/spike"]
 
 [tool.ruff.format]
 quote-style = "double"
