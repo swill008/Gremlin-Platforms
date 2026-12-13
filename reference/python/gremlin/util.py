@@ -1,0 +1,1162 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+import ctypes
+import json
+import logging
+import os
+import re
+import sys
+import uuid
+from collections.abc import Callable
+from pathlib import Path
+from typing import (
+    Any,
+    TypeVar,
+)
+from xml.etree import ElementTree
+
+from gremlin import error
+from gremlin.types import (
+    ActionActivationMode,
+    AxisButtonDirection,
+    AxisMode,
+    HatDirection,
+    InputType,
+    Point2D,
+    PropertyType,
+    ScriptVariableType,
+)
+
+
+def parse_id_or_uuid(value: str) -> int | uuid.UUID:
+    """Attempts to parse an identifier value.
+
+    Exects the string to represent either an integer or UUID value.
+
+    Args:
+        value: the string to parse
+
+    Returns:
+        The integer or UUID representation of the provided string
+    """
+    if value.isdigit():
+        return int(value)
+    else:
+        try:
+            return uuid.UUID(value)
+        except ValueError:
+            raise error.ProfileError(f"Invalid type for value '{value}'")
+
+
+def parse_bool(value: str, default_value: bool = False) -> bool:
+    """Returns the boolean representation of the provided value.
+
+    Args:
+        value: the value as string to parse
+        default_value: value to return in case no valid value was provided
+
+    Returns:
+        Representation of value as either True or False
+    """
+    # Terminate early if the value is None to start with, i.e. we know it will
+    # fail
+    if value is None:
+        return default_value
+    elif isinstance(value, bool):
+        return value
+
+    # Attempt to parse the value
+    if value.isnumeric():
+        int_value = int(value)
+        if int(value) in [0, 1]:
+            return int_value == 1
+        else:
+            raise error.ProfileError(f"Invalid bool value used: {value}")
+    elif value.lower() in ["true", "false"]:
+        return True if value.lower() == "true" else False
+    else:
+        raise error.ProfileError(f"Invalid bool type/value used: {type(value)}/{value}")
+
+
+def safe_read(
+    node: ElementTree.Element,
+    key: str,
+    type_cast: Callable[[str], Any] | None = None,
+    default_value: Any | None = None,  # noqa: ANN401
+) -> Any:  # noqa: ANN401
+    """Safely reads an attribute from an XML node.
+
+    If the attempt at reading the attribute fails, due to the attribute not
+    being present, an exception will be thrown.
+
+    Args:
+        node: the XML node from which to read an attribute
+        key: the attribute to read
+        type_cast: the type to which to cast the read value, if specified
+        default_value: value to return in case the key is not present
+
+    Returns:
+        the value stored in the node with the given key
+    """
+    # Attempt to read the value and if present use the provided default value
+    # in case reading fails
+    value = default_value
+    if key not in node.keys():
+        if default_value is None:
+            msg = f"Attempted to read attribute '{key}' which does not exist."
+            logging.getLogger("system").error(msg)
+            raise error.ProfileError(msg)
+    else:
+        value = node.get(key)
+
+    if type_cast is not None:
+        try:
+            value = type_cast(value)
+        except ValueError:
+            msg = f"Failed casting '{value}' to type '{str(type_cast)}'"
+            logging.getLogger("system").error(msg)
+            raise error.ProfileError(msg)
+    return value
+
+
+def safe_format(
+    value: Any,  # noqa: ANN401
+    data_type: Any,  # noqa: ANN401
+    formatter: Callable[[Any], str] = str,  # noqa: ANN401
+) -> str:
+    """Returns a formatted value ensuring type correctness.
+
+    This function ensures that the value being formatted is of correct type
+    before attempting formatting. Raises an exception on non-matching data
+    types.
+
+    Args:
+        value: the value to format
+        data_type: expected data type of the value
+        formatter: function to format value with
+
+    Returns:
+        value formatted according to formatter
+    """
+    if isinstance(value, data_type):
+        return formatter(value)
+    else:
+        raise error.ProfileError(
+            f"Value '{value}' has type {type(value)} when {data_type} is expected"
+        )
+
+
+# Mapping between property types and the function converting the string
+# representation into the correct data type
+_property_from_string = {
+    # An empty <value /> has no text; it loads as "", not "None".
+    PropertyType.String: lambda x: "" if x is None else x,
+    PropertyType.Int: int,
+    PropertyType.Float: float,
+    PropertyType.Bool: lambda x: parse_bool(x, False),
+    PropertyType.InputType: lambda x: InputType.to_enum(x),
+    PropertyType.AxisMode: lambda x: AxisMode.to_enum(x),
+    PropertyType.HatDirection: lambda x: HatDirection.to_enum(x),
+    PropertyType.UUID: lambda x: uuid.UUID(x),
+    PropertyType.Selection: lambda x: "" if x is None else x,
+    PropertyType.ActionActivationMode: lambda x: ActionActivationMode.to_enum(x),
+    PropertyType.Point2D: lambda x: Point2D.from_string(x),
+    PropertyType.Path: Path,
+}
+
+
+def property_from_string(data_type: PropertyType, value: str) -> Any:  # noqa: ANN401
+    """Converts the provided string to the indicated type.
+
+    Args:
+        data_type: type of data into which to convert the string representation
+        value: string representation of the data to convert
+
+    Returns:
+        Converted data
+    """
+    if data_type not in _property_from_string:
+        raise error.GremlinError(
+            f"No known conversion from string to data type '{data_type}'"
+        )
+    return _property_from_string[data_type](value)
+
+
+_property_to_string = {
+    PropertyType.String: str,
+    PropertyType.Int: str,
+    PropertyType.Float: str,
+    PropertyType.Bool: str,
+    PropertyType.InputType: lambda x: InputType.to_string(x),
+    PropertyType.AxisMode: lambda x: AxisMode.to_string(x),
+    PropertyType.HatDirection: lambda x: HatDirection.to_string(x),
+    PropertyType.UUID: str,
+    PropertyType.Selection: str,
+    PropertyType.ActionActivationMode: lambda x: ActionActivationMode.to_string(x),
+    PropertyType.Point2D: lambda x: x.to_string(),
+    PropertyType.Path: str,
+}
+
+
+def property_to_string(data_type: PropertyType, value: Any) -> str:  # noqa: ANN401
+    """Converts a value of a given data type into a string representation.
+
+    Args:
+        data_type: type of data to convert into a string representation
+        value: data to be converted to a string
+
+    Returns:
+        String representation of the original data
+    """
+    if data_type not in _property_to_string:
+        raise error.GremlinError(
+            f"No known conversion to string for data of type '{data_type}"
+        )
+
+    return _property_to_string[data_type](value)
+
+
+_type_lookup = {
+    PropertyType.String: str,
+    PropertyType.Int: int,
+    PropertyType.Float: float,
+    PropertyType.Bool: bool,
+    PropertyType.AxisValue: None,
+    PropertyType.IntRange: None,
+    PropertyType.FloatRange: None,
+    PropertyType.AxisRange: None,
+    PropertyType.InputType: InputType,
+    PropertyType.KeyboardKey: None,
+    PropertyType.MouseInput: None,
+    PropertyType.UUID: uuid.UUID,
+    PropertyType.AxisMode: AxisMode,
+    PropertyType.HatDirection: HatDirection,
+    PropertyType.List: list,
+    PropertyType.Selection: str,
+    PropertyType.ActionActivationMode: ActionActivationMode,
+    PropertyType.Point2D: Point2D,
+    PropertyType.ScriptVariableType: ScriptVariableType,
+    PropertyType.Path: Path,
+    PropertyType.Dict: dict,
+}
+
+_element_parsers = {
+    "device-id": lambda x: uuid.UUID(x.text),
+    "device-name": lambda x: str(x.text),
+    "input-type": lambda x: InputType.to_enum(x.text),
+    "input-id": lambda x: parse_id_or_uuid(x.text),
+    "mode": lambda x: str(x.text),
+    "description": lambda x: str(x.text) if x.text else "",
+    "behavior": lambda x: InputType.to_enum(x.text),
+    "root-action": lambda x: uuid.UUID(x.text),
+    "lower-limit": lambda x: float(x.text),
+    "upper-limit": lambda x: float(x.text),
+    "axis-button-direction": lambda x: AxisButtonDirection.to_enum(x.text),
+    "hat-direction": lambda x: HatDirection.to_enum(x.text),
+    "label": lambda x: str(x.text),
+    "plugin-variable-type": lambda x: ScriptVariableType.to_enum(x.text),
+}
+
+_element_types = {
+    "device-id": [uuid.UUID],
+    "device-name": [str],
+    "input-type": [InputType],
+    "input-id": [int, uuid.UUID],
+    "mode": [str],
+    "description": [str],
+    "behavior": [InputType],
+    "root-action": [uuid.UUID],
+    "lower-limit": [float],
+    "upper-limit": [float],
+    "axis-button-direction": [AxisButtonDirection],
+    "hat-direction": [HatDirection],
+    "label": [str],
+    "plugin-variable-type": [ScriptVariableType],
+}
+
+_element_to_string = {
+    "device-id": str,
+    "device-name": str,
+    "input-type": lambda x: InputType.to_string(x),
+    "input-id": str,
+    "mode": str,
+    "description": str,
+    "behavior": lambda x: InputType.to_string(x),
+    "root-action": str,
+    "lower-limit": str,
+    "upper-limit": str,
+    "axis-button-direction": lambda x: AxisButtonDirection.to_string(x),
+    "hat-direction": lambda x: HatDirection.to_string(x),
+    "label": str,
+    "plugin-variable-type": lambda x: ScriptVariableType.to_string(x),
+}
+
+
+def create_subelement_node(name: str, value: Any) -> ElementTree.Element:  # noqa: ANN401
+    """Creates an <input> subelement.
+
+    Args:
+        name: name of the element being created
+        value: content of the element being created
+    """
+    if name not in _element_types:
+        raise error.ProfileError(f"No input subelement with name '{name} exists")
+    if type(value) not in _element_types[name]:
+        raise error.ProfileError(
+            f"Incorrect value type for subelement with name '{name}"
+        )
+
+    node = ElementTree.Element(name)
+    node.text = _element_to_string[name](value)
+    return node
+
+
+def create_subelement_node_custom(
+    name: str,
+    value: Any,  # noqa: ANN401
+    to_string: Callable[[Any], str],  # noqa: ANN401
+) -> ElementTree.Element:
+    node = ElementTree.Element(name)
+    node.text = to_string(value)
+    return node
+
+
+def create_node_from_data(
+    node_name: str, properties: list[tuple[str, Any, PropertyType]]
+) -> ElementTree.Element:
+    """Returns an XML node with the given name and property elements.
+
+    Args:
+        node_name: name of the node to create
+        properties: list of values from which to create property entries
+
+    Returns:
+        XML element node with the given name and property nodes
+    """
+    node = ElementTree.Element(node_name)
+    for entry in properties:
+        node.append(create_property_node(entry[0], entry[1], entry[2]))
+    return node
+
+
+def create_property_node(
+    name: str,
+    value: Any,  # noqa: ANN401
+    property_type: PropertyType | list[PropertyType],  # noqa: ANN401
+) -> ElementTree.Element:
+    """Creates a <property> profile element.
+
+    Args:
+        name: content of the name element
+        value: content of the value element
+        property_type: type or list of types the property value should be of
+
+    Returns:
+        A property element containing the provided name and value data.
+    """
+    value_type, is_valid = determine_value_type(value, property_type)
+    if not is_valid:
+        raise error.ProfileError(
+            f"Property '{name}' has wrong type, got '{type(value)}' "
+            f"for '{property_type}'."
+        )
+
+    p_node = ElementTree.Element("property")
+    p_node.set("type", PropertyType.to_string(value_type))
+    n_node = ElementTree.Element("name")
+    n_node.text = name
+    v_node = ElementTree.Element("value")
+    v_node.text = property_to_string(value_type, value)
+    p_node.append(n_node)
+    p_node.append(v_node)
+    return p_node
+
+
+def append_property_nodes(
+    root_node: ElementTree.Element,
+    properties: list[TypeVar("PropertyData", str, Any, PropertyType)],  # noqa: ANN401
+) -> None:
+    """Creates and adds property nodes to the given root node.
+
+    Args:
+        root_node: XML node to which to append the newly created property nodes
+        properties: data from which to create property nodes
+    """
+    for entry in properties:
+        root_node.append(create_property_node(entry[0], entry[1], entry[2]))
+
+
+def create_action_node(action_type: str, action_id: uuid.UUID) -> ElementTree.Element:
+    """Returns an action element populated with the provided data.
+
+    Args:
+        action_type: name of the action
+        action_id: id associated with the action
+
+    Returns:
+        XML element containing the provided data
+    """
+    node = ElementTree.Element("action")
+    node.set("id", safe_format(action_id, uuid.UUID))
+    node.set("type", action_type)
+    return node
+
+
+def read_action_id(node: ElementTree.Element) -> uuid.UUID:
+    """Returns the id associated with the given action element.
+
+    Args:
+        node: XML element which contains the id attribute
+
+    Returns:
+        UUID associated with this element
+    """
+    if node.tag not in ["action"]:
+        raise error.ProfileError(
+            f"Attempted to read id from unexpected element '{node.tag}'."
+        )
+
+    id_value = node.get("id")
+    if id_value is None:
+        raise error.ProfileError("Reading id entry failed due to it not being present.")
+
+    try:
+        return uuid.UUID(id_value)
+    except Exception:
+        raise error.ProfileError(f"Failed parsing id from value: '{id_value}'.")
+
+
+def read_uuid(node: ElementTree.Element, tag: str, key: str) -> uuid.UUID:
+    """Returns the id associated with the given action element.
+
+    Args:
+        node: XML element which contains the id attribute
+        tag: expected tag of the node element
+        key: key under which the id is stored
+
+    Returns:
+        UUID associated with this element
+    """
+    if node.tag not in [tag]:
+        raise error.ProfileError(
+            f"Attempted to read id from unexpected element '{node.tag}'."
+        )
+
+    id_value = node.get(key)
+    if id_value is None:
+        raise error.ProfileError("Reading id entry failed due to it not being present.")
+
+    try:
+        return uuid.UUID(id_value)
+    except Exception:
+        raise error.ProfileError(f"Failed parsing id from value: '{id_value}'.")
+
+
+def read_subelement(node: ElementTree.Element, name: str) -> Any:  # noqa: ANN401
+    """Returns the value of a subelement of the given element node.
+
+    This function knows how to parse the values of a variety of standardized
+    subelement names. If it is called with an unknown name an exception is
+    raised. Similar if the subelement is present but of the wrong type an
+    exception is raised.
+
+    Args:
+        node: the node whose subelement should be read and parsed
+        name: the name of the subelement to parse
+
+    Returns:
+        Parsed value of the subelement of the given name present in the
+        provided element node.
+    """
+    # Ensure there is a parser for the provided subelement
+    if name not in _element_parsers:
+        raise error.ProfileError(f"No parser available for subelement with name {name}")
+
+    # Ensure the subelement exists in the provided node
+    element = node.find(name)
+    if element is None:
+        raise error.ProfileError(
+            f"Element {node.tag} has no subelement with name {name}"
+        )
+
+    # Parse subelement
+    return _element_parsers[name](element)
+
+
+def read_subelement_custom(
+    node: ElementTree.Element,
+    name: str,
+    validate_and_parse: Callable[[ElementTree.Element], Any],
+) -> Any:  # noqa: ANN401
+    element = node.find(name)
+    if element is None:
+        raise error.ProfileError(
+            f"Element {node.tag} has no subelement with name {name}"
+        )
+
+    return validate_and_parse(element)
+
+
+def read_property(
+    action_node: ElementTree.Element,
+    name: str,
+    property_type: PropertyType | list[PropertyType],
+    default_value: Any | None = None,  # noqa: ANN401
+) -> Any:  # noqa: ANN401
+    """Returns the value of the property with the given name.
+
+    Args:
+        action_node: element from which to extract the property value
+        name: name of the property element to return the value of
+        property_type: valid PropertyType or list of valid types of the value
+        default_value: default value to return in case the property is not present
+
+    Returns:
+        The value of the property element of the given name
+    """
+    # Retrieve the individual elements
+    if isinstance(property_type, PropertyType):
+        property_type = [property_type]
+    property_node = action_node.find(f"./property/name[.='{name}']/..")
+    if property_node is None and default_value is not None:
+        return default_value
+    else:
+        return _process_property(property_node, name, property_type)
+
+
+def read_properties(
+    action_node: ElementTree.Element,
+    name: str,
+    property_type: PropertyType | list[PropertyType],
+) -> list[Any]:
+    """Returns the values of all properties with the given name.
+
+    Args:
+        action_node: element from which to extract the property values
+        name: name of the property element to return the values for
+        property_type: valid PropertyType or list of valid types of the value
+
+    Returns:
+        List of values corresponding to the property element of the given name
+    """
+    # Retrieve the individual elements
+    p_nodes = action_node.findall(f"./property/name[.='{name}']/..")
+    if isinstance(property_type, PropertyType):
+        property_type = [property_type]
+    return [_process_property(node, name, property_type) for node in p_nodes]
+
+
+def _process_property(
+    property_node: ElementTree.Element | None,
+    name: str,
+    property_types: list[PropertyType],
+) -> Any:  # noqa: ANN401
+    """Processes a single XML node corresponding to a specific property.
+
+    Args:
+        property_node: element which contains the value to extract
+        name: name of the property element to return the value of
+        property_types: List of acceptable PropertyType for the value
+
+    Returns:
+        The value of the given property element
+    """
+    if property_node is None:
+        raise error.ProfileError(f"A property named '{name}' is missing.")
+
+    v_node = property_node.find("./value")
+    if v_node is None:
+        raise error.ProfileError(f"Value element of property '{name}' is missing")
+    if "type" not in property_node.keys():
+        raise error.ProfileError("Property element is missing the 'type' attribute.")
+
+    p_type = PropertyType.to_enum(property_node.get("type"))
+    if p_type not in property_types:
+        raise error.ProfileError(
+            f"Property type mismatch, got '{p_type}' expected one of: "
+            + f"[{', '.join([str(v) for v in property_types])}]"
+        )
+    try:
+        return _property_from_string[p_type](v_node.text)
+    except Exception as e:
+        raise error.ProfileError(
+            f"Failed parsing property value '{v_node.text}' which "
+            f"should be of type '{p_type}"
+        ) from e
+
+
+def read_action_ids(node: ElementTree.Element) -> list[uuid.UUID]:
+    """Returns all action-id child nodes from the provided node.
+
+    Args:
+        node: XML node to parse
+
+    Returns:
+        List containing found action-id entries
+    """
+    ids = []
+    for entry in node.iter("action-id"):
+        ids.append(uuid.UUID(entry.text))
+    return ids
+
+
+def create_action_ids(name: str, action_ids: list[uuid.UUID]) -> ElementTree.Element:
+    """Returns a node containing the given action ids.
+
+    Args:
+        name: name of the node to generate
+        action_ids: uuid to enter as action ids
+    Returns:
+        XML node containing the action ids grouped under a single node
+    """
+    node = ElementTree.Element(name)
+    for uuid_val in action_ids:
+        entry = ElementTree.Element("action-id")
+        entry.text = str(uuid_val)
+        node.append(entry)
+    return node
+
+
+def determine_value_type(
+    value: Any,  # noqa: ANN401
+    property_type: PropertyType | list[PropertyType],  # noqa: ANN401
+) -> tuple[PropertyType, bool]:
+    """Returns whether a value is of the correct type and the type..
+
+    Args:
+        value: the value to check for type correctness
+        property_type: the type or list of types valid for the given value
+
+    Returns:
+        The property type of the value from the list of properties and if
+        a valid value type was present.
+    """
+    is_valid = False
+    value_type = None
+    if isinstance(property_type, PropertyType):
+        is_valid = isinstance(value, _type_lookup[property_type])
+        if is_valid:
+            value_type = property_type
+    else:
+        for pt in property_type:
+            if isinstance(value, _type_lookup[pt]):
+                is_valid = True
+                value_type = pt
+                break
+    return value_type, is_valid
+
+
+def with_center_calibration(
+    value: int, low: int, centerLow: int, centerHigh: int, high: int
+) -> float:
+    """Returns the calibrated value for a normal style axis.
+
+    Args:
+        value: the raw value to process
+        low: the minimum value of the axis
+        centerLow: the center low value of the axis
+        centerHigh: the center high value of the axis
+        high: the maximum value of the axis
+
+    Returns:
+        the calibrated value in [-1, 1] corresponding to the provided raw value
+    """
+    value = clamp(value, low, high)
+    if value < centerLow:
+        return (value - centerLow) / float(centerLow - low)
+    elif centerLow <= value <= centerHigh:
+        return 0.0
+    else:
+        return (value - centerHigh) / float(high - centerHigh)
+
+
+def with_default_center_calibration(value: int) -> float:
+    """Returns with_center_calibration with DirectInput default values."""
+    return with_center_calibration(value, -32768, 0, 0, 32767)
+
+
+def no_center_calibration(value: int, minimum: int, maximum: int) -> float:
+    """Returns the calibrated value for a slider type axis.
+
+    Args:
+        value: the raw value to process
+        minimum: the minimum value of the axis
+        maximum: the maximum value of the axis
+
+    Returns:
+        the calibrated value in [-1, 1] corresponding to the provided raw value
+    """
+    value = clamp(value, minimum, maximum)
+    if maximum <= minimum:  # no range: the axis can't move
+        return -1.0
+    return (value - minimum) / float(maximum - minimum) * 2.0 - 1.0
+
+
+def linear_axis_value_interpolation(
+    value: float, min_value: float, max_value: float
+) -> float:
+    """Returns the linearly interpolated value between min and max.
+
+    Clamps the values to the range [-1, 1] before performing interpolation.
+
+    Args:
+        value: the value to interpolate
+        min_value: the minimum value of the range
+        max_value: the maximum value of the range
+
+    Returns:
+        The linearly interpolated value between min and max
+    """
+    value = clamp(value, min_value, max_value)
+    # A range of no width (Split Axis split at 1.0 or -1.0): the value is at
+    # its start.
+    if max_value <= min_value:
+        return -1.0
+    return (value - min_value) / float(max_value - min_value) * 2.0 - 1.0
+
+
+def create_calibration_function(
+    low: int, centerLow: int, centerHigh: int, high: int, has_center: bool
+) -> Callable[[int], float]:
+    """Returns a calibration function appropriate for the provided data.
+
+    Args:
+        low: the lower bound of the calibration function
+        centerLow: the lower value around the center of the calibration function
+        centerHigh: the upper value around the center of the calibration function
+        high: the upper bound of the calibration function
+        has_center: True if the calibration is for an axis with a center
+
+    Returns:
+        function which returns a value in [-1, 1] corresponding
+        to the provided raw input value
+    """
+    if has_center:
+        return lambda x: with_center_calibration(x, low, centerLow, centerHigh, high)
+    else:
+        return lambda x: no_center_calibration(x, low, high)
+
+
+# Folder under %userprofile% for configuration.json and the default user data.
+# joystick_gremlin.py reads the same folder before Qt loads; keep the two in step.
+USER_DATA_FOLDER = "Gremlin Platforms"
+
+
+def userprofile_path() -> str:
+    """Returns the Gremlin Platforms folder in the user's profile, %userprofile%.
+
+    Returns:
+        Path to %userprofile%/Gremlin Platforms
+    """
+    return str((Path(os.getenv("userprofile")) / USER_DATA_FOLDER).resolve())
+
+
+def program_folder() -> str:
+    """Where Gremlin-Platforms is: the folder of gremlin_platforms.exe when
+    installed (or unzipped), the source folder when run from source."""
+    if getattr(sys, "frozen", False):
+        return str(Path(sys.executable).resolve().parent)
+    return str(Path(__file__).resolve().parents[1])
+
+
+def _configured_data_folder() -> str:
+    """The data folder chosen in Options, or nothing when it is still the default."""
+    try:
+        from gremlin.config import Configuration
+
+        cfg = Configuration()
+        if not cfg.exists("global", "files", "data-folder"):
+            return ""
+        raw = cfg.value("global", "files", "data-folder")
+    except Exception:
+        return ""
+    text = str(raw or "").strip()
+    if not text or text == ".":
+        return ""
+    return text
+
+
+# Folders fixed for the session (freeze_start_folders): a change in Options
+# takes effect on the next start (01 Q4), so the log writers and readers
+# stay on one folder.
+_start_folders: dict[str, Path] = {}
+
+# Chosen folders that couldn't be made or reached this session, by the
+# chosen path: the default folder used instead (said once, 01 Q5).
+_fallbacks: dict[str, str] = {}
+_fallbacks_told: set[str] = set()
+
+
+def _note_fallback(chosen: object, used: object) -> None:
+    key = str(chosen)
+    if key in _fallbacks:
+        return
+    _fallbacks[key] = str(used)
+    logging.getLogger("system").warning(
+        f"The folder {key} could not be made or reached; {used} is used instead."
+    )
+
+
+def announce_folder_fallbacks() -> None:
+    """Tells the user once per session (when the main window is up) that a
+    folder chosen in Options couldn't be reached and the default is used
+    (01 Q5, S126)."""
+    new = [chosen for chosen in _fallbacks if chosen not in _fallbacks_told]
+    if not new:
+        return
+    _fallbacks_told.update(new)
+    from gremlin.signal import signal
+
+    lines = "\n".join(f"{chosen}\n  -> {_fallbacks[chosen]}" for chosen in new)
+    signal.showNotification.emit(
+        "Folder Not Found",
+        "A folder chosen in Options could not be made or reached, so the "
+        "default folder is used until it is back:\n" + lines,
+    )
+
+
+def freeze_start_folders() -> None:
+    """At start: the data folder and the logs folder are fixed until the
+    next start (01 S125, Q4)."""
+    _start_folders.clear()
+    _start_folders["data"] = Path(data_folder())
+    _start_folders["logs"] = logs_dir()
+
+
+def data_folder() -> str:
+    """Folder that holds user files. The default is the Gremlin Platforms folder.
+
+    configuration.json stays in the profile folder so this setting can be found.
+    """
+    if "data" in _start_folders:
+        return str(_start_folders["data"])
+    chosen = _configured_data_folder()
+    root = Path(userprofile_path())
+    if chosen:
+        path = Path(chosen)
+        if path.is_absolute():
+            try:
+                path.mkdir(parents=True, exist_ok=True)
+            except OSError:
+                path = None
+            if path is not None and path.is_dir():
+                return str(path.resolve())
+            _note_fallback(chosen, root)
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    return str(root)
+
+
+def _configured_child(key: str, name: str) -> Path:
+    raw = ""
+    try:
+        from gremlin.config import Configuration
+
+        cfg = Configuration()
+        if cfg.exists("global", "files", key):
+            raw = str(cfg.value("global", "files", key) or "").strip()
+    except Exception:
+        raw = ""
+    if raw and raw != ".":
+        path = Path(raw)
+        if path.is_absolute():
+            try:
+                path.mkdir(parents=True, exist_ok=True)
+                if path.is_dir():
+                    return path.resolve()
+            except OSError:
+                pass
+            _note_fallback(raw, Path(data_folder()) / name)
+    # The default folder inside the data folder; if even that can't be made
+    # (a data folder that can't be written), the one in the user's profile
+    # (01 S126). Never an error: callers only need a path.
+    path = Path(data_folder()) / name
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+    except OSError:
+        pass
+    fallback = Path(userprofile_path()) / name
+    if fallback != path:
+        _note_fallback(path, fallback)
+        try:
+            fallback.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        return fallback
+    return path
+
+
+def _child_dir(name: str) -> Path:
+    return _configured_child(f"{name}-folder", name)
+
+
+def modules_dir() -> Path:
+    """Device files, pictures, and imported copies."""
+    return _child_dir("modules")
+
+
+def logs_dir() -> Path:
+    """Live log and the diagnostic logs (fixed at start: freeze_start_folders)."""
+    if "logs" in _start_folders:
+        return _start_folders["logs"]
+    return _child_dir("logs")
+
+
+def profiles_dir() -> Path:
+    """Folder the profile dialogs open in."""
+    return _child_dir("profiles")
+
+
+def scripts_dir() -> Path:
+    """User scripts."""
+    return _child_dir("scripts")
+
+
+def export_dir() -> Path:
+    """Device packs saved from the program."""
+    return _child_dir("export")
+
+
+def history_dir() -> Path:
+    """The program's history: every saved change (gremlin.history)."""
+    return _child_dir("history")
+
+
+def ensure_data_folders() -> None:
+    """Create the data folder and the folders inside it."""
+    modules_dir()
+    logs_dir()
+    profiles_dir()
+    scripts_dir()
+    export_dir()
+    history_dir()
+
+
+def resource_path(relative_path: str) -> str:
+    """Get absolute path to resource, handling development and pyinstaller
+    based usage.
+
+    Args:
+        relative_path: the relative path to the file of interest
+
+    Returns:
+        properly normalized resource path
+    """
+    gremlin_root = Path(__file__).resolve().parent.parent
+    # PyInstaller creates a temp folder and stores path in _MEIPASS
+    if "_MEIPASS" in sys.__dict__:
+        gremlin_root = Path(sys._MEIPASS).resolve()
+
+    return str(gremlin_root / relative_path)
+
+
+def log(msg: str) -> None:
+    """Logs the provided message to the user log file.
+
+    Args:
+        msg: the message to log
+    """
+    logging.getLogger("user").debug(str(msg))
+
+
+def clamp(value: float, min_val: float, max_val: float) -> float:
+    """Returns the value clamped to the provided range.
+
+    Args:
+        value: the input value
+        min_val: minimum value
+        max_val: maximum value
+
+    Returns:
+        the input value clamped to the provided range
+    """
+    if min_val > max_val:
+        min_val, max_val = max_val, min_val
+    return min_val if value < min_val else max_val if value > max_val else value
+
+
+def clamp_analog_axis(value: float) -> float:
+    """Returns the value clamped to the Gremlin standard range of [-1, 1].
+
+    Args:
+        value: The value to clamp.
+
+    Returns:
+        The value, clamped to [-1, 1].
+    """
+    return clamp(value, -1.0, 1.0)
+
+
+def setup_userprofile() -> None:
+    """Initializes the data folder in the user's profile folder."""
+    folder = userprofile_path()
+    if not os.path.exists(folder):
+        try:
+            os.mkdir(folder)
+        except Exception as e:
+            raise error.GremlinError(f"Unable to create data folder: {str(e)}")
+    elif not os.path.isdir(folder):
+        raise error.GremlinError("Data folder exists but is not a folder")
+
+
+_dill_hat_lookup = {
+    -1: HatDirection.Center,
+    0: HatDirection.North,
+    4500: HatDirection.NorthEast,
+    9000: HatDirection.East,
+    13500: HatDirection.SouthEast,
+    18000: HatDirection.South,
+    22500: HatDirection.SouthWest,
+    27000: HatDirection.West,
+    31500: HatDirection.NorthWest,
+}
+
+
+def dill_hat_lookup(value: int) -> HatDirection:
+    """Returns the HatDirection corresponding to the raw value if exact, else "Center".
+
+    Args:
+        value: raw hat value to convert
+
+    Returns:
+        HatDirection corresponding to the raw value if exact, else "Center".
+    """
+    return _dill_hat_lookup.get(value, HatDirection.Center)
+
+
+def path_key(path: str | os.PathLike) -> str:
+    """A path as files are compared: resolved, with Windows case and
+    slashes (another spelling of the same file gives the same key)."""
+    try:
+        text = str(Path(path).resolve())
+    except (OSError, ValueError):
+        text = os.path.abspath(str(path))
+    return os.path.normcase(text)
+
+
+def same_path(a: str | os.PathLike | None, b: str | os.PathLike | None) -> bool:
+    """a and b are the same file however written; an empty path is none."""
+    if a is None or b is None or not str(a) or not str(b):
+        return False
+    return path_key(a) == path_key(b)
+
+
+def is_inside(path: str | os.PathLike, folder: str | os.PathLike) -> bool:
+    """path is folder or something in it."""
+    key, base = path_key(path), path_key(folder)
+    if key == base:
+        return True
+    return key.startswith(base if base.endswith(os.sep) else base + os.sep)
+
+
+def file_exists_and_is_accessible(filename: str) -> bool:
+    """Returns true when a provided filename exists and can be read."""
+
+    return (
+        isinstance(filename, str)
+        and len(filename) > 0
+        and os.path.isfile(filename)
+        and os.access(filename, os.R_OK)
+    )
+
+
+def restart_command(
+    argv: list[str], script: str, frozen: bool, executable: str
+) -> tuple[str, list[str]]:
+    """Program and arguments that start Gremlin again the way it was started.
+
+    Args:
+        argv: command line of the running instance
+        script: absolute path of the entry script, used when running from source
+        frozen: True when running as the packaged executable
+        executable: path of the running executable or Python interpreter
+
+    Returns:
+        Program to launch and its arguments
+    """
+    if frozen:
+        return executable, list(argv[1:])
+    return executable, [script, *argv[1:]]
+
+
+def version_from_tag(tag: str) -> str | None:
+    """Returns the X.Y.Z version at the end of a release tag.
+
+    Args:
+        tag: release tag such as "Gremlin-Platforms-R2-1.0.0"
+
+    Returns:
+        Version string, or None when the tag does not end in X.Y.Z
+    """
+    match = re.search(r"(\d+\.\d+\.\d+)$", str(tag or "").strip())
+    return match.group(1) if match else None
+
+
+def get_code_version() -> str:
+    """Returns the version contained in the code's version.json file.
+
+    Returns:
+        String representation of the code's version.
+    """
+    version_file = resource_path("version.json")
+    if not file_exists_and_is_accessible(version_file):
+        return "0.0.0"
+
+    try:
+        return json.load(open(version_file))["version"]
+    except json.decoder.JSONDecodeError:
+        return "0.0.0"
+
+
+def file_version(path: str) -> str:
+    """A Windows file's version ("1.21.442.0"); "" when it has none or is
+    missing."""
+    if os.name != "nt" or not os.path.isfile(path):
+        return ""
+    from ctypes import wintypes
+    ver = ctypes.WinDLL("version", use_last_error=True)
+    ver.GetFileVersionInfoSizeW.argtypes = [wintypes.LPCWSTR, ctypes.POINTER(wintypes.DWORD)]
+    ver.GetFileVersionInfoSizeW.restype = wintypes.DWORD
+    ver.GetFileVersionInfoW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p]
+    ver.GetFileVersionInfoW.restype = wintypes.BOOL
+    ver.VerQueryValueW.argtypes = [
+        ctypes.c_void_p, wintypes.LPCWSTR, ctypes.POINTER(ctypes.c_void_p), ctypes.POINTER(wintypes.UINT)
+    ]
+    ver.VerQueryValueW.restype = wintypes.BOOL
+    ignored = wintypes.DWORD(0)
+    size = ver.GetFileVersionInfoSizeW(path, ctypes.byref(ignored))
+    if not size:
+        return ""
+    buf = ctypes.create_string_buffer(size)
+    if not ver.GetFileVersionInfoW(path, 0, size, buf):
+        return ""
+
+    class VS_FIXEDFILEINFO(ctypes.Structure):
+        _fields_ = [
+            ("dwSignature", wintypes.DWORD),
+            ("dwStrucVersion", wintypes.DWORD),
+            ("dwFileVersionMS", wintypes.DWORD),
+            ("dwFileVersionLS", wintypes.DWORD),
+            ("dwProductVersionMS", wintypes.DWORD),
+            ("dwProductVersionLS", wintypes.DWORD),
+            ("dwFileFlagsMask", wintypes.DWORD),
+            ("dwFileFlags", wintypes.DWORD),
+            ("dwFileOS", wintypes.DWORD),
+            ("dwFileType", wintypes.DWORD),
+            ("dwFileSubtype", wintypes.DWORD),
+            ("dwFileDateMS", wintypes.DWORD),
+            ("dwFileDateLS", wintypes.DWORD),
+        ]
+
+    ptr = ctypes.c_void_p()
+    length = wintypes.UINT(0)
+    if not ver.VerQueryValueW(buf, "\\", ctypes.byref(ptr), ctypes.byref(length)):
+        return ""
+    info = ctypes.cast(ptr, ctypes.POINTER(VS_FIXEDFILEINFO)).contents
+    ms, ls = int(info.dwFileVersionMS), int(info.dwFileVersionLS)
+    return f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"

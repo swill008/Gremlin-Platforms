@@ -217,3 +217,23 @@ Already removed (status `removed`; keep the rows): TMP-53, 56, 62, 64, 82, 91, 9
 Grep, in `test/`, for `rust_ui|rust_install|import gremlin_ui|gremlin\.gremlin_ui` in `*.py`, minus `test/rust_*.py`,
 `test/unit/test_*rust*.py` and `test_install_connects_once.py`; the 40 files in `gremlin/` and 2 in `action_plugins/` by the
 same search over those folders. The 30 generators are the matches under `test/golden_files/`.
+
+## Frozen copy `reference/python/`: done (GATE-REF, 2026-12-13)
+
+D-J3-GATE-2026-12-13 answer 1 (stage J question 7 option a). Flags 5 and 6 are answered: 263 plain copies (the originals stay
+until the gate deletes them) are under `reference/python/`, keeping their package paths and listed in
+`reference/python/FILES.txt`: `gremlin/` 191, `action_plugins/` 61 (every `.py`; the plugin manager discovers them by folder),
+`vigem/` 6, `vjoy/` 3, `dill/` 1, `gremlin_device_helper.py`. It is the static import closure (Python `ast`, relative imports,
+`importlib.import_module` literals and `"gremlin" / "x.py"` path reads) of the 117 `test/golden_files/make_*.py` generators
+(34 import the hybrid), the generator helpers, `test/conftest.py`, `inert_drivers.py`, `fake_tray.py`, `fake_hardware.py`,
+`journeys/_harness.py`, `test/unit/frozen_*.py` and the `gen_*.py` / `frozen_*.py` files under `native/` (TMP-31, 32).
+It includes `gremlin/rust_ui.py`, `gremlin/ui/rust_install.py`, `rust_action_editors.py` and `rust_objects.py`.
+
+How it is found: the generators already put the repo root on `sys.path`; run them with `PYTHONPATH=reference/python` (after the
+gate that is the only place `gremlin` exists). pytest: `pyproject.toml` `pythonpath = [".", "reference/python"]` (the program's own
+folder first, so nothing changes today). Not copied, and needed at the gate: `joystick_gremlin.py` and `resources.py` (the shell;
+`test/conftest.py` and `journeys/_harness.py` import it, so they go or change with the shell), the DLLs (`dill.dll`,
+`vJoyInterface.dll`, `ViGEmClient.dll`; the generators use fakes), and the built `gremlin_ui.pyd`: `gremlin/rust_ui.py` imports
+`from gremlin import gremlin_ui`, so the generators need that file in `reference/python/gremlin/` (`tools/build_ui.py` writes it
+to `gremlin/` today; it must write there after the gate). Nearly every generator needs PySide6 (98 copied files mention it,
+24 generators import it directly), so answer 3 must keep PySide6 for the frozen copy.
