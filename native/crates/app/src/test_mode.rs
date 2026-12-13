@@ -602,7 +602,7 @@ pub struct Engine {
     key_listeners: Mutex<Vec<KeyEventListener>>,
     /// The input listener's streams (`EventListener().joystick_event` / `keyboard_event`).
     listen: Arc<crate::program_bus::ProgramBus>,
-    /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
+    /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode unless loopback OSC is on (S55).
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
     /// OSC Feedback (09 S102-S106, S157): started after the Run's start, stopped first.
@@ -839,7 +839,8 @@ impl Engine {
             Arc::new(input.clone()),
             gremlin_core::trace::global().clone(),
         );
-        // Test mode keeps OSC off (13 S32): the manager opens no port; normal mode's does.
+        // Test mode keeps OSC off (13 S32) unless a test turns on loopback OSC (S55, test.osc_loopback);
+        // normal mode's manager is not in test mode.
         let osc_manager = OscManager::new(
             osc.clone(),
             gremlin_core::trace::global().clone(),
@@ -2330,6 +2331,21 @@ impl Engine {
         })
     }
 
+    /// `test.osc_loopback` (13 S55): the real OSC listener on 127.0.0.1, an OS-picked port.
+    fn osc_loopback(&self, on: bool) -> Result<Value, CallError> {
+        if !on {
+            self.osc_manager.close_loopback();
+            return Ok(json!({}));
+        }
+        match self.osc_manager.open_loopback() {
+            Some(port) => Ok(json!({ "port": port })),
+            None => Err(CallError::new(
+                "test.osc_loopback: the port could not open.",
+                Code::Failed,
+            )),
+        }
+    }
+
     fn reset(&self) -> Value {
         // The stick's inputs at rest through the driver path first, so what that writes is
         // cleared with the rest.
@@ -3061,6 +3077,20 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
         "test.reset",
         CallSpec::new("Test mode: forgets sent keys and mouse input; fake devices at rest."),
         |e, _| Ok(e.reset()),
+    );
+    add(
+        "test.osc_loopback",
+        CallSpec::new(
+            "Test mode: OSC's listener on 127.0.0.1 with an OS-picked port {on}; the answer \
+             is {port} when on, {} when off.",
+        )
+        .arg(
+            "on",
+            Arg::new(ArgType::Bool)
+                .required()
+                .help("true: open the port; false: close it."),
+        ),
+        |e, args| e.osc_loopback(args.get("on").and_then(Value::as_bool) == Some(true)),
     );
     // The test rig (13 S47, D-RUST-J-WINDOW-TOOLS). The window ones (S45, S46, S48, S49)
     // come with the program's windows (13 gap RUST-WINDOW-TOOLS).
@@ -4604,6 +4634,42 @@ pub(crate) mod tests {
             engine.shutdown();
             let _ = fs::remove_dir_all(&dir);
         }
+    }
+
+    /// `test.osc_loopback` (13 S55, D-OSC-TEST-LOOPBACK): off by default; on opens the real OSC
+    /// listener on 127.0.0.1, a packet reaches the Monitor's receive path; off closes it.
+    #[test]
+    fn osc_loopback_call_opens_and_closes_the_real_port() {
+        let (runtime, engine, dir) = runtime_engine("osc-loopback");
+        let api = control_api(&engine);
+        assert!(!engine.osc_manager.is_open(), "off by default");
+        let on = api.dispatch("test.osc_loopback", Some(&json!({"on": true})));
+        let port = on["result"]["port"].as_u64().expect("a port") as u16;
+        assert_ne!(port, 0, "{on}");
+        assert_eq!(
+            engine.osc_manager.bound_addr().map(|a| a.to_string()),
+            Some(format!("127.0.0.1:{port}"))
+        );
+        let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+        let bytes = gremlin_core::osc::encode_message(&gremlin_core::osc::Message {
+            address: "/loop/test".to_owned(),
+            args: vec![gremlin_core::osc::Value::Double(1.0)],
+        })
+        .unwrap();
+        socket.send_to(&bytes, ("127.0.0.1", port)).unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while engine.osc_manager.shared().traffic().recent().is_empty()
+            && std::time::Instant::now() < deadline
+        {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        let seen = engine.osc_manager.shared().traffic().recent();
+        assert_eq!(seen.first().map(|e| e.address.clone()), Some("/loop/test".to_owned()));
+        let off = api.dispatch("test.osc_loopback", Some(&json!({"on": false})));
+        assert_eq!(off["result"], json!({}), "{off}");
+        assert!(!engine.osc_manager.is_open(), "off closes the port");
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
     }
 
     /// `test.plug` / `test.unplug` (13 S47): a new stick is listed and takes input; unplugged,
