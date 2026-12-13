@@ -546,8 +546,9 @@ pub struct Engine {
     own_pads: Option<Arc<gremlin_drivers::xbox_own_pads::OwnPads>>,
     /// The Input Monitor capture (Live Log Reader); fed by the input path while it is on.
     monitor: Arc<InputMonitor>,
-    /// Normal mode's OSC output (its routes follow OSC's file).
-    live_osc: Option<LiveOsc>,
+    /// OSC output (its routes follow OSC's file); test mode sends through it only while
+    /// loopback OSC is on (13 S55).
+    live_osc: LiveOsc,
     /// The keyboard and mouse hooks' one owner (HOOK-E): started at the event listener step,
     /// stopped at quit; the hook callbacks wake the input thread, which drains it.
     hooks: Arc<HookHost>,
@@ -807,8 +808,9 @@ impl Engine {
         }));
         let recorder = HostRecorder::new();
         let main_thread = Arc::clone(&main) as Arc<dyn MainThread>;
-        // Normal mode's OSC output reads its routes from OSC's file (`osc_output._settings`).
-        let live_osc = live.map(|_| {
+        // OSC output reads its routes from OSC's file (`osc_output._settings`). Test mode sends
+        // through it only while loopback OSC is on (13 S55); otherwise it records (13 S32).
+        let live_osc = {
             let folder = modules_folder.clone();
             LiveOsc::new(Arc::new(move || {
                 read_osc_doc(&folder)
@@ -818,10 +820,18 @@ impl Engine {
                     })
                     .unwrap_or_default()
             }))
-        });
-        let (hosts, spoken_on) = match &live_osc {
-            Some(osc) => (Hosts::real(&config, main_thread, osc), Arc::default()),
-            None => Hosts::recording(&recorder, main_thread),
+        };
+        let loopback_of: Arc<OnceLock<OscManager>> = Arc::default();
+        let (hosts, spoken_on) = if live.is_some() {
+            (Hosts::real(&config, main_thread, &live_osc), Arc::default())
+        } else {
+            let (hosts, spoken_on) = Hosts::recording(&recorder, main_thread);
+            let manager = Arc::clone(&loopback_of);
+            let loopback = Arc::new(move || manager.get().is_some_and(OscManager::loopback_on));
+            (
+                hosts.with_test_osc(&recorder, &live_osc, loopback),
+                spoken_on,
+            )
         };
         let host = Host::new(hosts);
         // OSC's inputs: read from the module file, applied on the input thread's timers.
@@ -846,9 +856,8 @@ impl Engine {
             gremlin_core::trace::global().clone(),
             live.is_none(),
         );
-        if let Some(live_osc) = &live_osc {
-            live_osc.attach(osc_manager.shared().clone());
-        }
+        live_osc.attach(osc_manager.shared().clone());
+        let _ = loopback_of.set(osc_manager.clone());
         let logical = read_logical_device(user_folder);
         let feedback = osc_feedback(
             &me_cell,
@@ -1442,9 +1451,7 @@ impl Engine {
     /// oscServerSettingsChanged, oscDeviceReloaded): Feedback reads its rows and settings
     /// again, mid-Run too (09 S155). Any thread; OSC's file owner calls it (J3).
     pub fn osc_file_changed(&self) {
-        if let Some(live_osc) = &self.live_osc {
-            live_osc.refresh_routes();
-        }
+        self.live_osc.refresh_routes();
         self.feedback.file_changed();
     }
 

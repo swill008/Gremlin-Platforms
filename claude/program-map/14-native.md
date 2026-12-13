@@ -2100,3 +2100,11 @@ Two batch 9 commits carry a `Spec:` line that names the wrong statements. Commit
 
 - Batch 9's hand-made program folder lacked the QML modules (the program failed with "module QtQuick.Window is not installed"). `tools/deploy_batch.py` (new) makes the program folder and resources folder from `--target-dir`, `--out`, `--res`, `--repo`, reusing `package_native`'s lists and windeployqt arguments, and fails (exit 1, with the list) unless QtQuick, QtQuick/Controls, QtQuick/Layouts, QtQuick/Dialogs, QtQuick/Window (under `qml/`), `platforms/qoffscreen.dll` and every exe are there. It refuses (exit 2) a folder with a running `gremlin_app.exe`.
 - Section 11 (tests): `test/unit/test_deploy_batch.py` (new, 7 tests, fake windeployqt; the deploy missing QtQuick fails the check). The batch builder's brief should call this script instead of copying by hand.
+
+### OSC-E2E (2026-12-13; Spec: 09 S94-S106, S172; 13 S55): test mode's OSC goes out while loopback OSC is on
+
+- Section 2 (files): `native/crates/app/src/runtime/hosts.rs` (`Hosts::with_test_osc`, `TestModeOsc`, `LoopbackOn`), `native/crates/app/src/test_mode.rs` (the `LiveOsc` is built and attached to the OSC manager in test mode too; `Engine.live_osc` is no longer an `Option`; test mode's hosts get `with_test_osc` reading `OscManager::loopback_on`).
+- Section 3 (owns): `TestModeOsc` decides per send: loopback on, the real `UdpOscSender` over OSC's file routes (and recorded when it went out); off, recorded only (13 S32).
+- Section 5 (talks to): `OscManager::loopback_on` (the switch `test.osc_loopback` and OSC test mode set).
+- Section 10 (gaps): page 09 OSC-TESTMODE-SENDS closed; two questions for the user recorded there (13 S32 wording; no 127.0.0.1-only limit on loopback-mode sends).
+- Section 11 (tests): `rs:app::runtime::hosts::tests::test_mode_osc_goes_out_only_while_loopback_is_on`; `test/behaviour/test_osc.py` (see page 09 section 11).

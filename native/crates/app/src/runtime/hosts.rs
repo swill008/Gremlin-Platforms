@@ -152,6 +152,61 @@ impl Hosts {
         };
         (hosts, spoken_on)
     }
+
+    /// Test mode's OSC output with loopback OSC (13 S55): while `loopback` answers true, Send
+    /// OSC and Feedback go out for real through `live` where OSC's file says (and are recorded
+    /// too); otherwise they are only recorded (13 S32). `live`'s Run calls run either way.
+    pub(crate) fn with_test_osc(
+        mut self,
+        recorder: &HostRecorder,
+        live: &LiveOsc,
+        loopback: LoopbackOn,
+    ) -> Self {
+        let osc = TestModeOsc {
+            recorder: recorder.clone(),
+            live: live.clone(),
+            loopback,
+            used_live: false,
+        };
+        self.osc = Arc::new(move || Box::new(osc.clone()) as Box<dyn OscSender>);
+        self.osc_run = Arc::new(live.clone());
+        self
+    }
+}
+
+/// Whether loopback OSC is on now (`OscManager::loopback_on`).
+pub(crate) type LoopbackOn = Arc<dyn Fn() -> bool + Send + Sync>;
+
+/// Test mode's OSC sender (see [`Hosts::with_test_osc`]).
+#[derive(Clone)]
+struct TestModeOsc {
+    recorder: HostRecorder,
+    live: LiveOsc,
+    loopback: LoopbackOn,
+    /// This send went to `live` (its refusal is the one to report).
+    used_live: bool,
+}
+
+impl OscSender for TestModeOsc {
+    fn send(&mut self, request: OscRequest) -> bool {
+        self.used_live = (self.loopback)();
+        if !self.used_live {
+            return OscSender::send(&mut self.recorder, request);
+        }
+        let sent = OscSender::send(&mut self.live, request.clone());
+        if sent {
+            OscSender::send(&mut self.recorder, request);
+        }
+        sent
+    }
+
+    fn refusal(&self) -> Option<String> {
+        if self.used_live {
+            self.live.refusal()
+        } else {
+            OscSender::refusal(&self.recorder)
+        }
+    }
 }
 
 /// Test mode's player has nothing to start or stop.
@@ -392,6 +447,100 @@ mod tests {
         live.refresh_routes();
         // The routes are read at each Run start and file change.
         assert_eq!(reads.load(Ordering::SeqCst), 2);
+    }
+
+    /// 13 S55 (OSC-E2E): with loopback OSC on, test mode's Send OSC really goes to the target
+    /// in OSC's file (a socket on 127.0.0.1 here); with it off, it is only recorded (13 S32).
+    /// Fails on the old code: test mode's OSC host was the recorder alone, so nothing arrived
+    /// at the socket (`with_test_osc` did not exist).
+    #[test]
+    fn test_mode_osc_goes_out_only_while_loopback_is_on() {
+        use gremlin_core::output::{HostCall, OscArg, OscType, OscValue};
+        use gremlin_os_win::osc_net::OscTarget;
+        use std::net::UdpSocket;
+        use std::time::Duration;
+
+        let socket = UdpSocket::bind("127.0.0.1:0").expect("bind");
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("timeout");
+        let port = socket.local_addr().expect("addr").port();
+        let routes = OscRoutes {
+            targets: vec![OscTarget {
+                id: "t".into(),
+                name: "Test".into(),
+                host: "127.0.0.1".into(),
+                port,
+            }],
+            ..OscRoutes::default()
+        };
+        let live = LiveOsc::new(Arc::new(move || routes.clone()));
+        live.attach(OscShared::default());
+        let recorder = HostRecorder::new();
+        let on = Arc::new(AtomicBool::new(false));
+        let flag = Arc::clone(&on);
+        let main: Arc<dyn MainThread> = Arc::new(NoMain);
+        let (hosts, _) = Hosts::recording(&recorder, main);
+        let hosts = hosts.with_test_osc(
+            &recorder,
+            &live,
+            Arc::new(move || flag.load(Ordering::SeqCst)),
+        );
+        hosts.osc_run.start();
+        let request = |address: &str| OscRequest {
+            target: "t".into(),
+            address: address.into(),
+            args: vec![OscArg {
+                value: OscValue::Number(7.0),
+                kind: OscType::Int,
+            }],
+            source: "test".into(),
+        };
+
+        // Loopback off: recorded, nothing on the wire.
+        assert!((hosts.osc)().send(request("/off")));
+        socket
+            .set_read_timeout(Some(Duration::from_millis(300)))
+            .expect("timeout");
+        let mut buf = [0u8; 512];
+        assert!(socket.recv_from(&mut buf).is_err(), "nothing is sent");
+
+        // Loopback on: it arrives at the socket and is recorded too.
+        on.store(true, Ordering::SeqCst);
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("timeout");
+        assert!((hosts.osc)().send(request("/on")));
+        let (n, _) = socket.recv_from(&mut buf).expect("the message arrives");
+        assert!(buf[..n].starts_with(b"/on\0"));
+        let sent: Vec<String> = recorder
+            .calls()
+            .into_iter()
+            .filter_map(|c| match c {
+                HostCall::Osc(r) => Some(r.address),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(sent, vec!["/off".to_owned(), "/on".to_owned()]);
+
+        // A refusal comes from the real sender while loopback is on.
+        let mut sender = (hosts.osc)();
+        assert!(!sender.send(OscRequest {
+            target: "missing".into(),
+            ..request("/x")
+        }));
+        assert_eq!(sender.refusal().as_deref(), Some("no target named missing"));
+        hosts.osc_run.stop();
+    }
+
+    struct NoMain;
+
+    impl MainThread for NoMain {
+        fn is_main(&self) -> bool {
+            false
+        }
+
+        fn post(&self, _job: Box<dyn FnOnce() + Send>) {}
     }
 
     /// Python writes "settings read from OSC/module.json (N targets)" each time osc_output

@@ -75,9 +75,8 @@ def test_an_address_matching_nothing_is_ignored(rig: OscRig) -> None:
     rig.udp.send("/nothing/here", 1)
     rig.udp.send("/noop", 1)
     rig.settle()
-    assert rig.view.changes() == [
-        c for c in rig.view.changes() if c["id"] == 64 and c["kind"] == "button"
-    ]
+    new = rig.new_changes()
+    assert new == [c for c in new if c["id"] == 64 and c["kind"] == "button"]
     assert rig.trace_has("/nothing/here")
 
 
@@ -146,10 +145,11 @@ def test_an_axis_input_scales_its_range_to_minus_one_to_one(rig: OscRig) -> None
 
 
 def test_an_axis_input_inverts_and_has_a_deadzone(rig: OscRig) -> None:
-    """09 S161: Invert and a centre deadzone are applied before the action."""
+    """09 S161: Invert and a centre deadzone are applied before the action;
+    outside the band the rest is stretched back to the full range."""
     v = rig.view
-    rig.udp.send("/ax/inv", 0.75)  # shaped 0.5, inverted -0.5
-    assert wait_until(lambda: _approx(v.axis(5), -0.5))
+    rig.udp.send("/ax/inv", 0.75)  # 0.5; past the band (0.5-0.1)/0.9; inverted
+    assert wait_until(lambda: _approx(v.axis(5), -0.4 / 0.9))
     rig.udp.send("/ax/inv", 0.52)  # shaped 0.04: inside the band, gives 0
     assert wait_until(lambda: _approx(v.axis(5), 0.0))
 
@@ -283,13 +283,13 @@ def test_reply_to_sender_goes_to_the_last_sender(rig: OscRig) -> None:
 
 
 def test_a_send_to_an_unknown_target_or_a_pattern_is_refused(rig: OscRig) -> None:
-    """09 S172 ("send refused: no target named <x>"), S149 and S172 (an
-    address with a pattern is refused): nothing is sent, and each refusal is
-    traced as "send refused"."""
+    """09 S172 ("send refused: no target named <x>"): nothing is sent and the
+    refusal is traced. S149: a Send OSC whose address is a pattern is refused
+    where it is edited (its error line) and so is left out of the Run (05 Q3):
+    it sends nothing and never reaches the sender to be traced."""
     rig.view.press(5)
     assert rig.trace_has("send refused", "no target named")
     rig.view.press(6)
-    assert rig.trace_has("send refused", "/out/*")
     assert rig.udp.wait_for("/out/missing", timeout=0.5) is None
     assert rig.udp.wait_for("/out/*", timeout=0.5) is None
 
@@ -307,15 +307,19 @@ def test_feedback_is_sent_again_at_run_start(rig: OscRig) -> None:
 def test_feedback_follows_its_source_within_the_rate_limit(rig: OscRig) -> None:
     """09 S104, S103 (a vJoy button source, Min 0 to Max 1): a change sends,
     a second change inside 1/50 s waits, and the program's clock letting 100 ms
-    pass lets the newest value out."""
+    pass lets the newest value out. The sources are read every 10 ms of the
+    program's clock, which test mode moves only with test.step_clock."""
     u, v = rig.udp, rig.view
     u.wait_for("/fb/b1")  # the Run-start resend, if it came
     u.drain()
     rig.view.step(100)
     u.send("/btn/plain", 1)
+    assert wait_until(lambda: v.button(1))
+    rig.view.step(10)
     assert u.wait_for("/fb/b1", where=lambda x: x == [1.0]) == [1.0]
     u.send("/btn/plain", 0)
     assert wait_until(lambda: not v.button(1))
+    rig.view.step(10)
     assert u.wait_for("/fb/b1", timeout=0.5, where=lambda x: x == [0.0]) is None
     rig.view.step(100)
     assert u.wait_for("/fb/b1", where=lambda x: x == [0.0]) == [0.0]
@@ -331,23 +335,24 @@ def test_the_sync_address_sends_every_row_again_to_the_sender(rig: OscRig) -> No
     assert u.wait_for("/fb/reply") == ["Default"]
     assert u.wait_for("/fb/mode") == ["Default"]
     rig.settle()
-    assert [c for c in rig.view.changes()
+    assert [c for c in rig.new_changes()
             if not (c["kind"] == "button" and c["id"] == 64)] == []
 
 
 # -- server settings that change what is accepted or sent ---------------------------
 
 
-def test_senders_not_on_the_allow_list_are_ignored(
+def test_loopback_pauses_the_saved_allow_list(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
-    """09 S160: with only 10.0.0.0/8 allowed, a message from 127.0.0.1 does
-    nothing and the trace says why; with 127.0.0.0/8 (the main rig) it works."""
+    """13 S55, 09 S178: loopback OSC listens whatever the saved settings say,
+    Allowed senders included, so with only 10.0.0.0/8 saved a message from
+    127.0.0.1 still works. (S160 itself, a sender not on the list ignored,
+    can't be reached through loopback: see the skipped test below.)"""
     rig = make_rig(tmp_path_factory, "deny", {"allow_senders": ["10.0.0.0/8"]})
     try:
         rig.udp.send("/btn/plain", 1)
-        assert not wait_until(lambda: rig.view.button(1), timeout=1.5)
-        assert rig.trace_has("/btn/plain")
+        assert wait_until(lambda: rig.view.button(1))
     finally:
         rig.stop()
 
@@ -406,6 +411,15 @@ def test_the_monitor_lists_messages_in_and_out() -> None:
     "09 S17-S21 (Listen, Bulk capture): dialogs; no window tool reaches them "
     "in the Rust program yet."))
 def test_listen_and_bulk_capture() -> None:
+    raise AssertionError
+
+
+@pytest.mark.skip(reason=(
+    "09 S160 (a sender not on Allowed senders is ignored): loopback OSC "
+    "pauses the saved allow list (13 S55, 09 S178) and every test sender is "
+    "127.0.0.1; rs:os_win::osc_net::tests::"
+    "listener_drops_blocked_senders_and_counts_them covers it."))
+def test_senders_not_on_the_allow_list_are_ignored() -> None:
     raise AssertionError
 
 
