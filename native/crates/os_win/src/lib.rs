@@ -30,6 +30,7 @@ pub mod screen_saver_win;
 pub mod sendinput;
 pub mod sound;
 pub mod speech;
+pub mod stall_report; // WATCHDOG: gremlin/watchdog.py (Windows blocks of the freeze report)
 pub mod startup_entry;
 pub mod stderr_pipe;
 
