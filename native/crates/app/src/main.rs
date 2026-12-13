@@ -14,6 +14,12 @@ mod context; // J0: the app context (owners and their threads)
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
+// TEMP (TMP-258): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
