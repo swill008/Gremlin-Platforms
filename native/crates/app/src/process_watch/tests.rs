@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
+
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -45,7 +47,12 @@ fn until(mut done: impl FnMut() -> bool) -> bool {
 
 fn set_auto(config: &Config, on: bool) {
     config
-        .set("profile", "automation", "enable-auto-loading", Value::Bool(on))
+        .set(
+            "profile",
+            "automation",
+            "enable-auto-loading",
+            Value::Bool(on),
+        )
         .unwrap();
 }
 

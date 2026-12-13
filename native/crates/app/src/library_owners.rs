@@ -100,6 +100,10 @@ impl AppLibraryOwners {
 
     /// The folder the Library's files are read from, shared with them: Move… switches it.
     #[must_use]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
     pub fn sharing_root(mut self, root: LibraryRoot) -> Self {
         self.folder = root;
         self

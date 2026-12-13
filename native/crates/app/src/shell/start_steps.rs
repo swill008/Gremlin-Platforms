@@ -46,7 +46,13 @@ pub(crate) struct StartArgs {
 
 /// The long options Python's parser knows (`--test-api` is the program's own; `--help` is
 /// argparse's own).
-const OPTIONS: [&str; 5] = ["--profile", "--enable", "--start-minimized", "--test-api", "--help"];
+const OPTIONS: [&str; 5] = [
+    "--profile",
+    "--enable",
+    "--start-minimized",
+    "--test-api",
+    "--help",
+];
 
 /// The option an argument names: exactly, or by a prefix that is one option's only match
 /// (argparse's `allow_abbrev`).
@@ -73,7 +79,9 @@ fn negative_number(arg: &str) -> bool {
     let Some(rest) = arg.strip_prefix('-') else {
         return false;
     };
-    let (whole, fraction) = rest.split_once('.').map_or((rest, None), |(w, f)| (w, Some(f)));
+    let (whole, fraction) = rest
+        .split_once('.')
+        .map_or((rest, None), |(w, f)| (w, Some(f)));
     let digits = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_digit());
     match fraction {
         None => digits(whole),
@@ -239,7 +247,7 @@ pub(crate) fn read_command_line(
         Ok((args, false)) => Some(args),
         Err(UsageError(message)) => {
             let prog = program_name(argv);
-            let _ = write!(err, "{}{prog}: error: {message}\n", usage_text(&prog));
+            let _ = writeln!(err, "{}{prog}: error: {message}", usage_text(&prog));
             let _ = err.flush();
             os.exit_process(2);
             None
@@ -260,7 +268,8 @@ pub(crate) fn normpath(path: &Path) -> PathBuf {
             }
             Component::CurDir => {}
             Component::ParentDir => {
-                let last_is_name = matches!(out.components().next_back(), Some(Component::Normal(_)));
+                let last_is_name =
+                    matches!(out.components().next_back(), Some(Component::Normal(_)));
                 if last_is_name {
                     out.pop();
                 } else if !rooted {
@@ -422,9 +431,9 @@ pub(crate) fn tidy_settings(
 ) -> Result<(), StartupError> {
     tracer.attach_config(Arc::clone(config));
     // Python let an error here end the start (it raised inside the app's construction).
-    config.purge_unused(version).map_err(|error| {
-        StartupError::new("The settings could not be tidied.", error.to_string())
-    })
+    config
+        .purge_unused(version)
+        .map_err(|error| StartupError::new("The settings could not be tidied.", error.to_string()))
 }
 
 /// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back.

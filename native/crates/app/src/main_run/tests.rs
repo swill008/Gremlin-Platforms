@@ -441,6 +441,7 @@ fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
         window: Arc::clone(&w.window) as _,
         waits: Arc::clone(&w.waits),
         notices: Arc::clone(&w.notices),
+        run_watch: Arc::new(|| {}),
     };
     events.run_profile("C:/profiles/other.xml");
     assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);

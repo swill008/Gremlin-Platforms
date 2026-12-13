@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 use super::{os_error_text, own_dirs, Library, LibraryRoot, OsStyle, LIST_NAME};
-use crate::error::{GremlinError, Result};
+use crate::error::{GremlinError, Result as CoreResult};
 use crate::sync::lock;
 use crate::threads;
 
@@ -68,7 +68,10 @@ fn below(base: &Path) -> HashSet<PathBuf> {
 fn copy_with_time(from: &Path, to: &Path) -> io::Result<()> {
     fs::copy(from, to)?;
     let modified = fs::metadata(from)?.modified()?;
-    fs::File::options().write(true).open(to)?.set_modified(modified)
+    fs::File::options()
+        .write(true)
+        .open(to)?
+        .set_modified(modified)
 }
 
 /// `_sync(source, target)`: copies what `target` lacks or holds differently (size or time).
@@ -144,7 +147,8 @@ fn own_files(base: &Path) -> Vec<PathBuf> {
         let path = child.path();
         let name = child.file_name().to_string_lossy().to_lowercase();
         if path.is_dir() && mine.contains(&name) {
-            let mut files: Vec<PathBuf> = below(&path).into_iter().filter(|p| p.is_file()).collect();
+            let mut files: Vec<PathBuf> =
+                below(&path).into_iter().filter(|p| p.is_file()).collect();
             files.sort();
             out.extend(files);
         }
@@ -178,7 +182,7 @@ const REMOVE_STEP: &str = "remove old Device Library";
 
 /// Starts `remove_own(source)` as a named program thread (`threads::start`); the caller never
 /// waits for it.
-fn start_removal(source: PathBuf) -> Result<()> {
+fn start_removal(source: PathBuf) -> CoreResult<()> {
     threads::start(REMOVE_STEP, move || remove_own(&source), None).map(|_| ())
 }
 
@@ -189,7 +193,7 @@ fn removal_failure_text(error: &GremlinError) -> String {
 
 /// After the switch: the old folder's own files go on a background step (Python `_bg`), so the
 /// call returns without waiting for them. A failure is logged, never raised (the move is done).
-fn after_switch(source: &Path, target: &Path, start: &dyn Fn(PathBuf) -> Result<()>) {
+fn after_switch(source: &Path, target: &Path, start: &dyn Fn(PathBuf) -> CoreResult<()>) {
     if source.is_dir() && source != target {
         if let Err(error) = start(source.to_path_buf()) {
             log::error!("{}", removal_failure_text(&error));

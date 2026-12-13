@@ -248,7 +248,10 @@ fn a_module_event_is_read_for_the_live_device_state_as_python_reads_it() {
     assert_eq!(button.device_uuid, "12345678-abcd-4ef0-9a1b-0123456789ab");
     assert_eq!(button.value, None);
     let axis = viewer_live_args(&make(InputType::JoystickAxis, InputValue::Axis(-0.5)));
-    assert_eq!((axis.kind, axis.value, axis.pressed), ("axis", Some(-0.5), false));
+    assert_eq!(
+        (axis.kind, axis.value, axis.pressed),
+        ("axis", Some(-0.5), false)
+    );
     let hat = viewer_live_args(&make(
         InputType::JoystickHat,
         InputValue::Hat(HatDirection::NorthEast),
@@ -273,10 +276,19 @@ fn a_module_event_is_read_for_the_viewer_cards_as_python_reads_it() {
         t_rx: None,
     };
     let button = viewer_card_args(&make(InputType::JoystickButton, InputValue::Button(false)));
-    assert_eq!((button.kind, button.pressed, button.identifier), ("button", Some(false), Some(3)));
+    assert_eq!(
+        (button.kind, button.pressed, button.identifier),
+        ("button", Some(false), Some(3))
+    );
     let axis = viewer_card_args(&make(InputType::JoystickAxis, InputValue::Axis(0.25)));
-    assert_eq!((axis.kind, axis.value, axis.pressed), ("axis", Some(0.25), None));
-    let hat = viewer_card_args(&make(InputType::JoystickHat, InputValue::Hat(HatDirection::South)));
+    assert_eq!(
+        (axis.kind, axis.value, axis.pressed),
+        ("axis", Some(0.25), None)
+    );
+    let hat = viewer_card_args(&make(
+        InputType::JoystickHat,
+        InputValue::Hat(HatDirection::South),
+    ));
     assert_eq!((hat.hat, hat.hat_a, hat.hat_b), ("pair", 0.0, -1.0));
     assert_eq!(
         axis.device_key,

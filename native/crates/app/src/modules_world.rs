@@ -139,13 +139,17 @@ fn state_of(snap: &Value) -> Vec<(Kind, u32, f64)> {
     };
     rows.iter()
         .filter_map(|row| {
-            let kind = match row.first()?.as_str()? {
+            let kind = match row.get(0)?.as_str()? {
                 "axis" => Kind::Axis,
                 "button" => Kind::Button,
                 "hat" => Kind::Hat,
                 _ => return None,
             };
-            Some((kind, u32::try_from(row.get(1)?.as_u64()?).ok()?, row.get(2)?.as_f64()?))
+            Some((
+                kind,
+                u32::try_from(row.get(1)?.as_u64()?).ok()?,
+                row.get(2)?.as_f64()?,
+            ))
         })
         .collect()
 }
@@ -328,7 +332,11 @@ impl ModulesWorld for ProgramModulesWorld {
     /// `gate.status_last_from_hid(direction)`: an input card may use module events; an output
     /// ("dest", "target", "output") never reads the hardware.
     fn last_from_hid(&self, direction: &str) -> bool {
-        let direction = if direction.is_empty() { "source" } else { direction };
+        let direction = if direction.is_empty() {
+            "source"
+        } else {
+            direction
+        };
         !matches!(
             direction.trim().to_lowercase().as_str(),
             "dest" | "target" | "output"

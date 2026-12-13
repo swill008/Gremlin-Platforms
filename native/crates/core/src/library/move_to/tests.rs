@@ -5,6 +5,7 @@
 //! `app/src/library_wiring/tests.rs`.)
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
 
 use super::*;
 
@@ -22,7 +23,10 @@ fn a_folder_inside_the_library_folder_is_inside_it() {
     assert!(is_inside(&base, &base));
     assert!(!is_inside(&temp("inside-other"), &base));
     // A folder that only starts with the same letters is not inside it.
-    assert!(!is_inside(&base.with_file_name("gremlin-libmove-inside-x"), &base));
+    assert!(!is_inside(
+        &base.with_file_name("gremlin-libmove-inside-x"),
+        &base
+    ));
 }
 
 #[test]
@@ -34,15 +38,27 @@ fn sync_copies_what_is_missing_or_differs_and_keeps_the_time() {
     fs::write(source.join("library.json"), b"{}").unwrap();
     fs::write(source.join("Stick A").join("one.gmap"), b"pack").unwrap();
     sync(&source, &target).unwrap();
-    assert_eq!(fs::read(target.join("Stick A").join("one.gmap")).unwrap(), b"pack");
     assert_eq!(
-        fs::metadata(source.join("library.json")).unwrap().modified().unwrap(),
-        fs::metadata(target.join("library.json")).unwrap().modified().unwrap()
+        fs::read(target.join("Stick A").join("one.gmap")).unwrap(),
+        b"pack"
+    );
+    assert_eq!(
+        fs::metadata(source.join("library.json"))
+            .unwrap()
+            .modified()
+            .unwrap(),
+        fs::metadata(target.join("library.json"))
+            .unwrap()
+            .modified()
+            .unwrap()
     );
     // A changed file is copied again.
     fs::write(source.join("library.json"), b"{\"a\": 1}").unwrap();
     sync(&source, &target).unwrap();
-    assert_eq!(fs::read(target.join("library.json")).unwrap(), b"{\"a\": 1}");
+    assert_eq!(
+        fs::read(target.join("library.json")).unwrap(),
+        b"{\"a\": 1}"
+    );
 }
 
 #[test]
@@ -78,8 +94,14 @@ fn the_old_folder_loses_only_the_librarys_own_files() {
     remove_own(&source);
     assert!(!source.join("library.json").exists());
     assert!(!source.join("Stick A").exists());
-    assert!(source.join("Other").join("keep.txt").is_file(), "anything else stays");
-    assert!(source.is_dir(), "the folder stays while something else is in it");
+    assert!(
+        source.join("Other").join("keep.txt").is_file(),
+        "anything else stays"
+    );
+    assert!(
+        source.is_dir(),
+        "the folder stays while something else is in it"
+    );
 }
 
 fn old_folder_with_own_files(tag: &str) -> PathBuf {
@@ -105,7 +127,7 @@ fn the_move_returns_before_the_slow_removal_finishes_and_the_removal_still_happe
     let handle = Arc::new(std::sync::Mutex::new(None));
     let (gate_in, handle_in) = (Arc::clone(&gate), Arc::clone(&handle));
     // A removal held back by the gate, started on the program's thread owner.
-    let slow = move |path: PathBuf| -> Result<()> {
+    let slow = move |path: PathBuf| -> CoreResult<()> {
         let gate = Arc::clone(&gate_in);
         let started = threads::start(
             "Device Library test slow removal",
@@ -123,7 +145,11 @@ fn the_move_returns_before_the_slow_removal_finishes_and_the_removal_still_happe
     assert!(source.join("library.json").is_file());
     assert!(source.join("Stick A").join("one.gmap").is_file());
     gate.set();
-    let started = handle.lock().unwrap().take().expect("the removal was started");
+    let started = handle
+        .lock()
+        .unwrap()
+        .take()
+        .expect("the removal was started");
     assert!(started.wait(Duration::from_secs(10)), "the removal ends");
     assert!(!source.join("library.json").exists());
     assert!(!source.exists(), "the empty old folder goes too");
@@ -162,5 +188,8 @@ fn a_removal_that_could_not_start_is_logged_as_pythons_step_failure_and_not_rais
         })
     });
     assert!(called.load(std::sync::atomic::Ordering::SeqCst));
-    assert!(source.join("library.json").is_file(), "nothing removed when it could not start");
+    assert!(
+        source.join("library.json").is_file(),
+        "nothing removed when it could not start"
+    );
 }

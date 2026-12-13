@@ -291,6 +291,7 @@ impl crate::listener_host::Program for NoProgram {
 // `_mouse_event_cb` feeds `InputListenerModel`: a button press or a wheel step is heard when
 // the listener wants "mouse"; a listener that does not want it hears nothing and never takes
 // the hook; an unknown button is dropped.
+#[allow(clippy::type_complexity, reason = "the parts of one test rig")]
 fn listener_over_the_bus(
     types: &[&str],
 ) -> (
@@ -308,12 +309,9 @@ fn listener_over_the_bus(
         false,
         Arc::new(|| {}),
     );
-    let source = crate::listener_host::ProgramSource::new(
-        bus,
-        Arc::new(NoHighlight),
-        Arc::new(NoProgram),
-    )
-    .with_hooks(Arc::clone(&host));
+    let source =
+        crate::listener_host::ProgramSource::new(bus, Arc::new(NoHighlight), Arc::new(NoProgram))
+            .with_hooks(Arc::clone(&host));
     let done: Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>> = Arc::default();
     let sink = Arc::clone(&done);
     let clock = VirtualClock::new(
@@ -335,7 +333,11 @@ fn listener_over_the_bus(
 fn a_mouse_button_reaches_a_listener_that_wants_the_mouse() {
     let (listener, host, fake, done) = listener_over_the_bus(&["mouse"]);
     listener.set_enabled(true);
-    assert_eq!(fake.calls(), ["mouse_acquire"], "the listener takes the hook");
+    assert_eq!(
+        fake.calls(),
+        ["mouse_acquire"],
+        "the listener takes the hook"
+    );
     assert!(fake.click(click(None, true)));
     assert!(fake.click(click(Some(MouseButton::Middle), true)));
     assert_eq!(host.drain_mouse(), 1, "the unknown button is dropped");
@@ -343,7 +345,10 @@ fn a_mouse_button_reaches_a_listener_that_wants_the_mouse() {
     assert_eq!(done.len(), 1, "one input ends a single-input listen");
     assert_eq!(done[0][0].event_type, "mouse");
     assert_eq!(done[0][0].identifier, vec![3]);
-    assert!(!host.mouse_running(), "listening ended: the hook is given back");
+    assert!(
+        !host.mouse_running(),
+        "listening ended: the hook is given back"
+    );
 }
 
 #[test]

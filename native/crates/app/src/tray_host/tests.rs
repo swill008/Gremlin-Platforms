@@ -267,7 +267,10 @@ fn the_tray_host_passes_the_window_memory_calls_to_the_program() {
         config,
         Arc::new(calls),
         None,
-        Arc::new(Startup(Mutex::new((None, false)), Arc::new(Calls::default()))),
+        Arc::new(Startup(
+            Mutex::new((None, false)),
+            Arc::new(Calls::default()),
+        )),
         std::path::PathBuf::from("C:/app"),
     );
     host.release_graphics().unwrap();

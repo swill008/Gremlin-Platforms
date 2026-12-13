@@ -79,18 +79,14 @@ fn home_is_told_the_events_device_kind_and_hardware_id() {
 /// Fails on old code: `joy_spec` did not exist; Configure Module's list got `""`.
 #[test]
 fn a_joystick_event_is_written_as_python_joy_spec_wrote_it() {
-    let text = joy_spec(&joy(
-        InputType::JoystickAxis,
-        3,
-        InputValue::Axis(0.75),
-    ));
+    let text = joy_spec(&joy(InputType::JoystickAxis, 3, InputValue::Axis(0.75)));
     let spec: Value = serde_json::from_str(&text).unwrap();
     assert_eq!(spec["type"], "axis");
     assert_eq!(spec["value"], 0.75);
     assert_eq!(spec["identifier"], 3);
     assert_eq!(spec["is_pressed"], Value::Null);
     assert_eq!(spec["synthetic"], false);
-    assert_eq!(spec["device_guid"], "{12345678-ABCD-4ef0-9a1b-0123456789ab}");
+    assert_eq!(spec["device_guid"], "12345678-abcd-4ef0-9a1b-0123456789ab");
     // A button has no value; only a release is told apart (False, else None).
     let down: Value = serde_json::from_str(&joy_spec(&joy(
         InputType::JoystickButton,
@@ -98,7 +94,10 @@ fn a_joystick_event_is_written_as_python_joy_spec_wrote_it() {
         InputValue::Button(true),
     )))
     .unwrap();
-    assert_eq!((&down["type"], &down["value"], &down["is_pressed"]), (&json!("button"), &Value::Null, &Value::Null));
+    assert_eq!(
+        (&down["type"], &down["value"], &down["is_pressed"]),
+        (&json!("button"), &Value::Null, &Value::Null)
+    );
     let up: Value = serde_json::from_str(&joy_spec(&joy(
         InputType::JoystickButton,
         1,
@@ -127,17 +126,21 @@ fn a_key_event_is_written_as_python_input_key_wrote_it() {
     let mut up = key(30, false, false);
     up.synthetic = true;
     let up: Value = serde_json::from_str(&key_spec(&up)).unwrap();
-    assert_eq!((&up["is_pressed"], &up["synthetic"]), (&json!(false), &json!(true)));
+    assert_eq!(
+        (&up["is_pressed"], &up["synthetic"]),
+        (&json!(false), &json!(true))
+    );
 }
 
 /// Fails on old code: `ModelNotices` passed empty arguments and nothing followed the module
 /// feed or the bus, so a press reached neither Home nor the list.
 #[test]
 fn a_press_the_pump_hears_reaches_home_and_the_raw_streams_reach_the_list() {
-    let dir = std::env::temp_dir().join(format!("gremlin-gaphome-feed-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir).unwrap();
-    let engine = Engine::new(&dir).unwrap();
+    // The Test Stick's module claims button 1: Home hears only what a module lets through.
+    let (engine, dir) = crate::test_mode::tests::behaviour_engine(
+        "gaphome-feed",
+        crate::test_mode::tests::KEY_LOOPBACK,
+    );
     let (deliver, told) = recorder();
     let before = engine.module_listener_count();
     let guards = follow(&engine, &engine.program_bus(), &deliver);
@@ -151,7 +154,10 @@ fn a_press_the_pump_hears_reaches_home_and_the_raw_streams_reach_the_list() {
         let home: Vec<_> = told.iter().filter(|t| t.0 == 0).collect();
         let list: Vec<_> = told.iter().filter(|t| t.0 == 1).collect();
         assert_eq!(home.len(), 1, "{told:?}");
-        assert_eq!((home[0].1.as_str(), home[0].3.as_str(), home[0].4), ("joy", "button", 1.0));
+        assert_eq!(
+            (home[0].1.as_str(), home[0].3.as_str(), home[0].4),
+            ("joy", "button", 1.0)
+        );
         assert_eq!(list.len(), 1, "{told:?}");
         assert_eq!(list[0].1, "joy");
         assert!(list[0].2.contains("\"identifier\":1"));

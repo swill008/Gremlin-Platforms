@@ -3,6 +3,7 @@
 //! The Device Library's owners over the test-mode program.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
 
 use std::sync::Mutex;
 
@@ -149,9 +150,11 @@ fn the_librarys_divider_is_saved_in_the_placement_settings() {
 #[test]
 fn moving_the_library_switches_its_folder() {
     let w = world("lib-move");
+    crate::shell::start_steps::register_settings(&w.config, &w.folders).expect("registered");
     let library = w.install();
     let old = w.folders.library_dir();
-    let list = br#"{"format": 1, "settings": {"keep": 5, "default_parts": ["setup"]}, "devices": []}"#;
+    let list =
+        br#"{"format": 1, "settings": {"keep": 5, "default_parts": ["setup"]}, "devices": []}"#;
     std::fs::write(old.join("library.json"), list).unwrap();
     let inside = old.join("inner");
     let refused = library.library_owners.set_settings(&SettingsChange {
@@ -161,7 +164,10 @@ fn moving_the_library_switches_its_folder() {
     });
     let (kind, message) = refused.unwrap_err();
     assert_eq!(kind, "ValueError");
-    assert!(message.contains("is inside the Device Library's folder"), "{message}");
+    assert!(
+        message.contains("is inside the Device Library's folder"),
+        "{message}"
+    );
 
     let target = w.dir.join("moved library");
     library
@@ -173,7 +179,15 @@ fn moving_the_library_switches_its_folder() {
         })
         .unwrap();
     assert_eq!(std::fs::read(target.join("library.json")).unwrap(), list);
-    assert!(!old.join("library.json").exists(), "the old own files are gone");
+    // The old own files are removed on a background thread (LIB-BG): wait for it.
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while old.join("library.json").exists() && std::time::Instant::now() < end {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    assert!(
+        !old.join("library.json").exists(),
+        "the old own files are gone"
+    );
     assert_eq!(
         library.library_owners.settings().folder,
         target.display().to_string()
