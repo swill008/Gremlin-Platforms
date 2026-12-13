@@ -272,15 +272,18 @@ impl HostInfo for SystemHost {
     }
 }
 
-/// `socket.gethostname()`: the DNS host name of this PC.
+/// `socket.gethostname()`: CPython's Windows build asks `GetComputerNameExW` for the physical DNS
+/// host name, whole when it is longer than 15 characters (it retries on `ERROR_MORE_DATA`).
 fn host_name() -> Option<String> {
     use windows::core::PWSTR;
-    use windows::Win32::System::SystemInformation::{ComputerNameDnsHostname, GetComputerNameExW};
+    use windows::Win32::System::SystemInformation::{
+        ComputerNamePhysicalDnsHostname, GetComputerNameExW,
+    };
 
     let mut size = 0_u32;
     // SAFETY: a null buffer with a size pointer only asks for the length needed.
     unsafe {
-        let _ = GetComputerNameExW(ComputerNameDnsHostname, None, &raw mut size);
+        let _ = GetComputerNameExW(ComputerNamePhysicalDnsHostname, None, &raw mut size);
     }
     if size == 0 {
         return None;
@@ -290,7 +293,7 @@ fn host_name() -> Option<String> {
     // SAFETY: `buffer` is writable for `len` UTF-16 units and outlives the call.
     unsafe {
         GetComputerNameExW(
-            ComputerNameDnsHostname,
+            ComputerNamePhysicalDnsHostname,
             Some(PWSTR(buffer.as_mut_ptr())),
             &raw mut len,
         )
