@@ -1410,6 +1410,9 @@ ApplicationWindow {
                     text: (_lib.busy ? "Working…     " : "") + (_lib.lib ? _lib.lib.statusText : "")
                     font.pixelSize: Style.dp(12)
                     color: Style.fgSoft
+                    // Shortens when the window is narrow (a third of it at most).
+                    elide: Text.ElideRight
+                    Layout.maximumWidth: _lib.width / 3
                 }
                 // S53a: the last change, or what was just undone, with the
                 // shared Undo / Redo pair (01 S143).
@@ -1426,9 +1429,13 @@ ApplicationWindow {
                     onUndo: _lib.undo()
                     onRedo: _lib.redo()
                 }
-                Item { Layout.fillWidth: true }
+                // Takes what the status and the last change leave, to the right edge,
+                // and shortens its front when that is less than the folder's text.
                 Label {
-                    Layout.maximumWidth: _lib.width / 2
+                    objectName: "libraryFolderText"
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    horizontalAlignment: Text.AlignRight
                     elide: Text.ElideLeft
                     text: _lib.lib && _lib.lib.folderText.length ? "Library folder: " + _lib.lib.folderText : ""
                     font.pixelSize: Style.dp(12)
