@@ -182,7 +182,9 @@ Every piece of work, not only big batches:
      Their report says, per new test, why it fails on the old code. When
      about 3-5 branches are done, one batch builder merges them, builds
      once in a warm reused folder (`E:\RustBuild\j3` plus one spare;
-     never a new folder per agent), runs the full suites and lint once,
+     never a new folder per agent), builds every program file (main
+     program, Device Helper, gremlin-ctl, Input Tester), runs the full
+     suites and lint once,
      and runs any new test that compiles on the old code against the
      pre-merge commit (the old-code proof). Failures go back to the
      writing agent (one short resume) or a fresh small fixer.
