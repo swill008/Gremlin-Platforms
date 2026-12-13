@@ -320,3 +320,228 @@ fn the_viewers_models_follow_the_hubs_notices_by_python_numbers() {
     assert_eq!(*heard.lock().unwrap(), [5, 6, 0, 1, 2]);
     w.finish();
 }
+
+/// The Device Mapping Editor's options host the program installs answers: a side panel's width
+/// saved through it is read back (07 S128-S131). The old Rust program never installed the host
+/// (only `python.rs` did), so the options model answered nothing and the panels were drawn ajar.
+#[test]
+fn the_editors_options_host_answers_in_the_program() {
+    use gremlin_ui::device_map::options as opts;
+    use gremlin_ui::device_map_options_model::OptionsHost;
+    let w = world("options-host");
+    install_device_map_options(&w.config, &w.notices);
+    assert!(gremlin_ui::device_map_options_model::is_installed());
+    // The same host over the same settings, as the model reaches it.
+    let host = ProgramOptionsHost {
+        config: Arc::clone(&w.config),
+        notices: Arc::clone(&w.notices),
+    };
+    let fresh = opts::side_panel_state(host.settings(), "layers").unwrap();
+    assert_eq!(fresh["width"], serde_json::json!(300));
+    assert!(opts::set_side_panel_state(
+        host.settings(),
+        "layers",
+        &serde_json::json!({"width": 345.0, "open": true})
+    )
+    .unwrap());
+    let kept = opts::side_panel_state(host.settings(), "layers").unwrap();
+    assert_eq!(kept["width"].as_f64(), Some(345.0));
+    assert_eq!(kept["open"], serde_json::json!(true));
+    // Options' own titles ("colours" -> "Colors" style capital), and configChanged is a notice.
+    assert_eq!(host.group_title("general"), "General");
+    assert_eq!(host.entry_title("ui-scale"), "UI scale");
+    let heard: Arc<std::sync::atomic::AtomicUsize> = Arc::default();
+    let count = Arc::clone(&heard);
+    w.notices.subscribe(
+        Topic::ConfigChanged,
+        Delivery::Auto,
+        Arc::new(move |_| {
+            count.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    host.config_changed();
+    assert_eq!(heard.load(Ordering::SeqCst), 1);
+    w.finish();
+}
+
+/// The mapped lists' watch is installed by the program's start, and `notify_bindings` reaches
+/// the notice (no Qt application here: it reports not started, and logs nothing worse).
+#[test]
+fn the_bindings_notice_and_its_watch_are_installed_by_the_program() {
+    let w = world("bindings-notice");
+    install_bindings_notice(&w.notices);
+    assert!(gremlin_ui::mapped_model::watch_is_installed());
+    assert!(bindings().is_some());
+    notify_bindings();
+    w.finish();
+}
+
+/// Every host the editor's models need is installed by the program's own start wiring (not only
+/// by the hybrid's `python.rs`): after the installs `program.rs` makes, each model has its host.
+#[test]
+fn every_device_map_host_is_installed_by_the_programs_start_wiring() {
+    let w = world("all-hosts");
+    let profile = search_health::install_program(
+        &w.runtime,
+        &w.config,
+        &w.notices,
+        Some(&w.folders),
+        &w.clock,
+    )
+    .expect("the open profile");
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let names = install_device_names(&w.runtime, &w.config, &w.notices, &profile, &root)
+        .expect("the device names");
+    let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
+    install_device_map_options(&w.config, &w.notices);
+    install_bindings_notice(&w.notices);
+    install_edit_lock(&w.runtime);
+    let _hardware = install_hardware(
+        &w.runtime, &w.notices, &profile, &owners, &w.clock, &w.folders, &root, true,
+    )
+    .expect("the hardware host");
+    let _ = &names;
+    assert!(gremlin_ui::device_map_options_model::is_installed());
+    assert!(gremlin_ui::hardware_profile_model::is_installed());
+    assert!(gremlin_ui::mapped_model::watch_is_installed());
+    assert!(edit_lock::backend().is_some());
+    w.finish();
+}
+
+/// What `ui/src/python.rs` sets up for the screens, and where the Rust program does the same:
+/// (the call in `python.rs`, a text that must occur in the program's own source under
+/// `native/crates/app/src`).
+const WIRED: &[(&str, &str)] = &[
+    ("binding_catalog::set_backend", "edit_lock::set_backend"),
+    (
+        "device_map_options_model::set_host",
+        "device_map_options_model::set_host",
+    ),
+    ("mapped_model::set_pairing", "device_map_pairing::install"),
+    ("mapped_model::set_watch", "mapped_model::set_watch"),
+    ("hardware_profile_model::set_host", "hardware_host::install"),
+    ("device_photo_model::set_host", "install_photo"),
+    ("xbox_setup::set_backend", "xbox_setup::install"),
+    ("option_models::set_backend", "option::install"),
+    ("update::set_backend", "update::set_backend"),
+    ("calibration::set_backend", "calibration::install"),
+    ("reset_devices::set_backend", "reset_devices::install"),
+    ("options_window::set_backend", "options_window::set_backend"),
+    ("drivers_window::set_backend", "drivers::install"),
+    ("hidhide_window::set_backend", "hidhide::install"),
+    ("history_window::set_backend", "history::install"),
+    ("screen_saver_state::set_backend", "backend::install(Arc::clone(&backend))"),
+    ("auto_mapping_tool_window::set_backend", "auto_mapping::install"),
+    ("scripts_window::set_backend", "scripts::install"),
+    ("live_debug_model::set_log_backend", "live_log::install"),
+    ("live_debug_model::set_monitor_backend", "live_log::install"),
+    ("trace_model::set_backend", "trace::install"),
+    ("diagnostics_model::set_backend", "diagnostics::install"),
+    ("debug_mode_model::set_backend", "debug_mode::install"),
+    ("xbox_device_window::set_backend", "xbox_page::install"),
+    ("device_pack_window::set_backend", "device_pack::install"),
+    ("osc_monitor_window::set_monitor_backend", "osc_monitor::install"),
+    ("osc_monitor_window::set_card_backend", "osc_card::install"),
+    ("osc_server_window::set_backend", "osc_server::install"),
+    ("osc_companion_window::set_backend", "osc_companion::install"),
+    ("osc_feedback_window::set_backend", "osc_feedback::install"),
+    ("input_viewer_window::set_backend", "backends::viewer::{install"),
+    ("main_window::hosts::install_facts", "main_backend::install"),
+    ("input_listener_python::set_factory", "listener_host::install"),
+];
+
+/// What only the hybrid's Python bridge needs (it goes with `python.rs`): the call and why.
+const HYBRID_ONLY: &[(&str, &str)] = &[
+    ("diagnostics_model::set_worker_starter", "lists the worker in Python's thread list (TMP-61)"),
+    ("drivers_window::set_test_hooks", "the Python-driven test's poll hooks"),
+    ("py_log::install", "routes the Rust log into Python's logging"),
+];
+
+/// Every program source file under `dir` that is not a test file.
+fn program_sources(dir: &Path, out: &mut String) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if path.is_dir() {
+            if name != "tests" {
+                program_sources(&path, out);
+            }
+        } else if name.ends_with(".rs") && name != "tests.rs" && !name.ends_with("_tests.rs") {
+            if let Ok(text) = std::fs::read_to_string(&path) {
+                out.push_str(&text);
+            }
+        }
+    }
+}
+
+// TEMP (TMP-990): removed at GATE-DEL (python.rs is deleted); the stronger form is
+// `every_device_map_host_is_installed_by_the_programs_start_wiring` above.
+/// A source scan: every setup call in the hybrid's `ui/src/python.rs` (a `set_host`,
+/// `set_backend`, `set_watch`, `set_pairing`, `install`... of a ui model) has its counterpart in
+/// the Rust program, or is listed hybrid-only with the reason. Fails on an unlisted new call, and
+/// on a program wiring that is gone. (Before WIRE-HOSTS the options host, the mapped models'
+/// watch were set only by `python.rs`.)
+#[test]
+fn every_python_rs_setup_call_has_a_program_counterpart() {
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let Ok(python) = std::fs::read_to_string(manifest.join("../ui/src/python.rs")) else {
+        return; // GATE-DEL has deleted it: nothing left to compare.
+    };
+    let mut program = String::new();
+    program_sources(&manifest.join("src"), &mut program);
+    // The calls `python.rs` makes: `crate::<module path>::<setup fn>(`.
+    let setup = [
+        "set_host",
+        "set_backend",
+        "set_watch",
+        "set_pairing",
+        "set_log_backend",
+        "set_monitor_backend",
+        "set_card_backend",
+        "set_factory",
+        "set_worker_starter",
+        "set_test_hooks",
+        "install",
+        "install_facts",
+    ];
+    let mut found: Vec<String> = Vec::new();
+    let mut rest = python.as_str();
+    while let Some(at) = rest.find("crate::") {
+        rest = &rest[at + "crate::".len()..];
+        let end = rest
+            .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
+            .unwrap_or(rest.len());
+        let path = &rest[..end];
+        if !rest[end..].starts_with('(') {
+            continue;
+        }
+        let Some((module, function)) = path.rsplit_once("::") else {
+            continue;
+        };
+        if setup.contains(&function) && !module.starts_with("facade") {
+            let call = format!("{module}::{function}");
+            if !found.contains(&call) {
+                found.push(call);
+            }
+        }
+    }
+    assert!(found.len() > 25, "the scan found too few calls: {found:?}");
+    for call in &found {
+        let wired = WIRED.iter().find(|(c, _)| c == call);
+        let hybrid = HYBRID_ONLY.iter().find(|(c, _)| c == call);
+        match (wired, hybrid) {
+            (Some((_, needle)), _) => assert!(
+                program.contains(needle),
+                "python.rs calls {call}, the program must call `{needle}` and does not"
+            ),
+            (None, Some(_)) => {}
+            (None, None) => panic!(
+                "python.rs calls {call}: list it in WIRED (with the program's call) or in \
+                 HYBRID_ONLY (with the reason)"
+            ),
+        }
+    }
+}

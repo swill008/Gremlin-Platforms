@@ -166,7 +166,13 @@ pub fn set_host(host: Arc<dyn OptionsHost>) {
     *HOST.lock().unwrap_or_else(|e| e.into_inner()) = Some(host);
 }
 
-/// The host, cloned out so no lock is held across a Python call.
+/// Whether the program has installed the host (the Rust program's start wiring does; a model
+/// without one answers nothing and says so in the log).
+pub fn is_installed() -> bool {
+    host().is_some()
+}
+
+/// The host, cloned out so no lock is held across a call.
 pub(crate) fn host() -> Option<Arc<dyn OptionsHost>> {
     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
@@ -184,7 +190,11 @@ fn log_raise(slot: &str, raise: &Raise) {
 /// sends during the call reaches the other models at once and this one after it); None (and
 /// the raise logged) when it raised or no host.
 fn with<T>(id: u64, slot: &str, f: impl FnOnce(&dyn OptionsHost) -> Result<T, Raise>) -> Option<T> {
-    let host = host()?;
+    let Some(host) = host() else {
+        // A missing host is a start-up wiring fault: say so, never answer for it.
+        log::error!("{slot}: no options host is installed");
+        return None;
+    };
     let busy = BusyGuard::enter(id);
     let out = f(host.as_ref());
     drop(busy);
@@ -489,12 +499,8 @@ impl qobject::DeviceMapOptions {
         with(self.id, "sidePanelState", |h| {
             opts::side_panel_state(h.settings(), &id)
         })
-        .map_or_else(
-            // No host or a raise: the panel's defaults, never an empty object (the editor
-            // reads `Number(st.width)`; none made it NaN and the drawer stayed ajar).
-            || qjson::map_of(&opts::side_panel_default(&id)),
-            |m| qjson::map_of(&m),
-        )
+        .map(|m| qjson::map_of(&m))
+        .unwrap_or_default()
     }
 
     fn set_side_panel_state(self: Pin<&mut Self>, panel_id: &QString, state: &VariantMap) {

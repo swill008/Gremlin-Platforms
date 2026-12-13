@@ -17,7 +17,8 @@ use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::device_database::DeviceDatabase;
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::notices::MainThread;
-use gremlin_core::notices::{Delivery, NoticeHub, Topic};
+use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
+use gremlin_core::pairing::Pairing;
 use gremlin_core::owners::ConfigOwner;
 use gremlin_ui::backends::edit_lock::{self, EditLockBackend};
 use gremlin_ui::backends::whats_new::{RustWhatsNewBackend, SystemLogLines};
@@ -631,6 +632,76 @@ pub(crate) fn install_device_map_pairing(
         Arc::new(world),
         Arc::clone(store),
     )));
+}
+
+/// The Device Mapping Editor's options model host: the settings it reads and writes are the
+/// program's `Config` (its `Settings`), the titles are Options' own (`settings_layout`), and
+/// `configChanged` goes out on the hub, where `hardware_world::follow_notices` hands it to every
+/// model. Python: `_DeviceMapBackend`'s `group_title`, `entry_title` and `config_changed`, made
+/// only by the hybrid's `set_device_map_backend`.
+struct ProgramOptionsHost {
+    config: Arc<Config>,
+    notices: Arc<dyn NoticeHub>,
+}
+
+impl gremlin_ui::device_map_options_model::OptionsHost for ProgramOptionsHost {
+    fn settings(&self) -> &dyn gremlin_ui::device_map::options::Settings {
+        &*self.config
+    }
+
+    fn group_title(&self, key: &str) -> String {
+        gremlin_ui::backends::options_window::layout::group_title(key)
+    }
+
+    fn entry_title(&self, name: &str) -> String {
+        gremlin_ui::backends::options_window::layout::entry_title(name, "")
+    }
+
+    fn config_changed(&self) {
+        self.notices
+            .send(Notice::Plain(Topic::ConfigChanged), Origin::Rust);
+    }
+}
+
+/// Installs the Device Mapping Editor's options model host (side panels, styles, labels,
+/// print area), before any QML loads. Without it the editor's options answer nothing.
+pub(crate) fn install_device_map_options(config: &Arc<Config>, notices: &Arc<dyn NoticeHub>) {
+    gremlin_ui::device_map_options_model::set_host(Arc::new(ProgramOptionsHost {
+        config: Arc::clone(config),
+        notices: Arc::clone(notices),
+    }));
+}
+
+/// The program's "bindings changed" notice (`gremlin.pairing`): the sole sender of
+/// `Topic::BindingsChanged`. None until [`install_bindings_notice`].
+static BINDINGS: std::sync::Mutex<Option<Arc<Pairing>>> = std::sync::Mutex::new(None);
+
+fn bindings() -> Option<Arc<Pairing>> {
+    BINDINGS.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+/// The notice that what drives what changed: made over the hub and the main thread's loop, and
+/// started when a mapped-control model is made (`pairing.watch_bindings()`, the mapped models'
+/// watch). Replaces an earlier one.
+pub(crate) fn install_bindings_notice(notices: &Arc<dyn NoticeHub>) {
+    let pairing = Arc::new(Pairing::new(Arc::clone(notices), Arc::new(QtTurns)));
+    *BINDINGS.lock().unwrap_or_else(|e| e.into_inner()) = Some(pairing);
+    gremlin_ui::mapped_model::set_watch(Arc::new(|| {
+        if let Some(pairing) = bindings() {
+            if let Err(error) = pairing.watch_bindings() {
+                ::log::error!(target: "system", "The bindings notice could not start: {error}");
+            }
+        }
+    }));
+}
+
+/// `pairing.notify_bindings()`: which inputs drive which outputs may have changed (any thread).
+pub(crate) fn notify_bindings() {
+    if let Some(pairing) = bindings() {
+        if let Err(error) = pairing.notify_bindings() {
+            ::log::error!(target: "system", "The bindings notice could not be sent: {error}");
+        }
+    }
 }
 
 /// What's New: the model the banner and window read, made before the Update model records the

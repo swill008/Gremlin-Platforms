@@ -315,6 +315,12 @@ pub fn group_heading(name: &str) -> String {
         .to_owned()
 }
 
+/// `group_title(name)`: a group's heading as Options shows it ("colours" -> "Colors"):
+/// `str(GROUP_TITLES.get(name, name)).capitalize()`.
+pub fn group_title(name: &str) -> String {
+    capitalize(&group_heading(name))
+}
+
 /// `ENABLED_WHEN.get(key)`: the setting the row waits for and the text it must hold.
 pub fn enabled_when(key: &Key) -> Option<(Key, &'static str)> {
     ENABLED_WHEN

@@ -264,6 +264,11 @@ impl ProfileEnv for ProgramProfileEnv {
         self.engine.upgrade().is_some_and(|e| e.run_active())
     }
 
+    /// `pairing.notify_bindings()`: the Device Mapping Editor's lists follow a saved change.
+    fn notify_bindings(&self) {
+        crate::program_screens::notify_bindings();
+    }
+
     /// `_logical_unsaved`'s Device Bindings part (`module_store.has_pending()`).
     fn other_unsaved(&self) -> bool {
         self.held.has_pending()
