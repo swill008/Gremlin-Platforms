@@ -359,6 +359,9 @@ pub type CalibrationFallback = Arc<dyn Fn(&str, u32) -> Option<Curve> + Send + S
 pub struct Calibrations {
     curves: HashMap<String, BTreeMap<u32, Curve>>,
     fallback: Option<CalibrationFallback>,
+    /// The older data's curve of each (device, axis) asked so far: read once, then kept
+    /// (Python `calibration.py` caches its curves); a reload builds a new, empty one.
+    resolved: Arc<Mutex<HashMap<(String, u32), Curve>>>,
 }
 
 impl Calibrations {
@@ -397,10 +400,15 @@ impl Calibrations {
             }
             curves.insert(guid_key(&stick.guid), module.calibration.clone());
         }
-        Self { curves, fallback }
+        Self {
+            curves,
+            fallback,
+            resolved: Arc::default(),
+        }
     }
 
-    /// The curve of one axis: the module file's, else the fallback's, else the default.
+    /// The curve of one axis: the module file's, else the older data's (read once per
+    /// device and axis, then kept), else the default.
     pub fn curve(&self, device_guid: &str, axis: u32) -> Curve {
         if let Some(curve) = self
             .curves
@@ -409,11 +417,19 @@ impl Calibrations {
         {
             return *curve;
         }
-        self.fallback
-            .as_ref()
-            .and_then(|f| f(device_guid, axis))
+        let Some(older) = &self.fallback else {
+            return Curve::default();
+        };
+        let key = (guid_key(device_guid), axis);
+        if let Some(curve) = lock(&self.resolved).get(&key) {
+            return *curve;
+        }
+        // Asked outside the lock: the fallback reads the Config.
+        let curve = older(device_guid, axis)
             .filter(|c| c.problem().is_none())
-            .unwrap_or_default()
+            .unwrap_or_default();
+        lock(&self.resolved).insert(key, curve);
+        curve
     }
 
     /// A raw axis value of the device as -1..1 (`_apply_calibration`).
@@ -3752,6 +3768,47 @@ mod tests {
 
     // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
     // else the default; a curve is looked up as str(int(axis)).
+    // HANG-FIX: the older data's curve is read once per (device, axis), not per event or per
+    // watch poll (Python `calibration.py` caches them; its reach is any device and axis).
+    // Fails on the old code: `curve` called the fallback on every call (one Config read each).
+    #[test]
+    fn the_older_data_is_read_once_per_device_and_axis() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        let older: CalibrationFallback = Arc::new(move |_, axis| {
+            counted.fetch_add(1, Ordering::SeqCst);
+            (axis == 1).then_some(Curve {
+                low: 0,
+                center_low: 0,
+                center_high: 0,
+                high: 100,
+                with_center: false,
+            })
+        });
+        let base = temp_folder("cal-once");
+        let inputs = InputModules::new();
+        inputs.reload(
+            &base,
+            &GateSources {
+                sticks: vec![stick()],
+                ..GateSources::default()
+            },
+            Some(older),
+        );
+        let other = "7e570001-0001-7e57-7e57-0000000000ff";
+        assert_eq!(calls.load(Ordering::SeqCst), 0, "nothing is read at build");
+        for _ in 0..50 {
+            assert_eq!(inputs.calibrate(STICK, 1, 50), 0.0);
+            assert_eq!(inputs.calibrated(STICK, 1, 100), 1.0);
+            assert_eq!(inputs.calibrated(STICK, 2, 32767), 1.0);
+            // A device that is not a connected stick has the fallback too (Python's reach).
+            assert_eq!(inputs.calibrated(other, 1, 100), 1.0);
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), 3, "one call per (device, axis)");
+        let _ = fs::remove_dir_all(&base);
+    }
+
     #[test]
     fn calibration_order_is_module_then_older_data_then_default() {
         let base = temp_folder("cal-order");
