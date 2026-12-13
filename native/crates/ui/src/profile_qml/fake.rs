@@ -3,10 +3,10 @@
 //! The test port: an open profile model and a log of what the rules sent and called, in
 //! the golden file's words (`notice:<name>[args]`, `running_rename:old>new`, ...).
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::notices::Notice;
-use gremlin_core::profile_model::{LoadContext, ProfileModel};
+use gremlin_core::profile_model::{LoadContext, OutsideEdits, ProfileModel};
 
 use super::ProfilePort;
 
@@ -62,7 +62,9 @@ impl FakePort {
     }
 }
 
-/// A golden profile, loaded as the generator did.
+/// A golden profile, loaded as the generator did. It counts its own test world's outside
+/// edits, not the program's: other tests in the process edit Logical Device rows, which
+/// move the program's count between a golden step's two reads.
 pub fn load(name: &str) -> ProfileModel {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../../test/golden_files/profile")
@@ -75,6 +77,7 @@ pub fn load(name: &str) -> ProfileModel {
         n += 1;
         format!("00000000-0000-4000-8000-{n:012}")
     });
+    model.set_outside_edits(Arc::new(OutsideEdits::default()));
     model
 }
 
