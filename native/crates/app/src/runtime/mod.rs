@@ -6,12 +6,14 @@
 //! over the real drivers, test mode over fakes (D-RUST-J-TESTMODE: one program).
 //!
 //! Order (golden: `test/golden_files/runtime_order_expected.json`, from `main()` over fakes):
-//! - [`Runtime::build`]: the device scan (start-up steps 37-38; a failed scan is kept for
-//!   the shell's `MainFailure.qml`, step 68), then the event listener with its hot-plug
-//!   (step 55);
-//! - [`Runtime::after_window`]: the vJoy notice (step 77), then OSC discovery, OSC's
+//! - [`Runtime::build_test_mode`] (the fakes) or [`Runtime::build_with`] (the real drivers):
+//!   the device scan (start-up steps 37-38; a failed scan is kept for the shell's
+//!   `MainFailure.qml`, step 68), then the event listener with its hot-plug (step 55);
+//! - the steps after the window: the vJoy notice (step 77), then OSC discovery, OSC's
 //!   always-listen port, Screen Saver Mode and the control API (steps 83-87), each failure
-//!   logged as Python's `Could not start ...` and the next one still started;
+//!   logged as Python's `Could not start ...` and the next one still started. The Qt shell
+//!   starts them one by one ([`Runtime::start_step`]); the headless test mode without Qt
+//!   (CI's parity corpus) all at once ([`Runtime::after_window`]);
 //! - [`Runtime::shutdown`]: `shutdown_cleanup`'s steps S3-S13 ([`Step::SHUTDOWN`]), each only
 //!   when it was built, each bounded, each failure logged as `Shutdown: <step>` and the next
 //!   one still run. The shell then stops the threads, flushes and releases Qt (S14-S24).
@@ -51,7 +53,6 @@ use gremlin_core::control::ControlApi;
 
 use gremlin_core::osc_files::OscFiles;
 
-use crate::context::{AppContext, Mode};
 use crate::osc_files_env::AppOscFilesHooks;
 use crate::program_history::{self, HistoryParts, ProgramHistory};
 use crate::server::ControlSwitch;
@@ -110,7 +111,7 @@ impl Step {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
     )]
     /// `main()`'s steps after the window (83-87).
     pub(crate) const AFTER_WINDOW: [Step; 4] = [
@@ -139,7 +140,7 @@ impl Step {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
     )]
     /// The log line when its start fails (only the steps of [`Step::AFTER_WINDOW`]).
     pub(crate) fn start_failure(self) -> &'static str {
@@ -204,8 +205,8 @@ impl Parts {
     }
 }
 
-/// What test mode's build is given while `main` has no `AppContext`.
-// TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
+/// What the build is given from the program: its clock, its one `Config`, the notice hub and
+/// the main thread's queue (both modes; the name is the test mode's, where it began).
 pub(crate) struct TestInputs {
     pub clock: Arc<dyn Clock>,
     pub config: Arc<Config>,
@@ -254,10 +255,9 @@ pub(crate) struct Runtime {
     /// The device list (`device_initialization`).
     devices: Option<Arc<DeviceList>>,
     /// `str(e)[1:-1]` of a failed start-up scan, for `MainFailure.qml`'s `errorString`.
-    // TEMP (TMP-37): removed at J3 (the shell's MainFailure.qml reads it)
     #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the shell reads it at J3 (TMP-37)")
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's MainFailure.qml reads it (feature qt)")
     )]
     device_error: Option<String>,
     /// Test mode's engine (fakes, the test clock, the control calls).
@@ -347,43 +347,15 @@ fn program_store(
 
 /// The engine's own start-up failure text as an error.
 fn engine_failed(text: String) -> GremlinError {
-    // Rust-only plumbing around `Engine::with`/`over`'s `String` error; the engine's own steps
+    // Rust-only plumbing around `Engine::over`'s `String` error; the engine's own steps
     // log what they report.
     // UNLOGGED: Python has no GremlinError at this point.
     GremlinError::Gremlin(ErrorText::unlogged(text))
 }
 
 impl Runtime {
-    /// Builds the runtime over `context`: test mode over fakes; normal mode's real drivers
-    /// are not built yet (the program refuses to start without test mode until J3).
-    // TEMP (TMP-37): removed at J3 (the switch: main builds the full AppContext and calls build)
-    #[cfg_attr(not(test), allow(dead_code, reason = "main calls it at J3 (TMP-37)"))]
-    pub(crate) fn build(context: &AppContext, options: Options) -> Result<Runtime> {
-        match context.mode {
-            Mode::Test => {
-                let main = Arc::new(MainJobs::default());
-                let engine =
-                    Engine::with(&options.user_folder, main, None).map_err(engine_failed)?;
-                Self::build_over(
-                    engine,
-                    Arc::clone(&context.clock),
-                    Arc::clone(&context.config),
-                    Arc::clone(&context.notices),
-                    Arc::clone(&context.module_store),
-                    &options,
-                )
-            }
-            // UNLOGGED: Rust-only stage marker (TMP-37); Python has no such error.
-            Mode::Normal => Err(GremlinError::MissingImplementation(ErrorText::unlogged(
-                "the runtime over the real drivers (normal mode) is built at stage J3",
-            ))),
-        }
-    }
-
-    /// Test mode from what `main` holds today: the main thread's queue, one `Config`, the
-    /// hub and the clock (no `AppContext` yet: its Logical Device owner moves with J2
-    /// wave 3 and the app hosts of History and the stores are not written).
-    // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
+    /// Test mode over the fakes (D-RUST-J-TESTMODE: one program): the Qt shell's test mode
+    /// and the headless test mode without Qt.
     pub(crate) fn build_test_mode(inputs: TestInputs, options: &Options) -> Result<Runtime> {
         Self::build_with(inputs, Drivers::fakes(&crate::test_mode::VJOY_IDS), options)
     }
@@ -631,20 +603,18 @@ impl Runtime {
     }
 
     /// The failed start-up scan's text (step 68), if it failed.
-    // TEMP (TMP-37): removed at J3 (the shell's MainFailure.qml reads it)
     #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the shell reads it at J3 (TMP-37)")
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's MainFailure.qml reads it (feature qt)")
     )]
     pub(crate) fn device_error(&self) -> Option<&str> {
         self.device_error.as_deref()
     }
 
     /// The device list.
-    // TEMP (TMP-39): removed at J2 Device Information (the screens read the list)
     #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "the device screens read it (TMP-39)")
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt program's screens read it (feature qt)")
     )]
     pub(crate) fn devices(&self) -> Option<&Arc<DeviceList>> {
         self.devices.as_ref()
@@ -760,7 +730,7 @@ impl Runtime {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
     )]
     /// The window is up: the vJoy notice (step 77), then steps 83-87 in order.
     pub(crate) fn after_window(&self) {

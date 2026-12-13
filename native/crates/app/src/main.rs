@@ -2,15 +2,17 @@
 
 //! The program binary: main, start-up and thread wiring.
 //!
-//! Only test mode is built so far (`--test-api` or `GREMLIN_TEST_API=1`, spec 13
-//! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
-//! program says so and ends.
+//! With feature `qt` the whole program runs through the shell (`shell::program::run`), in
+//! normal or test mode. Without Qt only test mode is built (`--test-api` or
+//! `GREMLIN_TEST_API=1`, spec 13 S32-S37): headless, fake drivers, the test clock and the
+//! control pipe (what CI's parity corpus runs); without test mode it says so and ends.
 
 #[cfg(feature = "qt")]
 mod activity; // J3: when the activity log's lines reach logs.txt
 mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
 mod axis_refresh;
-mod context; // J0: the app context (owners and their threads)
+#[cfg(feature = "qt")]
+mod context; // the program's mode (normal or test)
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
@@ -47,7 +49,6 @@ mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and re
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod library_host; // J1-D2: the Device Library's owner
-                  // TEMP (TMP-63): removed at J3 (the switch): the attribute below
 #[cfg(feature = "qt")]
 mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
 #[cfg(feature = "qt")]
@@ -58,8 +59,8 @@ mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks o
 )]
 mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+    not(feature = "qt"),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 mod library_owners; // LIB-VIEW: the Device Library window's owners
@@ -164,10 +165,9 @@ mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py), installed by the shell
-              // TEMP (TMP-52): removed at J3 (main wires the shell)
-#[allow(
-    dead_code,
-    reason = "called by the switch (J3); main's normal mode is off until then"
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program runs the shell (feature qt)")
 )]
 mod shell; // J1-A: the second-copy check, start, quit order and qt.log
 mod ssm;
@@ -245,10 +245,7 @@ const MAIN_SLICE: Duration = Duration::from_secs(1);
 /// The bound on ending the threads at quit.
 const SHUTDOWN_LIMIT: Duration = Duration::from_secs(2);
 
-#[cfg_attr(
-    feature = "qt",
-    allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
-)]
+#[cfg(not(feature = "qt"))]
 /// Text for the person who started the program when the log can't reach them.
 #[allow(
     clippy::print_stderr,
@@ -345,7 +342,6 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     if let Err(error) = gremlin_core::settings_registry::register_with(&config, &here, &here) {
         ::log::error!(target: "system", "Settings could not be registered: {error}");
     }
-    // TEMP (TMP-38): removed at J3 (the switch: main builds the full AppContext and calls build)
     let runtime = runtime::Runtime::build_test_mode(
         runtime::TestInputs {
             clock: Arc::new(SystemClock),

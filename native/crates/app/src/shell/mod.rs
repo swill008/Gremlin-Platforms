@@ -13,9 +13,8 @@
 //! * [`qt_log`]: `logs/qt.log` (Qt's own messages).
 //!
 //! The Qt application, the QML engine, the runtime and the owners are not here: the shell
-//! asks for them through [`Program`], which the switch (J3) implements over the real
-//! pieces. Nothing calls the shell yet (`main`'s normal mode stays off until J3), so the
-//! functions are used by their tests only; the same gate as `store_host`.
+//! asks for them through [`Program`], which `program` implements over the real pieces
+//! (feature `qt`; `main` calls `program::run`, which runs [`startup::run`]).
 
 pub(crate) mod dialogs;
 pub(crate) mod instance;

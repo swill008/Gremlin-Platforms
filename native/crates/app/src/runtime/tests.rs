@@ -15,14 +15,10 @@ use std::time::Duration;
 use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::config::{Config, Value as Setting};
 use gremlin_core::error::Result as GResult;
-use gremlin_core::history::Entry;
 use gremlin_core::modules::guid_key;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{Delivery, MainThread, Notice, NoticeHub, Origin, Topic};
-use gremlin_core::osc_files::OscResult;
-use gremlin_core::owners::{
-    ConfigOwner, Doc, FileOwner, HistoryOwner, LogicalStoreOwner, ModuleStoreOwner, OscFilesOwner,
-};
+use gremlin_core::owners::{ConfigOwner, Doc, FileOwner, ModuleStoreOwner};
 use gremlin_core::sync::lock;
 use log::Level;
 use serde_json::{json, Value};
@@ -32,7 +28,6 @@ use super::devices::{
 };
 use super::main_jobs::MainJobs;
 use super::{Options, Part, Parts, Runtime, Step};
-use crate::context::{AppContext, Mode};
 use crate::server::{ControlSwitch, OpenPipe, PipeOpener, SWITCH_KEY};
 
 /// Real time (the hot-plug timer and the threads run on it).
@@ -997,25 +992,6 @@ impl FileOwner for NoFiles {
     fn flush(&self) {}
 }
 
-impl HistoryOwner for NoFiles {
-    fn entries(&self, _area: Option<&str>) -> Vec<Entry> {
-        Vec::new()
-    }
-    fn summary(&self) -> (u64, u64) {
-        (0, 0)
-    }
-    fn clear_all(&self) -> (bool, String, u64, u64) {
-        (true, String::new(), 0, 0)
-    }
-    fn begin_group(&self, _title: &str, _area: &str, _extra: Option<Entry>) -> String {
-        String::new()
-    }
-    fn end_group(&self, _token: &str) {}
-    fn add_written_listener(&self, _listener: Box<dyn Fn() + Send>) {}
-    fn add_cleared_listener(&self, _listener: Box<dyn Fn() + Send>) {}
-    fn close(&self) {}
-}
-
 impl ModuleStoreOwner for NoFiles {
     fn read_path(&self, _path: &Path) -> Doc {
         Doc::new()
@@ -1045,90 +1021,34 @@ impl ModuleStoreOwner for NoFiles {
     fn sync_dir_name(&self, _name: &str, _guid: &str) {}
 }
 
-impl LogicalStoreOwner for NoFiles {
-    fn memento(&self) -> Doc {
-        Doc::new()
-    }
-    fn restore(&self, _memo: &Doc) {}
-    fn create_many(&self, _kind: &str, _count: u32, _group: &str, _label: &str) -> Vec<String> {
-        Vec::new()
-    }
-    fn set_user_label(&self, _label: &str, _text: &str) -> GResult<()> {
-        Ok(())
-    }
-    fn delete(&self, _label: &str) -> GResult<()> {
-        Ok(())
-    }
-    fn delete_group(&self, _name: &str) {}
-    fn place(&self, _label: &str, _group: &str, _before: Option<&str>) -> GResult<()> {
-        Ok(())
-    }
-    fn sort_within(&self, _key_name: &str) {}
-    fn sort_groups(&self) {}
-}
-
-impl OscFilesOwner for NoFiles {
-    fn read_server(&self) -> OscResult<Doc> {
-        Ok(Doc::new())
-    }
-    fn read_targets(&self) -> OscResult<Vec<Doc>> {
-        Ok(Vec::new())
-    }
-    fn read_feedback(&self) -> OscResult<Vec<Doc>> {
-        Ok(Vec::new())
-    }
-    fn read_inputs(&self) -> OscResult<Vec<Doc>> {
-        Ok(Vec::new())
-    }
-    fn write_server(&self, _settings: &Doc, _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn write_targets(&self, _targets: &[Doc], _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn write_feedback(&self, _rows: &[Doc], _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn save_if_dirty(&self, _who: &str) -> OscResult<bool> {
-        Ok(false)
-    }
-    fn new_id(&self) -> OscResult<String> {
-        Ok(String::new())
-    }
-}
-
-fn test_context(dir: &Path, main: &Arc<MainJobs>) -> AppContext {
+/// Test mode's runtime as the program builds it (`Runtime::build_test_mode`).
+fn test_runtime(dir: &Path) -> Runtime {
+    let main = Arc::new(MainJobs::default());
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),
         Arc::clone(&clock),
     ));
-    let files = Arc::new(NoFiles);
-    AppContext {
-        mode: Mode::Test,
-        clock,
-        config,
-        history: files.clone(),
-        notices: Arc::new(Hub::new(Arc::clone(main) as Arc<dyn MainThread>)),
-        module_store: files.clone(),
-        logical_store: files.clone(),
-        osc_files: files,
-    }
+    let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
+    Runtime::build_test_mode(
+        super::TestInputs {
+            clock,
+            config,
+            notices,
+            main,
+        },
+        &Options {
+            user_folder: dir.to_path_buf(),
+            folders: None,
+        },
+    )
+    .unwrap()
 }
 
 #[test]
 fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
     let dir = temp_dir("build");
-    let main = Arc::new(MainJobs::default());
-    let context = test_context(&dir, &main);
-    let runtime = Runtime::build(
-        &context,
-        Options {
-            user_folder: dir.clone(),
-            folders: None,
-        },
-    )
-    .unwrap();
+    let runtime = test_runtime(&dir);
     assert_eq!(runtime.device_error(), None);
     let devices = runtime.devices().unwrap();
     let names: Vec<(String, i32)> = devices
@@ -1155,17 +1075,21 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
 fn the_event_listener_step_starts_the_keyboard_hook_once_and_quit_stops_it() {
     let dir = temp_dir("hook-step");
     let main = Arc::new(MainJobs::default());
-    let context = test_context(&dir, &main);
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::clone(&clock),
+    ));
     let fake = crate::hook_host::FakeHooks::default();
     let engine =
         crate::test_mode::Engine::with_hook_port(&dir, Box::new(fake.clone()), false).unwrap();
     assert!(fake.calls().is_empty(), "the engine's build starts no hook");
     let runtime = Runtime::build_over(
         engine,
-        Arc::clone(&context.clock),
-        Arc::clone(&context.config) as Arc<dyn ConfigOwner>,
-        Arc::clone(&context.notices),
-        Arc::clone(&context.module_store),
+        clock,
+        config as Arc<dyn ConfigOwner>,
+        Arc::new(Hub::new(main as Arc<dyn MainThread>)),
+        Arc::new(NoFiles),
         &Options {
             user_folder: dir.clone(),
             folders: None,
@@ -1230,32 +1154,9 @@ fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_option
 }
 
 #[test]
-fn normal_mode_is_not_built_yet() {
-    let dir = temp_dir("normal");
-    let main = Arc::new(MainJobs::default());
-    let mut context = test_context(&dir, &main);
-    context.mode = Mode::Normal;
-    let error = Runtime::build(&context, Options::default()).err().unwrap();
-    assert!(matches!(
-        error,
-        gremlin_core::error::GremlinError::MissingImplementation(_)
-    ));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
 fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
     let dir = temp_dir("run-race");
-    let main = Arc::new(MainJobs::default());
-    let context = test_context(&dir, &main);
-    let runtime = Runtime::build(
-        &context,
-        Options {
-            user_folder: dir.clone(),
-            folders: None,
-        },
-    )
-    .unwrap();
+    let runtime = test_runtime(&dir);
     let profile = dir.join("p.xml");
     std::fs::write(
         &profile,

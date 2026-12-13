@@ -594,8 +594,10 @@ impl Engine {
         Self::with(user_folder, Arc::new(MainJobs::default()), None)
     }
 
-    /// The engine over the program's main-thread queue and, when given, its settings (one
-    /// `Config` per process); without one it opens the user folder's own.
+    /// The engine over the fakes, `main` and, when given, the settings (one `Config` per
+    /// process); without one it opens the user folder's own. The program builds through
+    /// [`Engine::over`] (`Runtime::build_with`).
+    #[cfg(test)]
     pub fn with(
         user_folder: &Path,
         main: Arc<MainJobs>,
