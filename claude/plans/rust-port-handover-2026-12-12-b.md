@@ -603,3 +603,11 @@ Monitor sound stopped (Windows default format 5.1; user set stereo; cause unknow
 
 ### User rules reinforced today (memory)
 Plain natural sentences; agent names/commits at the end; headings are short names (not phrases like "What the stick gives"); user-facing text in full friendly sentences; copy RecompLauncher's notes and style only; warn before any device restart; show the user screenshots before committing UI work ("check it graphically as its being built").
+
+## PUSHED 2026-12-13 16:08 (final state; supersedes the "PUSH ON HOLD" lines above)
+- User: "push everything to github and update your hand off when done. then stop all work when everything is completed".
+- fu21-j3 merged into rust-port (8394ce5e5; records kept from both sides with duplicate rows removed, voice-settings.md from fu21-j3), audits index fixed (4228490a0), quick guards passed (spec_line, program_map_covers_files, temporary_code, release_notes, docs_index_covers_files, spec_test_tags: 47 + docs 4). Pushed: origin/rust-port 620d08ac9 -> 4228490a0 (691+ commits), then this handover commit.
+- CI: no CI run had appeared on GitHub ~2 min after the push (ci.yml triggers on push to rust-port and parses fine). FIRST THING NEXT SESSION: `gh run list --branch rust-port --limit 3`; if none ran for the pushed head, start it by hand or ask the user; read failures with `gh run view <id> --log-failed`; fix and push once.
+- Not pushed: the local tag v2.0.0-snapshot; the branch Gremlin-Platforms is untouched. An untracked folder rust/spike sits in the main checkout (not ours today; left as is).
+- Still open for the user: the version for the batch after 2.0.1 (2.0.2 recommended) and approval of release-notes/DRAFT-next.md; then version bump, installer, install. No release is published until the user says (RELEASING.md).
+- All agents stopped; nothing running.
