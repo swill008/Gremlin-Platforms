@@ -491,6 +491,18 @@ impl RustEditorBackend {
         lock(&self.records).get(&handle).cloned()
     }
 
+    /// The handles of the open editors of the action type `tag`, oldest first (what a
+    /// program notice the type's editors follow walks).
+    pub fn open_handles(&self, tag: &str) -> Vec<Handle> {
+        let mut handles: Vec<Handle> = lock(&self.records)
+            .values()
+            .filter(|r| r.tag == tag)
+            .map(|r| r.handle)
+            .collect();
+        handles.sort_unstable();
+        handles
+    }
+
     fn update_record(&self, record: &Record) {
         if let Some(r) = lock(&self.records).get_mut(&record.handle) {
             *r = record.clone();

@@ -73,6 +73,24 @@ impl Engine {
         *lock(&self.run_events) = Some(events);
     }
 
+    /// The program's notice hub: what the module layer tells (a vJoy another program holds,
+    /// the Logical Device Loop notice, what can't be sent) is shown through it, and the
+    /// program's own notices that decide what can't be sent ask for the can't-send notice
+    /// (`_CantSendNotice.listen`). Called once, when the program builds the engine.
+    pub(crate) fn set_notice_hub(&self, hub: &Arc<dyn NoticeHub>) {
+        self.told.set_hub(Arc::clone(hub));
+        let me = self.me.clone();
+        // The subscriptions last as long as the hub does (it closes at the program's end).
+        let _ = crate::module_sources::follow_cant_send_triggers(
+            hub,
+            Arc::new(move || {
+                if let Some(engine) = me.upgrade() {
+                    engine.output.notify_cant_send();
+                }
+            }),
+        );
+    }
+
     /// `Engine::state().health` reads `count` from now on instead of the engine's own copy.
     pub(crate) fn set_health_count(&self, count: HealthCount) {
         if self.health_count.set(count).is_err() {
