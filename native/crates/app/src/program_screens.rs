@@ -154,6 +154,8 @@ pub(crate) fn install_owners(
 
 /// Quit: the Logical Device's notice stops listening.
 pub(crate) fn close_owners() {
+    // The action editors read the owners: they stop first.
+    crate::editor_install::close();
     if let Some(owners) = program_owners::program() {
         owners.close();
     }

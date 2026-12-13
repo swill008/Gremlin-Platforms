@@ -142,6 +142,8 @@ thread_local! {
 /// Rust caught: the message, then the exception line `why` (`Type: message`, how a
 /// traceback ends; no frames, the handler is Rust). Where Python is not there, the log
 /// record goes out by target `system` with the same two lines.
+// TEMP (TMP-651): removed at J3 (the pyext bridge goes with the hybrid)
+#[allow(dead_code, reason = "hybrid only: no pyext caller is left (TMP-651)")]
 pub(crate) fn log_exception(text: &str, why: &str) {
     // The exception's type, when `why` is the text of the last exception this thread
     // caught from a pack backend call (the backends hand over `str(exception)` only).
@@ -1069,6 +1071,24 @@ impl OptionsWindowBackend for PyOptionsWindowBackend {
             self.call("set_entry", (key.clone(), value), None, |v| {
                 v.is_truthy().map(Some)
             })
+        })
+    }
+
+    fn change_entry(
+        &self,
+        key: &Key,
+        value: Value,
+    ) -> Result<bool, gremlin_core::error::GremlinError> {
+        // The hybrid's backend has the one `set_entry`; the control API reads the error it
+        // raises (the Rust owner splits the two).
+        with_gil(|py| {
+            let value = py_of_value(py, &value)
+                .map_err(|e| gremlin_core::error::GremlinError::Gremlin(e.to_string()))?;
+            self.backend
+                .bind(py)
+                .call_method1("set_entry", (key.clone(), value))
+                .and_then(|v| v.is_truthy())
+                .map_err(|e| gremlin_core::error::GremlinError::Gremlin(e.to_string()))
         })
     }
 
@@ -4491,6 +4511,8 @@ impl PyLayoutProfile {
     }
 
     /// The page shows another device (its uuid text).
+    // TEMP (TMP-651): removed at J3 (the pyext bridge goes with the hybrid)
+    #[allow(dead_code, reason = "hybrid only: no pyext caller is left (TMP-651)")]
     pub(crate) fn set_guid(&self, guid: &str) {
         guid.clone_into(&mut self.guid.lock().unwrap_or_else(|e| e.into_inner()));
     }

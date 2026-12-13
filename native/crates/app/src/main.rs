@@ -14,18 +14,13 @@ mod context; // J0: the app context (owners and their threads)
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+#[cfg(feature = "qt")]
+mod editor_install; // WIRE-ACT: the action editors' install over the program
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
-                  // TEMP (TMP-660): removed at J3 (the call of `install_program` and `close` in the shell)
-#[cfg(feature = "qt")]
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "the shell calls it at the switch (J3, TMP-660)")
-)]
-mod editor_install; // WIRE-ACT: the action editors' install over the program
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
@@ -113,8 +108,6 @@ mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]
 mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 mod scripts;
-// TEMP (TMP-670): removed at J3 (the shell calls `scripts_wiring::install_program`): the attribute below goes
-#[allow(dead_code, reason = "called by the shell at J3 (TMP-670)")]
 mod scripts_wiring; // J3 WIRE-SCRIPTS: the Scripts page's list and a script's OSC targets
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side

@@ -573,6 +573,26 @@ impl AppProgram {
                     }
                 }
             }
+            // The action editors (WIRE-ACT): their backend and the editor per action. Its port is
+            // the main window's `Gremlin.Profile` models' port (TMP-83: `profile_qml::install`).
+            let _profile_qml_port =
+                names
+                    .as_ref()
+                    .zip(owners.as_ref())
+                    .and_then(|(names, owners)| {
+                        crate::editor_install::install_program(
+                            crate::editor_install::EditorInstallParts {
+                                runtime,
+                                profile: Arc::clone(profile),
+                                config: Arc::clone(config),
+                                notices: Arc::clone(notices),
+                                clock: Arc::clone(&self.clock),
+                                owners: Arc::clone(owners),
+                                names: Arc::clone(&names.inputs) as _,
+                                plugins_dir: self.root.join("action_plugins"),
+                            },
+                        )
+                    });
             if let Some(library) = library {
                 let _ = self.library_store.set(Arc::clone(&library.store));
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
@@ -681,6 +701,16 @@ impl AppProgram {
                     move || holds.suspended()
                 })),
             });
+            // Scripts: the list over the open profile and the owners, a script's OSC targets.
+            crate::scripts_wiring::install_program(crate::scripts_wiring::ScriptsWiringParts {
+                runtime,
+                profile: Arc::clone(profile),
+                notices: Arc::clone(notices),
+                logical: Arc::clone(&owners.logical),
+                osc: Arc::clone(&owners.osc),
+                keys: Arc::clone(&owners.keys),
+                key_layout: Arc::clone(&owners.key_layout),
+            });
         }
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
             return profile;
@@ -703,11 +733,13 @@ impl AppProgram {
         // program calls (start at step 85, shutdown at S9) go to the runtime's part.
         crate::ssm::window::install(engine.screen_saver(), config, notices, &self.clock);
         // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
-        ::log::error!(
-            target: "system",
-            "TODO (TMP-80): screens without a backend installed yet: {}",
-            NOT_INSTALLED.join(", ")
-        );
+        if !NOT_INSTALLED.is_empty() {
+            ::log::error!(
+                target: "system",
+                "TODO (TMP-80): screens without a backend installed yet: {}",
+                NOT_INSTALLED.join(", ")
+            );
+        }
         profile
     }
 
@@ -768,7 +800,7 @@ impl backends::option::LogLevelApplier for LogLevels {
 
 /// The screens whose backend the program does not install yet (TODO, TMP-80).
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
-const NOT_INSTALLED: &[&str] = &["Scripts"];
+const NOT_INSTALLED: &[&str] = &[];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
