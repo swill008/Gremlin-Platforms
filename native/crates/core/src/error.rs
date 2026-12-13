@@ -40,8 +40,10 @@ pub enum GremlinError {
     /// A call or event was refused: the thread is not running, is stopping, or its queue is full.
     #[error("{0}")]
     NotRunning(String),
-    /// The operating system refused a new thread.
-    #[error("Could not start thread {name}: {source}")]
+    /// The operating system refused a new thread. The text is CPython's `RuntimeError` from
+    /// `threading.Thread.start()` (`gremlin/threads.py:78` lets it through unchanged); the
+    /// thread's name and the OS error stay in the fields for `source()` and the debug text.
+    #[error("can't start new thread")]
     ThreadStart {
         name: String,
         #[source]
@@ -99,6 +101,19 @@ mod tests {
         );
         assert!(!GremlinError::Timeout("slow".into()).is_vjoy());
         assert!(!GremlinError::NotRunning("stopped".into()).is_vjoy());
+    }
+
+    /// Python's `threading.Thread.start()` fails with `RuntimeError: can't start new thread`
+    /// (`gremlin/threads.py:78`, the call `threads.start` does not catch).
+    #[test]
+    fn thread_start_reads_as_pythons_runtime_error() {
+        use std::error::Error;
+        let error = GremlinError::ThreadStart {
+            name: "gremlin: Reset Devices".into(),
+            source: io::Error::new(io::ErrorKind::OutOfMemory, "no memory"),
+        };
+        assert_eq!(error.to_string(), "can't start new thread");
+        assert!(error.source().is_some());
     }
 
     #[test]

@@ -861,3 +861,64 @@ fn the_job_file_error_reads_as_pythons_oserror_does() {
         )
     );
 }
+
+// -- the file errors the Drivers window logs read as Python's OSError (ERR-TEXT) -----------
+
+/// `str(OSError)` of a path as Python repr shows it in the text.
+fn shown(path: &std::path::Path) -> String {
+    gremlin_core::py_repr::str_repr(&path.to_string_lossy())
+}
+
+/// `drivers_model.py` `_got_current`: `_log.warning(f"vjoy_lost.json could not be pruned:
+/// {exc}")`. Python's `open(tmp, "w")` on a folder says `[Errno 13] Permission denied: 'p'`.
+#[test]
+fn a_prune_that_cannot_write_logs_pythons_oserror_text() {
+    capture_logs();
+    let fake = Fake::new(&[("vjoy", "2.2.2.0")]);
+    let (mut w, _) = window(&fake);
+    let (a, b) = (dev(1, &ALL, 8, 0), dev(2, &ALL, 8, 0));
+    hd::write_lost(&fake.lost_path(), &[a.clone(), b]).unwrap();
+    let tmp = fake.folder.0.join("vjoy_lost.json.tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    // `a` is back with its layout, `b` is still lost: the file is rewritten, and cannot be.
+    w.got_current(&fake, Some((vec![a], vec![])));
+    assert!(logged(&format!(
+        "WARN: vjoy_lost.json could not be pruned: [Errno 13] Permission denied: {}",
+        shown(&tmp)
+    )));
+}
+
+/// `drivers_model.py` `_hidhide_done`: `_log.warning(f"pending.json could not be written:
+/// {exc}")` for the write (`_atomic_write_json`) and for the clear (`Path.unlink`, a Windows
+/// call: `[WinError 5] Access is denied: 'p'`).
+#[test]
+fn a_pending_file_that_cannot_be_written_or_cleared_logs_pythons_oserror_text() {
+    capture_logs();
+    let fake = Fake::new(&[("vjoy", ""), ("hidhide", "1.5.230")]);
+    let (mut w, _) = window(&fake);
+    let drivers = fake.folder.0.join("drivers");
+    std::fs::create_dir_all(&drivers).unwrap();
+    let tmp = drivers.join("pending.json.tmp");
+    std::fs::create_dir(&tmp).unwrap();
+    let job = |op: &str| hd::Job {
+        op: op.to_owned(),
+        driver: "hidhide".to_owned(),
+        files: Vec::new(),
+        devices: Vec::new(),
+    };
+    assert!(!w.hidhide_done(&fake, &job("remove")));
+    assert!(logged(&format!(
+        "WARN: pending.json could not be written: [Errno 13] Permission denied: {}",
+        shown(&tmp)
+    )));
+    // The clear: a folder in the place of the file cannot be unlinked.
+    let pending = drivers.join("pending.json");
+    std::fs::create_dir(&pending).unwrap();
+    std::fs::write(pending.join("keep"), b"x").unwrap();
+    w.hidhide_step = "install";
+    assert!(!w.hidhide_done(&fake, &job("install")));
+    assert!(logged(&format!(
+        "WARN: pending.json could not be written: [WinError 5] Access is denied: {}",
+        shown(&pending)
+    )));
+}

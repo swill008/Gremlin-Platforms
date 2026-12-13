@@ -346,7 +346,9 @@ impl HardwareHost for RustHardwareHost {
             Ok(_) => true,
             Err(e) => {
                 log::error!(target: "system", "Could not start the export");
-                log::debug!("Device Map export: {e}");
+                // Python's `.exception(...)` ends its traceback with `RuntimeError: can't start
+                // new thread` (`hardware_profile.save_area_async`, `threads.start`).
+                log::debug!("{}", export_start_failure(&e));
                 false
             }
         }
@@ -533,3 +535,12 @@ impl HardwarePictures for QtPictures {
 
 #[cfg(test)]
 mod tests;
+
+/// The debug line for an export thread that did not start: `<class>: <text>` as the end of
+/// Python's traceback reads.
+fn export_start_failure(e: &gremlin_core::error::GremlinError) -> String {
+    format!(
+        "Device Map export: {}: {e}",
+        crate::facade::python_exception(e).1
+    )
+}

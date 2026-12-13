@@ -184,9 +184,24 @@ Each row says what differed, where the fix is (branch or commit; "on rust-port" 
 | D73 J2W7-OSC-LINK-UID | An Assign Hardware link from an OSC input set the uid later, at save | fu21-rmc (acd767602), not yet merged | `rs:ui::backends::logical_layout::tests::a_link_from_an_osc_input_sets_its_uid_at_once` | 14 J2W7 part 2 (branch fu21-rmc) |
 | D21 LIB-HIST empty file | A setup with an empty `file` was not noted | fu21-rmc (c2595dc04), not yet merged; the bounded 10 s lock wait stays as a difference of design | `rs:core::library::record::tests::a_setup_with_an_empty_file_is_noted_as_dot_with_nothing_kept` | 14 LIB-HIST (branch fu21-rmc) |
 | D13 OSC-ROWS (type name trim) | The old Rust loader trimmed ` button ` | fixed earlier today with the OSC rows owner | in the OSC rows golden | 14 s11 (OSC-ROWS) |
+| ERR-TEXT (branch fu21-errtext): thread start, Drivers pending and lost files, What's New notes, Live Log Reader, Device Map export | A thread the OS would not start read "Could not start thread <name>: <os error>"; the Drivers window's `pending.json` / `vjoy_lost.json` write, prune and clear errors (and the helper's prune and clear lines) showed Rust's `Access is denied. (os error 5)`; What's New's "no notes" warning showed Rust's io text; the Live Log Reader's two "raised" lines left out the exception class | fu21-errtext (commit named in the report): `GremlinError::ThreadStart` reads "can't start new thread" (CPython's `RuntimeError`); `gremlin_helper::drivers::PyOsError` (class and `str()` of the step that failed, the same words `WriteStage` gave the job file) for `write_lost`, `clear_lost`, `prune_lost`, `write_pending`, `clear_pending`; `whats_new::read_notes` words the `open()` and `UnicodeDecodeError` text; `live_log` names `GremlinError`; the Device Map export's debug line names `RuntimeError` | `error::tests::thread_start_reads_as_pythons_runtime_error`, `hardware_host::tests::an_export_thread_that_did_not_start_reads_as_pythons_runtime_error`, `drivers_window::tests::a_prune_that_cannot_write_logs_pythons_oserror_text`, `..::a_pending_file_that_cannot_be_written_or_cleared_logs_pythons_oserror_text`, `whats_new::tests::an_unreadable_notes_file_warns_with_pythons_error_text`, the Live Log Reader test (class asserted) | 14 ERR-TEXT block |
 | J1-G (a), (b) and the other "fixed in both" bugs | Python bugs the port exposed | see the "Python bugs" list below | listed there | 14 J1-G |
 
-Count: 25 rows (RM-A: R2, R3, R7, R9, R10, R14, R15, D78; RM-B: R4, R8, R16, R18; RM-C: three readers, D79, D73, D21; ACT-INSTALL and ACT-FB: R1, R5, R6, R11, R17 (merged into R1), D38, D39, D40 part; earlier: D13 and the J1-G fixes). The RM-C rows are on the branch only until it merges to rust-port.
+Count: 26 rows (ERR-TEXT: the row above; RM-A: R2, R3, R7, R9, R10, R14, R15, D78; RM-B: R4, R8, R16, R18; RM-C: three readers, D79, D73, D21; ACT-INSTALL and ACT-FB: R1, R5, R6, R11, R17 (merged into R1), D38, D39, D40 part; earlier: D13 and the J1-G fixes). The RM-C rows are on the branch only until it merges to rust-port.
+
+### Table 2 addition: log texts whose Python class or text is not knowable (ERR-TEXT, branch fu21-errtext)
+
+Python's `str(e)` of these depends on a Python library or a Qt call that Rust does not run, so the Rust text was left as it is:
+
+| Id | Where | Python logs | Rust logs | Why left |
+|---|---|---|---|---|
+| ERRT-1 | `notes.rs` "release notes: pattern failed ({e})" | Nothing: `re` has no backtrack limit | The regex crate's limit error | No Python line to match |
+| ERRT-2 | `backends/search.rs` "Search: could not save its state" | `log.debug(..., exc_info=True)`: the class depends on what `window_placement.save_tool_row_state` raised | The config owner's text | Class not knowable |
+| ERRT-3 | `app/history_host.rs` "could not be put back", `backends/modules.rs` "status option / status save" | `str(exc)` of the config's `GremlinError`: the same text | Same text (a `GremlinError` shows its message only) | Equal; listed so it is not checked again |
+| ERRT-4 | `python.rs`, `hardware_store.rs`, `module_python.rs`, `action_editor_*` "<name> failed / raised: {e}" | Nothing (Python called its own code; Qt printed an uncaught traceback) | The `PyErr`'s own `Class: text` | Hybrid bridge, removed at J3 |
+| ERRT-5 | `backends/screen_saver.rs` "not registered" | The registration error propagated, unlogged | Logged | Not Python's line |
+| ERRT-6 | `drivers_model.rs` / `reset_devices_model.rs` "worker not started" | The uncaught `RuntimeError` from `threads.start` | Logged, text now "can't start new thread" | Python's slot raised into Qt; Rust logs and goes on |
+| ERRT-7 | `backends/viewer.rs`, `output_devices_model.rs`, `osc_*` write failures | Owner-made text | Owner-made text | Already text from the owner; not checked against a failing OS call |
 
 ## Python bugs fixed in Rust on purpose
 
