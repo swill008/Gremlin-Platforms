@@ -1,8 +1,15 @@
 # Release notes
 
 Each version's notes live here as `<version>.md` (decision D-REL-NOTES-FILES),
-e.g. `1.0.27.md`. The file starts with `## What's new in <version>`, then
-`### New`, `### Changed` and `### Fixed` sections as needed.
+e.g. `1.0.27.md`. The file starts with `## What's new in <version>`, then a short
+summary paragraph, then icon sections as needed (decision D-REL-RECOMP-STYLE):
+`### ✨ New Features`, `### 🔧 Improvements`, `### 🔄 Changed` and `### 🐛 Fixes`.
+Every line is a full sentence with the bold name first. The sections use `###`:
+the What's New window ends a version's notes at the next `#` or `##` heading.
+Versions up to 1.1.3 keep the older `### New` / `### Changed` / `### Fixed` form.
+
+The next release's lines are drafted in `DRAFT-next.md` (not a version, so the
+program ignores it). `RELEASING.md` at the repo root has the release steps.
 
 A release needs its file. The release workflow
 (`.github/workflows/release-exe.yml`) runs `tools/release_body.py <version>`
