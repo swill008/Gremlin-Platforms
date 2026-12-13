@@ -293,13 +293,6 @@ pub(crate) struct Ssm {
     windows: Arc<dyn WindowsApi>,
     /// Test mode's Windows side (`None` on the real layer): what `test.set_windows` and
     /// `test.set_scans` set, and the window's scans.
-    #[cfg_attr(
-        not(feature = "qt"),
-        allow(
-            dead_code,
-            reason = "read by the Qt shell's window; test.set_* next commit"
-        )
-    )]
     fakes: Option<fakes::Fakes>,
     tick: Arc<MainTick>,
     #[cfg(test)]
@@ -424,10 +417,6 @@ impl Ssm {
     }
 
     /// The fake Windows side while the mode is on the fakes (test mode, every cargo test).
-    #[cfg_attr(
-        not(feature = "qt"),
-        allow(dead_code, reason = "the Qt shell's window; test.set_* next commit")
-    )]
     pub(crate) fn fakes(&self) -> Option<&fakes::Fakes> {
         self.fakes.as_ref()
     }

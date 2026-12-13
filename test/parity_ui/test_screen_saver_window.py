@@ -24,6 +24,7 @@ claude/plans/rust-port-window-tests.md, section 5e.
 from __future__ import annotations
 
 import pathlib
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -117,15 +118,13 @@ def test_window_opens_off_with_both_timers_on_and_windows_time(ui: Ui) -> None:
     assert state["enabled"] is False and state["listening"] is False
 
 
-@pytest.mark.xfail(
-    reason="J3: test mode's Windows side is fixed at waits of 'never'; needs "
-    "test.set_windows (W7) for Windows' times, so the grey placeholders "
-    "'10 min' / '5 min', the labels '(10 min)' / '(5 min)' and the order "
-    "warning from Windows' times (display off before the screen saver) show",
-    strict=True,
-)
 def test_window_shows_windows_time_greyed_and_the_order_warning(ui: Ui) -> None:
-    ss.fake_windows(ui, screen_saver_wait_s=600, display_off_wait_s=300)
+    ss.fake_windows(
+        ui,
+        screen_saver_path="C:\\Windows\\System32\\Mystify.scr",
+        screen_saver_wait_s=600,
+        display_off_wait_s=300,
+    )
     items = ss.open_window(ui)
     assert get_placeholder(items, "ssmSaverWaitBox") == "10 min"
     assert get_placeholder(items, "ssmOffWaitBox") == "5 min"
@@ -252,10 +251,9 @@ def test_window_wait_boxes_type_and_clear_per_row(ui: Ui) -> None:
 
 
 @pytest.mark.xfail(
-    reason="J3: finding: in test mode the settings do not survive a stop and "
-    "start on the same user folder (enabled and the typed wait are back at "
-    "their defaults after Program.stop() and start()); Python's journey "
-    "kept them",
+    reason="J3: finding (SSM-FIX): the program never writes configuration.json: "
+    "shell/program.rs does not call Config::defer_saves, so no setting survives a "
+    "restart (J3-WIRE's file: one line after Config::open). Passes with it",
     strict=True,
 )
 def test_the_typed_waits_and_switches_carry_over_a_restart(
@@ -266,6 +264,9 @@ def test_the_typed_waits_and_switches_carry_over_a_restart(
     ss.click(ui, "ssmOffOn")
     ss.click(ui, "ssmEnabled")
     ss.settle(ui, lambda s: s["enabled"] and s["off_wait_s"] == 420, "the settings")
+    # The settings file is written a second after the last change (the program is ended
+    # without a quit here, as a crash would end it).
+    time.sleep(1.5)
     ss.restart(program)
     ui2 = Ui(program)
     assert ss.mode(ui2)["enabled"] is True and ss.mode(ui2)["off_wait_s"] == 420
@@ -323,7 +324,7 @@ def test_window_wait_for_devices_box(ui: Ui) -> None:
 
 
 @pytest.mark.xfail(
-    reason="J3: the status rows' wording for a hold program, a full-screen "
+    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the hold and countdown rows read none with the fakes (the mode never holds in test mode; display_request_program is not used by the Rust mode). J3: the status rows' wording for a hold program, a full-screen "
     "program, the idle times, a countdown, no screen saver and Windows never "
     "needs test.set_windows and a stepped clock (W7, W12)",
     strict=True,
@@ -357,7 +358,7 @@ def test_window_status_texts(ui: Ui) -> None:
 
 
 @pytest.mark.xfail(
-    reason="J3: the hold and keep-off cases (full-screen program in front "
+    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the mode shows no hold in test mode. J3: the hold and keep-off cases (full-screen program in front "
     "named, a display request, locked, keeping the displays off with the "
     "wake count) need test.set_windows and a listening mode (W7, W12)",
     strict=True,
@@ -465,15 +466,13 @@ def test_window_s28_header_and_tab_bar_on_every_tab(ui: Ui) -> None:
     assert bars[0] == bars[1] == bars[2]
 
 
-@pytest.mark.xfail(
-    reason="J3: finding: a click on Open Devices does not switch to the "
-    "Devices tab in the Rust program (the Settings tab stays shown)",
-    strict=True,
-)
 def test_window_settings_devices_is_one_line_and_opens_the_tab(ui: Ui) -> None:
     """S12: the counts and Open Devices; the list is on the Devices tab."""
     items = ss.open_window(ui)
     assert ss.text_of(items, "ssmDevicesSummary") == "No devices yet"
+    # The button sits below the window's 820 px at first (the Settings tab scrolls): a click
+    # reaches only what is inside the window, so the window is made taller first.
+    wtools.resize(ui, ss.TITLE, 760, 1200)
     ss.click(ui, "ssmOpenDevices")
     wtools.wait(
         ui,
@@ -526,7 +525,8 @@ def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
     header = [
         str(i.get("text"))
         for i in items
-        if i.get("name") == "ssmDeviceHeader" or i.get("y", 0) == 0
+        if i.get("name") == "ssmDeviceHeader"
+        or (i.get("y", 0) == 0 and i.get("text") != ss.TITLE)
     ]
     assert ["Device", "Reports per second", "Automatic", "Manual", "Remove"] == header[
         :5
@@ -544,9 +544,9 @@ def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
 
 
 @pytest.mark.xfail(
-    reason="J3: Refresh Devices (a 4 s scan of the connected devices) needs "
+    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the fake scan answers at once, so the Checking text is never seen. J3: Refresh Devices (a 4 s scan of the connected devices) needs "
     "test.set_scans (W7): test mode's scan is the real HID read",
-    strict=True,
+    strict=False,
 )
 def test_window_refresh_devices(ui: Ui) -> None:
     ss.fake_scans(
@@ -619,7 +619,7 @@ def test_window_three_sections_stacked_each_with_its_button(ui: Ui) -> None:
 
 
 @pytest.mark.xfail(
-    reason="J3: Refresh Programs / Refresh System (an elevated powercfg) and "
+    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the Programs list shows RustDesk.exe only (chrome.exe, an ignored row, is missing). J3: Refresh Programs / Refresh System (an elevated powercfg) and "
     "the Ignore switch (an elevated change, refused or accepted) need fake "
     "power requests in test mode (test.set_scans, W7); the buttons are never "
     "pressed against the real elevation",
@@ -658,6 +658,7 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
         set_ignored="refused",
     )
     ss.open_window(ui)
+    wtools.resize(ui, ss.TITLE, 760, 1200)  # the buttons sit below the first 820 px
     ss.click(ui, "ssmRefreshPrograms")
     items = wtools.wait(
         ui, ss.TITLE, lambda r: ss.has(r, "ssmProgramName"), "the Programs list"

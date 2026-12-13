@@ -95,10 +95,6 @@ fn number_arg(args: &Map<String, Value>, key: &str) -> Result<Option<f64>, CallE
 }
 
 impl FakeWindows {
-    #[allow(
-        dead_code,
-        reason = "registered as test.set_windows by the next commit"
-    )]
     /// `test.set_windows`: the named readings change, the others stay; answers all of them.
     pub(crate) fn set(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         const KEYS: [&str; 10] = [
@@ -270,7 +266,6 @@ fn request_rows(value: &Value) -> Result<Vec<ProgramRequest>, CallError> {
 }
 
 impl FakeScans {
-    #[allow(dead_code, reason = "registered as test.set_scans by the next commit")]
     /// `test.set_scans`: the named parts change, the others stay; answers the counts.
     pub(crate) fn set(&self, args: &Map<String, Value>) -> Result<Value, CallError> {
         const KEYS: [&str; 3] = ["devices", "requests", "set_ignored"];
@@ -357,10 +352,6 @@ impl FakeScans {
 #[derive(Clone)]
 pub(crate) struct Fakes {
     pub(crate) windows: Arc<FakeWindows>,
-    #[cfg_attr(
-        not(feature = "qt"),
-        allow(dead_code, reason = "read by the Qt shell's window and test.set_scans")
-    )]
     pub(crate) scans: Arc<FakeScans>,
 }
 
