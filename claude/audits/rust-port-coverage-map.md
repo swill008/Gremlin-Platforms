@@ -8,11 +8,11 @@ Scope: every `*.py` under `gremlin/` and `action_plugins/`, plus `joystick_greml
 
 | Status | Files |
 |---|---|
-| ported | 202 |
+| ported | 206 |
 | hybrid-only | 47 |
 | frozen test reference | 0 |
 | data side | 9 |
-| not ported / gap | 4 |
+| not ported / gap | 0 |
 | not needed | 6 |
 | **Total** | **268** |
 
@@ -24,10 +24,7 @@ Unverified rows: none left. 2 of the 26 first marked were handled by other agent
 
 | Python file | What is missing | Open items |
 |---|---|---|
-| `gremlin/trace_timing.py` | not ported / gap (checked 2026-12-13: core/src/trace.rs has only the TIMING channel and the Timing tick; nothing makes the per-hop stamps, the 10 s percentile summary or the stall line) | 01 S179 (spec); to confirm with the lead |
-| `gremlin/trace_watch.py` | not ported / gap (checked 2026-12-13: the 1 s out-of-step watch (axis read compared with the last raw value, vJoy read-back, quiet-spell line) has no Rust code; core/src/trace.rs keeps only the data it reads and the OUT OF STEP point) | 06 S87, 01 S150 |
-| `gremlin/ui/unknown_action_model.py` | not ported / gap (checked 2026-12-13: the editor page of an action of an unknown type has no Rust owner; `qml_file` has no entry for an unknown tag and nothing gives the `note` that qml/UnknownAction.qml shows) | 04 Q7 |
-| `gremlin/device_paths.py` | not ported / gap (the HID instance path owner does not exist; TMP-318) | TMP-318 (open); the hid_path trait is answered with "" in app/src/tester_wiring.rs |
+| none | (all four rows closed by batch 2, 2026-12-13: TRACE-GAPS, UNKNOWN-ACTION, DEV-PATHS; see the rows below) | |
 
 Not in this list but related, because the Python file is marked ported while a part of it is open: `gremlin/auto_mapping_tool.py` (the mapper run, TMP-83), `gremlin/profile_switch.py` (TMP-760), `gremlin/mode_manager.py` and `gremlin/mode_delete.py` (TMP-661), `gremlin/edits.py` and `gremlin/logical_device.py` (R20), `gremlin/trace_watch.py`, `gremlin/modules/device_class.py` (the `devices` control call, D95). See their rows.
 
@@ -40,7 +37,7 @@ Now proved:
 | Python file | Proof |
 |---|---|
 | `gremlin/error.py` | `core::error::parity_tests` (classes, text, the vJoy family) |
-| `gremlin/log_level.py` | `ui::diagnostics_window::parity_tests` (`normalize_level`); the copy in `app/src/logs.rs` (`normalize_level`) is not covered by it and has no parity test |
+| `gremlin/log_level.py` | `ui::diagnostics_window::parity_tests` (`normalize_level`); the copy in `app/src/logs.rs` was deleted by LOGS-DUP (2026-12-13, fu21-logsdup): `app::logs` calls the `ui` owner, one owner |
 | `gremlin/util.py` | `core::action_write::parity_tests` (`parse_bool`), `actions::math::parity_tests` (`clamp`), `core::updater::parity_tests` (`version_from_tag`), `core::modules::parity_tests` (center calibration) |
 | `gremlin/modules/device_class.py` | `core::fingerprint::parity_tests` (`device_kind`) |
 | `gremlin/common.py` | `core::pytext::parity_tests` and `ui::binding_pages::keyboard_layout::parity_tests` (`natural_key`), `core::references::parity_tests` (`input_to_ui_string`) |
@@ -50,7 +47,7 @@ Still none found:
 
 | Python file | Note |
 |---|---|
-| `gremlin/ui/unknown_action_model.py` | a gap, not a parity question: the Rust owner does not exist (see the gap table). PARITY's `action_feedback::parity_tests` covers `unknown_action.unknown_note`, a different file. |
+| `gremlin/ui/unknown_action_model.py` | ported by UNKNOWN-ACTION (2026-12-13, fu21-unknownact; `UnknownActionModel`, `qml_file` entry). PARITY's `action_feedback::parity_tests` covers `unknown_action.unknown_note`, a different file. |
 
 ### Parity proof: Rust unit tests only (weaker, J3 checklist item 3)
 
@@ -63,10 +60,10 @@ All 26 rows first marked "unverified" were rechecked by MAP-VERIFY on 2026-12-13
 | Python file | Result | What was checked |
 |---|---|---|
 | `gremlin/error.py` | confirmed (one difference noted) | the nine classes against the `GremlinError` variants; Python's log-on-construction and `quiet()` have no Rust twin |
-| `gremlin/log_level.py` | confirmed | `normalize_level`, level map, Off rule, `reassert` against log_feed.rs and app/src/logs.rs |
+| `gremlin/log_level.py` | confirmed | `normalize_level`, level map, Off rule, `reassert` against log_feed.rs; the app/src/logs.rs copy is deleted (LOGS-DUP), one owner |
 | `gremlin/threads.py` | confirmed | `start`, `running`, `shutdown` against core/src/threads.rs; `main_call`, `assert_main` located |
-| `gremlin/trace_timing.py` | confirmed gap | nothing in native/crates makes the hop stamps, summary or stall line; spec S179 |
-| `gremlin/trace_watch.py` | corrected: ported to not ported / gap | no Rust code runs the out-of-step watch; modules.rs:3872 is a test of another thing |
+| `gremlin/trace_timing.py` | confirmed gap; closed by TRACE-GAPS (2026-12-13): ported | nothing in native/crates makes the hop stamps, summary or stall line; spec S179 |
+| `gremlin/trace_watch.py` | corrected: ported to not ported / gap; closed by TRACE-GAPS (2026-12-13): ported | no Rust code runs the out-of-step watch; modules.rs:3872 is a test of another thing |
 | `gremlin/util.py` | confirmed (by function list; bodies of the calibration, folder and path helpers not compared) | each of the 48 `def`s looked up for an owner |
 | `gremlin/validate.py` | closed by TEST-RULES | ported as test support (core/src/rules.rs, `rules_check` at the engine's shutdown in tests) |
 | `gremlin/ui/model_factory.py` | corrected: hybrid-only to ported, owner named | C++ `ModelFactory.create` against Python `create`, `make`, `_props_from_js` |
@@ -80,7 +77,7 @@ All 26 rows first marked "unverified" were rechecked by MAP-VERIFY on 2026-12-13
 | `gremlin/base_classes.py` | confirmed | every `def` looked up; `is_unfinished` and the left-out line read in wiring.rs |
 | `gremlin/types.py` | confirmed | 19 classes: 16 with a Rust twin, 3 unused in Python (`AxisNames`, `DeviceType`, `ValueRange`) |
 | `gremlin/common.py` | corrected: owner paths | `natural_key` in pytext.rs, `input_to_ui_string` in references.rs |
-| `gremlin/ui/unknown_action_model.py` | corrected: ported to not ported / gap | `qml_file` has no unknown-tag entry; nothing supplies the `note` property |
+| `gremlin/ui/unknown_action_model.py` | corrected: ported to not ported / gap; closed by UNKNOWN-ACTION (2026-12-13): ported | `qml_file` has no unknown-tag entry; nothing supplies the `note` property |
 | `gremlin/ui/action_models.py` | corrected: hybrid-only to ported, owner named | Python tag table against `qml_file` and registry.rs |
 | `gremlin/ui/util.py` | corrected: owner paths (`MacroRecorder` in ui/src/action_editors/macro.rs) | all nine functions and the recorder found |
 | `gremlin/fsm.py` | confirmed | transition tables of double_tap, smart_toggle, tempo, hat_buttons against the Rust `perform` functions |
@@ -120,7 +117,7 @@ Sources read, all named files: `claude/program-map/01` to `14` (section 2 file l
 | `gremlin/health.py` (345) | core/src/health.rs, ui/src/backends/health.rs, ui/src/health_model.rs, ui/src/health_window.rs | ported | core/src/health/testdata (2 files) and tests; ui/src/backends/health/tests.rs | TMP-10, TMP-90 (stand-in open profile) |
 | `gremlin/log_feed.py` (165) | core/src/log_feed.rs, ui/src/backends/live_log.rs | ported | test/golden_files/log_feed_expected.json, test/golden_files/live_log_backend_expected.json; core/src/log_feed/tests.rs | D75, D76 |
 | `gremlin/log_file.py` (87) | core/src/log_file.rs, core/src/log.rs (facade ui/src/facade/log_file.rs) | hybrid-only (Python facade over the Rust owner) | Rust unit tests in core/src/log_file.rs; no Python golden found (unverified) | TMP-33, TMP-34 |
-| `gremlin/log_level.py` (69) | core/src/log_feed.rs (`apply_level`, `level_number`), app/src/logs.rs (`normalize_level`, `LEVEL_NAMES`), core/src/settings_registry/table.rs | ported (checked 2026-12-13: `normalize_level`, `_LEVEL_MAP`, Off keeping errors in the system log, file levels following, feed `reassert` read side by side) | none found as its own test | none |
+| `gremlin/log_level.py` (69) | core/src/log_feed.rs (`apply_level`, `level_number`), app/src/logs.rs (its `normalize_level` copy and `LEVEL_NAMES` were deleted by LOGS-DUP, 2026-12-13: one owner, `ui::diagnostics_window`), core/src/settings_registry/table.rs | ported (checked 2026-12-13: `normalize_level`, `_LEVEL_MAP`, Off keeping errors in the system log, file levels following, feed `reassert` read side by side) | none found as its own test | none |
 | `gremlin/log_once.py` (36) | actions/src/log_once.rs, core/src/run_scope.rs (`kept_until_next_run`) | ported | core `run_scope::tests::kept_values_survive_stop_and_drop_at_run_start` | D70 (sound host warnings) |
 | `gremlin/notice.py` (99) | core/src/notices.rs, core/src/notices/hub.rs | ported | test/golden_files/notice_order.json; core/src/notices/tests.rs | none |
 | `gremlin/qt_log.py` (240) | app/src/shell/qt_log.rs, os_win/src/stderr_pipe.rs | ported | os_win/src/stderr_pipe/tests.rs; app/src/shell/tests.rs | none |
@@ -133,8 +130,8 @@ Sources read, all named files: `claude/program-map/01` to `14` (section 2 file l
 | `gremlin/threads.py` (630) | core/src/threads.rs (`start`, `timer`, `repeat`, `running`, `shutdown`), app/src/runtime/main_jobs.rs (`main_call`), app/src/viewer_world.rs (`assert_main`) | ported (checked 2026-12-13: `start`, `running` and `shutdown` read side by side: PREFIX name, stop request per thread, one time limit, "Still running after N s" line; `main_call` and `assert_main` found in the named files) | core threads unit tests (bounded waits); no Python golden found | ERR-TEXT removed |
 | `gremlin/trace.py` (1581) | core/src/trace.rs, ui/src/backends/trace.rs | ported | core/src/trace.rs tests; test/golden_files/trace_backend_expected.json (UI side); frozen_trace_model.py | page 14 s10 RUST-TRACE-CALLER-HOOKS (narrowed) |
 | `gremlin/trace_targets.py` (76) | app/src/trace_targets.rs | ported | app unit tests in trace_targets.rs; no golden found | none |
-| `gremlin/trace_timing.py` (377) | core/src/trace.rs has only the TIMING channel and the Timing tick (`timing`, `timing_on`, `timing_ticked`) | not ported / gap (checked 2026-12-13: no Rust code makes the per-hop stamps, the 10 s percentile summary or the stall line; the settings key exists, nothing writes TIMING lines; spec page 01 S179) | none found | 01 S179 (spec, built in Python 2026-11-19); to confirm with the lead |
-| `gremlin/trace_watch.py` (266) | none: core/src/trace.rs keeps the data the watch reads (`last_raw`, `last_written`, the `OUT_OF_STEP` point) but no Rust code runs the 1 s loop | not ported / gap (checked 2026-12-13: `git grep` for the watch's tolerances, grace time, quiet-spell text and vJoy read-back loop finds nothing in native/crates; core/src/modules.rs:3872 is a test about Stop's rest, not the watch; the earlier owner claim was wrong; app/src/shell/program.rs starts `hidhide_watch` on trace changes but not this one) | none found | 06 S87 and 01 S150 (out-of-step watch, page 06 section 2) |
+| `gremlin/trace_timing.py` (377) | core/src/trace.rs has only the TIMING channel and the Timing tick (`timing`, `timing_on`, `timing_ticked`) | ported (TRACE-GAPS, 2026-12-13, fu21-tracegaps: `core::trace_timing`, 8 tests with text goldens made by Python; wired by TRACE-WIRE, batch 3) | see the batch-2 row on page 14 | 01 S179 (spec, built in Python 2026-11-19); to confirm with the lead |
+| `gremlin/trace_watch.py` (266) | none: core/src/trace.rs keeps the data the watch reads (`last_raw`, `last_written`, the `OUT_OF_STEP` point) but no Rust code runs the 1 s loop | ported (TRACE-GAPS, 2026-12-13, fu21-tracegaps: `core::trace_watch` `Watch`; wired by TRACE-WIRE, batch 3) | see the batch-2 row on page 14 | 06 S87 and 01 S150 (out-of-step watch, page 06 section 2) |
 | `gremlin/ui/__init__.py` (3) | none (package marker, 3 lines) | not needed (empty package marker) | n/a | none |
 | `gremlin/ui/backend.py` (871) | ui/src/backend_model.rs, ui/src/backends/main_backend.rs, ui/src/main_window/backend.rs | hybrid-only (Python face of the Rust Backend) | test/golden_files/main_backend_expected.json, test/golden_files/edit_lock_expected.json; smoke 2 (Device Bindings, Run) | TMP-6, TMP-41, TMP-8; TMP-83 |
 | `gremlin/ui/backend_host.py` (350) | ui/src/backends/main_backend.rs, app/src/main_window.rs | hybrid-only (delete list A) | test/golden_files/main_backend_expected.json | TMP-42 |
@@ -173,7 +170,7 @@ Sources read, all named files: `claude/program-map/01` to `14` (section 2 file l
 | `gremlin/device_helper_protocol.py` (106) | core/src/device_helper_protocol.rs, helper/src/protocol.rs | ported | test/golden_files/helper_vectors.json; helper/tests/vectors.rs, session.rs | none |
 | `gremlin/device_helpers.py` (142) | ui/src/input_listener/significance.rs (`Significance`, used by relay and window) | ported | ui/src/input_listener tests; no Python golden found (unverified) | TMP-810 removed |
 | `gremlin/device_initialization.py` (657) | app/src/runtime/devices.rs, app/src/runtime/device_env.rs | ported | test/golden_files/device_init_expected.json | TMP-39 (dead_code allows on readers), RUST-DRV-NO-DLL-TEST closed |
-| `gremlin/device_paths.py` (173) | none: `hid_path` is a trait (drivers/src/hidhide_watch.rs, app/src/tester_wiring.rs) and the app answers "" | not ported / gap (the HID instance path owner does not exist; TMP-318) | none found | TMP-318 (open); the hid_path trait is answered with "" in app/src/tester_wiring.rs |
+| `gremlin/device_paths.py` (173) | none: `hid_path` is a trait (drivers/src/hidhide_watch.rs, app/src/tester_wiring.rs) and the app answers "" | ported (DEV-PATHS, 2026-12-13, fu21-devpaths: `drivers::device_paths::{hid_instance, instance_id}` and `OutputModule::xbox_slot`; golden `test/golden_files/device_paths_expected.json`; TMP-318 removed) | see the batch-2 row on page 14 | TMP-318 (open); the hid_path trait is answered with "" in app/src/tester_wiring.rs |
 | `gremlin/device_reset.py` (455) | os_win/src/device_reset.rs (+ report.rs), ui/src/reset_devices_model.rs | ported | test/golden_files/device_reset_expected.json, test/golden_files/reset_devices_backend.json; os_win/src/device_reset/tests.rs | TMP-96, TMP-94 (removed); R4 removed |
 | `gremlin/device_reset_log.py` (90) | os_win/src/device_reset/report.rs | ported | os_win/src/device_reset/tests.rs; test/golden_files/device_reset_expected.json | TMP-94 (removed) |
 | `gremlin/driver_jobs.py` (580) | helper/src/jobs.rs, helper/src/runner.rs, helper/src/serve.rs | ported | test/golden_files/helper_vectors.json; helper/tests/{vectors,session,log_format,real_runner_guard}.rs | none |
@@ -266,7 +263,7 @@ Sources read, all named files: `claude/program-map/01` to `14` (section 2 file l
 | `gremlin/types.py` (867) | core/src/event.rs (`InputType`, `HatDirection`, `AxisButtonDirection`, `ModeType`, `Event`, `Value`), actions/src/props.rs (`PropertyType`, `ActionActivationMode`, `Point2D`), core/src/pytext.rs, actions/src/condition.rs (`LogicalOperator`, `ConditionType`), core/src/action_tree.rs (`DataInsertionMode`), core/src/profile_model/validity.rs (`DataCreationMode`) | ported (checked 2026-12-13: all 19 classes looked up; 16 have a Rust twin; `AxisNames`, `DeviceType` and `ValueRange` are used by no other Python file, so they are dead code and need no Rust twin; `Event.osc_address` is noted as not ported yet in core/src/event.rs:228) | golden profile files cover the enum names | none |
 | `gremlin/ui/action_model.py` (472) | ui/src/action_editors/base.rs, ui/src/action_editors.rs | ported | ui/src/action_editors/testdata/base_golden.json (gen_base.py) | none |
 | `gremlin/ui/profile.py` (1545) | ui/src/profile_qml.rs (+ action_tree, bindings, buttons, modes, selection, settings), ui/src/profile_qml_model.rs | ported | test/golden_files/profile_qml_expected.json; smoke 2 (Device Bindings) | D32, D33, D82; TMP-83 (Gremlin.Profile port installed by J3-OWN3; smoke 2 still logs the TODO line at start) |
-| `gremlin/ui/unknown_action_model.py` (31) | none: ui/src/action_editor_backend.rs only gives the title "Unknown Action" (`display_name`); `qml_file(tag)` has no entry for an unknown tag, so `qmlPath` answers a key error and nothing gives the `note` property that qml/UnknownAction.qml reads | not ported / gap (checked 2026-12-13: the editor page of an action of an unknown type (a note, 04 Q7) has no Rust owner; the warning text itself is in actions/src/action_feedback.rs) | none found | 04 Q7 (page note for an unknown action) |
+| `gremlin/ui/unknown_action_model.py` (31) | none: ui/src/action_editor_backend.rs only gives the title "Unknown Action" (`display_name`); `qml_file(tag)` has no entry for an unknown tag, so `qmlPath` answers a key error and nothing gives the `note` property that qml/UnknownAction.qml reads | ported (UNKNOWN-ACTION, 2026-12-13, fu21-unknownact: `UnknownActionModel` in ui, `qml_file` entry for an unknown tag, the `note` property) | none found | 04 Q7 (page note for an unknown action) |
 | `gremlin/unknown_action.py` (132) | core/src/profile_model/validity.rs, core/src/action_tree.rs, actions/src/action_feedback.rs | ported | core profile_model tests; golden profile `actions_all.xml` | none |
 | `gremlin/usages.py` (398) | core/src/usages.rs (+ usages/actions.rs) | ported | core/src/usages testdata (4 files) and tests | none |
 | `gremlin/user_script.py` (2021) | scripting/src/{variables,decorators,services,plugins,macros,key,io,proxies}.rs, app/src/scripts.rs, core/src/profile_model/scripts.rs | ported | test/golden_files/script_api.json, test/golden_files/script_host_parts.json, test/golden_files/scripts_owner_expected.json; scripting/tests/services.rs; smoke 2 section 4 (Scripts page) | D87, D88, D106, R12 (script host partial parts), RUST-SCRIPT-HOST-PARTIAL; TMP-35 (osc files in `scripts`) |
