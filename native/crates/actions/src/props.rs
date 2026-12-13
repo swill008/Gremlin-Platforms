@@ -8,7 +8,7 @@ use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{HatDirection, InputValue};
 use gremlin_core::profile_xml::{parse_py_float, Element};
 
-pub(crate) fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
+pub fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
     element
         .elements()
         .filter(|e| e.tag == "property")
@@ -77,12 +77,12 @@ pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
 }
 
 /// `PropertyType.String`: an empty value is "".
-pub(crate) fn read_string(element: &Element, name: &str) -> Result<String> {
+pub fn read_string(element: &Element, name: &str) -> Result<String> {
     Ok(value_of(element, name, &["string"])?.unwrap_or_default())
 }
 
 /// `PropertyType.Int` (`int(text)`).
-pub(crate) fn read_int(element: &Element, name: &str) -> Result<i64> {
+pub fn read_int(element: &Element, name: &str) -> Result<i64> {
     let text = value_of(element, name, &["int"])?;
     text.as_deref()
         .and_then(|t| t.trim().parse().ok())
@@ -90,7 +90,7 @@ pub(crate) fn read_int(element: &Element, name: &str) -> Result<i64> {
 }
 
 /// `PropertyType.Float` (`float(text)`).
-pub(crate) fn read_float(element: &Element, name: &str) -> Result<f64> {
+pub fn read_float(element: &Element, name: &str) -> Result<f64> {
     let text = value_of(element, name, &["float"])?;
     text.as_deref()
         .and_then(parse_py_float)
@@ -98,7 +98,7 @@ pub(crate) fn read_float(element: &Element, name: &str) -> Result<f64> {
 }
 
 /// `PropertyType.Bool` (`util.parse_bool(text, False)`): an empty value is False.
-pub(crate) fn read_bool(element: &Element, name: &str) -> Result<bool> {
+pub fn read_bool(element: &Element, name: &str) -> Result<bool> {
     let text = value_of(element, name, &["bool"])?;
     let Some(t) = text.as_deref() else {
         return Ok(false);
@@ -118,7 +118,7 @@ pub(crate) fn read_bool(element: &Element, name: &str) -> Result<bool> {
 }
 
 /// A property of one of the given types as text (`input_type`, `axis_mode`, ...).
-pub(crate) fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
+pub fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
     let text = value_of(element, name, &[kind])?;
     text.ok_or_else(|| failed(&None, kind))
 }
