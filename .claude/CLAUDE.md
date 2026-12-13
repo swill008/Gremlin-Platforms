@@ -183,7 +183,9 @@ Every piece of work, not only big batches:
      about 3-5 branches are done, one batch builder merges them, builds
      once in a warm reused folder (`E:\RustBuild\j3` plus one spare;
      never a new folder per agent), builds every program file (main
-     program, Device Helper, gremlin-ctl, Input Tester), runs the full
+     program, Device Helper, gremlin-ctl, Input Tester) and copies them
+     with their .pdb symbol files into that batch's own folder (a later
+     build overwrites the build folder's copies), runs the full
      suites and lint once,
      and runs any new test that compiles on the old code against the
      pre-merge commit (the old-code proof). Failures go back to the
