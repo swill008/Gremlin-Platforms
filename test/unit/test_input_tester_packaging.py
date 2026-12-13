@@ -128,7 +128,7 @@ def test_release_workflow_checks_the_tester_was_built() -> None:
     workflow = (_ROOT / ".github" / "workflows" / "release-exe.yml").read_text(
         encoding="utf-8"
     )
-    build = workflow.index("pyinstaller -y --clean joystick_gremlin.spec")
+    build = workflow.index("tools/package_native.py")
     check = workflow.index('"Gremlin Input Tester.exe"')
     assert build < check < workflow.index("Pack portable zip")
     assert "throw" in workflow[check:workflow.index("Pack portable zip")]

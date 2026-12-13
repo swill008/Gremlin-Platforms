@@ -267,6 +267,13 @@ jobs:
           QMAKE: C:/Qt/6.11.2/msvc2022_64/bin/qmake.exe
         run: cargo clippy -p gremlin_ui -p gremlin_ui_shim --features gremlin_ui/qt --all-targets --locked -- -D warnings
 
+      # The program that ships: gremlin_app with the Qt side (and the Input Tester) is compiled
+      # and linted here, so a break shows before a release (packaging check item 29).
+      - name: Clippy (the program with Qt)
+        env:
+          QMAKE: C:/Qt/6.11.2/msvc2022_64/bin/qmake.exe
+        run: cargo clippy -p gremlin_app -p gremlin_input_tester --features gremlin_app/qt,gremlin_input_tester/qt --all-targets --locked -- -D warnings
+
       - name: Tests (Qt UI crates)
         env:
           QMAKE: C:/Qt/6.11.2/msvc2022_64/bin/qmake.exe
@@ -282,3 +289,65 @@ jobs:
       - name: Licences, advisories and sources
         working-directory: native
         run: cargo deny --all-features check licenses advisories bans sources
+
+  # The program folder (tools/package_native.py), built on every push so a packaging break
+  # shows on the pull request, not at release time (packaging plan section 4). Build only:
+  # nothing is installed or published. The .pdb files are kept for the minidump.
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GREMLIN_OFFLINE: "1"
+      CARGO_TERM_COLOR: never
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      - name: Point PyO3 at that Python
+        shell: pwsh
+        run: echo "PYO3_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> $env:GITHUB_ENV
+
+      - name: Install the Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.100.1"
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: C:/Qt/6.11.2
+          key: qt-6.11.2-msvc2022_64-v2
+
+      - name: Get Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: python tools/qt_fetch.py --version 6.11.2 --out C:/Qt
+
+      - name: Build the program folder
+        run: python tools/package_native.py --out build/package --pdb-dir build/pdb
+
+      # The folder passes the same check as the unit tests' fake build (required files,
+      # Python and Qt allow-lists, one Qt, exe subsystem and resources, runtime toolset).
+      - name: Check the built folder
+        env:
+          GREMLIN_PACKAGE_DIR: build/package
+        run: python -m pip install pytest && python -m pytest --noconftest test/unit/test_package_manifest.py -q -p no:cacheprovider
+
+      - name: Keep the symbols (.pdb)
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-pdb
+          path: build/pdb/*.pdb
+          if-no-files-found: error
+          retention-days: 14

@@ -9,6 +9,7 @@ import hashlib
 import importlib.util
 import io
 import pathlib
+import re
 import sys
 from collections.abc import Callable
 from typing import IO
@@ -149,16 +150,21 @@ def test_pins_agree_with_gremlin_drivers() -> None:
         assert info.sha256 == pin.sha256
 
 
-def test_vcredist_pin_agrees_with_gremlin_drivers_runtime() -> None:
-    drivers = pytest.importorskip("gremlin.drivers")
-    if not hasattr(drivers, "RUNTIME"):
-        pytest.skip("gremlin.drivers.RUNTIME is not added yet (agent CORE3)")
+def test_vcredist_pin_agrees_with_the_installer() -> None:
+    # The Rust program holds no runtime constant: this pin is the one source, and the
+    # installer's defines must equal it (gremlin/drivers.py is frozen Python).
     pin = next(p for p in fd.PINS if p.key == "vcredist")
-    assert drivers.RUNTIME.key == "vcredist"
-    assert drivers.RUNTIME.bundled_file == pin.file
-    assert drivers.RUNTIME.sha256 == pin.sha256
-    assert pin.size == 25_635_768
-    assert "vcredist" not in drivers.DRIVERS
+    iss = (_ROOT / "installer" / "gremlin_platforms.iss").read_text(encoding="utf-8")
+
+    def define(name: str) -> str:
+        found = re.search(rf'^#define {name} "([^"]*)"', iss, re.M)
+        assert found, name
+        return found.group(1)
+
+    assert define("RuntimeFile") == pin.file
+    assert define("RuntimeSha256") == pin.sha256
+    assert define("RuntimeBundled") == fd.VCREDIST_VERSION
+    assert pin.size == 18_863_152
 
 
 def test_build_script_requires_every_pinned_file() -> None:

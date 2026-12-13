@@ -1,0 +1,410 @@
+11:56:46.746 monitor keep-off test, up to 45 min; touch the keyboard or mouse to end it
+11:56:46.746 Windows: display ON
+11:56:46.747 power off sent (Windows woke them without input, #1)
+11:56:48.061 Windows: display OFF
+11:56:48.132 Windows: display ON
+11:56:48.300 power off sent (Windows woke them without input, #2)
+11:56:49.754 Windows: display OFF
+11:56:49.820 power off sent (start)
+11:56:49.822 Windows: display ON
+11:56:51.061 Windows: display OFF
+11:56:51.377 Windows: display ON
+11:56:51.593 power off sent (Windows woke them without input, #4)
+11:56:52.913 Windows: display OFF
+11:56:52.920 Windows: display ON
+11:56:52.925 power off sent (Windows woke them without input, #5)
+11:56:54.116 Windows: display OFF
+11:56:54.434 Windows: display ON
+11:56:54.436 power off sent (Windows woke them without input, #6)
+11:56:55.877 Windows: display OFF
+11:56:55.896 Windows: display ON
+11:56:55.903 power off sent (Windows woke them without input, #7)
+11:56:57.429 Windows: display OFF
+11:56:57.456 Windows: display ON
+11:56:57.463 power off sent (Windows woke them without input, #8)
+11:56:58.982 Windows: display OFF
+11:56:59.006 Windows: display ON
+11:56:59.009 power off sent (Windows woke them without input, #9)
+11:57:00.236 Windows: display OFF
+11:57:00.557 Windows: display ON
+11:57:00.561 power off sent (Windows woke them without input, #10)
+11:57:02.094 Windows: display OFF
+11:57:02.099 Windows: display ON
+11:57:02.101 power off sent (Windows woke them without input, #11)
+11:57:03.558 Windows: display OFF
+11:57:03.577 Windows: display ON
+11:57:03.580 power off sent (Windows woke them without input, #12)
+11:57:04.850 Windows: display OFF
+11:57:04.879 Windows: display ON
+11:57:04.880 power off sent (Windows woke them without input, #13)
+11:57:05.845 Windows: display OFF
+11:57:06.161 Windows: display ON
+11:57:06.165 power off sent (Windows woke them without input, #14)
+11:57:07.694 Windows: display OFF
+11:57:07.702 Windows: display ON
+11:57:07.705 power off sent (Windows woke them without input, #15)
+11:57:09.223 Windows: display OFF
+11:57:09.292 Windows: display ON
+11:57:09.293 power off sent (Windows woke them without input, #16)
+11:57:10.793 Windows: display OFF
+11:57:10.830 Windows: display ON
+11:57:10.836 power off sent (Windows woke them without input, #17)
+11:57:11.596 Windows: display OFF
+11:57:12.571 Windows: display ON
+11:57:12.573 power off sent (Windows woke them without input, #18)
+11:57:13.882 Windows: display OFF
+11:57:13.904 Windows: display ON
+11:57:13.905 power off sent (Windows woke them without input, #19)
+11:57:15.153 Windows: display OFF
+11:57:15.179 Windows: display ON
+11:57:15.180 power off sent (Windows woke them without input, #20)
+11:57:16.672 Windows: display OFF
+11:57:16.696 Windows: display ON
+11:57:16.698 power off sent (Windows woke them without input, #21)
+11:57:18.256 Windows: display OFF
+11:57:18.288 Windows: display ON
+11:57:18.290 power off sent (Windows woke them without input, #22)
+11:57:19.804 Windows: display OFF
+11:57:19.834 Windows: display ON
+11:57:19.837 power off sent (Windows woke them without input, #23)
+11:57:21.359 Windows: display OFF
+11:57:21.435 Windows: display ON
+11:57:21.599 power off sent (Windows woke them without input, #24)
+11:57:22.917 Windows: display OFF
+11:57:22.941 Windows: display ON
+11:57:22.946 power off sent (Windows woke them without input, #25)
+11:57:24.454 Windows: display OFF
+11:57:24.475 Windows: display ON
+11:57:24.478 power off sent (Windows woke them without input, #26)
+11:57:25.723 Windows: display OFF
+11:57:25.732 Windows: display ON
+11:57:25.766 power off sent (Windows woke them without input, #27)
+11:57:27.245 Windows: display OFF
+11:57:27.270 Windows: display ON
+11:57:27.273 power off sent (Windows woke them without input, #28)
+11:57:28.824 Windows: display OFF
+11:57:28.845 Windows: display ON
+11:57:28.846 power off sent (Windows woke them without input, #29)
+11:57:30.346 Windows: display OFF
+11:57:30.374 Windows: display ON
+11:57:30.377 power off sent (Windows woke them without input, #30)
+11:57:31.906 Windows: display OFF
+11:57:31.927 Windows: display ON
+11:57:31.931 power off sent (Windows woke them without input, #31)
+11:57:33.163 Windows: display OFF
+11:57:33.172 Windows: display ON
+11:57:33.173 power off sent (Windows woke them without input, #32)
+11:57:34.675 Windows: display OFF
+11:57:34.705 Windows: display ON
+11:57:34.742 power off sent (Windows woke them without input, #33)
+11:57:35.493 Windows: display OFF
+11:57:36.274 Windows: display ON
+11:57:36.280 power off sent (Windows woke them without input, #34)
+11:57:37.823 Windows: display OFF
+11:57:37.874 Windows: display ON
+11:57:37.876 power off sent (Windows woke them without input, #35)
+11:57:39.355 Windows: display OFF
+11:57:39.405 Windows: display ON
+11:57:39.595 power off sent (Windows woke them without input, #36)
+11:57:40.910 Windows: display OFF
+11:57:40.943 Windows: display ON
+11:57:40.945 power off sent (Windows woke them without input, #37)
+11:57:42.418 Windows: display OFF
+11:57:42.423 Windows: display ON
+11:57:42.426 power off sent (Windows woke them without input, #38)
+11:57:43.889 Windows: display OFF
+11:57:43.905 Windows: display ON
+11:57:43.909 power off sent (Windows woke them without input, #39)
+11:57:45.341 Windows: display OFF
+11:57:45.359 Windows: display ON
+11:57:45.366 power off sent (Windows woke them without input, #40)
+11:57:46.908 Windows: display OFF
+11:57:46.926 Windows: display ON
+11:57:46.930 power off sent (Windows woke them without input, #41)
+11:57:48.140 Windows: display OFF
+11:57:48.459 Windows: display ON
+11:57:48.463 power off sent (Windows woke them without input, #42)
+11:57:49.740 Windows: display OFF
+11:57:49.754 Windows: display ON
+11:57:49.758 power off sent (Windows woke them without input, #43)
+11:57:51.264 Windows: display OFF
+11:57:51.329 Windows: display ON
+11:57:51.332 power off sent (Windows woke them without input, #44)
+11:57:52.778 Windows: display OFF
+11:57:52.793 Windows: display ON
+11:57:52.797 power off sent (Windows woke them without input, #45)
+11:57:54.291 Windows: display OFF
+11:57:54.310 Windows: display ON
+11:57:54.312 power off sent (Windows woke them without input, #46)
+11:57:55.065 Windows: display OFF
+11:57:55.836 Windows: display ON
+11:57:55.842 power off sent (Windows woke them without input, #47)
+11:57:57.038 Windows: display OFF
+11:57:57.365 Windows: display ON
+11:57:57.367 power off sent (Windows woke them without input, #48)
+11:57:58.874 Windows: display OFF
+11:57:58.885 Windows: display ON
+11:57:59.074 power off sent (Windows woke them without input, #49)
+11:58:00.456 Windows: display OFF
+11:58:00.527 Windows: display ON
+11:58:00.532 power off sent (Windows woke them without input, #50)
+11:58:01.998 Windows: display OFF
+11:58:02.034 Windows: display ON
+11:58:02.038 power off sent (Windows woke them without input, #51)
+11:58:03.286 Windows: display OFF
+11:58:03.307 Windows: display ON
+11:58:03.310 power off sent (Windows woke them without input, #52)
+11:58:04.819 Windows: display OFF
+11:58:04.884 Windows: display ON
+11:58:04.885 power off sent (Windows woke them without input, #53)
+11:58:06.362 Windows: display OFF
+11:58:06.381 Windows: display ON
+11:58:06.385 power off sent (Windows woke them without input, #54)
+11:58:07.882 Windows: display OFF
+11:58:07.907 Windows: display ON
+11:58:07.913 power off sent (Windows woke them without input, #55)
+11:58:09.452 Windows: display OFF
+11:58:09.481 Windows: display ON
+11:58:09.483 power off sent (Windows woke them without input, #56)
+11:58:10.979 Windows: display OFF
+11:58:11.041 Windows: display ON
+11:58:11.043 power off sent (Windows woke them without input, #57)
+11:58:12.519 Windows: display OFF
+11:58:12.739 Windows: display ON
+11:58:12.741 power off sent (Windows woke them without input, #58)
+11:58:14.210 Windows: display OFF
+11:58:14.235 Windows: display ON
+11:58:14.238 power off sent (Windows woke them without input, #59)
+11:58:15.008 Windows: display OFF
+11:58:15.782 Windows: display ON
+11:58:15.792 power off sent (Windows woke them without input, #60)
+11:58:17.342 Windows: display OFF
+11:58:17.376 Windows: display ON
+11:58:17.381 power off sent (Windows woke them without input, #61)
+11:58:18.903 Windows: display OFF
+11:58:18.930 Windows: display ON
+11:58:18.958 power off sent (Windows woke them without input, #62)
+11:58:20.405 Windows: display OFF
+11:58:20.432 Windows: display ON
+11:58:20.439 power off sent (Windows woke them without input, #63)
+11:58:21.946 Windows: display OFF
+11:58:21.966 Windows: display ON
+11:58:21.971 power off sent (Windows woke them without input, #64)
+11:58:23.488 Windows: display OFF
+11:58:23.517 Windows: display ON
+11:58:23.518 power off sent (Windows woke them without input, #65)
+11:58:25.023 Windows: display OFF
+11:58:25.242 Windows: display ON
+11:58:25.246 power off sent (Windows woke them without input, #66)
+11:58:26.657 Windows: display OFF
+11:58:26.688 Windows: display ON
+11:58:26.747 power off sent (Windows woke them without input, #67)
+11:58:28.210 Windows: display OFF
+11:58:28.230 Windows: display ON
+11:58:28.231 power off sent (Windows woke them without input, #68)
+11:58:29.185 Windows: display OFF
+11:58:29.506 Windows: display ON
+11:58:29.511 power off sent (Windows woke them without input, #69)
+11:58:31.022 Windows: display OFF
+11:58:31.042 Windows: display ON
+11:58:31.046 power off sent (Windows woke them without input, #70)
+11:58:32.001 Windows: display OFF
+11:58:32.320 Windows: display ON
+11:58:32.349 power off sent (Windows woke them without input, #71)
+11:58:33.097 Windows: display OFF
+11:58:33.877 Windows: display ON
+11:58:33.880 power off sent (Windows woke them without input, #72)
+11:58:35.390 Windows: display OFF
+11:58:35.415 Windows: display ON
+11:58:35.418 power off sent (Windows woke them without input, #73)
+11:58:36.948 Windows: display OFF
+11:58:36.967 Windows: display ON
+11:58:37.013 power off sent (Windows woke them without input, #74)
+11:58:38.484 Windows: display OFF
+11:58:38.550 Windows: display ON
+11:58:38.552 power off sent (Windows woke them without input, #75)
+11:58:40.052 Windows: display OFF
+11:58:40.080 Windows: display ON
+11:58:40.084 power off sent (Windows woke them without input, #76)
+11:58:41.338 Windows: display OFF
+11:58:41.366 Windows: display ON
+11:58:41.371 power off sent (Windows woke them without input, #77)
+11:58:42.879 Windows: display OFF
+11:58:42.916 Windows: display ON
+11:58:42.921 power off sent (Windows woke them without input, #78)
+11:58:44.375 Windows: display OFF
+11:58:44.428 Windows: display ON
+11:58:44.430 power off sent (Windows woke them without input, #79)
+11:58:45.132 Windows: display OFF
+11:58:45.942 Windows: display ON
+11:58:45.980 power off sent (Windows woke them without input, #80)
+11:58:47.185 Windows: display OFF
+11:58:47.512 Windows: display ON
+11:58:47.517 power off sent (Windows woke them without input, #81)
+11:58:48.306 Windows: display OFF
+11:58:49.084 Windows: display ON
+11:58:49.096 power off sent (Windows woke them without input, #82)
+11:58:50.630 Windows: display OFF
+11:58:50.679 Windows: display ON
+11:58:50.682 power off sent (Windows woke them without input, #83)
+11:58:52.228 Windows: display OFF
+11:58:52.248 Windows: display ON
+11:58:52.251 power off sent (Windows woke them without input, #84)
+11:58:53.012 Windows: display OFF
+11:58:53.835 Windows: display ON
+11:58:53.839 power off sent (Windows woke them without input, #85)
+11:58:54.555 Windows: display OFF
+11:58:55.339 Windows: display ON
+11:58:55.341 power off sent (Windows woke them without input, #86)
+11:58:56.084 Windows: display OFF
+11:58:56.862 Windows: display ON
+11:58:56.865 power off sent (Windows woke them without input, #87)
+11:58:58.382 Windows: display OFF
+11:58:58.408 Windows: display ON
+11:58:58.616 power off sent (Windows woke them without input, #88)
+11:58:59.953 Windows: display OFF
+11:58:59.980 Windows: display ON
+11:58:59.982 power off sent (Windows woke them without input, #89)
+11:59:01.541 Windows: display OFF
+11:59:01.548 Windows: display ON
+11:59:01.551 power off sent (Windows woke them without input, #90)
+11:59:03.073 Windows: display OFF
+11:59:03.095 Windows: display ON
+11:59:03.124 power off sent (Windows woke them without input, #91)
+11:59:03.811 Windows: display OFF
+11:59:04.574 Windows: display ON
+11:59:04.576 power off sent (Windows woke them without input, #92)
+11:59:06.073 Windows: display OFF
+11:59:06.116 Windows: display ON
+11:59:06.121 power off sent (Windows woke them without input, #93)
+11:59:07.548 Windows: display OFF
+11:59:07.589 Windows: display ON
+11:59:07.593 power off sent (Windows woke them without input, #94)
+11:59:09.046 Windows: display OFF
+11:59:09.077 Windows: display ON
+11:59:09.081 power off sent (Windows woke them without input, #95)
+11:59:10.293 Windows: display OFF
+11:59:10.618 Windows: display ON
+11:59:10.619 power off sent (Windows woke them without input, #96)
+11:59:12.137 Windows: display OFF
+11:59:12.183 Windows: display ON
+11:59:12.185 power off sent (Windows woke them without input, #97)
+11:59:12.870 Windows: display OFF
+11:59:13.650 Windows: display ON
+11:59:13.654 power off sent (Windows woke them without input, #98)
+11:59:14.876 Windows: display OFF
+11:59:15.193 Windows: display ON
+11:59:15.223 power off sent (Windows woke them without input, #99)
+11:59:15.953 Windows: display OFF
+11:59:16.735 Windows: display ON
+11:59:16.742 power off sent (Windows woke them without input, #100)
+11:59:18.018 Windows: display OFF
+11:59:18.049 Windows: display ON
+11:59:18.051 power off sent (Windows woke them without input, #101)
+11:59:19.262 Windows: display OFF
+11:59:19.273 Windows: display ON
+11:59:19.276 power off sent (Windows woke them without input, #102)
+11:59:20.015 Windows: display OFF
+11:59:20.794 Windows: display ON
+11:59:20.797 power off sent (Windows woke them without input, #103)
+11:59:22.267 Windows: display OFF
+11:59:22.291 Windows: display ON
+11:59:22.292 power off sent (Windows woke them without input, #104)
+11:59:23.037 Windows: display OFF
+11:59:23.813 Windows: display ON
+11:59:23.819 power off sent (Windows woke them without input, #105)
+11:59:25.338 Windows: display OFF
+11:59:25.400 Windows: display ON
+11:59:25.403 power off sent (Windows woke them without input, #106)
+11:59:26.879 Windows: display OFF
+11:59:26.897 Windows: display ON
+11:59:26.902 power off sent (Windows woke them without input, #107)
+11:59:28.440 Windows: display OFF
+11:59:28.457 Windows: display ON
+11:59:28.505 power off sent (Windows woke them without input, #108)
+11:59:30.063 Windows: display OFF
+11:59:30.093 Windows: display ON
+11:59:30.097 power off sent (Windows woke them without input, #109)
+11:59:31.640 Windows: display OFF
+11:59:31.662 Windows: display ON
+11:59:31.666 power off sent (Windows woke them without input, #110)
+11:59:33.163 Windows: display OFF
+11:59:33.177 Windows: display ON
+11:59:33.198 power off sent (Windows woke them without input, #111)
+11:59:34.702 Windows: display OFF
+11:59:34.724 Windows: display ON
+11:59:34.728 power off sent (Windows woke them without input, #112)
+11:59:36.287 Windows: display OFF
+11:59:36.292 Windows: display ON
+11:59:36.487 power off sent (Windows woke them without input, #113)
+11:59:37.150 Windows: display OFF
+11:59:37.918 Windows: display ON
+11:59:37.923 power off sent (Windows woke them without input, #114)
+11:59:39.443 Windows: display OFF
+11:59:39.465 Windows: display ON
+11:59:39.472 power off sent (Windows woke them without input, #115)
+11:59:41.035 Windows: display OFF
+11:59:41.055 Windows: display ON
+11:59:41.061 power off sent (Windows woke them without input, #116)
+11:59:42.522 Windows: display OFF
+11:59:42.553 Windows: display ON
+11:59:42.556 power off sent (Windows woke them without input, #117)
+11:59:44.092 Windows: display OFF
+11:59:44.127 Windows: display ON
+11:59:44.130 power off sent (Windows woke them without input, #118)
+11:59:45.609 Windows: display OFF
+11:59:45.638 Windows: display ON
+11:59:45.640 power off sent (Windows woke them without input, #119)
+11:59:46.397 Windows: display OFF
+11:59:47.197 Windows: display ON
+11:59:47.199 power off sent (Windows woke them without input, #120)
+11:59:48.741 Windows: display OFF
+11:59:48.770 Windows: display ON
+11:59:48.772 power off sent (Windows woke them without input, #121)
+11:59:50.317 Windows: display OFF
+11:59:50.327 Windows: display ON
+11:59:50.329 power off sent (Windows woke them without input, #122)
+11:59:51.092 Windows: display OFF
+11:59:51.865 Windows: display ON
+11:59:51.868 power off sent (Windows woke them without input, #123)
+11:59:53.338 Windows: display OFF
+11:59:53.345 Windows: display ON
+11:59:53.347 power off sent (Windows woke them without input, #124)
+11:59:54.840 Windows: display OFF
+11:59:54.857 Windows: display ON
+11:59:54.858 power off sent (Windows woke them without input, #125)
+11:59:56.369 Windows: display OFF
+11:59:56.397 Windows: display ON
+11:59:56.398 power off sent (Windows woke them without input, #126)
+11:59:57.914 Windows: display OFF
+11:59:57.936 Windows: display ON
+11:59:57.938 power off sent (Windows woke them without input, #127)
+11:59:59.433 Windows: display OFF
+11:59:59.506 Windows: display ON
+11:59:59.512 power off sent (Windows woke them without input, #128)
+12:00:00.662 Windows: display OFF
+12:00:00.985 Windows: display ON
+12:00:00.989 power off sent (Windows woke them without input, #129)
+12:00:02.514 Windows: display OFF
+12:00:02.546 Windows: display ON
+12:00:02.553 power off sent (Windows woke them without input, #130)
+12:00:03.303 Windows: display OFF
+12:00:04.090 Windows: display ON
+12:00:04.091 power off sent (Windows woke them without input, #131)
+12:00:05.337 Windows: display OFF
+12:00:05.363 Windows: display ON
+12:00:05.394 power off sent (Windows woke them without input, #132)
+12:00:06.552 Windows: display OFF
+12:00:06.868 Windows: display ON
+12:00:06.870 power off sent (Windows woke them without input, #133)
+12:00:08.309 Windows: display OFF
+12:00:08.340 Windows: display ON
+12:00:08.343 power off sent (Windows woke them without input, #134)
+12:00:09.846 Windows: display OFF
+12:00:09.869 Windows: display ON
+12:00:09.893 power off sent (Windows woke them without input, #135)
+12:00:10.614 Windows: display OFF
+12:00:11.384 Windows: display ON
+12:00:11.385 power off sent (Windows woke them without input, #136)
+12:00:12.140 real input (mouse): stopping, displays stay on
+12:00:12.145 done: Windows woke the displays 136 times without input

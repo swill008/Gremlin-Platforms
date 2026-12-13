@@ -56,7 +56,6 @@ def _fake_release(release: pathlib.Path) -> pathlib.Path:
     """What cargo leaves in target/release."""
     for built in pn.BINARIES:
         _touch(release / built)
-    _touch(release / pn.UI_EXTENSION[0])
     return release
 
 
@@ -88,7 +87,14 @@ def _fake_embed(path: pathlib.Path) -> pathlib.Path:
 
 def _fake_qt(out: pathlib.Path) -> None:
     """What windeployqt leaves, with extras that trim_qt must delete."""
-    for dll in ("Qt6Core.dll", "Qt6Gui.dll", "Qt6Qml.dll", "Qt6Charts.dll"):
+    for dll in (
+        "Qt6Core.dll",
+        "Qt6Gui.dll",
+        "Qt6Widgets.dll",
+        "Qt6Qml.dll",
+        "Qt6Quick.dll",
+        "Qt6Charts.dll",
+    ):
         _touch(out / dll)
     for plugin in sorted(pn.qt_keep("plugin")) + ["styles", "tls"]:
         _touch(out / "qt" / "plugins" / plugin / "stand_in.dll")
@@ -124,13 +130,14 @@ def test_every_required_file_is_present(built: pathlib.Path) -> None:
     for rel in pn.required():
         assert (built / rel).exists(), rel
     assert "Gremlin Input Tester.exe" in pn.required()
-    assert "gremlin_ui.pyd" in pn.required()
+    assert "Qt6Widgets.dll" in pn.required()
+    assert not any(r.endswith(".pyd") for r in pn.required())
 
 
-def test_exes_and_extension_use_installed_names(built: pathlib.Path) -> None:
+def test_exes_use_installed_names(built: pathlib.Path) -> None:
     for installed in pn.BINARIES.values():
         assert (built / installed).is_file(), installed
-    assert (built / "gremlin_ui.pyd").is_file()
+    assert not (built / "gremlin_ui.pyd").exists()  # no Python extension any more
     assert not (built / "gremlin_app.exe").exists()
 
 
@@ -208,7 +215,7 @@ def test_skip_qt_ignores_only_the_qt_requirements(built: pathlib.Path) -> None:
     ("damage", "expect"),
     [
         ("drop_ctl", "gremlin-ctl.exe"),
-        ("drop_pyd", "gremlin_ui.pyd"),
+        ("drop_widgets", "Qt6Widgets.dll"),
         ("drop_python_zip", "python313.zip"),
         ("drop_dlls", "DLLs"),
         ("bad_pth", "python313._pth"),
@@ -231,8 +238,8 @@ def test_check_catches_damage(built: pathlib.Path, damage: str, expect: str) -> 
     match damage:
         case "drop_ctl":
             (built / "gremlin-ctl.exe").unlink()
-        case "drop_pyd":
-            (built / "gremlin_ui.pyd").unlink()
+        case "drop_widgets":
+            (built / "Qt6Widgets.dll").unlink()
         case "drop_python_zip":
             (built / "python313.zip").unlink()
         case "drop_dlls":
@@ -280,9 +287,97 @@ def test_pin_matches_only_the_exact_file(tmp_path: pathlib.Path) -> None:
 
 
 def test_qt_targets_cover_the_qt_linked_binaries() -> None:
-    assert set(pn.QT_TARGETS) == {"gremlin_ui.dll", "Gremlin Input Tester.exe"}
-    assert set(pn.QT_PACKAGES) == {"gremlin_ui", "gremlin_input_tester"}
+    assert set(pn.QT_TARGETS) == {"gremlin_platforms.exe", "Gremlin Input Tester.exe"}
+    assert set(pn.QT_PACKAGES) == {"gremlin_app", "gremlin_input_tester"}
     assert pn.BINARIES["gremlin_input_tester.exe"] == "Gremlin Input Tester.exe"
+
+
+def test_one_cargo_build_of_the_four_programs_with_the_qt_side_on() -> None:
+    command = pn.cargo_command()
+    assert command[:5] == ["cargo", "build", "--release", "--locked", "-p"]
+    packages = [command[i + 1] for i, a in enumerate(command) if a == "-p"]
+    assert packages == [
+        "gremlin_app",
+        "gremlin_input_tester",
+        "gremlin_helper",
+        "gremlin_ctl",
+    ]
+    assert "gremlin_ui" not in packages  # the cdylib / .pyd is gone
+    assert command[-2:] == ["--features", "gremlin_app/qt,gremlin_input_tester/qt"]
+    # every shipped exe comes from a built package
+    assert set(pn.BINARIES.values()) >= set(pn.GUI_EXES)
+
+
+def test_pdb_files_are_kept_apart_and_never_in_the_folder(
+    built: pathlib.Path, tmp_path: pathlib.Path
+) -> None:
+    release = tmp_path / "release"
+    for name in ("gremlin_app", "gremlin_input_tester", "gremlin_ctl"):
+        _touch(release / f"{name}.pdb")
+    _touch(release / "gremlin-ctl.pdb")  # cargo names the file after the binary
+    kept = pn.copy_pdb(release, tmp_path / "pdb")
+    assert "gremlin_app.pdb" in kept
+    assert not list(built.rglob("*.pdb"))
+
+
+def _pe(subsystem: int, linker: tuple[int, int] = (14, 44), rsrc: bool = True) -> bytes:
+    """A minimal PE32+ header with one or two section names."""
+    sections = [b".text\0\0\0"] + ([b".rsrc\0\0\0"] if rsrc else [])
+    opt = bytearray(112 + 16 * 8)
+    opt[0:2] = (0x20B).to_bytes(2, "little")
+    opt[2], opt[3] = linker
+    opt[68:70] = subsystem.to_bytes(2, "little")
+    coff = (
+        b"PE\0\0"
+        + (0x8664).to_bytes(2, "little")
+        + len(sections).to_bytes(2, "little")
+        + bytes(12)
+        + len(opt).to_bytes(2, "little")
+        + bytes(2)
+    )
+    table = b"".join(s + bytes(32) for s in sections)
+    return b"MZ" + bytes(58) + (64).to_bytes(4, "little") + coff + bytes(opt) + table
+
+
+def _with_pe(built: pathlib.Path, name: str, data: bytes) -> None:
+    (built / name).write_bytes(data)
+
+
+def _all_pe(built: pathlib.Path) -> None:
+    for installed in pn.BINARIES.values():
+        sub = pn.SUBSYSTEM_GUI if installed in pn.GUI_EXES else pn.SUBSYSTEM_CONSOLE
+        _with_pe(built, installed, _pe(sub))
+
+
+def test_real_pe_headers_pass_when_windowed_with_resources(built: pathlib.Path) -> None:
+    _all_pe(built)
+    assert pn.pe_problems(built) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "data", "expect"),
+    [
+        ("gremlin_platforms.exe", _pe(3), "subsystem 3, want 2"),
+        ("Gremlin Input Tester.exe", _pe(3), "subsystem 3, want 2"),
+        ("gremlin-ctl.exe", _pe(2), "subsystem 2, want 3"),
+        ("gremlin_platforms.exe", _pe(2, rsrc=False), "no resource section"),
+        ("Qt6Core.dll", _pe(2, linker=(14, 60)), "newer than the bundled runtime"),
+    ],
+)
+def test_pe_check_catches(
+    built: pathlib.Path, name: str, data: bytes, expect: str
+) -> None:
+    _all_pe(built)
+    _with_pe(built, name, data)
+    assert any(expect in p for p in pn.pe_problems(built)), pn.pe_problems(built)
+
+
+def test_driver_dlls_are_covered_by_the_runtime_check(built: pathlib.Path) -> None:
+    _all_pe(built)
+    _with_pe(built, "dill/dill.dll", _pe(2, linker=(14, 50)))  # dill.dll's real toolset
+    assert pn.pe_problems(built) == []
+    _with_pe(built, "dill/dill.dll", _pe(2, linker=(14, 60)))
+    assert any("dill/dill.dll" in p for p in pn.pe_problems(built))
 
 
 # --- a real built folder (the end-of-port build) ---

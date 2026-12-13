@@ -253,6 +253,8 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    // First thing: run-time library loads search only this folder and System32 (packaging P4).
+    let _ = gremlin_os_win::dll_search::restrict_to_application_and_system();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let env = std::env::var(test_mode::ENV).ok();
     run(&args, env.as_deref())

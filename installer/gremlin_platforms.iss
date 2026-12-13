@@ -26,9 +26,9 @@
 #define HidHideBundled "1.5.230"
 #define HidHideFile "HidHide_1.5.230_x64.exe"
 ; 01 S193: Microsoft's Visual C++ Runtime, as in gremlin/drivers.py's RUNTIME.
-#define RuntimeBundled "14.44.35211"
+#define RuntimeBundled "14.52.37025"
 #define RuntimeFile "VC_redist.x64.exe"
-#define RuntimeSha256 "cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b"
+#define RuntimeSha256 "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835"
 #define RuntimeSigner "Microsoft Corporation"
 
 [Setup]
@@ -83,13 +83,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
 
 ; The old version's program files are not deleted up front: PrepareToInstall
-; moves them aside (_internal.old, gremlin_platforms.exe.old) and they are
-; removed only once the new ones are in, or put back if the install fails.
+; moves every name listed in the old install's program-files.txt aside
+; (<name>.old) and they are removed only once the new ones are in, or put back
+; if the install fails.
 ; User data lives in %USERPROFILE%\Gremlin Platforms and is never touched.
 
 [Files]
-; The whole PyInstaller folder: gremlin_platforms.exe, Gremlin Input Tester.exe,
-; Gremlin Device Helper.exe and the gremlin-ctl.exe command line, with _internal.
+; The whole folder tools/package_native.py builds: gremlin_platforms.exe,
+; Gremlin Input Tester.exe, Gremlin Device Helper.exe and the gremlin-ctl.exe
+; command line, the Qt and Python files beside them, and program-files.txt (every
+; top-level name the program owns: the move-aside list).
 Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; Third-party licence notices (dill, spdlog, Qt, ...) next to the program,
 ; with vjoy.txt, vigembus.txt and hidhide.txt for the bundled drivers (01 S188).
@@ -119,8 +122,8 @@ Filename: "{app}\{#MyAppExeName}"; Flags: nowait; Check: RestartAfterClose
 
 [UninstallDelete]
 Type: files; Name: "{app}\dill_debug.log"
-Type: filesandordirs; Name: "{app}\_internal.old"
-Type: files; Name: "{app}\{#MyAppExeName}.old"
+; Leftover <name>.old copies of an update that did not finish (names from program-files.txt).
+Type: filesandordirs; Name: "{app}\*.old"
 Type: files; Name: "{app}\.update-in-progress"
 ; 01 S192: uninstall leaves vJoy, ViGEmBus and HidHide installed; only the
 ; unfinished HidHide update's note goes with the program.
@@ -415,6 +418,72 @@ begin
   end;
 end;
 
+{ ---- The program's own names (program-files.txt) ------------------------ }
+
+const
+  ProgramFilesList = 'program-files.txt';
+
+var
+  { The names moved aside by this install (the old install's program-files.txt). }
+  AsideNames: TArrayOfString;
+
+procedure AddName(var Names: TArrayOfString; const Name: String);
+var
+  I, N: Integer;
+begin
+  { Top-level names only: nothing that could reach outside the install folder. }
+  if (Name = '') or (Name = '.') or (Name = '..') or (Pos('\', Name) > 0) or
+    (Pos('/', Name) > 0) or (Pos(':', Name) > 0) then
+    Exit;
+  N := GetArrayLength(Names);
+  for I := 0 to N - 1 do
+    if CompareText(Names[I], Name) = 0 then
+      Exit;
+  SetArrayLength(Names, N + 1);
+  Names[N] := Name;
+end;
+
+{ The names in one program-files.txt, plus the program and the list itself. With
+  no list (a folder with no list file) only those two. }
+function ReadNames(const ListPath: String): TArrayOfString;
+var
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  SetArrayLength(Result, 0);
+  if FileExists(ListPath) and LoadStringsFromFile(ListPath, Lines) then
+    for I := 0 to GetArrayLength(Lines) - 1 do
+      AddName(Result, Trim(Lines[I]));
+  AddName(Result, '{#MyAppExeName}');
+  AddName(Result, ProgramFilesList);
+end;
+
+{ The names of the install an unfinished update set aside: its list is
+  program-files.txt.old when the list was moved, else program-files.txt. }
+function SetAsideNames: TArrayOfString;
+begin
+  if FileExists(AppFile(ProgramFilesList + '.old')) then
+    Result := ReadNames(AppFile(ProgramFilesList + '.old'))
+  else
+    Result := ReadNames(AppFile(ProgramFilesList));
+end;
+
+procedure RemoveBackups(const Names: TArrayOfString);
+var
+  I: Integer;
+begin
+  for I := 0 to GetArrayLength(Names) - 1 do
+    RemovePath(AppFile(Names[I] + '.old'));
+end;
+
+procedure PutBackAll(const Names: TArrayOfString);
+var
+  I: Integer;
+begin
+  for I := 0 to GetArrayLength(Names) - 1 do
+    PutBack(Names[I]);
+end;
+
 { True when the chosen folder holds Gremlin-Platforms (its program, the copy
   an update set aside, or an update that did not finish). }
 function OursIsHere: Boolean;
@@ -555,6 +624,8 @@ begin
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  I: Integer;
 begin
   Result := '';
   AppExe := AppFile('{#MyAppExeName}');
@@ -566,12 +637,8 @@ begin
   end;
   if not OursIsHere then
   begin
-    { A new install. Another program's _internal folder must not be moved
-      aside and deleted (it used to be), nor have ours copied into it. }
-    if ExistsAt(AppFile('_internal')) then
-      Result := 'The folder you chose already holds another program''s ' +
-        '_internal folder. Choose an empty folder for Gremlin-Platforms. ' +
-        'Nothing was changed.';
+    { A new install: nothing is moved aside, so another program's files in
+      the chosen folder are never touched. }
     Exit;
   end;
   if FileExists(MarkerFile) then
@@ -579,32 +646,27 @@ begin
     { An earlier install stopped half-way: keep its .old copies (the last
       working version) and drop the half-copied files. }
     Log('Earlier install did not finish; keeping its backup.');
-    if ExistsAt(AppFile('_internal.old')) then
-      RemovePath(AppFile('_internal'));
-    if ExistsAt(AppFile('{#MyAppExeName}.old')) then
-      RemovePath(AppFile('{#MyAppExeName}'));
+    AsideNames := SetAsideNames;
+    for I := 0 to GetArrayLength(AsideNames) - 1 do
+      if ExistsAt(AppFile(AsideNames[I] + '.old')) then
+        RemovePath(AppFile(AsideNames[I]));
     MovedAside := True;
     Exit;
   end;
-  { Leftovers of a finished install that could not delete them. }
-  RemovePath(AppFile('_internal.old'));
-  RemovePath(AppFile('{#MyAppExeName}.old'));
-  if not MoveAside('_internal') then
-  begin
-    Result := 'Gremlin-Platforms is still running, so it could not be updated. ' +
-      'Close it and run the update again. Nothing was changed.';
-    Exit;
-  end;
-  if not MoveAside('{#MyAppExeName}') then
-  begin
-    PutBack('_internal');
-    Result := 'Gremlin-Platforms is still running, so it could not be updated. ' +
-      'Close it and run the update again. Nothing was changed.';
-    Exit;
-  end;
+  { The names the installed program owns (its program-files.txt), moved aside
+    one by one. Leftovers of a finished install that could not delete them go first. }
+  AsideNames := ReadNames(AppFile(ProgramFilesList));
+  RemoveBackups(AsideNames);
+  for I := 0 to GetArrayLength(AsideNames) - 1 do
+    if not MoveAside(AsideNames[I]) then
+    begin
+      PutBackAll(AsideNames);
+      Result := 'Gremlin-Platforms is still running, so it could not be updated. ' +
+        'Close it and run the update again. Nothing was changed.';
+      Exit;
+    end;
   MovedAside := True;
-  if ExistsAt(AppFile('_internal.old')) or ExistsAt(AppFile('{#MyAppExeName}.old')) then
-    SaveStringToFile(MarkerFile, 'update in progress', False);
+  SaveStringToFile(MarkerFile, 'update in progress', False);
 end;
 
 { ---- Drivers (01 S187-S192) --------------------------------------------- }
@@ -3696,8 +3758,7 @@ begin
     { The new version is in: the old one can go. }
     Finished := True;
     DeleteFile(MarkerFile);
-    RemovePath(AppFile('_internal.old'));
-    RemovePath(AppFile('{#MyAppExeName}.old'));
+    RemoveBackups(AsideNames);
     { 01 S190: the driver jobs, once Gremlin's own files are in. }
     RunDriverJobs;
   end;
@@ -3713,8 +3774,7 @@ begin
   if MovedAside and not Finished then
   begin
     Log('Install did not finish; putting the previous version back.');
-    PutBack('_internal');
-    PutBack('{#MyAppExeName}');
+    PutBackAll(AsideNames);
     DeleteFile(MarkerFile);
   end;
   { An in-app update that didn't finish, or one setup closed the program
