@@ -207,6 +207,7 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
     );
     // The vJoy Viewer's lists read the same owners.
     let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
+    let before = w.runtime.engine().expect("engine").module_listener_count();
     assert!(install_viewer(
         &w.runtime,
         &profile,
@@ -215,5 +216,43 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
         &w.dir.join("modules")
     )
     .is_some());
+    // The live device states follow the input module feed: the Device Bindings rows tint from it.
+    // (Old code followed nothing, so a pressed button never tinted its row.)
+    assert_eq!(
+        w.runtime.engine().expect("engine").module_listener_count(),
+        before + 1
+    );
     w.finish();
+}
+
+/// An input module event reaches `DeviceLiveState` as Python's `live_event_args` read it.
+/// (Old code had no feed and no such mapping.)
+#[test]
+fn a_module_event_is_read_for_the_live_device_state_as_python_reads_it() {
+    use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
+    let guid = "{12345678-ABCD-4ef0-9a1b-0123456789ab}";
+    let make = |event_type, value| Event {
+        event_type,
+        identifier: InputId::Index(9),
+        device_guid: guid.to_owned(),
+        mode: String::new(),
+        value,
+        synthetic: false,
+        t_rx: None,
+    };
+    let button = viewer_live_args(&make(InputType::JoystickButton, InputValue::Button(true)));
+    assert_eq!(button.kind, "button");
+    assert!(button.pressed);
+    assert_eq!(button.identifier, Some(9));
+    assert_eq!(button.device_uuid, "12345678-abcd-4ef0-9a1b-0123456789ab");
+    assert_eq!(button.value, None);
+    let axis = viewer_live_args(&make(InputType::JoystickAxis, InputValue::Axis(-0.5)));
+    assert_eq!((axis.kind, axis.value, axis.pressed), ("axis", Some(-0.5), false));
+    let hat = viewer_live_args(&make(
+        InputType::JoystickHat,
+        InputValue::Hat(HatDirection::NorthEast),
+    ));
+    assert_eq!((hat.kind, hat.hat), ("hat", (1, 1)));
+    let other = viewer_live_args(&make(InputType::Keyboard, InputValue::Button(true)));
+    assert_eq!((other.kind, other.pressed), ("other", false));
 }

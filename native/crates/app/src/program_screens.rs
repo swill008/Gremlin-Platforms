@@ -407,7 +407,73 @@ pub(crate) fn install_viewer(
         engine.program_facts(),
         world,
     );
-    Some(viewer_owners::install_program(Arc::new(owners)))
+    let backend = viewer_owners::install_program(Arc::new(owners));
+    // `InputModuleRuntime().event` to the live device states (`viewer_live_forward`): the Device
+    // Bindings page's rows tint from them (05 S131). From the pump thread, so queued.
+    engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
+        let feed = viewer_live_args(event);
+        gremlin_ui::input_viewer_model::live_event(
+            &feed.device_key,
+            &feed.device_uuid,
+            feed.kind,
+            feed.identifier,
+            ("int", 0.0, ""),
+            feed.value,
+            feed.pressed,
+            feed.hat,
+            true,
+        );
+    }));
+    Some(backend)
+}
+
+/// An input module event as `DeviceLiveState` takes it (`rust_install.live_event_args`).
+#[derive(Debug, PartialEq)]
+pub(crate) struct ViewerLiveArgs {
+    pub device_key: String,
+    /// The device as a lower-case UUID text; empty when it is none.
+    pub device_uuid: String,
+    pub kind: &'static str,
+    pub identifier: Option<i64>,
+    pub value: Option<f64>,
+    pub pressed: bool,
+    pub hat: (i64, i64),
+}
+
+pub(crate) fn viewer_live_args(event: &gremlin_core::event::Event) -> ViewerLiveArgs {
+    use gremlin_core::event::{InputId, InputType, InputValue};
+    let kind = match event.event_type {
+        InputType::JoystickAxis => "axis",
+        InputType::JoystickButton => "button",
+        InputType::JoystickHat => "hat",
+        _ => "other",
+    };
+    let uuid = gremlin_ui::input_viewer_window::live_state::extract_uuid(&event.device_guid);
+    let identifier = match event.identifier {
+        InputId::Index(i) => Some(i64::from(i)),
+        InputId::Key { .. } => None,
+    };
+    let value = match (&event.value, kind) {
+        (InputValue::Axis(v), "axis") => Some(*v),
+        _ => None,
+    };
+    let pressed = matches!((&event.value, kind), (InputValue::Button(true), "button"));
+    let hat = match (&event.value, kind) {
+        (InputValue::Hat(h), "hat") => {
+            let (x, y) = h.xy();
+            (i64::from(x), i64::from(y))
+        }
+        _ => (0, 0),
+    };
+    ViewerLiveArgs {
+        device_key: gremlin_core::modules::guid_key(&event.device_guid),
+        device_uuid: if uuid.len() == 36 { uuid } else { String::new() },
+        kind,
+        identifier,
+        value,
+        pressed,
+        hat,
+    }
 }
 
 /// The Device Mapping Editor's pairing (the open profile's inputs of a device and their

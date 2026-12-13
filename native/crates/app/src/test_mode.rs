@@ -2210,6 +2210,12 @@ impl Engine {
         lock(&self.module_listeners).push(listener);
     }
 
+    /// How many screens follow the module feed (tests).
+    #[cfg(test)]
+    pub(crate) fn module_listener_count(&self) -> usize {
+        lock(&self.module_listeners).len()
+    }
+
     /// Follows the Keyboard module's key events (`InputModuleRuntime().key_event.connect`):
     /// each key its claim lets through, on the input thread, before the Run's own check.
     #[cfg_attr(

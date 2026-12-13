@@ -224,6 +224,8 @@ struct WindowEvents {
 impl RunEvents for WindowEvents {
     fn on_run_started(&self, ok: bool, error: &str) {
         self.window.call("on_run_started", &json!([ok, error]));
+        // The live device states ask again whether they are locked (`control.runStarted`).
+        gremlin_ui::input_viewer_model::run_changed(false);
         if !ok {
             // The box Python's `CodeRunner` showed: "Could not run the profile."
             show_start_failed(&*self.notices, error);
@@ -233,6 +235,7 @@ impl RunEvents for WindowEvents {
 
     fn on_run_stopped(&self) {
         self.window.call("on_run_stopped", &json!([]));
+        gremlin_ui::input_viewer_model::run_changed(false);
         self.waits.stopped();
     }
 
