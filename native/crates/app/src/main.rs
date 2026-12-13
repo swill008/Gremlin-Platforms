@@ -68,6 +68,8 @@ mod library_wiring; // J3: the Device Library's owners over the running program
 mod listener_host; // LISTEN-TRAY: the input listener's program side
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
+#[cfg(any(test, feature = "qt"))]
+mod main_facts; // MAIN-FACTS (J3): the main window's labels and names over the owners
 #[cfg(feature = "qt")]
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;

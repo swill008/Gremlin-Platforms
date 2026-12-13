@@ -50,11 +50,12 @@ pub(crate) fn set_program(names: Arc<AppInputNames>) {
     let _ = PROGRAM.set(names);
 }
 
-/// The program's input names (None before start-up built them): the layout pages, the
-/// Viewer, the main window and the binding summaries read through it.
-// TEMP (TMP-316): removed at J3 (the layout pages' install, the main window's facts and the
-// binding summaries call it)
-#[allow(dead_code, reason = "the other screens' installs call it (TMP-316)")]
+/// The program's input names (None before start-up built them): the main window's facts
+/// (`main_facts`) read through it; the pages take [`port`] and the Viewer the names itself.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program calls it (feature qt)")
+)]
 pub(crate) fn program() -> Option<Arc<AppInputNames>> {
     PROGRAM.get().cloned()
 }
@@ -100,6 +101,21 @@ impl AppInputNames {
         self.config
             .value(s, g, n)
             .map_or(DisplayMode::Other, |v| DisplayMode::of(&json_of(v)))
+    }
+
+    /// `mapping.input_name((kind, id))` of a mapping already in hand (a `Device`'s own),
+    /// under Options > Input names read now.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt program's main facts call it (feature qt)")
+    )]
+    pub(crate) fn name_in(
+        &self,
+        mapping: &DeviceMapping,
+        kind: InputType,
+        id: i64,
+    ) -> Option<String> {
+        mapping.input_name(kind, id, self.mode())
     }
 
     /// `get_mapping_by_uuid(guid).input_name((kind, id))`; `None` when the device has no

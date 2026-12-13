@@ -1,0 +1,331 @@
+{
+ "osc": [
+  {
+   "type": "button",
+   "id": 1,
+   "label": "OSC - /fire"
+  },
+  {
+   "type": "axis",
+   "id": 2,
+   "label": "OSC - /throttle"
+  },
+  {
+   "type": "button",
+   "id": 7,
+   "label": "OSC - Button 7"
+  },
+  {
+   "type": "hat",
+   "id": 3,
+   "label": "OSC - Hat 3"
+  },
+  {
+   "type": "axis",
+   "id": 9,
+   "label": "OSC - Axis 9"
+  }
+ ],
+ "labels": [
+  {
+   "type": "axis",
+   "id": 1,
+   "mapping": false,
+   "label": "X Axis"
+  },
+  {
+   "type": "axis",
+   "id": 1,
+   "mapping": true,
+   "label": "axis 1 (db)"
+  },
+  {
+   "type": "axis",
+   "id": 3,
+   "mapping": false,
+   "label": "Z Axis"
+  },
+  {
+   "type": "axis",
+   "id": 3,
+   "mapping": true,
+   "label": "axis 3 (db)"
+  },
+  {
+   "type": "axis",
+   "id": 7,
+   "mapping": false,
+   "label": "Slider 1"
+  },
+  {
+   "type": "axis",
+   "id": 7,
+   "mapping": true,
+   "label": "axis 7 (db)"
+  },
+  {
+   "type": "axis",
+   "id": 9,
+   "mapping": false,
+   "label": "Axis 9"
+  },
+  {
+   "type": "axis",
+   "id": 9,
+   "mapping": true,
+   "label": "axis 9 (db)"
+  },
+  {
+   "type": "axis",
+   "id": 99,
+   "mapping": false,
+   "label": "Axis 99"
+  },
+  {
+   "type": "axis",
+   "id": 99,
+   "mapping": true,
+   "label": "Axis 99"
+  },
+  {
+   "type": "button",
+   "id": 1,
+   "mapping": false,
+   "label": "Button 1"
+  },
+  {
+   "type": "button",
+   "id": 1,
+   "mapping": true,
+   "label": "button 1 (db)"
+  },
+  {
+   "type": "button",
+   "id": 3,
+   "mapping": false,
+   "label": "Button 3"
+  },
+  {
+   "type": "button",
+   "id": 3,
+   "mapping": true,
+   "label": "button 3 (db)"
+  },
+  {
+   "type": "button",
+   "id": 7,
+   "mapping": false,
+   "label": "Button 7"
+  },
+  {
+   "type": "button",
+   "id": 7,
+   "mapping": true,
+   "label": "button 7 (db)"
+  },
+  {
+   "type": "button",
+   "id": 9,
+   "mapping": false,
+   "label": "Button 9"
+  },
+  {
+   "type": "button",
+   "id": 9,
+   "mapping": true,
+   "label": "button 9 (db)"
+  },
+  {
+   "type": "button",
+   "id": 99,
+   "mapping": false,
+   "label": "Button 99"
+  },
+  {
+   "type": "button",
+   "id": 99,
+   "mapping": true,
+   "label": "Button 99"
+  },
+  {
+   "type": "hat",
+   "id": 1,
+   "mapping": false,
+   "label": "Hat 1"
+  },
+  {
+   "type": "hat",
+   "id": 1,
+   "mapping": true,
+   "label": "hat 1 (db)"
+  },
+  {
+   "type": "hat",
+   "id": 3,
+   "mapping": false,
+   "label": "Hat 3"
+  },
+  {
+   "type": "hat",
+   "id": 3,
+   "mapping": true,
+   "label": "hat 3 (db)"
+  },
+  {
+   "type": "hat",
+   "id": 7,
+   "mapping": false,
+   "label": "Hat 7"
+  },
+  {
+   "type": "hat",
+   "id": 7,
+   "mapping": true,
+   "label": "hat 7 (db)"
+  },
+  {
+   "type": "hat",
+   "id": 9,
+   "mapping": false,
+   "label": "Hat 9"
+  },
+  {
+   "type": "hat",
+   "id": 9,
+   "mapping": true,
+   "label": "hat 9 (db)"
+  },
+  {
+   "type": "hat",
+   "id": 99,
+   "mapping": false,
+   "label": "Hat 99"
+  },
+  {
+   "type": "hat",
+   "id": 99,
+   "mapping": true,
+   "label": "Hat 99"
+  },
+  {
+   "type": "mouse",
+   "id": 1,
+   "mapping": false,
+   "label": "Mouse 1"
+  },
+  {
+   "type": "mouse",
+   "id": 1,
+   "mapping": true,
+   "label": "Mouse 1"
+  },
+  {
+   "type": "mouse",
+   "id": 3,
+   "mapping": false,
+   "label": "Mouse 3"
+  },
+  {
+   "type": "mouse",
+   "id": 3,
+   "mapping": true,
+   "label": "Mouse 3"
+  },
+  {
+   "type": "mouse",
+   "id": 7,
+   "mapping": false,
+   "label": "Mouse 7"
+  },
+  {
+   "type": "mouse",
+   "id": 7,
+   "mapping": true,
+   "label": "Mouse 7"
+  },
+  {
+   "type": "mouse",
+   "id": 9,
+   "mapping": false,
+   "label": "Mouse 9"
+  },
+  {
+   "type": "mouse",
+   "id": 9,
+   "mapping": true,
+   "label": "Mouse 9"
+  },
+  {
+   "type": "mouse",
+   "id": 99,
+   "mapping": false,
+   "label": "Mouse 99"
+  },
+  {
+   "type": "mouse",
+   "id": 99,
+   "mapping": true,
+   "label": "Mouse 99"
+  },
+  {
+   "type": "virtual-button",
+   "id": 1,
+   "mapping": false,
+   "label": "Virtual-button 1"
+  },
+  {
+   "type": "virtual-button",
+   "id": 1,
+   "mapping": true,
+   "label": "Virtual-button 1"
+  },
+  {
+   "type": "virtual-button",
+   "id": 3,
+   "mapping": false,
+   "label": "Virtual-button 3"
+  },
+  {
+   "type": "virtual-button",
+   "id": 3,
+   "mapping": true,
+   "label": "Virtual-button 3"
+  },
+  {
+   "type": "virtual-button",
+   "id": 7,
+   "mapping": false,
+   "label": "Virtual-button 7"
+  },
+  {
+   "type": "virtual-button",
+   "id": 7,
+   "mapping": true,
+   "label": "Virtual-button 7"
+  },
+  {
+   "type": "virtual-button",
+   "id": 9,
+   "mapping": false,
+   "label": "Virtual-button 9"
+  },
+  {
+   "type": "virtual-button",
+   "id": 9,
+   "mapping": true,
+   "label": "Virtual-button 9"
+  },
+  {
+   "type": "virtual-button",
+   "id": 99,
+   "mapping": false,
+   "label": "Virtual-button 99"
+  },
+  {
+   "type": "virtual-button",
+   "id": 99,
+   "mapping": true,
+   "label": "Virtual-button 99"
+  }
+ ]
+}

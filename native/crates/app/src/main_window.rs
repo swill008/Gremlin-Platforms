@@ -17,19 +17,14 @@ use std::sync::{Arc, Mutex};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
-use gremlin_core::event::InputType;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
-use gremlin_core::references::IdKey;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::{
     self, Installed, MainPorts, ProfilePort, ProgramPort, Restored, RunPort, RustFacts,
 };
 use gremlin_ui::main_window::backend::{InputCommand, SaveIssue};
-use gremlin_ui::main_window::device::{
-    DeviceFacts, DeviceInfo as FactsInfo, DeviceInputFacts, DeviceRow, DeviceSource, LogicalFacts,
-    LogicalInput,
-};
+use gremlin_ui::main_window::device::{DeviceRow, DeviceSource};
 use gremlin_ui::main_window::PyError;
 use serde_json::Value;
 
@@ -400,57 +395,6 @@ impl DeviceSource for AppDevices {
     }
 }
 
-/// The identifier and device facts the Rust owners do not give yet.
-// TEMP (TMP-83): removed at J3 (input labels, OSC labels, the device database)
-struct NoFacts;
-
-impl DeviceFacts for NoFacts {
-    fn osc_label(&self, _: InputType, _: i64) -> Result<String, PyError> {
-        not_built("OSC input labels")
-    }
-    fn shown_name(&self, _: &str) -> Result<String, PyError> {
-        not_built("device names (aliases)")
-    }
-    fn input_label(&self, _: InputType, _: &IdKey, _: &str) -> Result<String, PyError> {
-        not_built("input labels")
-    }
-    fn device_info(&self, _: &str) -> Result<FactsInfo, PyError> {
-        not_built("device facts (hardware.device_info)")
-    }
-    fn load_mapping(&self, _: &str) -> Result<(), PyError> {
-        not_built("device database mapping")
-    }
-}
-
-impl DeviceInputFacts for NoFacts {
-    fn mapped_input_label(&self, _: InputType, _: i64, _: &str) -> Result<String, PyError> {
-        not_built("mapped input labels")
-    }
-    fn input_description(
-        &self,
-        _: &str,
-        _: InputType,
-        _: i64,
-        _: &str,
-    ) -> Result<Option<String>, PyError> {
-        not_built("input descriptions")
-    }
-}
-
-impl LogicalFacts for NoFacts {
-    fn label_count(&self, _: &[InputType]) -> usize {
-        todo("Logical Device inputs");
-        0
-    }
-    fn inputs_of_type(&self, _: &[InputType]) -> Vec<LogicalInput> {
-        todo("Logical Device inputs");
-        Vec::new()
-    }
-    fn device_guid(&self) -> String {
-        gremlin_core::event::UUID_LOGICAL_DEVICE.to_owned()
-    }
-}
-
 // ---- install ---------------------------------------------------------------------------
 
 /// What the shell gives [`build`].
@@ -487,7 +431,10 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         }),
         None => Arc::new(NoDevices),
     };
-    let no_facts = Arc::new(NoFacts);
+    let facts = Arc::new(crate::main_facts::MainFacts::over_program(
+        inputs.devices.cloned(),
+        Arc::clone(&profile),
+    ));
     let restart_on_exit = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let ports = MainPorts {
         profile: Arc::new(AppProfile(Arc::clone(&profile))),
@@ -510,10 +457,10 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         config: Arc::clone(inputs.config) as Arc<dyn ConfigOwner>,
         notices: inputs.notices,
         facts: Arc::new(RustFacts {
-            identifier: Arc::clone(&no_facts) as _,
-            device: Arc::clone(&no_facts) as _,
+            identifier: Arc::clone(&facts) as _,
+            device: Arc::clone(&facts) as _,
             source,
-            logical: no_facts,
+            logical: facts,
             clock: inputs.clock,
         }),
     };
