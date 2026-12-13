@@ -284,6 +284,12 @@ pub fn save_window_at(address: usize) {
     });
 }
 
+/// `Backend.minimize()` for the window at `address`: its visibility becomes Minimized (the
+/// start's `--start-minimized`).
+pub fn minimize_window_at(address: usize) {
+    qobject::place_window_set(address, 7, 0, 0, 0, 0);
+}
+
 fn text(s: &QString) -> String {
     s.to_string()
 }

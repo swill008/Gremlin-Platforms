@@ -367,10 +367,11 @@ pub(crate) fn install_library_model(
 
 /// The Update window's model, the `updater` context property (Python `new_update_model`):
 /// made after What's New, because it records the running version (01 S121). Its backend is
-/// WIRE-4's (`tool_hosts`): in test mode no request leaves and no page opens.
-pub(crate) fn install_updater_model(engine_address: usize) -> bool {
+/// WIRE-4's (`tool_hosts`): in test mode no request leaves and no page opens. The model's
+/// address, for the start's update check (`UpdateModel.startup`).
+pub(crate) fn install_updater_model(engine_address: usize) -> Option<usize> {
     let model = gremlin_ui::update_model::new_address();
-    gremlin_ui_shim::set_context_property(engine_address, "updater", model)
+    gremlin_ui_shim::set_context_property(engine_address, "updater", model).then_some(model)
 }
 
 /// The vJoy Viewer's and the Device Mapping Editor's lists: `AppViewerOwners` over the

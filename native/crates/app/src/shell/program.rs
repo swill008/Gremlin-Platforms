@@ -34,6 +34,7 @@ use super::startup::{
     self, restart_command, running_offscreen, spawn_detached, windows_scaling_disabled,
     RestartCommand, HIGHDPI_VARIABLE, IDENTITY, USER_DATA_FOLDER,
 };
+use super::start_steps::{self, StartArgs, StartWindow};
 use super::window_calls;
 use super::{Program, ShellOs, StartupError, WindowsOs};
 use crate::context::Mode;
@@ -155,6 +156,10 @@ pub(crate) struct AppProgram {
     library_store: std::sync::OnceLock<Arc<crate::library_store::LibraryStore>>,
     /// Log When Not Responding (`watchdog.py`): the beat, the option and the input heartbeat.
     watchdog: Option<crate::watchdog::Wired>,
+    /// The Update window's model (0 until `install_screens` made it), for the start's check.
+    updater_address: std::sync::atomic::AtomicUsize,
+    /// The folder the program was launched from (`--profile` paths are relative to it).
+    launch_dir: PathBuf,
 }
 
 impl AppProgram {
@@ -190,6 +195,8 @@ impl AppProgram {
             main_window_address: Arc::default(),
             library_store: std::sync::OnceLock::new(),
             watchdog: None,
+            updater_address: std::sync::atomic::AtomicUsize::new(0),
+            launch_dir: std::env::current_dir().unwrap_or_default(),
         }
     }
 
@@ -623,8 +630,11 @@ impl AppProgram {
             self.install_device_tools(runtime, config, profile.clone(), tester, hardware_host);
         }
         // The Update window's model, after What's New (it records the running version).
-        if !crate::program_screens::install_updater_model(engine_address) {
-            ::log::error!(target: "system", "Update: the model could not be installed");
+        match crate::program_screens::install_updater_model(engine_address) {
+            Some(model) => self
+                .updater_address
+                .store(model, std::sync::atomic::Ordering::SeqCst),
+            None => ::log::error!(target: "system", "Update: the model could not be installed"),
         }
         // WIRE-3: Xbox page + Xbox Setup + Auto Mapping, over the same open profile.
         let auto_mapping = profile.as_ref().and_then(|profile| {
@@ -880,21 +890,18 @@ impl Program for AppProgram {
         );
         let folders = DataFolders::new(self.user_profile.clone(), Some(Arc::clone(&config)));
         folders.freeze_start_folders();
-        // `register_config_options` (every setting the program reads, SET-REG), then
-        // `ensure_data_folders` and `purge_unused` (settings no part registers go).
-        if let Err(error) = gremlin_core::settings_registry::register_all(&config, &folders) {
-            return Some(StartupError::new(
-                "The settings could not be registered.",
-                error.to_string(),
-            ));
+        // `register_config_options` (every setting the program reads, SET-REG) and the data
+        // folders; then the program's one tracer gets its logs folder (the folders read their
+        // settings, so after the registering; nothing else may have asked for the tracer yet),
+        // its settings, and `purge_unused` (settings no part registers go).
+        if let Err(error) = start_steps::register_settings(&config, &folders) {
+            return Some(error);
         }
-        folders.ensure_data_folders();
-        // Python let an error here end the start (it raised inside the app's construction).
-        if let Err(error) = config.purge_unused(&self.version) {
-            return Some(StartupError::new(
-                "The settings could not be tidied.",
-                error.to_string(),
-            ));
+        if !trace::init_global(folders.logs_dir()) {
+            ::log::error!(target: "system", "The tracer was made before its logs folder was known");
+        }
+        if let Err(error) = start_steps::tidy_settings(&config, trace::global(), &self.version) {
+            return Some(error);
         }
         // `configure_loggers`, then the saved level (`apply_log_level`).
         let logs_dir = folders.logs_dir();
@@ -904,6 +911,15 @@ impl Program for AppProgram {
                 format!("{}: {error}", logs_dir.display()),
             ));
         }
+        // Keep tracing on (01 S186), then the saved HidHide setup (Python's order after
+        // `apply_log_level`); not in test mode, whose driver is a fake.
+        start_steps::restore_trace(trace::global());
+        let driver = gremlin_drivers::hidhide::real();
+        start_steps::apply_hidhide_on_start(
+            &config,
+            &driver,
+            self.off_screen() || self.test_mode(),
+        );
         self.config = Some(config);
         self.folders = Some(Arc::new(folders));
         None
@@ -1015,6 +1031,12 @@ impl Program for AppProgram {
             let window = app_shim::engine_root_window(engine);
             self.main_window_address
                 .store(window, std::sync::atomic::Ordering::SeqCst);
+            // Python's order: the command line, the update check and the start notices come
+            // before the window trace, the debug frame and the tray (a window that did not
+            // load ends the start below).
+            if roots > 0 {
+                self.after_main_loaded(&config, &notices);
+            }
             // The window trace's taps on the main window (MH-WIN).
             if window != 0 {
                 gremlin_ui::window_trace_model::window_trace_attach(window as u64, engine as u64);
@@ -1096,6 +1118,36 @@ impl Program for AppProgram {
             .ok();
         }
         Ok(app)
+    }
+
+    /// Python's steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
+    /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
+    fn after_main_loaded(&self, config: &Arc<Config>, notices: &Arc<dyn NoticeHub>) {
+        let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
+        if backend != 0 {
+            let mut window = MainBackend {
+                backend,
+                window: self.main_window_address.load(std::sync::atomic::Ordering::SeqCst),
+            };
+            start_steps::process_cmd_args(
+                &StartArgs::parse(&self.argv),
+                &self.launch_dir,
+                config,
+                notices.as_ref(),
+                &mut window,
+            );
+        }
+        // `update_model.startup(self.updater)`: said after a failed update, then the check when
+        // the user wants one (01 S11); called at once, as Python's was.
+        let updater = self.updater_address.load(std::sync::atomic::Ordering::SeqCst);
+        if updater != 0
+            && !gremlin_ui::action_editor_models::invoke_json(updater, "startup", &[])
+        {
+            ::log::error!(target: "system", "Update: the model has no startup call");
+        }
+        if let Some(folders) = self.folders.as_ref() {
+            start_steps::announce_start_notices(config, folders, notices.as_ref());
+        }
     }
 
     fn start_osc_discovery(&mut self) -> Result<(), String> {
@@ -1207,6 +1259,44 @@ impl Program for AppProgram {
 
     fn clock(&self) -> Arc<dyn Clock> {
         Arc::clone(&self.clock)
+    }
+}
+
+/// The main window's `Backend` for the command line: the calls go through the Backend's own
+/// rules by name, on the main thread (Python `self.backend`).
+struct MainBackend {
+    /// The `Backend` object's address.
+    backend: usize,
+    /// The main window's address (0 when there is none).
+    window: usize,
+}
+
+impl MainBackend {
+    fn call(&self, name: &str, args: serde_json::Value) {
+        let answer = gremlin_ui::backend_model::call_address(self.backend, name, &args);
+        if let Some(error) = answer.get("error") {
+            ::log::error!(target: "system", "Start: {name} failed: {error}");
+        }
+    }
+}
+
+impl StartWindow for MainBackend {
+    fn load_profile(&mut self, path: &str) {
+        self.call("load_profile", serde_json::json!([path]));
+    }
+
+    fn open_last_profile(&mut self, path: &str) {
+        self.call("open_last_profile", serde_json::json!([path]));
+    }
+
+    fn activate_gremlin(&mut self, activate: bool) {
+        self.call("activate_gremlin", serde_json::json!([activate]));
+    }
+
+    fn minimize(&mut self) {
+        if self.window != 0 {
+            gremlin_ui::window_placement_model::minimize_window_at(self.window);
+        }
     }
 }
 

@@ -131,7 +131,7 @@ fn history_the_library_and_the_pack_window_are_installed() {
     install_device_map_pairing(&w.runtime, &profile, &library);
     assert!(gremlin_ui::mapped_model::pairing().is_some());
     // No QML engine: the model's context property cannot be set.
-    assert!(!install_updater_model(0));
+    assert!(install_updater_model(0).is_none());
     w.finish();
 }
 
