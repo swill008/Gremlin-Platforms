@@ -33,11 +33,107 @@ fn the_wires_read_the_output_modules_claims() {
     let wires = ProgramWires {
         engine: Arc::downgrade(engine),
         owners: Arc::clone(&_library.owners),
+        osc_files: Arc::clone(w.runtime.osc_files().unwrap()) as Arc<dyn OscFilesOwner>,
     };
     // No output module claims vJoy 7, so nothing is allowed there; an unknown kind never is.
     assert!(!wires.vjoy_allows(7, "axis", 1));
     assert!(!wires.vjoy_allows(1, "knob", 1));
     assert_eq!(wires.vjoy_module_name(-1), "");
+    w.finish();
+}
+
+/// An export through the program's own wires (not a test env): a keyboard condition and a
+/// Send OSC action are written with the program's key layout and OSC file (spec 08 Device
+/// Pack and 10 Device Library: an export / saved setup keeps its bindings). With no key
+/// layout the condition failed to write and was dropped, and Send OSC kept a stale name.
+#[test]
+fn the_program_wires_write_keyboard_conditions_and_send_osc_names() {
+    use gremlin_core::device_zip::collect_wires;
+    use gremlin_core::profile_model::{LoadContext, ProfileModel};
+
+    let w = world("lib-wires-export");
+    let library = w.install();
+    let engine = w.runtime.engine().unwrap();
+    let osc_files = Arc::clone(w.runtime.osc_files().unwrap()) as Arc<dyn OscFilesOwner>;
+    let wires = ProgramWires {
+        engine: Arc::downgrade(engine),
+        owners: Arc::clone(&library.owners),
+        osc_files: Arc::clone(&osc_files),
+    };
+    let target = osc_files.read_targets().unwrap().remove(0);
+    let (id, name) = (
+        target["id"].as_str().unwrap().to_owned(),
+        target["name"].as_str().unwrap().to_owned(),
+    );
+    let text = format!(
+        r#"<?xml version="1.0" ?>
+<profile version="14">
+    <inputs>
+        <input>
+            <device-id>11111111-2222-3333-4444-555555555555</device-id>
+            <input-type>button</input-type>
+            <mode>Default</mode>
+            <input-id>5</input-id>
+            <action-configuration>
+                <root-action>aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa</root-action>
+                <behavior>button</behavior>
+            </action-configuration>
+        </input>
+    </inputs>
+    <settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay></settings>
+    <library>
+        <action id="aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" type="root">
+            <actions><action-id>cccccccc-cccc-cccc-cccc-cccccccccccc</action-id></actions>
+            <property type="string"><name>action-label</name><value>Root</value></property>
+            <property type="activation-mode"><name>activation-mode</name><value>disallowed</value></property>
+        </action>
+        <action id="cccccccc-cccc-cccc-cccc-cccccccccccc" type="condition">
+            <property type="string"><name>logical-operator</name><value>any</value></property>
+            <condition>
+                <property type="string"><name>condition-type</name><value>keyboard</value></property>
+                <comparator>
+                    <property type="string"><name>comparator-type</name><value>pressed</value></property>
+                    <property type="bool"><name>is-pressed</name><value>True</value></property>
+                </comparator>
+                <input>
+                    <property type="int"><name>scan-code</name><value>30</value></property>
+                    <property type="bool"><name>is-extended</name><value>False</value></property>
+                </input>
+            </condition>
+            <true-actions><action-id>bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb</action-id></true-actions>
+            <false-actions/>
+        </action>
+        <action id="bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb" type="send-osc">
+            <property type="string"><name>target</name><value>{id}</value></property>
+            <property type="string"><name>target-name</name><value>stale name</value></property>
+            <property type="string"><name>address</name><value>/x</value></property>
+        </action>
+    </library>
+    <modes><mode>Default</mode></modes>
+    <devices/>
+</profile>"#
+    );
+    let model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    let out = collect_wires(&model, "11111111-2222-3333-4444-555555555555", None, &wires);
+    let actions: Vec<&str> = out["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    assert!(
+        actions.iter().any(|a| a.contains("type=\"condition\"")
+            && a.contains("<name>scan-code</name><value>30</value>")),
+        "the keyboard condition is written: {actions:?}"
+    );
+    let osc = actions
+        .iter()
+        .find(|a| a.contains("type=\"send-osc\""))
+        .unwrap_or_else(|| panic!("the Send OSC action is written: {actions:?}"));
+    assert!(
+        osc.contains(&format!("<name>target-name</name><value>{name}</value>")),
+        "the target's current name: {osc}"
+    );
     w.finish();
 }
 

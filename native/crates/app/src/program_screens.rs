@@ -18,7 +18,7 @@ use gremlin_core::device_database::DeviceDatabase;
 use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::notices::MainThread;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
-use gremlin_core::owners::ConfigOwner;
+use gremlin_core::owners::{ConfigOwner, OscFilesOwner};
 use gremlin_core::pairing::Pairing;
 use gremlin_ui::backends::edit_lock::{self, EditLockBackend};
 use gremlin_ui::backends::whats_new::{RustWhatsNewBackend, SystemLogLines};
@@ -356,6 +356,7 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
         clock: Arc::clone(parts.clock),
         aliases: parts.aliases,
         owners: parts.owners,
+        osc_files: Arc::clone(runtime.osc_files()?) as Arc<dyn OscFilesOwner>,
         config: parts.config,
         folders: parts.folders,
         install_root: parts.install_root.to_path_buf(),

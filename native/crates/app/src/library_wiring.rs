@@ -27,7 +27,7 @@ use gremlin_core::logical_rows::{Ident, Ref as LogicalRef};
 use gremlin_core::modules::{DeviceContext, Kind};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::osc_rows::SETTING_KEYS;
-use gremlin_core::owners::Doc;
+use gremlin_core::owners::{Doc, OscFilesOwner};
 use gremlin_core::store_host::StoreHost;
 use gremlin_ui::backends::device_pack::Changed;
 use gremlin_ui::backends::hidhide::{PlacementSplits, SplitShares};
@@ -231,6 +231,8 @@ impl PackWorld for ProgramWorld {
 struct ProgramWires {
     engine: Weak<Engine>,
     owners: Arc<ProgramOwners>,
+    /// OSC's module file owner (`osc_device_file.read_targets()`), for the Send OSC names.
+    osc_files: Arc<dyn OscFilesOwner>,
 }
 
 impl WireEnv for ProgramWires {
@@ -282,6 +284,21 @@ impl WireEnv for ProgramWires {
             .identifier_of_uid(uid)
             .map(|ident| (ident.kind.name().to_owned(), ident.id))
     }
+    /// The name of the OSC target with this id, from OSC's file (none when unreadable or
+    /// not listed).
+    fn osc_target_name(&self, id: &str) -> Option<String> {
+        self.osc_files
+            .read_targets()
+            .ok()?
+            .iter()
+            .find(|target| target.get("id").and_then(Value::as_str) == Some(id))
+            .and_then(|target| target.get("name").and_then(Value::as_str))
+            .map(str::to_owned)
+    }
+    /// The program's one keyboard layout (macro key steps, keyboard conditions).
+    fn key_layout(&self) -> Option<&dyn gremlin_core::keys::KeyLayout> {
+        Some(&*self.owners.key_layout)
+    }
 }
 
 /// What the module store reads from the rest of the program.
@@ -305,6 +322,7 @@ impl ProgramOutside {
         clock: Arc<dyn Clock>,
         aliases: Arc<DeviceAliases>,
         owners: Arc<ProgramOwners>,
+        osc_files: Arc<dyn OscFilesOwner>,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
@@ -317,6 +335,7 @@ impl ProgramOutside {
             wires: ProgramWires {
                 engine: Arc::downgrade(engine),
                 owners,
+                osc_files,
             },
         }
     }
@@ -699,6 +718,8 @@ pub(crate) struct LibraryParts<'a> {
     pub(crate) aliases: Arc<DeviceAliases>,
     /// The program's Logical Device and OSC rows.
     pub(crate) owners: Arc<ProgramOwners>,
+    /// OSC's module file owner (Send OSC target names on export).
+    pub(crate) osc_files: Arc<dyn OscFilesOwner>,
     pub(crate) config: &'a Arc<Config>,
     pub(crate) folders: &'a gremlin_core::data_folder::DataFolders,
     /// The program's own folder (pictures it ships).
@@ -719,6 +740,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         Arc::clone(&parts.clock),
         Arc::clone(&parts.aliases),
         Arc::clone(&parts.owners),
+        Arc::clone(&parts.osc_files),
     ));
     let store = Arc::new(LibraryStore::new(
         parts.modules.clone(),
