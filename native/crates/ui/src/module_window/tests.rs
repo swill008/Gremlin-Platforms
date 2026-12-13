@@ -1057,18 +1057,14 @@ fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() 
     assert!(card.contains("_needsDevice(dest ? \"Output View\" : \"Open Device Bindings\""));
     for item in [
         "Device Mapping Editor",
-        "Hide Card",
         "Auto Mapping Tool",
         "Calibration",
         "vJoy Viewer",
         "Device Information",
         "Search this device",
-        "Stack Selected Cards",
-        "Reset All Card Sizes",
         "Copy Setup to Another Stick\u{2026}",
         "Export Device\u{2026}",
         "Import Device\u{2026}",
-        "Reset Card Layout",
     ] {
         assert!(
             card.contains(&format!("_needsDevice(\"{item}\"")),
@@ -1076,6 +1072,27 @@ fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() 
         );
     }
     // What it keeps.
+    // The layout items work on an unplugged card too (D-NF2-DC-DETAILS 1).
+    for item in [
+        "Hide Card",
+        "Stack Selected Cards",
+        "Hide Selected Cards",
+        "Reset Size of Selected Cards",
+        "Unstack",
+        "Unstack All",
+        "Reset Size",
+        "Reset All Card Sizes",
+        "Reset Card Layout",
+    ] {
+        assert!(
+            card.contains(&format!("MenuModel.action(\"{item}\"")),
+            "{item} stays usable on an unplugged card"
+        );
+        assert!(
+            !card.contains(&format!("_needsDevice(\"{item}\"")),
+            "{item} is not greyed"
+        );
+    }
     for item in ["Module Setup\u{2026}", "Delete Device"] {
         assert!(
             card.contains(&format!("MenuModel.action(\"{item}\"")),
@@ -1095,4 +1112,28 @@ fn the_card_menu_has_sensitivity_and_greys_what_an_unplugged_device_cannot_do() 
     assert!(card.contains("opacity: _card.connected ? 1 : 0.55"));
     assert!(card.contains("Keys.onReturnPressed: _openBindings()"));
     assert!(card.contains("_card._openBindings()"));
+}
+
+/// Fails on the previous code: ticking or clearing Show disconnected made no Home Undo step
+/// (D-NF2-DC-DETAILS 2, 03 S136), so there was nothing to undo and `undo_labels` stayed empty.
+#[test]
+fn show_disconnected_is_one_home_undo_step_like_compact_view() {
+    let st = Fake::new(&json!({"show-disconnected": true}));
+    let be = FakeCards {
+        tables: gone_tables(),
+    };
+    let mut home = Home::new();
+    home.reload(&st, &be);
+    home.set_show_disconnected(&st, false);
+    assert_eq!(home.undo_labels(), ["Show Disconnected Off"]);
+    home.take_effects();
+    home.undo(&st);
+    assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(true));
+    // The undo reloads, so the card is back.
+    assert!(home.take_effects().contains(&Effect::Reload));
+    home.reload(&st, &be);
+    assert!(slugs(&home).contains(&"beta-pedals".to_string()));
+    home.redo(&st);
+    assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(false));
+    assert!(home.undo_labels().len() == 1 && home.can_undo());
 }

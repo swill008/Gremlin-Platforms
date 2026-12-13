@@ -636,7 +636,8 @@ Rectangle {
     // module, viewers, card layout and the device.
     // An item that needs the device itself: on an unplugged device's card it is
     // greyed and its tooltip says why (03 S88, S96). The items such a card keeps
-    // (Sensitivity…, Module Setup, the image items, Delete Device) are made with
+    // (Sensitivity…, Module Setup, the image items, Delete Device) and the card
+    // layout items (Hide Card, the Cards section, Reset Card Layout) are made with
     // MenuModel.action directly.
     function _needsDevice(text, run, enabled, opts) {
         if (_card.connected)
@@ -672,7 +673,7 @@ Rectangle {
             _needsDevice(dest ? "Output View" : "Open Device Bindings",
                          function() { dest ? _card.openOutputView() : _card.openDeviceBindings() }),
             _needsDevice("Device Mapping Editor", function() { _card.openDeviceMappingEditor() }),
-            _needsDevice("Hide Card", function() { _card.ignoreDevice() })
+            MenuModel.action("Hide Card", function() { _card.ignoreDevice() })
         ], [
             MenuModel.section("module", "Module", [
                 // The Xbox output claims nothing; the Keyboard and OSC have
@@ -704,13 +705,13 @@ Rectangle {
                 _needsDevice("Search this device", function() { _card.searchDevice() })
             ]),
             MenuModel.section("cards", "Cards", [
-                _needsDevice("Stack Selected Cards", function() { _card.stackSelectedCards() }, _card.canStackSelected),
-                _needsDevice("Hide Selected Cards", function() { _card.hideSelectedCards() }, _card.canActOnSelected),
-                _needsDevice("Reset Size of Selected Cards", function() { _card.resetSelectedSizes() }, _card.canActOnSelected),
-                _needsDevice("Unstack", function() { _card.unstackCard() }, stacked),
-                _needsDevice("Unstack All", function() { _card.unstackAllCards() }, stacked),
-                _needsDevice("Reset Size", function() { _card.resetSize() }),
-                _needsDevice("Reset All Card Sizes", function() { _card.resetAllSizes() })
+                MenuModel.action("Stack Selected Cards", function() { _card.stackSelectedCards() }, _card.canStackSelected),
+                MenuModel.action("Hide Selected Cards", function() { _card.hideSelectedCards() }, _card.canActOnSelected),
+                MenuModel.action("Reset Size of Selected Cards", function() { _card.resetSelectedSizes() }, _card.canActOnSelected),
+                MenuModel.action("Unstack", function() { _card.unstackCard() }, stacked),
+                MenuModel.action("Unstack All", function() { _card.unstackAllCards() }, stacked),
+                MenuModel.action("Reset Size", function() { _card.resetSize() }),
+                MenuModel.action("Reset All Card Sizes", function() { _card.resetAllSizes() })
             ]),
             MenuModel.section("device", "Device", [
                 _card.damaged === "" ? null
@@ -746,7 +747,7 @@ Rectangle {
                 // has a module file).
                 _needsDevice("Export Device…", function() { _card.exportDevice() }, _card.isModule),
                 _needsDevice("Import Device…", function() { _card.importDevice() }),
-                _needsDevice("Reset Card Layout", function() { _card.clearSettings() }),
+                MenuModel.action("Reset Card Layout", function() { _card.clearSettings() }),
                 // Output module files are never deleted (03 Q18).
                 dest ? null
                     : MenuModel.action("Delete Device", function() { _card.deleteDevice() }, true, { danger: true })

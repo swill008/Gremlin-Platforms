@@ -48,7 +48,14 @@ pub const SETUP_EDIT: &str = "setup";
 /// Home's Undo / Redo depth.
 pub const HOME_STEPS: usize = 50;
 /// The options one Home step keeps and puts back.
-pub const HOME_LAYOUT_KEYS: [&str; 5] = [CFG_ORDER, CFG_STACKS, CFG_SIZES, CFG_COMPACT, CFG_SPLIT];
+pub const HOME_LAYOUT_KEYS: [&str; 6] = [
+    CFG_ORDER,
+    CFG_STACKS,
+    CFG_SIZES,
+    CFG_COMPACT,
+    CFG_SPLIT,
+    CFG_SHOW_DISCONNECTED,
+];
 
 pub const DAMAGED_STATUS: &str = "Module file damaged \u{2013} inputs blocked";
 /// The status of a card whose device is not plugged in (03 S96); the card's tag says it.
@@ -1390,12 +1397,19 @@ impl Home {
 
     /// `setShowDisconnected`: the Home band's tick box. The cards of devices that are not
     /// plugged in come or go with a reload; their places in the order and in stacks stay
-    /// (03 S81, S96). A view choice, not a layout step: no Home Undo step.
+    /// (03 S81, S96). One Home Undo step, like Compact view (03 S136).
     pub fn set_show_disconnected(&mut self, st: &dyn Status, on: bool) {
         if on == show_disconnected(st) {
             return;
         }
-        st.write(CFG_SHOW_DISCONNECTED, Value::Bool(on));
+        let label = if on {
+            "Show Disconnected On"
+        } else {
+            "Show Disconnected Off"
+        };
+        self.step(st, label, false, None, |_| {
+            st.write(CFG_SHOW_DISCONNECTED, Value::Bool(on));
+        });
         self.fx(Effect::Reload);
     }
 

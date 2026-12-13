@@ -27,14 +27,14 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li><b>Compact view</b> makes each card a short row. It is also in Options. <a href=\"show:option/Compact view\">Show me ›</a></li>"
-                + "<li><b>Show disconnected</b>, right after <b>Compact view</b>, shows or hides the cards of devices that aren't plugged in. It is on until you turn it off, and Home remembers your choice the next time you start the program.</li>"
+                + "<li><b>Show disconnected</b>, right after <b>Compact view</b>, shows or hides the cards of devices that aren't plugged in. It is on until you turn it off, and Home remembers your choice the next time you start the program. Undo covers it.</li>"
                 + "<li><b>Layout</b> picks <b>Single list</b>, <b>Side by side</b> or <b>Stacked</b>. It is also in <b>View › Home Layout</b>. <a href=\"show:menu/View/Home Layout\">Show me ›</a></li>"
                 + "<li>Right-click empty space for <b>Unhide All Cards</b>, <b>Reset All Card Sizes</b>, <b>Hidden Cards</b> and <b>Layout</b>.</li>"
                 + "<li><b>Undo</b> and <b>Redo</b> also sit beside the title of every right-click menu on Home.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>Undo covers card sizes, order and stacks, <b>Reset Card Layout</b>, card pictures, Compact view, Layout and the line between the lists.</li>"
+                + "<li>Undo covers card sizes, order and stacks, <b>Reset Card Layout</b>, card pictures, Compact view, Show disconnected, Layout and the line between the lists.</li>"
                 + "<li><b>Ctrl+Shift+Z</b> also works as Redo.</li>"
                 + "<li>Home keeps about 50 Undo steps until you close the program. Loading another profile clears them.</li>"
                 + "<li><b>Delete Device</b> can't be undone here; use <b>Tools › History</b> instead.</li>"
@@ -173,6 +173,7 @@ function topics() {
                 + "<ul>"
                 + "<li>The card is greyed out and has a <b>Not connected</b> tag in its corner.</li>"
                 + "<li>Its right-click menu keeps <b>Sensitivity…</b>, <b>Module Setup…</b>, the picture items (<b>Add Image…</b>, <b>Change Image…</b>, <b>Remove Image</b>) and <b>Delete Device</b>.</li>"
+                + "<li>The items that only arrange cards still work: <b>Hide Card</b>, everything under <b>Cards</b> (stacking, unstacking and sizes) and <b>Reset Card Layout</b>.</li>"
                 + "<li>Every other item is greyed out. Hover one to read why: the device isn't plugged in.</li>"
                 + "<li>Double-clicking the card, or pressing <b>Enter</b> on it, does not open <b>Device Bindings</b>.</li>"
                 + "</ul>"
@@ -182,7 +183,7 @@ function topics() {
                 + "<li>Module Setup opens for you to look at, but it can't save a change while the device is unplugged. Plug it in first.</li>"
                 + "<li>The card keeps its place in the order and in its stack, whether the box is ticked or not, so it is where you left it when it comes back.</li>"
                 + "<li>Only devices with a module file get a card. The Keyboard, OSC, the Logical Device, vJoy and Xbox are always there, so they never show as not connected.</li>"
-                + "<li>The menu's <b>Hide Card</b> is greyed out here. To get these cards off Home, clear <b>Show disconnected</b>.</li>"
+                + "<li>To get all of these cards off Home at once, clear <b>Show disconnected</b>. <b>Undo</b> (<b>Ctrl+Z</b>) takes that back.</li>"
                 + "</ul>",
             related: ["home-devices-home", "home-devices-card-menu", "home-devices-arrange-cards", "home-devices-delete-device"]
         },
