@@ -225,3 +225,6 @@ pub fn feedback_json(
         .map(Feedback::to_json)
         .collect()
 }
+
+#[cfg(test)]
+mod parity_tests;

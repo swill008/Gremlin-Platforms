@@ -429,3 +429,6 @@ mod py_text_tests {
         assert_eq!(IdKey::from_text("1__0"), IdKey::Text("1__0".to_owned()));
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

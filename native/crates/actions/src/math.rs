@@ -976,3 +976,6 @@ mod tests {
         assert_eq!(split_axis_left_side(Some(Lower), Upper), Some(Lower));
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

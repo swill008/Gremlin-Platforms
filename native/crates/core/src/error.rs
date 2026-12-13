@@ -127,3 +127,6 @@ mod tests {
         assert!(error.source().is_some());
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

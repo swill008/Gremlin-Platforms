@@ -398,3 +398,6 @@ mod tests {
         assert!(is_space('\u{2028}') && !is_space('\u{200b}'));
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

@@ -4033,3 +4033,6 @@ mod json_reader_tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
+
+#[cfg(test)]
+mod parity_tests;
