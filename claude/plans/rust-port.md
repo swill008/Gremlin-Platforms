@@ -167,3 +167,22 @@ Left:
 1. Build: the hook feeds (HOOK-A, HOOK-B, HOOK-C), the mode lock (MODE-LOCK, with `follow_editor` and the stopped-state mode manager, TMP-661), Load Profile through the window (TMP-760), then the mapper as its own batch.
 2. The J3 gate: parity check and families rerun on fu21-j3, the hybrid delete (4 user questions in claude/plans/rust-port-hybrid-delete-list.md), the packaging check, the spec rewording drafts (01 S100, S98a, S182), the differences list with the user (D31 and the undated accepted rows D29, D32, D33, D74, D87), and the key layout re-check (D-J3-TEST-KEY-LAYOUT).
 3. End of the port: build, the lead uninstalls the old Python install by hand, silent install, live test, one push, one CI run, fix what CI finds. No release or install without the user's word.
+
+
+## Progress (2026-12-13, evening)
+The port is done and switched: the J3 gate passed earlier today, fu21-j3 was merged into `rust-port`, and the native Rust program replaces the Python program. 2.0.1 is the first public release of the native program (the last public release was 1.1.3, the Python program); the release itself is made by hand (RELEASING.md) and is not verified as published at the time of this entry.
+
+Built and installed locally today:
+- 2.0.0 (tag v2.0.0-snapshot) was the first installed native build, then 2.0.1 with Voice Settings, the Press to find pool filter and sub-options, the What's New changelog and the Pitch note; the user live-tested it ("worked as advertised").
+- New features 2: disconnected cards on Home (Show disconnected tick box, Not connected cards, Undo step) and Sensitivity for a whole controller from the card menu (D-NF2-BUILD, D-NF2-UNDO, D-NF2-UNSAVED-MARK, D-NF2-DC-DETAILS). These are folded into the 2.0.1 notes.
+- The Sensitivity window rework to the user's mock-ups (D-SENS-FLOW and its follow-ups) and then its cleanup (D-SENS-CLEANUP: visible Basic/Advanced switch, one Precision mode switch, Save checks every edited axis; D-SENS-BIND: the button reads "Bind Button"), plus the Response Curve editor fit (D-RC-EDITOR-FIT).
+- The control API version fix (details not verified here; see the commit log of fu22-release).
+
+CI fixes after the push (branch fu22-release):
+- The os_errors test compares message text only where the machine has it (it depended on the machine).
+- The check job fetches Qt and keeps the rustup home; the pipe_wire test waits are loosened.
+- Four licence texts (bzip2, tar, filetime, libbz2-rs-sys) are shipped and "bzip2-1.0.6" is allowed in `native/deny.toml` (D-LICENCE-BZIP2). Whether the CI run is green on the final head is not verified.
+
+Records and docs: the release notes for 2.0.1 cover every change since 1.1.3 with 2.0.0 folded in; the root README now describes the native program and how to build it.
+
+Left: check the CI run, the program map full check (RELEASING.md step 3), the release workflow with Publish ticked and a look at the published release, a fresh `DRAFT-next.md` for the release after 2.0.1, and to-do 193 (the look-cache flake).

@@ -1,4 +1,4 @@
-# Gremlin-Platforms R1
+# Gremlin-Platforms R2
 
 ## Introduction
 
@@ -8,7 +8,7 @@ make certain things work, the best place to ask for help is in the
 
 **Documents:** every document of the program is listed in `claude/README.md`.
 
-Gremlin-Platforms R1 configures joystick-like devices. It is built on Joystick Gremlin. It works with any device that appears as a joystick to Windows, including devices from different manufacturers and custom devices. It uses the virtual joysticks provided by vJoy to map physical inputs to virtual inputs and to apply transformations such as response curves. It also provides macros, modes, and Python scripting.
+Gremlin-Platforms R2 configures joystick-like devices. It is a native Windows program, built on the ideas and the design of Joystick Gremlin, and it works with any device that appears as a joystick to Windows, including devices from different manufacturers and custom devices. It uses the virtual joysticks provided by vJoy to map physical inputs to virtual inputs and to apply transformations such as response curves. It also provides macros, modes, and Python scripting. Python stays inside the program only to run your own Scripts; the program itself is no longer written in Python.
 
 The main features are:
 
@@ -22,45 +22,39 @@ The main features are:
 - Conditional execution of configured actions
 - Python scripting support for unlimited customization
 
-Joystick Gremlin provides a graphical user interface which allows commonly performed tasks, such as input remapping, axis response curve setups, and macro recording to be performed easily. Functionality that is not accessible via the UI can be implemented through custom modules.
+Gremlin-Platforms provides a graphical user interface which allows commonly performed tasks, such as input remapping, axis response curve setups, and macro recording to be performed easily. Functionality that is not accessible via the UI can be added through your own Scripts.
 
 ## Getting Started
 
-For a list of dependencies and an overview of how to install and use Gremlin take a look at the [Manual](https://whitemagic.github.io/JoystickGremlin/).
+### Installing
 
+Download the Setup file (`Gremlin-Platforms-R2-<version>-Setup.exe`) from the [Releases page](https://github.com/swill008/Gremlin-Platforms/releases) and run it. The Setup installs the program and offers the drivers it works with: vJoy, ViGEmBus and HidHide. A portable zip is on the same page if you prefer not to install. The files are not code-signed, so Windows SmartScreen may warn you the first time you run them.
+
+For an overview of how to use Gremlin, take a look at the [Manual](https://whitemagic.github.io/JoystickGremlin/). It was written for Joystick Gremlin, so some screens look different here.
 
 ## Contributing
 
-If you want to contribute to Gremlin by implementing new features or fixing bugs, you will need a local development setup. The easiest way is described below.
+If you want to contribute by implementing new features or fixing bugs, you will need to build the program yourself. The coding rules are in `AGENTS.md`, and the steps for making a release are in `RELEASING.md`.
 
-### Development Setup
+### Building from source
 
-The easiest way to get all the required libraries installed for Gremlin development is via a virtual environment managed by [Poetry](https://python-poetry.org). Throughout this the assumption is that [VS Code](https://code.visualstudio.com/) is used and the appropriate Python plugins are installed.
+You need Windows 10 or 11 and the following:
 
-### Installing Poetry
+- **Rust.** The toolchain is pinned in `native/rust-toolchain.toml`, so a [rustup](https://rustup.rs) install fetches the right version the first time you run cargo in `native/`.
+- **Qt 6.11.2 (msvc2022_64).** If you do not have it, `python tools/qt_fetch.py` downloads it for you (to `C:\Qt` by default). Point `QMAKE` at its `qmake.exe` (for example `C:\Qt\6.11.2\msvc2022_64\bin\qmake.exe`) and put its `bin` folder on your `PATH` before any Qt build; `--qt-dir` of the packaging script names the same folder.
+- **Visual Studio Build Tools** with the C++ workload (the MSVC linker), and **Python 3.13** for the packaging tools.
+- **Inno Setup 6**, only if you want to build the Setup file.
 
-Abbreviated instructions from the [official documentation](https://python-poetry.org/docs/#installing-with-the-official-installer).
+Cargo runs from the `native/` folder (the workspace is there, and its output goes to `native/target` unless you set `CARGO_TARGET_DIR`). The packaging script runs the release build of all four programs for you, deploys Qt, adds the Python, data and drivers, and checks the folder it makes:
 
-- Install a Gremlin compatible version of Python, such as 3.13.x
-- Open a new Terminal / Powershell instance
-- Run the command
-  ```powershell
-  (Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | py -
-  ```
-- Add the poetry executable to your PATH setting
-  ```powershell
-  [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";C:\Users\Lionel\AppData\Roaming\Python\Scripts", "User")
-  ```
-- Launch a new Terminal / Powershell instance and check if poetry can be found by running
-  ````powershell
-  poetry --version
-  ````
-- Add the Poetry plugin (`zeshuaro.vscode-python-poetry`) to VS Code
-- Create a virtual environment and install required packages by running the `Poetry install packages` command (`Ctrl + Shift + P`) in VS Code
+```powershell
+python tools/package_native.py --out dist/gremlin_platforms --pdb-dir dist/pdb
+python tools/fetch_drivers.py
+installer\build_installer.ps1
+```
 
-- Restart VS Code for the new environment to be picked up
-- Select the newly created Poetry virtual environment as the project's interpreter
+The last two lines fetch the driver Setups and build the installer, which takes its version from `version.json`. `RELEASING.md` lists every step of a release in order.
 
 ### HidHide when run from source
 
-With HidHide control on and the Allow list in use, the program adds its own executable to HidHide's program list so it still sees hidden devices. Run from source, that executable is `python.exe` of the virtual environment, so every Python program run with that `python.exe` sees hidden devices too. This is accepted for source runs; the installed `gremlin_platforms.exe` only lets itself through.
+With HidHide control on and the Allow list in use, the program adds its own executable to HidHide's program list so it still sees hidden devices. When you run a build from the build folder, that executable is `gremlin_app.exe` in the build's `release` folder, so it is that file that appears in HidHide's list. The installed `gremlin_platforms.exe` only lets itself through.
