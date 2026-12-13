@@ -2534,3 +2534,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | F-EXPORT: ProgramWires key_layout + osc_target_name (exports keep keyboard conditions, Send OSC names); fu21-fexport 9bad94d88 | agent write-only (Sonnet) | 3-10 min | 2 min | 09:25-09:27 |
 | 2026-12-13 | WALK-C: behaviour walk pages 07-13 (~52 PASS, 3 FAIL: Export hang, Insert>Shape freeze, refused-save text; 8 UNCLEAR; ~330 not testable: OSC off in test mode) | audit agent (Sonnet) | no data; guess 30-60 min | 21 min | 09:06-09:27 |
 | 2026-12-13 | F-OSC: always-listen step part, rebind on settings notices, error dialog, profile OSC refresh, settings trace line; fu21-fosc 126341133 | agent write-only (Sonnet) | 15-25 min | 4 min | 09:24-09:28 |
+| 2026-12-13 | F-SEARCH: Device Library source registered in the search index once the Library exists; TMP-90 removed; fu21-fsearch bece08acd | agent write-only (Sonnet) | 3-10 min | 2 min | 09:27-09:29 |
