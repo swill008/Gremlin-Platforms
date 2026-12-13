@@ -489,12 +489,6 @@ impl LibraryStore {
         self.outside.live()
     }
 
-    /// What the folder lookup and `device_class.device_kind` know of the connected devices.
-    #[cfg(feature = "qt")]
-    pub fn device_context(&self) -> DeviceContext {
-        self.ctx()
-    }
-
     /// `store.live_devices()` as (`device.name`, `guid_text(device.device_guid)`).
     pub fn live_names(&self) -> Vec<(String, String)> {
         self.outside
