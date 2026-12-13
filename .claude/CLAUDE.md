@@ -188,7 +188,9 @@ Every piece of work, not only big batches:
      build overwrites the build folder's copies), runs the full
      suites and lint once,
      and runs any new test that compiles on the old code against the
-     pre-merge commit (the old-code proof). Failures go back to the
+     pre-merge commit (the old-code proof), each under a hard time limit:
+     a test that guards a hang hangs on the old code, and a hang past the
+     limit counts as its proof. Failures go back to the
      writing agent (one short resume) or a fresh small fixer.
 6. **Overseeing agents (the lead; user 2026-10-07).**
    - Give every agent a time budget in its brief ("about 20 min; check in
