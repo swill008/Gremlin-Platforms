@@ -1387,6 +1387,8 @@ pub struct UdpOscSender {
     log: LimitedLog,
     last_refusal: Option<String>,
     tracer: Taps,
+    /// Test mode only (13 S56): refuse any host but 127.0.0.1 and ::1.
+    loopback_only: bool,
 }
 
 impl UdpOscSender {
@@ -1399,7 +1401,14 @@ impl UdpOscSender {
             log: LimitedLog::default(),
             last_refusal: None,
             tracer: Taps(None),
+            loopback_only: false,
         }
+    }
+
+    /// Test mode (13 S56): while on, a send to a host other than the literal 127.0.0.1 or ::1
+    /// is refused and traced.
+    pub fn set_loopback_only(&mut self, on: bool) {
+        self.loopback_only = on;
     }
 
     /// Traces through `tracer` instead of the program's own.
@@ -1527,6 +1536,13 @@ impl OscSender for UdpOscSender {
             Ok(found) => found,
             Err(reason) => return self.refuse(&target, &address, reason),
         };
+        if self.loopback_only && !matches!(host.as_str(), "127.0.0.1" | "::1") {
+            return self.refuse(
+                &target,
+                &address,
+                "test mode sends only to this PC".to_owned(),
+            );
+        }
         let traced = self.output_on().then(|| tracer_of(&self.tracer.0).clone());
         let wire = build_datagram(&self.shared, &address, &request.args, traced.as_ref());
         let mut opened = false;

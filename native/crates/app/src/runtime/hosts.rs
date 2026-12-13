@@ -169,6 +169,7 @@ impl Hosts {
             used_live: false,
         };
         self.osc = Arc::new(move || Box::new(osc.clone()) as Box<dyn OscSender>);
+        live.loopback_only.store(true, Ordering::SeqCst);
         self.osc_run = Arc::new(live.clone());
         self
     }
@@ -352,6 +353,8 @@ pub(crate) type RoutesFn = Arc<dyn Fn() -> OscRoutes + Send + Sync>;
 pub(crate) struct LiveOsc {
     sender: Arc<Mutex<Option<UdpOscSender>>>,
     routes: RoutesFn,
+    /// Test mode (13 S56): sends go to this PC only.
+    loopback_only: Arc<AtomicBool>,
     /// Where the Setup line "settings read from OSC/module.json (N targets)" goes.
     tracer: Tracer,
 }
@@ -366,6 +369,7 @@ impl LiveOsc {
         Self {
             sender: Arc::default(),
             routes,
+            loopback_only: Arc::default(),
             tracer,
         }
     }
@@ -393,9 +397,11 @@ impl LiveOsc {
 
 impl OscSender for LiveOsc {
     fn send(&mut self, request: OscRequest) -> bool {
-        lock(&self.sender)
-            .as_mut()
-            .is_some_and(|sender| sender.send(request))
+        let only_here = self.loopback_only.load(Ordering::SeqCst);
+        lock(&self.sender).as_mut().is_some_and(|sender| {
+            sender.set_loopback_only(only_here);
+            sender.send(request)
+        })
     }
 
     fn refusal(&self) -> Option<String> {
@@ -530,6 +536,67 @@ mod tests {
             ..request("/x")
         }));
         assert_eq!(sender.refusal().as_deref(), Some("no target named missing"));
+        hosts.osc_run.stop();
+    }
+
+    /// 13 S32, S56 (OSC-LOCAL): with loopback on, test mode's OSC send to 127.0.0.1 goes out,
+    /// a send to 192.0.2.1 (TEST-NET, never routed) is refused with its reason and nothing is
+    /// sent or recorded. Fails on the old code: the send to 192.0.2.1 went out to the network.
+    #[test]
+    fn test_mode_osc_refuses_hosts_other_than_this_pc() {
+        use gremlin_core::output::{HostCall, OscArg, OscType, OscValue};
+        use gremlin_os_win::osc_net::OscTarget;
+        use std::net::UdpSocket;
+        use std::time::Duration;
+
+        let socket = UdpSocket::bind("127.0.0.1:0").expect("bind");
+        let port = socket.local_addr().expect("addr").port();
+        let target = |id: &str, host: &str| OscTarget {
+            id: id.into(),
+            name: id.into(),
+            host: host.into(),
+            port,
+        };
+        let routes = OscRoutes {
+            targets: vec![target("here", "127.0.0.1"), target("away", "192.0.2.1")],
+            ..OscRoutes::default()
+        };
+        let live = LiveOsc::new(Arc::new(move || routes.clone()));
+        live.attach(OscShared::default());
+        let recorder = HostRecorder::new();
+        let main: Arc<dyn MainThread> = Arc::new(NoMain);
+        let (hosts, _) = Hosts::recording(&recorder, main);
+        let hosts = hosts.with_test_osc(&recorder, &live, Arc::new(|| true));
+        hosts.osc_run.start();
+        let request = |target: &str| OscRequest {
+            target: target.into(),
+            address: "/x".into(),
+            args: vec![OscArg {
+                value: OscValue::Number(1.0),
+                kind: OscType::Int,
+            }],
+            source: "test".into(),
+        };
+
+        assert!((hosts.osc)().send(request("here")));
+        socket
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("timeout");
+        let mut buf = [0u8; 512];
+        socket.recv_from(&mut buf).expect("the local send arrives");
+
+        let mut sender = (hosts.osc)();
+        assert!(!sender.send(request("away")));
+        assert_eq!(
+            sender.refusal().as_deref(),
+            Some("test mode sends only to this PC")
+        );
+        let recorded = recorder
+            .calls()
+            .into_iter()
+            .filter(|c| matches!(c, HostCall::Osc(_)))
+            .count();
+        assert_eq!(recorded, 1, "only the send to this PC is recorded");
         hosts.osc_run.stop();
     }
 
