@@ -39,16 +39,19 @@ GROUPS = {
     "nothing_there": ["summaries_nothing_there"],
 }
 if len(sys.argv) == 3:
-    import subprocess
+    sys.path.insert(0, str(ROOT / "test"))
+    import proc_tree  # type: ignore[import-not-found]
 
     merged: dict = {}
     for group in GROUPS:
         part = OUT.with_suffix(f".{group}.tmp")
-        subprocess.run(
+        done = proc_tree.run(
             [sys.executable, __file__, str(ROOT), str(part), group],
-            check=True,
             cwd=ROOT,
+            timeout=600,
         )
+        if done.returncode:
+            raise SystemExit(done.stderr.decode("utf-8", errors="replace"))
         data = json.loads(part.read_text(encoding="utf-8"))
         part.unlink()
         merged.setdefault("scenarios", data["scenarios"])

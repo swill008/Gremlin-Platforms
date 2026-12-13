@@ -136,11 +136,14 @@ def make_fixture(root: Path) -> None:
     real = root / "Real Folder"
     real.mkdir()
     (real / "P.xml").write_text("<profile/>", encoding="utf-8")
-    subprocess.run(
-        ["cmd", "/c", "mklink", "/J", str(root / "link"), str(real)],
-        check=True,
-        capture_output=True,
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    import proc_tree  # type: ignore[import-not-found]
+
+    done = proc_tree.run(
+        ["cmd", "/c", "mklink", "/J", str(root / "link"), str(real)], timeout=60
     )
+    if done.returncode:
+        raise subprocess.CalledProcessError(done.returncode, done.args)
 
 
 def resolve_cases() -> dict[str, Any]:

@@ -20,6 +20,11 @@ root, out = sys.argv[1], sys.argv[2]
 os.environ["USERPROFILE"] = tempfile.mkdtemp(prefix="parity_up_")
 sys.path.insert(0, root)
 
+import gremlin.windows_event_hook as _hooks
+
+# No keyboard or mouse hook, whatever the modules start on import.
+_hooks.enabled = False
+
 import types
 import uuid as _uuid
 

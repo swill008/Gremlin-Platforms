@@ -25,6 +25,11 @@ from __future__ import annotations
 import editor_backend_common as c  # noqa: I001 - first: the hooks go off before any program module
 
 # isort: on
+import gremlin.windows_event_hook as _hooks
+
+# No keyboard or mouse hook, whatever the modules start on import.
+_hooks.enabled = False
+
 from typing import Any
 
 from action_plugins.response_curve import ResponseCurveData

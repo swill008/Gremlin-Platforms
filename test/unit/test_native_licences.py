@@ -16,9 +16,9 @@ from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 from pathlib import Path
 
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -31,7 +31,7 @@ def _windows_crates() -> list[str]:
     cargo = shutil.which("cargo")
     if cargo is None:
         pytest.skip("cargo is not on PATH; cannot read the Windows dependency graph")
-    proc = subprocess.run(
+    proc = proc_tree.run(
         [
             cargo,
             "metadata",
@@ -43,9 +43,8 @@ def _windows_crates() -> list[str]:
             "--manifest-path",
             str(_NATIVE / "Cargo.toml"),
         ],
-        capture_output=True,
+        timeout=300,
         text=True,
-        check=False,
     )
     assert proc.returncode == 0, f"cargo metadata failed: {proc.stderr.strip()}"
     data = json.loads(proc.stdout)
