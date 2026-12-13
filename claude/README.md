@@ -36,6 +36,8 @@ This is the single list of the program's documents. When a document is added, li
 | Document | What it is |
 |---|---|
 | `README.md` | The root readme for people using the program. |
+| `RELEASING.md` | The manual steps for making a release (D-REL-RECOMP-STYLE). |
+| `CHANGELOG.md` | Points to the GitHub Releases page and the What's New window for every release's notes. |
 | `qml/help/` | The in-program Help text, one file per topic. |
 | `release-notes/` | The source of the in-program What's New window and the "Updated" banner: `native/crates/ui/src/backends/whats_new.rs` reads the `release-notes/<version>.md` files. |
 
