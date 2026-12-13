@@ -414,5 +414,39 @@ fn a_run_that_fails_to_start_shows_pythons_error_message() {
     w.engine.run_stop();
 }
 
+/// Load Profile with no window (the headless test mode has no run events): the engine opens
+/// the file and runs it itself, as the test mode's own `run.start` does; with events set it
+/// does neither (the window is told instead, `e2e` tests).
+#[test]
+fn without_a_window_load_profile_opens_and_runs_in_the_engine() {
+    let b_dir = std::env::temp_dir().join(format!("gremlin-loadhead-{}", std::process::id()));
+    fs::create_dir_all(&b_dir).unwrap();
+    let b_path = b_dir.join("b.xml");
+    fs::write(
+        &b_path,
+        include_str!("../../../../../../test/behaviour/profiles/amore_load_profile_b.xml"),
+    )
+    .unwrap();
+    let a = include_str!("../../../../../../test/behaviour/profiles/amore_load_profile.xml")
+        .replace("__B_PATH__", b_path.to_str().unwrap());
+    let (engine, dir) = behaviour_engine("loadhead", &a);
+    engine.run_snapshot(a, None, "Default".to_owned());
+    assert!(engine.wait_input(WAIT));
+    let args: Map<String, Value> = serde_json::from_value(json!({
+        "device": "Test Stick", "kind": "button", "id": 2, "value": true
+    }))
+    .unwrap();
+    engine.send_input(&args).unwrap();
+    assert!(engine.wait_input(WAIT));
+    assert_eq!(
+        engine.open_profile_with_path().unwrap().0,
+        b_path.to_str().unwrap()
+    );
+    assert!(engine.run_active());
+    engine.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+    let _ = fs::remove_dir_all(&b_dir);
+}
+
 #[cfg(feature = "qt")]
 mod e2e;

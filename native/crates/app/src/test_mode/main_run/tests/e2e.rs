@@ -10,8 +10,7 @@
 //! it, so each test drives the engine from the window's side only. Specs: 04 S49-S54, 06 S102,
 //! S104 and Q3 (R3), 13 S20 (`profile.load` reads once). Every wait is bounded.
 //!
-//! Not covered (questions pending): a mode renamed or dropped while the Run goes (question 8) and
-//! the Load Profile action (question 10).
+//! Not covered (question pending): a mode renamed or dropped while the Run goes (question 8).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 
@@ -189,6 +188,11 @@ fn with_button_target(target: u32) -> String {
     );
     text
 }
+
+const LOAD_A: &str =
+    include_str!("../../../../../../../test/behaviour/profiles/amore_load_profile.xml");
+const LOAD_B: &str =
+    include_str!("../../../../../../../test/behaviour/profiles/amore_load_profile_b.xml");
 
 fn two_modes() -> String {
     PROFILE.replace(
@@ -403,4 +407,51 @@ fn the_toolbar_mode_is_the_mode_the_run_starts_in() {
     assert_eq!(rig.tap(), json!([5]));
     rig.activate(false);
     rig.heard();
+}
+
+/// Load Profile (port question 10, a: through the window; 06 S16, S105; 04 row 104): a press of
+/// the action while the Run goes does not load anything inside the engine; the main window is
+/// told `run_profile(path)`, and the window's own Stop, open and Run (done here as
+/// `Backend.run_profile` does it) puts the other profile on the Run. Fails on the old code: the
+/// engine opened and ran the file itself and the window was never told.
+#[test]
+fn a_load_profile_press_goes_to_the_window_which_loads_and_runs_it() {
+    let b_path = std::env::temp_dir().join(format!("gremlin-loadwin-b-{}.xml", std::process::id()));
+    fs::write(&b_path, LOAD_B).unwrap();
+    let b_text = b_path.to_str().unwrap().to_owned();
+    let rig = Rig::new("loadwin", PROFILE);
+    let a_text = LOAD_A.replace("__B_PATH__", &b_text);
+    let a_path = rig.window_load("a.xml", &a_text);
+    rig.activate(true);
+    rig.heard();
+
+    let args: Map<String, Value> = serde_json::from_value(json!({
+        "device": "Test Stick", "kind": "button", "id": 2, "value": true
+    }))
+    .unwrap();
+    rig.engine.send_input(&args).unwrap();
+    let told = rig.heard();
+    assert!(
+        told.contains(&format!("run_profile {}", json!([b_text]))),
+        "the window was told: {told:?}"
+    );
+    assert!(
+        rig.engine.run_active(),
+        "the engine did not stop or load by itself"
+    );
+    let open = rig.engine.open_profile_with_path().unwrap().0;
+    assert_eq!(open, a_path.to_str().unwrap(), "still the first profile");
+
+    // `Backend.run_profile`: Stop, open, Run (the window's own steps).
+    let b_open = rig.window_load("b.xml", LOAD_B);
+    rig.activate(true);
+    rig.heard();
+    assert_eq!(
+        rig.engine.open_profile_with_path().unwrap().0,
+        b_open.to_str().unwrap()
+    );
+    assert_eq!(rig.tap(), json!([7]), "the other profile maps button 1");
+    rig.activate(false);
+    rig.heard();
+    let _ = fs::remove_file(&b_path);
 }

@@ -1287,16 +1287,19 @@ impl Engine {
         self.load_requested(loads);
     }
 
-    /// Load Profile (06 S16, S105): Stop, open the file, Run it; later requests of the same
-    /// Run are dropped (that Stop ended it).
+    /// Load Profile (06 S16, S105; port question 10, spec 04 row 104): the first request of the Run goes to the
+    /// main window (`profile_switch.run_profile` -> `Backend.run_profile`: Stop, open, Run, as
+    /// the window's own Load does); later requests of the same Run are dropped (that Stop ended
+    /// it). The headless test mode has no window: there the engine opens the file and runs it
+    /// itself.
     fn load_requested(&self, loads: Vec<String>) {
         let Some(path) = loads.into_iter().next() else {
             return;
         };
-        // QUESTION 10 (open): whether Load Profile goes through the main window
-        // (`Backend.run_profile`, 04 row 104). If it does, this is where the engine posts
-        // `RunEvents::run_profile(path)` (`main_run::Engine::tell`) instead of the two steps
-        // below; until the user answers, the engine opens the file and runs it itself.
+        if lock(&self.run_events).is_some() {
+            self.tell(move |events| events.run_profile(&path));
+            return;
+        }
         if let Err(error) = self.open_here(&path) {
             log::warn!(target: "system", "Load Profile: {error}");
             return;

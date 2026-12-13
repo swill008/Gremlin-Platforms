@@ -19,8 +19,8 @@
 //!   event it is highlighting; the answer is the program's one `Significance`
 //!   (`JoystickInputSignificant`, shared with the input listener).
 //!
-//! `RunEvents::run_profile` (a Load Profile action handed to the main window) stays declared
-//! only (question 10, TMP-760).
+//! `RunEvents::run_profile` (a Load Profile action handed to the main window, port question 10, spec 04 row 104)
+//! calls `Backend.run_profile`, the window's own Stop, open and Run.
 
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::Duration;

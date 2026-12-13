@@ -418,3 +418,17 @@ fn a_backend_not_installed_yet_drops_the_call() {
     at.call("on_run_stopped", &json!([]));
     at.joystick(&axis(0.0));
 }
+
+/// A Load Profile action handed to the window reaches the Backend's own `run_profile` (Stop,
+/// open, Run: the window's Load) with the path as its one argument, on the main thread.
+#[test]
+fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
+    let w = World::new("loadprofile");
+    let events = WindowEvents {
+        window: Arc::clone(&w.window) as _,
+        waits: Arc::clone(&w.waits),
+        notices: Arc::clone(&w.notices),
+    };
+    events.run_profile("C:/profiles/other.xml");
+    assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);
+}
