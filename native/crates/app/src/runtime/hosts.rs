@@ -415,7 +415,7 @@ mod tests {
             tracer
                 .lines()
                 .into_iter()
-                .filter(|l| l.control == "OSC Setup")
+                .filter(|l| l.control == "OSC Setup and files")
                 .map(|l| l.detail)
                 .collect::<Vec<_>>()
         };
