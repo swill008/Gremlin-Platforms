@@ -1583,6 +1583,8 @@ impl Engine {
     fn stop_run(&self, restarting: bool) {
         let mut marks = run_log::Marks::new(Arc::clone(&self.time));
         self.input.set_handler(None);
+        // Presses no longer switch a button or key (02 S41a: only while Run is on).
+        self.table.run_stopped();
         let mut slot = lock(&self.wiring);
         let running = lock(&self.state).running;
         if running {
@@ -1674,6 +1676,13 @@ impl Engine {
         };
         // This Run's actions report their state afresh (`action_state.clear`, 09 S157).
         gremlin_actions::action_state::clear();
+        // The input modules' claims read again: a module saved since the last read counts
+        // for this Run (`module_bus.reload()`, 02 S43, S48).
+        self.modules.reload_configured();
+        // Options > General > vJoy > Keep vJoy devices awake, read before the claimed vJoy
+        // devices are opened (`output.keep_alive_enabled`, 06 S54).
+        self.output
+            .set_keep_alive(keep_alive_on(self.sources.config()));
         // OSC's file read again; its inputs decide whether the profile uses OSC
         // (`profile_uses_osc`), and the OSC bindings follow their input's uid; one whose
         // input is gone never runs (`refresh_osc_items`, D-09-OSC-FILE decision 2).
@@ -1759,6 +1768,9 @@ impl Engine {
         scripts::start_periodics(&loading.run, &loading.periodics, wiring.run_scope());
         let loads = self.after(&mut wiring);
         *lock(&self.wiring) = Some(wiring);
+        // Every stick button and key starts the Run switched off; presses switch them from
+        // now on, before any input reaches the profile (`input_cache.reset_switched`, 02 S41a).
+        self.table.run_started();
         lock(&self.state).running = true;
         let weak = self.me.clone();
         self.input.set_handler(Some(Box::new(move |event| {
@@ -2088,15 +2100,15 @@ impl Engine {
         }
     }
 
-    /// `signal.configChanged`: a setting changed (nothing in test mode changes one; the
-    /// program's option store calls this).
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "called by the option store of the full program")
-    )]
+    /// `signal.configChanged` on the input thread (`InputModuleRuntime.reload`, the Run's
+    /// `_listen_to_config`): the input modules read again, the keep-alive option followed and
+    /// what can't be sent may have changed (the output claims are read again at their next
+    /// use). The settings are the program's one `Config`, already current: nothing is read
+    /// from disk.
     fn config_changed(&self) {
-        self.sources.config().load();
         self.modules.on_config_changed();
+        self.output
+            .set_keep_alive(keep_alive_on(self.sources.config()));
         self.output.notify_cant_send();
     }
 
@@ -2692,6 +2704,15 @@ pub(crate) fn macro_delay(config: &Config) -> f64 {
     }
 }
 
+/// Options > General > vJoy > Keep vJoy devices awake (`output.keep_alive_enabled`, 06 S54):
+/// off by default, and off when it can't be read.
+fn keep_alive_on(config: &Config) -> bool {
+    matches!(
+        config.value("global", "vjoy", "keep-alive"),
+        Ok(gremlin_core::config::Value::Bool(true))
+    )
+}
+
 /// What Health knows now, in test mode: the fake devices, the output module and the
 /// module files of the user folder.
 struct TestFacts<'a> {
@@ -2752,11 +2773,7 @@ impl Facts for TestFacts<'_> {
     }
 
     fn xbox_pad_label(&self, pad: u32) -> String {
-        if pad == 1 {
-            "Xbox 360 Controller".to_owned()
-        } else {
-            format!("Xbox 360 {pad}")
-        }
+        self.engine.output.xbox_pad_label(pad)
     }
 
     fn xbox_available(&self) -> bool {
@@ -4453,6 +4470,142 @@ pub(crate) mod tests {
         let _ = fs::remove_dir_all(dir);
     }
 
+    /// The Keyboard input module, claiming only `keys` (`keysChosen`), saved in `dir`.
+    fn save_keyboard_module(dir: &Path, keys: &[u32]) {
+        let module = dir.join("modules").join("Keyboard");
+        fs::create_dir_all(&module).unwrap();
+        fs::write(
+            module.join("module.json"),
+            json!({"device": "Keyboard", "direction": "source",
+                   "boundGuidLocal": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
+                   "claim": {"keys": keys, "keysChosen": true}})
+            .to_string(),
+        )
+        .unwrap();
+        fs::write(
+            module.join("device.json"),
+            json!({"format": 1, "id": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
+                   "name": "Keyboard"})
+            .to_string(),
+        )
+        .unwrap();
+    }
+
+    /// N7, behaviour walk A 02 S43/S48 (Python: `InputModuleRuntime` reloads on
+    /// `configChanged`; the Run listens to it, `_listen_to_config`): a Keyboard module saved
+    /// during a Run counts once the save's config change is sent, without a restart; the
+    /// change reaches the engine through the program's notice hub.
+    #[test]
+    fn a_config_change_during_a_run_reads_the_input_modules_again() {
+        let (runtime, engine, dir, hub) = runtime_engine_with_hub("config-run");
+        let path = dir.join("profile.xml");
+        fs::write(&path, KEY_LOOPBACK).unwrap();
+        engine.open_here(path.to_str().unwrap()).unwrap();
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        let key = InputId::Key {
+            scan_code: 37,
+            extended: false,
+        };
+        let claimed = |e: &Engine| e.modules.allows(UUID_KEYBOARD, InputType::Keyboard, &key);
+        assert!(claimed(&engine), "no Keyboard module: every key passes");
+        save_keyboard_module(&dir, &[30]);
+        hub.send(
+            gremlin_core::notices::Notice::Plain(gremlin_core::notices::Topic::ConfigChanged),
+            gremlin_core::notices::Origin::Rust,
+        );
+        assert!(engine.wait_input(RUN_WAIT));
+        assert!(
+            !claimed(&engine),
+            "the saved module counts in the Run going on"
+        );
+        assert!(engine.run_active(), "the Run goes on");
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// N5 (02 S41a; Python `Button.update`, `Keyboard.update`, `reset_switched` at Run
+    /// start): a stick button and a key heard during a Run switch on at a press and off at
+    /// the next; outside a Run nothing switches; each Run starts with every one off.
+    #[test]
+    fn presses_during_a_run_switch_buttons_and_keys_and_each_run_starts_them_off() {
+        let (engine, dir) = behaviour_engine("switched", KEY_LOOPBACK);
+        let stick = stick_guid();
+        let name = guid_text(&stick);
+        let button_on = |e: &Engine| e.table.button_switched_on(&name, &ControlId::Index(1));
+        let key_on = |e: &Engine| e.table.key_switched_on(30, false);
+        let press_key = |e: &Arc<Engine>, down: bool| {
+            assert!(e.hook_queue.push(hook_key(30, down)));
+            e.on_input(Engine::drain_hooks, INPUT_WAIT).unwrap();
+        };
+        // No Run: a press switches nothing.
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
+        press_key(&engine, true);
+        press_key(&engine, false);
+        assert!(!button_on(&engine) && !key_on(&engine));
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
+        press_key(&engine, true);
+        assert!(button_on(&engine), "a press during the Run switches the button on");
+        assert!(key_on(&engine), "and the key");
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
+        press_key(&engine, false);
+        assert!(button_on(&engine) && key_on(&engine), "a release switches nothing");
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
+        assert!(!button_on(&engine), "the next press switches it off");
+        assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        // The key stays on through Stop; the next Run starts with it off.
+        assert!(key_on(&engine));
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert!(!key_on(&engine) && !button_on(&engine));
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// N6 (06 S54; Python `output.keep_alive_enabled` read when a device is opened): with
+    /// Keep vJoy devices awake on, the Run start's claimed vJoy device arms its keep-alive;
+    /// off (the default), none is armed.
+    #[test]
+    fn the_run_start_follows_the_keep_alive_option() {
+        for on in [false, true] {
+            let (engine, dir) = behaviour_engine(&format!("keep-alive-{on}"), KEY_LOOPBACK);
+            let here = dir.display().to_string();
+            gremlin_core::settings_registry::register_with(engine.sources.config(), &here, &here)
+                .unwrap();
+            engine
+                .sources
+                .config()
+                .set(
+                    "global",
+                    "vjoy",
+                    "keep-alive",
+                    gremlin_core::config::Value::Bool(on),
+                )
+                .unwrap();
+            engine
+                .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+                .unwrap()
+                .unwrap();
+            let armed = engine.output.keep_alive_armed();
+            assert_eq!(armed, if on { vec![1] } else { vec![] }, "keep-alive {on}");
+            engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+            engine.shutdown();
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
     /// `test.plug` / `test.unplug` (13 S47): a new stick is listed and takes input; unplugged,
     /// it is gone. `test.set_driver` sets the state the driver checks read.
     #[test]
@@ -4954,24 +5107,9 @@ pub(crate) mod tests {
     fn only_the_keys_the_keyboard_module_claims_enter_the_wiring() {
         for (claimed, fires) in [(30, false), (37, true)] {
             let (engine, dir) = behaviour_engine(&format!("key-gate-{claimed}"), KEY_LOOPBACK);
-            let module = dir.join("modules").join("Keyboard");
-            fs::create_dir_all(&module).unwrap();
-            fs::write(
-                module.join("module.json"),
-                json!({"device": "Keyboard", "direction": "source",
-                       "boundGuidLocal": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
-                       "claim": {"keys": [claimed], "keysChosen": true}})
-                .to_string(),
-            )
-            .unwrap();
-            fs::write(
-                module.join("device.json"),
-                json!({"format": 1, "id": gremlin_core::modules::stored_guid_key(UUID_KEYBOARD),
-                       "name": "Keyboard"})
-                .to_string(),
-            )
-            .unwrap();
-            assert!(engine.modules.reload_configured());
+            // Saved after the engine read the modules: the Run start reads them again
+            // (`module_bus.reload()`; behaviour walk A, 02 S43/S48).
+            save_keyboard_module(&dir, &[claimed]);
             engine
                 .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
                 .unwrap()

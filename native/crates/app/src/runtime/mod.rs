@@ -470,6 +470,8 @@ impl Runtime {
         // Screen Saver Mode (12 S24): devices it disabled and didn't get back are enabled again
         // before the window shows (async).
         engine.screen_saver().recover_at_start();
+        // `signal.configChanged` reaches the engine's input modules, also during a Run.
+        engine.follow_config_changes(&notices);
         // Steps 37-38: the device list and the vJoy checks over the fakes.
         let env = device_env::AppDeviceEnv::new(
             Arc::clone(&config),

@@ -505,6 +505,16 @@ pub fn xbox_pad_of(name: &str) -> u32 {
     }
 }
 
+/// The name of pad N's Xbox output module: "Xbox 360 Controller" for pad 1, "Xbox 360 N"
+/// otherwise; [`xbox_pad_of`] reads it back (`output.xbox_pad_name`).
+pub fn xbox_pad_name(pad: u32) -> String {
+    if pad == 1 {
+        "Xbox 360 Controller".to_owned()
+    } else {
+        format!("Xbox 360 {pad}")
+    }
+}
+
 /// Keyboard, OSC and the Logical Device by folder name (`device_class.is_internal_input`).
 pub fn is_internal_input_name(name: &str) -> bool {
     let plain = name.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -1852,7 +1862,9 @@ struct OutputState {
     vjoy_names: BTreeMap<u32, String>,
     /// The output module that drives each vJoy device (`output._vjoy_modules`).
     vjoy_modules: BTreeMap<u32, Module>,
-    xbox_pads: BTreeSet<u32>,
+    /// Each pad with its own Xbox output module, and that module's name (the first one
+    /// read for the pad, `output._xbox_modules`).
+    xbox_pads: BTreeMap<u32, String>,
     sending: bool,
     keep_alive_on: bool,
     scope: Option<RunScope>,
@@ -1954,10 +1966,11 @@ impl OutputModule {
         let mut claims = BTreeMap::new();
         let mut names = BTreeMap::new();
         let mut vjoy_modules = BTreeMap::new();
-        let mut pads = BTreeSet::new();
+        let mut pads = BTreeMap::new();
         for module in modules.iter().filter(|m| m.is_output()) {
             if is_gremlin_xbox_name(&module.name) {
-                pads.insert(xbox_pad_of(&module.name));
+                pads.entry(xbox_pad_of(&module.name))
+                    .or_insert_with(|| module.name.clone());
                 continue;
             }
             let vjoy_id = self.resolve_vjoy_id(&module.name, &module.bound_guid);
@@ -2055,11 +2068,19 @@ impl OutputModule {
         self.refresh_if_old();
         let count = lock(&self.state)
             .xbox_pads
-            .iter()
+            .keys()
             .max()
             .copied()
             .unwrap_or(1);
         (1..=count.max(1)).collect()
+    }
+
+    /// A pad as the Map to Xbox editor names it: its Xbox output module's name, else its
+    /// name to be (`output.xbox_pad_label`).
+    pub fn xbox_pad_label(&self, pad: u32) -> String {
+        self.refresh_if_old();
+        let name = lock(&self.state).xbox_pads.get(&pad).cloned();
+        name.unwrap_or_else(|| xbox_pad_name(pad))
     }
 
     /// Gremlin holds this vJoy now (`output.vjoy_held`).
@@ -2219,7 +2240,7 @@ impl OutputModule {
                 &mut state,
                 format!("vjoy-off {vjoy_id}"),
                 &format!(
-                    "Output blocked: vJoy {vjoy_id} is not available (the vJoy driver                      doesn't list it)."
+                    "Output blocked: vJoy {vjoy_id} is not available (the vJoy driver doesn't list it)."
                 ),
             );
             return false;
@@ -2256,7 +2277,7 @@ impl OutputModule {
                     state.failed_at.insert(vjoy_id, now);
                     let message = match &error {
                         OpenError::Busy(_) => format!(
-                            "vJoy {vjoy_id} is in use by another program. Its outputs won't                              move until that program lets it go."
+                            "vJoy {vjoy_id} is in use by another program. Its outputs won't move until that program lets it go."
                         ),
                         OpenError::Failed(text) => format!("vJoy {vjoy_id} unavailable: {text}"),
                     };
@@ -2469,11 +2490,12 @@ impl OutputModule {
             return false;
         }
         if !self.xbox_pads_on().contains(&pad_id) {
+            let label = self.xbox_pad_label(pad_id);
             let mut state = lock(&self.state);
             Self::log_once(
                 &mut state,
                 format!("xbox-off {pad_id}"),
-                &format!("Not sent: Xbox pad {pad_id} is off in Xbox Setup"),
+                &format!("Not sent: {label} is off in Xbox Setup"),
             );
             return false;
         }
@@ -3475,6 +3497,24 @@ mod tests {
         assert!(r
             .module
             .write_xbox(2, XboxTarget::A, XboxValue::Button(true)));
+    }
+
+    // output.xbox_pad_label (the "Not sent: <pad> is off in Xbox Setup" line names the pad
+    // so): the pad's Xbox output module's name, else its name to be.
+    #[test]
+    fn a_pad_is_named_by_its_module_else_by_its_name_to_be() {
+        let r = rig("pad-label");
+        assert_eq!(r.module.xbox_pad_label(1), "Xbox 360 Controller");
+        assert_eq!(r.module.xbox_pad_label(3), "Xbox 360 3");
+        write_module(
+            &r.folder,
+            "Xbox Pad 2",
+            json!({"device": "Xbox Pad 2", "direction": "dest"}),
+            None,
+        );
+        r.module.refresh();
+        assert_eq!(r.module.xbox_pad_label(2), "Xbox Pad 2");
+        assert_eq!(r.module.xbox_pads_on(), vec![1, 2]);
     }
 
     // test_vjoy_keep_alive_option.py: off arms nothing and never resets; on, an idle held

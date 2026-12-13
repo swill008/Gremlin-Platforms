@@ -503,6 +503,9 @@ Things nothing owns:
 - J2W1A-INSTALL and J2W1A-XBOX-DELETE-PORT (2026-12-12, open): see page 14, block J2-W1A. The hybrid still installs the Python callables; `ModuleStoreOwner` has no delete yet.
 
 - ~~The Run's copy of a profile with an unfinished action inside another action failed ("Could not run the profile.")~~ Fixed 2026-12-12 (J1-D2 follow-up, J1D2-RECOVERY-UNFINISHED, both programs): `profile_snapshot` reads the profile with its unfinished actions and prunes the copy as a save does (page 04 section 10).
+- ~~Keep vJoy devices awake (S54) did nothing in the Rust program: `OutputModule::set_keep_alive` had no production caller.~~ Closed 2026-12-13 by F-RUN (code audit B N6): the engine sets it from `global/vjoy/keep-alive` at Run start, before the claimed vJoy devices are opened, and at each `configChanged` (`keep_alive_on`, `app/src/test_mode.rs`).
+- ~~Three log texts carried 22-30 spaces from a lost line continuation ("vJoy N is not available", "vJoy N is in use by another program", the `test.clipboard` summary), and "Not sent: Xbox pad N is off in Xbox Setup" did not name the pad as Python does.~~ Closed 2026-12-13 by F-RUN (code audit B D3, D4): the texts match Python's; `OutputModule::xbox_pad_label` (the pad's Xbox output module name, else `core::modules::xbox_pad_name`) names the pad in that line and in test mode's Health facts.
+
 ## 11. Size and test coverage
 
 - RUN-E2E (2026-12-13; Spec: none, tests only; S102, S104, Q3): the Run on the real path in test mode: `rs:app::test_mode::main_run::tests::e2e::*` 5 and `rs:app::library_host::tests::run_carry::*` 5 (the window's open profile, unsaved edit, file replaced after load, `profile.load` reads once, `activityChanged` / `runStartHandled` order, toolbar mode, carry-through to the Library, Export / Device Pack, Restore, History). Details on page 14 section 11.
@@ -552,6 +555,7 @@ Not tested (seen in code, no test found):
 - Write stamp on acquire/release/plug/unplug (2026-11-24, 12 S42, D-12-WAKE-VJOY-NUMBER, agent OUT-WRITE): `test/unit/test_output_write_stamp.py` (9: vJoy acquire stamps, a device already held doesn't, a failed acquire doesn't, release stamps, release with nothing held doesn't, an Xbox plug-in stamps even when the value fails, a failed value on a plugged pad doesn't, pad removal stamps, Stop with nothing held or plugged doesn't; 5 fail on the old code).
 - S145 after a load (C-TYPE, S164, 2026-12-11): `test/behaviour/test_condition_axis_hat.py` (an axis or hat Condition keeps its branch memory and checks again on each move or push after a profile loads).
 - Xbox Setup Rust backend (J2-W1A, 2026-12-12): Rust `backends::xbox_setup::tests` (12).
+- F-RUN (2026-12-13): `rs:app::test_mode::tests::the_run_start_follows_the_keep_alive_option` (S54); `rs:core::modules::tests::a_pad_is_named_by_its_module_else_by_its_name_to_be` (D4).
 
 ## 12. Review (user, 2026-10-06)
 
