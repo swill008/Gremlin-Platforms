@@ -3,8 +3,8 @@
 //! Tools > Drivers (06 S185-S188): the app's side of
 //! `backends::drivers::RustDriversBackend`. Real parts: the machine's registry, the bounded
 //! command runner for vJoyConfig, the elevated start of the Device Helper and the Windows
-//! restart. Test mode installs and resets nothing: the registry is empty (the fake driver
-//! state of `test.set_driver` still answers first), commands are recorded fakes, the helper
+//! restart. Test mode installs and resets nothing: the registry is empty, and the fake driver
+//! states answer first (all three installed from the test-mode start, `test.set_driver` changes them), commands are recorded fakes, the helper
 //! never starts and Windows is never restarted. Those two answer a plain failure, not a
 //! guard (a guard panics the window's model).
 

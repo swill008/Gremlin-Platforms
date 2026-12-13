@@ -344,6 +344,7 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
     if let Err(error) = gremlin_core::settings_registry::register_with(&config, &here, &here) {
         ::log::error!(target: "system", "Settings could not be registered: {error}");
     }
+    gremlin_core::test_drivers::seed_installed();
     if let Err(error) = test_mode::seed_test_stick_module(folder) {
         ::log::warn!(
             target: "system",

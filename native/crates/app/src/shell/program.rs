@@ -217,6 +217,7 @@ impl AppProgram {
         };
         match self.mode {
             Mode::Test => {
+                gremlin_core::test_drivers::seed_installed();
                 if let Err(error) = crate::test_mode::seed_test_stick_module(&options.user_folder) {
                     ::log::warn!(
                         target: "system",
