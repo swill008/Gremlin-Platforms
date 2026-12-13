@@ -6,9 +6,8 @@
 //! section 3). Test mode (D-RUST-J-TESTMODE) is this same program over the fakes: the runtime
 //! is built by `Runtime::build_test_mode` and the control API is on.
 //!
-//! What is not built yet fails loudly (TODO lines naming their TMP row): normal mode's runtime
-//! over the real drivers (TMP-82), the screens without a Rust backend and the main window's
-//! Python QML types (TMP-80; the plan's section 2).
+//! What is not built yet fails loudly (TODO lines naming their TMP row): the screens without a
+//! Rust backend and the main window's Python QML types (TMP-80; the plan's section 2).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -19,8 +18,11 @@ use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::NoticeHub;
+use gremlin_core::owners::OscFilesOwner;
 use gremlin_core::threads::{self, TimerHandle};
+use gremlin_core::trace;
 use gremlin_os_win::instance_win::InstanceLock;
+use gremlin_ui::backends;
 use gremlin_ui::main_thread_qt::{self, QtMainThread};
 use gremlin_ui::window_plumbing::titles;
 use gremlin_ui_shim::app_ffi::app_shim;
@@ -35,6 +37,7 @@ use super::startup::{
 use super::window_calls;
 use super::{Program, ShellOs, StartupError, WindowsOs};
 use crate::context::Mode;
+use crate::runtime::drivers::Drivers;
 use crate::runtime::main_jobs::MainJobs;
 use crate::runtime::{self, Runtime, Step, TestInputs};
 
@@ -120,8 +123,12 @@ pub(crate) struct AppProgram {
     clock: Arc<dyn Clock>,
     main_jobs: Arc<MainJobs>,
     config: Option<Arc<Config>>,
-    folders: Option<DataFolders>,
+    folders: Option<Arc<DataFolders>>,
+    /// When the activity log's lines reach `logs.txt`.
+    activity: Option<crate::activity::ActivityWriter>,
     runtime: Option<Runtime>,
+    /// The program's History (closed at S18).
+    history: Option<Arc<gremlin_core::history::History>>,
     version: String,
     /// The notice hub the runtime and the main window share.
     notices: Option<Arc<dyn NoticeHub>>,
@@ -156,7 +163,9 @@ impl AppProgram {
             main_jobs: Arc::new(MainJobs::default()),
             config: None,
             folders: None,
+            activity: None,
             runtime: None,
+            history: None,
             version,
             notices: None,
             main_window: None,
@@ -174,12 +183,16 @@ impl AppProgram {
     }
 
     /// The runtime: test mode over the fakes; normal mode's real drivers are not built yet.
-    fn build_runtime(&mut self, config: &Arc<Config>) -> Result<Runtime, StartupError> {
-        let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
-        self.notices = Some(Arc::clone(&notices));
+    fn build_runtime(
+        &self,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+    ) -> Result<Runtime, StartupError> {
+        let notices = Arc::clone(notices);
         let options = runtime::Options {
             no_hooks: self.no_hooks,
             user_folder: self.user_folder.clone(),
+            folders: self.folders.clone(),
         };
         match self.mode {
             Mode::Test => Runtime::build_test_mode(
@@ -192,12 +205,27 @@ impl AppProgram {
                 &options,
             )
             .map_err(|e| StartupError::new("The program could not start.", e.to_string())),
-            // TEMP (TMP-82): removed at J3 (normal mode's runtime over the real drivers)
-            Mode::Normal => Err(StartupError::new(
-                "The program could not start.",
-                "TODO (TMP-82): normal mode's runtime over the real drivers is not built yet \
-                 (J3); start the Rust program with --test-api",
-            )),
+            Mode::Normal => {
+                let exe_dir = self.exe.parent().unwrap_or(Path::new("")).to_path_buf();
+                let drivers = Drivers::real(
+                    &exe_dir,
+                    &self.root,
+                    !self.no_hooks,
+                    Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                )
+                .map_err(|e| StartupError::new("The program could not start.", e))?;
+                Runtime::build_with(
+                    TestInputs {
+                        clock: Arc::clone(&self.clock),
+                        config: Arc::clone(config),
+                        notices,
+                        main: Arc::clone(&self.main_jobs),
+                    },
+                    drivers,
+                    &options,
+                )
+                .map_err(|e| StartupError::new("The program could not start.", e.to_string()))
+            }
         }
     }
 
@@ -219,8 +247,19 @@ impl AppProgram {
     /// window's `backend` and `uiState` over the owners (`Backend(engine)` then the context
     /// properties, `joystick_gremlin.py` steps 58-66); the constructor's last step,
     /// `profileChanged`, before `Main.qml` loads.
-    fn install_main_window(&mut self, engine: usize, config: &Arc<Config>, runtime: &Runtime) {
-        let (Some(folders), Some(notices)) = (self.folders.as_ref(), self.notices.clone()) else {
+    fn install_main_window(
+        &mut self,
+        engine: usize,
+        config: &Arc<Config>,
+        runtime: &Runtime,
+        profile: Option<Arc<crate::profile_host::ProfileHost>>,
+    ) {
+        let (Some(folders), Some(notices), Some(profile), Some(tester)) = (
+            self.folders.as_ref(),
+            self.notices.clone(),
+            profile,
+            crate::tester_wiring::program(),
+        ) else {
             return;
         };
         // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
@@ -229,8 +268,7 @@ impl AppProgram {
             config,
             &self.main_window_address,
             Arc::clone(&notices),
-            &self.exe,
-            &self.root,
+            tester.link,
         );
         // MH-OUTDEV: the vJoy selector's port over the engine's output module.
         if let Some(engine) = runtime.engine() {
@@ -240,6 +278,7 @@ impl AppProgram {
             config,
             folders,
             notices,
+            profile,
             clock: Arc::clone(&self.clock),
             devices: runtime.devices(),
             version: self.version.clone(),
@@ -262,17 +301,348 @@ impl AppProgram {
         self.main_window = Some(window);
     }
 
-    /// The screens' Rust backends (Python `install_defaults`): none is installed yet; each is
-    /// added as J3 step 3 reaches it (plan section 4).
-    // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
-    fn install_screens(&self) {
+    /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
+    /// joins as J3 step 3 reaches it (`claude/plans/rust-port-j3-assembly.md` section 4).
+    fn install_screens(
+        &self,
+        runtime: &Runtime,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+        engine_address: usize,
+    ) -> Option<Arc<crate::profile_host::ProfileHost>> {
+        // What's New: its model reads the last-run version, so it is made before the Update
+        // window's model records the running one (01 S121).
+        if !crate::program_screens::install_whats_new(
+            engine_address,
+            config,
+            &self.version,
+            &self.root,
+        ) {
+            ::log::error!(target: "system", "What's New: the model could not be installed");
+        }
+        // The pages' edit lock follows the Run.
+        crate::program_screens::install_edit_lock(runtime);
+        // Options rows (UI scale, Windows scaling, log level; 01 S10): follow the UI scale.
+        let rows = Arc::new(backends::option::RustOptionBackend::new(
+            Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+            Arc::clone(notices),
+            Arc::new(LogLevels),
+            backends::option::refresh_models(),
+        ));
+        backends::option::install(&rows);
+        // Live Log Reader (Config, Debug, Input Monitor tabs; 01 S125): the program's log files,
+        // the Live feed, the activity log and the Input Monitor capture.
+        if let (Some(feed), Some(activity), Some(engine), Some(folders)) = (
+            crate::logs::feed(),
+            runtime.activity(),
+            runtime.engine(),
+            self.folders.as_ref(),
+        ) {
+            let running = engine.running_check();
+            let log = backends::live_log::RustLogBackend::new(
+                &folders.logs_dir(),
+                Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                Arc::clone(activity),
+                Arc::clone(&self.clock),
+                backends::live_log::LogPorts {
+                    feed: Arc::clone(&feed) as Arc<dyn backends::live_log::LogFeed>,
+                    handlers: Arc::new(backends::live_log::OpenLogFiles::new(
+                        crate::logs::open_files(),
+                    )),
+                    profile_running: Arc::clone(&running),
+                    local_file: Arc::new(|url: &str| {
+                        // `QUrl(url).toLocalFile()`: "" for anything but a file: URL.
+                        if url
+                            .get(..5)
+                            .is_some_and(|s| s.eq_ignore_ascii_case("file:"))
+                        {
+                            gremlin_ui::device_library_window::url_to_local_file(url)
+                        } else {
+                            String::new()
+                        }
+                    }),
+                },
+            );
+            let monitor = backends::live_log::RustMonitorBackend::new(
+                engine.input_monitor() as Arc<dyn backends::live_log::InputMonitorFeed>,
+                running,
+            );
+            backends::live_log::install(Arc::new(log), Arc::new(monitor));
+        }
+        // Trace tab (01 S146-S150): the tracer, and the devices and targets it lists.
+        if let (Some(engine), Some(devices)) = (runtime.engine(), runtime.devices()) {
+            backends::trace::install(Arc::new(backends::trace::RustTraceBackend::new(
+                trace::global().clone(),
+                Arc::new(crate::trace_targets::ProgramTraceTargets::new(
+                    Arc::clone(devices),
+                    engine,
+                )),
+                Arc::clone(&self.clock),
+            )));
+        }
+        // Save Diagnostics (01 S126-S132): the program's facts, this PC's names and Desktop.
+        if let (Some(engine), Some(devices), Some(folders)) =
+            (runtime.engine(), runtime.devices(), self.folders.as_ref())
+        {
+            let source = crate::diag_source::ProgramDiagSource {
+                logs: folders.logs_dir(),
+                settings: self.user_folder.join("configuration.json"),
+                tester: crate::diag_source::tester_dir(Path::new(&folders.data_folder())),
+                modules: self.user_folder.join("modules"),
+                devices: Arc::clone(devices),
+                engine: Arc::downgrade(engine),
+                window_state: crate::diag_source::no_window_state(),
+                version: self.version.clone(),
+            };
+            backends::diagnostics::install(Arc::new(
+                backends::diagnostics::RustDiagnosticsBackend::new(
+                    Arc::new(source),
+                    Arc::new(backends::diagnostics::SystemHost::new(Arc::new(
+                        app_shim::desktop_location,
+                    ))),
+                    Arc::clone(&self.clock),
+                ),
+            ));
+        }
+        // Red debug mode (01 S125): the frame follows the Live feed, tracing and the level.
+        if let Some(feed) = crate::logs::feed() {
+            backends::debug_mode::install(Arc::new(
+                backends::debug_mode::RustDebugModeBackend::new(
+                    feed as Arc<dyn backends::live_log::LogFeed>,
+                    trace::global().clone(),
+                    Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                ),
+            ));
+        }
+        // WIRE-2: Search + Health (the program's one ProfileHost, TMP-90, is made here)
+        let profile = crate::search_health::install_program(
+            runtime,
+            config,
+            notices,
+            self.folders.as_deref(),
+            &self.clock,
+        );
+        // The Input Tester's link and the HidHide watch over the program's one HidHide driver.
+        let tester = match (runtime.engine(), runtime.devices()) {
+            (Some(engine), Some(devices)) => {
+                let wiring = crate::tester_wiring::build(crate::tester_wiring::TesterInputs {
+                    engine,
+                    devices: Arc::clone(devices),
+                    config: Arc::clone(config),
+                    clock: Arc::clone(&self.clock),
+                    program_dir: self.exe.parent().unwrap_or(Path::new("")),
+                    data_folder: &self.user_folder,
+                    modules: &self.user_folder.join("modules"),
+                    test_mode: self.test_mode(),
+                });
+                // `hidhide_watch.install()` at start: the watch follows the trace's changes.
+                wiring.watch.install();
+                crate::tester_wiring::set_program(wiring.clone());
+                Some(wiring)
+            }
+            _ => None,
+        };
+        // History, the Device Library's owners and Export / Import Device, over the program's
+        // one History, module store and open profile.
+        if let (Some(profile), Some(folders), Some(history)) =
+            (profile.as_ref(), self.folders.as_deref(), runtime.history())
+        {
+            // The device database, the device names' owner and the input names.
+            let names = crate::program_screens::install_device_names(
+                runtime, config, notices, profile, &self.root,
+            );
+            let library = names.as_ref().and_then(|names| {
+                crate::program_screens::install_history_library(
+                    crate::program_screens::HistoryLibraryParts {
+                        runtime,
+                        config,
+                        notices,
+                        folders,
+                        clock: &self.clock,
+                        profile: Arc::clone(profile),
+                        record: crate::search_health::program_recorder(&history.history),
+                        aliases: Arc::clone(&names.aliases),
+                        install_root: &self.root,
+                        version: &self.version,
+                        modules: self.user_folder.join("modules"),
+                        test_mode: self.test_mode(),
+                    },
+                )
+            });
+            // The vJoy Viewer (and the editor's device list).
+            if let Some(names) = names.as_ref() {
+                crate::program_screens::install_viewer(
+                    runtime,
+                    profile,
+                    names,
+                    &self.user_folder.join("modules"),
+                );
+            }
+            if let Some(library) = library {
+                crate::program_screens::install_device_map_pairing(runtime, profile, &library);
+                if !crate::program_screens::install_library_model(
+                    engine_address,
+                    runtime,
+                    notices,
+                    &library,
+                ) {
+                    ::log::error!(target: "system", "Device Library: the model could not be installed");
+                }
+            }
+        }
+        // WIRE-4: Reset Devices + Drivers + HidHide + Update
+        if let Some(tester) = tester {
+            self.install_device_tools(runtime, config, profile.clone(), tester);
+        }
+        // The Update window's model, after What's New (it records the running version).
+        if !crate::program_screens::install_updater_model(engine_address) {
+            ::log::error!(target: "system", "Update: the model could not be installed");
+        }
+        // WIRE-3: Xbox page + Xbox Setup + Auto Mapping, over the same open profile.
+        let auto_mapping = profile.as_ref().and_then(|profile| {
+            crate::xbox_wiring::install_program(
+                runtime,
+                notices,
+                Arc::clone(profile),
+                &self.user_folder,
+                self.test_mode(),
+            )
+        });
+        // `InputModuleRuntime().event`: the Xbox page's live pad view (queued to its models).
+        if let Some(engine) = runtime.engine() {
+            engine.follow_module_events(Arc::new(|event: &gremlin_core::event::Event| {
+                let (kind, value, pressed) = match &event.value {
+                    gremlin_core::event::InputValue::Axis(v) => ("axis", Some(*v), false),
+                    gremlin_core::event::InputValue::Button(p) => ("button", None, *p),
+                    _ => ("other", None, false),
+                };
+                let identifier = match event.identifier {
+                    gremlin_core::event::InputId::Index(i) => Some(i64::from(i)),
+                    gremlin_core::event::InputId::Key { .. } => None,
+                };
+                gremlin_ui::xbox_device_model::live_event(
+                    &event.device_guid,
+                    identifier,
+                    kind,
+                    value,
+                    pressed,
+                    true,
+                );
+            }));
+        }
+        // `device_change_event`: Auto Mapping lists the devices again.
+        if let (Some(sink), Some(engine)) = (auto_mapping, runtime.engine()) {
+            engine.follow_device_changes(Arc::new(move || sink.changed()));
+        }
+        // WIRE-5: Options window + Scripts (the Scripts page waits for an owner of a script's
+        // variables, page 14).
+        if let Some(engine) = runtime.engine() {
+            gremlin_ui::options_window::set_backend(crate::options_host::backend(
+                Arc::clone(config) as Arc<dyn gremlin_core::owners::ConfigOwner>,
+                Arc::clone(notices),
+                engine.host(),
+                &self.exe,
+                self.test_mode(),
+            ));
+        }
+        // WIRE-6: Calibration + OSC Server + Feedback (OSC discovery's part joins the runtime)
+        crate::screen_ports::install(runtime, config, notices, self.test_mode());
+        let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
+            return profile;
+        };
+        let files: Arc<dyn OscFilesOwner> = Arc::clone(files) as Arc<dyn OscFilesOwner>;
+        let manager = engine.osc_manager();
+        let tracer = trace::global().clone();
+        // OSC Monitor, the Home OSC card, its Add window text, the Companion check (09).
+        backends::osc_info::install(Arc::clone(&files));
+        backends::osc_card::install(manager.clone());
+        backends::osc_monitor::install(manager.clone(), Arc::clone(&files), tracer.clone());
+        let is_open = manager.clone();
+        backends::osc_companion::install(
+            files,
+            Arc::new(move || is_open.is_open()),
+            backends::osc_companion::real_holder(),
+            tracer,
+        );
+        // Screen Saver Mode (12): the window's backend over the one mode and its disabler; its
+        // program calls (start at step 85, shutdown at S9) go to the runtime's part.
+        crate::ssm::window::install(engine.screen_saver(), config, notices, &self.clock);
+        // TEMP (TMP-80): removed at J3 (every screen's install(..) called here)
         ::log::error!(
             target: "system",
-            "TODO (TMP-80): no screen backend is installed in the Rust program yet \
-             (claude/plans/rust-port-j3-assembly.md section 4)"
+            "TODO (TMP-80): screens without a backend installed yet: {}",
+            NOT_INSTALLED.join(", ")
         );
+        profile
+    }
+
+    /// WIRE-4: Reset Devices + Drivers + HidHide + Update (`tool_hosts`); in test mode over fakes
+    /// that touch no device, driver, HidHide state or network.
+    fn install_device_tools(
+        &self,
+        runtime: &Runtime,
+        config: &Arc<Config>,
+        profile: Option<Arc<crate::profile_host::ProfileHost>>,
+        tester: crate::tester_wiring::TesterWiring,
+    ) {
+        let devices = runtime.devices().cloned();
+        let env = crate::tool_hosts::ToolEnv {
+            test_mode: self.test_mode(),
+            config: Arc::clone(config),
+            clock: Arc::clone(&self.clock),
+            folders: match &self.folders {
+                Some(folders) => Arc::clone(folders),
+                None => return,
+            },
+            joysticks: Arc::new(move || {
+                devices
+                    .as_ref()
+                    .map(|d| d.joystick_devices())
+                    .unwrap_or_default()
+            }),
+            version: self.version.clone(),
+            exe_dir: self.exe.parent().map(Path::to_path_buf).unwrap_or_default(),
+            tester,
+        };
+        let profile = profile.map(|p| p as Arc<dyn crate::tool_hosts::OpenProfile>);
+        match crate::tool_hosts::ToolBackends::build(&env, profile) {
+            Ok(tools) => {
+                tools.install();
+                // `device_change_event`: the two windows list the devices again.
+                if let Some(engine) = runtime.engine() {
+                    engine.follow_device_changes(Arc::new(crate::tool_hosts::devices_changed));
+                }
+            }
+            Err(error) => {
+                ::log::error!(target: "system", "Device tool windows not installed: {error}");
+            }
+        }
     }
 }
+
+/// The Options rows' log level port over the program's logs (`apply_log_level`).
+struct LogLevels;
+
+impl backends::option::LogLevelApplier for LogLevels {
+    fn apply(&self, level: &str) {
+        crate::logs::apply(level);
+        // Python's level signal: the red debug frame reads the level again.
+        gremlin_ui::debug_mode_model::debug_mode_changed();
+    }
+}
+
+/// The screens whose backend the program does not install yet (TODO, TMP-80).
+// TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
+const NOT_INSTALLED: &[&str] = &[
+    "Scripts",
+    "Keyboard page",
+    "Logical Device page",
+    "Device Bindings page",
+    "OSC page",
+    "Configure Module",
+    "Device Mapping Editor",
+    "tray",
+];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
@@ -338,8 +708,32 @@ impl Program for AppProgram {
         ));
         let folders = DataFolders::new(self.user_profile.clone(), Some(Arc::clone(&config)));
         folders.freeze_start_folders();
+        // `register_config_options` (every setting the program reads, SET-REG), then
+        // `ensure_data_folders` and `purge_unused` (settings no part registers go).
+        if let Err(error) = gremlin_core::settings_registry::register_all(&config, &folders) {
+            return Some(StartupError::new(
+                "The settings could not be registered.",
+                error.to_string(),
+            ));
+        }
+        folders.ensure_data_folders();
+        // Python let an error here end the start (it raised inside the app's construction).
+        if let Err(error) = config.purge_unused(&self.version) {
+            return Some(StartupError::new(
+                "The settings could not be tidied.",
+                error.to_string(),
+            ));
+        }
+        // `configure_loggers`, then the saved level (`apply_log_level`).
+        let logs_dir = folders.logs_dir();
+        if let Err(error) = crate::logs::open(&logs_dir, &config) {
+            return Some(StartupError::new(
+                "The log files could not be opened.",
+                format!("{}: {error}", logs_dir.display()),
+            ));
+        }
         self.config = Some(config);
-        self.folders = Some(folders);
+        self.folders = Some(Arc::new(folders));
         None
     }
 
@@ -392,7 +786,18 @@ impl Program for AppProgram {
                 }
             }));
         }));
-        let runtime = self.build_runtime(&config)?;
+        // The notice hub (J1-B): Qt's main thread delivers the queued notices.
+        let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
+        self.notices = Some(Arc::clone(&notices));
+        let runtime = self.build_runtime(&config, &notices)?;
+        self.history = runtime.history().map(|h| Arc::clone(&h.history));
+        if self.test_mode() {
+            ::log::warn!(
+                target: "system",
+                "Test mode: fake joystick driver, vJoy, ViGEm, key and mouse output, and clock \
+                 (test.* control calls)"
+            );
+        }
         let mut app = App { qt, limit: None };
         let engine = self.make_engine();
         if engine == 0 {
@@ -409,8 +814,8 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
-            self.install_screens();
-            self.install_main_window(engine, &config, &runtime);
+            let profile = self.install_screens(&runtime, &config, &notices, engine);
+            self.install_main_window(engine, &config, &runtime, profile);
             let roots = app_shim::engine_load(
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),
@@ -441,6 +846,13 @@ impl Program for AppProgram {
             window_calls::register(api, &self.program_title(), self.test_mode());
         }
         // Step 77: the vJoy notice once the window is up.
+        if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {
+            // `activity_log.start()`.
+            self.activity = Some(crate::activity::ActivityWriter::start(
+                Arc::clone(activity),
+                &folders.logs_dir(),
+            ));
+        }
         runtime.announce_vjoy();
         self.runtime = Some(runtime);
         // Test runs end by the session limit, through the ordinary quit.
@@ -489,6 +901,8 @@ impl Program for AppProgram {
     }
 
     fn shutdown_cleanup(&mut self) {
+        crate::search_health::stop(); // WIRE-2
+        crate::tester_wiring::stop();
         // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
         // main window's notice links go before the hub closes.
         if let Some(window) = self.main_window.take() {
@@ -510,15 +924,21 @@ impl Program for AppProgram {
         if let Some(config) = &self.config {
             config.flush();
         }
+        if let Some(activity) = &self.activity {
+            activity.flush();
+        }
     }
 
+    /// S18: History writes what is queued and closes (`history.close()`).
     fn history_close(&mut self) {
-        // TEMP (TMP-80): removed at J3 (History's app host is built)
-        ::log::debug!(target: "system", "TODO (TMP-80): History is not built yet");
+        if let Some(history) = self.history.take() {
+            history.close();
+        }
     }
 
+    /// S21: a verified download the user chose to install starts its installer.
     fn start_pending_install(&mut self, _app: &mut App) -> bool {
-        false
+        gremlin_ui::update_model::start_pending_install()
     }
 
     fn restart_requested(&mut self, _app: &mut App) -> bool {

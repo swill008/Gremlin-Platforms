@@ -46,6 +46,9 @@ pub const ARRIVAL_SECOND_TRY_S: f64 = 2.0;
 pub const REFUSED_TEXT: &str = "Administrator rights were refused.";
 pub const NO_CONNECTION_TEXT: &str = "The helper did not connect in time.";
 pub const HELPER_ENDED_TEXT: &str = "The helper ended before it connected.";
+/// `stop_helper` (quit) came while the helper was starting: it is not kept (SSM-REAL; Python
+/// kept a helper that connected after its stop, python-bug-log PYBUG-SSM-STOP-WHILE-STARTING).
+pub const STOPPED_TEXT: &str = "The helper was stopped before it connected.";
 pub use super::device_disable::HELPER_NOT_RUNNING_TEXT;
 /// The connection wait's slice (Python `got.wait(0.25)`).
 const CONNECT_SLICE_S: f64 = 0.25;
@@ -575,6 +578,12 @@ impl Shared {
             .clock
             .wait_timeout(&got, Duration::from_secs_f64(CONNECT_SLICE_S))
         {
+            // Quit (stop_helper) while waiting: no 60 s wait at quit, no helper kept.
+            if !lock(&self.state).wanted {
+                stop.store(true, Ordering::SeqCst);
+                give_up(&*listener, &key, Some(&*process));
+                return (false, STOPPED_TEXT.to_owned());
+            }
             if !process.running() {
                 // It may have connected just before ending.
                 self.clock
@@ -608,6 +617,18 @@ impl Shared {
         };
         {
             let mut st = lock(&self.state);
+            if !st.wanted {
+                // stop_helper came first and saw no connection: this one is told to quit
+                // here, under the same lock, so it never outlives the stop.
+                drop(st);
+                if let Some(quit) = make_request("quit", &[]) {
+                    let _ = conn.send(&quit);
+                }
+                conn.close();
+                give_up(&*listener, &key, Some(&*process));
+                (self.trace)("Device helper: quit sent");
+                return (false, STOPPED_TEXT.to_owned());
+            }
             st.conn = Some(conn);
             st.listener = Some(listener);
             st.process = Some(process);

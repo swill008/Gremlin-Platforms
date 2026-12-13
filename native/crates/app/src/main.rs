@@ -6,11 +6,17 @@
 //! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
 //! program says so and ends.
 
+#[cfg(feature = "qt")]
+mod activity; // J3: when the activity log's lines reach logs.txt
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
              // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
+mod device_names; // DEV-DB: a stick's own input names
+#[cfg(feature = "qt")]
+mod diag_source; // J3: what Save Diagnostics reads from the program
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -18,11 +24,18 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
 #[cfg_attr(
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
+)]
+mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
+#[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod library_host; // J1-D2: the Device Library's owner
                   // TEMP (TMP-63): removed at J3 (the switch): the attribute below
+#[cfg(feature = "qt")]
+mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -31,9 +44,16 @@ mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
 mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
+mod library_wiring; // J3: the Device Library's owners over the running program
+#[cfg(feature = "qt")]
+mod logs; // J3: the program's three logs (system, user, event)
+#[cfg(feature = "qt")]
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
+mod monitor_tap; // J3: the Input Monitor's tap in the input path
+mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;
+mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
 #[cfg(feature = "qt")]
 mod output_devices; // MH-OUTDEV (J3): the vJoy selector's port over the engine
@@ -44,12 +64,30 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod profile_host; // J1-D2: the open profile's owner
+                  // TEMP (TMP-460): removed at J3 (the switch: the shell calls `program_owners::build`)
+mod program_history; // J3: the program's one History and its host
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "the shell calls `build` and the installs read the owners (J3-WIRE)"
+    )
+)]
+mod program_owners; // J3: the program's one Logical Device rows, OSC rows and key tables
+#[cfg(feature = "qt")]
+mod program_screens; // J3: History, Library, Export / Import, What's New, edit lock
 mod runtime; // J1 group C
 #[cfg(test)]
 mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
+#[cfg(feature = "qt")]
+mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
 mod scripts;
+#[cfg(feature = "qt")]
+mod search_health; // J3 WIRE-2: Search's and Health's program side
 mod server;
-// TEMP (TMP-52): removed at J3 (main wires the shell)
+#[cfg(feature = "qt")]
+mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
+                  // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(
     dead_code,
     reason = "called by the switch (J3); main's normal mode is off until then"
@@ -62,7 +100,24 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+#[cfg(feature = "qt")]
+mod tester_wiring; // J3: the Input Tester's link and the HidHide watch over the program
+#[cfg(feature = "qt")]
+mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
+#[cfg(feature = "qt")]
+mod trace_targets; // J3: what the Trace tab reads from the program
+#[cfg_attr(
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
+)]
+mod viewer_owners;
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
+)]
+mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
+#[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 #[cfg(not(feature = "qt"))]
@@ -70,12 +125,15 @@ use std::sync::Arc;
 #[cfg(not(feature = "qt"))]
 use std::time::Duration;
 
+#[cfg(not(feature = "qt"))]
 use ::log::LevelFilter;
 #[cfg(not(feature = "qt"))]
 use gremlin_core::clock::{Clock, SystemClock};
 #[cfg(not(feature = "qt"))]
 use gremlin_core::config::Config;
-use gremlin_core::log::{self, SystemLog};
+use gremlin_core::log;
+#[cfg(not(feature = "qt"))]
+use gremlin_core::log::SystemLog;
 #[cfg(not(feature = "qt"))]
 use gremlin_core::notices::hub::Hub;
 #[cfg(not(feature = "qt"))]
@@ -84,10 +142,13 @@ use gremlin_core::notices::NoticeHub;
 use gremlin_core::sync::Event;
 #[cfg(not(feature = "qt"))]
 use gremlin_core::threads;
+#[cfg(not(feature = "qt"))]
 use gremlin_core::Result;
 
+#[cfg(not(feature = "qt"))]
 /// Lines the system log keeps in memory.
 const LOG_CAPACITY: usize = 10_000;
+#[cfg(not(feature = "qt"))]
 /// The user folder below `%USERPROFILE%` (`gremlin_ctl/client.py` USER_DATA_FOLDER).
 const USER_DATA_FOLDER: &str = "Gremlin Platforms";
 #[cfg(not(feature = "qt"))]
@@ -113,12 +174,14 @@ fn tell(text: &str) {
     eprintln!("{text}");
 }
 
+#[cfg(not(feature = "qt"))]
 /// First start-up steps: the panic hook, then the system log (a file when given).
 fn start(log_file: Option<&Path>) -> Result<&'static SystemLog> {
     log::install_panic_hook(None);
     log::init(SystemLog::new(log_file, LOG_CAPACITY, LevelFilter::Info)?)
 }
 
+#[cfg(not(feature = "qt"))]
 /// `%USERPROFILE%/Gremlin Platforms`.
 fn user_folder() -> Option<PathBuf> {
     let home = std::env::var_os("USERPROFILE")?;
@@ -127,28 +190,38 @@ fn user_folder() -> Option<PathBuf> {
 
 fn run(args: &[String], test_env: Option<&str>) -> ExitCode {
     let test = test_mode::requested(args, test_env);
-    let folder = if test { user_folder() } else { None };
-    let log_file = folder.as_ref().and_then(|f| {
-        std::fs::create_dir_all(f).ok()?;
-        Some(f.join("system.log"))
-    });
-    // A log that cannot start has nowhere to report it; nothing else runs yet.
-    if start(log_file.as_deref()).is_err() {
-        return ExitCode::FAILURE;
+    if test {
+        // Test mode is a test run: the real vJoy DLL is refused (the program loads it).
+        gremlin_drivers::vjoy::mark_test_run();
     }
-    // J3: with the Qt side built, the whole program (test mode = the same program over fakes).
+    // J3: with the Qt side built, the whole program (test mode = the same program over fakes)
+    // with Python's three logs.
     #[cfg(feature = "qt")]
     {
+        log::install_panic_hook(None);
+        if logs::install().is_err() {
+            return ExitCode::FAILURE;
+        }
         let mode = if test {
             context::Mode::Test
         } else {
             context::Mode::Normal
         };
-        let _ = folder;
         ExitCode::from(u8::try_from(shell::program::run(mode)).unwrap_or(1))
     }
     #[cfg(not(feature = "qt"))]
-    run_headless(test, folder)
+    {
+        let folder = if test { user_folder() } else { None };
+        let log_file = folder.as_ref().and_then(|f| {
+            std::fs::create_dir_all(f).ok()?;
+            Some(f.join("system.log"))
+        });
+        // A log that cannot start has nowhere to report it; nothing else runs yet.
+        if start(log_file.as_deref()).is_err() {
+            return ExitCode::FAILURE;
+        }
+        run_headless(test, folder)
+    }
 }
 
 /// Without the Qt side: test mode headless (what CI's parity corpus runs), else a refusal.
@@ -203,6 +276,7 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
         &runtime::Options {
             no_hooks: true,
             user_folder: folder.to_path_buf(),
+            folders: None,
         },
     )
     .map_err(|e| e.to_string())?;

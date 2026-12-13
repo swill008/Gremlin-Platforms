@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! Test mode's outputs (Python `gremlin/test_api.py`): the `core::output` traits over the
-//! fake vJoy and Xbox drivers, and keys and mouse input remembered instead of sent. Each
+//! The outputs (Python `gremlin/test_api.py` in test mode): the `core::output` traits over the
+//! vJoy and Xbox drivers (the fakes in test mode, `runtime::drivers`), and keys and mouse input remembered instead of sent. Each
 //! keeps what `test.read_outputs` answers.
 
 use std::collections::BTreeMap;
@@ -17,10 +17,9 @@ use gremlin_core::output::{
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::{ControlId, InputState, InputStateTable};
 use gremlin_core::GremlinError;
-use gremlin_drivers::fakes::{vjoy_guid, FakeVJoy, FakeXbox, VJOY_AXIS_MAX};
+use gremlin_drivers::fakes::{vjoy_guid, VJOY_AXIS_MAX};
 use gremlin_drivers::hat::HatDirection as DriverHat;
-use gremlin_drivers::vjoy_output::VJoyOutput;
-use gremlin_drivers::xbox_output::{XboxOutput, MAX_PADS};
+use gremlin_drivers::xbox_output::MAX_PADS;
 use gremlin_drivers::xbox_pad;
 use gremlin_os_win::event_hook::KeyEvent;
 use gremlin_os_win::sendinput::{
@@ -29,6 +28,7 @@ use gremlin_os_win::sendinput::{
 use serde_json::{json, Value};
 
 use crate::osc_host::AppOscHost;
+use crate::runtime::drivers::{VJoyDriver, XboxDriver};
 use crate::test_mode::guid_text;
 
 /// A core hat direction as the driver's.
@@ -53,12 +53,12 @@ fn axis_unit(raw: i32) -> f64 {
 /// order, per device (S34 `changes`).
 #[derive(Clone)]
 pub struct VJoyOut {
-    fake: Arc<FakeVJoy>,
+    fake: Arc<dyn VJoyDriver>,
     history: Arc<Mutex<BTreeMap<u32, Vec<Value>>>>,
 }
 
 impl VJoyOut {
-    pub fn new(fake: Arc<FakeVJoy>) -> Self {
+    pub fn new(fake: Arc<dyn VJoyDriver>) -> Self {
         Self {
             fake,
             history: Arc::default(),
@@ -390,11 +390,11 @@ impl InputState for AppInputs {
 /// `FakeViGEm`).
 #[derive(Clone)]
 pub struct XboxOut {
-    fake: Arc<FakeXbox>,
+    fake: Arc<dyn XboxDriver>,
 }
 
 impl XboxOut {
-    pub fn new(fake: Arc<FakeXbox>) -> Self {
+    pub fn new(fake: Arc<dyn XboxDriver>) -> Self {
         Self { fake }
     }
 
@@ -575,6 +575,8 @@ mod tests {
     use gremlin_core::modules::GateSources;
     use gremlin_core::output::{VJoyWriter, XboxWriter};
     use gremlin_core::run_scope::RunScope;
+    use gremlin_drivers::fakes::{FakeVJoy, FakeXbox};
+    use gremlin_drivers::vjoy_output::VJoyOutput;
     use std::path::{Path, PathBuf};
 
     /// A modules folder with the behaviour suite's vJoy 1 output module (claims buttons
@@ -600,11 +602,11 @@ mod tests {
     }
 
     fn module(dir: &Path, vjoy: &Arc<FakeVJoy>, xbox: &Arc<FakeXbox>) -> (OutputModule, VJoyOut) {
-        let out = VJoyOut::new(Arc::clone(vjoy));
+        let out = VJoyOut::new(vjoy.clone());
         let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
         let module = OutputModule::new(
             Arc::new(out.clone()),
-            Arc::new(XboxOut::new(Arc::clone(xbox))),
+            Arc::new(XboxOut::new(xbox.clone())),
             clock,
             dir,
         );
@@ -832,7 +834,7 @@ mod tests {
         let dir = folder("xbox");
         let xbox = Arc::new(FakeXbox::new());
         let (mut module, _) = module(&dir, &Arc::new(FakeVJoy::new(&[1])), &xbox);
-        let out = XboxOut::new(Arc::clone(&xbox));
+        let out = XboxOut::new(xbox.clone());
         module.run_started(RunScope::new());
         assert!(module.write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
         assert!(module.write_xbox(1, XboxTarget::LeftStickX, XboxValue::Axis(1.0)));

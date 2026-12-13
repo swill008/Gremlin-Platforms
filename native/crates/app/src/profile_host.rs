@@ -30,7 +30,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::binding_edit::{EditEnv, InputId, Target};
@@ -325,6 +325,9 @@ pub struct ProfileHost {
     timer: Mutex<Option<RecoveryTimer>>,
     /// A Library change sent `profileChanged` itself (Python's `said`).
     said: Arc<AtomicBool>,
+    /// Counts the profiles that have been the open one: another is open when it changes
+    /// (Search's Undo lasts for one profile).
+    serial: AtomicU64,
 }
 
 impl ProfileHost {
@@ -356,6 +359,7 @@ impl ProfileHost {
             recovery: Mutex::new(recovery),
             timer: Mutex::new(None),
             said: Arc::new(AtomicBool::new(false)),
+            serial: AtomicU64::new(1),
         };
         lock(&host.slots).open = host.new_model();
         Arc::new(host)
@@ -415,6 +419,17 @@ impl ProfileHost {
     pub fn open_new(&self) {
         let model = self.new_model();
         lock(&self.slots).open = model;
+        self.serial.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// Which profile is open: a number that changes when another becomes the open one (a
+    /// new profile, a loaded one, a restored copy).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "Search and Health (feature qt)")
+    )]
+    pub fn serial(&self) -> u64 {
+        self.serial.load(Ordering::SeqCst)
     }
 
     /// `self.profile.mark_clean()`.
@@ -485,6 +500,7 @@ impl ProfileHost {
         let mut slots = lock(&self.slots);
         if let Some(model) = slots.pending.take() {
             slots.open = model;
+            self.serial.fetch_add(1, Ordering::SeqCst);
         }
     }
 
@@ -804,6 +820,7 @@ impl ProfileHost {
         let mut slots = lock(&self.slots);
         if let Some(model) = slots.restored.take() {
             slots.open = model;
+            self.serial.fetch_add(1, Ordering::SeqCst);
         }
     }
 

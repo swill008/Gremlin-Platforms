@@ -18,10 +18,8 @@ use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::event::InputType;
-use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::ConfigOwner;
-use gremlin_core::recovery::{ProfileRecovery, StdFs};
 use gremlin_core::references::IdKey;
 use gremlin_core::sync::lock;
 use gremlin_ui::backends::main_backend::{
@@ -35,9 +33,7 @@ use gremlin_ui::main_window::device::{
 use gremlin_ui::main_window::PyError;
 use serde_json::Value;
 
-use crate::profile_host::{
-    AppProfileFiles, OtherFile, ProfileEnv, ProfileHost, RestoreOutcome, StepFailure,
-};
+use crate::profile_host::{ProfileHost, RestoreOutcome};
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 
 /// What is not built yet: logged once per name, as a loud TODO.
@@ -63,75 +59,6 @@ fn not_built<T>(what: &str) -> Result<T, PyError> {
 }
 
 // ---- the open profile ----------------------------------------------------------------
-
-/// What only the rest of the program knows, for the open profile.
-struct AppProfileEnv {
-    config: Arc<Config>,
-}
-
-impl ProfileEnv for AppProfileEnv {
-    fn options_macro_delay(&self) -> f64 {
-        // `profile.options_macro_delay()`: the setting, else the fallback.
-        match self.config.value("action", "macro", "default-delay") {
-            Ok(gremlin_core::config::Value::Float(f)) => f,
-            Ok(gremlin_core::config::Value::Int(i)) => i as f64,
-            _ => 0.05,
-        }
-    }
-    fn save_other(&self, file: OtherFile) -> Result<(), StepFailure> {
-        todo(&format!("save of {}", file.label()));
-        Ok(())
-    }
-}
-
-/// History's record of a save: History's app host is not built (J3-HISTORY).
-struct NoHistory;
-
-impl ProfileHistory for NoHistory {
-    fn record_save(&self, _path: &str, _before: Option<&str>, _text: &str) {
-        todo("History record of a save");
-    }
-}
-
-/// `Backend.__init__`'s profile: a new, clean `Profile()` with its recovery copies.
-pub(crate) fn profile_host(
-    config: &Arc<Config>,
-    folders: &DataFolders,
-    notices: Arc<dyn NoticeHub>,
-    clock: Arc<dyn Clock>,
-) -> Arc<ProfileHost> {
-    let cwd = std::env::current_dir()
-        .map(|p| p.display().to_string())
-        .unwrap_or_default();
-    let recent = match config.value("global", "internal", "recent-profiles") {
-        Ok(gremlin_core::config::Value::Json(Value::Array(items))) => items
-            .iter()
-            .filter_map(|v| v.as_str().map(str::to_owned))
-            .collect(),
-        _ => Vec::new(),
-    };
-    let recovery = ProfileRecovery::new(
-        PathBuf::from(folders.data_folder()).join("recovery"),
-        Box::new(StdFs),
-        Arc::clone(&clock),
-        &cwd,
-    );
-    ProfileHost::new(
-        Arc::new(AppProfileEnv {
-            config: Arc::clone(config),
-        }),
-        Arc::new(NoHistory),
-        Arc::new(AppProfileFiles::new(
-            folders.profiles_dir(),
-            recent,
-            Arc::clone(&clock),
-        )),
-        notices,
-        clock,
-        recovery,
-        &cwd,
-    )
-}
 
 struct AppProfile(Arc<ProfileHost>);
 
@@ -506,6 +433,8 @@ pub(crate) struct Inputs<'a> {
     pub config: &'a Arc<Config>,
     pub folders: &'a DataFolders,
     pub notices: Arc<dyn NoticeHub>,
+    /// The program's one open profile.
+    pub profile: Arc<ProfileHost>,
     pub clock: Arc<dyn Clock>,
     pub devices: Option<&'a Arc<DeviceList>>,
     pub version: String,
@@ -522,12 +451,8 @@ pub(crate) struct MainWindow {
 
 /// Makes the open profile's owner and installs `backend` and `uiState` (main thread).
 pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
-    let profile = profile_host(
-        inputs.config,
-        inputs.folders,
-        Arc::clone(&inputs.notices),
-        Arc::clone(&inputs.clock),
-    );
+    // The program's one open profile (made with the screens' installs), its recovery timer.
+    let profile = inputs.profile;
     profile.start_recovery_timer();
     let source: Arc<dyn DeviceSource + Send + Sync> = match inputs.devices {
         Some(list) => Arc::new(AppDevices {
@@ -565,16 +490,8 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         }),
     };
     let installed = main_backend::install(ports, 0);
-    // The pages' edit lock (06 S13) follows the Backend's `activityChanged`. The Run is not
-    // wired yet, so its scope never runs: nothing is locked.
-    // TEMP (TMP-83): removed at J3 (the runtime's Run gives its RunScope)
-    let owner = installed.backend;
-    gremlin_ui::backends::edit_lock::install(Arc::new(
-        gremlin_ui::backends::edit_lock::RustEditLockBackend::new(
-            gremlin_core::run_scope::RunScope::new(),
-            Arc::new(move || owner),
-        ),
-    ));
+    // The pages' edit lock (06 S13) follows the Backend's `activityChanged`.
+    crate::program_screens::set_backend_owner(installed.backend);
     MainWindow {
         installed,
         profile,
@@ -653,38 +570,15 @@ impl gremlin_ui::folder_memory::FolderStore for AppFolders {
     }
 }
 
-/// `input_tester_link`: the tester next to the program (installed), or the dev build in
-/// `dist\Gremlin Input Tester\` of the program folder. Starting it is not built yet.
-struct AppTester {
-    exe: PathBuf,
-    root: PathBuf,
-}
-
-/// `TESTER_EXE`, `TESTER_FOLDER`.
-const TESTER_EXE: &str = "Gremlin Input Tester.exe";
-const TESTER_FOLDER: &str = "Gremlin Input Tester";
-
-impl AppTester {
-    fn tester_path(&self) -> Option<PathBuf> {
-        let installed = self.exe.parent().map(|p| p.join(TESTER_EXE));
-        let dev = self.root.join("dist").join(TESTER_FOLDER).join(TESTER_EXE);
-        installed.into_iter().chain([dev]).find(|p| p.is_file())
-    }
-}
+/// `input_tester_link`: the program's one link (the tester beside the program).
+struct AppTester(gremlin_os_win::input_tester_link::TesterLink);
 
 impl gremlin_ui::program_types::TesterLink for AppTester {
     fn built(&self) -> bool {
-        self.tester_path().is_some()
+        self.0.built()
     }
     fn launch(&self) -> String {
-        if self.tester_path().is_none() {
-            // `NOT_BUILT`.
-            return "The Input Tester isn't built. From the program folder run: \
-                    python tools/build_input_tester.py"
-                .to_owned();
-        }
-        todo("Input Tester start (input_tester_link.launch)");
-        "TODO (TMP-83): starting the Input Tester is not built in the Rust program yet".to_owned()
+        self.0.launch(false)
     }
 }
 
@@ -708,8 +602,7 @@ pub(crate) fn install_program_types(
     config: &Arc<Config>,
     main_window: &Arc<std::sync::atomic::AtomicUsize>,
     notices: Arc<dyn NoticeHub>,
-    exe: &Path,
-    root: &Path,
+    tester: gremlin_os_win::input_tester_link::TesterLink,
 ) {
     // The `Gremlin.Profile` models follow the program's notices for the program's life (the
     // hub closes at quit, S13). Their port over the open profile is not built yet: they
@@ -731,10 +624,7 @@ pub(crate) fn install_program_types(
         folders: Arc::new(AppFolders {
             config: Arc::clone(config),
         }),
-        tester: Arc::new(AppTester {
-            exe: exe.to_path_buf(),
-            root: root.to_path_buf(),
-        }),
+        tester: Arc::new(AppTester(tester)),
         notices,
     });
 }

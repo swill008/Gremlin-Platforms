@@ -3343,7 +3343,7 @@ pub(crate) mod xml_error;
 pub use describe::{driver_notes, history_module_text, needs};
 pub use export::{pack_mode_inputs, pack_modes, ExportInfo, ExportPlan, ExportWorld, PackExport};
 pub use new_device::{ImportDevice, ImportPieces, ModulePiece};
-pub use undo::{ImportUndo, LastImport, UndoOutcome};
+pub use undo::{has_actions, ImportUndo, LastImport, UndoOutcome};
 
 #[cfg(test)]
 mod tests;

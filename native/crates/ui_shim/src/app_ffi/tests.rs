@@ -81,3 +81,21 @@ fn run() {
     app_delete();
     assert_eq!(app_platform_name(), "");
 }
+
+/// OSC Server's Copy buttons put text on the clipboard. The off-screen platform's clipboard
+/// lives in this process; the platform is asserted before anything is set, so this PC's real
+/// clipboard is never touched (incident 2026-12-12).
+#[test]
+fn the_clipboard_text_is_set_only_after_asserting_the_offscreen_platform() {
+    super::test_app::with_app(|| {
+        assert_eq!(
+            app_platform_name(),
+            "offscreen",
+            "refusing to touch a real clipboard"
+        );
+        assert!(app_clipboard_set_text("127.0.0.1:9000 (wire6 test)"));
+        let mut read = String::new();
+        assert!(crate::window_tools_ffi::clipboard_text(&mut read));
+        assert_eq!(read, "127.0.0.1:9000 (wire6 test)");
+    });
+}

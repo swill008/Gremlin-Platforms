@@ -68,8 +68,11 @@ impl AppDeviceEnv {
         clock: Arc<dyn Clock>,
         driver: Arc<dyn DeviceDriver>,
         modules_folder: PathBuf,
+        shared_pads: Option<Arc<OwnPads>>,
     ) -> Arc<Self> {
-        let own_pads = Arc::new(own_pads(Arc::clone(&config), clock, driver));
+        // The Xbox bus's own list when the real one keeps it (one list per program).
+        let own_pads =
+            shared_pads.unwrap_or_else(|| Arc::new(own_pads(Arc::clone(&config), clock, driver)));
         Arc::new(Self {
             config,
             own_pads,
@@ -225,7 +228,27 @@ impl DeviceEnv for AppDeviceEnv {
 
 /// The HidHide setup's log (`hidhide_driver._hh_log`: `HidHide <text>` in the system log).
 /// Forgetting devices tells the Input Tester nothing, so it has no link here.
-pub(crate) struct HidHideLog;
+#[derive(Default)]
+pub(crate) struct HidHideLog {
+    /// The Input Tester's link, when the setup tells it of changes.
+    link: Option<gremlin_os_win::input_tester_link::TesterLink>,
+}
+
+impl HidHideLog {
+    /// A log with no Input Tester link (the setup tells the tester nothing).
+    pub(crate) fn plain() -> Self {
+        Self::default()
+    }
+
+    /// A log whose setup tells the Input Tester's link what it changed.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt program's HidHide window (feature qt)")
+    )]
+    pub(crate) fn with_link(link: gremlin_os_win::input_tester_link::TesterLink) -> Self {
+        Self { link: Some(link) }
+    }
+}
 
 impl gremlin_drivers::hidhide_setup::SetupEnv for HidHideLog {
     fn hh_log(&self, text: &str, level: gremlin_drivers::hidhide_setup::Level) {
@@ -243,14 +266,20 @@ impl gremlin_drivers::hidhide_setup::SetupEnv for HidHideLog {
     }
 
     fn tester_link(&self) -> bool {
-        false
+        self.link.is_some()
     }
 
-    fn tester_hidhide_changed(&self, _what: &str) -> Result<(), String> {
+    fn tester_hidhide_changed(&self, what: &str) -> Result<(), String> {
+        if let Some(link) = &self.link {
+            link.hidhide_changed(what);
+        }
         Ok(())
     }
 
-    fn tester_record_change(&self, _what: &str) -> Result<(), String> {
+    fn tester_record_change(&self, what: &str) -> Result<(), String> {
+        if let Some(link) = &self.link {
+            link.record_hidhide_change(what, None);
+        }
         Ok(())
     }
 }

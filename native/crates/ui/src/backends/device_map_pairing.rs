@@ -214,9 +214,8 @@ impl Pairing for RustDeviceMapPairing {
 }
 
 /// The program's wiring (J3): the mapped-control models read through this. Installing again
-/// replaces the first. The gate goes with the model's (`mapped_model` is `pyext` until J3,
-/// TMP-27).
-#[cfg(feature = "pyext")]
+/// replaces the first.
+#[cfg(feature = "qt_base")]
 pub fn install(pairing: Arc<RustDeviceMapPairing>) {
     crate::mapped_model::set_pairing(pairing);
 }

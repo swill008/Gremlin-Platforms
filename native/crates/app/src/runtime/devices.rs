@@ -89,6 +89,12 @@ fn count(n: usize) -> u32 {
 /// The joystick driver's list (`dill.DILL.get_device_count` / `get_device_information_by_index`).
 pub(crate) trait DeviceDriver: Send + Sync {
     fn devices(&self) -> Vec<DeviceInfo>;
+
+    /// `dill.DILL.get_device_name(guid)`: the driver's own name of a device, also one that is
+    /// not in the list; "" when it can't tell (Python's `except Exception: return ""`).
+    fn device_name(&self, _guid: &str) -> String {
+        String::new()
+    }
 }
 
 /// The vJoy driver as the output module answers for it (`output.vjoy_ids`, `vjoy_layout`,
@@ -274,6 +280,54 @@ impl DeviceList {
     )]
     pub(crate) fn vjoy_problems(&self) -> Vec<(u32, String)> {
         lock(&self.state).problems.clone()
+    }
+
+    /// `_joystick_devices.get(uuid)`: a device of the list by its id, a vJoy device left
+    /// out too (`guid`: upper case with dashes).
+    pub(crate) fn device_by_guid(&self, guid: &str) -> Option<DeviceInfo> {
+        lock(&self.state)
+            .devices
+            .iter()
+            .find(|d| d.guid == guid)
+            .cloned()
+    }
+
+    /// `device_name`: a device's name as Gremlin shows it (a twin's number), the driver's
+    /// name for a device not in the list, "" when there is none.
+    pub(crate) fn device_name(&self, guid: &str) -> String {
+        match self.device_by_guid(guid) {
+            Some(device) => device.name,
+            None => self.driver.device_name(guid),
+        }
+    }
+
+    /// `shown_name`: the one name a screen shows before any alias: the device name (a
+    /// twin's number) and, for a vJoy device, its number; for an unplugged device the
+    /// driver's name, else the one the open profile stored (05 S146).
+    pub(crate) fn shown_name(&self, guid: &str) -> String {
+        let device = self.device_by_guid(guid).or_else(|| {
+            lock(&self.state)
+                .own_pads
+                .iter()
+                .find(|d| d.guid == guid)
+                .cloned()
+        });
+        match device {
+            Some(d) if d.is_virtual() && d.vjoy_id > 0 => format!("{} {}", d.name, d.vjoy_id),
+            Some(d) => d.name,
+            None => {
+                let name = self.device_name(guid);
+                if name.is_empty() {
+                    self.env
+                        .profile_names()
+                        .get(&guid.to_uppercase())
+                        .cloned()
+                        .unwrap_or_default()
+                } else {
+                    name
+                }
+            }
+        }
     }
 
     /// `stored_twins`: the twin names, the unsaved ones first.

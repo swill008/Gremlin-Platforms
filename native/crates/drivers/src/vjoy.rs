@@ -2,11 +2,15 @@
 
 //! vJoyInterface.dll: declarations and loader.
 //!
-//! Every `BOOL` in the vJoy header is [`Bool`] (4 bytes). The loader refuses the real
-//! `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`: loading it in a test can crash Windows.
+//! Every `BOOL` in the vJoy header is [`Bool`] (4 bytes). In a test run (this crate's tests, a
+//! process that called [`mark_test_run`]: other crates' tests, test mode, the test harness's
+//! program) the loader refuses the real `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`:
+//! loading it in a test can crash Windows. The program itself loads it, as Python's does
+//! (Python's guard lives in its test setup, not in the program).
 
 use core::ffi::c_void;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use libloading::Library;
 
@@ -80,7 +84,21 @@ pub fn is_real_vjoy(path: &Path) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case(DLL_NAME))
 }
 
-/// True when `path` may be loaded, given the value of [`REAL_VJOY_ENV`].
+/// Whether this process is a test run (this crate's own tests start as one).
+static TEST_RUN: AtomicBool = AtomicBool::new(cfg!(test));
+
+/// This process is a test run from now on: the real vJoy DLL is refused unless
+/// [`REAL_VJOY_ENV`] is "1". Called by test mode, other crates' tests and the harnesses.
+pub fn mark_test_run() {
+    TEST_RUN.store(true, Ordering::SeqCst);
+}
+
+/// True in a test run ([`mark_test_run`], or this crate's tests).
+pub fn is_test_run() -> bool {
+    TEST_RUN.load(Ordering::SeqCst)
+}
+
+/// True when `path` may be loaded in a test run, given the value of [`REAL_VJOY_ENV`].
 pub fn load_allowed(path: &Path, real_vjoy_env: Option<&str>) -> bool {
     !is_real_vjoy(path) || real_vjoy_env == Some("1")
 }
@@ -92,11 +110,11 @@ pub struct VJoy {
 }
 
 impl VJoy {
-    /// Loads the vJoy DLL from `path` and resolves every declared function. Refuses the
-    /// real `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1`.
+    /// Loads the vJoy DLL from `path` and resolves every declared function. In a test run
+    /// ([`is_test_run`]) the real `vJoyInterface.dll` is refused unless `GREMLIN_REAL_VJOY=1`.
     pub fn load(path: &Path) -> Result<Self, DllError> {
         let env = std::env::var(REAL_VJOY_ENV).ok();
-        if !load_allowed(path, env.as_deref()) {
+        if is_test_run() && !load_allowed(path, env.as_deref()) {
             return Err(DllError::RealVJoyRefused {
                 path: path.display().to_string(),
             });

@@ -6,14 +6,9 @@
 //! profile ([`ProfileHost`]), the disk (`DiskExport`) and the few things only the running
 //! program does ([`PackOs`]: the autosave, the folder window, the signals, the activity
 //! log). Permanent: the J3 assembly builds one over the real owners.
-// TEMP (TMP-62): removed at J3 (the switch): the `allow(dead_code)` below goes at J3: the owners are
-// built and tested here, and the app builds `AppPackOwners` over the real ones at J3.
 #![cfg_attr(
-    not(test),
-    allow(
-        dead_code,
-        reason = "built over the real owners at the switch (J3), TMP-62"
-    )
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 
 use std::path::{Path, PathBuf};

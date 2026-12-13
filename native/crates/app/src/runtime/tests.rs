@@ -1117,6 +1117,7 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
         Options {
             no_hooks: true,
             user_folder: dir.clone(),
+            folders: None,
         },
     )
     .unwrap();
@@ -1137,6 +1138,58 @@ fn test_mode_builds_lists_the_fake_devices_and_matches_its_vjoy() {
     assert!(crate::server::endpoint_path(&dir).is_file());
     runtime.shutdown(Duration::from_secs(2));
     assert!(!crate::server::endpoint_path(&dir).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_options() {
+    let dir = temp_dir("normal-path");
+    let main = Arc::new(MainJobs::default());
+    let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+    let config = Arc::new(Config::open(
+        dir.join("configuration.json"),
+        Arc::clone(&clock),
+    ));
+    let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
+    let runtime = Runtime::build_with(
+        super::TestInputs {
+            clock,
+            config,
+            notices,
+            main,
+        },
+        super::drivers::Drivers::fakes_as_normal(&crate::test_mode::VJOY_IDS),
+        &Options {
+            no_hooks: true,
+            user_folder: dir.clone(),
+            folders: None,
+        },
+    )
+    .unwrap();
+    // The same device scan as test mode, through the drivers it was given.
+    assert_eq!(runtime.device_error(), None);
+    let names: Vec<String> = runtime
+        .devices()
+        .unwrap()
+        .joystick_devices()
+        .into_iter()
+        .map(|d| d.name)
+        .collect();
+    assert_eq!(
+        names,
+        vec!["Test Stick".to_owned(), "vJoy Device".to_owned()]
+    );
+    let api = runtime.control_api().unwrap();
+    let calls = api.calls_list().to_string();
+    assert!(calls.contains("\"run.start\""), "{calls}");
+    assert!(
+        !calls.contains("\"test."),
+        "normal mode has no test calls: {calls}"
+    );
+    runtime.after_window();
+    // Options' "Allow control from other programs" is off by default: no pipe.
+    assert!(!crate::server::endpoint_path(&dir).exists());
+    runtime.shutdown(Duration::from_secs(2));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -1164,6 +1217,7 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
         Options {
             no_hooks: true,
             user_folder: dir.clone(),
+            folders: None,
         },
     )
     .unwrap();
@@ -1194,4 +1248,27 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
         now().saturating_sub(began)
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `device_initialization.device_name` / `shown_name` / `_joystick_devices.get` (DEV-DB: what
+/// the device aliases ask the list).
+#[test]
+fn a_devices_names_come_from_the_list_with_the_vjoy_number() {
+    let case = &golden("device_init_expected.json")["start_one_stick_and_vjoy"]["case"];
+    let fake = Fake::new(case);
+    fake.set_scan(&case["steps"][0]);
+    let list = list_over(&fake, Arc::new(SentNotices::default()), Arc::new(HereMain));
+    list.initialize().unwrap();
+    let stick = "00000001-0000-0000-0000-000000000001";
+    let vjoy = "00000002-0000-0000-0000-000000000002";
+    assert_eq!(list.device_name(stick), "Stick");
+    assert_eq!(list.shown_name(stick), "Stick");
+    assert_eq!(list.device_name(vjoy), "vJoy Device");
+    assert_eq!(list.shown_name(vjoy), "vJoy Device 1");
+    assert!(list.device_by_guid(vjoy).is_some_and(|d| d.is_virtual()));
+    // Not in the list: the driver's name (none from this fake), else the open profile's.
+    let gone = "00000003-0000-0000-0000-000000000003";
+    assert!(list.device_by_guid(gone).is_none());
+    assert_eq!(list.device_name(gone), "");
+    assert_eq!(list.shown_name(gone), "");
 }

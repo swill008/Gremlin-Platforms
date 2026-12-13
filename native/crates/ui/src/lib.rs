@@ -212,7 +212,7 @@ pub mod live_debug_model;
 #[cfg(feature = "qt_base")]
 pub mod trace_model;
 
-// H19 (Xbox page)
+// H19 (Xbox page); J3 WIRE-3: Rust backend `backends::xbox_page`, no Python adapter
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod xbox_device_model;

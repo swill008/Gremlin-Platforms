@@ -23,12 +23,17 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::ThreadId;
 
+use gremlin_core::config::{Config, Value as ConfigValue};
 use gremlin_core::notices::MainThread;
 use gremlin_core::output::{
-    CommandLauncher, HostRecorder, OscSender, SoundPlayer, SpeechQueueMode, SpeechRequest,
-    SpeechService,
+    CommandLauncher, HostRecorder, OscRequest, OscSender, PlaybackMode, SoundPlayer,
+    SpeechQueueMode, SpeechRequest, SpeechService,
 };
 use gremlin_core::sync::lock;
+use gremlin_os_win::launcher::Launcher;
+use gremlin_os_win::osc_net::{OscRoutes, OscShared, UdpOscSender};
+use gremlin_os_win::sound::SoundHost;
+use gremlin_os_win::speech::SpeechHost;
 
 /// Makes a service handle for one call.
 pub(crate) type Make<T> = Arc<dyn Fn() -> Box<T> + Send + Sync>;
@@ -48,14 +53,44 @@ pub(crate) trait SpeechLifecycle: RunLifecycle {
 }
 
 /// The services one program uses.
+/// The installed speech voices, for the Options window's voice list (`TTSManager.
+/// available_voices` after `prepare_engine`).
+pub(crate) trait VoiceList: Send + Sync {
+    /// Makes the engine if there is none and lists the voices' names. Main thread.
+    fn names(&self) -> Vec<String>;
+}
+
+impl VoiceList for SpeechHost {
+    fn names(&self) -> Vec<String> {
+        self.prepare_engine();
+        self.available_voices()
+    }
+}
+
+/// Test mode's voices: two made-up names, so nothing asks Windows' speech engine (D-13).
+pub(crate) const FAKE_VOICES: [&str; 2] = ["Test Voice 1", "Test Voice 2"];
+
+struct FakeVoices;
+
+impl VoiceList for FakeVoices {
+    fn names(&self) -> Vec<String> {
+        FAKE_VOICES.iter().map(|v| (*v).to_owned()).collect()
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Hosts {
     pub sound: Make<dyn SoundPlayer>,
     pub sound_run: Arc<dyn RunLifecycle>,
     pub speech: Make<dyn SpeechService>,
     pub speech_run: Arc<dyn SpeechLifecycle>,
+    /// The speech engine's voices (Options > Text to Speech).
+    pub voices: Arc<dyn VoiceList>,
     pub launcher: Make<dyn CommandLauncher>,
     pub osc: Make<dyn OscSender>,
+    /// OSC output's Run calls (`osc_output`: sends while a profile runs, sockets closed at
+    /// Stop); nothing in test mode.
+    pub osc_run: Arc<dyn RunLifecycle>,
 }
 
 /// The threads test mode's speech was spoken on.
@@ -86,8 +121,10 @@ impl Hosts {
             sound_run: Arc::new(NoLifecycle),
             speech: Arc::new(move || Box::new(s.clone()) as Box<dyn SpeechService>),
             speech_run: Arc::new(speech),
+            voices: Arc::new(FakeVoices),
             launcher: Arc::new(move || Box::new(r2.clone()) as Box<dyn CommandLauncher>),
             osc: Arc::new(move || Box::new(r3.clone()) as Box<dyn OscSender>),
+            osc_run: Arc::new(NoLifecycle),
         };
         (hosts, spoken_on)
     }
@@ -146,5 +183,170 @@ impl RunLifecycle for RecordingSpeech {
 impl SpeechLifecycle for RecordingSpeech {
     fn close(&self) {
         self.stop();
+    }
+}
+
+impl RunLifecycle for SoundHost {
+    fn start(&self) {
+        SoundHost::start(self);
+    }
+
+    fn stop(&self) {
+        SoundHost::stop(self);
+    }
+}
+
+impl RunLifecycle for SpeechHost {
+    fn start(&self) {
+        SpeechHost::start(self);
+    }
+
+    fn stop(&self) {
+        SpeechHost::stop(self);
+    }
+}
+
+impl SpeechLifecycle for SpeechHost {
+    fn close(&self) {
+        SpeechHost::close(self);
+    }
+}
+
+/// The program's main thread as the speech host's (its own one-method trait).
+struct SpeechMain(Arc<dyn MainThread>);
+
+impl gremlin_os_win::speech::MainThread for SpeechMain {
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        self.0.post(job);
+    }
+}
+
+/// A text setting, "" when missing or not text (Python `Configuration().value`).
+fn text_setting(config: &Config, section: &str, group: &str, name: &str) -> String {
+    match config.value(section, group, name) {
+        Ok(ConfigValue::Text(text)) => text,
+        _ => String::new(),
+    }
+}
+
+impl Hosts {
+    /// Normal mode (J1-C2's hosts): sound on the default audio device in the saved playback
+    /// mode (`AudioPlayer`), speech in the saved voice (`TTSManager`), the program launcher.
+    /// OSC output is [`LiveOsc`], which sends once the OSC manager's shared state is attached.
+    pub(crate) fn real(config: &Config, main: Arc<dyn MainThread>, osc: &LiveOsc) -> Self {
+        let mode = PlaybackMode::from_name(&text_setting(
+            config,
+            "action",
+            "play-sound",
+            "playback-mode",
+        ))
+        .unwrap_or_default();
+        let sound = SoundHost::new(mode);
+        let voice = text_setting(config, "action", "text-to-speech", "voice");
+        let speech = SpeechHost::new(Arc::new(SpeechMain(main)), &voice);
+        let (s, v, o) = (sound.clone(), speech.clone(), osc.clone());
+        Self {
+            sound: Arc::new(move || Box::new(s.clone()) as Box<dyn SoundPlayer>),
+            sound_run: Arc::new(sound),
+            speech: Arc::new(move || Box::new(v.clone()) as Box<dyn SpeechService>),
+            voices: Arc::new(speech.clone()),
+            speech_run: Arc::new(speech),
+            launcher: Arc::new(|| Box::new(Launcher::new()) as Box<dyn CommandLauncher>),
+            osc: Arc::new(move || Box::new(o.clone()) as Box<dyn OscSender>),
+            osc_run: Arc::new(osc.clone()),
+        }
+    }
+}
+
+/// The routes OSC output sends by, read from OSC's module file now (`osc_output._settings`).
+pub(crate) type RoutesFn = Arc<dyn Fn() -> OscRoutes + Send + Sync>;
+
+/// Normal mode's OSC output (Python `osc_output`): one UDP sender over the OSC manager's
+/// shared state (the last sender, the types received), its routes read again at each Run's
+/// start and when OSC's file changes; sends only while a Run is on, sockets closed at Stop.
+#[derive(Clone)]
+pub(crate) struct LiveOsc {
+    sender: Arc<Mutex<Option<UdpOscSender>>>,
+    routes: RoutesFn,
+}
+
+impl LiveOsc {
+    pub(crate) fn new(routes: RoutesFn) -> Self {
+        Self {
+            sender: Arc::default(),
+            routes,
+        }
+    }
+
+    /// The OSC manager exists: sends go out from now on.
+    pub(crate) fn attach(&self, shared: OscShared) {
+        *lock(&self.sender) = Some(UdpOscSender::new(shared, (self.routes)()));
+    }
+
+    /// OSC's file changed (`osc_output.invalidate`): the routes are read again.
+    pub(crate) fn refresh_routes(&self) {
+        let routes = (self.routes)();
+        if let Some(sender) = lock(&self.sender).as_mut() {
+            sender.set_routes(routes);
+        }
+    }
+}
+
+impl OscSender for LiveOsc {
+    fn send(&mut self, request: OscRequest) -> bool {
+        lock(&self.sender)
+            .as_mut()
+            .is_some_and(|sender| sender.send(request))
+    }
+
+    fn refusal(&self) -> Option<String> {
+        lock(&self.sender).as_ref().and_then(OscSender::refusal)
+    }
+}
+
+impl RunLifecycle for LiveOsc {
+    fn start(&self) {
+        let routes = (self.routes)();
+        if let Some(sender) = lock(&self.sender).as_mut() {
+            sender.set_routes(routes);
+            sender.set_running(true);
+        }
+    }
+
+    fn stop(&self) {
+        if let Some(sender) = lock(&self.sender).as_mut() {
+            sender.set_running(false);
+            sender.close_all();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn osc_output_sends_nothing_before_the_manager_is_attached() {
+        let reads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = Arc::clone(&reads);
+        let live = LiveOsc::new(Arc::new(move || {
+            counted.fetch_add(1, Ordering::SeqCst);
+            OscRoutes::default()
+        }));
+        // No sender yet: the Run's calls and a send do nothing and open no socket.
+        live.start();
+        let mut sender: Box<dyn OscSender> = Box::new(live.clone());
+        let sent = sender.send(OscRequest {
+            target: "reply".into(),
+            address: "/a".into(),
+            args: Vec::new(),
+            source: "test".into(),
+        });
+        assert!(!sent);
+        assert_eq!(sender.refusal(), None);
+        live.stop();
+        live.refresh_routes();
+        // The routes are read at each Run start and file change.
+        assert_eq!(reads.load(Ordering::SeqCst), 2);
     }
 }

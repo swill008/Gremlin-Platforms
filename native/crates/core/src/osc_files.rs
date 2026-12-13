@@ -18,7 +18,7 @@
 //! fail on (`int(float("inf"))`) is an [`OscError::Overflow`].
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use serde_json::{Map, Number, Value as Json};
 use sha1::{Digest, Sha1};
@@ -816,7 +816,7 @@ pub struct OscFiles {
     store: Arc<dyn ModuleStoreOwner>,
     hub: Arc<dyn NoticeHub>,
     hooks: Arc<dyn OscFilesHooks>,
-    rows: Option<Arc<dyn RowsSource>>,
+    rows: OnceLock<Arc<dyn RowsSource>>,
 }
 
 impl OscFiles {
@@ -829,15 +829,22 @@ impl OscFiles {
             store,
             hub,
             hooks,
-            rows: None,
+            rows: OnceLock::new(),
         }
     }
 
     /// The page's rows, for `save_if_dirty`.
     #[must_use]
-    pub fn with_rows(mut self, rows: Arc<dyn RowsSource>) -> Self {
-        self.rows = Some(rows);
+    pub fn with_rows(self, rows: Arc<dyn RowsSource>) -> Self {
+        self.attach_rows(rows);
         self
+    }
+
+    /// The page's rows, given once the file owner stands (the program builds the file owner
+    /// with the engine and the rows' owner after it). The first one stays; false when one
+    /// was given already.
+    pub fn attach_rows(&self, rows: Arc<dyn RowsSource>) -> bool {
+        self.rows.set(rows).is_ok()
     }
 
     fn id(&self) -> impl FnMut() -> OscResult<String> + '_ {
@@ -1274,7 +1281,7 @@ impl OscFilesOwner for OscFiles {
     }
 
     fn save_if_dirty(&self, who: &str) -> OscResult<bool> {
-        let Some(source) = &self.rows else {
+        let Some(source) = self.rows.get() else {
             return Ok(false);
         };
         let Some(rows) = source.dirty_rows() else {

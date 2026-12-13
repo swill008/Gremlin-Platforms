@@ -510,7 +510,7 @@ fn percent_decode(text: &str) -> String {
 }
 
 /// `QUrl(text).toLocalFile()` for a "file:" URL ("" when it names no file).
-fn url_to_local_file(text: &str) -> String {
+pub fn url_to_local_file(text: &str) -> String {
     let rest = &text["file:".len()..];
     let rest = rest.split('#').next().unwrap_or("");
     let rest = rest.split('?').next().unwrap_or("");

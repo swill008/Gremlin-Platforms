@@ -9,8 +9,10 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QObject>
 #include <QtCore/QDir>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QString>
 #include <QtCore/QUrl>
+#include <QtGui/QClipboard>
 #include <QtGui/QDesktopServices>
 #include <QtGui/QFont>
 #include <QtGui/QFontDatabase>
@@ -89,6 +91,14 @@ rust::String app_platform_name()
     if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
         return rust::String();
     return rust::String(QGuiApplication::platformName().toStdString());
+}
+
+bool app_clipboard_set_text(rust::Str value)
+{
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr)
+        return false;
+    QGuiApplication::clipboard()->setText(text(value));
+    return true;
 }
 
 rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::Str display_name,
@@ -248,6 +258,13 @@ void env_set(rust::Str name, rust::Str value)
 {
     const QByteArray key = text(name).toUtf8();
     qputenv(key.constData(), text(value).toUtf8());
+}
+
+rust::String desktop_location()
+{
+    const QByteArray path =
+        QStandardPaths::writableLocation(QStandardPaths::DesktopLocation).toUtf8();
+    return rust::String(path.constData(), static_cast<std::size_t>(path.size()));
 }
 
 }

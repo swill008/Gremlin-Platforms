@@ -47,15 +47,26 @@ impl Host {
         if on && !was {
             self.hosts.sound_run.start();
             self.hosts.speech_run.start();
+            self.hosts.osc_run.start();
         } else if was && !on {
             self.hosts.sound_run.stop();
             self.hosts.speech_run.stop();
+            self.hosts.osc_run.stop();
         }
     }
 
     /// Quit (shutdown step S8): the speech engine is released. Main thread.
     pub(crate) fn close_speech(&self) {
         self.hosts.speech_run.close();
+    }
+
+    /// The speech engine's voices (Options > Text to Speech); main thread.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Options window (feature qt)")
+    )]
+    pub(crate) fn voice_names(&self) -> Vec<String> {
+        self.hosts.voices.names()
     }
 
     fn running(&self) -> bool {

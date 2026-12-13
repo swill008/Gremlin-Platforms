@@ -1,0 +1,498 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The program's side of the Xbox page, Xbox Setup and the Auto Mapping lists over fakes: the
+//! page's world over a profile file and a fake Xbox bus (compared with the Python backend's
+//! golden record), the pads question over the open profile, the module registry over a modules
+//! folder, and Xbox Setup's whole path over the real module store (`StoreHost`) on a
+//! temporary folder.
+
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::activity_log::ActivityLog;
+use gremlin_core::clock::{Clock, VirtualClock};
+use gremlin_core::event::InputType;
+use gremlin_core::health::Facts;
+use gremlin_core::module_store::NoModuleHistory;
+use gremlin_core::modules::{Claim, Kind, MODULE_FILE};
+use gremlin_core::notices::{NoticeHub, Topic};
+use gremlin_core::owners::{FileOwner, HistoryOwner, ModuleStoreOwner};
+use gremlin_core::store_host::StoreHost;
+use gremlin_core::sync::lock;
+use gremlin_core::usages::UsageFacts;
+use gremlin_core::wiring::LogicalDevice;
+use gremlin_drivers::abi::XusbReport;
+use gremlin_drivers::fakes::FakeXbox;
+use gremlin_drivers::xbox_output::XboxOutput;
+use gremlin_ui::backends::xbox_page::{RustXboxBackend, VIGEM_DOWNLOAD};
+use gremlin_ui::backends::xbox_setup::RustPadBackend;
+use gremlin_ui::xbox_device_window::XboxBackend;
+use gremlin_ui::xbox_setup::PadBackend;
+use serde_json::Value;
+
+use super::*;
+use crate::profile_host::tests::{world, TempDir, World};
+use crate::store_env::AppStoreEnv;
+
+const GOLDEN: &str =
+    include_str!("../../../../../test/golden_files/xbox_page_backend_expected.json");
+const PROFILE: &str = "test/golden_files/profile/actions_all.xml";
+
+fn repo_file(relative: &str) -> PathBuf {
+    [env!("CARGO_MANIFEST_DIR"), "..", "..", "..", relative]
+        .iter()
+        .collect()
+}
+
+/// The program's facts with nothing in them: three Xbox pads, no vJoy, no OSC.
+struct Quiet;
+
+impl Facts for Quiet {
+    fn plugged(&self, _: &str, _: &str) -> bool {
+        true
+    }
+    fn device_name(&self, _: &str) -> String {
+        String::new()
+    }
+    fn vjoy_off(&self, _: u32) -> bool {
+        true
+    }
+    fn vjoy_claim(&self, _: u32) -> Claim {
+        Claim::default()
+    }
+    fn vjoy_driver_ids(&self, _: u32, _: Kind) -> BTreeSet<u32> {
+        BTreeSet::new()
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        3
+    }
+    fn xbox_pad_label(&self, pad: u32) -> String {
+        format!("pad {pad}")
+    }
+    fn xbox_available(&self) -> bool {
+        true
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        true
+    }
+    fn osc_input(&self, _: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _: &str) -> bool {
+        true
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::default()
+    }
+    fn key_name(&self, _: u32, _: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for Quiet {}
+
+/// A desktop that remembers what it was asked to open.
+#[derive(Default)]
+struct Opened {
+    urls: Mutex<Vec<String>>,
+    joy: Mutex<u32>,
+}
+
+impl Desktop for Opened {
+    fn open_url(&self, url: &str) {
+        lock(&self.urls).push(url.to_owned());
+    }
+    fn open_joy_cpl(&self) -> Result<(), String> {
+        *lock(&self.joy) += 1;
+        Ok(())
+    }
+}
+
+/// A bus that is not there.
+struct DownBus;
+
+impl XboxOutput for DownBus {
+    fn available(&self) -> bool {
+        false
+    }
+    fn add_pad(&self, _: u32) -> gremlin_core::Result<()> {
+        Ok(())
+    }
+    fn remove_pad(&self, _: u32) {}
+    fn update(&self, _: u32, _: XusbReport) -> gremlin_core::Result<()> {
+        Ok(())
+    }
+    fn report(&self, _: u32) -> Option<XusbReport> {
+        None
+    }
+    fn user_index(&self, _: u32) -> Option<u32> {
+        None
+    }
+}
+
+struct Page {
+    world: World,
+    bus: Arc<FakeXbox>,
+    desktop: Arc<Opened>,
+    modules: TempDir,
+    driver: PathBuf,
+}
+
+fn open_profile(tag: &str) -> Page {
+    let world = world(tag, 0);
+    world.host.load(&repo_file(PROFILE)).expect("profile loads");
+    Page {
+        bus: Arc::new(FakeXbox::new()),
+        desktop: Arc::new(Opened::default()),
+        modules: TempDir::new(&format!("{tag}-modules")),
+        driver: std::env::temp_dir().join("gremlin-wire3-no-such-vigem-driver.sys"),
+        world,
+    }
+}
+
+impl Page {
+    fn names(&self) -> Arc<ProgramNames> {
+        Arc::new(ProgramNames::new(None, Arc::clone(&self.world.host)))
+    }
+
+    fn app_world(&self, bus: Arc<dyn XboxOutput>) -> AppXboxWorld {
+        AppXboxWorld::new(
+            Arc::clone(&self.world.host),
+            Arc::new(Quiet),
+            self.names(),
+            bus,
+            self.modules.0.clone(),
+            Arc::clone(&self.desktop) as Arc<dyn Desktop>,
+            self.driver.clone(),
+        )
+    }
+
+    fn backend(&self) -> RustXboxBackend {
+        RustXboxBackend::new(Arc::new(self.app_world(Arc::clone(&self.bus) as Arc<_>)))
+    }
+}
+
+#[test]
+fn the_page_reads_the_open_profile_as_the_python_backend() {
+    let page = open_profile("page-bound");
+    let golden: Value = serde_json::from_str(GOLDEN).unwrap();
+    let run = golden["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["profile"] == PROFILE)
+        .expect("a run over this profile");
+    let bound = page.backend().bound();
+    let expect: Vec<(i64, String, String)> = run["bound"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|b| {
+            (
+                b[0].as_i64().unwrap(),
+                b[1].as_str().unwrap().to_owned(),
+                b[3].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    let got: Vec<(i64, String, String)> = bound
+        .iter()
+        .map(|(pad, guid, _, control)| (*pad, guid.clone(), control.clone()))
+        .collect();
+    assert_eq!(got, expect);
+    assert!(!bound.is_empty());
+    // The devices list the same inputs and their controls.
+    let devices = page.backend().devices();
+    let rows: Vec<(String, String)> = devices[0]
+        .items
+        .iter()
+        .map(|i| (i.text.clone(), format!("{:?}", i.maps)))
+        .collect();
+    let expect_rows: Vec<String> = run["devices"][0][2]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i[2].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(
+        rows.iter().map(|r| r.0.clone()).collect::<Vec<_>>(),
+        expect_rows
+    );
+}
+
+#[test]
+fn a_new_profile_has_nothing_bound() {
+    let world = world("page-empty", 0);
+    let page = Page {
+        modules: TempDir::new("page-empty-modules"),
+        bus: Arc::new(FakeXbox::new()),
+        desktop: Arc::new(Opened::default()),
+        driver: PathBuf::new(),
+        world,
+    };
+    assert!(page.backend().bound().is_empty());
+    assert!(page.backend().devices().is_empty());
+}
+
+#[test]
+fn a_pads_last_report_is_what_the_page_shows() {
+    let page = open_profile("page-report");
+    let backend = page.backend();
+    // A pad that is not plugged in has nothing; the page never plugs one in.
+    assert!(backend.state(1).is_empty());
+    assert!(page.bus.report(1).is_none());
+    page.bus
+        .update(
+            1,
+            XusbReport {
+                w_buttons: 0x1000,
+                b_left_trigger: 255,
+                s_thumb_lx: 32767,
+                ..XusbReport::default()
+            },
+        )
+        .unwrap();
+    let state = backend.state(1);
+    assert_eq!(state["a"], 1.0);
+    assert_eq!(state["b"], 0.0);
+    assert_eq!(state["left_trigger"], 1.0);
+    assert_eq!(state["left_stick_x"], 1.0);
+    // The pads that are on come from the facts (three), their labels from the modules folder.
+    assert_eq!(backend.pads_on(), [1, 2, 3]);
+    assert_eq!(backend.pad_label(2), "Xbox 360 2");
+}
+
+#[test]
+fn a_pad_is_named_by_its_module_when_it_has_one() {
+    let dir = TempDir::new("pad-label");
+    let doc = |name: &str| serde_json::json!({"kind": "control.hardware", "device": name, "direction": "dest"});
+    for name in ["Xbox 360 Controller", "Xbox 360 3", "vJoy Device 1"] {
+        let folder = dir.0.join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(MODULE_FILE), doc(name).to_string()).unwrap();
+    }
+    assert_eq!(pad_label(&dir.0, 1), "Xbox 360 Controller");
+    assert_eq!(pad_label(&dir.0, 2), "Xbox 360 2");
+    assert_eq!(pad_label(&dir.0, 3), "Xbox 360 3");
+    assert_eq!(xbox_module_names(&dir.0).len(), 2);
+}
+
+#[test]
+fn the_driver_line_says_what_is_wrong_and_the_links_open_through_the_desktop() {
+    let page = open_profile("page-driver");
+    // The bus answers: no problem, whatever the driver file.
+    let world = page.app_world(Arc::clone(&page.bus) as Arc<_>);
+    assert_eq!(world.driver_problem(), (String::new(), String::new()));
+    // The bus is down and the driver file is not there: not installed.
+    let down = page.app_world(Arc::new(DownBus));
+    let (problem, hint) = down.driver_problem();
+    assert_eq!(problem, "ViGEmBus is not installed");
+    assert!(hint.starts_with("Install ViGEmBus 1.22"));
+    assert!(!down.driver_installed());
+    // The bus is down and the driver file is there: installed but not running.
+    let file = page.modules.0.join("ViGEmBus.sys");
+    std::fs::write(&file, b"x").unwrap();
+    let installed = AppXboxWorld::new(
+        Arc::clone(&page.world.host),
+        Arc::new(Quiet),
+        page.names(),
+        Arc::new(DownBus),
+        page.modules.0.clone(),
+        Arc::clone(&page.desktop) as Arc<dyn Desktop>,
+        file,
+    );
+    assert_eq!(
+        installed.driver_problem().0,
+        "ViGEmBus is installed but not running"
+    );
+    // The download link and Game Controllers go to the desktop.
+    RustXboxBackend::new(Arc::new(installed)).open_download();
+    assert_eq!(*lock(&page.desktop.urls), [VIGEM_DOWNLOAD]);
+    page.backend().open_game_controllers();
+    assert_eq!(*lock(&page.desktop.joy), 1);
+}
+
+#[test]
+fn test_mode_opens_nothing() {
+    let quiet = QuietDesktop;
+    quiet.open_url(VIGEM_DOWNLOAD);
+    assert!(quiet.open_joy_cpl().is_ok());
+}
+
+#[test]
+fn device_names_follow_the_built_ins_then_the_profiles_own() {
+    let page = open_profile("names");
+    let names = page.names();
+    assert_eq!(
+        names.device_label("6f1d2b61-d5a0-11cf-bfc7-444553540000"),
+        "Keyboard"
+    );
+    assert_eq!(
+        names.device_label("{A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70}"),
+        "OSC"
+    );
+    // A device the program has not seen: the name its profile stored, else the id text.
+    let stored = page.world.host.profile_names();
+    let (guid, name) = stored.iter().next().expect("the profile names a device");
+    assert_eq!(&names.device_label(guid), name);
+    assert_eq!(names.device_label("not-an-id"), "not-an-id");
+    // The driver's name is only a connected device's.
+    assert_eq!(names.device_name(guid), "");
+}
+
+#[test]
+fn xbox_setups_question_lists_the_open_profiles_sends_to_those_pads() {
+    let page = open_profile("setup-question");
+    let usages = AppPadUsages::new(Arc::clone(&page.world.host), Arc::new(Quiet), page.names());
+    let all = usages.usages();
+    assert!(all
+        .iter()
+        .any(|r| matches!(r.target, gremlin_core::references::Target::Xbox(1, _))));
+    assert_eq!(usages.device_name(&all[0].usage), "");
+}
+
+#[test]
+fn the_registry_reads_the_modules_folder() {
+    let dir = TempDir::new("registry");
+    let make = |name: &str, doc: serde_json::Value| {
+        let folder = dir.0.join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(MODULE_FILE), doc.to_string()).unwrap();
+    };
+    make(
+        "Test Stick",
+        serde_json::json!({"device": "Test Stick", "direction": "source",
+                           "claim": {"axes": [1], "buttons": [], "hats": []}}),
+    );
+    make(
+        "vJoy Device 1",
+        serde_json::json!({"device": "vJoy Device 1", "direction": "dest"}),
+    );
+    let asked = Arc::new(Mutex::new(0u32));
+    let counted = Arc::clone(&asked);
+    let registry = AppModules::new(
+        dir.0.clone(),
+        Arc::new(gremlin_core::modules::DeviceContext::default),
+        Arc::new(move || {
+            *lock(&counted) += 1;
+            Vec::new()
+        }),
+    );
+    let inputs = registry.inputs().unwrap();
+    assert_eq!(inputs.len(), 1);
+    assert_eq!(inputs[0].name, "Test Stick");
+    // A device with no folder yet: the folder it would get, inside the modules folder.
+    let place = registry.device_dir("Other Stick", "");
+    assert_eq!(place.parent(), Some(dir.0.as_path()));
+    assert_eq!(registry.vjoy_modules().unwrap().len(), 0);
+    assert_eq!(*lock(&asked), 1);
+}
+
+// ---- Xbox Setup over the real module store ---------------------------------------------------
+
+struct NoHistory;
+
+impl FileOwner for NoHistory {
+    fn owner_name(&self) -> &'static str {
+        "history"
+    }
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        Vec::new()
+    }
+    fn flush(&self) {}
+}
+
+impl HistoryOwner for NoHistory {
+    fn entries(&self, _: Option<&str>) -> Vec<gremlin_core::history::Entry> {
+        Vec::new()
+    }
+    fn summary(&self) -> (u64, u64) {
+        (0, 0)
+    }
+    fn clear_all(&self) -> (bool, String, u64, u64) {
+        (true, String::new(), 0, 0)
+    }
+    fn begin_group(&self, _: &str, _: &str, _: Option<gremlin_core::history::Entry>) -> String {
+        String::new()
+    }
+    fn end_group(&self, _: &str) {}
+    fn add_written_listener(&self, _: Box<dyn Fn() + Send>) {}
+    fn add_cleared_listener(&self, _: Box<dyn Fn() + Send>) {}
+    fn close(&self) {}
+}
+
+fn names_in(folder: &Path) -> Vec<String> {
+    let mut found: Vec<String> = gremlin_core::modules::read_modules(folder)
+        .into_iter()
+        .map(|m| m.name)
+        .collect();
+    found.sort();
+    found
+}
+
+#[test]
+fn xbox_setup_makes_and_deletes_modules_through_the_real_store() {
+    let page = open_profile("setup-store");
+    let folder = page.modules.0.clone();
+    let main = Arc::new(crate::runtime::main_jobs::MainJobs::default());
+    let hub: Arc<dyn NoticeHub> = Arc::new(gremlin_core::notices::hub::Hub::new(
+        Arc::clone(&main) as Arc<dyn gremlin_core::notices::MainThread>
+    ));
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let env = AppStoreEnv::new(
+        Arc::new(gremlin_core::modules::DeviceContext::default),
+        Arc::new(ActivityLog::new()),
+        Arc::clone(&hub),
+        Arc::clone(&main) as Arc<dyn gremlin_core::notices::MainThread>,
+        Arc::new(|| Ok(())),
+    );
+    let store: Arc<dyn ModuleStoreOwner> = Arc::new(StoreHost::new(
+        folder.clone(),
+        Arc::new(NoModuleHistory),
+        clock,
+        Arc::new(env),
+    ));
+    let refreshed = Arc::new(Mutex::new(0u32));
+    let counted = Arc::clone(&refreshed);
+    let heard = Arc::new(Mutex::new(0u32));
+    let told = Arc::clone(&heard);
+    hub.subscribe(
+        Topic::XboxPadsChanged,
+        gremlin_core::notices::Delivery::Auto,
+        Arc::new(move |_| *lock(&told) += 1),
+    );
+    let pads = RustPadBackend::new(
+        store,
+        folder.clone(),
+        Arc::new(move || *lock(&counted) += 1),
+        Arc::new(AppPadUsages::new(
+            Arc::clone(&page.world.host),
+            Arc::new(Quiet),
+            page.names(),
+        )),
+        Arc::new(NoHistory),
+        Arc::clone(&hub),
+    );
+    assert_eq!(pads.pad_count(), 1);
+    pads.set_pad_count(3);
+    assert_eq!(names_in(&folder), ["Xbox 360 2", "Xbox 360 3"]);
+    assert_eq!(pads.pad_count(), 3);
+    // What the store wrote is a module file the output module reads as an Xbox output.
+    let text = std::fs::read_to_string(folder.join("Xbox 360 2").join(MODULE_FILE)).unwrap();
+    let doc: Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(doc["device"], "Xbox 360 2");
+    assert_eq!(doc["direction"], "dest");
+    assert_eq!(doc["kind"], "control.hardware");
+    assert_eq!(*lock(&refreshed), 2);
+    // Turning pads off deletes the modules above, folders and all.
+    pads.set_pad_count(1);
+    assert!(names_in(&folder).is_empty());
+    assert!(!folder.join("Xbox 360 3").exists());
+    assert_eq!(pads.pad_count(), 1);
+    main.run_pending();
+    assert_eq!(*lock(&heard), 2);
+}

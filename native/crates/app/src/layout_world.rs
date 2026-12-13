@@ -10,21 +10,34 @@
 
 use std::sync::Arc;
 
+use gremlin_core::event::InputType;
 use gremlin_core::layout_world::LayoutWorld;
 use gremlin_core::library_profiles::OpenProfile;
 use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::usages::UsageFacts;
 
+use crate::device_names::AppInputNames;
 use crate::profile_host::ProfileHost;
 
 pub struct AppLayoutWorld {
     host: Arc<ProfileHost>,
+    names: Option<Arc<AppInputNames>>,
 }
 
 impl AppLayoutWorld {
     pub fn new(host: Arc<ProfileHost>) -> Self {
-        Self { host }
+        Self { host, names: None }
+    }
+
+    /// The names a stick gives its inputs (`DeviceDatabase().get_mapping_by_uuid(...)`); the
+    /// pages show none without it.
+    // TEMP (TMP-316): removed at J3 (WIRE-PAGES' `layout_pages.rs` builds the world with the
+    // program's names, `device_names::program()`)
+    #[allow(dead_code, reason = "called by the layout pages' install (TMP-316)")]
+    pub(crate) fn with_input_names(mut self, names: Arc<AppInputNames>) -> Self {
+        self.names = Some(names);
+        self
     }
 }
 
@@ -41,6 +54,10 @@ impl LayoutWorld for AppLayoutWorld {
 
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
         self.host.facts()
+    }
+
+    fn input_name(&self, device: &str, kind: InputType, id: i64) -> Option<String> {
+        self.names.as_ref()?.input_name(device, kind, id)
     }
 
     fn show_notification(&self, title: &str, text: &str) {

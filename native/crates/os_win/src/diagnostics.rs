@@ -235,6 +235,24 @@ pub struct VersionFacts {
     pub qt: Option<String>,
 }
 
+/// Windows' version facts as Python read them: `platform.platform()` ("Windows-11-10.0.26200-SP0":
+/// release 11 from build 22000 on, Python 3.12's rule), `sys.getwindowsversion()`'s
+/// "major.minor.build" and `platform.win32_edition()` (the EditionID), from the registry's
+/// CurrentVersion key. None when it can't be read.
+pub fn windows_facts() -> Option<(String, String, Option<String>)> {
+    const KEY: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    let major = crate::registry::value(KEY, "CurrentMajorVersionNumber")?;
+    let minor = crate::registry::value(KEY, "CurrentMinorVersionNumber")?;
+    let build = crate::registry::value(KEY, "CurrentBuildNumber")?;
+    let version = format!("{major}.{minor}.{build}");
+    let release = match (major.as_str(), build.parse::<u32>().unwrap_or(0)) {
+        ("10", b) if b >= 22000 => "11".to_owned(),
+        (m, _) => m.to_owned(),
+    };
+    let edition = crate::registry::value(KEY, "EditionID");
+    Some((format!("Windows-{release}-{version}-SP0"), version, edition))
+}
+
 /// The versions entry, keys in Python's order.
 pub fn versions(facts: &VersionFacts) -> Value {
     let mut out = Map::new();

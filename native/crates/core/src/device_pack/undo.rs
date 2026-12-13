@@ -98,8 +98,9 @@ fn has_other_file(folder: &Path, keep: &Path) -> bool {
 }
 
 /// The profile's input (type, number) on a device has actions
-/// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21).
-fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i64) -> bool {
+/// (`_logical_has_actions`, `_osc_has_actions`: Restore Import keeps it then, 08 Q21; also
+/// `ui.osc_device_model.has_actions`, which an OSC input's type change asks).
+pub fn has_actions(profile: &ProfileModel, device: &str, kind: InputType, number: i64) -> bool {
     let device = normalize_uuid(device);
     profile.inputs().any(|item| {
         item.device_id == device

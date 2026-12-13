@@ -70,12 +70,13 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 
 | Screen | install | Needs from the app | State |
 |---|---|---|---|
-| Options rows | `backends::option::install(&RustOptionBackend)` | `ConfigOwner`, the hub | build at J3 step 3 |
+| Options rows | `backends::option::install(&RustOptionBackend)` | `ConfigOwner`, the hub, a `LogLevelApplier` (`app/src/logs.rs`) | **installed** (step 3b) |
 | Options window | `backends::options_window` | `ConfigOwner` | build at J3 step 3 |
 | Scripts | `backends::scripts::install(&RustScriptsBackend)` | a `ScriptHost` over `ProfileHost`'s scripts | build at J3 step 3 |
-| OSC Monitor / card / info | `osc_monitor::install(manager, files, tracer)`, `osc_card::install(manager)`, `osc_info::install(files)` | the `OscManager`, `OscFiles` | build at J3 step 3 |
+| OSC Monitor / card / info | `osc_monitor::install(manager, files, tracer)`, `osc_card::install(manager)`, `osc_info::install(files)` | the `OscManager`, `OscFiles` | **installed** (step 3a) |
 | Calibration | `calibration::install(world, modules, config)` → `CalibrationFeed` | `CalibrationWorld` over the device list; the runtime feeds joystick events and device changes | build at J3 step 3 |
-| OSC Server / Companion / Feedback | `osc_server::install(..)`, `osc_companion::install(..)`, `osc_feedback::install(..)` | discovery, `SystemHost`, the Qt clipboard, `OscManager::is_open`, Logical / vJoy / action ports | build at J3 step 3 |
+| OSC Companion check | `osc_companion::install(files, is_open, real_holder(), tracer)` | `OscManager::is_open` | **installed** (step 3a) |
+| OSC Server / Feedback | `osc_server::install(..)`, `osc_companion::install(..)`, `osc_feedback::install(..)` | discovery, `SystemHost`, the Qt clipboard, `OscManager::is_open`, Logical / vJoy / action ports | build at J3 step 3 |
 | Main window, device models | none in Rust (pyext hosts) | Rust `BackendHost`, `UiFacts`, `DeviceSource`, ... | **missing (section 2)** |
 | Device Library, Viewer, Keyboard / Logical / Hardware / OSC layout, Device Pack, History, Modules, Xbox page, Device Map, edit lock | not in main | — | TODO hooks (TMP), added as their branches land |
 | Search, Health, Reset Devices, Drivers, HidHide, Screen Saver Mode, Live Log / Trace / Diagnostics / Debug, Auto Mapping, Xbox Setup, Update, What's New, tray, window plumbing | `pyext` models, no Rust backend in main | — | TODO hooks (TMP) |
@@ -87,6 +88,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | 1 | Main.qml cannot load in the Rust program (section 2): checked live, the load stops at `Gremlin.UI`, `Gremlin.Profile`, `Gremlin.Device` "is not installed" | needs a decision | closed by MAIN-HOSTS (2026-12-12 16:51: Main.qml loads; left: context properties `signal`, `whatsNew`, `updater` and the rest, two settings not registered, the icon font resource; page 14 MAIN-HOSTS) |
 | 2 | `profile_host::tests::every_scenario_matches_the_python_record` failed once (step 11 of `crash_copy_offer_restore`: a recovery copy listed one tick early) while the whole app test binary ran under load; passed alone twice and in the `qt` run. Not touched by J3; looks timing-dependent | flaky test, report | open |
 | 3 | A cargo run with a temporary USERPROFILE makes sccache panic ("Unable to get config directory") and cargo caches that answer in `<target>/.rustc_info.json`; later runs fail until the file is deleted. Run cargo with the real USERPROFILE; give the temporary one only to `gremlin_app` | tooling note | worked around |
+| 5 | `VJoy::load` refuses the real `vJoyInterface.dll` unless `GREMLIN_REAL_VJOY=1` (the tests' guard): the shipped normal mode can't load vJoy as it stands | decided (a): the guard is a test-run rule (step 4b) | fixed |
 | 4 | The guard tests need `gremlin/gremlin_ui.pyd` in the worktree (conftest imports it); copied from the main tree (git-ignored) | tooling note | worked around |
 
 ## 6. Decisions needed
@@ -99,6 +101,25 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 
 - J3-ASM start 12:16; PC froze about 12:42 (six heavy builds) and restarted; resumed 14:08.
 - Step 1 (this plan) 12:16-12:40. Step 2 (the program starts, control API, quit) 14:08-14:24.
+- Merge of rust-port (cfda4e5a) 14:26-14:29. Step 3a (OSC file owner, four OSC screens) 14:29-14:34.
+  Step 3b (the three logs, Options rows) 14:34-14:45.
+- Merge of rust-port (b61b9db0) 14:46. Step 4a (the engine given its drivers; normal mode's runtime over
+  `Drivers::real`, its build path tested over the fakes) 14:46-15:01. Step 4b (vJoy guard for test runs only)
+  15:02-15:04. Step 4c (live keys, mouse, keyboard hook, real hosts, OSC port) 15:04-15:10.
+  Step 4d (OSC output) 15:10-15:15. Step 4e (own pads, mouse hook checked) 15:15-15:20.
+- Merge of rust-port (e07b504f) 15:21. Step 5a (logs over the Live feed, red debug mode) 15:21-15:35.
+  Step 5b (Live Log, activity log, Input Monitor owner) 15:35-15:43. Step 5c (the monitor tap) 15:44-15:55.
+  Step 5d (Trace tab) 15:57-16:02. Merges of fu21-wire2 (c6314c93) and fu21-ssmreal (658a6160) 16:03-16:15.
+  Step 5e (Save Diagnostics, D-J3-DIAG-VERSIONS) 16:14-16:30.
+
+## 9. What is left (not window work; QML-PROFILE and MAIN-HOSTS own the main window)
+
+| Piece | What it needs | Size (no timing data; rough guess) |
+|---|---|---|
+| History's app host | `HistoryHost` (about 15 methods: entry titles, module and Library texts, the restores of inputs, Library and module files, settings values) over the profile host, Library host, module store and config; `FolderFiles` exists | 1-2 h |
+| Full `AppContext` | History's host, the Logical Device rows owner (fu21-j2w7 / MERGE-JB), `Runtime::build` over the context instead of `build_test_mode` (TMP-38) | 30-60 min after History |
+| Normal mode's runtime | drivers (4a), the vJoy guard (4b), keys, mouse, keyboard hook, sound, speech, commands, OSC's port (4c), OSC output (4d), the shared own-pads list (4e) done; the mouse hook belongs to the input listener (Python starts none); left (TMP-82): the real Screen Saver Mode | no timing data; rough guess 1-2 h left (Screen Saver Mode is most of it) |
+| The other built backends | each needs app ports: Options window (`StartupEntry`, `Speech`, `ProcessList`, the rows; test mode must not touch the real startup entry or speak), Scripts (`ScriptHost`, `KeyLookup`, `IdentifierObjects`), Calibration (`CalibrationWorld`, the runtime's feed), OSC Server (discovery, Qt clipboard), OSC Feedback (Logical / vJoy / action ports), Search, Health, Xbox Setup, Auto Mapping, Reset Devices, Drivers, HidHide, Update, What's New, edit lock, Xbox page, Device Map pairing | 10-30 min each |
 
 ## 8. How to start it (test mode, off-screen, never the real folder)
 
@@ -106,3 +127,21 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
     USERPROFILE=<temp folder> QT_QPA_PLATFORM=offscreen GREMLIN_RESOURCE_DIR=<repo>
       GREMLIN_TEST_HANG_LIMIT=25 GREMLIN_ASSEMBLY_KEEP_RUNNING=1 gremlin_app.exe --test-api
     USERPROFILE=<same temp folder> python -m gremlin_ctl state | windows | call help
+
+## 10. J3-BACKEND-WIRING: who wires which backend (coordinator, 2026-12-12)
+
+`shell/program.rs` and the fu21-j3 merges stay J3-ASM's; each group adds its implementations under
+`app/src/` and one marked install block (or sends it), reconciled at merge.
+
+| Group | Backends | Owner | State |
+|---|---|---|---|
+| 1 | Live Log + Input Monitor, Trace tab, Save Diagnostics; the input path's Input Monitor tap; one program activity log | J3-ASM | Live Log, activity log, Input Monitor owner (5b), its tap (5c), Trace tab (5d), Save Diagnostics (5e; window state waits for MAIN-HOSTS, TMP-93) done |
+| 2 | Search, Health | WIRE-2 | installed (merged 3526dbaf; its TMP rows renumbered 90-92) |
+| 3 | Xbox page, Xbox Setup, Auto Mapping | WIRE-3 | installed (merged; the program's one ProfileHost passed in, TMP-97 removed; NoGroups History is TMP-98; Auto Mapping follows device changes; the Xbox page's live view follows the input module feed) |
+| 4 | Reset Devices, Drivers, HidHide, Update | WIRE-4 | installed (merged; TMP rows 94-96, 96 removed; one ProfileHost, one DataFolders, device changes followed) |
+| 5 | Options window, Scripts | WIRE-5 (Options window); Scripts to its own agent (WIRE5-SCRIPTS) | Options window installed (merged); Scripts open |
+| 6 | Calibration, OSC Server, OSC Feedback | WIRE-6 (fu21-wire6) | installed (merged) (`app/src/screen_ports.rs`); merge pending (J3-ASM reconciles the `WIRE-6` block in `shell/program.rs`) |
+| - | Device Map pairing, map store, photo maker | waits for MAIN-HOSTS' model hosts (their installs are still `pyext`) | blocked |
+| - | edit lock | needs one program-wide Run scope and the main window's `Backend` address (MAIN-HOSTS) | blocked |
+| - | Screen Saver Mode (real) | SSM-REAL | installed (merged); left for J3-ASM: RUST-SSM-CONTROLLER-FEED, RUST-SSM-OUTPUT-INFO, RUST-SSM-TRAY |
+

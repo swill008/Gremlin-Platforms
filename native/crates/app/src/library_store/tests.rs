@@ -200,6 +200,11 @@ impl StoreEnv for FakeStoreEnv {
 
 /// A store over `modules` (already laid out) with the same fakes as [`Rig`], shared.
 pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
+    shared_store_and_host(modules).0
+}
+
+/// [`shared_store`] and the module files' owner under it (History's Restore needs it).
+pub(crate) fn shared_store_and_host(modules: PathBuf) -> (Arc<LibraryStore>, Arc<StoreHost>) {
     let outside = Arc::new(FakeOutside {
         wires: FakeEnvWires,
         world: device_pack::NoWorld,
@@ -215,7 +220,10 @@ pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
         Arc::new(SystemClock),
         env,
     ));
-    Arc::new(LibraryStore::new(modules, host, outside))
+    (
+        Arc::new(LibraryStore::new(modules, Arc::clone(&host), outside)),
+        host,
+    )
 }
 
 /// The layout of the Library store's golden, written under `modules`.
@@ -674,35 +682,7 @@ const ALL: [&str; 5] = [
     "bindings",
 ];
 
-/// `LibraryEnv` for the Library's folder, over the shared store.
-pub(crate) struct EnvOf(pub(crate) Arc<LibraryStore>);
-
-impl LibraryEnv for EnvOf {
-    fn connected(&self) -> Vec<(String, String)> {
-        self.0.connected()
-    }
-    fn set_up(&self) -> Vec<SetUp> {
-        self.0.set_up()
-    }
-    fn is_built_in_guid(&self, guid: &str) -> bool {
-        LibraryEnv::is_built_in_guid(&*self.0, guid)
-    }
-    fn internal_inputs(&self) -> Vec<InternalInput> {
-        self.0.internal_inputs()
-    }
-    fn device_kind(&self, guid: &str, own_name: &str) -> String {
-        LibraryEnv::device_kind(&*self.0, guid, own_name)
-    }
-    fn alias(&self, guid: &str, default: &str) -> String {
-        LibraryEnv::alias(&*self.0, guid, default)
-    }
-    fn set_alias(&self, guid: &str, name: &str) -> String {
-        LibraryEnv::set_alias(&*self.0, guid, name)
-    }
-    fn remove_device_folder(&self, name: &str, guid: &str) -> String {
-        self.0.remove_device_folder(name, guid)
-    }
-}
+pub(crate) use super::EnvOf;
 
 pub(crate) struct NoHistoryHost;
 

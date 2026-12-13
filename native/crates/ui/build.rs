@@ -11,6 +11,8 @@
 /// Bridge files of Qt models with no Python adapter (built with `qt_base`).
 #[cfg(feature = "qt_base")]
 const QT_FILES: &[&str] = &[
+    // H19 (Xbox page): J3 WIRE-3, the Rust backend `backends::xbox_page` replaces the adapter
+    "src/xbox_device_model.rs",
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
     // J2-W1A (Search, Health, Xbox Setup, Auto Mapping Tool lists)
@@ -87,6 +89,7 @@ const QT_FILES: &[&str] = &[
 /// C++ files of those models.
 #[cfg(feature = "qt_base")]
 const QT_CPP: &[&str] = &[
+    "src/xbox_live.cpp",
     // J1-B
     "src/main_thread_qt.cpp",
     // J2-W1B

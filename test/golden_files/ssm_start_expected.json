@@ -1,0 +1,767 @@
+{
+ "steps": [
+  {
+   "op": "recover_at_start",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "recover_at_start"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "start",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "set_wake_devices",
+     []
+    ],
+    [
+     "set_controller_ignored",
+     []
+    ],
+    [
+     "register_snapshot",
+     "Screen Saver Mode"
+    ],
+    [
+     "connect",
+     "configChanged"
+    ],
+    [
+     "set_device_hooks",
+     true,
+     true
+    ],
+    [
+     "connect",
+     "device_change_event"
+    ]
+   ],
+   "log": [
+    "INFO: Loading configuration from C:\\Users\\Stacie\\AppData\\Local\\Temp\\ssm-start-gen-yrohmqll\\home\\Gremlin Platforms\\configuration.json."
+   ]
+  },
+  {
+   "op": "before_power_off",
+   "args": [
+    "no automatic rows"
+   ],
+   "ret": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "after_input",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "enable_pending"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "arrival",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "device_change_event"
+    ],
+    [
+     "on_device_arrival"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "on, power off on, no devices"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     []
+    ],
+    [
+     "apply",
+     {
+      "enabled": true,
+      "screen_saver_on": true,
+      "screen_saver_wait_s": 0,
+      "power_off_on": true,
+      "power_off_wait_s": 0,
+      "hold_fullscreen": true,
+      "hold_controller": true,
+      "controller_movement_pct": 5,
+      "controller_hold_s": 300,
+      "devices_wait_s": 10
+     }
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "automatic device: helper starts"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "trace",
+     "device helper: starting"
+    ],
+    [
+     "start_helper"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "helper still starting"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "before_power_off",
+   "args": [
+    "helper not running"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "devices not disabled: the helper isn't running"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "helper_done",
+   "args": [
+    "ok"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "device helper started"
+    ]
+   ],
+   "log": [
+    "INFO: Screen Saver Mode: the device helper is running"
+   ]
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "helper running"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "before_power_off",
+   "args": [
+    "none connected"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "devices not disabled: no Automatic device is connected"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "before_power_off",
+   "args": [
+    "stick connected"
+   ],
+   "ret": [
+    "record",
+    1
+   ],
+   "calls": [
+    [
+     "disable",
+     [
+      [
+       "Stick",
+       "HID\\VID_044F&PID_0402\\7&1"
+      ]
+     ]
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "after_input",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "enable_pending"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "arrival",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "device_change_event"
+    ],
+    [
+     "on_device_arrival"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "ssm_enabled",
+   "args": [],
+   "ret": true,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set_ssm_enabled",
+   "args": [
+    true
+   ],
+   "ret": null,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set_ssm_enabled",
+   "args": [
+    false
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "Screen Saver Mode off (tray)"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "apply",
+     {
+      "enabled": false,
+      "screen_saver_on": true,
+      "screen_saver_wait_s": 0,
+      "power_off_on": true,
+      "power_off_wait_s": 0,
+      "hold_fullscreen": true,
+      "hold_controller": true,
+      "controller_movement_pct": 5,
+      "controller_hold_s": 300,
+      "devices_wait_s": 10
+     }
+    ],
+    [
+     "trace",
+     "mode or power off switched off: re-enabling devices"
+    ],
+    [
+     "enable_pending"
+    ],
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "ssm_enabled",
+   "args": [],
+   "ret": false,
+   "calls": [],
+   "log": []
+  },
+  {
+   "op": "set_ssm_enabled",
+   "args": [
+    true
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "Screen Saver Mode on (tray)"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "apply",
+     {
+      "enabled": true,
+      "screen_saver_on": true,
+      "screen_saver_wait_s": 0,
+      "power_off_on": true,
+      "power_off_wait_s": 0,
+      "hold_fullscreen": true,
+      "hold_controller": true,
+      "controller_movement_pct": 5,
+      "controller_hold_s": 300,
+      "devices_wait_s": 10
+     }
+    ],
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "snapshot_changed",
+     "Screen Saver Mode"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "turn_displays_off_now",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "Turn displays off now (tray)"
+    ],
+    [
+     "turn_off_now"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "power off off"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "apply",
+     {
+      "enabled": true,
+      "screen_saver_on": true,
+      "screen_saver_wait_s": 0,
+      "power_off_on": false,
+      "power_off_wait_s": 0,
+      "hold_fullscreen": true,
+      "hold_controller": true,
+      "controller_movement_pct": 5,
+      "controller_hold_s": 300,
+      "devices_wait_s": 10
+     }
+    ],
+    [
+     "trace",
+     "mode or power off switched off: re-enabling devices"
+    ],
+    [
+     "enable_pending"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "helper wanted again"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "apply",
+     {
+      "enabled": true,
+      "screen_saver_on": true,
+      "screen_saver_wait_s": 0,
+      "power_off_on": true,
+      "power_off_wait_s": 0,
+      "hold_fullscreen": true,
+      "hold_controller": true,
+      "controller_movement_pct": 5,
+      "controller_hold_s": 300,
+      "devices_wait_s": 10
+     }
+    ],
+    [
+     "trace",
+     "device helper: starting"
+    ],
+    [
+     "start_helper"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "helper_done",
+   "args": [
+    "refused"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "trace",
+     "device helper not started: Administrator rights were refused."
+    ]
+   ],
+   "log": [
+    "WARNING: Screen Saver Mode: the device helper isn't running: Administrator rights were refused."
+   ]
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "after a refusal"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ],
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "start",
+   "args": [
+    "again"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "set_wake_devices",
+     [
+      "HID\\KBD1"
+     ]
+    ],
+    [
+     "set_controller_ignored",
+     [
+      "HID\\VID_044F&PID_0402\\7&1",
+      "HID\\VID_044F&PID_0403\\7&2",
+      "ROOT\\HIDCLASS\\0000"
+     ]
+    ],
+    [
+     "register_snapshot",
+     "Screen Saver Mode"
+    ],
+    [
+     "set_device_hooks",
+     true,
+     true
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "shutdown",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "disconnect",
+     "configChanged"
+    ],
+    [
+     "disconnect",
+     "device_change_event"
+    ],
+    [
+     "set_device_hooks",
+     false,
+     false
+    ],
+    [
+     "shutdown"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "config_changed",
+   "args": [
+    "after shutdown"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "configChanged"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "arrival",
+   "args": [
+    "after shutdown"
+   ],
+   "ret": null,
+   "calls": [
+    [
+     "emit",
+     "device_change_event"
+    ]
+   ],
+   "log": []
+  },
+  {
+   "op": "stop_helper",
+   "args": [],
+   "ret": null,
+   "calls": [
+    [
+     "stop_helper"
+    ]
+   ],
+   "log": []
+  }
+ ],
+ "devices": [
+  {
+   "key": "Stick|1",
+   "name": "Stick",
+   "instance_ids": [
+    "HID\\VID_044F&PID_0402\\7&1"
+   ],
+   "rate": 125.0,
+   "choice": "automatic",
+   "virtual": false,
+   "last_seen": "2026-01-02T03:04:05"
+  },
+  {
+   "key": "Pedals|2",
+   "name": "Pedals",
+   "instance_ids": [
+    "HID\\VID_044F&PID_0403\\7&2"
+   ],
+   "rate": 0,
+   "choice": "manual",
+   "virtual": false,
+   "last_seen": ""
+  },
+  {
+   "key": "vJoy|3",
+   "name": "vJoy Device",
+   "instance_ids": [
+    "ROOT\\HIDCLASS\\0000"
+   ],
+   "rate": 0,
+   "choice": "automatic",
+   "virtual": true,
+   "last_seen": ""
+  }
+ ],
+ "wake": [
+  {
+   "id": "HID\\KBD1",
+   "name": "Keyboard",
+   "kinds": [
+    "keyboard"
+   ],
+   "ticked": true
+  }
+ ]
+}

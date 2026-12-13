@@ -64,8 +64,9 @@ const STAMP_FORMAT: &[FormatItem<'static>] =
     format_description!("[year]-[month]-[day] [hour]:[minute]:[second]");
 
 /// `YYYY-MM-DD HH:MM:SS` in local time. `time` can fail to read the local offset (it
-/// refuses in some multithreaded processes); then the stamp falls back to UTC.
-pub(crate) fn stamp(time: SystemTime) -> String {
+/// refuses in some multithreaded processes); then the stamp falls back to UTC. Python's
+/// `%(asctime)s` with the program's `"%Y-%m-%d %H:%M:%S"`.
+pub fn stamp(time: SystemTime) -> String {
     let utc = OffsetDateTime::from(time);
     let local = UtcOffset::local_offset_at(utc).map_or(utc, |offset| utc.to_offset(offset));
     local.format(STAMP_FORMAT).unwrap_or_default()

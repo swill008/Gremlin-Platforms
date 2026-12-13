@@ -1913,6 +1913,101 @@ struct Callback {
     /// Taken out while the binding runs, so a Logical Device send can dispatch meanwhile.
     kind: Option<CallbackKind>,
     always_execute: bool,
+    /// What the Input Monitor shows for it.
+    monitor: MonitorBinding,
+}
+
+/// One action of a binding as the Input Monitor names it (`input_monitor.callback_text`:
+/// the action's tag, and for Map to vJoy / Map to Xbox where it sends, read when recorded).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MonitorAction {
+    pub tag: String,
+    /// Map to vJoy: (device, `InputType` value, input id).
+    pub vjoy: Option<(i64, i64, i64)>,
+    /// Map to Xbox: (pad, target as the data holds it).
+    pub xbox: Option<(i64, String)>,
+}
+
+/// What the Input Monitor shows for a binding: a profile binding's own actions (its root's
+/// children, `root_action.get_actions()[0]`), or nothing of its own (an axis or hat used as a
+/// button, Python's `VirtualButtonFunctor`, has no `_binding`: it reads as a script).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum MonitorBinding {
+    Script,
+    Actions(Vec<MonitorAction>),
+}
+
+/// The Input Monitor's tap in the event handler (Python `EventHandler.process_event`: the
+/// matching callbacks, then `input_monitor.record(event, callbacks, paused)` while it is on).
+pub trait MonitorTap: Send + Sync {
+    /// `input_monitor.enabled()`: one check per event while off.
+    fn enabled(&self) -> bool;
+    /// One processed event, the bindings that matched it, whether the Run is paused.
+    fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool);
+}
+
+/// Python's `InputType` value (1 Keyboard ... 7 Invalid).
+fn input_type_value(t: InputType) -> i64 {
+    match t {
+        InputType::Keyboard => 1,
+        InputType::JoystickAxis => 2,
+        InputType::JoystickButton => 3,
+        InputType::JoystickHat => 4,
+        InputType::Mouse => 5,
+        InputType::VirtualButton => 6,
+        InputType::Invalid => 7,
+    }
+}
+
+/// A library action's `<property>` value (`<name>`, `<value>`).
+fn action_property(element: &Element, name: &str) -> Option<String> {
+    element
+        .elements()
+        .filter(|e| e.tag == "property")
+        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
+        .map(|p| p.child("value").and_then(Element::text).unwrap_or_default())
+}
+
+/// The binding's root's actions as the Input Monitor names them.
+fn monitor_binding(profile: &Profile, root_id: &str) -> MonitorBinding {
+    let ids = profile
+        .action(root_id)
+        .and_then(|root| root.child("actions"))
+        .map(action_ids)
+        .unwrap_or_default();
+    let int = |e: &Element, name: &str| -> Option<i64> {
+        action_property(e, name).and_then(|t| t.trim().parse().ok())
+    };
+    let actions = ids
+        .iter()
+        .filter_map(|id| profile.action(id))
+        .map(|element| {
+            let tag = element.attribute("type").unwrap_or_default().to_owned();
+            let vjoy = (tag == "map-to-vjoy").then(|| {
+                let input_type = action_property(element, "vjoy-input-type")
+                    .and_then(|t| InputType::from_name(&t).ok())
+                    .unwrap_or(InputType::JoystickButton);
+                (
+                    int(element, "vjoy-device-id").unwrap_or(0),
+                    input_type_value(input_type),
+                    int(element, "vjoy-input-id").unwrap_or(1),
+                )
+            });
+            let xbox = (tag == "map-to-xbox").then(|| {
+                let target = action_property(element, "xbox-target")
+                    .unwrap_or_default()
+                    .trim()
+                    .to_lowercase()
+                    .replace('-', "_");
+                (
+                    int(element, "xbox-device-id").unwrap_or(1).clamp(1, 4),
+                    target,
+                )
+            });
+            MonitorAction { tag, vjoy, xbox }
+        })
+        .collect();
+    MonitorBinding::Actions(actions)
 }
 
 impl Callback {
@@ -1978,6 +2073,8 @@ struct Dispatch {
     mode_watchers: Vec<(ModeWatchKey, ModeWatcher)>,
     /// Load Profile requests the app has not taken yet.
     profile_loads: Vec<String>,
+    /// The Input Monitor's tap (the app sets it).
+    monitor: Option<Arc<dyn MonitorTap>>,
 }
 
 impl Wiring {
@@ -2063,6 +2160,7 @@ impl Wiring {
                     .build_binding_root(&binding.root_action)?
                     .unwrap_or_else(|| Box::new(ActionSequence::default()));
                 let always_execute = root.always_execute();
+                let monitor = monitor_binding(profile, &binding.root_action);
                 match &binding.virtual_button {
                     Some(element) => {
                         let button = VirtualButton::from_element(input_type, element)?;
@@ -2082,6 +2180,7 @@ impl Wiring {
                             Callback {
                                 kind: Some(CallbackKind::Actions(root)),
                                 always_execute,
+                                monitor,
                             },
                         );
                         add(
@@ -2091,6 +2190,7 @@ impl Wiring {
                             Callback {
                                 kind: Some(CallbackKind::Virtual { button, template }),
                                 always_execute,
+                                monitor: MonitorBinding::Script,
                             },
                         );
                     }
@@ -2101,6 +2201,7 @@ impl Wiring {
                         Callback {
                             kind: Some(CallbackKind::Actions(root)),
                             always_execute,
+                            monitor,
                         },
                     ),
                 }
@@ -2143,6 +2244,7 @@ impl Wiring {
                 logical,
                 mode_watchers: Vec::new(),
                 profile_loads: Vec::new(),
+                monitor: None,
             },
             outputs: Outputs::default(),
         })
@@ -2207,6 +2309,11 @@ impl Wiring {
     /// and a text), once per Run. Without one it is only logged.
     pub fn set_notice_sink(&mut self, sink: NoticeFn) {
         self.dispatch.notice = Some(sink);
+    }
+
+    /// Where each processed event and its matching bindings go while the Input Monitor is on.
+    pub fn set_monitor(&mut self, tap: Arc<dyn MonitorTap>) {
+        self.dispatch.monitor = Some(tap);
     }
 
     /// What actions read of other inputs and outputs (the app sets the real one).
@@ -2433,6 +2540,14 @@ impl Dispatch {
             event.mode = current.to_owned();
         }
         let natives = self.matching(&event);
+        // Input Monitor (Live Log Reader): read-only, one check when off.
+        if let Some(tap) = self.monitor.as_ref().filter(|tap| tap.enabled()) {
+            let matched: Vec<MonitorBinding> = natives
+                .iter()
+                .map(|&cb| self.callbacks[cb].monitor.clone())
+                .collect();
+            tap.record(&event, &matched, !self.active);
+        }
         self.run_callbacks(outputs, &event, &natives);
     }
 
@@ -2836,6 +2951,88 @@ mod tests {
         assert_eq!(seen(), ["parent true Native", "parent false Native"]);
         w.process_event(button(9, true));
         assert!(seen().is_empty());
+    }
+
+    /// The Input Monitor tap's records: (event, bindings, paused).
+    #[derive(Default)]
+    struct Tap(Mutex<Vec<(Event, Vec<MonitorBinding>, bool)>>, bool);
+
+    impl MonitorTap for Tap {
+        fn enabled(&self) -> bool {
+            self.1
+        }
+
+        fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool) {
+            lock(&self.0).push((event.clone(), callbacks.to_vec(), paused));
+        }
+    }
+
+    #[test]
+    fn the_input_monitor_sees_each_event_with_its_bindings_actions() {
+        let p = profile(
+            &[("button", "Default", "1", "r1", "")],
+            &[
+                root("r1", &["a1", "v1", "x1"]),
+                recorder("a1", "rec", "both"),
+                action(
+                    "v1",
+                    "map-to-vjoy",
+                    &[
+                        ("vjoy-device-id", "2"),
+                        ("vjoy-input-type", "axis"),
+                        ("vjoy-input-id", "3"),
+                    ],
+                ),
+                action(
+                    "x1",
+                    "map-to-xbox",
+                    &[("xbox-device-id", "1"), ("xbox-target", "Left-Trigger")],
+                ),
+            ],
+            MODES,
+        );
+        let mut w = wiring(&p, "Default");
+        let tap = Arc::new(Tap(Mutex::default(), true));
+        w.set_monitor(Arc::clone(&tap) as Arc<dyn MonitorTap>);
+        w.process_event(button(1, true));
+        w.process_event(button(9, true));
+        let _ = seen();
+        let got = lock(&tap.0);
+        assert_eq!(got.len(), 2);
+        assert_eq!(
+            got[0].1,
+            vec![MonitorBinding::Actions(vec![
+                MonitorAction {
+                    tag: "recorder".into(),
+                    vjoy: None,
+                    xbox: None
+                },
+                MonitorAction {
+                    tag: "map-to-vjoy".into(),
+                    vjoy: Some((2, 2, 3)),
+                    xbox: None
+                },
+                MonitorAction {
+                    tag: "map-to-xbox".into(),
+                    vjoy: None,
+                    xbox: Some((1, "left_trigger".into()))
+                },
+            ])]
+        );
+        assert!(!got[0].2, "not paused");
+        assert_eq!(got[1].1, Vec::new(), "no bindings");
+        // The event is recorded in the current mode.
+        assert_eq!(got[0].0.mode, "Default");
+    }
+
+    #[test]
+    fn the_input_monitor_costs_one_check_while_off() {
+        let mut w = wiring(&two_mode_profile(), "Default");
+        let tap = Arc::new(Tap(Mutex::default(), false));
+        w.set_monitor(Arc::clone(&tap) as Arc<dyn MonitorTap>);
+        w.process_event(button(1, true));
+        let _ = seen();
+        assert!(lock(&tap.0).is_empty());
     }
 
     #[test]
