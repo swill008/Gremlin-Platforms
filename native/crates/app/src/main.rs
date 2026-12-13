@@ -11,15 +11,14 @@ mod activity; // J3: when the activity log's lines reach logs.txt
 mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
-             // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
-#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
-mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
-                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_worlds::install_editors`
-mod device_names; // DEV-DB: a stick's own input names
+mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
-mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
+mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
+#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
+mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners (TMP-340)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -319,8 +318,15 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    // First thing: run-time library loads search only this folder and System32 (packaging P4).
+    let _ = gremlin_os_win::dll_search::restrict_to_application_and_system();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let env = std::env::var(test_mode::ENV).ok();
+    // The real ports act only for the real program in normal mode; test mode (and every
+    // test, which never runs this `main`) keeps them refusing.
+    if !test_mode::requested(&args, env.as_deref()) {
+        gremlin_core::real_mode::enable();
+    }
     run(&args, env.as_deref())
 }
 

@@ -17,46 +17,40 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Python 3.13: the packaging tools, and the Python PyO3 builds the scripting crate against.
       - name: Set up Python 3.13
         uses: actions/setup-python@v6
         with:
           python-version: "3.13"
 
-      - name: Set up Poetry
-        uses: abatilo/actions-poetry@v2
-        with:
-          # The Poetry that wrote poetry.lock (its first line); never "latest".
-          poetry-version: "2.4.3"
+      - name: Point PyO3 at that Python
+        shell: pwsh
+        run: echo "PYO3_PYTHON=$(python -c 'import sys; print(sys.executable)')" >> $env:GITHUB_ENV
 
-      # Only the locked versions go into the exe (see ci.yml).
-      - name: Check poetry.lock matches pyproject.toml
-        run: poetry check --lock
-
-      - name: Install dependencies
-        run: poetry sync --no-interaction
-
-      # The Rust UI module (gremlin/gremlin_ui.pyd), built against PySide6's Qt.
       - name: Install the Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: "1.100.1"
           targets: x86_64-pc-windows-msvc
 
-      - name: Get Qt (to compile the Rust UI module against)
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+
+      - name: Get Qt (the SDK the program is built and deployed with)
         run: python tools/qt_fetch.py --version 6.11.2 --out C:/Qt
 
-      - name: Build the Rust UI module
-        run: poetry run python tools/build_ui.py
-
       # What this exe is built from, on the run's summary page.
-      - name: Record the package versions
+      - name: Record the build versions
         shell: bash
         run: |
           {
             echo "### Built with"
             echo '```'
-            poetry run python --version
-            poetry run python -m pip list --format=freeze
+            python --version
+            rustc --version
+            cargo --version
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -74,16 +68,19 @@ jobs:
       - name: Release notes
         shell: pwsh
         run: |
-          poetry run python tools/release_body.py ${{ steps.version.outputs.version }} --out release-body.md
+          python tools/release_body.py ${{ steps.version.outputs.version }} --out release-body.md
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
-      - name: Build executable
-        run: poetry run pyinstaller -y --clean joystick_gremlin.spec
+      # The whole folder in one step: cargo build of the four programs, windeployqt, the
+      # trimmed Python, data and drivers' DLLs, program-files.txt, and the manifest check
+      # (tools/package_native.py; the same script the CI `package` job runs). The .pdb files
+      # are kept apart (--pdb-dir): the crash minidump needs them, setup never installs them.
+      - name: Build the program folder
+        run: python tools/package_native.py --out dist/gremlin_platforms --pdb-dir dist/pdb
 
-      # The Input Tester (D-02-INPUT-TESTER) and the Device Helper (S25) are
-      # extra exes in the same folder; the installer and zip take the whole
-      # folder, so check they are there.
-      - name: Check all three programs were built
+      # The installer and zip take the whole folder; the script has checked it, this
+      # names the four programs again so a rename can't pass unnoticed.
+      - name: Check all four programs were built
         shell: pwsh
         run: |
           foreach ($exe in "gremlin_platforms.exe", "Gremlin Input Tester.exe", "Gremlin Device Helper.exe", "gremlin-ctl.exe") {
@@ -100,7 +97,7 @@ jobs:
       # The driver installers the setup carries (01 S188): pinned releases,
       # size and SHA-256 checked; refuses a driver with no SHA-256 yet.
       - name: Fetch the bundled drivers
-        run: poetry run python tools/fetch_drivers.py
+        run: python tools/fetch_drivers.py
 
       - name: Build installer
         shell: pwsh
@@ -118,13 +115,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { Write-Warning "Defender signature update failed (exit $LASTEXITCODE); scanning with the signatures already on the runner" }
           $targets = @(
             "dist\gremlin_platforms",
-            "dist\Gremlin Input Tester",
             "dist\Gremlin-Platforms-R2-${{ steps.version.outputs.version }}-Setup.exe"
           )
           foreach ($t in $targets) {
             if (-not (Test-Path $t)) {
-              # The Input Tester is a folder only in some builds; anything else missing is a failed build.
-              if ($t -like "*Input Tester*") { Write-Host "skipped (not in this build): $t"; continue }
               throw "$t is missing, so there is nothing to scan"
             }
             # MpCmdRun exit codes: 0 = no threat, 2 = threat found, anything else = the scan itself failed.
@@ -135,6 +129,14 @@ jobs:
               default { throw "Windows Defender scan of $t failed (exit $LASTEXITCODE)" }
             }
           }
+
+      # The symbols the crash minidump (crash-<time>.dmp) is read with: kept, never installed.
+      - name: Keep the symbols (.pdb)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gremlin-Platforms-R2-${{ steps.version.outputs.version }}-pdb
+          path: dist/pdb/*.pdb
+          if-no-files-found: error
 
       - name: Keep build files
         if: ${{ !inputs.publish }}

@@ -892,7 +892,10 @@ fn xbox_rebuilt(action: &Element) -> Element {
 /// A pack just built, read back as `device_library._read_pack` does: `Err` is why it
 /// can't be read (Python returns the wires' problem text as it is).
 pub fn read_back(data: &[u8]) -> Result<DevicePack, String> {
-    let pack = DevicePack::read(data).map_err(|e| e.to_string())?;
+    if let Some(problem) = crate::stores::read_pack_problem(data) {
+        return Err(problem);
+    }
+    let pack = DevicePack::read_lenient(data).map_err(|e| e.to_string())?;
     if let Some(wires) = &pack.wires {
         let problem = crate::device_pack::wires_problem(wires);
         if !problem.is_empty() {

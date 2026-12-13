@@ -25,6 +25,7 @@ import gremlin.windows_event_hook as _hook  # noqa: E402
 _hook.enabled = False
 
 import json  # noqa: E402
+
 if "temp" not in os.environ.get("USERPROFILE", "").lower():
     print("USERPROFILE must be a temporary folder")
     os._exit(2)

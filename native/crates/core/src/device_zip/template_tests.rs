@@ -342,3 +342,19 @@ fn a_build_reads_but_never_writes() {
     build_gtemplate("Backed", &env).unwrap();
     assert_eq!(env.snapshot(), before);
 }
+
+/// RUST-GTEMPLATE-WIRE: the entries carry the call's local time and `writestr`'s
+/// `external_attr` (`0o600 << 16`), as Python's `build_gtemplate` writes them.
+#[test]
+fn a_built_template_is_stamped_with_the_call_time() {
+    let all = build_expected();
+    let env = build_env("stamped", &all["basic"]);
+    let bytes = build_gtemplate("Desk", &env).unwrap();
+    let mut archive = zip::ZipArchive::new(io::Cursor::new(&bytes[..])).unwrap();
+    for i in 0..archive.len() {
+        let entry = archive.by_index(i).unwrap();
+        let stamp = entry.last_modified().unwrap();
+        assert!(stamp.year() >= 2026, "{}: {stamp:?}", entry.name().unwrap());
+        assert_eq!(entry.external_attributes(), 0o600 << 16);
+    }
+}

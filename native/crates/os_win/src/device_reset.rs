@@ -695,8 +695,9 @@ fn os_text(e: &std::io::Error, path: &str) -> String {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ElevatedRunner;
 
+/// True unless the real program enabled real mode (`gremlin_core::real_mode`), and under any test.
 fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 impl Runner for ElevatedRunner {

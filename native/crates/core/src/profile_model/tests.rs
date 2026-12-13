@@ -796,3 +796,39 @@ fn the_settings_python_requires_are_required() {
         "Element settings has no subelement with name macro-default-delay"
     );
 }
+
+/// R14 (PGP-PARSE-TEXT): a kept copy of an input that can't be read back is refused in the
+/// words and order of Python's `_check_snapshot` (expat's text for bad XML, every block parsed
+/// before any is checked, a block that is not an `<action>` skipped).
+#[test]
+fn a_kept_copy_that_cannot_be_read_is_refused_as_python_refuses_it() {
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../../../../test/golden_files/snapshot_check_expected.json"
+    ))
+    .unwrap();
+    assert!(cases.len() >= 11);
+    let mut bad = Vec::new();
+    for case in &cases {
+        let snapshot = InputSnapshot {
+            input: case["input"].as_str().unwrap().to_owned(),
+            actions: case["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|a| a.as_str().unwrap().to_owned())
+                .collect(),
+        };
+        let got = match check_snapshot(&snapshot) {
+            Ok(_) => String::new(),
+            Err(GremlinError::Profile(m)) => {
+                format!("ProfileError: {}", crate::py_repr::str_repr(&m))
+            }
+            Err(other) => format!("{other:?}"),
+        };
+        let want = case["error"].as_str().unwrap();
+        if got != want {
+            bad.push(format!("{}\n  Python {want}\n  Rust   {got}", case["name"]));
+        }
+    }
+    assert!(bad.is_empty(), "{} differ:\n{}", bad.len(), bad.join("\n"));
+}

@@ -50,9 +50,10 @@ impl std::fmt::Display for Blocked {
 
 impl std::error::Error for Blocked {}
 
-/// True under any cargo test: the real registry and Windows settings are never touched.
+/// True unless the real program enabled real mode, and under any test: the real registry
+/// and Windows settings are never touched.
 fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 /// What `state` says.
