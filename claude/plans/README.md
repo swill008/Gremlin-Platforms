@@ -68,3 +68,4 @@
 | `rust-port-full-audit.md` | The recommended full window audit, behaviour walk and real-mode soak (why the early-look issues slipped through, the method, effort); saved, not scheduled (user 2026-12-13). |
 | `voice-settings.md` | VOICE-STUDY (2026-12-13, batch 10, held): a Voice Settings section for Options from the SC assistant overlay (Windows, Piper, Kokoro, Microsoft online engines; speed, volume, test, downloads): what each engine does, how it fits the Rust program, licences, sizes, privacy, draft spec S-V1..S-V10, 9 questions. To-do 192. |
 | `voice-settings-research.md` | Web research 2026-12-13 for Voice Settings: sherpa-onnx runs Kokoro and Piper from one library (Rust crate, Windows prebuilt), other Rust crates, Edge clients, how other apps download voices on demand. |
+- `sensitivity-window-flow/` — a better flow for the Sensitivity window (mock-up from the user's NF2 screenshot), planning only.
