@@ -306,73 +306,96 @@ fn guid_text(value: &str) -> String {
     pytext::upper(pytext::strip(value).trim_matches(|c| c == '{' || c == '}'))
 }
 
+/// What a read of a list gave: the rows made before it failed (Python appends each row as it
+/// goes, so a failure in the middle keeps the earlier ones), and the failure if there was one.
+#[derive(Debug, Clone)]
+pub struct ListRead<T> {
+    pub rows: Vec<T>,
+    pub error: Option<PyError>,
+}
+
+impl<T: Clone> From<&Result<Vec<T>, PyError>> for ListRead<T> {
+    /// A list read whole: its rows, or no rows and the failure.
+    fn from(result: &Result<Vec<T>, PyError>) -> Self {
+        match result {
+            Ok(rows) => ListRead {
+                rows: rows.clone(),
+                error: None,
+            },
+            Err(error) => ListRead {
+                rows: Vec::new(),
+                error: Some(error.clone()),
+            },
+        }
+    }
+}
+
 /// The device list from the input side: every device the input driver lists now, and every
 /// device module (input modules say whether their device is connected). `connected(guid)`
-/// is `hardware.device_connected`; an `Err` counts as not connected.
+/// is `hardware.device_connected`; an `Err` counts as not connected. The lists are read whole;
+/// [`devices_read`] takes the rows kept when a read failed midway.
 pub fn devices(
     devices: &Result<Vec<DeviceRow>, PyError>,
     modules: &Result<Vec<ModuleRow>, PyError>,
     connected: &dyn Fn(&str) -> Result<bool, PyError>,
 ) -> Value {
+    devices_read(&devices.into(), &modules.into(), connected)
+}
+
+/// [`devices`] over reads that may have failed after some rows (`diagnostics.devices` keeps
+/// the rows it appended before the exception).
+pub fn devices_read(
+    devices: &ListRead<DeviceRow>,
+    modules: &ListRead<ModuleRow>,
+    connected: &dyn Fn(&str) -> Result<bool, PyError>,
+) -> Value {
     let mut out = Map::new();
     let mut device_list = Vec::new();
-    let mut device_error = None;
-    match devices {
-        Ok(rows) => {
-            for dev in rows {
-                device_list.push(json!({
-                    "name": dev.name,
-                    "id": guid_text(&dev.guid),
-                    "kind": if dev.is_virtual { "vJoy device" } else { "Game controller" },
-                    "connected": true,
-                    "vendorId": format!("{:04X}", dev.vendor_id),
-                    "productId": format!("{:04X}", dev.product_id),
-                    "axes": dev.axes,
-                    "buttons": dev.buttons,
-                    "hats": dev.hats,
-                }));
-            }
-        }
-        Err(error) => device_error = Some(error.shown()),
+    for dev in &devices.rows {
+        device_list.push(json!({
+            "name": dev.name,
+            "id": guid_text(&dev.guid),
+            "kind": if dev.is_virtual { "vJoy device" } else { "Game controller" },
+            "connected": true,
+            "vendorId": format!("{:04X}", dev.vendor_id),
+            "productId": format!("{:04X}", dev.product_id),
+            "axes": dev.axes,
+            "buttons": dev.buttons,
+            "hats": dev.hats,
+        }));
     }
     let mut module_list = Vec::new();
-    let mut module_error = None;
-    match modules {
-        Ok(rows) => {
-            for module in rows {
-                let mut row = Map::new();
-                row.insert("name".into(), json!(module.name));
-                row.insert("id".into(), json!(guid_text(&module.bound_guid)));
-                row.insert(
-                    "kind".into(),
-                    json!(if module.is_output {
-                        "Output module"
-                    } else {
-                        "Input module"
-                    }),
-                );
-                row.insert("folder".into(), json!(module.folder));
-                row.insert(
-                    "file".into(),
-                    json!(format!("{}/{}", module.folder, module.file_name)),
-                );
-                if !module.is_output {
-                    let is_connected = !module.bound_guid.is_empty()
-                        && connected(&module.bound_guid).unwrap_or(false);
-                    row.insert("connected".into(), json!(is_connected));
-                }
-                module_list.push(Value::Object(row));
-            }
+    for module in &modules.rows {
+        let mut row = Map::new();
+        row.insert("name".into(), json!(module.name));
+        row.insert("id".into(), json!(guid_text(&module.bound_guid)));
+        row.insert(
+            "kind".into(),
+            json!(if module.is_output {
+                "Output module"
+            } else {
+                "Input module"
+            }),
+        );
+        row.insert("folder".into(), json!(module.folder));
+        row.insert(
+            "file".into(),
+            json!(format!("{}/{}", module.folder, module.file_name)),
+        );
+        if !module.is_output {
+            let is_connected =
+                !module.bound_guid.is_empty() && connected(&module.bound_guid).unwrap_or(false);
+            row.insert("connected".into(), json!(is_connected));
         }
-        Err(error) => module_error = Some(error.shown()),
+        module_list.push(Value::Object(row));
     }
     out.insert("devices".into(), Value::Array(device_list));
     out.insert("modules".into(), Value::Array(module_list));
-    if let Some(text) = device_error {
-        out.insert("devicesError".into(), json!(text));
+    if let Some(error) = &devices.error {
+        out.insert("devicesError".into(), json!(error.shown()));
     }
-    if let Some(text) = module_error {
-        out.insert("modulesError".into(), json!(text));
+    if let Some(error) = &modules.error {
+        out.insert("modulesError".into(), json!(error.shown()));
     }
     Value::Object(out)
 }
@@ -732,9 +755,10 @@ fn write_part(
         }
     };
     let mut zip = zip::ZipWriter::new(file);
+    // `ZipFile.writestr(name, data)`: `external_attr` is `0o600 << 16` (no file-type bits).
     let mut options = zip::write::SimpleFileOptions::default()
         .compression_method(zip::CompressionMethod::Deflated)
-        .unix_permissions(0o600);
+        .external_attributes(0o600 << 16);
     if let Ok(year) = u16::try_from(stamp.year) {
         if let Ok(time) = zip::DateTime::from_date_and_time(
             year,

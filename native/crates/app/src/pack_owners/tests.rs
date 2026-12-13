@@ -345,7 +345,9 @@ fn every_call_of_the_python_backend_gives_the_same_answer_and_leaves_the_same_fi
         }
         let (mut mine, mut theirs) = (without_urls(&rig.norm(&rust)), without_urls(py));
         // The owner always has a profile open (Python's harness had none); and the `.gmap`
-        // written by Rust's zip writer is a few bytes off Python's (another deflate).
+        // written here has the rig's `app` and `exportedAt` ("test", a fixed time), not
+        // the golden's real ones, so its size text differs; the bytes are proven against
+        // Python's in core `stores::pack_bytes_tests`.
         for doc in [&mut mine, &mut theirs] {
             if let Some(map) = doc.as_object_mut() {
                 map.remove("profileOpen");
