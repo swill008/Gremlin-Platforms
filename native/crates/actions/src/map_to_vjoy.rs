@@ -39,7 +39,7 @@ impl AxisMode {
             "absolute" => Ok(Self::Absolute),
             "relative" => Ok(Self::Relative),
             _ => Err(GremlinError::Profile(format!(
-                "Failed parsing property value '{text}' which should be of type 'axis_mode"
+                "Failed parsing property value '{text}' which should be of type 'PropertyType.AxisMode"
             ))),
         }
     }
@@ -309,7 +309,7 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
     let type_text = read_named(element, "vjoy-input-type", "input_type")?;
     let kind = InputType::from_name(&type_text).map_err(|_| {
         GremlinError::Profile(format!(
-            "Failed parsing property value '{type_text}' which should be of type 'input_type"
+            "Failed parsing property value '{type_text}' which should be of type 'PropertyType.InputType"
         ))
     })?;
     let (mut axis_mode, mut scaling, mut inverted) = (AxisMode::Absolute, 1.0, false);
