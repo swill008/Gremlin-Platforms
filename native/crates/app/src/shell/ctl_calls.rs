@@ -200,7 +200,7 @@ fn register_test_calls(api: &ControlApi) {
             "cancel",
             Arg::new(ArgType::Bool).help("true: the dialog is cancelled."),
         ),
-        Arc::new(|args| answer_dialog(args)),
+        Arc::new(answer_dialog),
     );
     api.register(
         "test.read_tray",
