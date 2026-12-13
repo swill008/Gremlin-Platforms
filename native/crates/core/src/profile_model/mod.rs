@@ -1506,6 +1506,13 @@ impl ProfileModel {
         self.release(&roots);
     }
 
+    /// Python `inputs.pop(key)` for every device with no inputs left (`_drop_inputs` and
+    /// `_prune_empty_inputs` in `hardware_profile.py`): the empty groups leave the profile.
+    pub fn drop_empty_devices(&mut self) {
+        self.groups.retain(|(_, items)| !items.is_empty());
+        self.sync();
+    }
+
     /// Records a device's name in the profile's device list.
     pub fn remember_device(&mut self, device_id: &str, name: &str) {
         let device_id = normalize_uuid(device_id);

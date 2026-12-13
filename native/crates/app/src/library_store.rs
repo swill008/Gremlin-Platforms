@@ -26,6 +26,7 @@
     )
 )]
 
+mod import;
 mod pictures;
 
 pub(crate) use pictures::find_picture;

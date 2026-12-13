@@ -591,6 +591,7 @@ impl AppProgram {
                             hardware,
                             &self.clock,
                             &self.user_folder,
+                            library.as_ref(),
                         ) {
                             ::log::error!(target: "system", "Home's cards could not be installed");
                         }
