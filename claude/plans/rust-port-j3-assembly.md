@@ -204,3 +204,5 @@ TMP-80 (the loud TODO line and `GREMLIN_ASSEMBLY_KEEP_RUNNING`), TMP-83 (main wi
 ### Gaps and differences I found
 
 `history_close` runs at S18; the Device Photo Maker goes with the engine (no `close` call); the window state's "Not responding" dump has no consumer in the Rust program; `OptionsHost`/`whatsNew` are made once in `install_screens` (the main window's own copy was deleted).
+
+Final line (J3-WIRE, 21:30): the Home cards (`modules_world.rs`, `install_modules`, TMP-319) and the 8j guard fixes passed clippy (plain and qt), 351 `cargo test --features qt` tests and the four guard tests; committed 24b277b9f and 5148e5e5a (the "In progress" item above is done; Home's smoke on `test.plug` is still not run). No queue item started.
