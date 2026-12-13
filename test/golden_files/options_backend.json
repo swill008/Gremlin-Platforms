@@ -1012,6 +1012,18 @@
    "key": [
     "global",
     "general",
+    "show-whats-new-after-update"
+   ],
+   "type": "bool",
+   "value": true,
+   "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "global",
+    "general",
     "device-change-behavior"
    ],
    "type": "selection",
@@ -2025,6 +2037,11 @@
       [
        "global",
        "general",
+       "show-whats-new-after-update"
+      ],
+      [
+       "global",
+       "general",
        "minimize-to-tray"
       ],
       [
@@ -2382,6 +2399,11 @@
       [
        "global",
        "general",
+       "show-whats-new-after-update"
+      ],
+      [
+       "global",
+       "general",
        "minimize-to-tray"
       ],
       [
@@ -2475,6 +2497,11 @@
        "global",
        "general",
        "check-for-updates"
+      ],
+      [
+       "global",
+       "general",
+       "show-whats-new-after-update"
       ],
       [
        "global",
@@ -3255,6 +3282,11 @@
     [
      "global",
      "general",
+     "show-whats-new-after-update"
+    ],
+    [
+     "global",
+     "general",
      "minimize-to-tray"
     ],
     [
@@ -3273,6 +3305,11 @@
      "global",
      "general",
      "check-for-updates"
+    ],
+    [
+     "global",
+     "general",
+     "show-whats-new-after-update"
     ],
     [
      "global",
@@ -4077,6 +4114,11 @@
      "global",
      "general",
      "refresh-axis-on-mode-change"
+    ],
+    [
+     "global",
+     "general",
+     "show-whats-new-after-update"
     ],
     [
      "global",
@@ -5041,6 +5083,24 @@
    "description": "Check online for a new version when the program starts.",
    "full_title": "Check for updates",
    "title": "Check for updates"
+  },
+  {
+   "key": [
+    "global",
+    "general",
+    "show-whats-new-after-update"
+   ],
+   "roles": {
+    "name": "Show What's New after an update",
+    "enabled": true,
+    "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+    "value": true,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "After an update, show a bar that says what changed. The notes are always in Help › What's New.",
+   "full_title": "Show What's New after an update",
+   "title": "Show What's New after an update"
   },
   {
    "key": [

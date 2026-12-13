@@ -66,6 +66,20 @@ pub struct Release {
     pub setup: Option<Asset>,
     /// The release notes as GitHub has them (Markdown), or "".
     pub notes: String,
+    /// The day GitHub published it, "YYYY-MM-DD" (`published_at`), when it says one.
+    pub date: Option<String>,
+}
+
+/// A release newer than the running version that an update check found (01 S203c): what the
+/// What's New window shows at the top of its list. Read from the data the check already
+/// fetched; no request of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoundRelease {
+    pub version: String,
+    /// "YYYY-MM-DD" from the release's `published_at`, when it says one.
+    pub date: Option<String>,
+    /// The release body (Markdown), or "".
+    pub notes: String,
 }
 
 /// updater.py:57.
@@ -95,6 +109,20 @@ fn text(doc: &Value, key: &str) -> String {
         Some(Value::String(s)) => s.clone(),
         _ => String::new(),
     }
+}
+
+/// The day of a release's `published_at` ("2026-12-06T10:11:12Z" gives "2026-12-06"); None when
+/// it is missing or does not start with a date.
+fn release_date(doc: &Value) -> Option<String> {
+    let stamp = text(doc, "published_at");
+    let day = stamp.get(..10)?;
+    let shape_ok = day.bytes().enumerate().all(|(i, c)| match i {
+        4 | 7 => c == b'-',
+        _ => c.is_ascii_digit(),
+    });
+    let month: u32 = day.get(5..7)?.parse().ok()?;
+    let date: u32 = day.get(8..10)?.parse().ok()?;
+    (shape_ok && (1..=12).contains(&month) && (1..=31).contains(&date)).then(|| day.to_owned())
 }
 
 /// Python `int(x)` on a JSON value; None where Python raises.
@@ -318,6 +346,7 @@ pub fn parse_release(doc: &Value) -> Option<Release> {
         page_url,
         setup,
         notes: text(doc, "body"),
+        date: release_date(doc),
     })
 }
 
@@ -326,14 +355,14 @@ pub fn parse_release_bytes(bytes: &[u8]) -> Option<Release> {
     parse_release(&serde_json::from_slice::<Value>(bytes).ok()?)
 }
 
-/// (version, notes) of each published release newer than `running` and no
-/// newer than `latest`, newest first, from a GitHub releases list reply. Drafts
-/// and pre-releases are left out. updater.py:103.
-pub fn newer_notes(docs: &Value, running: &str, latest: &str) -> Vec<(String, String)> {
+/// Each published release newer than `running` and no newer than `latest`, newest first, with
+/// its date and notes, from a GitHub releases list reply. Drafts and pre-releases are left
+/// out. updater.py:103.
+pub fn newer_releases(docs: &Value, running: &str, latest: &str) -> Vec<FoundRelease> {
     let Some(list) = docs.as_array() else {
         return Vec::new();
     };
-    let mut found: Vec<(String, String)> = Vec::new();
+    let mut found: Vec<FoundRelease> = Vec::new();
     for doc in list {
         if !doc.is_object() || truthy(doc.get("draft")) || truthy(doc.get("prerelease")) {
             continue;
@@ -344,15 +373,19 @@ pub fn newer_notes(docs: &Value, running: &str, latest: &str) -> Vec<(String, St
         if !is_newer(&version, running) || is_newer(&version, latest) {
             continue;
         }
-        if found.iter().any(|(v, _)| *v == version) {
+        if found.iter().any(|r| r.version == version) {
             continue; // dict.setdefault: the first one wins
         }
-        found.push((version, text(doc, "body")));
+        found.push(FoundRelease {
+            version,
+            date: release_date(doc),
+            notes: text(doc, "body"),
+        });
     }
     found.sort_by(|a, b| {
-        version_tuple(&b.0)
+        version_tuple(&b.version)
             .unwrap_or_default()
-            .cmp(&version_tuple(&a.0).unwrap_or_default())
+            .cmp(&version_tuple(&a.version).unwrap_or_default())
     });
     found
 }
@@ -480,13 +513,14 @@ pub enum CheckOutcome {
     Failed(String),
     /// Nothing to offer (not newer, or skipped on a start-up check).
     UpToDate(Release),
-    /// Ask the user; `notes` are (version, Markdown) newest first, for the
-    /// ui crate's notes renderer. `from_list` is true when they came from the releases list
-    /// (only those are kept for the session); `notes` is empty when none were asked for
-    /// (kept notes, or a Try Again download).
+    /// Ask the user; `found` are the releases newer than the running version up to this one,
+    /// newest first, with dates and Markdown notes (the ui crate renders the notes and
+    /// keeps them for the What's New window, 01 S203c). `from_list` is true when they came
+    /// from the releases list (only those notes are kept for the session); `found` is empty
+    /// when none were asked for (kept notes, or a Try Again download).
     Offer {
         release: Release,
-        notes: Vec<(String, String)>,
+        found: Vec<FoundRelease>,
         from_list: bool,
     },
 }
@@ -512,14 +546,14 @@ pub fn check(fetcher: &dyn ReleaseFetcher, input: &CheckInput) -> CheckOutcome {
     {
         return CheckOutcome::Offer {
             release,
-            notes: Vec::new(),
+            found: Vec::new(),
             from_list: false,
         };
     }
-    let (notes, from_list) = fetch_notes(fetcher, input, &feed, &release);
+    let (found, from_list) = fetch_notes(fetcher, input, &feed, &release);
     CheckOutcome::Offer {
         release,
-        notes,
+        found,
         from_list,
     }
 }
@@ -533,13 +567,13 @@ fn fetch_notes(
     input: &CheckInput,
     feed: &str,
     release: &Release,
-) -> (Vec<(String, String)>, bool) {
-    let own = || {
-        (
-            vec![(release.version.clone(), release.notes.clone())],
-            false,
-        )
+) -> (Vec<FoundRelease>, bool) {
+    let own_entry = || FoundRelease {
+        version: release.version.clone(),
+        date: release.date.clone(),
+        notes: release.notes.clone(),
     };
+    let own = || (vec![own_entry()], false);
     let url = notes_url(feed);
     if url.is_empty() || input.offline {
         return own();
@@ -550,9 +584,9 @@ fn fetch_notes(
     let Ok(docs) = serde_json::from_slice::<Value>(&bytes) else {
         return own();
     };
-    let mut entries = newer_notes(&docs, input.running, &release.version);
-    if !entries.iter().any(|(v, _)| *v == release.version) {
-        entries.insert(0, (release.version.clone(), release.notes.clone()));
+    let mut entries = newer_releases(&docs, input.running, &release.version);
+    if !entries.iter().any(|r| r.version == release.version) {
+        entries.insert(0, own_entry());
     }
     (entries, true)
 }
@@ -939,7 +973,7 @@ mod tests {
     }
 
     #[test]
-    fn newer_notes_picks_between_running_and_latest() {
+    fn newer_releases_picks_between_running_and_latest() {
         let docs = json!([
             {"tag_name": "Gremlin-Platforms-R2-1.0.5", "body": "five"},
             {"tag_name": "Gremlin-Platforms-R2-1.0.4", "body": "four"},
@@ -953,17 +987,74 @@ mod tests {
             "junk",
         ]);
         assert_eq!(
-            newer_notes(&docs, "1.0.1", "1.0.5"),
+            notes_of(&newer_releases(&docs, "1.0.1", "1.0.5")),
             vec![
                 ("1.0.5".to_string(), "five".to_string()),
                 ("1.0.4".to_string(), "four".to_string())
             ]
         );
-        assert!(newer_notes(&json!({}), "1.0.1", "1.0.5").is_empty());
+        assert!(newer_releases(&json!({}), "1.0.1", "1.0.5").is_empty());
         let docs = json!([{"tag_name": "Gremlin-Platforms-R2-1.0.7", "body": null}]);
         assert_eq!(
-            newer_notes(&docs, "1.0.1", "1.0.7"),
-            vec![("1.0.7".to_string(), String::new())]
+            newer_releases(&docs, "1.0.1", "1.0.7"),
+            vec![FoundRelease {
+                version: "1.0.7".to_string(),
+                date: None,
+                notes: String::new()
+            }]
+        );
+    }
+
+    /// (version, notes) of each found release.
+    fn notes_of(found: &[FoundRelease]) -> Vec<(String, String)> {
+        found
+            .iter()
+            .map(|r| (r.version.clone(), r.notes.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn found_releases_carry_the_day_github_published_them() {
+        // 01 S203c: each release found by the check has its date, read from `published_at` of
+        // the data the check already fetched. Fails on the old code: no date was kept.
+        let docs = json!([
+            {"tag_name": "Gremlin-Platforms-R2-1.0.5", "body": "five",
+             "published_at": "2026-12-06T10:11:12Z"},
+            {"tag_name": "Gremlin-Platforms-R2-1.0.4", "body": "four",
+             "published_at": "2026-11-30"},
+            {"tag_name": "Gremlin-Platforms-R2-1.0.3", "body": "three"},
+            {"tag_name": "Gremlin-Platforms-R2-1.0.2", "body": "two",
+             "published_at": "yesterday-ish"},
+            {"tag_name": "Gremlin-Platforms-R2-1.0.1", "body": "x",
+             "published_at": "2026-13-45T00:00:00Z"},
+        ]);
+        let found = newer_releases(&docs, "1.0.0", "1.0.5");
+        let dates: Vec<(&str, Option<&str>)> = found
+            .iter()
+            .map(|r| (r.version.as_str(), r.date.as_deref()))
+            .collect();
+        assert_eq!(
+            dates,
+            vec![
+                ("1.0.5", Some("2026-12-06")),
+                ("1.0.4", Some("2026-11-30")),
+                ("1.0.3", None),
+                ("1.0.2", None),
+                ("1.0.1", None),
+            ]
+        );
+        // The latest release's own document carries the date too.
+        let mut doc = release_doc("1.0.5", json!({}));
+        doc["published_at"] = json!("2026-12-06T10:11:12Z");
+        assert_eq!(
+            parse_release(&doc).expect("release").date.as_deref(),
+            Some("2026-12-06")
+        );
+        assert_eq!(
+            parse_release(&release_doc("1.0.5", json!({})))
+                .expect("release")
+                .date,
+            None
         );
     }
 
@@ -1125,10 +1216,10 @@ mod tests {
             (RELEASES_LIST_URL, Ok(list)),
         ]);
         match check(&net, &input("1.0.1", "", false)) {
-            CheckOutcome::Offer { release, notes, .. } => {
+            CheckOutcome::Offer { release, found, .. } => {
                 assert_eq!(release.version, "1.0.3");
                 assert_eq!(
-                    notes,
+                    notes_of(&found),
                     vec![
                         ("1.0.3".into(), "three".into()),
                         ("1.0.2".into(), "two".into())
@@ -1143,12 +1234,60 @@ mod tests {
     }
 
     #[test]
+    fn a_check_offers_every_newer_release_with_its_date_from_the_data_it_fetched() {
+        // 01 S203c: the offer carries the skipped versions too, each with its date; the
+        // latest comes from its own document when the list lacks it. Two requests only.
+        // Fails on the old code: an offer carried (version, notes) and no dates.
+        let mut latest = release_doc("1.0.3", json!({}));
+        latest["published_at"] = json!("2026-12-06T08:00:00Z");
+        let list = serde_json::to_vec(&json!([
+            {"tag_name": "Gremlin-Platforms-R2-1.0.2", "body": "two",
+             "published_at": "2026-12-01T08:00:00Z"},
+        ]))
+        .expect("json");
+        let net = FakeNet::new(vec![
+            (
+                LATEST_RELEASE_URL,
+                Ok(serde_json::to_vec(&latest).expect("json")),
+            ),
+            (RELEASES_LIST_URL, Ok(list)),
+        ]);
+        match check(&net, &input("1.0.1", "", false)) {
+            CheckOutcome::Offer {
+                found, from_list, ..
+            } => {
+                assert!(from_list);
+                assert_eq!(
+                    found,
+                    vec![
+                        FoundRelease {
+                            version: "1.0.3".into(),
+                            date: Some("2026-12-06".into()),
+                            notes: "notes here".into()
+                        },
+                        FoundRelease {
+                            version: "1.0.2".into(),
+                            date: Some("2026-12-01".into()),
+                            notes: "two".into()
+                        },
+                    ]
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(net.calls.borrow().len(), 2);
+    }
+
+    #[test]
     fn check_falls_back_to_the_releases_own_notes() {
         // No list reachable: the release's own notes.
         let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
         match check(&net, &input("1.0.1", "", false)) {
-            CheckOutcome::Offer { notes, .. } => {
-                assert_eq!(notes, vec![("1.0.3".to_string(), "notes here".to_string())]);
+            CheckOutcome::Offer { found, .. } => {
+                assert_eq!(
+                    notes_of(&found),
+                    vec![("1.0.3".to_string(), "notes here".to_string())]
+                );
             }
             other => panic!("{other:?}"),
         }
@@ -1162,8 +1301,8 @@ mod tests {
             (RELEASES_LIST_URL, Ok(list)),
         ]);
         match check(&net, &input("1.0.1", "", false)) {
-            CheckOutcome::Offer { notes, .. } => assert_eq!(
-                notes,
+            CheckOutcome::Offer { found, .. } => assert_eq!(
+                notes_of(&found),
                 vec![
                     ("1.0.3".into(), "notes here".into()),
                     ("1.0.2".into(), "two".into())
@@ -1178,7 +1317,7 @@ mod tests {
         ]);
         assert!(matches!(
             check(&net, &input("1.0.1", "", false)),
-            CheckOutcome::Offer { notes, .. } if notes.len() == 1
+            CheckOutcome::Offer { found, .. } if found.len() == 1
         ));
     }
 
@@ -1219,8 +1358,8 @@ mod tests {
         };
         match check(&net, &kept) {
             CheckOutcome::Offer {
-                notes, from_list, ..
-            } => assert!(notes.is_empty() && !from_list),
+                found, from_list, ..
+            } => assert!(found.is_empty() && !from_list),
             other => panic!("{other:?}"),
         }
         assert_eq!(net.calls.borrow().len(), 1);
@@ -1251,8 +1390,8 @@ mod tests {
         assert_eq!(net.calls.borrow().len(), 2);
         let net = FakeNet::new(vec![(LATEST_RELEASE_URL, Ok(latest_bytes("1.0.3")))]);
         let got = check(&net, &retry);
-        assert!(matches!(&got, CheckOutcome::Offer { release, notes, .. }
-            if release.setup.is_some() && notes.is_empty()));
+        assert!(matches!(&got, CheckOutcome::Offer { release, found, .. }
+            if release.setup.is_some() && found.is_empty()));
         assert_eq!(net.calls.borrow().len(), 1);
     }
 

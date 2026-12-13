@@ -158,6 +158,21 @@ fn exposed_settings_are_listed_by_the_config() {
 }
 
 #[test]
+fn show_whats_new_after_an_update_is_an_exposed_switch_that_is_on_by_default() {
+    // 01 S204 (D-WN-CHANGELOG): the switch under Check for updates; on for new settings.
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\p").expect("registers");
+    assert!(cfg
+        .entries("global", "general", true)
+        .contains(&"show-whats-new-after-update".to_owned()));
+    assert_eq!(
+        cfg.value("global", "general", "show-whats-new-after-update")
+            .unwrap(),
+        Value::Bool(true)
+    );
+}
+
+#[test]
 fn find_filters_pool_option_is_off_by_default() {
     // D-07-FIND-POOL-FILTER (07 S163): Device Map Options > Editing has the tick box that makes
     // Press to find filter the pool; off by default, so the pool keeps its filter text.
