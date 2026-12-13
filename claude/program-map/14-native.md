@@ -2108,3 +2108,5 @@ Two batch 9 commits carry a `Spec:` line that names the wrong statements. Commit
 - Section 5 (talks to): `OscManager::loopback_on` (the switch `test.osc_loopback` and OSC test mode set).
 - Section 10 (gaps): page 09 OSC-TESTMODE-SENDS closed; two questions for the user recorded there (13 S32 wording; no 127.0.0.1-only limit on loopback-mode sends).
 - Section 11 (tests): `rs:app::runtime::hosts::tests::test_mode_osc_goes_out_only_while_loopback_is_on`; `test/behaviour/test_osc.py` (see page 09 section 11).
+
+- OSC-LOCAL (2026-12-13; Spec: 13 S32 S55 S56, D-OSC-TESTMODE-SENDS): `TestModeOsc` (`native/crates/app/src/runtime/hosts.rs`) refuses a send to any host but 127.0.0.1 / ::1 while loopback is on, traced as an OSC Output refusal; the check is `UdpOscSender::set_loopback_only` (`native/crates/os_win/src/osc_net.rs`), set only by `Hosts::with_test_osc`. Test `rs:app::runtime::hosts::tests::test_mode_osc_refuses_hosts_other_than_this_pc` (fails on old code: the send to 192.0.2.1 went out). Pages 13 (S32, S56, section 11, 12), 09 section 10 note.
