@@ -210,7 +210,7 @@ function topics() {
                 + "<li>Until an axis moves, the program sends it as centered.</li>"
                 + "<li>If Run fails partway, the program stops by itself, shows one error, and the status reads Stopped.</li>"
                 + "<li>While the profile runs, the action editors are locked (\"Profile running: stop it to edit\").</li>"
-                + "<li>Run uses a copy of the profile taken when you press it. Changes you make while it runs apply at the next Run.</li>"
+                + "<li>Run uses a copy of the profile taken when you press it. Nothing saved in the profile can be edited while it runs. Switching modes still works, and Stop makes editing available again.</li>"
                 + "<li>Your controls keep working even when the window is busy or frozen. Only what the window shows waits.</li>"
                 + "<li>Running does not hide controllers from games. Use <b>HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a> for that.</li>"
                 + "<li>A controller plugged in or removed while running is handled by <b>Device change behavior</b> <a href=\"show:option/Device change behavior\">Show me ›</a> in <b>Options</b>: Stop, Ignore, or Reload.</li>"

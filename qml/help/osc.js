@@ -294,7 +294,7 @@ function topics() {
                 + "<h4>Undo and locking</h4>"
                 + _list([
                     "The page has its own Undo and Redo for every change made on it.",
-                    "The page is locked while the profile runs. Feedback rows are the exception: you can change them while it runs."
+                    "The page is locked while the profile runs, Feedback rows included. Stop the profile to change them."
                 ])
                 + _good([
                     "A pressed OSC button tints its row. When the profile is stopped, the page also scrolls to the row and flashes it.",
@@ -405,7 +405,7 @@ function topics() {
                     "An input with actions can't switch between an axis and a button (Button, Change or encoder pulses). Remove its actions first.",
                     "Switching among the button modes is fine.",
                     "An input that can't change mode is named and left as it is.",
-                    "Editing is locked while the profile runs, except Feedback rows."
+                    "Editing is locked while the profile runs, Feedback rows included."
                 ]),
             related: ["osc-page", "osc-add-input", "osc-modes", "tools-history"]
         },
@@ -573,7 +573,7 @@ function topics() {
                     "<b>Off</b> and <b>On</b>: for an on/off source, the values sent instead of Min and Max. They can be a number, text or a color such as <code>#333333</code>. Blank uses Min and Max."
                 ])
                 + _good([
-                    "You can add, change and turn off rows while the profile runs. A change takes effect at once.",
+                    "Rows can't be added, changed or turned off while the profile runs. Stop the profile first.",
                     "Adding, changing or removing a row is one step of the OSC page's Undo.",
                     "Undo after Key text or Key color removes the row but keeps the Companion target it made.",
                     "Colors sent to a Companion key's color address go as three numbers: red, green and blue.",
