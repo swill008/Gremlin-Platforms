@@ -309,7 +309,8 @@ fn rig(tag: &str) -> Rig {
         }),
     ));
     let fake = Arc::new(FakeVJoy::new(&[1]));
-    let out = VJoyOut::new(Arc::clone(&fake));
+    let driver: Arc<dyn crate::runtime::drivers::VJoyDriver> = fake.clone();
+    let out = VJoyOut::new(driver);
     let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
     let output = OutputModule::new(
         Arc::new(out.clone()),

@@ -92,8 +92,10 @@ mod trace_targets; // J3: what the Trace tab reads from the program
 )]
 mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
 // TEMP (TMP-240): removed at J3 (the switch): the attribute below
+#[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
+)]
 mod viewer_owners; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
 #[cfg(not(feature = "qt"))]
