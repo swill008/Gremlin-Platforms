@@ -11,9 +11,9 @@ use std::path::{Path, PathBuf};
 use gremlin_core::device_pack::PackStore;
 use gremlin_core::device_zip;
 use gremlin_core::module_import::{ImportEnv, Limits};
-use gremlin_core::modules::{self, guid_key};
 #[cfg(feature = "qt")]
 use gremlin_core::modules::DeviceContext;
+use gremlin_core::modules::{self, guid_key};
 use gremlin_core::owners::Doc;
 #[cfg(feature = "qt")]
 use gremlin_core::owners::ModuleStoreOwner;
