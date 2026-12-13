@@ -1059,6 +1059,7 @@ impl OscManager {
             );
         }
         self.inner.host.learned(address, args);
+        self.inner.shared.signals().emit_learned(address, args, owner);
         {
             let mut s = lock(&self.inner.state);
             // A single Listen is over (unless a handler started a new one).
@@ -1552,6 +1553,14 @@ mod tests {
     fn listen_captures_the_next_message_and_closes_the_port() {
         let fake = fake_with_port0();
         let (m, tr) = manager("listen", &fake);
+        // QML-TYPES: the `learned` signal (the OSC models') says the message and the owner.
+        let learned: Arc<Mutex<Vec<(String, Option<u64>)>>> = Arc::default();
+        let id = m.shared().signals().on_learned({
+            let learned = Arc::clone(&learned);
+            Arc::new(move |address: &str, _args: &[Value], owner: Option<u64>| {
+                lock(&learned).push((address.to_owned(), owner));
+            })
+        });
         assert!(m.listen_once(false, Some(7)));
         assert!(m.is_listening());
         assert!(m.listens_for(7));
@@ -1565,6 +1574,12 @@ mod tests {
         );
         assert!(wait_polled(&m));
         assert_eq!(lock(&fake.learned).clone(), vec!["/learn".to_owned()]);
+        assert_eq!(
+            lock(&learned).clone(),
+            vec![("/learn".to_owned(), Some(7))],
+            "the signal hears the message with the owner that started the Listen"
+        );
+        m.shared().signals().remove(id);
         assert!(!m.is_listening());
         assert!(!m.is_open(), "a single Listen ends and the port closes");
         let setup = details(&tr, "Setup and files");

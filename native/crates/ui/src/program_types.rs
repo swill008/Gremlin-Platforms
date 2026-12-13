@@ -132,6 +132,9 @@ pub fn install(hosts: Hosts) {
     crate::osc_setup_link_model::register();
     // MH-OUTDEV
     crate::output_devices_model::register();
+    // QML-TYPES: `DeviceNames`, `OscDeviceManagementModel`, `OscBulkCapture`
+    crate::device_names_model::register();
+    crate::osc_device_model_qt::register();
     // `Gremlin.Profile` (QML-PROFILE): its 12 types; the six the factory makes.
     crate::profile_qml_model::register_types();
     for name in crate::profile_qml_model::FACTORY_MADE {
