@@ -2,7 +2,7 @@
 
 Written 2026-12-12 by the DIFF-LIST agent for the J3 checkpoint (the J3 gate, item 7: show the user one list). The rule is "no difference from Python": a difference that can be removed is removed, and only the user accepts the rest. Until now the differences were scattered over page 14 section 10 and many section 11 blocks, the handovers and the branches. This file gathers them. It is a collected record, not a decision: nothing here is accepted unless table 1 says so with a date.
 
-**Summary (updated 2026-12-12 by MERGE-8M after DIFF-APPLY, against rust-port cb43964be plus the unmerged branches named below):** table 1 accepted by the user: 14 rows; table 2 to review: 84 rows (78 counted as open differences; D15, D43, D68, D70 and D71 are "not a difference" or closed, and D25 is probably not a difference); table 3 removable and still open: 10 rows (R12, R13, R19, R20, R21 and R24 to R28; R29, R30 and R31 moved to the Removed table on 2026-12-13 by REMOVE-A; R22 and R23 are now in the Removed table); Removed before J3 (new table): 31 rows covering R1 to R11 and R14 to R18 (R12, R13 and R19 to R20 stay open), D73, D78, D79, D21, D37, D38, D39, D43, D44, D45, D103, ERR-TEXT, the three file readers and D13; plus the "Python bugs fixed on purpose" list. Of the original 72 table 2 rows, 17 moved to the Removed table, so the list the user sees at the J3 gate is table 1 (accepted), table 2 (to review) and table 3 (still to remove).
+**Summary (updated 2026-12-12 by MERGE-8M after DIFF-APPLY, against rust-port cb43964be plus the unmerged branches named below):** table 1 accepted by the user: 14 rows; table 2 to review: 84 rows (78 counted as open differences; D15, D43, D68, D70 and D71 are "not a difference" or closed, and D25 is probably not a difference); table 3 removable and still open: 2 rows (R12 and R28; R13, R19, R20, R21, R24 to R27 and R29 to R31 moved to the Removed table on 2026-12-13 by REMOVE-A to REMOVE-D; R22 and R23 are in the Removed table); Removed before J3 (new table): 31 rows covering R1 to R11 and R14 to R18 (R12, R13 and R19 to R20 stay open), D73, D78, D79, D21, D37, D38, D39, D43, D44, D45, D103, ERR-TEXT, the three file readers and D13; plus the "Python bugs fixed on purpose" list. Of the original 72 table 2 rows, 17 moved to the Removed table, so the list the user sees at the J3 gate is table 1 (accepted), table 2 (to review) and table 3 (still to remove).
 
 The first version of this file was written earlier on 2026-12-12 by the DIFF-LIST agent; DIFF-FILL (18:02 to 18:10) filled the reasons and the new rows D73 to D92; this update (DIFF-APPLY) applies those and marks what was removed on 2026-12-12 afternoon and evening.
 
@@ -133,14 +133,14 @@ Count: see the summary line at the top of this file. D68 and D71 are marked "not
 
 ## Table 3. REMOVABLE, still to be fixed before J3
 
-The user's rule: differences that can be removed are removed. Rows R1 to R11, R14 to R18 and the other items fixed on 2026-12-12 moved to "Removed before J3" below. What is left here is either a J3 gap (R12, R13, R19, R20, R27 and R28) or a small change not yet made.
+The user's rule: differences that can be removed are removed. Rows R1 to R11, R14 to R18 and the other items fixed on 2026-12-12 moved to "Removed before J3" below. What is left here is either a J3 gap (R12 and R28) or a small change not yet made.
 
 | Id | Area | What differs | How to remove | Status | Recorded in |
 |---|---|---|---|---|---|
 | R12 RUST-SCRIPT-HOST-PARTIAL (still open parts) | Scripts | Built 2026-12-12 (SCRIPT-HOST): `OscOutput`, OSC uid resolution, MouseButton / AxisMode, `create_decorator` / `JoystickDecorator`, `playing_threads` (a `PlayingMacro`, a `threading.Thread` subclass since D-RUST-PLAYING-THREADS, 2026-12-12; only `ident` and `native_id` differ, see D104 in table 2). Open: the `python313._pth` packaging draft (`LogicalDeviceVariable.value` / `is_missing` done by SCRIPTS-FIN, live and the saved number by LD-LIVE; the part left is D106) | Packaging at the end (the Run passes `AppScriptOsc` / `AppOscInputs`, targets from the OSC file owner: WIRE-SCRIPTS, done) | 14 s10 RUST-SCRIPT-HOST-PARTIAL |
 | R28 D100 DRIVERS-RUNTIME-VERSION | Packaging | Frozen `gremlin/drivers.py` names runtime 14.44; the installer bundles 14.52 | Goes with the hybrid delete | Open, J3 delete list | handover-b lines 316, 318 |
 
-Count: 10 rows (R12, R13, R19, R20, R21, R24 to R28; R29 to R31 are in the Removed table). R5 and R6, first listed here as open gaps, are now closed (see the Removed table).
+Count: 2 rows (R12 and R28; R13, R19, R20, R21, R24 to R27 and R29 to R31 are in the Removed table). R5 and R6, first listed here as open gaps, are now closed (see the Removed table).
 
 ## Removed before J3 (2026-12-12)
 
