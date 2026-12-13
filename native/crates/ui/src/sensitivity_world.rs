@@ -25,8 +25,10 @@ use serde_json::Value;
 use crate::action_editor_models as editors_rs;
 
 mod side;
+mod window;
 
 pub use side::{FeedEvent, QtOps, QtPage, SensitivityQt, WindowWorld};
+pub use window::SensitivityWindow;
 
 #[cxx_qt::bridge]
 mod ffi {

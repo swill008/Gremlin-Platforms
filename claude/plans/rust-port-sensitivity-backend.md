@@ -124,3 +124,24 @@ Axis Deadzone was left out of that XML, so the test puts it back).
   `read` last saw, for the feed) are on `SensitivityRust`.
 - Piece F: implements `SensitivityWorld` (`LayoutWorld` plus `shown_name` = `device_aliases.shown_name`, `key_name`,
   `button_state`, `key_state`, `log_info` as a `log::info!(target: "system", ..)`, `window_trace`).
+
+## Pieces E and F: done (SENS-EF, 2026-12-12)
+
+- `ui/src/sensitivity_world.rs` + `sensitivity_world/`: `SensitivityQt` (the Qt side: `created`, `set_layout`,
+  `connect_feed`, `cached_live`, `timer`, the curve editors' Qt objects, the page by slot name, `note_read`) over
+  `QtOps` (`RealQt` over `sensitivity_live.cpp`) and `WindowWorld`; `SensitivityWindow::new(inner: Arc<SensitivityRust>,
+  qt: Arc<SensitivityQt>)` is the `SensitivityBackend` the program installs (`created` gives the inner backend its
+  `EditorViews`, `set_layout` its `SensitivityPage`; `read` tells the feed which axis is shown; a destroyed model calls
+  `SensitivityRust::forget`; everything else is the inner backend's).
+- `app/src/sensitivity_wiring.rs`: `install_program(SensitivityParts { engine, profile, devices, keys, key_layout,
+  input_names, clock }) -> bool`. J3-WIRE's one line (after the action editors' backend and the key tables exist):
+  `crate::sensitivity_wiring::install_program(SensitivityParts { engine: engine.clone(), profile: profile.clone(),
+  devices: devices.clone(), keys: keys.clone(), key_layout: key_layout.clone(), input_names: input_names.clone(),
+  clock: clock.clone() });` (TMP-550).
+- Piece C (merge): add `mod write;` and the arms `"save_write"` / `"remove_write"` in `SensitivityRust::dispatch`
+  (`SensitivityWindow` hands them on), and `impl WritePage for QtPage`: `item_info` (parse `PageItem::from_json` of
+  `QtPage::item_info`), `device_uuid`, `mode` (`layoutState`'s `mode`), `ordered_items`, `apply_edit` over `QtPage`'s
+  asks, `set_pending_edit(edit)` = `hardware_layout::set_page_pending_edit(self.address(), edit)`.
+- Differences: the Run's start and stop reach the window through the Backend's `activityChanged` only; the editor
+  objects are keyed by their detached record's handle (the backend's `EditorViews::open(handle, color)`), not by slot.
+

@@ -1,21 +1,39 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The Sensitivity window's program side (J3 PACK-SENS piece F): what
-//! `gremlin_ui::sensitivity_world::WindowWorld` asks of the program, over the engine.
-//! The Run's edit lock (`binding_summary.editing_locked`), the claimed input
-//! module's events (`InputModuleRuntime().event` and `.key_event`) and the input cache's last
-//! axis value (`input_cache`, `inputs.axis_value`).
+//! The Sensitivity window's program side (J3 PACK-SENS piece F): what the window's backend
+//! asks of the program, over the engine and the open profile.
 //!
-//! [`install_program`] builds the window's Qt side over this world; the program installs the
-//! window's backend over it (`gremlin_ui::sensitivity_backend::install`, the one J3-WIRE line
-//! in the program's start).
+//! Two worlds, one per half of the window:
+//! - [`AppWindowWorld`] answers the Qt side (`gremlin_ui::sensitivity_world::WindowWorld`): the
+//!   Run's edit lock, the claimed input module's events (`InputModuleRuntime().event` and
+//!   `.key_event`) and the input cache's last axis value (`input_cache`).
+//! - [`AppSensitivityWorld`] answers the backend
+//!   (`gremlin_ui::backends::sensitivity::SensitivityWorld`): the open profile through
+//!   [`AppLayoutWorld`], the stick's shown name (`device_aliases.shown_name`), a key's name
+//!   (`keyboard.key_from_code`), the Precision button's state (`inputs`), the system log and
+//!   the WINDOW trace.
+//!
+//! [`install_program`] makes the window's backend over both and installs it.
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::clock::Clock;
 use gremlin_core::event::{Event, InputId, InputType, InputValue};
-use gremlin_ui::sensitivity_world::{FeedEvent, SensitivityQt, WindowWorld};
+use gremlin_core::keys::{KeyLayout as CoreKeyLayout, KeyTables};
+use gremlin_core::layout_world::LayoutWorld;
+use gremlin_core::library_profiles::OpenProfile;
+use gremlin_core::profile_model::ProfileModel;
+use gremlin_core::trace;
+use gremlin_core::usages::UsageFacts;
+use gremlin_ui::action_editor_backend as editors;
+use gremlin_ui::backends::sensitivity::{SensitivityRust, SensitivityWorld};
+use gremlin_ui::sensitivity_backend;
+use gremlin_ui::sensitivity_world::{FeedEvent, SensitivityQt, SensitivityWindow, WindowWorld};
 
+use crate::device_names::AppInputNames;
+use crate::layout_world::AppLayoutWorld;
+use crate::profile_host::ProfileHost;
+use crate::runtime::devices::DeviceList;
 use crate::test_mode::Engine;
 
 /// A key's id as the engine's key listener gives it: the scan code, extended in bit 16
@@ -24,7 +42,7 @@ const EXTENDED_BIT: i64 = 1 << 16;
 /// The Esc key's scan code (the Press... capture's cancel; `keyboard.key_from_name("esc")`).
 const ESC_SCAN: i64 = 0x01;
 
-/// The window's questions answered over the engine.
+/// The Qt side's questions answered over the engine.
 pub(crate) struct AppWindowWorld {
     engine: Weak<Engine>,
 }
@@ -108,13 +126,132 @@ impl WindowWorld for AppWindowWorld {
     }
 }
 
-/// The window's Qt side over the program: the world above, the program's clock for the two
-/// timers, the Qt main thread for the model's calls. Main thread, before any QML loads; the
-/// window's backend is made over the result and installed once.
+/// The backend's questions answered over the open profile and the engine.
+pub(crate) struct AppSensitivityWorld {
+    layout: AppLayoutWorld,
+    engine: Weak<Engine>,
+    devices: Arc<DeviceList>,
+    keys: Arc<Mutex<KeyTables>>,
+    key_layout: Arc<dyn CoreKeyLayout + Send + Sync>,
+}
+
+impl OpenProfile for AppSensitivityWorld {
+    fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        self.layout.with(f);
+    }
+
+    fn announce(&self) {
+        self.layout.announce();
+    }
+}
+
+impl LayoutWorld for AppSensitivityWorld {
+    fn editing_locked(&self) -> bool {
+        self.layout.editing_locked()
+    }
+
+    fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+        self.layout.facts()
+    }
+
+    fn input_name(&self, device: &str, kind: InputType, id: i64) -> Option<String> {
+        self.layout.input_name(device, kind, id)
+    }
+
+    fn show_notification(&self, title: &str, text: &str) {
+        self.layout.show_notification(title, text);
+    }
+
+    fn actions_changed(&self) {
+        self.layout.actions_changed();
+    }
+}
+
+impl SensitivityWorld for AppSensitivityWorld {
+    fn shown_name(&self, device: &str) -> Option<String> {
+        Some(self.devices.shown_name(device))
+    }
+
+    fn key_name(&self, scan: i64, extended: bool) -> String {
+        let Ok(scan) = u32::try_from(scan) else {
+            return String::new();
+        };
+        let mut tables = self.keys.lock().unwrap_or_else(|e| e.into_inner());
+        tables
+            .key_from_code(&*self.key_layout, scan, extended)
+            .map(|key| key.name().to_owned())
+            .unwrap_or_default()
+    }
+
+    fn button_state(&self, device: &str, input_id: i64, switched: bool) -> bool {
+        let (Some(engine), Ok(id)) = (self.engine.upgrade(), u32::try_from(input_id)) else {
+            return false;
+        };
+        engine.stick_button_state(device, id, switched)
+    }
+
+    fn key_state(&self, scan: i64, extended: bool, switched: bool) -> bool {
+        let (Some(engine), Ok(scan)) = (self.engine.upgrade(), u32::try_from(scan)) else {
+            return false;
+        };
+        engine.key_state(scan, extended, switched)
+    }
+
+    fn log_info(&self, text: &str) {
+        log::info!(target: "system", "{text}");
+    }
+
+    fn window_trace(&self, text: &str) {
+        trace::global().window("Sensitivity", text);
+    }
+}
+
+/// What the window's backend is made from.
+pub(crate) struct SensitivityParts {
+    pub engine: Arc<Engine>,
+    /// The program's one open profile.
+    pub profile: Arc<ProfileHost>,
+    pub devices: Arc<DeviceList>,
+    /// The program's key tables and the Windows key layout (test mode: the fake layout).
+    pub keys: Arc<Mutex<KeyTables>>,
+    pub key_layout: Arc<dyn CoreKeyLayout + Send + Sync>,
+    /// A stick's own input names (the device database).
+    pub input_names: Arc<AppInputNames>,
+    /// The program's clock (the window's two timers).
+    pub clock: Arc<dyn Clock>,
+}
+
+/// Makes the Sensitivity window's backend over the program and installs it
+/// (`sensitivity_backend::install`): the window's model made by QML after this finds it.
+/// Main thread, before any QML loads, after the action editors' backend is installed (the
+/// window's curve data lives there); false (logged) when that one is missing.
 // TEMP (TMP-550): removed at J3 (J3-WIRE calls this from the program's start; then the
 // `dead_code` allow on `mod sensitivity_wiring` goes)
-pub(crate) fn install_program(engine: &Arc<Engine>, clock: Arc<dyn Clock>) -> Arc<SensitivityQt> {
-    SensitivityQt::new_real(Arc::new(AppWindowWorld::new(engine)), clock)
+pub(crate) fn install_program(parts: SensitivityParts) -> bool {
+    let Some(detached) = editors::installed() else {
+        log::error!(target: "system", "The Sensitivity window is not installed: the action editors' backend is not installed yet (install it first)");
+        return false;
+    };
+    let SensitivityParts {
+        engine,
+        profile,
+        devices,
+        keys,
+        key_layout,
+        input_names,
+        clock,
+    } = parts;
+    let world = Arc::new(AppSensitivityWorld {
+        layout: AppLayoutWorld::new(profile).with_input_names(input_names),
+        engine: Arc::downgrade(&engine),
+        devices,
+        keys,
+        key_layout,
+    });
+    let inner = Arc::new(SensitivityRust::new(world, detached));
+    let qt = SensitivityQt::new_real(Arc::new(AppWindowWorld::new(&engine)), clock);
+    sensitivity_backend::install(SensitivityWindow::new(inner, qt));
+    true
 }
 
 #[cfg(test)]
@@ -198,7 +335,7 @@ mod tests {
                 esc: false
             })
         );
-        // The extended Esc-numbered code is another key.
+        // The extended key with Esc's scan code is another key.
         assert_eq!(
             key_feed_of(0x01 | EXTENDED_BIT, true, false),
             Some(FeedEvent::Key {

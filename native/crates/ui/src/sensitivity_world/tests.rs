@@ -18,6 +18,9 @@ const MODEL: usize = 4096;
 const PAGE: usize = 8192;
 const STICK: &str = "11111111-1111-4111-8111-111111111111";
 
+/// The handler the Qt side gave the world for the input feed.
+type Feed = Arc<dyn Fn(FeedEvent) + Send + Sync>;
+
 /// Every Qt call, as text, in order.
 #[derive(Default)]
 struct FakeQt {
@@ -107,7 +110,7 @@ impl QtOps for FakeQt {
 #[derive(Default)]
 pub(super) struct FakeWorld {
     locked: Mutex<bool>,
-    feed: Mutex<Option<Arc<dyn Fn(FeedEvent) + Send + Sync>>>,
+    feed: Mutex<Option<Feed>>,
     cached: Mutex<Option<f64>>,
     owner: Mutex<usize>,
 }
@@ -461,4 +464,146 @@ fn a_curve_editor_object_is_wired_coloured_and_dropped_by_its_record() {
     assert_eq!(r.side.editor_object(1, 53, "#000000"), 0);
     assert_eq!(r.side.editor_object(9, 54, "#3e65ff"), 0);
     assert!(r.qt.take().is_empty());
+}
+
+// ---- the window's backend: the inner backend and the Qt side together ---------------------
+
+mod window {
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use gremlin_core::layout_world::LayoutWorld;
+    use gremlin_core::library_profiles::OpenProfile;
+    use gremlin_core::profile_model::ProfileModel;
+    use gremlin_core::usages::UsageFacts;
+
+    use super::*;
+    use crate::action_editor_host::Handle;
+    use crate::action_editors::curve::Curve;
+    use crate::backends::sensitivity::SensitivityWorld as BackendWorld;
+    use crate::backends::sensitivity::{DetachedEditors, SensitivityRust};
+    use crate::sensitivity_backend::SensitivityBackend;
+    use crate::sensitivity_world::SensitivityWindow;
+
+    /// The backend's world: no profile, a note of what it logged and traced.
+    #[derive(Default)]
+    struct World {
+        said: Mutex<Vec<String>>,
+    }
+
+    impl OpenProfile for World {
+        fn with(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+            f(None);
+        }
+    }
+
+    impl LayoutWorld for World {
+        fn editing_locked(&self) -> bool {
+            false
+        }
+        fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
+            None
+        }
+        fn show_notification(&self, _title: &str, _text: &str) {}
+        fn actions_changed(&self) {}
+    }
+
+    impl BackendWorld for World {
+        fn shown_name(&self, _device: &str) -> Option<String> {
+            None
+        }
+        fn key_name(&self, _scan: i64, _extended: bool) -> String {
+            String::new()
+        }
+        fn button_state(&self, _device: &str, _input_id: i64, _switched: bool) -> bool {
+            false
+        }
+        fn key_state(&self, _scan: i64, _extended: bool, _switched: bool) -> bool {
+            false
+        }
+        fn log_info(&self, text: &str) {
+            self.said.lock().unwrap().push(format!("info {text}"));
+        }
+        fn window_trace(&self, text: &str) {
+            self.said.lock().unwrap().push(format!("trace {text}"));
+        }
+    }
+
+    /// The detached records: opened and closed, counted.
+    #[derive(Default)]
+    struct Editors {
+        next: AtomicU64,
+        open: Mutex<Vec<Handle>>,
+    }
+
+    impl DetachedEditors for Editors {
+        fn open(&self, _id: String, _curve: Curve, _deadzone: [f64; 4]) -> Handle {
+            let handle = 500 + self.next.fetch_add(1, Ordering::SeqCst);
+            self.open.lock().unwrap().push(handle);
+            handle
+        }
+        fn data(&self, _handle: Handle) -> Option<(Curve, [f64; 4])> {
+            None
+        }
+        fn close(&self, handle: Handle) {
+            self.open.lock().unwrap().retain(|h| *h != handle);
+        }
+    }
+
+    #[test]
+    fn the_window_gives_the_inner_backend_its_page_and_its_curve_editor_objects() {
+        let r = rig();
+        let world = Arc::new(World::default());
+        let editors = Arc::new(Editors::default());
+        let inner = Arc::new(SensitivityRust::new(world.clone(), editors.clone()));
+        let window = SensitivityWindow::new(inner, r.side.clone());
+        let call = |name: &str, args: Vec<Value>| window.call(7000, name, args).unwrap();
+
+        assert_eq!(call("created", vec![json!(MODEL)])["running"], json!(false));
+        // No page yet: the item is not there; then the page answers for it.
+        assert_eq!(
+            call("item_present", vec![json!("parent:axis:1")]),
+            json!(false)
+        );
+        call("set_layout", vec![json!(PAGE)]);
+        assert_eq!(
+            call("item_present", vec![json!("parent:axis:1")]),
+            json!(true)
+        );
+        assert!(r.qt.take().iter().any(|l| l.starts_with("page itemInfo")));
+        // An Advanced curve: the data is the inner backend's, the Qt object the window's.
+        let adv = json!({"id": null, "deadzone": [-1.0, 0.0, 0.0, 1.0], "kind": "PiecewiseLinear",
+                         "points": [[-1.0, -1.0], [1.0, 1.0]], "symmetric": false});
+        let made = call("editor_new", vec![json!("precision"), adv]);
+        assert_eq!(made["handle"], json!(500));
+        assert_eq!(made["address"], json!(101));
+        let log = r.qt.take();
+        assert!(
+            log.contains(&format!("new_editor {MODEL} 500 -> 101")),
+            "{log:?}"
+        );
+        assert!(log.contains(&r##"editor 101 setCurveColor(["#ff7f0e"])"##.to_owned()));
+        // Dropped: the Qt object goes and the record closes.
+        call("editor_drop", vec![json!("precision")]);
+        assert_eq!(r.qt.take(), ["delete 101"]);
+        assert!(editors.open.lock().unwrap().is_empty());
+        // The Qt-owned calls are the Qt side's.
+        assert_eq!(
+            call("timer", vec![json!("poll"), json!("active")]),
+            json!(false)
+        );
+        assert_eq!(call("cached_live", vec![]), Value::Null);
+        // The window model is destroyed: the inner record goes with it (a curve still open
+        // is closed).
+        call(
+            "editor_new",
+            vec![
+                json!("normal"),
+                json!({"id": null, "deadzone": [-1.0, 0.0, 0.0, 1.0],
+            "kind": "PiecewiseLinear", "points": [[-1.0, -1.0], [1.0, 1.0]], "symmetric": false}),
+            ],
+        );
+        assert_eq!(editors.open.lock().unwrap().len(), 1);
+        super::super::model_gone(7000);
+        assert!(editors.open.lock().unwrap().is_empty());
+    }
 }
