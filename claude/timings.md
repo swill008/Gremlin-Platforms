@@ -2394,3 +2394,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | MH-WIN: windowTrace, memoryRelease, devicePhotoMaker off pyext with Rust hosts (fu21-mhwin 182303a8f) | agent (Sonnet) port | 58-66 min | 99 min (builds under load) | 18:17-19:56 |
 | 2026-12-12 | SSM-FIX: test-mode Refresh buttons reach only fakes; test.set_windows/test.set_scans; Open Devices = test issue; found settings never saved (fu21-ssmfix) | agent (Sonnet) fixes | 12-58 min | 63 min | 19:04-20:07 |
 | 2026-12-12 | ACT-INSTALL phase 1: save drops drafts, made/copied behaviour, unnoted edit, PropertyType texts (fu21-actinstall) | agent (Sonnet) fixes | 23-76 min (similar) | see report | 17:57-18:20 |
+| 2026-12-12 | J3-OWN item 0: smoke of Home cards (found Qt DLL search limited to exe folder since 8h: smoke needs Qt DLLs beside a copy of the exe), stale TODO lines removed | lead-side smoke | no data | 8 min | 21:24-21:34 |

@@ -649,9 +649,6 @@ pub(crate) fn install_program_types(
     // hub closes at quit, S13). Their port over the open profile is not built yet: they
     // show empty lists until it is (TMP-83).
     todo("Gremlin.Profile models' port (profile_qml::install)");
-    // Home's status cards and Configure Module (`module_model::set_backend`): no Rust
-    // `ModulesBackend` yet; the models show nothing until it is built.
-    todo("Home status cards' backend (module_model::ModulesBackend)");
     let _ = gremlin_ui::profile_qml_model::install_notices(&notices);
     gremlin_ui::tools_window::set_backend(Arc::new(AppTools {
         config: Arc::clone(config),

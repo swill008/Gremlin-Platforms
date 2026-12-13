@@ -720,16 +720,7 @@ impl backends::option::LogLevelApplier for LogLevels {
 
 /// The screens whose backend the program does not install yet (TODO, TMP-80).
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
-const NOT_INSTALLED: &[&str] = &[
-    "Scripts",
-    "Keyboard page",
-    "Logical Device page",
-    "Device Bindings page",
-    "OSC page",
-    "Configure Module",
-    "Device Mapping Editor",
-    "tray",
-];
+const NOT_INSTALLED: &[&str] = &["Scripts", "Device Mapping Editor", "tray"];
 
 /// Python's environment set before Qt starts (`QT_QUICK_CONTROLS_STYLE`, the Universal file
 /// selector).
