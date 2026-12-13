@@ -322,8 +322,8 @@ impl TrayProgram for WindowCalls {
     fn save_window(&self) {
         (self.save_window)();
     }
-    // TEMP (TMP-400): removed when the main window's memory release (unloading the pages of a
-    // hidden window, `tray_memory`) has a Rust owner; until then the pages stay loaded in the tray
+    // TEMP (TMP-400): removed at the window memory release on Rust (unloading the pages of a hidden
+    // window, `tray_memory`); until then the pages stay loaded in the tray
     fn enter_tray(&self) -> bool {
         true
     }
