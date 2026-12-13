@@ -5,7 +5,7 @@
 """MCP server for the Gremlin-Platforms control API (development only).
 
 One tool per API call (spec page 13, S10; no help or call tool). Every call
-goes through mcp_ctl_client (this folder's own copy of the pipe client),
+goes through mcp_ctl_client (this folder's pipe client, shared with the tests),
 the only code that knows the pipe's protocol; this file knows nothing about pipes. Started by Claude Code from
 the project's .mcp.json over stdio:
 

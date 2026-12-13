@@ -25,7 +25,7 @@ use gremlin_core::library::{
 };
 use gremlin_core::library_build::{as_uri, DiskExport, Exported};
 use gremlin_core::library_copy::OpResult;
-use gremlin_core::library_profiles::ProfileRow;
+use gremlin_core::library_profiles::{background, ProfileRow};
 use gremlin_core::stores::{DevicePack, PackMembers};
 use gremlin_ui::backends::device_library::{LibraryOwners, Settings, SettingsChange};
 use serde_json::{json, Map, Value};
@@ -413,14 +413,18 @@ impl LibraryOwners for AppLibraryOwners {
                 ..LibResult::default()
             };
         }
-        let data = match std::fs::read(path) {
+        // `_bg("read device file", path.read_bytes)`: on a program thread inside the Device
+        // Library's changes (10 section 6).
+        let owned = path.to_path_buf();
+        let read = background("read device file", move || {
+            std::fs::read(&owned).map_err(|e| os_strerror(&e, OsStyle::Errno))
+        })
+        .unwrap_or_else(Err);
+        let data = match read {
             Ok(data) => data,
-            Err(e) => {
+            Err(why) => {
                 return LibResult {
-                    error: format!(
-                        "{file_name} could not be read ({}).",
-                        os_strerror(&e, OsStyle::Errno)
-                    ),
+                    error: format!("{file_name} could not be read ({why})."),
                     ..LibResult::default()
                 }
             }

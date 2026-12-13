@@ -1593,15 +1593,18 @@ impl Engine {
         self.input.set_handler(None);
         // Presses no longer switch a button or key (02 S41a: only while Run is on).
         self.table.run_stopped();
-        let mut slot = lock(&self.wiring);
         let running = lock(&self.state).running;
         if running {
-            // Every start has its stop in the system log, a restart too (06 S190).
+            // Every start has its stop in the system log, a restart too (06 S190); written
+            // before the wiring lock is taken (no log or Tracer call under a lock).
             let name = run_log::profile_name(&lock(&self.state).path);
             log::info!(target: "system", "Profile stopped ({name})");
             if !restarting {
                 self.tracer().event("Profile stopped");
             }
+        }
+        let mut slot = lock(&self.wiring);
+        if running {
             // CUT_INPUT, first: OSC Feedback stops (nothing is sent after this).
             self.feedback.stop();
             if let Some(wiring) = slot.as_mut() {

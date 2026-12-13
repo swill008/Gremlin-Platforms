@@ -5,8 +5,9 @@
 """Client for the Gremlin-Platforms control pipe, for the MCP server
 (claude/plans/control-api-contract.md).
 
-A copy of test/ctl_client.py (tools never import test code). Keep the two
-the same.
+The one Python pipe client: the MCP server, the behaviour and parity-UI
+suites and test_ctl_client.py all use this file (tests import tools; tools
+never import test code). test/conftest.py puts this folder on sys.path.
 
 While "Allow control from other programs" is on, the program writes
 %USERPROFILE%/Gremlin Platforms/api/endpoint.json with the pipe address and

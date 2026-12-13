@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 use crate::device_zip::{self, GmapEnv, KeepRequest};
 use crate::library::{LibResult, Library, GMAP_EXT};
 use crate::library_copy::{BuildPort, CurrentPack, ProfilePort};
+use crate::library_profiles::background;
 use crate::profile_model::ProfileModel;
 
 /// The Device Library with what builds a stick's `.gmap`.
@@ -281,37 +282,44 @@ pub fn as_uri(path: &Path) -> String {
     }
 }
 
-/// `device_pack.save_pack`: writes a built `.gmap` to `dest` through the port, then
-/// reads it back (the Device Pack's checks).
-fn save_pack(
-    port: &dyn ExportPort,
+/// `_bg("export device file", device_pack.save_pack, data, info, dest)`: writes a built
+/// `.gmap` to `dest` through the port, then reads it back (the Device Pack's checks). Inside
+/// the Device Library's changes the write and the read back run on a program thread while
+/// the window keeps going (10 section 6); callers hold no lock here (LIB-BG-PACKS).
+fn save_pack<P: ExportPort + Clone + Send + 'static>(
+    port: &P,
     data: &[u8],
     device: &str,
     size: &str,
     dest: &Path,
 ) -> Exported {
-    if port.write_file(dest, data).is_err() {
-        return Exported {
-            error: export_failure(port, dest, "", "the file could not be written there"),
-            ..Exported::default()
-        };
-    }
-    let readable = port
-        .read_file(dest)
-        .is_some_and(|bytes| crate::device_pack::read_zip(&bytes).is_ok());
-    if !readable {
-        return Exported {
-            error: export_failure(port, dest, "it was written but could not be read back", ""),
-            ..Exported::default()
-        };
-    }
-    Exported {
-        ok: true,
-        path: dest.display().to_string(),
-        folder_url: dest.parent().map(as_uri).unwrap_or_default(),
-        device: device.to_owned(),
-        size_text: size.to_owned(),
+    let (step, bytes, to) = (port.clone(), data.to_vec(), dest.to_path_buf());
+    // Some(true): written and read back; Some(false): written, not read back; None: not written.
+    let saved = background("export device file", move || {
+        if step.write_file(&to, &bytes).is_err() {
+            return None;
+        }
+        Some(
+            step.read_file(&to)
+                .is_some_and(|back| crate::device_pack::read_zip(&back).is_ok()),
+        )
+    });
+    let failed = |reason: &str, fallback: &str| Exported {
+        error: export_failure(port, dest, reason, fallback),
         ..Exported::default()
+    };
+    match saved {
+        Err(why) => failed("", &why),
+        Ok(None) => failed("", "the file could not be written there"),
+        Ok(Some(false)) => failed("it was written but could not be read back", ""),
+        Ok(Some(true)) => Exported {
+            ok: true,
+            path: dest.display().to_string(),
+            folder_url: dest.parent().map(as_uri).unwrap_or_default(),
+            device: device.to_owned(),
+            size_text: size.to_owned(),
+            ..Exported::default()
+        },
     }
 }
 
@@ -319,7 +327,12 @@ impl LibraryBuild<'_> {
     /// `export_setup` (S14): the saved setup's device file, written where the user
     /// picked (08 S57: not inside the modules folder; ".gmap" added when missing),
     /// then read back. A line in the setup's own log says where it went.
-    pub fn export_setup(&self, key: &str, dest: &Path, port: &dyn ExportPort) -> Exported {
+    pub fn export_setup<P: ExportPort + Clone + Send + 'static>(
+        &self,
+        key: &str,
+        dest: &Path,
+        port: &P,
+    ) -> Exported {
         let fail = |error: &str| Exported {
             error: error.to_owned(),
             ..Exported::default()
@@ -356,17 +369,18 @@ impl LibraryBuild<'_> {
         out
     }
 
-    /// `export_current` (S44): a device file of the device's current settings (its
-    /// module file and its bindings in `profile`, the open profile), written where the
-    /// user picked, as Export Saved Setup is. No saved setup is kept.
-    pub fn export_current(
+    /// `export_current` (S44): a device file of the device's current settings (`built`:
+    /// [`BuildPort::current_pack`] of the device with the open profile, made by the caller
+    /// while it holds the profile, so the file is written after it lets go), written where
+    /// the user picked, as Export Saved Setup is. No saved setup is kept.
+    pub fn export_current<P: ExportPort + Clone + Send + 'static>(
         &self,
         device_key: &str,
         dest: &Path,
-        profile: Option<&ProfileModel>,
-        port: &dyn ExportPort,
+        built: Result<CurrentPack, String>,
+        port: &P,
     ) -> Exported {
-        let built = match self.current_pack(device_key, profile) {
+        let built = match built {
             Ok(b) => b,
             Err(error) => {
                 return Exported {

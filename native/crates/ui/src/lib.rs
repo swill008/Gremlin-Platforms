@@ -201,6 +201,10 @@ pub mod device_pack_model; // H23B; J3 PACK-SENS: no Python adapter inside
 #[cfg(feature = "qt_base")]
 pub mod osc_card_model;
 
+// OSC-SWITCH (OSC test mode); no Python anywhere
+#[cfg(feature = "qt_base")]
+pub mod osc_test_model;
+
 #[cfg(feature = "qt_base")]
 pub mod osc_companion_model; // J2-W3A: no Python adapter inside
 

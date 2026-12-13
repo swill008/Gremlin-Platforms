@@ -26,6 +26,7 @@ use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use gremlin_core::clock;
 use gremlin_core::osc::{self, Value};
 use gremlin_core::sync::{lock, Event};
 use gremlin_core::threads::{self, ThreadHandle};
@@ -43,6 +44,43 @@ pub const RECORDER_TOKEN: &str = "osc-recorder";
 pub const PUMP_POLL: Duration = Duration::from_millis(20);
 /// How long a listener may take to end (and so free its port).
 const STOP_WAIT: Duration = Duration::from_secs(2);
+/// OSC test mode's test message address (09 S180): under the reserved `/gremlin/` prefix next
+/// to Feedback's sync address, never an input's. The receive path shows it in the Monitor and
+/// the trace, and it reaches no input, Listen or Learn.
+pub const TEST_ADDRESS: &str = "/gremlin/osc-test-mode";
+/// How long Send test message waits for its own message (09 S180), on the program clock.
+pub const TEST_WAIT: Duration = Duration::from_secs(2);
+
+/// OSC test mode's status line (09 S179, D-OSC-TEST-MODE-WORDING), shown while it is on.
+pub fn test_status_line(port: u16) -> String {
+    format!(
+        "OSC test mode: listening on 127.0.0.1:{port} only. Your OSC settings are paused \
+         until you switch it off."
+    )
+}
+
+/// The result line of Send test message (09 S180, D-OSC-TEST-MODE-WORDING).
+pub fn test_outcome_text(outcome: &TestOutcome) -> String {
+    match outcome {
+        TestOutcome::Received { ms } => format!("Test message received in {ms} ms."),
+        TestOutcome::NotReceived | TestOutcome::Off | TestOutcome::SendFailed => {
+            "Test message not received within 2 s.".to_owned()
+        }
+    }
+}
+
+/// What Send test message found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TestOutcome {
+    /// The message came back through the receive path after `ms` milliseconds.
+    Received { ms: u64 },
+    /// Nothing came back within [`TEST_WAIT`].
+    NotReceived,
+    /// OSC test mode is off (or its port is not open): nothing was sent.
+    Off,
+    /// The datagram could not be sent.
+    SendFailed,
+}
 
 /// One OSC input row, as the manager and its trace lines need it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -170,8 +208,8 @@ enum Note {
 struct State {
     bound: Option<Bound>,
     always: bool,
-    /// Test mode's loopback OSC (13 S55): 127.0.0.1 on an OS-picked port, whatever OSC's
-    /// settings say.
+    /// OSC test mode (09 S178; the control API's `test.osc_loopback`, 13 S55): 127.0.0.1 on an
+    /// OS-picked port, whatever OSC's saved settings say. Never saved: off at every start.
     loopback: bool,
     running: bool,
     uses_osc: bool,
@@ -196,6 +234,9 @@ struct Inner {
     state: Mutex<State>,
     stop: Arc<Event>,
     pump: Mutex<Option<ThreadHandle>>,
+    /// Send test message: when its message came back (program clock), and the wake.
+    test_seen: Mutex<Option<Duration>>,
+    test_event: Event,
 }
 
 /// The OSC runtime singleton's logic; clones share one state.
@@ -234,6 +275,8 @@ impl OscManager {
                 }),
                 stop: Arc::new(Event::new()),
                 pump: Mutex::new(None),
+                test_seen: Mutex::new(None),
+                test_event: Event::new(),
             }),
         }
     }
@@ -333,6 +376,9 @@ impl OscManager {
         if s.always {
             who.push("always listening".to_owned());
         }
+        if s.loopback {
+            who.push("OSC test mode".to_owned());
+        }
         if who.is_empty() {
             "nobody".to_owned()
         } else {
@@ -410,24 +456,37 @@ impl OscManager {
         self.flush();
     }
 
-    /// Test mode's loopback OSC (13 S55, `test.osc_loopback`): the real listener opens on
-    /// 127.0.0.1 with an OS-picked port, whatever OSC's settings say. The bound port; none
-    /// outside test mode or when the bind failed.
+    /// OSC test mode on (09 S178-S179; the control API's `test.osc_loopback`, 13 S55): the
+    /// real listener opens on 127.0.0.1 with an OS-picked port, whatever OSC's saved settings
+    /// say, in the program and in the test mode alike. The bound port; none when the bind
+    /// failed. Turning it on again changes nothing.
     pub fn open_loopback(&self) -> Option<u16> {
-        if !self.inner.test_mode {
-            return None;
-        }
-        let port = {
+        let (port, was_on) = {
             let mut s = lock(&self.inner.state);
+            let was_on = s.loopback;
             s.loopback = true;
             self.bind(&mut s, false);
-            s.bound.as_ref().map(|b| b.listener.local_addr().port())
+            (
+                s.bound.as_ref().map(|b| b.listener.local_addr().port()),
+                was_on,
+            )
         };
+        if !was_on {
+            match port {
+                Some(port) => self.setup_line(&format!("OSC test mode on (127.0.0.1:{port})")),
+                None => {
+                    // The port did not open: test mode is not on (the saved settings return).
+                    lock(&self.inner.state).loopback = false;
+                    self.sync_bind();
+                }
+            }
+        }
         self.flush();
         port
     }
 
-    /// Ends [`open_loopback`](Self::open_loopback): the port closes (test mode keeps OSC off).
+    /// OSC test mode off: the port goes back to OSC's saved settings (as [`sync_bind`] does),
+    /// or closes when nothing needs it (the test mode keeps OSC off).
     pub fn close_loopback(&self) {
         {
             let mut s = lock(&self.inner.state);
@@ -435,9 +494,73 @@ impl OscManager {
                 return;
             }
             s.loopback = false;
-            self.bind(&mut s, false);
+            if self.inner.test_mode || Self::needs_port(&s) {
+                self.bind(&mut s, true);
+            } else {
+                self.close_if_idle(&mut s);
+            }
         }
+        self.setup_line("OSC test mode off");
         self.flush();
+    }
+
+    /// OSC test mode is on (the switch), whether or not its port is open.
+    pub fn loopback_on(&self) -> bool {
+        lock(&self.inner.state).loopback
+    }
+
+    /// The port OSC test mode listens on while it is on and open.
+    pub fn loopback_port(&self) -> Option<u16> {
+        let s = lock(&self.inner.state);
+        if !s.loopback {
+            return None;
+        }
+        s.bound.as_ref().map(|b| b.listener.local_addr().port())
+    }
+
+    /// Send test message (09 S180): one real OSC message over UDP to 127.0.0.1 and the port of
+    /// OSC test mode, then a wait of up to [`TEST_WAIT`] on the program clock for the same
+    /// message to come out of the receive path. Blocks: call it off the Qt thread.
+    pub fn send_test_message(&self) -> TestOutcome {
+        let Some(port) = self.loopback_port() else {
+            return TestOutcome::Off;
+        };
+        let Ok(bytes) = osc::encode_message(&osc::Message {
+            address: TEST_ADDRESS.to_owned(),
+            args: Vec::new(),
+        }) else {
+            return TestOutcome::SendFailed;
+        };
+        let clock = clock::program();
+        *lock(&self.inner.test_seen) = None;
+        self.inner.test_event.clear();
+        let started = clock.monotonic();
+        let sent = std::net::UdpSocket::bind("127.0.0.1:0")
+            .and_then(|socket| socket.send_to(&bytes, ("127.0.0.1", port)));
+        if sent.is_err() {
+            return TestOutcome::SendFailed;
+        }
+        if !clock.wait_timeout(&self.inner.test_event, TEST_WAIT) {
+            return TestOutcome::NotReceived;
+        }
+        let seen = lock(&self.inner.test_seen).unwrap_or(started);
+        let ms = seen.saturating_sub(started).as_millis();
+        TestOutcome::Received {
+            ms: u64::try_from(ms).unwrap_or(u64::MAX),
+        }
+    }
+
+    /// The test message came out of the receive path.
+    fn test_received(&self, received: &Received) {
+        trace_received(&self.inner.tracer, received);
+        *lock(&self.inner.test_seen) = Some(clock::program().monotonic());
+        self.inner.test_event.set();
+    }
+
+    fn setup_line(&self, text: &str) {
+        if self.on(OscArea::Setup) {
+            self.osc(OscArea::Setup, text, OscOpts::default());
+        }
     }
 
     fn close_if_idle(&self, s: &mut State) {
@@ -593,8 +716,8 @@ impl OscManager {
             return None;
         }
         let mut settings = self.inner.host.settings();
-        if self.inner.test_mode {
-            // Loopback OSC (13 S55): the saved settings don't apply.
+        if s.loopback {
+            // OSC test mode (09 S178): the saved settings are paused.
             settings = OscServerSettings {
                 host: "127.0.0.1".to_owned(),
                 port: 0,
@@ -913,6 +1036,12 @@ impl OscManager {
         self.inner
             .host
             .incoming(&received.address, &received.args, received.peer);
+        // Send test message's own message (09 S180): shown in the Monitor and the trace, and
+        // it reaches no input, Listen or Learn.
+        if received.address == TEST_ADDRESS {
+            self.test_received(received);
+            return Some(Vec::new());
+        }
         let (running, routed) = {
             let s = lock(&self.inner.state);
             (s.running, s.running && s.input_here)
@@ -1502,12 +1631,119 @@ mod tests {
         assert!(!m.is_open());
     }
 
+    /// A UDP port on 127.0.0.1 the OS had free a moment ago.
+    fn free_port() -> u16 {
+        UdpSocket::bind("127.0.0.1:0")
+            .expect("bind")
+            .local_addr()
+            .expect("addr")
+            .port()
+    }
+
+    /// 09 S178, D-OSC-TEST-MODE-WORDING: OSC test mode works in the normal program (it was
+    /// refused outside the test mode): it listens on 127.0.0.1 and an OS-picked port whatever
+    /// the saved settings say, then switching it off goes back to the saved settings.
     #[test]
-    fn loopback_is_refused_outside_test_mode() {
-        let fake = fake_with_port0();
-        let (m, _) = manager("loopback-normal", &fake);
-        assert_eq!(m.open_loopback(), None);
+    fn osc_test_mode_switches_on_and_off_in_the_normal_program() {
+        let saved = free_port();
+        let fake = Arc::new(Fake::default());
+        *lock(&fake.settings) = OscServerSettings {
+            host: "127.0.0.1".to_owned(),
+            port: saved,
+            enabled: true,
+            ..OscServerSettings::default()
+        };
+        let (m, _) = manager("switch-normal", &fake);
+        m.open_always();
+        assert_eq!(m.bound_addr().expect("saved port").port(), saved);
+        assert!(!m.loopback_on());
+
+        let port = m.open_loopback().expect("test mode opens outside the test mode");
+        assert!(m.loopback_on());
+        assert_eq!(m.loopback_port(), Some(port));
+        assert_eq!(m.bound_addr().unwrap().ip().to_string(), "127.0.0.1");
+        assert_eq!(m.bound_addr().unwrap().port(), port);
+
+        m.close_loopback();
+        assert!(!m.loopback_on());
+        assert_eq!(m.loopback_port(), None);
+        assert_eq!(
+            m.bound_addr().expect("the saved settings listen again").port(),
+            saved
+        );
+    }
+
+    /// 09 S178: with OSC Off in the saved settings, test mode still listens, and switching it
+    /// off leaves the port closed (the saved settings say Off).
+    #[test]
+    fn osc_test_mode_pauses_saved_settings_that_say_off() {
+        let fake = Arc::new(Fake::default());
+        *lock(&fake.settings) = OscServerSettings {
+            host: "8.8.8.8".to_owned(),
+            port: 9,
+            enabled: false,
+            ..OscServerSettings::default()
+        };
+        let (m, _) = manager("switch-off-saved", &fake);
+        m.open_always();
         assert!(!m.is_open());
+        assert!(m.open_loopback().is_some());
+        assert!(m.is_open());
+        m.close_loopback();
+        assert!(!m.is_open());
+    }
+
+    /// 09 S179: the trace lines in the OSC Setup area; the status line text; the holder name.
+    #[test]
+    fn osc_test_mode_writes_its_trace_lines() {
+        let fake = fake_with_port0();
+        let (m, tr) = manager("switch-trace", &fake);
+        let port = m.open_loopback().expect("bound");
+        assert!(m.who().contains("OSC test mode"));
+        m.close_loopback();
+        let setup = details(&tr, "Setup");
+        assert!(
+            setup.contains(&format!("OSC test mode on (127.0.0.1:{port})")),
+            "{setup:?}"
+        );
+        assert!(setup.contains(&"OSC test mode off".to_owned()), "{setup:?}");
+        assert_eq!(
+            test_status_line(port),
+            format!(
+                "OSC test mode: listening on 127.0.0.1:{port} only. Your OSC settings are \
+                 paused until you switch it off."
+            )
+        );
+    }
+
+    /// 09 S180: Send test message goes over UDP through the real receive path (Monitor and
+    /// trace), reaches no input, and says how long it took; off, it sends nothing.
+    #[test]
+    fn send_test_message_round_trips_through_the_receive_path() {
+        let fake = fake_with_port0();
+        lock(&fake.rows).push((TEST_ADDRESS.to_owned(), row("u1", "OSC Button 1")));
+        let (m, tr) = manager("switch-send", &fake);
+        assert_eq!(m.send_test_message(), TestOutcome::Off);
+        m.open_loopback().expect("bound");
+        let outcome = m.send_test_message();
+        assert!(matches!(outcome, TestOutcome::Received { ms } if ms < 2000), "{outcome:?}");
+        assert!(test_outcome_text(&outcome).starts_with("Test message received in "));
+        assert!(wait_handled(&m, 1));
+        let recent = m.shared().traffic().recent();
+        assert_eq!(recent[0].address, TEST_ADDRESS);
+        assert!(recent[0].matched.is_empty(), "reaches no input");
+        assert!(lock(&fake.applied).is_empty(), "reaches no input");
+        assert!(
+            details(&tr, "Receive").iter().any(|d| d.contains(TEST_ADDRESS)),
+            "traced like any message"
+        );
+        assert!(lock(&fake.incoming).iter().any(|(a, _, _)| a == TEST_ADDRESS));
+        m.close_loopback();
+        assert_eq!(m.send_test_message(), TestOutcome::Off);
+        assert_eq!(
+            test_outcome_text(&TestOutcome::NotReceived),
+            "Test message not received within 2 s."
+        );
     }
 
     #[test]

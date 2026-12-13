@@ -7,6 +7,7 @@ installer) for compiling the Rust UI module (native/crates/ui, feature `qt`).
 
     python tools/qt_fetch.py                       # Qt 6.11.2, MSVC 2022 x64, C:\\Qt
     python tools/qt_fetch.py --version 6.11.2 --arch win64_msvc2022_64 --out C:\\Qt
+    python tools/qt_fetch.py --out C:\\Qt --addons-only --addons qtimageformats
 
 The Qt version must be the one PySide6 runs (`python -c "from PySide6 import
 QtCore; print(QtCore.qVersion())"`); the start-up guard refuses anything else.
@@ -74,6 +75,9 @@ def main() -> int:
                         help="add-on packages besides the base")
     parser.add_argument("--force", action="store_true",
                         help="download even when qmake is already there")
+    parser.add_argument("--addons-only", action="store_true",
+                        help="fetch only the named add-ons into an installed Qt "
+                             "(no base package; qmake must already be there)")
     args = parser.parse_args()
 
     compact = args.version.replace(".", "")          # 6.11.2 -> 6112
@@ -82,7 +86,11 @@ def main() -> int:
     out = pathlib.Path(args.out)
     qt = out / args.version / compiler
     qmake = qt / "bin" / "qmake.exe"
-    if qmake.is_file() and not args.force:
+    if args.addons_only and not qmake.is_file():
+        print(f"qt_fetch: --addons-only needs the base Qt installed first: {qmake}",
+              file=sys.stderr)
+        return 1
+    if qmake.is_file() and not args.force and not args.addons_only:
         print(f"qt_fetch: already there: {qmake}")
         print(qmake)
         return 0
@@ -90,7 +98,7 @@ def main() -> int:
     root = ET.fromstring(get(base + "Updates.xml"))
     packages = {p.findtext("Name"): p for p in root.iter("PackageUpdate")}
     prefix = f"qt.qt6.{compact}"
-    wanted = [f"{prefix}.{args.arch}"]
+    wanted = [] if args.addons_only else [f"{prefix}.{args.arch}"]
     wanted += [f"{prefix}.addons.{addon}.{args.arch}" for addon in args.addons]
     downloads = out / "_downloads"
     downloads.mkdir(parents=True, exist_ok=True)

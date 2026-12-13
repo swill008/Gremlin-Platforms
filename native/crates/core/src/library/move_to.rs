@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Move… (10 S36; `device_library._move_to`, `_sync`, `_undo_copy`, `_remove_own`): the Library
-//! goes into a new folder. The packs are copied without holding the Library's lock, so a change
-//! on another thread never waits for the whole copy; then, under the lock, only what changed
-//! meanwhile is copied and the folder switched. Refused into a folder inside the Library's
+//! goes into a new folder. The packs are copied without holding the Library's lock, on a program
+//! thread through `library_profiles::background` (the window keeps repainting), so a change on
+//! another thread never waits for the whole copy; then, under the lock, only what changed
+//! meanwhile is copied (on this thread) and the folder switched. Refused into a folder inside the Library's
 //! folder, and into one that holds another Library.
 
 use std::collections::HashSet;
@@ -15,6 +16,7 @@ use serde_json::Value;
 
 use super::{os_error_text, own_dirs, Library, LibraryRoot, OsStyle, LIST_NAME};
 use crate::error::{GremlinError, Result as CoreResult};
+use crate::library_profiles::background;
 use crate::sync::lock;
 use crate::threads;
 
@@ -235,7 +237,14 @@ impl Library {
         let copied = (|| -> Result<(), Raised> {
             fs::create_dir_all(target).map_err(os)?;
             before = below(target);
-            sync(&source, target).map_err(os)?;
+            // `_bg("copy Device Library", _sync, source, target)`: the whole copy on a program
+            // thread while the window keeps going (10 section 6), without the Library's lock.
+            let (from, to) = (source.clone(), target.to_path_buf());
+            background("copy Device Library", move || sync(&from, &to))
+                .map_err(|why| ("OSError".to_owned(), why))?
+                .map_err(os)?;
+            // Under the lock only what changed meanwhile, here: the event loop never turns
+            // while the lock is held (LIB-BG-PACKS; a repaint that reads the list takes it).
             let _guard = lock(&self.lock);
             sync(&source, target).map_err(os)?;
             remember(target).map_err(|why| ("OSError".to_owned(), why))?;

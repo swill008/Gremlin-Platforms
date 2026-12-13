@@ -2641,6 +2641,15 @@ index 5e4d8ddb..9ab60309 100644
 - **Fix:** close the reset in a `finally` (Rust: always `endResetModel`, then report the error).
 - **Spec:** none.
 
+## PY-DME-WATCHER-ROW: opening Insert › Shape (or Line) in the Device Mapping Editor can freeze the program
+
+- **Status:** logged only, found by F-SHAPE (2026-12-13, behaviour walk C FAIL F1); fixed on rust-port in the shared QML file; not re-fixed in the main repo. Not run in the Python program: the QML file and Qt (6.11.2) are the same, so the same freeze is expected there (unverified).
+- **Affects:** `qml/DialogDeviceMappingEditor.qml` `buildCommandMenus` (`watch(m)`: `_cmdWhyComp.createObject(m.contentItem, { list: m.contentItem })`) and `_cmdWhyComp` (`anchors.fill: parent`).
+- **Symptom:** after File › Edit Mapping, opening a command submenu (Insert › Shape, Insert › Line) sends the main thread to 100 % and the window stops answering.
+- **Cause:** a Qt Quick Controls Menu adds every item created in its list (its `contentItem`) to its rows, so the watcher was laid out as a row while it filled the list it was laid out in; the ListView's layout never settles.
+- **Fix:** create the watcher on the popup's item (`m.contentItem.parent`) and anchor it to the list (`anchors.fill: list`). Test (fails on the old code): open Insert › Shape off-screen and read the window with details within a bounded wait.
+- **Spec:** 07 S121, S134 (no behaviour change). Rust pin: `native/crates/app/tests/window_audit.rs` `the_editor_insert_submenus_open_and_the_program_keeps_answering`
+
 ## Found by the port, not yet fixed or not traced to code
 
 - PY-SHARED-VJOY-TYPE (CHECK-BC 2026-12-13, J3-SMOKE2 finding B; logged only): a Map to vJoy shared by inputs of different types (only a hand-edited file has one; the golden `test/golden_files/profile/actions_all.xml` `7073f0f2` is an axis action under Axis Delta, Merge Axis and a Button) is rewritten by merely opening its action pane and pressing OK: `action_plugins/map_to_vjoy/MapToVjoyAction.qml` starts `VJoySelector.initialize(vjoyDeviceId, actionBehavior, vjoyInputId)` with the behaviour of the place the pane shows it in (button inside Axis Delta, 05 S164), the picker answers `selectionChanged(1, "button", 3)` and the QML sets `vjoyInputType = "button"`; OK then saves the shared action as a button with `button-inverted` False and drops its axis mode and scaling, for every input that uses it. Rust matches (not a Rust difference). Fix idea, not done: write the type back only when the user picked something (not on `initialize`), or when the saved type already is the behaviour's.

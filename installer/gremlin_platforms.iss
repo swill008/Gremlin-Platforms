@@ -17,7 +17,7 @@
 #define MyAppExeName "gremlin_platforms.exe"
 ; 12 S25: the only part that runs with administrator rights (driver jobs).
 #define HelperExeName "Gremlin Device Helper.exe"
-; 01 S188: the bundled driver installers, as in gremlin/drivers.py's DRIVERS.
+; 01 S188: the bundled driver installers, as in the helper's DRIVERS table (native/crates/helper/src/drivers.rs).
 ; tools\fetch_drivers.py puts them in installer\drivers\ (not in git).
 #define VJoyBundled "2.2.2.0"
 #define VJoyFile "vJoySetup_v2.2.2.0_Win10_Win11.exe"
@@ -25,7 +25,7 @@
 #define ViGEmBusFile "ViGEmBus_1.22.0_x64_x86_arm64.exe"
 #define HidHideBundled "1.5.230"
 #define HidHideFile "HidHide_1.5.230_x64.exe"
-; 01 S193: Microsoft's Visual C++ Runtime, as in gremlin/drivers.py's RUNTIME.
+; 01 S193: Microsoft's Visual C++ Runtime, as in the program's driver tables (native/crates/helper/src/drivers.rs).
 #define RuntimeBundled "14.52.37025"
 #define RuntimeFile "VC_redist.x64.exe"
 #define RuntimeSha256 "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835"
@@ -98,7 +98,7 @@ Source: "{#DistDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cr
 ; with vjoy.txt, vigembus.txt and hidhide.txt for the bundled drivers (01 S188).
 Source: "..\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion
 ; 01 S188: the bundled driver installers. The helper runs each only when its
-; SHA-256 matches gremlin/drivers.py's; a missing file fails the build.
+; SHA-256 matches the helper's table (native/crates/helper/src/drivers.rs); a missing file fails the build.
 Source: "drivers\{#VJoyFile}"; DestDir: "{app}\drivers"; Flags: ignoreversion
 Source: "drivers\{#ViGEmBusFile}"; DestDir: "{app}\drivers"; Flags: ignoreversion
 Source: "drivers\{#HidHideFile}"; DestDir: "{app}\drivers"; Flags: ignoreversion
@@ -163,7 +163,7 @@ type
     ResultState, ResultMessage: String;
     ResultRestart: Boolean;
   end;
-  { One vJoy device (gremlin/drivers.py VJoyDevice): Axes is a bit mask of
+  { One vJoy device (native/crates/helper/src/drivers.rs VJoyDevice): Axes is a bit mask of
     the ticked axes (bit K = VJoyAxisNames' K-th name, X Y Z RX RY RZ SL0
     SL1), buttons 0-128, hats 0-4. }
   TVJoyDevice = record
@@ -672,7 +672,7 @@ end;
 { ---- Drivers (01 S187-S192) --------------------------------------------- }
 
 const
-  { Detection: the same keys as gremlin/drivers.py (read-only). }
+  { Detection: the same keys as the helper's drivers.rs (read-only). }
   UninstallRoot = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall';
   VJoyUninstallKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{8E31F76F-74C3-47F1-9550-E041EEDC5FBB}_is1';
   HidHideKey = 'SOFTWARE\Nefarius Software Solutions e.U.\HidHide';
@@ -687,8 +687,8 @@ const
   HelperStartTicks = 120;
   HelperJobTicks = 1200;
   UacRefusedCode = 1223;
-  { 01 S193: the Visual C++ Runtime, as gremlin/drivers.py's RUNTIME_KEYS
-    (read in the 64-bit view, then the 32-bit one) and RUNTIME_DONE_CODES. }
+  { 01 S193: the Visual C++ Runtime, as the helper's drivers.rs reads
+    them (64-bit view, then the 32-bit one), with its done codes. }
   RuntimeKey = 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64';
   RuntimeName = 'Microsoft Visual C++ Runtime';
   RuntimeArgs = '/install /quiet /norestart';
@@ -714,7 +714,7 @@ const
   SeeMaskFlagNoUi = $400;
   WaitObject0 = 0;
   { 06 S185: the vJoy choice's words and limits, as in
-    gremlin/ui/drivers_model.py and gremlin/drivers.py. }
+    native/crates/ui/src/drivers_model.rs and native/crates/helper/src/drivers.rs. }
   VJoyPresetOne = '1 device, full';
   VJoyPresetTwo = '2 devices, full';
   VJoyCustom = 'Custom';
@@ -1059,7 +1059,7 @@ begin
   Result := P;
 end;
 
-{ A \u escape's character. Python's json writes ASCII only, so the program's
+{ A \u escape's character. The program's JSON writer writes ASCII only, so the program's
   own non-ASCII characters arrive this way. }
 function CodeToChar(Code: Integer): String;
 begin
@@ -1260,7 +1260,7 @@ begin
     end;
 end;
 
-{ Prefix + digits and dots + Suffix: drivers.py's asset_regex. }
+{ Prefix + digits and dots + Suffix: the helper's release-asset name match. }
 function AssetMatches(I: Integer; const Name: String): Boolean;
 var
   Middle: String;
@@ -1399,7 +1399,7 @@ begin
     Result := 0;
 end;
 
-{ A preset's devices (gremlin/drivers.py PRESETS): "full" is all eight
+{ A preset's devices (native/crates/helper/src/drivers.rs PRESET_NAMES): "full" is all eight
   axes, DefaultButtons(id) buttons (128, 127) and 4 hats. }
 procedure PresetDevices(const Name: String; var List: TVJoyDevices);
 var
@@ -2901,7 +2901,7 @@ begin
     VJoyDevicesJson(VJoyUpdateLost) + ']}';
 end;
 
-{ Writes the job file (UTF-8, no BOM: Python's json reads it) and lists the
+{ Writes the job file (UTF-8, no BOM: the program's JSON reader reads it) and lists the
   jobs' drivers in JobDrivers (VJoySetupJob for the vJoy device job, which
   comes right after vJoy's own). False when there is no job or no file. }
 function WriteJobFile(const Path: String): Boolean;

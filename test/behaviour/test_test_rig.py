@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import pytest
 
-import ctl_client as ctl  # pyright: ignore[reportMissingImports]  (test/)
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 
 from .harness import Program
 

@@ -822,6 +822,7 @@ impl AppProgram {
         // OSC Monitor, the Home OSC card, its Add window text, the Companion check (09).
         backends::osc_info::install(Arc::clone(&files));
         backends::osc_card::install(manager.clone());
+        backends::osc_test::install(manager.clone());
         backends::osc_monitor::install(manager.clone(), Arc::clone(&files), tracer.clone());
         let is_open = manager.clone();
         backends::osc_companion::install(

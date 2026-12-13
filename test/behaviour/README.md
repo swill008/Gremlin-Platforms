@@ -8,7 +8,7 @@ Each test drives the program in **test mode** (spec 13 S32-S37) from the
 outside, the way another program would: it sends Test Stick inputs and
 reads what reached the fake vJoy 1, keyboard and mouse. Nothing here
 imports the program's code; the only Python the tests share with the
-program is the control API client, `test/ctl_client.py`.
+program is the control API client, `tools/gremlin_mcp/mcp_ctl_client.py`.
 
 ## Running
 
@@ -42,7 +42,7 @@ the command doesn't have it, and `GREMLIN_TEST_API=1` is set as well.
    `device.json`).
 3. **Open the control API** within 90 s: write
    `%USERPROFILE%/Gremlin Platforms/api/endpoint.json` and answer on its
-   pipe with the protocol of `test/ctl_client.py` (version 1, "Allow
+   pipe with the protocol of `tools/gremlin_mcp/mcp_ctl_client.py` (version 1, "Allow
    control from other programs" counted as on in test mode).
 4. **Answer these calls** (spec 13):
    - `run.start`, `run.stop` (answer `{"run": "running"}` on start),

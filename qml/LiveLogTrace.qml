@@ -46,6 +46,17 @@ ColumnLayout {
 
     spacing: Style.dp(8)
 
+    // OSC test mode (Gremlin.Backend, 09 S178-S180): read again while the tab shows.
+    readonly property OscTestMode oscTest: _oscTest
+    OscTestMode { id: _oscTest }
+    Timer {
+        interval: 250
+        running: _root.visible
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: _oscTest.refresh()
+    }
+
     // Polled only while the tab shows.
     Timer {
         interval: 250
@@ -491,6 +502,60 @@ ColumnLayout {
                                 font.pixelSize: Style.dp(11)
                             }
                         }
+                    }
+                }
+
+                // The OSC area (09 S178-S180): OSC test mode checks OSC inside this
+                // PC. Off at every start; never saved.
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 1
+                    color: Style.line
+                }
+                ColumnLayout {
+                    objectName: "traceOscArea"
+                    Layout.fillWidth: true
+                    Layout.margins: Style.dp(8)
+                    spacing: Style.dp(6)
+
+                    Label {
+                        text: "OSC"
+                        color: Style.fgMuted
+                        font.pixelSize: Style.dp(11)
+                    }
+                    Switch {
+                        objectName: "traceOscTestMode"
+                        text: "OSC test mode"
+                        checked: _oscTest.on
+                        onToggled: _oscTest.turn(checked)
+                        ToolTip.visible: hovered
+                        ToolTip.text: "Listen only on 127.0.0.1 so you can check OSC inside "
+                            + "this PC. Off each time the program starts."
+                    }
+                    Label {
+                        objectName: "traceOscTestStatus"
+                        visible: _oscTest.on && _oscTest.statusText.length > 0
+                        Layout.fillWidth: true
+                        text: _oscTest.statusText
+                        color: Style.warn
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: Style.dp(11)
+                    }
+                    Button {
+                        objectName: "traceOscSendTest"
+                        visible: _oscTest.on
+                        text: qsTr("Send test message")
+                        enabled: !_oscTest.busy
+                        onClicked: _oscTest.send()
+                    }
+                    Label {
+                        objectName: "traceOscTestResult"
+                        visible: _oscTest.on && _oscTest.resultText.length > 0
+                        Layout.fillWidth: true
+                        text: _oscTest.resultText
+                        color: Style.fg
+                        wrapMode: Text.WordWrap
+                        font.pixelSize: Style.dp(11)
                     }
                 }
 
