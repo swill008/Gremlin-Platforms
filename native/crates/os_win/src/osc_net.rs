@@ -56,6 +56,13 @@ pub fn bind_address(host: &str) -> String {
     if host.is_empty() { "0.0.0.0" } else { host }.to_owned()
 }
 
+/// True for a host that only this PC can reach: `localhost` or a loopback address.
+pub fn is_loopback_host(host: &str) -> bool {
+    let host = host.trim();
+    host.eq_ignore_ascii_case("localhost")
+        || host.parse::<IpAddr>().is_ok_and(|ip| ip.is_loopback())
+}
+
 /// Logs a line at most [`REPEAT_LIMIT`] times per key, then one note line (`trace.log_limited`).
 #[derive(Debug, Default)]
 pub struct LimitedLog {
@@ -490,7 +497,13 @@ impl OscListener {
         allow: AllowList,
         tracer: Option<Tracer>,
     ) -> io::Result<Self> {
-        let socket = UdpSocket::bind((bind_address(host).as_str(), port))?;
+        let address = bind_address(host);
+        if !is_loopback_host(&address) && gremlin_core::real_mode::refused() {
+            // A socket open to the network: real mode only (SAFETY-REAL-MODE). Tests bind
+            // 127.0.0.1 with an OS-picked port.
+            return Err(io::Error::other(gremlin_core::real_mode::REFUSED_TEXT));
+        }
+        let socket = UdpSocket::bind((address.as_str(), port))?;
         socket.set_read_timeout(Some(RECEIVE_POLL))?;
         let local = socket.local_addr()?;
         let stop = Arc::new(Event::new());

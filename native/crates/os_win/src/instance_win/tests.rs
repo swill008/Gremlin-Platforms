@@ -295,14 +295,14 @@ fn the_command_line_query_and_its_answer_read_as_python_did() {
 
 #[test]
 fn a_command_runs_with_no_window_and_its_output_is_read() {
-    let out = run_bounded(
+    let out = run_bounded_unchecked(
         &["cmd".to_owned(), "/c".to_owned(), "echo 4242".to_owned()],
         Duration::from_secs(20),
         &SystemClock,
     );
     assert_eq!(out.unwrap().trim(), "4242");
     assert_eq!(
-        run_bounded(
+        run_bounded_unchecked(
             &["no-such-program-gremlin".to_owned()],
             Duration::from_secs(1),
             &SystemClock
@@ -314,7 +314,7 @@ fn a_command_runs_with_no_window_and_its_output_is_read() {
 #[test]
 fn a_command_that_takes_too_long_is_ended() {
     let started = SystemClock.monotonic();
-    let out = run_bounded(
+    let out = run_bounded_unchecked(
         &[
             "ping".to_owned(),
             "-n".to_owned(),
@@ -340,7 +340,7 @@ fn another_process_is_ended_and_this_ones_tree_is_not() {
     let own = std::process::id();
     let child_id = child.id();
     let worker_clock = clock.clone();
-    let worker = std::thread::spawn(move || terminate_processes(&[own, child_id], &worker_clock));
+    let worker = std::thread::spawn(move || terminate_unchecked(&[own, child_id], &worker_clock));
     // The call waits 0.4 s on the clock at the end.
     let real = SystemClock;
     let started = real.monotonic();

@@ -248,6 +248,13 @@ impl HostInfo for SystemHost {
                 found.push(ip);
             }
         };
+        // The route probe and the name lookup reach the network (DNS): real mode only
+        // (SAFETY-REAL-MODE). Without it only the two fixed entries below are given.
+        if gremlin_core::real_mode::refused() {
+            add("127.0.0.1".to_owned());
+            add("0.0.0.0".to_owned());
+            return found;
+        }
         // The address the route out would use: a UDP connect sends nothing.
         if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
             if sock.connect("8.8.8.8:80").is_ok() {

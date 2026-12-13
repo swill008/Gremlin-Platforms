@@ -64,7 +64,9 @@ pub fn real_core(gremlin_dir: Option<&str>, exe: &Path, root: &Path) -> TesterCo
         starter: Box::new(start_detached),
         quit_app: Box::new(outside::quit),
         open_folder: Box::new(|path| outside::open_folder(&path.display().to_string())),
-        clipboard: Box::new(outside::set_clipboard),
+        clipboard: Box::new(|text| {
+            outside::set_clipboard(text);
+        }),
         argv: std::env::args().collect(),
         exe: exe.display().to_string(),
         exe_dir,
