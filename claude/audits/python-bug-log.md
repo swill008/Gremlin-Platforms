@@ -19,6 +19,16 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
 
+## PY-OPTIONS-RAW-NAMES: Options window shows raw setting names, not the glossary titles
+
+- **Status:** logged only, found by F-UI17 (2026-12-13); fixed in Rust only (decision 13)
+- **Affects:** main Python repo (`gremlin/ui/option.py` `OptionsWindowBackend` rows for settings that have no title of their own show the setting's key text)
+- **Symptom / how to trigger:** open Options. 13 rows read as the raw setting names instead of the titles spec 01 S42 / S45 and `claude/glossary.md` want: "Keep alive" and "Allow other programs" (rows of the General tab) and the 11 Screen Saver Mode rows. The spec wants real names (the KEY_TITLES titles).
+- **Cause:** the Python backend builds the row title from the setting key where `KEY_TITLES` has no entry used by that path.
+- **Fix:** Rust (fu21-fui17, commit 1e972bbf9) uses the KEY_TITLES name for each of the 13 rows. The golden `test/golden_files/options_backend.json` (13 rows, `name` and `title`) was hand-edited to match; it now differs from what the Python program answers on purpose. Regenerating it with `make_options_backend.py` would undo this (the generator carries a note). In the main Python repo, give those 13 settings their KEY_TITLES titles in `option.py`, then regenerate the golden.
+- **Test:** `rs:ui::backends::options_window::tests` (golden-driven; row names).
+- **Spec:** 01 S42, S45
+
 ## PY-XBOX-TARGET-DEFAULT-DEAD: Map to Xbox's per-input-type default target is never used when a profile is read
 
 - **Status:** logged only, found by XBOX-DEFAULT (fu21-xboxdefault, 2026-12-12); not fixed (decision 13); no effect a user can see

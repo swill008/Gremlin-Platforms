@@ -500,7 +500,7 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 
 ## 10. Known gaps
 
-- **S38-INFO** (2026-12-13, walk A F3, F-UI17): opening Tools > Calibration no longer logs "No parameter with key" errors (fixed, `older_data_curve` asks `exists` first). Open: the Info line "No calibration data for <device> - Axis <n>", once per axis, when the run path uses the default centred curve (Python `event_handler._apply_calibration` with `log_once`) is not written; the owner is `core/src/modules.rs` `Calibrations::curve`.
+- ~~S38-INFO~~ (fixed 2026-12-13, F-CALINFO; opened by F-UI17 walk A F3): `Calibrations::curve` (`native/crates/core/src/modules.rs`) logs "No calibration data for <device> - Axis <n>" at Info, target system, once per (device, axis), when neither the module file nor the older data has a usable curve and the default centred curve is used (Python `event_handler._apply_calibration` with `log_once`). The set is per `Calibrations`, so a reload (Run start) makes a new one, as `log_once.reset()`. Test: `native/crates/core/tests/calibration_no_data_info.rs` (fails on the old code: no line written). The "No parameter with key" fix stays (`older_data_curve` asks `exists` first).
 
 - INPUT-FIELDS-CORE (fixed 2026-12-12, MAIN-HEALTH): `AxisRef.of` (core, `action_plugins/axis_pair.py`) imported `gremlin.ui.input_identifier` since H25 part b, which the core/UI guard forbids. The reader of an identifier's three parts is now `gremlin/input_fields.py` (core); `gremlin.ui.input_identifier` re-exports it. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 
