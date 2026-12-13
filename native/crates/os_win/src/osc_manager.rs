@@ -1705,7 +1705,7 @@ mod tests {
         let port = m.open_loopback().expect("bound");
         assert!(m.who().contains("OSC test mode"));
         m.close_loopback();
-        let setup = details(&tr, "Setup");
+        let setup = details(&tr, "Setup and files");
         assert!(
             setup.contains(&format!("OSC test mode on (127.0.0.1:{port})")),
             "{setup:?}"
