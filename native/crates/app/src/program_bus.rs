@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The program's one bus for the four `EventListener` signals (HOOKS, page 14; Python
+//! The program's one bus for the `EventListener` signals (HOOKS, page 14; Python
 //! `event_handler.EventListener.joystick_event / keyboard_event / mouse_event /
 //! virtual_event`). Python has one emitter for all four; this is its one fan-out, so the
 //! input listener (Record Inputs, Search's Listen), the Macro recorder, Response Curve's live
@@ -10,8 +10,8 @@
 //!   (the driver callback did in Python) and `keyboard` for every key before the gate.
 //! - `mouse` is emitted by the mouse hook's pump (HOOK-B) through
 //!   [`mouse_event`]: an event whose button Python does not name is dropped.
-//! - `virtual` is reserved for Run's virtual buttons: nothing emits it yet and no editor
-//!   connects to it (the recorder does not listen to virtual buttons).
+//! - Run's virtual buttons (`virtual_event`) are not on the bus: the engine feeds them back
+//!   to itself (`CallbackKind::Virtual`), and Python's one subscriber was Run's own handler.
 //!
 //! Emitting hands each connected sink the event on the emitting thread, none of the bus's
 //! locks held, so a sink may connect or disconnect while it is called. Dropping a [`Guard`]
@@ -25,13 +25,12 @@ use gremlin_core::sync::lock;
 use gremlin_os_win::event_hook::MouseEvent;
 use gremlin_ui::input_listener::relay::{Hear, Wants};
 
-/// The four signals.
+/// The three signals the bus carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Kind {
     Joystick,
     Keyboard,
     Mouse,
-    Virtual,
 }
 
 impl Kind {
@@ -45,7 +44,6 @@ impl Kind {
             "joystick" => Some(Self::Joystick),
             "keyboard" => Some(Self::Keyboard),
             "mouse" => Some(Self::Mouse),
-            "virtual" => Some(Self::Virtual),
             _ => None,
         }
     }
@@ -64,7 +62,7 @@ type Tap = Arc<dyn Fn(Kind, &Event) + Send + Sync>;
 struct Connection {
     id: u64,
     /// The streams heard, by [`Kind`] index.
-    kinds: [bool; 4],
+    kinds: [bool; 3],
     tap: Tap,
 }
 
@@ -92,7 +90,7 @@ impl ProgramBus {
         Arc::default()
     }
 
-    fn add(self: &Arc<Self>, kinds: [bool; 4], tap: Tap) -> Guard {
+    fn add(self: &Arc<Self>, kinds: [bool; 3], tap: Tap) -> Guard {
         let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
         lock(&self.connections).push(Connection { id, kinds, tap });
         Guard {
@@ -104,21 +102,20 @@ impl ProgramBus {
     /// A listener's connection (`InputListenerModel._connect_listeners`): the wanted streams
     /// (the keyboard always), each to its method of `sink`. Virtual buttons are never heard.
     pub(crate) fn connect(self: &Arc<Self>, wants: Wants, sink: Arc<dyn Hear>) -> Guard {
-        let kinds = [wants.joystick, true, wants.mouse, false];
+        let kinds = [wants.joystick, true, wants.mouse];
         self.add(
             kinds,
             Arc::new(move |kind, event| match kind {
                 Kind::Joystick => sink.joystick(event),
                 Kind::Keyboard => sink.keyboard(event),
                 Kind::Mouse => sink.mouse(event),
-                Kind::Virtual => {}
             }),
         )
     }
 
     /// One stream to one sink (`EventListener().<kind>_event.connect(sink)`).
     pub(crate) fn connect_kind(self: &Arc<Self>, kind: Kind, sink: EventSink) -> Guard {
-        let mut kinds = [false; 4];
+        let mut kinds = [false; 3];
         kinds[kind.index()] = true;
         self.add(kinds, Arc::new(move |_, event| sink(event)))
     }
@@ -147,16 +144,6 @@ impl ProgramBus {
     /// `mouse_event.emit`.
     pub(crate) fn emit_mouse(&self, event: &Event) {
         self.emit(Kind::Mouse, event);
-    }
-
-    /// `virtual_event.emit`.
-    // TEMP (TMP-922): removed at J3, when Run's virtual buttons emit here.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "nothing emits virtual buttons yet (TMP-922)")
-    )]
-    pub(crate) fn emit_virtual(&self, event: &Event) {
-        self.emit(Kind::Virtual, event);
     }
 }
 

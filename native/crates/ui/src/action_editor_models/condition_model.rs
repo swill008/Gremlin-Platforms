@@ -683,12 +683,6 @@ macro_rules! cond_editor {
                 let (h, k) = self.at();
                 run_cond(h, k, "followNames", |e, env| e.follow_names(0, env));
             }
-
-            fn condition_changed(self: Pin<&mut Self>, what: &QString) {
-                let (h, k) = self.at();
-                let what = what.to_string();
-                run_cond(h, k, "conditionChanged", |e, env| e.notify(0, &what, env));
-            }
         }
     };
 }

@@ -277,7 +277,7 @@ fn an_unknown_question_is_a_key_error() {
     kit.finish();
 }
 
-// The Qt objects: identifiers of the Logical Device's controls, the editor told of a change.
+// The Qt objects: identifiers of the Logical Device's controls, the editor told of the names.
 #[test]
 fn identifiers_are_made_and_read_and_the_editor_is_told() {
     let kit = kit("cond-qt", |_| {});
@@ -289,14 +289,10 @@ fn identifiers_are_made_and_read_and_the_editor_is_told() {
     assert_eq!(env.identifier_read(address), ("button".to_owned(), 4));
     assert_eq!(env.identifier_read(1), (String::new(), 0));
     kit.objects.add_editor(1, 55);
-    env.condition_changed(55, "comparator");
     env.follow_names(55);
     assert_eq!(
         kit.objects.invoked(),
-        [
-            (55, "conditionChanged".to_owned(), vec![json!("comparator")]),
-            (55, "followNames".to_owned(), Vec::new()),
-        ]
+        [(55, "followNames".to_owned(), Vec::new())]
     );
     kit.finish();
 }

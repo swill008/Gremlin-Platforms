@@ -336,12 +336,6 @@ fn the_keyboard_and_mouse_listeners_are_the_programs_bus_and_virtual_has_none() 
     w.bus.emit_mouse(&click);
     assert_eq!(w.kit.objects.posted_count(), 1);
     w.kit.objects.run_posted();
-    w.bus.emit_virtual(&click);
-    assert_eq!(
-        w.kit.objects.posted_count(),
-        0,
-        "no recorder feed for virtual buttons"
-    );
     w.world.listener(false, "keyboard", 9);
     w.world.listener(false, "mouse", 9);
     w.world.listener(false, "virtual", 9);

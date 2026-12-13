@@ -398,9 +398,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut JoystickConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut JoystickConditionModel>, what: &QString);
         fn osc_inputs_get(self: &JoystickConditionModel) -> QList_QVariant;
         #[qinvokable]
         fn update_from_user_input(self: Pin<&mut JoystickConditionModel>, data: &QList_QVariant);
@@ -432,9 +429,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut KeyboardConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut KeyboardConditionModel>, what: &QString);
         #[qinvokable]
         fn update_from_user_input(self: Pin<&mut KeyboardConditionModel>, data: &QList_QVariant);
 
@@ -463,9 +457,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut CurrentInputConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut CurrentInputConditionModel>, what: &QString);
 
         #[qobject]
         #[qproperty(bool, can_switch, cxx_name = "canSwitch", READ = can_switch_get, NOTIFY = states_changed)]
@@ -495,9 +486,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut VJoyConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut VJoyConditionModel>, what: &QString);
         #[qsignal]
         fn vjoy_condition_changed(self: Pin<&mut VJoyConditionModel>);
         fn vjoy_device_id_get(self: &VJoyConditionModel) -> i32;
@@ -533,9 +521,6 @@ pub mod qobject {
         /// Device names changed (a Joystick condition's editor follows them).
         #[qinvokable]
         fn follow_names(self: Pin<&mut LogicalDeviceConditionModel>);
-        /// The condition itself changed ("states", "comparator", "logical-input").
-        #[qinvokable]
-        fn condition_changed(self: Pin<&mut LogicalDeviceConditionModel>, what: &QString);
         #[qsignal]
         fn logical_input_identifier_changed(self: Pin<&mut LogicalDeviceConditionModel>);
         fn logical_input_identifier_get(self: &LogicalDeviceConditionModel) -> QVariant;

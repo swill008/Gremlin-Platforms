@@ -34,7 +34,6 @@ fn each_stream_reaches_only_its_own_connections() {
         (Kind::Joystick, "joystick"),
         (Kind::Keyboard, "keyboard"),
         (Kind::Mouse, "mouse"),
-        (Kind::Virtual, "virtual"),
     ]
     .into_iter()
     .map(|(kind, name)| bus.connect_kind(kind, tap(&log, name)))
@@ -42,11 +41,7 @@ fn each_stream_reaches_only_its_own_connections() {
     bus.emit_joystick(&button(1));
     bus.emit_keyboard(&button(2));
     bus.emit_mouse(&button(3));
-    bus.emit_virtual(&button(4));
-    assert_eq!(
-        *lock(&log),
-        ["joystick 1", "keyboard 2", "mouse 3", "virtual 4"]
-    );
+    assert_eq!(*lock(&log), ["joystick 1", "keyboard 2", "mouse 3"]);
 }
 
 #[test]
@@ -120,7 +115,6 @@ fn a_listener_hears_the_keyboard_and_the_streams_it_wants() {
     );
     bus.emit_joystick(&button(1));
     bus.emit_mouse(&button(2));
-    bus.emit_virtual(&button(3));
     bus.emit_keyboard(&button(4));
     assert_eq!(*lock(&sink.0), ["keyboard 4"]);
     let all = bus.connect(
@@ -132,8 +126,7 @@ fn a_listener_hears_the_keyboard_and_the_streams_it_wants() {
     );
     bus.emit_joystick(&button(1));
     bus.emit_mouse(&button(2));
-    bus.emit_virtual(&button(3));
-    assert_eq!(lock(&sink.0).len(), 3, "joystick and mouse, not virtual");
+    assert_eq!(lock(&sink.0).len(), 3, "keyboard, joystick and mouse");
     drop((none, all));
     bus.emit_keyboard(&button(4));
     bus.emit_joystick(&button(1));

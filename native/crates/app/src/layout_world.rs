@@ -32,9 +32,6 @@ impl AppLayoutWorld {
 
     /// The names a stick gives its inputs (`DeviceDatabase().get_mapping_by_uuid(...)`); the
     /// pages show none without it.
-    // TEMP (TMP-316): removed at J3 (WIRE-PAGES' `layout_pages.rs` builds the world with the
-    // program's names, `device_names::program()`)
-    #[allow(dead_code, reason = "called by the layout pages' install (TMP-316)")]
     pub(crate) fn with_input_names(mut self, names: Arc<AppInputNames>) -> Self {
         self.names = Some(names);
         self

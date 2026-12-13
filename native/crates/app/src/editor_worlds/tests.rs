@@ -146,8 +146,6 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
         "device names, the Logical Device's controls, can't send"
     );
     hub.send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
-    installed.notices.device_names_changed();
-    installed.notices.condition_changed(99, 1, "comparator");
     assert!(kit.objects.invoked().is_empty(), "no editor is open");
     // Map to Logical Device's control pickers follow the controls and what can't be sent.
     assert_eq!(kit.objects.picker_refreshes(), 0);
