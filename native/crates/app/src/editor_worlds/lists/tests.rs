@@ -4,8 +4,39 @@
 
 use serde_json::json;
 
+use gremlin_core::profile_model::{InputKey, ItemRef};
+use gremlin_ui::action_editor_backend::rest_world::PickerFacts;
+use gremlin_ui::action_editor_backend::Record;
+use gremlin_ui::profile_qml::bindings::BindingAt;
+
 use super::*;
 use crate::editor_worlds::objects::FakeObjects;
+
+/// A picker source that answers one fixed set of facts.
+struct Source(PickerFacts);
+
+impl PickerSource for Source {
+    fn facts(&self, _: &Record, _: InputType, _: i64, _: Option<&str>) -> PickerFacts {
+        self.0.clone()
+    }
+}
+
+fn record(handle: Handle) -> Record {
+    Record {
+        handle,
+        tag: "map-to-logical-device".to_owned(),
+        at: BindingAt {
+            item: ItemRef::Input(InputKey::new("x", InputType::JoystickButton, 1, "Default")),
+            root: "root".to_owned(),
+        },
+        node: 0,
+        parent: None,
+        action: "a".to_owned(),
+        enumeration_index: 0,
+        pending: None,
+        released: Vec::new(),
+    }
+}
 
 fn strings(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| (*s).to_owned()).collect()
@@ -15,7 +46,15 @@ fn over() -> (Arc<FakeObjects>, AppLists, AppIdentifiers) {
     let objects = Arc::new(FakeObjects::default());
     objects.add_editor(7, 700);
     let lists = AppLists::new(Arc::clone(&objects) as _);
-    let ids = AppIdentifiers::new(Arc::clone(&objects) as _);
+    let facts = PickerFacts {
+        controls: vec![
+            (1, "Button 1".to_owned()),
+            (2, "Button 2 — Fire".to_owned()),
+        ],
+        own: Some((InputType::JoystickButton, 2)),
+        missing: false,
+    };
+    let ids = AppIdentifiers::new(Arc::clone(&objects) as _, Arc::new(Source(facts)));
     (objects, lists, ids)
 }
 
@@ -120,4 +159,33 @@ fn an_axis_pair_has_one_view_per_axis_made_when_first_asked() {
         (fields.guid, fields.kind, fields.id),
         (None, None, Value::Null)
     );
+}
+
+// Python's `ControlPicker(self)` is made with the editor, a child of it, and is the editor's
+// one for its life.
+#[test]
+fn the_control_picker_is_the_editors_own_child_made_once() {
+    let (objects, _, ids) = over();
+    let picker = ids.control_picker(&record(7));
+    assert_ne!(picker, 0);
+    assert_eq!(objects.parent_of(picker), Some(700), "owned by the editor");
+    assert_eq!(
+        ids.control_picker(&record(7)),
+        picker,
+        "the same object again"
+    );
+}
+
+#[test]
+fn an_editor_with_no_object_has_no_picker() {
+    let (_, _, ids) = over();
+    assert_eq!(ids.control_picker(&record(8)), 0);
+}
+
+#[test]
+fn the_pickers_facts_are_the_programs() {
+    let (_, _, ids) = over();
+    let facts = ids.picker_facts(&record(7), InputType::JoystickButton, 1, None);
+    assert_eq!(facts.controls.len(), 2);
+    assert_eq!(facts.own, Some((InputType::JoystickButton, 2)));
 }

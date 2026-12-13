@@ -148,14 +148,23 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
     // The Condition's notice follows the device names: sent, it reaches the editors (none is
     // open, so nothing to follow) and a different topic does not.
     let subscribed = hub.subscribers.lock().unwrap().len();
-    assert_eq!(subscribed, 1);
+    assert_eq!(
+        subscribed, 3,
+        "device names, the Logical Device's controls, can't send"
+    );
     hub.send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
     installed.notices.device_names_changed();
     installed.notices.condition_changed(99, 1, "comparator");
     assert!(kit.objects.invoked().is_empty(), "no editor is open");
-    // The program's end: the notice stops.
+    // Map to Logical Device's control pickers follow the controls and what can't be sent.
+    assert_eq!(kit.objects.picker_refreshes(), 0);
+    hub.send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
+    assert_eq!(kit.objects.picker_refreshes(), 1);
+    hub.send(Notice::Plain(Topic::CantSendChanged), Origin::Rust);
+    assert_eq!(kit.objects.picker_refreshes(), 2);
+    // The program's end: the notices stop.
     installed.close();
-    assert_eq!(*hub.removed.lock().unwrap(), [1]);
+    assert_eq!(*hub.removed.lock().unwrap(), [1, 2, 3]);
     assert!(hub.subscribers.lock().unwrap().is_empty());
     // Python's rule is kept on the same world: nothing claimed outside the output module.
     let claims = AppOutputClaims::new(Arc::new(EngineClaims::new(engine)));

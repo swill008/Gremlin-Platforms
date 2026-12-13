@@ -40,6 +40,7 @@ const QT_FILES: &[&str] = &[
     "src/osc_feedback_model.rs",
     // H25 part b (the main window's models); MAIN-HOSTS (J3): over installed hosts
     "src/input_identifier_model.rs",
+    "src/control_picker_model.rs",
     "src/device_list_model.rs",
     "src/ui_state_model.rs",
     "src/device_model.rs",
@@ -125,6 +126,7 @@ const QT_CPP: &[&str] = &[
     "src/osc_live.cpp",
     // H25 part b; MAIN-HOSTS (J3)
     "src/input_identifier.cpp",
+    "src/control_picker.cpp",
     "src/device_models.cpp",
     "src/ui_state.cpp",
     "src/device_model.cpp",

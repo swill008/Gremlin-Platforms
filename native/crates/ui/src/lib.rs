@@ -306,6 +306,8 @@ pub mod backend_model;
 #[cfg(feature = "pyext")]
 pub mod backend_python;
 #[cfg(feature = "qt_base")]
+pub mod control_picker_model;
+#[cfg(feature = "qt_base")]
 pub mod device_list_model;
 #[cfg(feature = "qt_base")]
 pub mod device_model;
