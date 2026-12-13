@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""`gremlin.osc_rows.OscRow` for user scripts: the row an `OscInputVariable.value` gives.
+"""`gremlin.osc_rows.OscRow` for user scripts: the row an
+`OscInputVariable.value` gives.
 
 The class of gremlin/osc_rows.py without the file handling: the fields, `identifier`,
 `address`, `is_pattern` and `match_key`. The host fills it from OSC's inputs."""

@@ -6,9 +6,9 @@ parts of the script API the Rust script host builds (RUST-SCRIPT-HOST-PARTIAL): 
 `MouseButton` and `AxisMode` lookups and their error texts, `MouseButtonAction`'s
 check, `OscRow` (`identifier`, `address`, `is_pattern`, `match_key`), the fields a
 `JoystickDecorator` has for a good and a bad guid, and what a macro run's thread answers
-(`isinstance`, `name`, `daemon`, `is_alive`, `join(timeout)`, `start`, setting `daemon` and
-`name`; `ident` and `native_id` are not here: the host has no Python thread, so it answers
-None, a recorded difference). Read by
+(`isinstance`, `name`, `daemon`, `is_alive`, `join(timeout)`, `start`, setting
+`daemon` and `name`; `ident` and `native_id` are not here: the host has no Python
+thread, so it answers None, a recorded difference). Read by
 native/crates/scripting/tests/host_golden.rs.
 
 Update the file ONLY when the behaviour changes on purpose (spec change):
@@ -160,8 +160,8 @@ def decorator_cases() -> list[dict]:
 
 
 def thread_cases() -> dict:
-    """The thread a macro run has (`threads.start("macro", ...)`), asked the same questions
-    while it runs and after it ends."""
+    """The thread a macro run has (`threads.start("macro", ...)`), asked the same
+    questions while it runs and after it ends."""
     release = threading.Event()
     thread = threads.start("macro", release.wait)
 

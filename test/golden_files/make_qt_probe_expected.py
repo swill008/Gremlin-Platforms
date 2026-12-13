@@ -1,22 +1,24 @@
 # -*- coding: utf-8; -*-
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Golden record of the module store's two Qt picture reads for difference R26 (MOD-PICS):
-`store.picture_size` (`QImageReader(path).size()`) and `store.device_photo_key`
-(`QImageReader(path).text(DEVICE_PHOTO_KEY)`), run on the real Python store over a temporary
-module-folder layout. Each case is one file (pictures of every format Qt writes here, PNG text
-chunks of all three kinds, truncated, empty, text and missing files, a picture under the wrong
-extension) with the size and the key Python gave, and the format name Qt read it as (the plugin it
+"""Golden record of the module store's two Qt picture reads for difference R26
+(MOD-PICS): `store.picture_size` (`QImageReader(path).size()`) and
+`store.device_photo_key` (`QImageReader(path).text(DEVICE_PHOTO_KEY)`), run on the
+real Python store over a temporary module-folder layout. Each case is one file
+(pictures of every format Qt writes here, PNG text chunks of all three kinds,
+truncated, empty, text and missing files, a picture under the wrong extension) with
+the size and the key Python gave, and the format name Qt read it as (the plugin it
 needs).
 
-`native/crates/ui/src/qt_picture_probe/testdata/expected.json` is made by the Python of the
-commit this file was added in. Run it from the repo root with a temporary profile folder:
+`native/crates/ui/src/qt_picture_probe/testdata/expected.json` is made by the
+Python of the commit this file was added in. Run it from the repo root with a
+temporary profile folder:
 
     set USERPROFILE=%TEMP%\\gs
     python test/golden_files/make_qt_probe_expected.py
 
-(`--check` compares a fresh run with the file.) `qt_picture_probe/tests.rs` replays the cases on
-the Rust probe. Never run with the real data folder.
+(`--check` compares a fresh run with the file.) `qt_picture_probe/tests.rs` replays
+the cases on the Rust probe. Never run with the real data folder.
 """
 
 from __future__ import annotations
@@ -70,7 +72,8 @@ def qt_file(width: int, height: int, fmt: str) -> bytes | None:
 
 
 def gif(width: int, height: int) -> bytes:
-    """A one-frame GIF (Qt has no GIF writer); the 1 x 1 one is the well-known whole file."""
+    """A one-frame GIF (Qt has no GIF writer); the 1 x 1 one is the well-known whole
+    file."""
     size = struct.pack("<HH", width, height)
     return (
         b"GIF89a" + size + b"\x80\x00\x00\x00\x00\x00\xff\xff\xff"
@@ -86,11 +89,13 @@ def tga(width: int, height: int) -> bytes:
 
 
 def ico(width: int, height: int) -> bytes:
-    """A one-image 32-bit ICO (Qt's own ICO writer leaves unset bytes, so its file differs
-    from run to run)."""
+    """A one-image 32-bit ICO (Qt's own ICO writer leaves unset bytes, so its file
+    differs from run to run)."""
     pixels = bytes((i * 11) % 256 for i in range(width * height * 4))
     mask = bytes(((width + 31) // 32) * 4 * height)
-    dib = struct.pack("<IiiHHIIiiII", 40, width, height * 2, 1, 32, 0, len(pixels), 0, 0, 0, 0)
+    dib = struct.pack(
+        "<IiiHHIIiiII", 40, width, height * 2, 1, 32, 0, len(pixels), 0, 0, 0, 0
+    )
     body = dib + pixels + mask
     entry = struct.pack("<BBBBHHII", width, height, 0, 0, 1, 32, len(body), 22)
     return struct.pack("<HHH", 0, 1, 1) + entry + body
@@ -120,7 +125,9 @@ def cases_data() -> list[tuple[str, bytes | None]]:
         (
             "png_text_latin1",
             png_with(
-                3, 3, [chunk(b"tEXt", KEY.encode() + b"\0" + "caf\xe9".encode("latin-1"))]
+                3,
+                3,
+                [chunk(b"tEXt", KEY.encode() + b"\0" + "caf\xe9".encode("latin-1"))],
             ),
         ),
         (
@@ -168,10 +175,19 @@ def cases_data() -> list[tuple[str, bytes | None]]:
     data += [
         ("png_truncated_in_header", whole[:20]),
         ("png_truncated_in_pixels", whole[: len(whole) // 2]),
-        ("png_zero_width", png_with(1, 1, [])[:16] + struct.pack(">II", 0, 5) + png_with(1, 1, [])[24:]),
+        (
+            "png_zero_width",
+            png_with(1, 1, [])[:16]
+            + struct.pack(">II", 0, 5)
+            + png_with(1, 1, [])[24:],
+        ),
         ("empty", b""),
         ("text", b"this is not a picture\n"),
-        ("svg", b'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20"><rect width="30" height="20" fill="red"/></svg>'),
+        (
+            "svg",
+            b'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="20">'
+            b'<rect width="30" height="20" fill="red"/></svg>',
+        ),
     ]
     jpg = qt_file(9, 6, "JPG")
     if jpg is not None:
@@ -187,7 +203,9 @@ def run() -> list[dict]:
 
     from gremlin.modules import store
 
-    formats = sorted(bytes(f).decode().lower() for f in QtGui.QImageReader.supportedImageFormats())
+    formats = sorted(
+        bytes(f).decode().lower() for f in QtGui.QImageReader.supportedImageFormats()
+    )
     cases: list[dict] = []
     with tempfile.TemporaryDirectory() as tmp:
         for index, (name, body) in enumerate(cases_data()):
@@ -215,7 +233,8 @@ def run() -> list[dict]:
                     "key": store.device_photo_key(folder),
                 }
             )
-        # A picture nobody wrote: Python never asks Qt (no file), the probe answers "none".
+        # A picture nobody wrote: Python never asks Qt (no file), the probe answers
+        # "none".
         missing = Path(tmp) / "none"
         cases.append(
             {
