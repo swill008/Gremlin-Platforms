@@ -323,27 +323,49 @@ def test_window_wait_for_devices_box(ui: Ui) -> None:
     assert ss.text_of(items, "ssmDevicesWait") == "25 s"
 
 
+def _click_first(ui: Ui, name: str) -> None:
+    """Every row has its own switch and buttons under one name: the first's."""
+    wtools.click(ui, ss.TITLE, wtools.centre(wtools.first(ss.rows(ui), name)))
+
+
+def _wake_on_a_keyboard(ui: Ui) -> None:
+    """Python's mode holds "no wake device" until one keyboard or mouse is
+    ticked on the Wake PC tab (`_hold`: `_wake` empty), before any other
+    hold but a locked PC: plug one fake keyboard (`test.plug_keyboard`) and
+    tick it."""
+    ui.program.call("test.plug_keyboard", name="Logitech G815", kinds="keyboard")
+    ss.open_window(ui)
+    ss.open_tab(ui, "ssmTabWake")
+    wtools.wait(ui, ss.TITLE, lambda r: ss.has(r, "ssmWakeTick"), "the keyboard row")
+    ss.click(ui, "ssmWakeTick")
+    ss.open_tab(ui, "ssmTabSettings")
+
+
 @pytest.mark.xfail(
-    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the hold and countdown rows read none with the fakes (the mode never holds in test mode; display_request_program is not used by the Rust mode). J3: the status rows' wording for a hold program, a full-screen "
-    "program, the idle times, a countdown, no screen saver and Windows never "
-    "needs test.set_windows and a stepped clock (W7, W12)",
+    reason="J3 (LISTEN-TRAY): the countdown rows and the two problem lines "
+    "need a mode that listens (test mode's listener never does: the rows "
+    "read 'The keyboard and mouse can't be listened to'); the hold row part "
+    "is test_a_hold_waits_and_the_hold_row_names_it. Python names no program "
+    "for a display request, so test.set_windows has no "
+    "display_request_program (SSM-LIST 2026-12-12)",
     strict=True,
 )
 def test_window_status_texts(ui: Ui) -> None:
     ss.fake_windows(
         ui,
-        display_required=True,
-        display_request_program="chrome.exe",
         screen_saver_path="C:\\Windows\\System32\\Mystify.scr",
         screen_saver_wait_s=120,
         display_off_wait_s=300,
     )
-    ss.open_window(ui)
+    _wake_on_a_keyboard(ui)
     ss.click(ui, "ssmEnabled")
     ui.program.call("test.step_clock", ms=161_000)
-    items = ss.rows(ui)
-    assert "chrome.exe" in ss.text_of(items, "ssmStatusValue_6")
-    assert "2 min 41 s" in ss.text_of(items, "ssmStatusValue_1")
+    items = wtools.wait(
+        ui,
+        ss.TITLE,
+        lambda r: "2 min 41 s" in ss.text_of(r, "ssmStatusValue_1"),
+        "the idle time",
+    )
     assert "1 min 20 s" in ss.text_of(items, "ssmStatusValue_3")
     assert "3 min 20 s" in ss.text_of(items, "ssmStatusValue_4")
     # No screen saver chosen, Windows never turns the display off.
@@ -357,12 +379,6 @@ def test_window_status_texts(ui: Ui) -> None:
     )
 
 
-@pytest.mark.xfail(
-    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the mode shows no hold in test mode. J3: the hold and keep-off cases (full-screen program in front "
-    "named, a display request, locked, keeping the displays off with the "
-    "wake count) need test.set_windows and a listening mode (W7, W12)",
-    strict=True,
-)
 @pytest.mark.parametrize(
     ("reading", "words"),
     [
@@ -371,7 +387,7 @@ def test_window_status_texts(ui: Ui) -> None:
             "full-screen program is in front (StarCitizen.exe)",
         ),
         ({"display_required": True}, "On hold: a program is keeping the display on"),
-        ({"locked": True}, ""),
+        ({"locked": True}, "the PC is locked"),
     ],
     ids=["s7_full_screen", "s15_display_flag", "s11_locked"],
 )
@@ -379,11 +395,17 @@ def test_a_hold_waits_and_the_hold_row_names_it(
     ui: Ui, reading: dict, words: str
 ) -> None:
     ss.fake_windows(ui, **reading)
-    ss.open_window(ui)
+    _wake_on_a_keyboard(ui)
     ss.click(ui, "ssmEnabled")
-    ui.program.call("test.step_clock", ms=1000)
-    items = ss.rows(ui)
-    assert words.lower() in ss.text_of(items, "ssmStatusValue_6").lower()
+    # The mode ticks once a second of real time (the test clock only moves
+    # the idle time): wait for the first tick that sees the hold.
+    ss.settle(ui, lambda s: s["hold"] != "", "the hold")
+    items = wtools.wait(
+        ui,
+        ss.TITLE,
+        lambda r: words.lower() in ss.text_of(r, "ssmStatusValue_6").lower(),
+        f"the hold row to say '{words}'",
+    )
     assert ss.mode(ui)["hold"] != ""
 
 
@@ -414,9 +436,10 @@ def test_the_two_timers_fire_in_order_each_once_and_wakes_are_counted(ui: Ui) ->
 
 
 @pytest.mark.xfail(
-    reason="J3: finding: WindowScreenSaverMode.qml:402 'QML TabBar: Binding "
-    "loop detected for property implicitWidth' is logged when the window "
-    "opens in the Rust program",
+    reason="shared QML warning; not a Rust difference: "
+    "WindowScreenSaverMode.qml:402 'QML TabBar: Binding loop detected for "
+    "property implicitWidth' comes from the QML file both programs load "
+    "(the same file in Python's program; QML is not changed here)",
     strict=True,
 )
 def test_the_window_logs_no_qml_warnings(program: Program, ui: Ui) -> None:
@@ -495,14 +518,6 @@ def test_window_devices_tab_texts(ui: Ui) -> None:
     assert not ss.has(ss.open_tab(ui, "ssmTabSettings"), "ssmRefreshDevices")
 
 
-@pytest.mark.xfail(
-    reason="J3: the column header, the rows (rate, Automatic / Manual, the "
-    "virtual note, a long name elided, not found, Remove) and one choice per "
-    "row need remembered devices and a device scan in test mode "
-    "(test.set_scans, W7); Refresh Devices is never pressed against the real "
-    "HID reads",
-    strict=True,
-)
 def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
     ss.fake_scans(
         ui,
@@ -522,30 +537,39 @@ def test_window_devices_tab_columns_rows_choices_and_remove(ui: Ui) -> None:
         lambda r: len([i for i in r if i.get("name") == "ssmDeviceRow"]) == 4,
         "four device rows",
     )
+    # The header row's labels have no names: the texts inside its box, left
+    # to right.
+    box = ss.get(items, "ssmDeviceHeader")
     header = [
         str(i.get("text"))
-        for i in items
-        if i.get("name") == "ssmDeviceHeader"
-        or (i.get("y", 0) == 0 and i.get("text") != ss.TITLE)
+        for i in sorted(items, key=lambda i: i.get("x", 0))
+        if i.get("text")
+        and i.get("name") != "ssmDeviceHeader"
+        and box["y"] <= i["y"]
+        and i["y"] + i["height"] <= box["y"] + box["height"]
+        and box["x"] <= i["x"]
+        and i["x"] + i["width"] <= box["x"] + box["width"]
     ]
-    assert ["Device", "Reports per second", "Automatic", "Manual", "Remove"] == header[
-        :5
-    ]
+    assert ["Device", "Reports per second", "Automatic", "Manual", "Remove"] == header
     names = [t for t in wtools.named_all(items, "ssmDeviceName")]
     assert len(names) == 4
     assert len(wtools.named_all(items, "ssmDeviceVirtual")) == 1
     # One choice per row: Manual on the first row clears its Automatic.
-    ss.click(ui, "ssmDeviceManual")
-    assert ss.text_of(ss.rows(ui), "ssmDevicesSummary") == "2 automatic · 1 manual"
+    _click_first(ui, "ssmDeviceManual")
+    # The summary line is on the Settings tab (virtual devices don't count).
+    settings = ss.open_tab(ui, "ssmTabSettings")
+    assert ss.text_of(settings, "ssmDevicesSummary") == "2 automatic · 1 manual"
+    ss.open_tab(ui, "ssmTabDevices")
     # Remove forgets the row.
-    ss.click(ui, "ssmDeviceRemove")
+    _click_first(ui, "ssmDeviceRemove")
     rows_now = [i for i in ss.rows(ui) if i.get("name") == "ssmDeviceRow"]
     assert len(rows_now) == 3
 
 
 @pytest.mark.xfail(
-    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the fake scan answers at once, so the Checking text is never seen. J3: Refresh Devices (a 4 s scan of the connected devices) needs "
-    "test.set_scans (W7): test mode's scan is the real HID read",
+    reason="the fake scan answers at once, so the 'Checking… (4 s)' text of "
+    "Python's 4 s scan is never seen (test.set_scans has no scan duration; "
+    "the rows after the scan are right)",
     strict=False,
 )
 def test_window_refresh_devices(ui: Ui) -> None:
@@ -618,13 +642,6 @@ def test_window_three_sections_stacked_each_with_its_button(ui: Ui) -> None:
     assert not ss.has(items, "ssmRefreshDevices") and not ss.has(items, "ssmDeviceList")
 
 
-@pytest.mark.xfail(
-    reason="SSM-FIX 2026-12-12: test.set_windows / test.set_scans now exist; still failing: the Programs list shows RustDesk.exe only (chrome.exe, an ignored row, is missing). J3: Refresh Programs / Refresh System (an elevated powercfg) and "
-    "the Ignore switch (an elevated change, refused or accepted) need fake "
-    "power requests in test mode (test.set_scans, W7); the buttons are never "
-    "pressed against the real elevation",
-    strict=True,
-)
 def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> None:
     ss.fake_scans(
         ui,
@@ -661,7 +678,10 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
     wtools.resize(ui, ss.TITLE, 760, 1200)  # the buttons sit below the first 820 px
     ss.click(ui, "ssmRefreshPrograms")
     items = wtools.wait(
-        ui, ss.TITLE, lambda r: ss.has(r, "ssmProgramName"), "the Programs list"
+        ui,
+        ss.TITLE,
+        lambda r: len(wtools.named_all(r, "ssmProgramName")) == 2,
+        "the two Programs rows",
     )
     names = [str(i.get("text")) for i in items if i.get("name") == "ssmProgramName"]
     assert names == ["RustDesk.exe", "chrome.exe"]
@@ -669,31 +689,37 @@ def test_window_refresh_programs_and_system_and_the_ignore_switch(ui: Ui) -> Non
         i.get("name") == "ssmProgramName" and i.get("text") == "claude.exe"
         for i in items
     )
-    ss.click(ui, "ssmIgnoreSwitch")
-    items = ss.rows(ui)
-    assert (
-        ss.text_of(items, "ssmProgramsMessage") == "Administrator rights were refused."
+    # Every row has the switch: the first row's (RustDesk.exe).
+    _click_first(ui, "ssmIgnoreSwitch")
+    items = wtools.wait(
+        ui,
+        ss.TITLE,
+        lambda r: ss.text_of(r, "ssmProgramsMessage")
+        == "Administrator rights were refused.",
+        "the refusal message",
     )
     ss.fake_scans(ui, set_ignored="accepted")
-    ss.click(ui, "ssmIgnoreSwitch")
-    assert ss.text_of(ss.rows(ui), "ssmProgramsMessage") == (
-        "RustDesk.exe is ignored: it no longer keeps the display on."
+    _click_first(ui, "ssmIgnoreSwitch")
+    wtools.wait(
+        ui,
+        ss.TITLE,
+        lambda r: ss.text_of(r, "ssmProgramsMessage")
+        == "RustDesk.exe is ignored: it no longer keeps the display on.",
+        "the accepted message",
     )
     ss.click(ui, "ssmRefreshSystem")
     items = wtools.wait(
-        ui, ss.TITLE, lambda r: ss.has(r, "ssmSystemList"), "the System list"
+        ui,
+        ss.TITLE,
+        lambda r: "(driver)"
+        in [str(i.get("text")) for i in r if i.get("name") == "ssmProgramKind"],
+        "the System list's driver row",
     )
     assert "(driver)" in [
         str(i.get("text")) for i in items if i.get("name") == "ssmProgramKind"
     ]
 
 
-@pytest.mark.xfail(
-    reason="J3: the helper's refusal message and Try again need a fake Device "
-    "Helper that refuses (test.set_scans / a helper fake, W7); test mode's "
-    "helper never starts and says nothing until the saved list needs it",
-    strict=True,
-)
 def test_window_helper_message_and_try_again_in_devices(ui: Ui) -> None:
     ss.fake_scans(
         ui,
@@ -702,8 +728,13 @@ def test_window_helper_message_and_try_again_in_devices(ui: Ui) -> None:
     )
     ss.open_window(ui)
     ss.click(ui, "ssmEnabled")
-    items = ss.open_tab(ui, "ssmTabDevices")
-    assert ss.text_of(items, "ssmHelperMessage") == (
+    ss.open_tab(ui, "ssmTabDevices")
+    # The helper's start is asked on a thread (refused at once in test mode).
+    items = wtools.wait(
+        ui, ss.TITLE, lambda r: ss.has(r, "ssmHelperMessage"), "the helper message"
+    )
+    # The reason follows the first sentence (here test mode's own).
+    assert ss.text_of(items, "ssmHelperMessage").startswith(
         "Devices can't be disabled: the helper isn't running"
     )
     assert ss.text_of(items, "ssmHelperTryAgain") == "Try again"
@@ -738,11 +769,9 @@ def test_window_s28_three_tabs_and_the_wake_pc_list(ui: Ui) -> None:
 
 
 @pytest.mark.xfail(
-    reason="J3: the Wake PC rows (a keyboard and a keyboard-and-mouse device, "
-    "ticked by a press, lit by movement, the highlight fading 2 s after the "
-    "last input, ticks kept after a restart) need test keyboards and mice in "
-    "the device list and their input (test.plug takes sticks only; W7) "
-    "and the stepped QML timer (W12)",
+    reason="SSM-LIST 2026-12-12: test.plug_keyboard exists now; still needs "
+    "test.send_wake_press (a press or movement from a fake keyboard) and the "
+    "stepped QML timer for the 2 s highlight (W7, W12)",
     strict=True,
 )
 def test_window_s30_s33_a_press_ticks_movement_lights_and_the_highlight_fades(
