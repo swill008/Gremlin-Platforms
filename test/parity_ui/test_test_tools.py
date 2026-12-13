@@ -76,7 +76,6 @@ def test_a_file_dialog_takes_the_queued_answer_or_is_cancelled(
         time.sleep(0.1)
 
 
-@TEST_TOOLS
 def test_answer_dialog_refuses_a_short_path_or_both(program: Program) -> None:
     for args in ({"path": "short.xml"}, {"path": "C:/x.xml", "cancel": True}, {}):
         with pytest.raises(ctl.CallError) as info:
