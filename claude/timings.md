@@ -2656,3 +2656,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | SENS-UI-SPEC follow-ups: S155 space rules (D-SENS-SPACE), S168 Response Curve editor fit, Stick Position heading + Stick/Output rows; fu21-sensuispec 180cb09a8 | spec (Sonnet) | 3-6 min | ~4 min | 15:20-15:24 |
 | 2026-12-13 | SENS-UI: tooltips + commit; Sensitivity redesign, Copy, space fixes, RC editor fit; fu21-sensui 30a323221; found test_device_library_DD_menus.py ReferenceError (_needsDevice, StatusCard.qml, from DC); its --changed run started an unplanned cargo test on C: (deleted after; 935 pass) | agent redesign (Opus) | - | ~10 min | 15:35-15:45 |
 | 2026-12-13 | SENS-UI-SPEC: helper notes as tooltips in S155; fu21-sensuispec b396246dc | spec (Sonnet) | 3-5 min | 2 min | 15:34-15:36 |
+| 2026-12-13 | DC fix: test harness for the card menu did not carry the two new helper functions (not a program bug); harness + guard pin; fu21-dc 10d110c47 | agent test fix (Sonnet) | 5-10 min | <1 min | 15:48 |
+| 2026-12-13 | SENS-MAP: redesign map lines on 05, 01, 14, glossary 2 words; fu21-sensmap bc8f61cfe | agent docs (Sonnet) | 3-8 min | ~3 min | 15:36-15:39 |
