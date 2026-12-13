@@ -31,3 +31,4 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - [2026-12-12-j3-smoke-results.md](2026-12-12-j3-smoke-results.md) — J3-SMOKE on fu21-j3: 2 of 6 checks pass, the rest blocked by TMP-83 (profile.load failed, Run not built)
 - [2026-12-13-j3-smoke2-results.md](2026-12-13-j3-smoke2-results.md) — J3-SMOKE2 on fu21-j3: 6 of 6 pass; findings A-E (A fixed, B/C/D match Python, E offscreen fonts)
 - [2026-12-13-open-gaps-recount.md](2026-12-13-open-gaps-recount.md) — the map README Gaps column recounted under the new rule (open gaps only, one per named gap ID): 134, the IDs per page
+- [rust-port-coverage-map.md](rust-port-coverage-map.md) — Python-to-Rust coverage map for the J3 checkpoint: one row per Python program file (268) with Rust owner, status, parity proof and open items; summary of the not-ported gaps and files with no parity proof; guard-test outline (2026-12-13, COVERAGE-MAP)
