@@ -2532,3 +2532,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | F-DIALOGS: refused save -> error box (store_env + modules_world), start-up LD/OSC warnings told once; fu21-fdialogs ac92e29cc | agent write-only (Sonnet) | 10-20 min | 2 min | 09:25-09:27 |
 | 2026-12-13 | F-CRASH: crash.log panic hook + crash dump installed after logs open; tray state reader set; fu21-fcrash eec863f97 | agent write-only (Sonnet) | 10-15 min | 2 min | 09:25-09:27 |
 | 2026-12-13 | F-EXPORT: ProgramWires key_layout + osc_target_name (exports keep keyboard conditions, Send OSC names); fu21-fexport 9bad94d88 | agent write-only (Sonnet) | 3-10 min | 2 min | 09:25-09:27 |
+| 2026-12-13 | WALK-C: behaviour walk pages 07-13 (~52 PASS, 3 FAIL: Export hang, Insert>Shape freeze, refused-save text; 8 UNCLEAR; ~330 not testable: OSC off in test mode) | audit agent (Sonnet) | no data; guess 30-60 min | 21 min | 09:06-09:27 |
