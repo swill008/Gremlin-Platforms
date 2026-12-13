@@ -2644,3 +2644,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | DC: disconnected cards (setting display/status/show-disconnected, greyed Not connected cards from module folders, tick box after Compact view, menu with Sensitivity… and greyed items, Help) + 8 tests, goldens; fu21-dc 218b9ebc9 | agent feature (Sonnet), write-only | 5-15 min | 9 min | 14:17-14:26 |
 | 2026-12-13 | SENS follow-up: unsaved-edits mark (italics + "edited", key line), 2 tests; fu21-sens 50327c6bf | agent fix (Opus) | 3-8 min | ~1 min | 14:24-14:25 |
 | 2026-12-13 | DC follow-up: layout items usable on unplugged cards, Show disconnected a Home Undo step, 1 new test, Help; fu21-dc b77795531 | agent fix (Sonnet) | 3-8 min | ~1 min | 14:27-14:28 |
+| 2026-12-13 | NF2-MAP: SENS and DC map lines on pages 03, 05, 14 (settings 154); fu21-nf2map cbdc683df | agent docs (Sonnet) | 3-8 min | 3 min | 14:27-14:30 |
