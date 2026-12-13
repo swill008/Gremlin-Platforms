@@ -148,7 +148,8 @@ impl DriversBackend for Fake {
         Ok(self.busy.lock().unwrap().clone())
     }
     fn launch(&self, file: &str, params: &str) -> Result<Box<dyn Process>, LaunchError> {
-        if let Some(e) = self.launch_error.lock().unwrap().clone() {
+        let launch_error = self.launch_error.lock().unwrap().clone();
+        if let Some(e) = launch_error {
             return Err(e);
         }
         self.launched

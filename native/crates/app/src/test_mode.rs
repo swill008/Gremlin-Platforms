@@ -1120,7 +1120,8 @@ impl Engine {
             logical_has: Some(&logical_has),
             macro_problems: Some(&macro_problems),
         };
-        if let Some(profile) = lock(&self.state).profile.clone() {
+        let profile = lock(&self.state).profile.clone();
+        if let Some(profile) = profile {
             out.extend(rules::profile(
                 &profile,
                 &std::collections::HashSet::new(),
@@ -4450,7 +4451,7 @@ pub(crate) mod tests {
     /// code nothing was sent to the hub: the sinks only logged.
     #[test]
     fn the_module_layers_notices_and_the_programs_triggers_go_through_the_hub() {
-        use gremlin_core::notices::{Delivery, Notice as HubNotice, NoticeHub, Origin, Topic};
+        use gremlin_core::notices::{Delivery, Notice as HubNotice, Origin, Topic};
         let (runtime, engine, dir, hub) = runtime_engine_with_hub("hub-notices");
         let seen: Arc<Mutex<Vec<String>>> = Arc::default();
         for topic in [
@@ -4465,12 +4466,7 @@ pub(crate) mod tests {
                 Arc::new(move |n: &HubNotice| lock(&seen).push(format!("{n:?}"))),
             );
         }
-        let sent = |what: &str| {
-            lock(&seen)
-                .iter()
-                .filter(|n| n.contains(what))
-                .count()
-        };
+        let sent = |what: &str| lock(&seen).iter().filter(|n| n.contains(what)).count();
         for topic in [
             Topic::ConfigChanged,
             Topic::ProfileChanged,
@@ -4589,11 +4585,17 @@ pub(crate) mod tests {
             .unwrap();
         assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
         press_key(&engine, true);
-        assert!(button_on(&engine), "a press during the Run switches the button on");
+        assert!(
+            button_on(&engine),
+            "a press during the Run switches the button on"
+        );
         assert!(key_on(&engine), "and the key");
         assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
         press_key(&engine, false);
-        assert!(button_on(&engine) && key_on(&engine), "a release switches nothing");
+        assert!(
+            button_on(&engine) && key_on(&engine),
+            "a release switches nothing"
+        );
         assert!(engine.deliver(stick, INPUT_BUTTON, 1, 1));
         assert!(!button_on(&engine), "the next press switches it off");
         assert!(engine.deliver(stick, INPUT_BUTTON, 1, 0));
@@ -4663,14 +4665,20 @@ pub(crate) mod tests {
         })
         .unwrap();
         socket.send_to(&bytes, ("127.0.0.1", port)).unwrap();
-        let deadline = std::time::Instant::now() + Duration::from_secs(5);
-        while engine.osc_manager.shared().traffic().recent().is_empty()
-            && std::time::Instant::now() < deadline
-        {
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        assert!(
+            eventually(&engine, || !engine
+                .osc_manager
+                .shared()
+                .traffic()
+                .recent()
+                .is_empty()),
+            "the packet reached the Monitor's receive path"
+        );
         let seen = engine.osc_manager.shared().traffic().recent();
-        assert_eq!(seen.first().map(|e| e.address.clone()), Some("/loop/test".to_owned()));
+        assert_eq!(
+            seen.first().map(|e| e.address.clone()),
+            Some("/loop/test".to_owned())
+        );
         let off = api.dispatch("test.osc_loopback", Some(&json!({"on": false})));
         assert_eq!(off["result"], json!({}), "{off}");
         assert!(!engine.osc_manager.is_open(), "off closes the port");

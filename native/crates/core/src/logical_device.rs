@@ -327,7 +327,8 @@ impl LogicalDeviceRows {
 
     /// Program end: the notice stops listening.
     pub fn close(&self) {
-        if let Some(id) = lock(&self.listening).take() {
+        let listening = lock(&self.listening).take();
+        if let Some(id) = listening {
             self.hub.unsubscribe(id);
         }
     }

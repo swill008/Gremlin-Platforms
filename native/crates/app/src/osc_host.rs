@@ -626,6 +626,7 @@ impl AppOscHost {
     }
 
     /// The hub an error to show goes to (`ui_signal.showError`, osc.py:755, 1026).
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
     pub fn set_notices(&self, notices: Arc<dyn NoticeHub>) {
         *lock(&self.notices) = Some(notices);
     }

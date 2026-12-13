@@ -292,11 +292,7 @@ fn every_role_of_every_setting_is_what_python_answered() {
             case["full_title"],
             "{key:?}"
         );
-        assert_eq!(
-            json!(layout::row_name(&key)),
-            case["title"],
-            "{key:?}"
-        );
+        assert_eq!(json!(layout::row_name(&key)), case["title"], "{key:?}");
     }
     assert!(checked > 200, "{checked}");
 }

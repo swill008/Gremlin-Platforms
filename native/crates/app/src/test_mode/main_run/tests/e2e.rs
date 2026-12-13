@@ -49,7 +49,8 @@ struct FakeBackend {
 
 impl BackendCalls for FakeBackend {
     fn call(&self, name: &str, args: &Value) {
-        if let Some((waits, mark)) = lock(&self.armed).clone() {
+        let armed = lock(&self.armed).clone();
+        if let Some((waits, mark)) = armed {
             let answered = match name {
                 "on_run_started" => waits.wait_started(mark, Duration::ZERO).is_some(),
                 "on_run_stopped" => waits.wait_stopped(mark, Duration::ZERO),

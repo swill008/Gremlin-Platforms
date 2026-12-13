@@ -618,7 +618,10 @@ pub(crate) fn add_library_source(
     library: Arc<gremlin_core::library::Library>,
     facts: Arc<dyn IndexFacts>,
 ) -> Option<gremlin_core::threads::ThreadHandle> {
-    index.register_source("Device Library", search_index::library_source(library, facts));
+    index.register_source(
+        "Device Library",
+        search_index::library_source(library, facts),
+    );
     index.refresh_sources()
 }
 

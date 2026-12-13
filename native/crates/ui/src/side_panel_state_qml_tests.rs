@@ -50,8 +50,12 @@ impl Drop for Dir {
 /// The editor's `restoreSides` and the panel's `shownWidth`, cut from the real QML sources.
 fn cut(src: &str, start: &str, end: &str) -> String {
     let src = src.replace("\r\n", "\n");
-    let from = src.find(start).unwrap_or_else(|| panic!("{start} is in the QML source"));
-    let len = src[from..].find(end).unwrap_or_else(|| panic!("{start} ends"));
+    let from = src
+        .find(start)
+        .unwrap_or_else(|| panic!("{start} is in the QML source"));
+    let len = src[from..]
+        .find(end)
+        .unwrap_or_else(|| panic!("{start} ends"));
     src[from..from + len + end.len()].replace("Style.", "stub.")
 }
 
@@ -121,7 +125,9 @@ QtObject {
     }
 }
 "#;
-    tpl.replace("SHOWN", &shown).replace("RESTORE", &restore).replace("SEED", seed)
+    tpl.replace("SHOWN", &shown)
+        .replace("RESTORE", &restore)
+        .replace("SEED", seed)
 }
 
 const NAME: &str = "side_panel_state_qml_tests::side_panel_state_reaches_qml_as_python_returned_it";
@@ -177,8 +183,7 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
     // own width and draw it (the old source made it NaN and the drawer stayed folded).
     let got = qml_check(&side_qml(""), &[]);
     assert_eq!(
-        got,
-        "chips=260,260,true,false,false | layers=260,260,true,false,false",
+        got, "chips=260,260,true,false,false | layers=260,260,true,false,false",
         "no host: a finite width, the panel's own"
     );
 
@@ -195,8 +200,7 @@ fn side_panel_state_reaches_qml_as_python_returned_it() {
         _opts.setSidePanelState("layers", {width: 800 / 2, open: true})"#;
     let got = qml_check(&side_qml(seed), &[]);
     assert_eq!(
-        got,
-        "chips=333,333,true,false,false | layers=400,400,true,false,true",
+        got, "chips=333,333,true,false,false | layers=400,400,true,false,true",
         "host installed: the saved widths"
     );
 }

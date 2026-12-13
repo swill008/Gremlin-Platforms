@@ -12,7 +12,9 @@ fn src(text: &str) -> String {
 
 /// The text from `start` to the end of the line that holds `end` after it.
 fn block<'a>(text: &'a str, start: &str, len: usize) -> &'a str {
-    let from = text.find(start).unwrap_or_else(|| panic!("{start} is in the source"));
+    let from = text
+        .find(start)
+        .unwrap_or_else(|| panic!("{start} is in the source"));
     &text[from..(from + len).min(text.len())]
 }
 
@@ -22,7 +24,10 @@ fn screen_saver_tabs_do_not_feed_their_width_to_the_layout() {
     // on the width the layout gives from that same implicitWidth.
     let qml = src(include_str!("../../../../qml/WindowScreenSaverMode.qml"));
     let tabs = block(&qml, "objectName: \"ssmTabs\"", 400);
-    assert!(tabs.contains("width: _tabs.width / 3"), "the tabs are a third each");
+    assert!(
+        tabs.contains("width: _tabs.width / 3"),
+        "the tabs are a third each"
+    );
     assert!(
         tabs.contains("Layout.preferredWidth: 0"),
         "the layout must not read the bar's implicitWidth: {tabs}"
@@ -33,7 +38,9 @@ fn screen_saver_tabs_do_not_feed_their_width_to_the_layout() {
 fn editor_keys_here_is_kept_not_bound() {
     // K2: `keysHere` was a binding on the other windows' focus that looped with the Shortcut
     // items it enables; now a plain property refreshed when those inputs change.
-    let qml = src(include_str!("../../../../qml/DialogDeviceMappingEditor.qml"));
+    let qml = src(include_str!(
+        "../../../../qml/DialogDeviceMappingEditor.qml"
+    ));
     assert!(
         !qml.contains("readonly property bool keysHere:"),
         "keysHere must not be a binding"
@@ -41,7 +48,10 @@ fn editor_keys_here_is_kept_not_bound() {
     assert!(qml.contains("property bool keysHere: true"));
     assert!(qml.contains("function refreshKeysHere()"));
     for target in ["target: _shortcutsWin\n", "target: _optionsWin\n"] {
-        assert!(qml.contains(target), "{target} refreshes keysHere on visible");
+        assert!(
+            qml.contains(target),
+            "{target} refreshes keysHere on visible"
+        );
     }
     assert!(qml.contains("target: _shortcutsWin.contentItem"));
     assert!(qml.contains("target: _optionsWin.contentItem"));
@@ -51,8 +61,12 @@ fn editor_keys_here_is_kept_not_bound() {
 fn pool_filter_row_stays_inside_the_panel() {
     // The filter box was 278 wide in a 260 panel; its row is capped at the panel's inside
     // (panel width less its 8 and 10 margins).
-    let qml = src(include_str!("../../../../qml/DialogDeviceMappingEditor.qml"));
-    let at = qml.find("objectName: \"poolFilter\"").expect("the pool filter is in the source");
+    let qml = src(include_str!(
+        "../../../../qml/DialogDeviceMappingEditor.qml"
+    ));
+    let at = qml
+        .find("objectName: \"poolFilter\"")
+        .expect("the pool filter is in the source");
     let before = &qml[at.saturating_sub(400)..at];
     assert!(
         before.contains("Layout.maximumWidth: Math.max(0, _poolFloat.width - Style.dp(18))"),

@@ -77,7 +77,7 @@ pub(crate) struct ProgramOwners {
     pub(crate) key_layout: Arc<dyn KeyLayout + Send + Sync>,
     /// What reading the Logical Device and OSC files at start-up warned of, told once when
     /// the window is up (`Backend.__init__`'s `QTimer.singleShot(0, _tell_load_warnings)`).
-    start_warnings: Mutex<Option<(Vec<String>, Vec<String>)>>,
+    pub(crate) start_warnings: Mutex<Option<(Vec<String>, Vec<String>)>>,
 }
 
 static PROGRAM: std::sync::OnceLock<Arc<ProgramOwners>> = std::sync::OnceLock::new();

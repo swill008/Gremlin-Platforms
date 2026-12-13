@@ -57,7 +57,8 @@ impl Files {
     }
 
     fn read_failure(&self) -> OscResult<()> {
-        match lock(&self.read_fails).clone() {
+        let fails = lock(&self.read_fails).clone();
+        match fails {
             Some(error) => Err(error),
             None => Ok(()),
         }

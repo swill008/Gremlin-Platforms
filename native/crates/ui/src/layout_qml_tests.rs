@@ -19,8 +19,12 @@ use crate::profile_qml_model::qml_check;
 /// (`Style.` becomes `stub.`).
 fn block(src: &str, anchor: &str, open: &str) -> String {
     let src = src.replace("\r\n", "\n");
-    let at = src.find(anchor).unwrap_or_else(|| panic!("{anchor} is in the QML source"));
-    let from = src[..at].rfind(open).unwrap_or_else(|| panic!("{open} starts before it"));
+    let at = src
+        .find(anchor)
+        .unwrap_or_else(|| panic!("{anchor} is in the QML source"));
+    let from = src[..at]
+        .rfind(open)
+        .unwrap_or_else(|| panic!("{open} starts before it"));
     let mut depth = 0usize;
     for (i, c) in src[from..].char_indices() {
         match c {
@@ -85,7 +89,9 @@ STUB
     }
 }
 "#;
-    tpl.replace("WIDTH", &width.to_string()).replace("STUB", STUB).replace("NOTE", &note)
+    tpl.replace("WIDTH", &width.to_string())
+        .replace("STUB", STUB)
+        .replace("NOTE", &note)
 }
 
 /// The Device Library footer row, cut from the real source, in an item `width` wide, with a
@@ -146,15 +152,22 @@ STUB
     }
 }
 "#;
-    tpl.replace("WIDTH", &width.to_string()).replace("STUB", STUB).replace("ROW", &row)
+    tpl.replace("WIDTH", &width.to_string())
+        .replace("STUB", STUB)
+        .replace("ROW", &row)
 }
 
 /// `item:<right edge>` and `folder:<right edge>` entries, read back.
 fn edges(got: &str) -> Vec<(String, f64)> {
     got.split(',')
         .map(|e| {
-            let (name, edge) = e.split_once(':').unwrap_or_else(|| panic!("an entry: {got}"));
-            (name.to_owned(), edge.parse().unwrap_or_else(|_| panic!("a number: {got}")))
+            let (name, edge) = e
+                .split_once(':')
+                .unwrap_or_else(|| panic!("an entry: {got}"));
+            (
+                name.to_owned(),
+                edge.parse().unwrap_or_else(|_| panic!("a number: {got}")),
+            )
         })
         .collect()
 }
@@ -211,29 +224,56 @@ fn narrow_rows_stay_inside_the_window() {
     // Finding 5: in a 500 wide row the note ends inside it (old source: it kept its full width
     // and ended past the edge), is not squeezed to nothing, and with room keeps its full text.
     let narrow = qml_check(&find_bar_qml(500), &[]);
-    let v: Vec<f64> = narrow.split(',').map(|s| s.parse().expect("a number")).collect();
-    assert!(v[0] <= 500.5, "narrow row: the note ends at {} of 500 ({narrow})", v[0]);
-    assert!(v[1] >= 40.0, "narrow row: the note keeps some width ({narrow})");
+    let v: Vec<f64> = narrow
+        .split(',')
+        .map(|s| s.parse().expect("a number"))
+        .collect();
+    assert!(
+        v[0] <= 500.5,
+        "narrow row: the note ends at {} of 500 ({narrow})",
+        v[0]
+    );
+    assert!(
+        v[1] >= 40.0,
+        "narrow row: the note keeps some width ({narrow})"
+    );
     let wide = qml_check(&find_bar_qml(1500), &[]);
-    let v: Vec<f64> = wide.split(',').map(|s| s.parse().expect("a number")).collect();
-    assert!(v[0] <= 1500.5, "wide row: the note ends at {} ({wide})", v[0]);
-    assert!((v[1] - v[2]).abs() < 1.0, "wide row: the note shows its full text ({wide})");
+    let v: Vec<f64> = wide
+        .split(',')
+        .map(|s| s.parse().expect("a number"))
+        .collect();
+    assert!(
+        v[0] <= 1500.5,
+        "wide row: the note ends at {} ({wide})",
+        v[0]
+    );
+    assert!(
+        (v[1] - v[2]).abs() < 1.0,
+        "wide row: the note shows its full text ({wide})"
+    );
 
     // Finding 3: in a 760 wide footer every shown child ends inside the right margin (12), and
     // the folder text reaches to it. Old source: the status and last-change bar kept their
     // full width and the folder ended at 563 + 380 = 943.
     let got = qml_check(&footer_qml(760), &[]);
     for (name, edge) in edges(&got) {
-        assert!(edge <= 760.0 - 12.0 + 0.5, "footer: {name} ends at {edge} of 760 ({got})");
+        assert!(
+            edge <= 760.0 - 12.0 + 0.5,
+            "footer: {name} ends at {edge} of 760 ({got})"
+        );
     }
     assert!(
-        edges(&got).iter().any(|(n, e)| n == "folder" && *e >= 760.0 - 12.0 - 1.0),
+        edges(&got)
+            .iter()
+            .any(|(n, e)| n == "folder" && *e >= 760.0 - 12.0 - 1.0),
         "footer: the folder text reaches the right margin ({got})"
     );
     // With room (1600) nothing is shortened and the folder is still at the right edge.
     let got = qml_check(&footer_qml(1600), &[]);
     assert!(
-        edges(&got).iter().any(|(n, e)| n == "folder" && *e >= 1600.0 - 12.0 - 1.0),
+        edges(&got)
+            .iter()
+            .any(|(n, e)| n == "folder" && *e >= 1600.0 - 12.0 - 1.0),
         "wide footer: the folder at the right edge ({got})"
     );
 }

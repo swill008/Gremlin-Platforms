@@ -4343,7 +4343,10 @@ mod tests {
         table.set(&button(2, true));
         assert!(on(&table), "a press switches it on");
         table.set(&button(2, true));
-        assert!(on(&table), "a press with no release before it is not a new press");
+        assert!(
+            on(&table),
+            "a press with no release before it is not a new press"
+        );
         table.set(&button(2, false));
         assert!(on(&table), "a release switches nothing");
         table.set(&button(2, true));

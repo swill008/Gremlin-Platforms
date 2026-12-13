@@ -285,7 +285,8 @@ impl Watchdog {
     /// Stops the thread, waiting at most [`STOP_LIMIT`].
     pub fn stop(&self) {
         self.shared.stop.set();
-        if let Some(handle) = lock(&self.thread).take() {
+        let thread = lock(&self.thread).take();
+        if let Some(handle) = thread {
             handle.wait(STOP_LIMIT);
         }
     }

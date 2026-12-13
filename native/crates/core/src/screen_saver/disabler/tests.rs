@@ -111,7 +111,8 @@ impl HelperListener for FakeListener {
         if let Some(e) = &self.always {
             return Err(e.clone());
         }
-        if let Some(e) = lock(&self.errors).pop_front() {
+        let queued = lock(&self.errors).pop_front();
+        if let Some(e) = queued {
             return Err(e);
         }
         if !self.delay.is_zero() {

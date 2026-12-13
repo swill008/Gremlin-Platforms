@@ -50,14 +50,7 @@ pub mod qobject {
         /// Emits the signal `name` of the QObject at `address` at once.
         #[cxx_name = "gremlin_ui_editor_emit"]
         fn editor_emit(address: usize, name: &QString);
-        /// Emits the signal `name` of the QObject at `address` from the event loop's next turn (what
-/// Python's `QMetaObject.invokeMethod(model, "cantSendTextChanged")` and a signal-to-signal
-/// connection did; `invoke` skips signals).
-pub fn emit_signal(address: usize, name: &str) {
-    qobject::editor_later(address, 0, &QString::from(name));
-}
-
-/// Deletes the QObject at `address` once control is back in the event loop.
+        /// Deletes the QObject at `address` once control is back in the event loop.
         #[cxx_name = "gremlin_ui_editor_delete_later"]
         fn editor_delete_later(address: usize);
         /// The same with one `double` argument.
@@ -4117,6 +4110,13 @@ pub fn int_property(address: usize, name: &str) -> Option<i32> {
 /// Deletes the QObject at `address` once control is back in the event loop.
 pub fn delete_later(address: usize) {
     qobject::editor_delete_later(address);
+}
+
+/// Emits the signal `name` of the QObject at `address` from the event loop's next turn (what
+/// Python's `QMetaObject.invokeMethod(model, "cantSendTextChanged")` and a signal-to-signal
+/// connection did; `invoke` skips signals).
+pub fn emit_signal(address: usize, name: &str) {
+    qobject::editor_later(address, 0, &QString::from(name));
 }
 
 /// `gremlin_ui.editor_invoke`: a Rust editor's slot called from Python. None: the object

@@ -299,7 +299,8 @@ impl Part for OscListenPart {
 
     /// `close_always()` at quit: the port closes unless something else still holds it.
     fn stop(&self, _limit: Duration) -> Result<(), String> {
-        for id in std::mem::take(&mut *lock(&self.subscriptions)) {
+        let subscriptions = std::mem::take(&mut *lock(&self.subscriptions));
+        for id in subscriptions {
             self.hub.unsubscribe(id);
         }
         self.manager.close_always();

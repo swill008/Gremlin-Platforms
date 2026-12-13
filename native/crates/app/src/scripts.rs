@@ -683,7 +683,8 @@ fn script_event(event: &Event) -> ScriptEvent {
 impl ScriptRun {
     /// Hands what the callbacks asked for to the wiring.
     fn flush(&self, ctx: &mut ActionContext<'_>) {
-        for request in std::mem::take(&mut *lock(&self.requests)) {
+        let requests = std::mem::take(&mut *lock(&self.requests));
+        for request in requests {
             ctx.request(request);
         }
         let ops = std::mem::take(&mut *lock(&self.macro_ops));

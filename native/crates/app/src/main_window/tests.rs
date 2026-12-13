@@ -202,7 +202,11 @@ fn a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavio
             told.fetch_add(1, Ordering::SeqCst);
         })
     };
-    wire_device_change(Some(&engine), Arc::clone(&main) as Arc<dyn MainThread>, change);
+    wire_device_change(
+        Some(&engine),
+        Arc::clone(&main) as Arc<dyn MainThread>,
+        change,
+    );
     // Waits (real time: the hot-plug's 0.2 s timer, bounded) for the window to be told, then
     // gives each change to the Backend's rule as `main_backend::device_change` does.
     let device_changed = |before: usize| {

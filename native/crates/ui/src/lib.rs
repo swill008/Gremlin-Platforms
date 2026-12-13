@@ -286,8 +286,12 @@ pub mod osc_setup_link_model;
 #[cfg(feature = "qt_base")]
 pub mod output_devices_model; // MH-OUTDEV
                               // QML-TYPES: DeviceNames, OscDeviceManagementModel, OscBulkCapture
+#[cfg(all(test, feature = "qt_base"))]
+mod config_group_heading_qml_tests;
 #[cfg(feature = "qt_base")]
 pub mod device_names_model;
+#[cfg(all(test, feature = "qt_base"))]
+mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 #[cfg(feature = "qt_base")]
 pub mod osc_device_model_qt;
 pub mod osc_model_host;
@@ -297,14 +301,10 @@ pub mod program_types;
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
-#[cfg(test)]
-mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources
-#[cfg(all(test, feature = "qt_base"))]
-mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 #[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
-#[cfg(all(test, feature = "qt_base"))]
-mod config_group_heading_qml_tests; // F-UI17: Options group headings keep their capitals
+#[cfg(test)]
+mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter overflow, pinned in the QML sources // F-UI17: Options group headings keep their capitals
 
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]

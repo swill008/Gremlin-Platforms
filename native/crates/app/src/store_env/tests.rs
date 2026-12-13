@@ -64,8 +64,14 @@ fn a_burst_of_saves_says_module_files_changed_once_on_the_main_thread() {
 #[test]
 fn a_refused_save_shows_the_error_box_on_the_main_thread() {
     let (env, main, hub, _) = env();
-    env.report_refused("Nothing was saved: the module file is damaged.", "C:/Mods/m.json");
-    assert!(hub.0.lock().unwrap().is_empty(), "nothing before the main thread's turn");
+    env.report_refused(
+        "Nothing was saved: the module file is damaged.",
+        "C:/Mods/m.json",
+    );
+    assert!(
+        hub.0.lock().unwrap().is_empty(),
+        "nothing before the main thread's turn"
+    );
     assert_eq!(main.run_pending(), 1);
     assert_eq!(*hub.0.lock().unwrap(), ["showError"]);
 }

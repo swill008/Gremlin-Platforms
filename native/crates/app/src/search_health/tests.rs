@@ -307,6 +307,9 @@ fn the_profile_env_gives_a_new_actions_firsts_from_the_creation_owners() {
         fn logical_first(&self, _: InputType) -> Option<(i64, String)> {
             Some((2, "u2".to_owned()))
         }
+        fn ensure_logical(&self, _: InputType) -> Option<(i64, String)> {
+            Some((2, "u2".to_owned()))
+        }
         fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
             Some((1, Some(3)))
         }
@@ -715,8 +718,13 @@ fn the_search_index_finds_a_device_library_setups_bindings() {
     )
     .expect("the sources are read again");
     assert!(refresh.wait(Duration::from_secs(10)));
-    assert!(in_library(&index) > 0, "the saved setup's bindings are rows");
+    assert!(
+        in_library(&index) > 0,
+        "the saved setup's bindings are rows"
+    );
     stop();
+    w.finish();
+}
 
 /// Options > Action defaults reach a new action: the program's env reads the four saved
 /// numbers (a new Axis Delta, Double Tap, Tempo and Smart Toggle ignored them before).

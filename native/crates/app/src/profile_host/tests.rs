@@ -1200,25 +1200,30 @@ fn a_profile_world_left_damaged_fails_at_its_end() {
         let root = model.add_binding(&key);
         model.delete_action(&root);
     });
+}
 
-    /// 05 (Map to Logical Device create): a new Map to Logical Device asks the program to make
-    /// the Logical Device's control of its type first (a key drives a button); no other action
-    /// type does. The old host never asked, so an empty Logical Device got no control.
-    #[test]
-    fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
-        let w = world("ensure-logical", 0);
-        w.host
-            .create_action("map-to-logical-device", InputType::JoystickAxis, None, false)
-            .unwrap();
-        w.host
-            .create_action("map-to-logical-device", InputType::Keyboard, None, false)
-            .unwrap();
-        w.host
-            .create_action("play-sound", InputType::JoystickButton, None, false)
-            .unwrap();
-        assert_eq!(
-            *lock(&w.env.ensured),
-            [InputType::JoystickAxis, InputType::JoystickButton]
-        );
-    }
+/// 05 (Map to Logical Device create): a new Map to Logical Device asks the program to make
+/// the Logical Device's control of its type first (a key drives a button); no other action
+/// type does. The old host never asked, so an empty Logical Device got no control.
+#[test]
+fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
+    let w = world("ensure-logical", 0);
+    w.host
+        .create_action(
+            "map-to-logical-device",
+            InputType::JoystickAxis,
+            None,
+            false,
+        )
+        .unwrap();
+    w.host
+        .create_action("map-to-logical-device", InputType::Keyboard, None, false)
+        .unwrap();
+    w.host
+        .create_action("play-sound", InputType::JoystickButton, None, false)
+        .unwrap();
+    assert_eq!(
+        *lock(&w.env.ensured),
+        [InputType::JoystickAxis, InputType::JoystickButton]
+    );
 }

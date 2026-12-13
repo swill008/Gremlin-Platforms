@@ -174,9 +174,9 @@ mod tester_wiring; // J3: the Input Tester's link and the HidHide watch over the
 #[cfg(feature = "qt")]
 mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 #[cfg(feature = "qt")]
-mod trace_targets; // J3: what the Trace tab reads from the program
-#[cfg(feature = "qt")]
 mod trace_program; // J3 LOG: the trace's Program snapshot section (01 S146-S150)
+#[cfg(feature = "qt")]
+mod trace_targets; // J3: what the Trace tab reads from the program
 mod trace_watch_env;
 #[cfg_attr(
     not(feature = "qt"),

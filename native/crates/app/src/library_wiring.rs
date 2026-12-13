@@ -228,11 +228,25 @@ impl PackWorld for ProgramWorld {
 
 /// What the wires read outside the profile: the vJoy output modules' claims and the program's
 /// Logical Device and OSC rows.
-struct ProgramWires {
+pub(crate) struct ProgramWires {
     engine: Weak<Engine>,
     owners: Arc<ProgramOwners>,
     /// OSC's module file owner (`osc_device_file.read_targets()`), for the Send OSC names.
     osc_files: Arc<dyn OscFilesOwner>,
+}
+
+impl ProgramWires {
+    pub(crate) fn new(
+        engine: &Arc<Engine>,
+        owners: Arc<ProgramOwners>,
+        osc_files: Arc<dyn OscFilesOwner>,
+    ) -> Self {
+        Self {
+            engine: Arc::downgrade(engine),
+            owners,
+            osc_files,
+        }
+    }
 }
 
 impl WireEnv for ProgramWires {
@@ -321,8 +335,7 @@ impl ProgramOutside {
         version: String,
         clock: Arc<dyn Clock>,
         aliases: Arc<DeviceAliases>,
-        owners: Arc<ProgramOwners>,
-        osc_files: Arc<dyn OscFilesOwner>,
+        wires: ProgramWires,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
@@ -331,12 +344,8 @@ impl ProgramOutside {
             version,
             clock,
             aliases,
-            world: ProgramWorld::new(engine, engine.xbox_bus(), Arc::clone(&owners)),
-            wires: ProgramWires {
-                engine: Arc::downgrade(engine),
-                owners,
-                osc_files,
-            },
+            world: ProgramWorld::new(engine, engine.xbox_bus(), Arc::clone(&wires.owners)),
+            wires,
         }
     }
 
@@ -734,8 +743,11 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         parts.version,
         Arc::clone(&parts.clock),
         Arc::clone(&parts.aliases),
-        Arc::clone(&parts.owners),
-        Arc::clone(&parts.osc_files),
+        ProgramWires::new(
+            parts.engine,
+            Arc::clone(&parts.owners),
+            Arc::clone(&parts.osc_files),
+        ),
     ));
     let store = Arc::new(LibraryStore::new(
         parts.modules.clone(),

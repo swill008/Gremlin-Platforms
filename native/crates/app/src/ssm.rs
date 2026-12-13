@@ -148,7 +148,8 @@ impl MainTimer for MainTick {
     }
 
     fn cancel(&self) {
-        if let Some(timer) = lock(&self.timer).take() {
+        let timer = lock(&self.timer).take();
+        if let Some(timer) = timer {
             timer.cancel();
         }
     }

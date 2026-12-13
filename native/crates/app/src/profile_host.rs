@@ -339,12 +339,15 @@ struct Slots {
     restored: Option<ProfileModel>,
 }
 
+/// The devices (name, id) lent out, by owner (innermost last).
+type LentDevices = Vec<(usize, Vec<(String, String)>)>;
+
 thread_local! {
     /// The open profile's devices (name, id) while this thread has it lent out, by owner
     /// (innermost last): the module store reads them from inside a lend (Export Device's plan
     /// and Import's target match ask `known_devices`), and taking `slots` again on the
     /// thread that holds it waited forever (F-EXPORTHANG: Export Device froze the program).
-    static LENT: RefCell<Vec<(usize, Vec<(String, String)>)>> = const { RefCell::new(Vec::new()) };
+    static LENT: RefCell<LentDevices> = const { RefCell::new(Vec::new()) };
 }
 
 /// `current_profile.device_database.devices` as (name, id).

@@ -176,6 +176,7 @@ impl LibraryHost {
     }
 
     /// The same Library, shared (the search index's Device Library source reads it).
+    #[cfg_attr(not(feature = "qt"), allow(dead_code, reason = "the Qt program (J3)"))]
     pub fn library_shared(&self) -> Arc<Library> {
         Arc::clone(&self.library)
     }

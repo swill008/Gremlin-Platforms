@@ -196,17 +196,26 @@ fn the_send_osc_and_xbox_editors_follow_the_oscs_cant_send_and_pad_notices() {
     hub.send(Notice::Plain(Topic::OscServerSettingsChanged), Origin::Rust);
     let invoked = objects.invoked();
     assert_eq!(invoked.len(), 1, "{invoked:?}");
-    assert_eq!((invoked[0].0, invoked[0].1.as_str()), (100, "_targets_changed"));
+    assert_eq!(
+        (invoked[0].0, invoked[0].1.as_str()),
+        (100, "_targets_changed")
+    );
     // What can't be sent changed: both warnings are read again.
     hub.send(Notice::Plain(Topic::CantSendChanged), Origin::Rust);
     assert_eq!(
         objects.emitted(),
-        [(100, "cantSendTextChanged".to_owned()), (200, "cantSendTextChanged".to_owned())]
+        [
+            (100, "cantSendTextChanged".to_owned()),
+            (200, "cantSendTextChanged".to_owned())
+        ]
     );
     // The Xbox pad count changed: the pad list and warning of Map to Xbox only.
     hub.send(Notice::Plain(Topic::XboxPadsChanged), Origin::Rust);
     assert_eq!(objects.emitted().len(), 3);
-    assert_eq!(objects.emitted()[2], (200, "cantSendTextChanged".to_owned()));
+    assert_eq!(
+        objects.emitted()[2],
+        (200, "cantSendTextChanged".to_owned())
+    );
 }
 
 // The keyboard layout of Map to Keyboard is the program's one layout.

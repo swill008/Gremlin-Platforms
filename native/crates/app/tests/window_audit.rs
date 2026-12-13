@@ -168,16 +168,14 @@ struct Known {
 }
 
 // TEMP (TMP-995): removed at each entry when its finding is fixed; the list goes when it is empty
-const KNOWN: &[Known] = &[
-    Known {
-        id: "K4-PALETTE-NO-CLOSE",
-        finding: "window audit 2026-12-13, row Command Palette: once open it cannot be closed \
+const KNOWN: &[Known] = &[Known {
+    id: "K4-PALETTE-NO-CLOSE",
+    finding: "window audit 2026-12-13, row Command Palette: once open it cannot be closed \
                   through the API and blocks the main window; it is not in `windows`",
-        log: &[],
-        command: "view.palette",
-        effect: Effect::RunLast,
-    },
-];
+    log: &[],
+    command: "view.palette",
+    effect: Effect::RunLast,
+}];
 
 fn known_command(id: &str) -> Option<&'static Known> {
     KNOWN
@@ -676,7 +674,12 @@ impl Audit {
         for title in &after {
             self.read_window(id, title);
         }
-        for title in new.iter().filter(|t| !self.base.contains(t)) {
+        let to_close: Vec<String> = new
+            .iter()
+            .filter(|t| !self.base.contains(t))
+            .cloned()
+            .collect();
+        for title in &to_close {
             self.close_window(id, title);
         }
         let left = self.popups();

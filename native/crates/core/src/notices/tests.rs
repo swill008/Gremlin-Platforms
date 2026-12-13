@@ -267,7 +267,8 @@ fn a_later_subscriber_removed_during_a_send_is_not_called() {
         Delivery::Auto,
         Arc::new(move |_| {
             lock(&first_seen.rows).push(("first".into(), true, plain(Topic::ActionsChanged)));
-            if let Some(id) = *lock(&first_later) {
+            let later_id = *lock(&first_later);
+            if let Some(id) = later_id {
                 first_hub.unsubscribe(id);
             }
         }),
@@ -459,7 +460,8 @@ fn a_handler_may_subscribe_and_unsubscribe_itself_without_a_deadlock() {
         Delivery::Auto,
         Arc::new(move |_| {
             lock(&self_seen.rows).push(("once".into(), true, plain(Topic::DeviceNamesChanged)));
-            if let Some(id) = lock(&self_own).take() {
+            let own = lock(&self_own).take();
+            if let Some(id) = own {
                 self_hub.unsubscribe(id);
             }
             self_hub.subscribe(

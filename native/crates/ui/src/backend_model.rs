@@ -459,7 +459,9 @@ impl qobject::Backend {
     }
 
     fn get_current_mode(&self) -> QString {
-        let mode = self.with(|rules, _| rules.window_mode()).unwrap_or_default();
+        let mode = self
+            .with(|rules, _| rules.window_mode())
+            .unwrap_or_default();
         QString::from(mode.as_str())
     }
 

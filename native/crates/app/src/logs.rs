@@ -259,7 +259,7 @@ pub(crate) fn install_crash_records(folder: &Path) -> std::io::Result<()> {
             gremlin_core::log::panic_text(info.payload()),
             std::backtrace::Backtrace::force_capture()
         );
-        let line = gremlin_core::log::format_line(SystemTime::now(), Level::Error, &text);
+        let line = gremlin_core::log::format_line(SystemClock.now(), Level::Error, &text);
         if let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)

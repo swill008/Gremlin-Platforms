@@ -30,8 +30,8 @@ use gremlin_core::output::{
     SpeechQueueMode, SpeechRequest, SpeechService,
 };
 use gremlin_core::sync::lock;
-use gremlin_os_win::launcher::Launcher;
 use gremlin_core::trace::Tracer;
+use gremlin_os_win::launcher::Launcher;
 use gremlin_os_win::osc_net::{trace_settings_read, OscRoutes, OscShared, UdpOscSender};
 use gremlin_os_win::sound::SoundHost;
 use gremlin_os_win::speech::SpeechHost;

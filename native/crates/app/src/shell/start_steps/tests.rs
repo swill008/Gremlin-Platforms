@@ -622,7 +622,10 @@ fn the_programs_start_calls_each_step() {
 }
 
 fn priorities(config: &Config) -> serde_json::Value {
-    match config.value("action", "general", "action-priorities").unwrap() {
+    match config
+        .value("action", "general", "action-priorities")
+        .unwrap()
+    {
         Value::Json(list) => list,
         other => panic!("not a list: {other:?}"),
     }
@@ -640,7 +643,10 @@ fn a_first_start_fills_the_add_action_list() {
     let list = priorities(&config);
     let rows = list.as_array().unwrap();
     let names: Vec<&str> = rows.iter().map(|r| r[0].as_str().unwrap()).collect();
-    assert_eq!(names[..4], ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]);
+    assert_eq!(
+        names[..4],
+        ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]
+    );
     assert_eq!(names.len(), gremlin_actions::plugin_table::PLUGINS.len());
     assert!(rows.iter().all(|r| r[1] == serde_json::json!(true)));
     let _ = std::fs::remove_dir_all(&dir);
@@ -657,7 +663,11 @@ fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
             "action",
             "general",
             "action-priorities",
-            Value::Json(serde_json::json!([["Tempo", false], ["Gone Action", true], ["Macro", true]])),
+            Value::Json(serde_json::json!([
+                ["Tempo", false],
+                ["Gone Action", true],
+                ["Macro", true]
+            ])),
         )
         .unwrap();
     update_action_priorities(&config);
@@ -677,7 +687,10 @@ fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
 fn tidying_the_settings_at_start_fills_the_list() {
     let dir = temp("priorities-tidy");
     let (config, _) = registered(&dir);
-    let tracer = Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, Some(dir.join("logs")));
+    let tracer = Tracer::new(
+        Arc::new(SystemClock) as Arc<dyn Clock>,
+        Some(dir.join("logs")),
+    );
     tidy_settings(&config, &tracer, "1.0.0").expect("tidied");
     assert!(!priorities(&config).as_array().unwrap().is_empty());
     let _ = std::fs::remove_dir_all(&dir);

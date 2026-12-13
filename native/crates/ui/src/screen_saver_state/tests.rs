@@ -59,7 +59,8 @@ impl ScreenSaverBackend for Fake {
     }
     fn set(&self, name: &str, value: &Value) -> Result<(), String> {
         self.call(&format!("set {name}"));
-        if let Some(error) = self.set_error.lock().unwrap().clone() {
+        let set_error = self.set_error.lock().unwrap().clone();
+        if let Some(error) = set_error {
             return Err(error);
         }
         self.put(name, value.clone());

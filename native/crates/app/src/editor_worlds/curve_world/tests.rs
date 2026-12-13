@@ -76,7 +76,11 @@ fn an_axis_editor_hears_its_claimed_inputs_values_on_the_main_thread() {
     let item = input(&w, InputType::JoystickAxis, 2);
     w.curve.connect_feed(&record(5, item));
     send(&w, 2, 0.25);
-    assert_eq!(w.kit.objects.posted_count(), 1, "queued, not run on the pump");
+    assert_eq!(
+        w.kit.objects.posted_count(),
+        1,
+        "queued, not run on the pump"
+    );
     assert!(w.kit.objects.live().is_empty());
     w.kit.objects.run_posted();
     let live = w.kit.objects.live();
@@ -107,10 +111,7 @@ fn another_input_or_a_button_is_not_this_editors() {
     let item = input(&w, InputType::JoystickAxis, 2);
     w.curve.connect_feed(&record(5, item));
     send(&w, 1, 0.5);
-    assert!(w
-        .kit
-        .engine()
-        .deliver(stick_guid(), INPUT_BUTTON, 2, 1));
+    assert!(w.kit.engine().deliver(stick_guid(), INPUT_BUTTON, 2, 1));
     w.kit.objects.run_posted();
     assert!(w.kit.objects.live().is_empty());
     w.kit.finish();

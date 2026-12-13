@@ -12,6 +12,7 @@ use gremlin_ui_shim::app_ffi::app_shim;
 
 use crate::profile_qml_model::qml_check;
 
+#[allow(clippy::expect_used)] // a test helper: the real QML source must have its expressions
 fn heading_qml() -> String {
     let group = include_str!("../../../../qml/ConfigGroup.qml").replace("\r\n", "\n");
     let helpers = include_str!("../../../../qml/helpers.js").replace("\r\n", "\n");

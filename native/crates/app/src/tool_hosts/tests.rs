@@ -229,7 +229,10 @@ fn test_mode_drivers_have_nothing_and_change_nothing() {
             .map(|(_, v)| v)
             .unwrap()
     };
-    assert!(!version("vjoy").is_empty(), "vJoy reads installed at test-mode start");
+    assert!(
+        !version("vjoy").is_empty(),
+        "vJoy reads installed at test-mode start"
+    );
     assert!(!version("hidhide").is_empty(), "HidHide reads installed");
     assert!(!version("vigembus").is_empty(), "ViGEmBus reads installed");
     gremlin_core::test_drivers::set("vjoy", gremlin_core::test_drivers::State::Missing);

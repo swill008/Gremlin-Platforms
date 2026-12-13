@@ -697,7 +697,11 @@ mod tests {
             assert_eq!(asked.load(Ordering::SeqCst), i + 1, "{topic:?}");
         }
         hub.send(HubNotice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
-        assert_eq!(asked.load(Ordering::SeqCst), 6, "a topic that decides nothing");
+        assert_eq!(
+            asked.load(Ordering::SeqCst),
+            6,
+            "a topic that decides nothing"
+        );
     }
 
     #[test]

@@ -697,12 +697,12 @@ impl RustModulesBackend {
     /// `rust_install._ModulesBackend.dest_target`: the vJoy id and claim of an output
     /// card's output module, read once per reload.
     fn dest_target(&self, model: u64, slug: &str, name: &str, guid: &str) -> (i64, Claim) {
-        if let Some(found) = lock(&self.caches)
+        let cached = lock(&self.caches)
             .dest
             .get(&model)
             .and_then(|m| m.get(slug))
-            .cloned()
-        {
+            .cloned();
+        if let Some(found) = cached {
             return found;
         }
         let vid = self.world.resolve_vjoy_id(name, guid);

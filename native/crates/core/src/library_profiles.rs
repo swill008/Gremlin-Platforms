@@ -371,9 +371,7 @@ fn load_here(
         // A `GremlinError` reads as `repr(value)` (`error.GremlinError.__str__`).
         let reason =
             crate::device_pack::xml_error::parse_error_text(text).unwrap_or_else(|| match &e {
-                GremlinError::Profile(m) | GremlinError::Gremlin(m) => {
-                    crate::py_repr::str_repr(m)
-                }
+                GremlinError::Profile(m) | GremlinError::Gremlin(m) => crate::py_repr::str_repr(m),
                 other => other.to_string(),
             });
         format!("{name} couldn't be read: {reason}")

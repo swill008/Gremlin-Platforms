@@ -44,7 +44,8 @@ pub use modes::DeletedMode;
 pub use scripts::ScriptInfo;
 pub use settings::{Settings, LAST_ACTIVE};
 pub use validity::{
-    ActionDefaults, ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv, WriteHook, Written,
+    ActionDefaults, ActionRules, CreateCtx, CreateEnv, NoWriteEnv, Template, WriteCtx, WriteEnv,
+    WriteHook, Written,
 };
 
 /// Which input: device, type, number, mode (Python's `(device_id, input_type, input_id,

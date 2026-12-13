@@ -1148,7 +1148,11 @@ fn normal_modes_path_over_the_fakes_has_no_test_calls_and_control_follows_option
     );
     // 13 S55: loopback OSC is a test call too, refused outside test mode.
     let loop_on = api.dispatch("test.osc_loopback", Some(&serde_json::json!({"on": true})));
-    assert_eq!(loop_on["code"], serde_json::json!("unknown_call"), "{loop_on}");
+    assert_eq!(
+        loop_on["code"],
+        serde_json::json!("unknown_call"),
+        "{loop_on}"
+    );
     runtime.after_window();
     // Options' "Allow control from other programs" is off by default: no pipe.
     assert!(!crate::server::endpoint_path(&dir).exists());

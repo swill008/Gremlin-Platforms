@@ -14,9 +14,7 @@ use std::time::UNIX_EPOCH;
 
 use gremlin_core::clock::Clock;
 use gremlin_os_win::input_tester_link::real::RealLauncher;
-use gremlin_os_win::input_tester_link::{
-    Child, Host, Launcher, Sources, TesterLink, TESTER_EXE,
-};
+use gremlin_os_win::input_tester_link::{Child, Host, Launcher, Sources, TesterLink, TESTER_EXE};
 use gremlin_os_win::process_paths::{local_offset, unix_to_local, LocalTime};
 use serde_json::Value;
 

@@ -706,7 +706,8 @@ impl ffi::SystemTray {
             let mut st = self.st();
             st.glue = glue;
             st.address = address;
-            if let Some(backend) = lock(&PENDING_BACKEND).take() {
+            let pending = lock(&PENDING_BACKEND).take();
+            if let Some(backend) = pending {
                 st.backend = backend;
             }
         }
@@ -895,7 +896,8 @@ pub fn new_system_tray(
     *lock(&INIT_ERROR) = None;
     let tray = ffi::st_new(window, native);
     *lock(&PENDING_BACKEND) = None;
-    match lock(&INIT_ERROR).take() {
+    let failed = lock(&INIT_ERROR).take();
+    match failed {
         Some(e) => Err(e),
         None => Ok(tray),
     }

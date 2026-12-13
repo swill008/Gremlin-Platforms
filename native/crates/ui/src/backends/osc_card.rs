@@ -67,7 +67,8 @@ impl RustOscCardBackend {
 
 impl Drop for RustOscCardBackend {
     fn drop(&mut self) {
-        if let Some((listen, incoming)) = lock(&self.followed).take() {
+        let followed = lock(&self.followed).take();
+        if let Some((listen, incoming)) = followed {
             let signals = self.manager.shared().signals();
             signals.remove(listen);
             signals.remove(incoming);

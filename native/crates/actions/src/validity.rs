@@ -1179,9 +1179,21 @@ mod tests {
                 .unwrap_or_else(|| panic!("{tag} can be created"));
             value(&made, name).unwrap_or_default()
         };
-        assert_eq!(shown("axis-delta", InputType::JoystickAxis, "threshold"), "0.25");
-        assert_eq!(shown("double-tap", InputType::JoystickButton, "threshold"), "0.75");
-        assert_eq!(shown("tempo", InputType::JoystickButton, "threshold"), "1.5");
-        assert_eq!(shown("smart-toggle", InputType::JoystickButton, "delay"), "2.0");
+        assert_eq!(
+            shown("axis-delta", InputType::JoystickAxis, "threshold"),
+            "0.25"
+        );
+        assert_eq!(
+            shown("double-tap", InputType::JoystickButton, "threshold"),
+            "0.75"
+        );
+        assert_eq!(
+            shown("tempo", InputType::JoystickButton, "threshold"),
+            "1.5"
+        );
+        assert_eq!(
+            shown("smart-toggle", InputType::JoystickButton, "delay"),
+            "2.0"
+        );
     }
 }

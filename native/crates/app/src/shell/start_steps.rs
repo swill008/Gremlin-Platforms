@@ -432,9 +432,9 @@ pub(crate) fn tidy_settings(
 ) -> Result<(), StartupError> {
     tracer.attach_config(Arc::clone(config));
     // Python let an error here end the start (it raised inside the app's construction).
-    config
-        .purge_unused(version)
-        .map_err(|error| StartupError::new("The settings could not be tidied.", error.to_string()))?;
+    config.purge_unused(version).map_err(|error| {
+        StartupError::new("The settings could not be tidied.", error.to_string())
+    })?;
     update_action_priorities(config);
     Ok(())
 }
@@ -459,12 +459,19 @@ pub(crate) fn update_action_priorities(config: &Config) {
         .cloned()
         .collect();
     for name in &names {
-        if !stored.iter().any(|row| name_of(row).as_deref() == Some(name)) {
+        if !stored
+            .iter()
+            .any(|row| name_of(row).as_deref() == Some(name))
+        {
             rows.push(serde_json::json!([name, true]));
         }
     }
-    if let Err(error) = config.set(key.0, key.1, key.2, Value::Json(serde_json::Value::Array(rows)))
-    {
+    if let Err(error) = config.set(
+        key.0,
+        key.1,
+        key.2,
+        Value::Json(serde_json::Value::Array(rows)),
+    ) {
         error!(target: "system", "The Add Action list could not be saved: {error}");
     }
 }

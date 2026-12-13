@@ -36,6 +36,7 @@ fn the_program_installs_the_editors_over_its_one_profile_and_its_owners() {
         osc: Arc::clone(&kit.owners.osc),
         keys: Arc::clone(&kit.owners.keys),
         key_layout: Arc::clone(&kit.owners.key_layout),
+        start_warnings: std::sync::Mutex::new(None),
     });
     // Before the install a new action takes nothing from the owners.
     assert!(kit.runtime.creation().get().is_none());

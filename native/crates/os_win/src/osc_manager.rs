@@ -32,9 +32,8 @@ use gremlin_core::threads::{self, ThreadHandle};
 use gremlin_core::trace::{self, OscArea, OscOpts, Tracer};
 
 use crate::osc_net::{
-    args_text, bind_address, bind_error_detail, bind_error_reason, trace_received,
-    LimitedLog, OscListener, OscRoutes, OscServerSettings, OscShared,
-    Received,
+    args_text, bind_address, bind_error_detail, bind_error_reason, trace_received, LimitedLog,
+    OscListener, OscRoutes, OscServerSettings, OscShared, Received,
 };
 use crate::osc_traffic::{self, Direction};
 
