@@ -2406,9 +2406,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | LISTEN-TRAY: Record Inputs listener + tray off pyext with Rust hosts (TMP-92, RUST-SSM-TRAY closed; 400/401 open) (fu21-listentray 3323f457a) | agent (Sonnet) port | 58-67 min | 149 min (builds under load) | 18:40-21:09 |
 | 2026-12-12 | SSM-LIST: Screen Saver Mode window tests 22 pass/5 xfail; test tools plug_keyboard, set_scans helper/remembered; D51 done; programs list/header were test faults (fu21-ssmlist cdae66fd5) | agent (Sonnet) fixes | 12-63 min | 61 min | 20:13-21:14 |
 | 2026-12-12 | RM-D: R22 curve int zero (D37 removed), R23 Viewer data (D43 no difference, D44 removed with real-driver gap, D45 removed); new open Xbox-target default gap (fu21-rmd 48015a788) | agent fixes | 12-63 min | 22 min | 20:59-21:21 |
-<<<<<<< HEAD
 | 2026-12-12 | XBOX-DEFAULT: Map to Xbox target default in the shared walk (D43 removed; Python loads every action as a button, so the default is A for all binding types; golden fixture, device pack reader merged) (fu21-xboxdefault) | agent fixes | 12-63 min | 13 min | 21:29-21:41 |
-=======
 | 2026-12-12 | J3-WIRE: lane B/C lists, History/Library/Viewer/DEV-DB/tester link installs, owners, 4 binding pages, control API state/profile.load (13 S20), Home cards + 8j guard fixes; handover section 11 (fu21-j3 24b277b9f, 5148e5e5a, 4f9798582) | agent (Sonnet) port | no estimate (long queue) | 244 min | 17:24-21:28 |
 | 2026-12-12 | CTL-DEV: control API devices call (golden from Python, TMP-500 wiring at J3), option.set/get error texts as Python (fu21-ctldev 27700644f, fb4d36707, 0c3a351e4) | agent fixes | 12-63 min | 52 min | 20:37-21:29 |
 | 2026-12-12 | PACK-GUARDS: packaging check items 8 (qrc used; keep resources.qrc at hybrid delete), 11 (CI Python 3.13.15 pin + test), 22, 34 (Qt pin agreement test), 36 (long-path check) (fu21-packguards 079166fcc) | agent fixes | 12-63 min | 8 min | 21:26-21:34 |
@@ -2422,4 +2420,7 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | IMG-PLUGINS: five Qt imageformats plugins required in the package; qt_fetch add-on qtimageformats, CI Qt cache key v3 (fu21-imgplugins 4bc0a5958) | agent fixes | 12-63 min | 3 min | 22:01-22:04 |
 | 2026-12-12 | PLAY-THREAD: PlayingMacro as threading.Thread subclass (stub), golden thread case; ident/native_id None left as difference (fu21-playthread 02888f99c) | agent fixes | 12-63 min | 8 min | 22:01-22:09 |
 | 2026-12-12 | MERGE-8M: fu21-rmd as batch 8m, differences list updated (368a5a40b) | merge | ~15 min | 44 min (Qt builds under load) | 21:26-22:10 |
->>>>>>> rust-port
+| 2026-12-12 | GUARD-XI: XInput DLL load refuses while real mode is off; guard scan 25 files (fu21-guardxi 4811ed71d) | agent fixes | 12-63 min | 2 min | 22:11-22:13 |
+| 2026-12-12 | HOOKS-STUDY: hook feeds / listener / recorder / highlighting owner study (claude/plans/rust-port-hook-feeds.md) | study (Sonnet) | no timing data; guess 15-25 min | 4 min | 22:11-22:15 |
+| 2026-12-12 | SENS-EF: Sensitivity pieces E Qt side (SensitivityQt, timers, live feed, sensitivity_live.cpp) + F app wiring; merged sensbd; TMP-550 install line (fu21-sensef) | agent (Sonnet) port | 58-67 min | 76 min (14 min C++ build) | 21:04-22:20 |
+| 2026-12-12 | LANE-D: lane of imgplugins(+packguards), xboxdefault, guardqt, qtprobe, errtext, rust-port 8m, playthread(+scripthost), guardxi; one check round x2 (fu21-mlaned a5f570746) | merge lane | 40-60 min | 27 min | 22:04-22:31 |
