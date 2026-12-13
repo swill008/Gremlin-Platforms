@@ -962,6 +962,48 @@ impl Engine {
         self.osc_manager.clone()
     }
 
+    /// `output.vjoy_modules()`: the vJoy output modules (vJoy number, name, claim), read fresh.
+    #[cfg(feature = "qt")]
+    pub(crate) fn vjoy_module_claims(&self) -> Vec<(u32, String, Claim)> {
+        self.output.vjoy_module_claims()
+    }
+
+    /// `output.vjoy_driver_ids`: the fake driver's layout, 8 axes, the device's buttons and
+    /// 2 hats; nothing for a vJoy it doesn't list (`vjoy_turned_off`).
+    pub(crate) fn vjoy_driver_ids(
+        &self,
+        vjoy_id: u32,
+        kind: Kind,
+    ) -> std::collections::BTreeSet<u32> {
+        if !self.vjoy.ids().contains(&vjoy_id) {
+            return std::collections::BTreeSet::new();
+        }
+        let count = match kind {
+            Kind::Axis => AXIS_COUNT,
+            Kind::Button => self.vjoy.button_count(vjoy_id),
+            Kind::Hat => HATS,
+            Kind::Key => 0,
+        };
+        (1..=count).collect()
+    }
+
+    /// The OSC rows' `uid_of(kind, number)` from OSC's module file (None: no file, or no
+    /// such input).
+    #[cfg(feature = "qt")]
+    pub(crate) fn osc_uid(&self, kind: Kind, number: u32) -> Option<String> {
+        let input_type = match kind {
+            Kind::Axis => InputType::JoystickAxis,
+            Kind::Hat => InputType::JoystickHat,
+            Kind::Button | Kind::Key => InputType::JoystickButton,
+        };
+        let doc = read_osc_doc(&self.modules_folder)?;
+        gremlin_core::osc_rows::load_inputs(doc.get("inputs")?)
+            .rows
+            .into_iter()
+            .find(|r| r.input_type == input_type && r.id == i64::from(number))
+            .and_then(|r| r.uid_text().map(str::to_owned))
+    }
+
     /// What other threads hand to the main thread (speech); the loop in `main` runs it.
     pub fn main_thread(&self) -> Arc<MainJobs> {
         Arc::clone(&self.main)
@@ -2019,15 +2061,8 @@ impl Facts for TestFacts<'_> {
         self.engine.output.vjoy_claim(vjoy_id)
     }
 
-    /// The fake driver's layout: 8 axes, its buttons, 2 hats.
     fn vjoy_driver_ids(&self, vjoy_id: u32, kind: Kind) -> std::collections::BTreeSet<u32> {
-        let count = match kind {
-            Kind::Axis => AXIS_COUNT,
-            Kind::Button => self.engine.vjoy.button_count(vjoy_id),
-            Kind::Hat => HATS,
-            Kind::Key => 0,
-        };
-        (1..=count).collect()
+        self.engine.vjoy_driver_ids(vjoy_id, kind)
     }
 
     fn xbox_pad_count(&self) -> u32 {

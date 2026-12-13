@@ -44,6 +44,7 @@ use std::sync::{mpsc, Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, ThreadId};
 use std::time::Duration;
 
+use gremlin_core::script_list::Declared;
 use gremlin_core::sync::lock;
 use gremlin_core::{threads, GremlinError, Result};
 use pyo3::exceptions::PyRuntimeError;
@@ -403,6 +404,15 @@ fn periodic(py: Python<'_>, interval: f64) -> PyResult<Py<PyAny>> {
     Ok(Py::new(py, decorator)?.into_any())
 }
 
+/// The Python name of an I/O error's class (`describe_load_error`'s `type(error).__name__`).
+fn io_class(error: &std::io::Error) -> &'static str {
+    match error.kind() {
+        std::io::ErrorKind::PermissionDenied => "PermissionError",
+        std::io::ErrorKind::InvalidData => "UnicodeDecodeError",
+        _ => "OSError",
+    }
+}
+
 fn py_err(context: &str, err: PyErr) -> GremlinError {
     GremlinError::Gremlin(format!("{context}: {err}"))
 }
@@ -633,6 +643,71 @@ fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
     })
 }
 
+/// Why a script could not be loaded: the error, and the words the Scripts page shows
+/// (Python's `describe_load_error`).
+#[derive(Debug)]
+pub struct LoadFailure {
+    pub error: GremlinError,
+    pub described: String,
+}
+
+impl LoadFailure {
+    fn plain(error: GremlinError) -> Self {
+        let described = error.to_string();
+        Self { error, described }
+    }
+}
+
+impl From<GremlinError> for LoadFailure {
+    fn from(error: GremlinError) -> Self {
+        Self::plain(error)
+    }
+}
+
+/// `gremlin.user_script.describe_load_error` for what the script's top-level code raised.
+fn describe_load_error(py: Python<'_>, error: &PyErr) -> String {
+    if error.is_instance_of::<pyo3::exceptions::PyFileNotFoundError>(py) {
+        return "File not found".to_owned();
+    }
+    let value = error.value(py);
+    if error.is_instance_of::<pyo3::exceptions::PySyntaxError>(py) {
+        let lineno = value
+            .getattr("lineno")
+            .and_then(|l| l.str().map(|s| s.to_string()))
+            .unwrap_or_else(|_| "None".to_owned());
+        let msg = value
+            .getattr("msg")
+            .and_then(|m| m.str().map(|s| s.to_string()))
+            .unwrap_or_default();
+        return format!("Syntax error, line {lineno}: {msg}");
+    }
+    let class = error.get_type(py);
+    let is_gremlin = class
+        .getattr("__mro__")
+        .and_then(|mro| mro.extract::<Vec<Bound<'_, PyAny>>>())
+        .map(|mro| {
+            mro.iter().any(|c| {
+                c.getattr("__name__")
+                    .and_then(|n| n.extract::<String>())
+                    .is_ok_and(|n| n == "GremlinError")
+            })
+        })
+        .unwrap_or(false);
+    if is_gremlin {
+        let text = value
+            .getattr("value")
+            .and_then(|v| v.str().map(|s| s.to_string()))
+            .unwrap_or_default();
+        return text.strip_prefix("Script: ").unwrap_or(&text).to_owned();
+    }
+    let name = class
+        .name()
+        .map(|n| n.to_string())
+        .unwrap_or_else(|_| "Exception".to_owned());
+    let text = value.str().map(|s| s.to_string()).unwrap_or_default();
+    format!("{name}: {text}")
+}
+
 /// One loaded user script and the callbacks it registered.
 pub struct ScriptHost {
     module: Py<PyModule>,
@@ -646,18 +721,19 @@ fn exec_script(
     file_name: &str,
     module_name: &str,
     services: &Arc<ScriptServices>,
-) -> Result<(Py<PyModule>, Entries)> {
+) -> std::result::Result<(Py<PyModule>, Entries), LoadFailure> {
     let context = file_name;
     Python::attach(|py| {
         let _current = services::set_current(services);
         let dispatch = py
             .import("gremlin.user_script")
             .and_then(|m| m.getattr("_register"))
-            .map_err(|e| py_err(context, e))?;
+            .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         let dispatch = dispatch
             .cast::<Dispatch>()
-            .map_err(|e| GremlinError::Gremlin(format!("{context}: {e}")))?;
-        let registry = Bound::new(py, Registry::default()).map_err(|e| py_err(context, e))?;
+            .map_err(|e| LoadFailure::plain(GremlinError::Gremlin(format!("{context}: {e}"))))?;
+        let registry = Bound::new(py, Registry::default())
+            .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         dispatch.get().enter(registry.clone().unbind());
         let loaded = PyModule::from_code(
             py,
@@ -671,7 +747,10 @@ fn exec_script(
             .import("sys")
             .and_then(|sys| sys.getattr("modules"))
             .and_then(|m| m.del_item(module_name));
-        let module = loaded.map_err(|e| py_err(context, e))?;
+        let module = loaded.map_err(|e| LoadFailure {
+            error: py_err(context, e.clone_ref(py)),
+            described: describe_load_error(py, &e),
+        })?;
         let entries = std::mem::take(&mut *lock(&registry.get().entries));
         Ok((module.unbind(), entries))
     })
@@ -703,9 +782,25 @@ impl ScriptHost {
         search_path: &[PathBuf],
         services: ScriptServices,
     ) -> Result<Self> {
-        start_python(search_path)?;
-        let source = std::fs::read_to_string(path)
-            .map_err(|e| GremlinError::Gremlin(format!("{}: {e}", path.display())))?;
+        Self::load_described(path, search_path, services).map_err(|failure| failure.error)
+    }
+
+    /// [`ScriptHost::load_services`] that also says why a load failed in the words the
+    /// Scripts page shows (`describe_load_error`).
+    pub fn load_described(
+        path: &Path,
+        search_path: &[PathBuf],
+        services: ScriptServices,
+    ) -> std::result::Result<Self, LoadFailure> {
+        start_python(search_path).map_err(LoadFailure::plain)?;
+        let source = std::fs::read_to_string(path).map_err(|e| LoadFailure {
+            error: GremlinError::Gremlin(format!("{}: {e}", path.display())),
+            described: if path.is_file() {
+                format!("{}: {e}", io_class(&e))
+            } else {
+                "File not found".to_owned()
+            },
+        })?;
         static NEXT: AtomicUsize = AtomicUsize::new(1);
         let module_name = format!("gremlin_script_{}", NEXT.fetch_add(1, Ordering::Relaxed));
         let file_name = path.to_string_lossy().into_owned();
@@ -728,7 +823,7 @@ impl ScriptHost {
         let label = path
             .file_name()
             .map_or_else(|| "script".into(), |n| n.to_string_lossy().into_owned());
-        threads::start(&format!("script {label}"), worker, None)?;
+        threads::start(&format!("script {label}"), worker, None).map_err(LoadFailure::plain)?;
         match result.recv_timeout(limit) {
             Ok(loaded) => {
                 let (module, entries) = loaded?;
@@ -743,14 +838,36 @@ impl ScriptHost {
                     services,
                 })
             }
-            Err(mpsc::RecvTimeoutError::Timeout) => Err(GremlinError::Gremlin(format!(
-                "Script: Its top-level code did not finish within {limit} s (it may loop or wait)",
-                limit = limit.as_secs_f64()
-            ))),
-            Err(mpsc::RecvTimeoutError::Disconnected) => Err(GremlinError::Gremlin(format!(
-                "{file_name}: the script's thread ended without a result"
-            ))),
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                let described = format!(
+                    "Its top-level code did not finish within {limit} s (it may loop or wait)",
+                    limit = limit.as_secs_f64()
+                );
+                Err(LoadFailure {
+                    error: GremlinError::Gremlin(format!("Script: {described}")),
+                    described,
+                })
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                Err(LoadFailure::plain(GremlinError::Gremlin(format!(
+                    "{file_name}: the script's thread ended without a result"
+                ))))
+            }
         }
+    }
+
+    /// The variables the script's top-level code defined, in the order it defined them, with
+    /// the defaults they were built with (the program's Scripts page reads them and keeps
+    /// their values itself).
+    pub fn declared_variables(&self) -> Vec<Declared> {
+        Python::attach(|py| {
+            self.module
+                .bind(py)
+                .dict()
+                .iter()
+                .filter_map(|(_, var)| variables::declare(&var))
+                .collect()
+        })
     }
 
     /// Gives the script's variables the saved `values` by name, as Python does when it
@@ -983,6 +1100,40 @@ impl ScriptHost {
             py.import("sys")?.getattr("path")?.extract()
         })
         .map_err(|e| py_err("sys.path", e))
+    }
+}
+
+/// The Scripts page's loader (`gremlin_core::script_list::ScriptLoader`): each script file is
+/// loaded through [`ScriptHost::load_described`] (the one loader, time limit and all) and the
+/// variables it declared are handed over; nothing of the load is kept.
+pub struct ScriptDeclarer {
+    key_layout: Arc<dyn gremlin_core::keys::KeyLayout + Send + Sync>,
+    key_tables: Arc<Mutex<gremlin_core::keys::KeyTables>>,
+}
+
+impl ScriptDeclarer {
+    /// A loader whose scripts look keys up on `key_layout` through the program's `key_tables`.
+    pub fn new(
+        key_layout: Arc<dyn gremlin_core::keys::KeyLayout + Send + Sync>,
+        key_tables: Arc<Mutex<gremlin_core::keys::KeyTables>>,
+    ) -> Self {
+        Self {
+            key_layout,
+            key_tables,
+        }
+    }
+}
+
+impl gremlin_core::script_list::ScriptLoader for ScriptDeclarer {
+    fn declare(&self, path: &Path) -> std::result::Result<Vec<Declared>, String> {
+        let services = ScriptServices {
+            key_layout: Arc::clone(&self.key_layout),
+            key_tables: Arc::clone(&self.key_tables),
+            ..ScriptServices::default()
+        };
+        ScriptHost::load_described(path, &[], services)
+            .map(|host| host.declared_variables())
+            .map_err(|failure| failure.described)
     }
 }
 

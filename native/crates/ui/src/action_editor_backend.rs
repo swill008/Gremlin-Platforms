@@ -44,9 +44,20 @@ use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
+pub mod axis_pair;
 pub mod condition;
 pub mod fields;
+pub mod map_to_keyboard;
+pub mod map_to_logical_device;
+pub mod map_to_xbox;
+pub mod merge_axis;
+pub mod reference;
+pub mod response_curve;
+pub mod rest_world;
+pub mod send_osc;
 
+#[cfg(test)]
+mod rest_tests;
 #[cfg(test)]
 mod tests;
 
@@ -67,7 +78,10 @@ pub trait EditorWorld: Send + Sync {
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
-    /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries.
+    /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries. The
+    /// owner is `gremlin_actions::action_feedback::feedback_json(model, action, facts)`; the
+    /// world supplies the `FeedbackFacts` (a file is readable, ViGEm, Windows speech, the
+    /// keyboard layout).
     fn action_feedback(&self, model: &ProfileModel, action: &Element) -> Vec<Value>;
     /// `trace.window(control, text)`.
     fn trace(&self, control: &str, text: &str);

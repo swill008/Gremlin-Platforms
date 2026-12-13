@@ -52,6 +52,8 @@ mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
+#[cfg(feature = "qt")]
+mod output_devices; // MH-OUTDEV (J3): the vJoy selector's port over the engine
 mod outputs;
 mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
@@ -65,6 +67,8 @@ mod program_screens; // J3: History, Library, Export / Import, What's New, edit 
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
+#[cfg(test)]
+mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side

@@ -1,0 +1,1227 @@
+[
+ {
+  "name": "local_paths_and_images",
+  "qt": false,
+  "setup": {
+   "pic.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "notes.txt": "x",
+   "My Pic.PNG": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000006000000020802000000f43f3a090000002e49444154789c6310959096535451d7d2353036b3b4b17772f5609092555056d3d4d13732b5b0b6737471f7f20500746006e552bf202c0000000049454e44ae426082"
+   }
+  },
+  "ops": [
+   [
+    "to_local_path",
+    ""
+   ],
+   [
+    "to_local_path",
+    "  "
+   ],
+   [
+    "to_local_path",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    }
+   ],
+   [
+    "to_local_path",
+    {
+     "uri": "My Pic.PNG",
+     "suffix": ""
+    }
+   ],
+   [
+    "to_local_path",
+    {
+     "p": "pic.png"
+    }
+   ],
+   [
+    "to_local_path",
+    "file://server/share/x.png"
+   ],
+   [
+    "local_image",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    }
+   ],
+   [
+    "local_image",
+    {
+     "uri": "pic.png",
+     "suffix": "?t=123"
+    }
+   ],
+   [
+    "local_image",
+    {
+     "uri": "pic.png",
+     "suffix": "#frag"
+    }
+   ],
+   [
+    "local_image",
+    {
+     "p": "pic.png"
+    }
+   ],
+   [
+    "local_image",
+    {
+     "p": "missing.png"
+    }
+   ],
+   [
+    "local_image",
+    ""
+   ],
+   [
+    "local_image",
+    "   "
+   ],
+   [
+    "local_image",
+    {
+     "uri": "notes.txt",
+     "suffix": ""
+    }
+   ],
+   [
+    "local_image",
+    {
+     "p": ""
+    }
+   ],
+   [
+    "picture_files",
+    [
+     {
+      "uri": "pic.png",
+      "suffix": ""
+     },
+     {
+      "uri": "notes.txt",
+      "suffix": ""
+     },
+     {
+      "uri": "My Pic.PNG",
+      "suffix": ""
+     },
+     {
+      "p": "pic.png"
+     }
+    ]
+   ],
+   [
+    "picture_files",
+    [
+     {
+      "uri": "missing.png",
+      "suffix": ""
+     },
+     5,
+     null,
+     "http://x/y.png"
+    ]
+   ],
+   [
+    "picture_files",
+    []
+   ],
+   [
+    "picture_files",
+    null
+   ],
+   [
+    "picture_files",
+    {
+     "a": 1
+    }
+   ],
+   [
+    "picture_files",
+    [
+     {
+      "uri": "pic.png",
+      "suffix": "",
+      "scheme": "FILE:"
+     }
+    ]
+   ]
+  ],
+  "results": [
+   ".",
+   ".",
+   "<root>/pic.png",
+   "<root>/My Pic.PNG",
+   "<root>/pic.png",
+   "/server/share/x.png",
+   "<root>/pic.png",
+   "<root>/pic.png",
+   "<root>/pic.png",
+   "<root>/pic.png",
+   null,
+   null,
+   null,
+   "<root>/notes.txt",
+   null,
+   [
+    "<root>/pic.png",
+    "<root>/My Pic.PNG"
+   ],
+   [],
+   [],
+   [],
+   [],
+   [
+    "<root>/pic.png"
+   ]
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/My Pic.PNG": "sha1:3132c5283fc97d46:103",
+   "modules/notes.txt": "x",
+   "modules/pic.png": "sha1:9e1cafe7cdf6583d:104"
+  }
+ },
+ {
+  "name": "default_export_url",
+  "qt": false,
+  "setup": {},
+  "ops": [
+   [
+    "default_export_url",
+    "Stick A",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "default_export_url",
+    "  Stick   B  ",
+    ""
+   ],
+   [
+    "default_export_url",
+    "",
+    ""
+   ],
+   [
+    "default_export_url",
+    "A: weird/name*?\"",
+    "{AAAAAAAA-0000-4000-8000-000000000001}"
+   ],
+   [
+    "default_export_url",
+    "Keyboard",
+    ""
+   ],
+   [
+    "default_export_url",
+    "vJoy Device",
+    ""
+   ],
+   [
+    "default_export_url",
+    "con",
+    ""
+   ]
+  ],
+  "results": [
+   "<top-uri>/export/Stick%20A.gmap",
+   "<top-uri>/export/Stick%20B.gmap",
+   "<top-uri>/export/Device.gmap",
+   "<top-uri>/export/A_%20weird_name___.gmap",
+   "<top-uri>/export/Keyboard.gmap",
+   "<top-uri>/export/vJoy%20Device.gmap",
+   "<top-uri>/export/con_.gmap"
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>"
+  }
+ },
+ {
+  "name": "template_export_and_import",
+  "qt": false,
+  "setup": {
+   "templates/My Tpl/template.json": "{\n \"nodes\": [\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"image\",\n   \"src\": \"pictures/p1.png\",\n   \"id\": \"n1\"\n  },\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"rect\",\n   \"id\": \"n2\"\n  }\n ]\n}",
+   "templates/My Tpl/pictures/p1.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "templates/Empty/template.json": "{\"nodes\": []}",
+   "templates/Damaged/template.json": "{not json",
+   "out/placeholder.txt": "x"
+  },
+  "ops": [
+   [
+    "export_template",
+    "My Tpl",
+    {
+     "uri": "out/My.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "My Tpl",
+    {
+     "uri": "out/Plain",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "  My Tpl  ",
+    {
+     "uri": "out/Padded.GTEMPLATE",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "My Tpl",
+    {
+     "uri": "nowhere/My.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "Nothing",
+    {
+     "uri": "out/N.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "",
+    {
+     "uri": "out/N.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "Empty",
+    {
+     "uri": "out/E.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "export_template",
+    "Damaged",
+    {
+     "uri": "out/D.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "import_template",
+    {
+     "uri": "out/My.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "import_template",
+    {
+     "uri": "out/My.gtemplate",
+     "suffix": ""
+    }
+   ],
+   [
+    "import_template",
+    {
+     "uri": "out/placeholder.txt",
+     "suffix": ""
+    }
+   ],
+   [
+    "import_template",
+    {
+     "uri": "out/missing.gtemplate",
+     "suffix": ""
+    }
+   ]
+  ],
+  "results": [
+   "",
+   "",
+   "",
+   "Export failed. My.gtemplate could not be written to <root>/nowhere: the folder does not exist.",
+   "Export failed. template.json could not be read in <root>/templates/Nothing: it is missing or damaged.",
+   "Export failed.  is not a name a template file can have.",
+   "Export failed. template.json could not be read in <root>/templates/Empty: it is missing or damaged.",
+   "Export failed. template.json could not be read in <root>/templates/Damaged: it is missing or damaged.",
+   "My",
+   "My 2",
+   "",
+   ""
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/out": "<dir>",
+   "modules/out/My.gtemplate": "zip:{\"pictures/p1.png\": \"9e1cafe7cdf6583d\", \"template.json\": \"202f03f207ef182e\"}",
+   "modules/out/Padded.GTEMPLATE": "zip:{\"pictures/p1.png\": \"9e1cafe7cdf6583d\", \"template.json\": \"202f03f207ef182e\"}",
+   "modules/out/placeholder.txt": "x",
+   "modules/out/Plain.gtemplate": "zip:{\"pictures/p1.png\": \"9e1cafe7cdf6583d\", \"template.json\": \"202f03f207ef182e\"}",
+   "modules/templates": "<dir>",
+   "modules/templates/Damaged": "<dir>",
+   "modules/templates/Damaged/template.json": "{not json",
+   "modules/templates/Empty": "<dir>",
+   "modules/templates/Empty/template.json": "{\"nodes\": []}",
+   "modules/templates/My": "<dir>",
+   "modules/templates/My 2": "<dir>",
+   "modules/templates/My 2/pictures": "<dir>",
+   "modules/templates/My 2/pictures/p1.png": "sha1:9e1cafe7cdf6583d:104",
+   "modules/templates/My 2/template.json": "{\n \"nodes\": [\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"image\",\n   \"src\": \"pictures/p1.png\",\n   \"id\": \"n1\"\n  },\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"rect\",\n   \"id\": \"n2\"\n  }\n ],\n \"name\": \"My 2\"\n}",
+   "modules/templates/My Tpl": "<dir>",
+   "modules/templates/My Tpl/pictures": "<dir>",
+   "modules/templates/My Tpl/pictures/p1.png": "sha1:9e1cafe7cdf6583d:104",
+   "modules/templates/My Tpl/template.json": "{\n \"nodes\": [\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"image\",\n   \"src\": \"pictures/p1.png\",\n   \"id\": \"n1\"\n  },\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"rect\",\n   \"id\": \"n2\"\n  }\n ]\n}",
+   "modules/templates/My/pictures": "<dir>",
+   "modules/templates/My/pictures/p1.png": "sha1:9e1cafe7cdf6583d:104",
+   "modules/templates/My/template.json": "{\n \"nodes\": [\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"image\",\n   \"src\": \"pictures/p1.png\",\n   \"id\": \"n1\"\n  },\n  {\n   \"kind\": \"draw\",\n   \"shape\": \"rect\",\n   \"id\": \"n2\"\n  }\n ],\n \"name\": \"My\"\n}"
+  }
+ },
+ {
+  "name": "the_device_photo_questions",
+  "qt": false,
+  "setup": {
+   "Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/bg.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/bg.png\"\n    }\n  ]\n}\n",
+   "Stick A/pictures/bg.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "vjoy/device.json": "{\"format\": 1, \"id\": \"name:vJoy Device 1\", \"name\": \"vJoy Device 1\"}"
+  },
+  "ops": [
+   [
+    "makes_device_photo",
+    {
+     "doc": {
+      "device": "Stick A",
+      "boundGuidLocal": "AAAAAAAA-0000-4000-8000-000000000001"
+     }
+    },
+    null
+   ],
+   [
+    "makes_device_photo",
+    {
+     "doc": {
+      "device": "vJoy Device 1",
+      "direction": "dest"
+     }
+    },
+    null
+   ],
+   [
+    "makes_device_photo",
+    {
+     "doc": {
+      "device": "Stick A"
+     }
+    },
+    {
+     "p": "Stick A"
+    }
+   ],
+   [
+    "makes_device_photo",
+    {
+     "doc": {
+      "device": "vJoy Device 1"
+     }
+    },
+    {
+     "p": "vjoy"
+    }
+   ],
+   [
+    "device_photo_current",
+    {
+     "p": "Stick A"
+    },
+    {
+     "doc": {
+      "nodes": []
+     }
+    }
+   ],
+   [
+    "device_photo_current",
+    {
+     "p": "Stick A"
+    },
+    {
+     "doc": {
+      "nodes": [
+       {
+        "kind": "draw",
+        "shape": "image",
+        "src": "pictures/bg.png",
+        "plane": "background",
+        "id": "pictures/bg.png"
+       }
+      ]
+     }
+    }
+   ]
+  ],
+  "results": [
+   true,
+   false,
+   true,
+   false,
+   false,
+   false
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/Stick A": "<dir>",
+   "modules/Stick A/device.json": "{\n  \"format\": 1,\n  \"id\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"name\": \"Stick A\"\n}\n",
+   "modules/Stick A/module.json": "{\n  \"kind\": \"control.hardware\",\n  \"device\": \"Stick A\",\n  \"boundGuidLocal\": \"AAAAAAAA-0000-4000-8000-000000000001\",\n  \"nodes\": [\n    {\n      \"kind\": \"draw\",\n      \"shape\": \"image\",\n      \"src\": \"pictures/bg.png\",\n      \"plane\": \"background\",\n      \"id\": \"pictures/bg.png\"\n    }\n  ]\n}\n",
+   "modules/Stick A/pictures": "<dir>",
+   "modules/Stick A/pictures/bg.png": "sha1:9e1cafe7cdf6583d:104",
+   "modules/vjoy": "<dir>",
+   "modules/vjoy/device.json": "{\"format\": 1, \"id\": \"name:vJoy Device 1\", \"name\": \"vJoy Device 1\"}"
+  }
+ },
+ {
+  "name": "adjusted_photos",
+  "qt": true,
+  "setup": {
+   "pic.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "unreadable.png": "not a picture"
+  },
+  "ops": [
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {}
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.0
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.5
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.5
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "contrast": -0.3,
+      "grey": 0.7
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "p": "pic.png"
+    },
+    {
+     "look": {
+      "grey": 2
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "missing.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.5
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "unreadable.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.5
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    "",
+    {
+     "look": {
+      "bright": 0.5
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": "bad"
+    }
+   ]
+  ],
+  "results": [
+   "",
+   "",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "",
+   "",
+   "",
+   ""
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/cache": "<dir>",
+   "modules/cache/look": "<dir>",
+   "modules/pic.png": "sha1:9e1cafe7cdf6583d:104",
+   "modules/unreadable.png": "sha1:fc065e97f7ad1a6d:13"
+  },
+  "look": [
+   "sha1:12ba5a4777157471:111",
+   "sha1:26d3193c5b342a96:121",
+   "sha1:74e37e76580277d7:123"
+  ]
+ },
+ {
+  "name": "the_look_cache_keeps_twelve",
+  "qt": true,
+  "setup": {
+   "pic.png": {
+    "hex": "89504e470d0a1a0a0000000d4948445200000006000000020802000000f43f3a090000002e49444154789c6310959096535451d7d2353036b3b4b17772f5609092555056d3d4d13732b5b0b6737471f7f20500746006e552bf202c0000000049454e44ae426082"
+   }
+  },
+  "ops": [
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.01
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.02
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.03
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.04
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.05
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.06
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.07
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.08
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.09
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.1
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.11
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.12
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.13
+     }
+    }
+   ],
+   [
+    "adjusted_photo_url",
+    {
+     "uri": "pic.png",
+     "suffix": ""
+    },
+    {
+     "look": {
+      "bright": 0.14
+     }
+    }
+   ]
+  ],
+  "results": [
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png",
+   "<root-uri>/cache/look/photo-<key>.png"
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/cache": "<dir>",
+   "modules/cache/look": "<dir>",
+   "modules/pic.png": "sha1:3132c5283fc97d46:103"
+  },
+  "look": [
+   "sha1:37aa575b150fe271:124",
+   "sha1:5b93699867d869e5:125",
+   "sha1:60e31c6ec6f62654:119",
+   "sha1:64149cbfdca1cbc4:116",
+   "sha1:74306496c3d0f2ae:122",
+   "sha1:7e385c693107b9a9:124",
+   "sha1:7ed88d81387116d1:117",
+   "sha1:9952471ed5d4ffe8:125",
+   "sha1:9a39b9229754423b:106",
+   "sha1:ae86cfb35dde0bb4:121",
+   "sha1:d5e553da92582213:122",
+   "sha1:e9904b68c6d3a817:111"
+  ]
+ },
+ {
+  "name": "pictures_of_the_models",
+  "qt": true,
+  "setup": {
+   "pic.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "unreadable.png": "not a picture"
+  },
+  "ops": [
+   [
+    "png_of",
+    {
+     "img": [
+      4,
+      3,
+      1,
+      1.0
+     ]
+    }
+   ],
+   [
+    "png_of",
+    {
+     "img": [
+      4,
+      3,
+      2,
+      1.0
+     ]
+    }
+   ],
+   [
+    "png_of",
+    {
+     "img": [
+      5,
+      4,
+      3,
+      1.0
+     ]
+    }
+   ],
+   [
+    "png_of",
+    {
+     "img": [
+      3,
+      3,
+      4,
+      1.0
+     ]
+    }
+   ],
+   [
+    "qrc_size",
+    {
+     "p": "pic.png"
+    }
+   ],
+   [
+    "qrc_size",
+    {
+     "p": "unreadable.png"
+    }
+   ],
+   [
+    "qrc_size",
+    {
+     "p": "missing.png"
+    }
+   ]
+  ],
+  "results": [
+   {
+    "sha1": "ef7d4e518158e822",
+    "len": 104
+   },
+   {
+    "sha1": "ccc583285d4a713a",
+    "len": 107
+   },
+   {
+    "sha1": "076ee632e7fffd7a",
+    "len": 151
+   },
+   {
+    "sha1": "a7852952ba5f48ad",
+    "len": 98
+   },
+   [
+    4,
+    3
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/pic.png": "sha1:9e1cafe7cdf6583d:104",
+   "modules/unreadable.png": "sha1:fc065e97f7ad1a6d:13"
+  },
+  "look": []
+ },
+ {
+  "name": "the_area_export",
+  "qt": true,
+  "setup": {
+   "out/placeholder.txt": "x"
+  },
+  "ops": [
+   [
+    "start_area_export",
+    {
+     "img": [
+      4,
+      3,
+      1,
+      1.0
+     ]
+    },
+    8,
+    6,
+    {
+     "uri": "out/a.png",
+     "suffix": ""
+    },
+    "png",
+    "{}"
+   ],
+   [
+    "start_area_export",
+    {
+     "img": [
+      4,
+      3,
+      2,
+      1.0
+     ]
+    },
+    4,
+    3,
+    {
+     "uri": "out/b.jpg",
+     "suffix": ""
+    },
+    "jpg",
+    "{}"
+   ],
+   [
+    "start_area_export",
+    {
+     "img": [
+      4,
+      3,
+      3,
+      1.0
+     ]
+    },
+    4,
+    3,
+    {
+     "uri": "out/c.png",
+     "suffix": ""
+    },
+    "",
+    "[]"
+   ],
+   [
+    "start_area_export",
+    {
+     "img": [
+      4,
+      3,
+      1,
+      1.0
+     ]
+    },
+    4,
+    3,
+    {
+     "uri": "nowhere/d.png",
+     "suffix": ""
+    },
+    "png",
+    "{}"
+   ],
+   [
+    "start_area_export",
+    {
+     "img": [
+      4,
+      3,
+      1,
+      1.0
+     ]
+    },
+    0,
+    3,
+    {
+     "uri": "out/e.png",
+     "suffix": ""
+    },
+    "png",
+    "{}"
+   ]
+  ],
+  "results": [
+   [
+    true,
+    true,
+    ""
+   ],
+   [
+    true,
+    true,
+    ""
+   ],
+   [
+    true,
+    true,
+    ""
+   ],
+   [
+    true,
+    false,
+    "Export failed. d.png could not be written to <root>/nowhere: the folder does not exist."
+   ],
+   [
+    true,
+    false,
+    "Export failed. e.png could not be written to <root>/out: the picture could not be written there."
+   ]
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/out": "<dir>",
+   "modules/out/a.png": "sha1:ff3d69805b751b0e:158",
+   "modules/out/b.jpg": "sha1:0fdab14cc041a6ee:676",
+   "modules/out/c.png": "sha1:bd9333300eabebe1:124",
+   "modules/out/placeholder.txt": "x"
+  },
+  "look": []
+ },
+ {
+  "name": "the_clipboard",
+  "qt": true,
+  "setup": {
+   "pic.png": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000040000000308020000003b9639910000002f49444154789c6360e7e21510169394915752d560e0e11712959096535451d7d2651014119792555056d3d4d1370200432f0403d2e5812f0000000049454e44ae426082"
+   },
+   "notes.txt": "x"
+  },
+  "ops": [
+   [
+    "clipboard_clear"
+   ],
+   [
+    "clipboard_has_image"
+   ],
+   [
+    "clipboard_pictures"
+   ],
+   [
+    "clipboard_set_image",
+    {
+     "img": [
+      4,
+      3,
+      1,
+      1.0
+     ]
+    }
+   ],
+   [
+    "clipboard_has_image"
+   ],
+   [
+    "clipboard_pictures"
+   ],
+   [
+    "clipboard_set_files",
+    [
+     {
+      "p": "pic.png"
+     }
+    ]
+   ],
+   [
+    "clipboard_has_image"
+   ],
+   [
+    "clipboard_pictures"
+   ],
+   [
+    "clipboard_set_files",
+    [
+     {
+      "p": "notes.txt"
+     }
+    ]
+   ],
+   [
+    "clipboard_has_image"
+   ],
+   [
+    "clipboard_pictures"
+   ]
+  ],
+  "results": [
+   null,
+   false,
+   [
+    false,
+    [],
+    null
+   ],
+   null,
+   true,
+   [
+    true,
+    [],
+    {
+     "sha1": "ef7d4e518158e822",
+     "len": 104
+    }
+   ],
+   null,
+   true,
+   [
+    true,
+    [
+     "<root>/pic.png"
+    ],
+    null
+   ],
+   null,
+   false,
+   [
+    true,
+    [],
+    null
+   ]
+  ],
+  "tree": {
+   "export": "<dir>",
+   "modules": "<dir>",
+   "modules/notes.txt": "x",
+   "modules/pic.png": "sha1:9e1cafe7cdf6583d:104"
+  },
+  "look": []
+ }
+]
