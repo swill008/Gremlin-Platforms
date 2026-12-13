@@ -374,16 +374,11 @@ impl Outside for ProgramOutside {
             .collect()
     }
 
-    /// `current_profile.device_database.devices`: (name, id).
+    /// `current_profile.device_database.devices`: (name, id). Asked from inside a lend of the
+    /// open profile too (Export Device's plan, Import's target match), so it goes through the
+    /// owner's lend-aware read, never a second lock (F-EXPORTHANG).
     fn profile_devices(&self) -> Vec<(String, String)> {
-        self.profile.with_open(|model| {
-            model
-                .document()
-                .devices
-                .iter()
-                .map(|d| (d.device_name.clone(), d.device_id.clone()))
-                .collect()
-        })
+        self.profile.profile_devices()
     }
 
     /// `device_aliases.display_name(guid, default)`.

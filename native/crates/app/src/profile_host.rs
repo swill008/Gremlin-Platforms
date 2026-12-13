@@ -26,8 +26,12 @@
 //! Locks: the open profile's lock is taken before the recovery keeper's, never the other
 //! way, and no lock is held while a notice is sent or the env is asked to save the other
 //! files, so a recovery tick, a load and a Library change on other threads wait for each
-//! other instead of interleaving.
+//! other instead of interleaving. While the open profile is lent out ([`ProfileHost::with_open`]
+//! and the Library's and Scripts page's lends), a read of its device list on the same thread
+//! ([`ProfileHost::profile_devices`], the module store's known devices) is answered from the
+//! lend, not by taking the lock this thread already holds (F-EXPORTHANG).
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -335,6 +339,35 @@ struct Slots {
     restored: Option<ProfileModel>,
 }
 
+thread_local! {
+    /// The open profile's devices (name, id) while this thread has it lent out, by owner
+    /// (innermost last): the module store reads them from inside a lend (Export Device's plan
+    /// and Import's target match ask `known_devices`), and taking `slots` again on the
+    /// thread that holds it waited forever (F-EXPORTHANG: Export Device froze the program).
+    static LENT: RefCell<Vec<(usize, Vec<(String, String)>)>> = const { RefCell::new(Vec::new()) };
+}
+
+/// `current_profile.device_database.devices` as (name, id).
+fn devices_of(model: &ProfileModel) -> Vec<(String, String)> {
+    model
+        .document()
+        .devices
+        .iter()
+        .map(|d| (d.device_name.clone(), d.device_id.clone()))
+        .collect()
+}
+
+/// Ends this thread's record of a lend (also when the lend panics).
+struct Lent;
+
+impl Drop for Lent {
+    fn drop(&mut self) {
+        LENT.with(|lent| {
+            lent.borrow_mut().pop();
+        });
+    }
+}
+
 /// The open profile's owner.
 pub struct ProfileHost {
     env: Arc<dyn ProfileEnv>,
@@ -429,7 +462,34 @@ impl ProfileHost {
 
     /// `f` gets the open profile.
     pub fn with_open<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
-        f(&mut lock(&self.slots).open)
+        self.lend(f)
+    }
+
+    /// Every lend of the open profile: `f` gets it under its lock, and this thread's reads of
+    /// its device list meanwhile ([`Self::profile_devices`]) are answered from the lend.
+    fn lend<T>(&self, f: impl FnOnce(&mut ProfileModel) -> T) -> T {
+        let mut slots = lock(&self.slots);
+        let devices = devices_of(&slots.open);
+        let me = std::ptr::from_ref(self).addr();
+        LENT.with(|lent| lent.borrow_mut().push((me, devices)));
+        // Declared after the guard, so the record ends before the lock is let go.
+        let _lent = Lent;
+        f(&mut slots.open)
+    }
+
+    /// `current_profile.device_database.devices`: (name, id). On a thread that has the open
+    /// profile lent out, the lent profile's, as they were when it was lent (the lock is
+    /// this thread's already).
+    pub fn profile_devices(&self) -> Vec<(String, String)> {
+        let me = std::ptr::from_ref(self).addr();
+        let lent = LENT.with(|lent| {
+            lent.borrow()
+                .iter()
+                .rev()
+                .find(|(owner, _)| *owner == me)
+                .map(|(_, devices)| devices.clone())
+        });
+        lent.unwrap_or_else(|| devices_of(&lock(&self.slots).open))
     }
 
     /// What the program knows about devices, outputs and inputs (the pages' summaries ask).
@@ -689,17 +749,9 @@ impl ProfileHost {
     /// `device_initialization._profile_names`: device id (upper case) -> name, of the
     /// devices the open profile has seen.
     pub fn profile_names(&self) -> BTreeMap<String, String> {
-        lock(&self.slots)
-            .open
-            .document()
-            .devices
-            .iter()
-            .map(|d| {
-                (
-                    normalize_uuid(&d.device_id).to_uppercase(),
-                    d.device_name.clone(),
-                )
-            })
+        self.profile_devices()
+            .into_iter()
+            .map(|(name, id)| (normalize_uuid(&id).to_uppercase(), name))
             .collect()
     }
 
@@ -941,7 +993,7 @@ impl OpenProfile for ProfileHost {
             Delivery::Direct,
             Arc::new(move |_| said.store(true, Ordering::SeqCst)),
         );
-        f(Some(&mut lock(&self.slots).open));
+        self.lend(|open| f(Some(open)));
         self.notices.unsubscribe(heard);
     }
 
@@ -954,7 +1006,7 @@ impl OpenProfile for ProfileHost {
 /// (WIRE5-SCRIPTS): the same profile every other owner edits, never a second.
 impl gremlin_core::script_list::ScriptProfile for ProfileHost {
     fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
-        f(Some(&mut lock(&self.slots).open));
+        self.lend(|open| f(Some(open)));
     }
 }
 
