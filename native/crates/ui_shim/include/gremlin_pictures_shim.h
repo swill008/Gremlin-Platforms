@@ -36,6 +36,10 @@ rust::String color_at_image(const QImage& image, double x, double y);
 QImage image_from_raw(rust::Slice<const std::uint8_t> raw);
 // QImageReader(source).size(): [width, height], [0, 0] when unreadable.
 rust::Vec<std::int32_t> image_size(rust::Str source);
+// QImageReader(source).text(key): "" when there is none or the file is not a picture.
+rust::String image_text(rust::Str source, rust::Str key);
+// QImageReader.supportedImageFormats(): the lower-case format names Qt reads here.
+rust::Vec<rust::String> image_formats();
 // The picture as header (width, height, format: three little-endian i32, then the device pixel
 // ratio as an f64) and the pixels of each row without its padding.
 rust::Vec<std::uint8_t> image_raw(const QImage& image);

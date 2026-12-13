@@ -260,6 +260,21 @@ rust::Vec<std::int32_t> image_size(rust::Str source)
     return out;
 }
 
+// QImageReader(source).text(key) as store.device_photo_key read it (str(... or "")).
+rust::String image_text(rust::Str source, rust::Str key)
+{
+    const QString value = QImageReader(text(source)).text(text(key));
+    return rust::String(value.toStdString());
+}
+
+rust::Vec<rust::String> image_formats()
+{
+    rust::Vec<rust::String> out;
+    for (const QByteArray& name : QImageReader::supportedImageFormats())
+        out.push_back(rust::String(name.toLower().toStdString()));
+    return out;
+}
+
 rust::String color_at_image(const QImage& image, double x, double y)
 {
     if (image.isNull())
