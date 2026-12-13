@@ -57,10 +57,59 @@ def _expected_install(version: str) -> str:
 
 
 def test_body_for_1_0_27_is_notes_then_install() -> None:
-    notes = (_NOTES / "1.0.27.md").read_text(encoding="utf-8")
+    notes = (_NOTES / "1.0.27.md").read_text(encoding="utf-8").replace("\r\n", "\n")
     body = _helper().build_body("1.0.27", _NOTES)
     assert body.startswith("## What's new in 1.0.27\n")
-    assert body == notes.rstrip() + "\n\n" + _expected_install("1.0.27")
+    # The file's date line stays out of the GitHub text (01 S203f).
+    without_date = notes.replace("Released 2026-10-08\n", "", 1)
+    assert without_date != notes
+    assert body == without_date.rstrip() + "\n\n" + _expected_install("1.0.27")
+
+
+def test_body_leaves_out_the_released_line(tmp_path: Path) -> None:
+    """01 S203f: GitHub shows the release's own date, so the line is not in its text."""
+    (tmp_path / "9.9.9.md").write_text(
+        "## What's new in 9.9.9\nReleased 2026-12-20\n\nA summary.\n\n"
+        "### ✨ New Features\n\n- **A**: b.\n",
+        encoding="utf-8",
+    )
+    body = _helper().build_body("9.9.9", tmp_path)
+    assert "Released" not in body
+    assert body.startswith("## What's new in 9.9.9\n\nA summary.\n\n### ✨ New Features")
+
+
+def test_a_released_line_elsewhere_is_kept(tmp_path: Path) -> None:
+    (tmp_path / "9.9.9.md").write_text(
+        "## What's new in 9.9.9\n\n### New\n\nReleased 2026-12-20\n", encoding="utf-8"
+    )
+    assert "Released 2026-12-20" in _helper().build_body("9.9.9", tmp_path)
+
+
+# The release tag dates, read once from git when the lines were added (01 S203f).
+_RELEASED = {
+    "1.0.26": "2026-10-07", "1.0.27": "2026-10-08", "1.0.28": "2026-10-08",
+    "1.0.29": "2026-10-08", "1.0.30": "2026-10-09", "1.0.31": "2026-10-10",
+    "1.0.32": "2026-10-11", "1.0.33": "2026-10-12", "1.0.34": "2026-10-12",
+    "1.0.35": "2026-10-12", "1.0.36": "2026-10-13", "1.0.37": "2026-10-26",
+    "1.0.38": "2026-11-15", "1.0.39": "2026-11-16", "1.1.0": "2026-11-20",
+    "1.1.1": "2026-11-22", "1.1.2": "2026-11-25", "1.1.3": "2026-12-06",
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("version", sorted(_RELEASED))
+def test_released_versions_carry_their_date(version: str) -> None:
+    """01 S203f: the line right after the heading is the release tag's date."""
+    lines = (_NOTES / f"{version}.md").read_text(encoding="utf-8").splitlines()
+    assert lines[0] == f"## What's new in {version}"
+    assert lines[1] == f"Released {_RELEASED[version]}"
+
+
+def test_every_dated_file_has_the_line_after_its_heading() -> None:
+    for path in _NOTES.glob("*.md"):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for at, line in enumerate(lines):
+            if line.startswith("Released 20"):
+                assert at == 1, f"{path.name}: date line {at + 1} is not right after the heading"
 
 
 def test_cli_writes_body_file(tmp_path: Path) -> None:

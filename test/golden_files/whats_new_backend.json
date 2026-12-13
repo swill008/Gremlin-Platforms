@@ -18,7 +18,9 @@
      "ERROR",
      "What's New: start check failed"
     ]
-   ]
+   ],
+   "show": null,
+   "banner_last_run": ""
   },
   {
    "setting": "",
@@ -27,7 +29,9 @@
     "",
     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
    ],
-   "log": []
+   "log": [],
+   "show": true,
+   "banner_last_run": ""
   },
   {
    "setting": "1.0.38",
@@ -36,7 +40,9 @@
     "1.0.38",
     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
    ],
-   "log": []
+   "log": [],
+   "show": true,
+   "banner_last_run": "1.0.38"
   },
   {
    "setting": "1.1.3",
@@ -45,7 +51,9 @@
     "1.1.3",
     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
    ],
-   "log": []
+   "log": [],
+   "show": true,
+   "banner_last_run": "1.1.3"
   },
   {
    "setting": "99.0.0",
@@ -54,7 +62,9 @@
     "99.0.0",
     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
    ],
-   "log": []
+   "log": [],
+   "show": true,
+   "banner_last_run": "99.0.0"
   },
   {
    "setting": "not a version",
@@ -63,7 +73,9 @@
     "not a version",
     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
    ],
-   "log": []
+   "log": [],
+   "show": true,
+   "banner_last_run": "not a version"
   },
   {
    "setting": "  1.0.1  ",
@@ -72,6 +84,30 @@
     "  1.0.1  ",
     "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
    ],
+   "log": [],
+   "show": true,
+   "banner_last_run": "  1.0.1  "
+  },
+  {
+   "setting": "1.0.38",
+   "show": false,
+   "args": [
+    "1.1.3",
+    "1.0.38",
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
+   ],
+   "banner_last_run": "",
+   "log": []
+  },
+  {
+   "setting": "1.0.38",
+   "show": null,
+   "args": [
+    "1.1.3",
+    "1.0.38",
+    "C:\\Users\\Stacie\\AppData\\Local\\Temp\\claude\\906eff5ad66bc77c\\92da7f9b-4d46-40ac-95ec-690942d95479\\scratchpad\\wt\\j2w4a\\release-notes"
+   ],
+   "banner_last_run": "1.0.38",
    "log": []
   }
  ]
