@@ -2,7 +2,7 @@
 
 //! The tray over a fake backend on an off-screen window. The tray is made WITHOUT `native`: no
 //! tray window or icon ever reaches Windows, every tray call is recorded and read back. The
-//! platform is set inside Qt and asserted before anything else. One test in its own child
+//! platform is set inside Qt and asserted before anything else. Each test in its own child
 //! process (Qt allows one application per process).
 
 use std::sync::Mutex;
@@ -14,6 +14,8 @@ use super::*;
 use crate::window_plumbing::tray as r;
 
 const NAME: &str = "system_tray::tests::the_tray_runs_over_a_backend_without_a_real_icon";
+const HIDDEN_NAME: &str =
+    "system_tray::tests::a_window_hidden_to_the_tray_keeps_the_program_running_until_asked_to_quit";
 const CHILD: &str = "GREMLIN_TRAY_CHILD";
 
 /// Absent, with the answers the flow reads and a record of what it was told.
@@ -131,12 +133,12 @@ impl TrayBackend for Fake {
     fn ssm_trace(&self, _text: &str) {}
 }
 
-fn in_own_process() {
+fn in_own_process(name: &str) {
     use std::process::{Command, Stdio};
     use std::time::Duration;
     let exe = std::env::current_exe().expect("the test program");
     let mut child = Command::new(exe)
-        .args(["--exact", NAME, "--test-threads=1", "--nocapture"])
+        .args(["--exact", name, "--test-threads=1", "--nocapture"])
         .env(CHILD, "1")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -183,7 +185,7 @@ fn names(tray: u64) -> Vec<String> {
 #[test]
 fn the_tray_runs_over_a_backend_without_a_real_icon() {
     if std::env::var_os(CHILD).is_none() {
-        in_own_process();
+        in_own_process(NAME);
         return;
     }
     // The platform is set inside Qt (`app_create`) and asserted before any Qt work.
@@ -242,4 +244,85 @@ fn the_tray_runs_over_a_backend_without_a_real_icon() {
     let gone = names(tray);
     assert!(gone.contains(&"destroy_window".to_owned()), "{gone:?}");
     let _ = std::fs::remove_file(&file);
+}
+
+/// A second top-level window: it closes itself (an accepted close, so Qt checks for a last
+/// window) and, if the program is still running well after, quits it the way File > Exit does.
+const OTHER_QML: &str = r#"
+import QtQuick
+import QtQuick.Window
+Window {
+    id: other
+    width: 40; height: 40; visible: true; title: "other window"
+    Timer { interval: 50; running: true; onTriggered: other.close() }
+    Timer { interval: 1500; running: true; onTriggered: Qt.quit() }
+}
+"#;
+
+// 01 S85 (user, live 2026-12-13): with Minimize to tray on, the X hid the main window and the
+// program then quit by itself, because Qt quits when no visible window is left and another
+// window closes (or a loop locker lets go). Hidden to the tray, the program keeps running until
+// File > Exit, the tray's Exit or Main.qml's Qt.quit() asks.
+#[test]
+fn a_window_hidden_to_the_tray_keeps_the_program_running_until_asked_to_quit() {
+    if std::env::var_os(CHILD).is_none() {
+        in_own_process(HIDDEN_NAME);
+        return;
+    }
+    let args = vec!["gremlin_ui_tray_test.exe".to_owned()];
+    assert_ne!(app_shim::app_create(&args, false, "offscreen"), 0);
+    assert_eq!(app_shim::app_platform_name(), "offscreen");
+
+    let engine = app_shim::engine_create(&Vec::new(), "", &Vec::new());
+    let main_file =
+        std::env::temp_dir().join(format!("gremlin-tray-main-{}.qml", std::process::id()));
+    std::fs::write(&main_file, QML).unwrap();
+    let mut errors = String::new();
+    assert_eq!(
+        app_shim::engine_load(engine, &main_file.to_string_lossy(), &mut errors),
+        1,
+        "{errors}"
+    );
+    let window = app_shim::engine_root_window(engine) as u64;
+    assert_ne!(window, 0);
+
+    let fake = Arc::new(Fake {
+        told: Mutex::default(),
+    });
+    let tray = new_system_tray(window, false, Arc::clone(&fake) as Arc<dyn TrayBackend>)
+        .map_err(|e| e.to_string())
+        .expect("the tray starts");
+    assert_eq!(system_tray_get(tray, "icon_present"), 1);
+    // With the tray Qt never quits by itself (old code: the key did not exist, -1).
+    assert_eq!(system_tray_get(tray, "auto_quit"), 0);
+
+    // The X (a spontaneous close) with Minimize to tray on: taken and the window hidden.
+    assert!(system_tray_close_event(tray, true));
+
+    // Another window shows and closes while the main window is in the tray.
+    let other_file =
+        std::env::temp_dir().join(format!("gremlin-tray-other-{}.qml", std::process::id()));
+    std::fs::write(&other_file, OTHER_QML).unwrap();
+    let mut errors = String::new();
+    assert!(
+        app_shim::engine_load(engine, &other_file.to_string_lossy(), &mut errors) > 0,
+        "{errors}"
+    );
+
+    let clock = gremlin_core::clock::program();
+    let started = clock.monotonic();
+    assert_eq!(app_shim::app_exec(), 0);
+    let ran = clock.monotonic() - started;
+    // Old code: Qt quit as the other window closed (about 50 ms in); now only the Qt.quit()
+    // at 1.5 s ends the loop.
+    assert!(
+        ran >= std::time::Duration::from_millis(1200),
+        "the program quit by itself {ran:?} after the start, with its window in the tray"
+    );
+    let told = fake.told();
+    assert!(!told.contains(&"quit".to_owned()), "{told:?}");
+
+    system_tray_release(tray);
+    let _ = std::fs::remove_file(&main_file);
+    let _ = std::fs::remove_file(&other_file);
 }

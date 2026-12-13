@@ -48,7 +48,8 @@ uint32_t gremlin_ui_st_taskbar_created(uint64_t glue);
 uint32_t gremlin_ui_st_quit_request(uint64_t glue);
 
 // The main window: connects its visibilityChanged to the tray / installs the event filter
-// (Close, Expose) and the application's native filter.
+// (Close, Expose) and the application's native filter, and turns Qt's automatic quit off
+// (a window in the tray leaves no visible window; 01 S85) until the tray is released.
 void gremlin_ui_st_watch_visibility(uint64_t glue);
 void gremlin_ui_st_install_filters(uint64_t glue);
 // Its state; -1 when the window is gone.
@@ -90,7 +91,7 @@ bool gremlin_ui_st_close_event(uint64_t tray, bool spontaneous);
 void gremlin_ui_st_restore(uint64_t tray, const QString& cause);
 void gremlin_ui_st_show_balloon(uint64_t tray, const QString& title, const QString& text);
 // A state value of the tray (see SystemTray::_get) or of its glue: "calls" (JSON list of the
-// recorded tray calls), "main_hwnd".
+// recorded tray calls), "main_hwnd", "auto_quit" (1 while Qt would still quit by itself).
 int64_t gremlin_ui_st_get(uint64_t tray, const QString& key);
 QString gremlin_ui_st_calls(uint64_t tray);
 // Tests: a fake knob of the glue ("main_hwnd", "native_state" (bits, -1 none),

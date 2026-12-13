@@ -92,6 +92,7 @@ public:
     ~TrayGlue() override
     {
         remove_native_filter();
+        restore_auto_quit();
 #ifdef Q_OS_WIN
         if (m_native && m_hwnd != 0) {
             // The window outlives its tray object only if nobody released it: it must not
@@ -117,6 +118,10 @@ public:
     uint32_t m_last_error = 0;
     uint64_t m_main_hwnd = 0;
     bool m_filter_installed = false;
+    // Qt's automatic quit as it was before the tray turned it off (restored at release).
+    bool m_auto_quit_off = false;
+    bool m_quit_on_last_window = true;
+    bool m_quit_lock = true;
     QJsonArray m_calls;
     // Test knobs.
     int64_t m_knob_main_hwnd = -1;
@@ -181,6 +186,33 @@ public:
         Q_UNUSED(message);
 #endif
         return false;
+    }
+
+    // A window hidden to the tray leaves no visible window, and Qt then quits by itself as
+    // soon as another window closes (quitOnLastWindowClosed) or any QEventLoopLocker lets
+    // go (quitLockEnabled): the X or a minimize quit the program instead of hiding it
+    // (01 S85). With the tray the program quits only when asked (File > Exit, the tray's
+    // Exit, the X with Minimize to tray off: Main.qml's Qt.quit()).
+    void turn_off_auto_quit()
+    {
+        if (m_auto_quit_off) {
+            return;
+        }
+        m_quit_on_last_window = QGuiApplication::quitOnLastWindowClosed();
+        m_quit_lock = QCoreApplication::isQuitLockEnabled();
+        QGuiApplication::setQuitOnLastWindowClosed(false);
+        QCoreApplication::setQuitLockEnabled(false);
+        m_auto_quit_off = true;
+    }
+
+    void restore_auto_quit()
+    {
+        if (!m_auto_quit_off) {
+            return;
+        }
+        QGuiApplication::setQuitOnLastWindowClosed(m_quit_on_last_window);
+        QCoreApplication::setQuitLockEnabled(m_quit_lock);
+        m_auto_quit_off = false;
     }
 
     void remove_native_filter()
@@ -520,6 +552,7 @@ void gremlin_ui_st_install_filters(uint64_t glue_address)
     if (app == nullptr) {
         return;
     }
+    glue->turn_off_auto_quit();
     gremlin_ui_st_refresh_main_hwnd(glue_address);
     app->installNativeEventFilter(glue);
     glue->m_filter_installed = true;
@@ -630,6 +663,7 @@ void gremlin_ui_st_release(uint64_t tray)
         return;
     }
     glue->remove_native_filter();
+    glue->restore_auto_quit();
     const uint64_t glue_address = address_of(glue);
     gremlin_ui_st_unregister_display(glue_address);
     if (glue->m_hwnd != 0) {
@@ -773,6 +807,12 @@ int64_t gremlin_ui_st_get(uint64_t tray, const QString& key)
     }
     if (key == QLatin1String("filter_installed")) {
         return glue->m_filter_installed ? 1 : 0;
+    }
+    if (key == QLatin1String("auto_quit")) {
+        // 1 while Qt would still quit by itself (another window closing, a loop locker).
+        return QGuiApplication::quitOnLastWindowClosed() || QCoreApplication::isQuitLockEnabled()
+                   ? 1
+                   : 0;
     }
     return glue->m_tray->_get(key);
 }
