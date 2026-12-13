@@ -1211,6 +1211,15 @@ impl Tracer {
         self.enabled() && self.state().osc_on(area)
     }
 
+    /// Tracing is on, the OSC Inputs area is ticked and `device` is the OSC device
+    /// (`trace.osc_input_on`).
+    pub fn osc_input_on(&self, device: DeviceKey) -> bool {
+        self.enabled() && {
+            let s = self.state();
+            s.osc_device == device && s.osc_on(OscArea::Inputs)
+        }
+    }
+
     /// Tracing is on and the Screen Saver Mode row is ticked.
     pub fn screen_saver_on(&self) -> bool {
         self.enabled() && self.state().screen_saver_on

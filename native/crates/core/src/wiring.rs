@@ -31,6 +31,8 @@ use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::pyfloat::python_float;
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
+use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
+use crate::modules::TraceTap;
 use crate::trace::{self, Tracer};
 
 /// How deep containers may nest before the build gives up (a library that loops).
@@ -1951,6 +1953,33 @@ pub trait MonitorTap: Send + Sync {
     fn enabled(&self) -> bool;
     /// One processed event, the bindings that matched it, whether the Run is paused.
     fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool);
+    /// `input_monitor.callback_text` of each binding, for the Trace tab's WIRING line (01
+    /// S147); "" for a script. The default has no output module to say where Map to vJoy /
+    /// Xbox send, so the program's tap overrides it.
+    fn callback_texts(&self, callbacks: &[MonitorBinding]) -> Vec<String> {
+        plain_texts(callbacks)
+    }
+}
+
+/// [`MonitorTap::callback_texts`] without where the actions send.
+fn plain_texts(callbacks: &[MonitorBinding]) -> Vec<String> {
+    callbacks
+        .iter()
+        .map(|cb| {
+            callback_text(&match cb {
+                MonitorBinding::Script => MonitorCallback::Script,
+                MonitorBinding::Actions(actions) => MonitorCallback::Binding(
+                    actions
+                        .iter()
+                        .map(|a| ActionLabel {
+                            name: crate::health::action_name(&a.tag),
+                            dest: String::new(),
+                        })
+                        .collect(),
+                ),
+            })
+        })
+        .collect()
 }
 
 /// Python's `InputType` value (1 Keyboard ... 7 Invalid).
@@ -2084,6 +2113,9 @@ struct Dispatch {
     monitor: Option<Arc<dyn MonitorTap>>,
     /// The tracer the Timing probes use (none: the program's own).
     tracer: Option<Tracer>,
+    /// The tracer and control names for the WIRING line and the current input (the app sets
+    /// the module layer's; none: the program's own tracer).
+    trace_tap: TraceTap,
 }
 
 impl Wiring {
@@ -2275,6 +2307,7 @@ impl Wiring {
                 profile_loads: Vec::new(),
                 monitor: None,
                 tracer: None,
+                trace_tap: TraceTap::default(),
             },
             outputs: Outputs::default(),
         })
@@ -2349,6 +2382,12 @@ impl Wiring {
     /// The tracer whose Timing probes this wiring feeds (tests; the program's own by default).
     pub fn set_tracer(&mut self, tracer: Tracer) {
         self.dispatch.tracer = Some(tracer);
+    }
+
+    /// Where the Trace tab's WIRING line and current input come from (the module layer's
+    /// tracer and control names; 02 S95).
+    pub fn set_trace_tap(&mut self, tap: TraceTap) {
+        self.dispatch.trace_tap = tap;
     }
 
     /// What actions read of other inputs and outputs (the app sets the real one).
@@ -2600,7 +2639,73 @@ impl Dispatch {
                 .collect();
             tap.record(&event, &matched, !self.active);
         }
+        // Trace tab (D-01-TRACE): outputs written from here on belong to this input.
+        let traced = self.trace_ticked(&event);
+        if let Some((device, kind, index)) = traced {
+            self.trace_wiring(&event, device, kind, index, &natives);
+        }
         self.run_callbacks(outputs, &event, &natives);
+        if traced.is_some() {
+            trace::end_input();
+        }
+    }
+
+    /// `trace_ticked`: the stick input's (device, kind, index) when tracing is on and it is
+    /// ticked, or an OSC input while the OSC Inputs area is ticked.
+    fn trace_ticked(&self, event: &Event) -> Option<(trace::DeviceKey, trace::Kind, u32)> {
+        let tracer = self.trace_tap.tracer();
+        if !tracer.enabled() {
+            return None;
+        }
+        let kind = match event.event_type {
+            InputType::JoystickAxis => trace::Kind::Axis,
+            InputType::JoystickButton => trace::Kind::Button,
+            InputType::JoystickHat => trace::Kind::Hat,
+            _ => return None,
+        };
+        let InputId::Index(index) = event.identifier else {
+            return None;
+        };
+        let device = trace::parse_uuid(&event.device_guid)?;
+        (tracer.ticked(device, kind, index) || tracer.osc_input_on(device))
+            .then_some((device, kind, index))
+    }
+
+    /// `EventHandler._trace_wiring`: marks the input and writes "claimed · mode M · ran ...".
+    fn trace_wiring(
+        &self,
+        event: &Event,
+        device: trace::DeviceKey,
+        kind: trace::Kind,
+        index: u32,
+        natives: &[usize],
+    ) {
+        trace::begin_input(device, kind, index);
+        let bindings: Vec<MonitorBinding> = natives
+            .iter()
+            .map(|&cb| self.callbacks[cb].monitor.clone())
+            .collect();
+        let texts = match &self.monitor {
+            Some(tap) => tap.callback_texts(&bindings),
+            None => plain_texts(&bindings),
+        };
+        let ran: Vec<String> = texts.into_iter().filter(|t| !t.is_empty()).collect();
+        let done = if !ran.is_empty() {
+            format!("ran {}", ran.join("; "))
+        } else if !natives.is_empty() {
+            "ran script".to_owned()
+        } else if !self.active {
+            "paused".to_owned()
+        } else {
+            "no actions".to_owned()
+        };
+        self.trace_tap.tracer().wiring(
+            device,
+            kind,
+            index,
+            &format!("claimed · mode {} · {done}", event.mode),
+            || self.trace_tap.label(device, kind, index),
+        );
     }
 
     fn matching(&self, event: &Event) -> Vec<usize> {
@@ -2794,6 +2899,16 @@ mod tests {
         static SEEN: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
     }
 
+    thread_local! {
+        /// The input the Trace tab holds as current each time a recorder runs.
+        static SEEN_INPUT: RefCell<Vec<Option<(trace::DeviceKey, trace::Kind, u32)>>> =
+            const { RefCell::new(Vec::new()) };
+    }
+
+    fn seen_input() -> Vec<Option<(trace::DeviceKey, trace::Kind, u32)>> {
+        SEEN_INPUT.with(|s| std::mem::take(&mut *s.borrow_mut()))
+    }
+
     fn seen() -> Vec<String> {
         SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
     }
@@ -2817,6 +2932,7 @@ mod tests {
             };
             let line = format!("{} {text} {:?}", self.label, value.mode_type());
             SEEN.with(|s| s.borrow_mut().push(line));
+            SEEN_INPUT.with(|s| s.borrow_mut().push(trace::current_input()));
             true
         }
 
@@ -3058,6 +3174,89 @@ mod tests {
         fn record(&self, event: &Event, callbacks: &[MonitorBinding], paused: bool) {
             lock(&self.0).push((event.clone(), callbacks.to_vec(), paused));
         }
+    }
+
+    /// A wiring over `two_mode_profile` whose Trace tab is on, with `ticked` buttons ticked.
+    fn traced(ticked: &[u32]) -> (Wiring, Tracer) {
+        let clock = crate::clock::VirtualClock::new(
+            SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000),
+            Duration::from_secs(1000),
+        );
+        let tracer = Tracer::new(Arc::new(clock), None);
+        let device = trace::parse_uuid(STICK).unwrap();
+        for &id in ticked {
+            tracer.set_tick(device, trace::Kind::Button, id, true);
+        }
+        tracer.set_enabled(true);
+        let tap = TraceTap::default();
+        tap.set_tracer(tracer.clone());
+        let mut w = wiring(&two_mode_profile(), "Default");
+        w.set_trace_tap(tap);
+        (w, tracer)
+    }
+
+    fn wiring_lines(tracer: &Tracer) -> Vec<(String, String)> {
+        tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == trace::WIRING)
+            .map(|l| (l.control, l.detail))
+            .collect()
+    }
+
+    /// 02 S95, 01 S147 (TRACE-WIRING-TAP): a ticked control's event writes one WIRING line
+    /// ("claimed · mode M · ran <actions>") and its actions run with that input current; the
+    /// input is let go after. Fails on the old code: no line, no current input.
+    #[test]
+    fn a_ticked_input_writes_the_wiring_line_and_is_current_while_it_runs() {
+        let (mut w, tracer) = traced(&[1]);
+        w.process_event(button(1, true));
+        let device = trace::parse_uuid(STICK).unwrap();
+        assert_eq!(seen_input(), [Some((device, trace::Kind::Button, 1))]);
+        assert_eq!(trace::current_input(), None);
+        let ran = crate::health::action_name("recorder");
+        assert_eq!(
+            wiring_lines(&tracer),
+            [(
+                "Unknown device Button 1".to_owned(),
+                format!("claimed · mode Default · ran {ran}")
+            )]
+        );
+    }
+
+    /// An unticked control writes no WIRING line and no input is current while it runs.
+    /// (Passes on the old code too: the guard against a line for every input.)
+    #[test]
+    fn an_unticked_input_writes_no_wiring_line_and_is_not_current() {
+        let (mut w, tracer) = traced(&[1]);
+        w.process_event(button(2, true));
+        assert_eq!(seen_input(), [None]);
+        assert!(wiring_lines(&tracer).is_empty());
+        // Tracing off: a ticked control writes nothing either.
+        tracer.set_enabled(false);
+        w.process_event(button(1, true));
+        assert_eq!(seen_input(), [None]);
+        assert!(wiring_lines(&tracer).is_empty());
+    }
+
+    /// With no binding the line says so, and a paused Run says "paused" (Python's wording).
+    /// Fails on the old code: no line.
+    #[test]
+    fn the_wiring_line_names_no_actions_and_paused() {
+        let (mut w, tracer) = traced(&[7]);
+        w.process_event(button(7, true));
+        w.apply(Request::Pause);
+        w.process_event(button(7, false));
+        assert_eq!(
+            wiring_lines(&tracer)
+                .into_iter()
+                .map(|(_, detail)| detail)
+                .collect::<Vec<_>>(),
+            [
+                "claimed · mode Default · no actions",
+                "claimed · mode Default · paused"
+            ]
+        );
     }
 
     #[test]

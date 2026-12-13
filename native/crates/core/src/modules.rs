@@ -1514,6 +1514,23 @@ impl TraceTap {
         lock(&self.inner).labeler = Some(labeler);
     }
 
+    /// The tracer: the one set, else the program's own.
+    pub(crate) fn tracer(&self) -> Tracer {
+        lock(&self.inner)
+            .tracer
+            .clone()
+            .unwrap_or_else(|| trace::global().clone())
+    }
+
+    /// The control column for a stick input (the one set, else "Unknown device Axis 3").
+    pub(crate) fn label(&self, device: trace::DeviceKey, kind: trace::Kind, index: u32) -> String {
+        let labeler = lock(&self.inner).labeler.clone();
+        labeler.map_or_else(
+            || default_control_label(device, kind, index),
+            |l| l(device, kind, index),
+        )
+    }
+
     /// Runs `f` with the tracer (never while a lock is held).
     fn with<R>(&self, f: impl FnOnce(&Tracer, &ControlLabeler) -> R) -> R {
         let (tracer, labeler) = {

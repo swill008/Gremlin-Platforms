@@ -1594,6 +1594,8 @@ impl Engine {
             Arc::clone(&self.monitor),
             self.output.clone(),
         )));
+        // The Trace tab's WIRING line and current input (the module layer's tracer and names).
+        wiring.set_trace_tap(self.modules.trace_tap().clone());
         wiring.run_scope().set_host(Arc::new(self.input.clone()));
         let weak = self.me.clone();
         wiring.run_scope().set_runner(Arc::new(move || {
