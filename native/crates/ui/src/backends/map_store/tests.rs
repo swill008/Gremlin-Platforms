@@ -46,6 +46,9 @@ fn posix(path: &Path) -> String {
 struct Env {
     events: Events,
     shown: Shown,
+    /// `HostHooks::saved` calls `refresh_output`, then `notify_module_files`; the golden run
+    /// patched Python's `_saved` whole, so that pair is the one event `["saved"]`.
+    in_saved: AtomicBool,
 }
 
 impl Env {
@@ -77,11 +80,20 @@ impl StoreEnv for Env {
             self.shown.text(reason)
         ]));
     }
+    fn refresh_output(&self) -> Result<(), String> {
+        // Only `HostHooks::saved` calls it: the "saved" moment.
+        self.push(json!(["saved"]));
+        self.in_saved.store(true, Ordering::SeqCst);
+        Ok(())
+    }
     fn error(&self, message: &str) {
         self.push(json!(["log", "ERROR", self.shown.text(message)]));
     }
     fn notify_module_files(&self) {
-        self.push(json!(["notify_module_files"]));
+        // The notice that ends `saved` is part of the "saved" event.
+        if !self.in_saved.swap(false, Ordering::SeqCst) {
+            self.push(json!(["notify_module_files"]));
+        }
     }
     fn devices(&self) -> DeviceContext {
         DeviceContext::default()
@@ -206,6 +218,7 @@ impl Rig {
         let env: Arc<dyn StoreEnv> = Arc::new(Env {
             events: Arc::clone(&events),
             shown: shown.clone(),
+            in_saved: AtomicBool::new(false),
         });
         let history = Arc::new(History {
             root: root.clone(),

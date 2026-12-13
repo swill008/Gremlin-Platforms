@@ -86,6 +86,11 @@ impl StoreEnv for Env {
             json!(["refused", self.shown.text(text), self.shown.text(reason)]),
         );
     }
+    fn refresh_output(&self) -> Result<(), String> {
+        // Only `HostHooks::saved` calls it (its notice is a no-op here): the "saved" moment.
+        push(&self.events, json!(["saved"]));
+        Ok(())
+    }
     fn dirs_changed(&self) {
         push(&self.events, json!(["dirs_changed"]));
     }
