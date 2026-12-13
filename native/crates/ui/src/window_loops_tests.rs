@@ -23,14 +23,14 @@ fn screen_saver_tabs_do_not_feed_their_width_to_the_layout() {
     // K1: each tab is `_tabs.width / 3`, so TabBar.implicitWidth (the sum of the tabs) depends
     // on the width the layout gives from that same implicitWidth.
     let qml = src(include_str!("../../../../qml/WindowScreenSaverMode.qml"));
-    let tabs = block(&qml, "objectName: \"ssmTabs\"", 400);
+    let tabs = block(&qml, "objectName: \"ssmTabs\"", 600);
     assert!(
-        tabs.contains("width: _tabs.width / 3"),
-        "the tabs are a third each"
+        tabs.contains("width: _tabs.parent.width / 3"),
+        "the tabs are a third of the column each"
     );
     assert!(
-        tabs.contains("Layout.preferredWidth: 0"),
-        "the layout must not read the bar's implicitWidth: {tabs}"
+        tabs.contains("implicitWidth: parent.width"),
+        "the bar's own implicitWidth is the column's width, not the tabs' sum: {tabs}"
     );
 }
 
