@@ -13,6 +13,7 @@
 mod dll;
 
 pub mod abi;
+pub mod device_paths;
 pub mod dill;
 pub mod events;
 pub mod fakes;

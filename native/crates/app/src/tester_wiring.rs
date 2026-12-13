@@ -16,11 +16,14 @@ use std::sync::{Arc, OnceLock, Weak};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::trace::{self, parse_uuid};
+use gremlin_drivers::abi::Guid;
+use gremlin_drivers::device_paths;
 use gremlin_drivers::hidhide::{self, FakeHidHide, HidHide};
 use gremlin_drivers::hidhide_setup::Setup;
 use gremlin_drivers::hidhide_watch::{
     Around, HidHideWatch, Saved, Stale, Stick as WatchStick, WatchDriver,
 };
+use gremlin_drivers::tester_probe;
 use gremlin_os_win::input_tester_link::{
     self as tester, HidRow, HidhideRead, Sources, Stick, TesterLink, Vjoy,
 };
@@ -121,7 +124,13 @@ struct ProgramAround {
     processes: Arc<dyn ProcessSource + Send + Sync>,
     /// Whether the watch wants the device-change notice (one listener, switched).
     hooked: Arc<AtomicBool>,
+    /// DirectInput's answer for a device id: the real reader in the program, none in test
+    /// mode (fake device ids; Python `device_paths._real_reader`).
+    hid_reader: Option<HidReader>,
 }
+
+/// DirectInput's HID instance path for a device id ("" when it can't be read).
+type HidReader = fn(Guid) -> String;
 
 impl Around for ProgramAround {
     fn game_path_problems(&self, games: &[String]) -> Result<Vec<String>, String> {
@@ -183,11 +192,14 @@ impl Around for ProgramAround {
             .collect())
     }
 
-    /// `device_paths.hid_instance(uuid)`: the stick's own HID instance path; no owner in the
-    /// program yet, so none is known and the twins rule falls back to its other answers.
-    // TEMP (TMP-318): removed at J3 (the device paths' owner: DirectInput's answer by id)
-    fn hid_path(&self, _uuid: trace::DeviceKey) -> Result<String, String> {
-        Ok(String::new())
+    /// `device_paths.hid_instance(uuid)`: the stick's own HID instance path, asked of the
+    /// device paths' owner (DirectInput, in this process).
+    fn hid_path(&self, uuid: trace::DeviceKey) -> Result<String, String> {
+        let reader = self
+            .hid_reader
+            .as_ref()
+            .map(|r| r as &dyn Fn(Guid) -> String);
+        Ok(device_paths::hid_instance(uuid, reader))
     }
 
     fn connect_device_change(&self, on: bool) -> Result<(), String> {
@@ -344,10 +356,17 @@ impl Sources for ProgramSources {
         crate::xbox_wiring::xbox_module_pads(&self.modules)
     }
 
-    /// `output.xbox_slot(pad)`: the XInput slot ViGEm gave the pad; the Xbox bus does not say.
-    // TEMP (TMP-318): removed at J3 (the Xbox bus's user index)
-    fn xbox_slot(&self, _pad: i64) -> Result<Option<i64>, String> {
-        Ok(None)
+    /// `output.xbox_slot(pad)`: the XInput slot ViGEm gave the pad (the output module asks the
+    /// Xbox bus; none for a pad that is not plugged in).
+    fn xbox_slot(&self, pad: i64) -> Result<Option<i64>, String> {
+        let Ok(pad) = u32::try_from(pad) else {
+            return Ok(None);
+        };
+        Ok(self
+            .engine
+            .upgrade()
+            .and_then(|e| e.output_module().xbox_slot(pad))
+            .map(i64::from))
     }
 }
 
@@ -386,6 +405,7 @@ pub(crate) fn build(inputs: TesterInputs<'_>) -> TesterWiring {
             devices: Arc::clone(&inputs.devices),
             processes: Arc::clone(&processes),
             hooked: Arc::clone(&watch_hooked),
+            hid_reader: (!inputs.test_mode).then_some(tester_probe::directinput_instance_path),
         }),
         Arc::clone(&inputs.clock),
     );

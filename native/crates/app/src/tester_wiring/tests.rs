@@ -162,3 +162,66 @@ fn the_watch_reads_the_one_driver_and_the_link_is_shared() {
     stop();
     w.finish();
 }
+
+fn around_of(w: &crate::program_screens::tests::World, reader: Option<HidReader>) -> ProgramAround {
+    ProgramAround {
+        link: Arc::default(),
+        devices: Arc::clone(w.runtime.devices().unwrap()),
+        processes: Arc::new(crate::tool_hosts::NoProcesses),
+        hooked: Arc::default(),
+        hid_reader: reader,
+    }
+}
+
+// TMP-318: a stick's HID path is the device paths' owner's answer, asked by the stick's id as
+// a GUID; with no reader (test mode, fake ids) nothing is asked and the answer is "".
+#[test]
+fn hid_path_is_the_device_paths_owners_answer() {
+    fn fake_reader(guid: Guid) -> String {
+        assert_eq!(
+            (guid.data1, guid.data2, guid.data3, guid.data4[0]),
+            (0xBF79_8031, 0x483A, 0x4DA2, 0xAA)
+        );
+        "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000".to_owned()
+    }
+    let w = world("tester-hid-path");
+    let key = parse_uuid("{BF798031-483A-4DA2-AA99-5D64ED369700}").unwrap();
+    let with = around_of(&w, Some(fake_reader));
+    assert_eq!(
+        with.hid_path(key).unwrap(),
+        "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+    );
+    let without = around_of(&w, None);
+    assert_eq!(without.hid_path(key).unwrap(), "");
+    // The built wiring in test mode has no reader.
+    let _ = wiring_of(&w);
+    w.finish();
+}
+
+// TMP-318: the Xbox pad's XInput slot is what the Xbox bus gave it, plus one; none for a pad
+// that is not plugged in. Asking never plugs a pad in.
+#[test]
+fn xbox_slot_is_asked_of_the_xbox_bus() {
+    let w = world("tester-xbox-slot");
+    let engine = w.runtime.engine().unwrap();
+    let wiring = wiring_of(&w);
+    let sources = ProgramSources {
+        engine: Arc::downgrade(engine),
+        devices: Arc::clone(w.runtime.devices().unwrap()),
+        saved: ProgramSaved {
+            config: Arc::clone(&w.config),
+            driver: Arc::clone(&wiring.driver),
+        },
+        watch_driver: Arc::new(FakeHidHide::default()),
+        watch: Arc::default(),
+        targets: ProgramTraceTargets::new(Arc::clone(w.runtime.devices().unwrap()), engine),
+        modules: w.dir.join("modules"),
+    };
+    assert_eq!(sources.xbox_slot(1).unwrap(), None);
+    engine.xbox_bus().add_pad(1).unwrap();
+    assert_eq!(sources.xbox_slot(1).unwrap(), Some(1));
+    assert_eq!(sources.xbox_slot(2).unwrap(), None);
+    assert_eq!(sources.xbox_slot(-3).unwrap(), None);
+    assert_eq!(engine.xbox_bus().report(2), None, "asking plugged nothing");
+    w.finish();
+}
