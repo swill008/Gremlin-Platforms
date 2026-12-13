@@ -136,9 +136,9 @@ const OPENS_NOTHING: &[&str] = &["tools.configureOutput"];
 
 /// The Command Palette's menu command. The palette is a popup of the main window (it is in
 /// `window.list` as a popup, S53), not a window: the guard opens it, sees the popup, and closes it
-/// the way a user does. Its search box has the focus, so the first Esc only leaves the box and
-/// the second closes the palette (01 S134; S68). The 2026-12-13 hand run pressed one Esc, then
-/// Enter in a palette whose box had been left, and read that as "cannot be closed" (finding K4).
+/// the way a user does. Its search box has the focus but opts out of the leave-the-box Esc, so
+/// one Esc closes the palette (01 S134, D-END-Q-2-0-0 2a; S68). Finding K4: with the old two-Esc
+/// behaviour a hand run pressed one Esc, then Enter, and read that as "cannot be closed".
 const PALETTE: &str = "view.palette";
 
 // ---- Reading qt.log and window reads (pure, with their own tests below) ----------------------
@@ -637,8 +637,8 @@ impl Audit {
         self.scan_qt_log(id);
     }
 
-    /// Opens the Command Palette, reads the main window with it open, and closes it with Esc
-    /// twice (the first leaves its search box, 01 S134). A palette that does not open or
+    /// Opens the Command Palette, reads the main window with it open, and closes it with one
+    /// Esc (01 S134: the palette opts out of the leave-the-box Esc). A palette that does not open or
     /// does not close is a problem.
     fn palette(&mut self) {
         let before = self.popups();
@@ -659,20 +659,18 @@ impl Audit {
         }
         let main = self.base.first().cloned().unwrap_or_default();
         let esc = json!({"window": main, "keys": "Escape"});
-        for _ in 0..2 {
-            if let Err(e) = self.call("window.key", &esc) {
-                self.problem(
-                    PALETTE,
-                    format!("window.key Escape failed: {} ({})", e.text(), e.code()),
-                );
-            }
-            self.pause(PAGE_SETTLE);
+        if let Err(e) = self.call("window.key", &esc) {
+            self.problem(
+                PALETTE,
+                format!("window.key Escape failed: {} ({})", e.text(), e.code()),
+            );
         }
+        self.pause(PAGE_SETTLE);
         let left = self.popups();
         if left.len() > before.len() {
             self.problem(
                 PALETTE,
-                format!("the Command Palette is still open after Esc twice: {left:?}"),
+                format!("the Command Palette is still open after one Esc: {left:?}"),
             );
         }
         self.scan_qt_log(PALETTE);
