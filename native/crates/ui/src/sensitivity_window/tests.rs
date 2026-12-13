@@ -480,7 +480,8 @@ fn an_axis_left_for_another_keeps_its_edits_and_undo() {
     h.rules.clear_history();
     assert!(h.rules.park().is_none());
 
-    // X: a curvature, then an Advanced Precision curve, each its own step.
+    // X: a curvature, Precision mode on, then an Advanced Precision curve: three steps
+    // (each choice commits its own step, as the window's Undo does today).
     h.rules.set_normal_curvature(40);
     h.rules.commit_step();
     h.rules.set_precision_on(true);
@@ -521,13 +522,18 @@ fn an_axis_left_for_another_keeps_its_edits_and_undo() {
         .rules
         .events
         .contains(&Ev::Editor(EditorEvent::New(Slot::Precision))));
-    // Its own two Undo steps came back with it.
-    assert_eq!(h.rules.undo_depth(), 2);
+    // Its own three Undo steps came back with it, and nothing more.
+    assert_eq!(h.rules.undo_depth(), 3);
     h.rules.undo();
+    assert_eq!(h.rules.kind(Slot::Precision), Kind::Basic);
+    assert!(h.rules.precision_on());
     assert_eq!(h.rules.normal_curvature(), 40);
+    h.rules.undo();
     assert!(!h.rules.precision_on());
+    assert_eq!(h.rules.normal_curvature(), 40);
     h.rules.undo();
     assert_eq!(h.rules.normal_curvature(), 0);
+    assert!(!h.rules.can_undo());
 }
 
 /// D-NF2-UNSAVED-MARK: the axis list marks the shown axis while it has unsaved edits and
