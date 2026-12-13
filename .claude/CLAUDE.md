@@ -175,6 +175,17 @@ Every piece of work, not only big batches:
    - Before any command expected to take over 3 min, log
      `AGENT: <step>, expect ~N min, why`; anything over 5 min other than an
      approved full run needs the lead's OK first.
+   - **Rust builds go in batches (user, 2026-12-13: "I think we should not
+     do every build ... every code change is excessive"; "lets do batches
+     like we were supposed to have been doing").** Agents write code and
+     tests and commit on their branch; they do not build or run cargo.
+     Their report says, per new test, why it fails on the old code. When
+     about 3-5 branches are done, one batch builder merges them, builds
+     once in a warm reused folder (`E:\RustBuild\j3` plus one spare;
+     never a new folder per agent), runs the full suites and lint once,
+     and runs any new test that compiles on the old code against the
+     pre-merge commit (the old-code proof). Failures go back to the
+     writing agent (one short resume) or a fresh small fixer.
 6. **Overseeing agents (the lead; user 2026-10-07).**
    - Give every agent a time budget in its brief ("about 20 min; check in
      if you need more").
