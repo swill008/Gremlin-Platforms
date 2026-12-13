@@ -65,6 +65,8 @@ mod rest_tests;
 mod shared_vjoy_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unknown_tests;
 
 /// What the editors need from outside the profile (Python read these from singletons).
 pub trait EditorWorld: Send + Sync {
@@ -78,6 +80,8 @@ pub trait EditorWorld: Send + Sync {
     fn actions_for(&self, behavior: InputType) -> Vec<(String, String)>;
     /// `QtCore.QFile("core_plugins:" + relative).fileName()`.
     fn plugin_file(&self, relative: &str) -> String;
+    /// `QtCore.QFile("qml:" + relative).fileName()`: a file of the program's `qml` folder.
+    fn qml_file(&self, relative: &str) -> String;
     /// What a new action of this input type reads from the program (`Library.create`).
     fn create_env(&self, behavior: InputType) -> CreateEnv;
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
@@ -299,6 +303,12 @@ pub fn icon(tag: &str) -> &'static str {
         "text-to-speech" => "\u{f484}",
         _ => "",
     }
+}
+
+/// An action of a type this program doesn't have (Python `UnknownActionData`): not one of
+/// the plugin tags and not the binding's root.
+pub fn is_unknown(tag: &str) -> bool {
+    tag != "root" && !KNOWN_TAGS.contains(&tag)
 }
 
 /// The shown name of an action type (`AbstractActionData.name`).
@@ -594,11 +604,21 @@ impl RustEditorBackend {
                 if r.tag == "root" {
                     json!("")
                 } else {
-                    let file = qml_file(&r.tag).ok_or_else(|| key_error(&r.tag))?;
-                    json!(format!("file:///{}", self.world.plugin_file(file)))
+                    let path = match qml_file(&r.tag) {
+                        Some(file) => self.world.plugin_file(file),
+                        // An action of a type this program doesn't have: its editor is
+                        // `qml/UnknownAction.qml` (`UnknownActionModel._qml_path_impl`).
+                        None if is_unknown(&r.tag) => self.world.qml_file("UnknownAction.qml"),
+                        None => return Err(key_error(&r.tag)),
+                    };
+                    json!(format!("file:///{path}"))
                 }
             }
             "icon" => json!(icon(&r.tag)),
+            // `UnknownActionModel.note`: only an action of an unknown type has one.
+            "note" if is_unknown(&r.tag) => {
+                json!(gremlin_actions::action_feedback::unknown_note(&r.tag))
+            }
             "userFeedback" => {
                 let world = Arc::clone(&self.world);
                 let found = self.with_profile(|m| {

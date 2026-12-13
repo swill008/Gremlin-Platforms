@@ -82,8 +82,9 @@ pub trait FeedbackFacts {
     fn keys(&self) -> &KeyService;
 }
 
-/// `UnknownActionData.user_feedback` (gremlin/unknown_action.py:117).
-fn unknown_note(tag: &str) -> String {
+/// `UnknownActionData.user_feedback` (gremlin/unknown_action.py:117), and the note of its
+/// editor (`unknown_note`, `gremlin/unknown_action.py:26`).
+pub fn unknown_note(tag: &str) -> String {
     format!(
         "This program has no '{tag}' action. It is kept as it is and saved with the \
          profile, but does nothing."
