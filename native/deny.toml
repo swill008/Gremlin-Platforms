@@ -20,6 +20,9 @@ allow = [
     "Zlib",
     "MPL-2.0",
     "LGPL-3.0-only",
+    # libbz2-rs-sys via bzip2, used by Voice Settings' voice archive unpacking
+    # (os_win voice_downloads.rs); user-approved 2026-12-13.
+    "bzip2-1.0.6",
 ]
 
 [bans]
