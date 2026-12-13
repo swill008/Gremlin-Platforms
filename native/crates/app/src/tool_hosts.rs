@@ -55,6 +55,9 @@ pub(crate) struct ToolEnv {
     pub exe_dir: PathBuf,
     /// The program's one HidHide driver, watch and Input Tester link.
     pub tester: crate::tester_wiring::TesterWiring,
+    /// The Device Mapping Editor's host: the HidHide rows' module pictures (`None` while the
+    /// program has none).
+    pub hardware: Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>>,
 }
 
 /// What Reset Devices reads from the open profile.

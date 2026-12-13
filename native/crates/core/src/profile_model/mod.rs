@@ -200,7 +200,8 @@ impl OutsideEdits {
 }
 
 /// Python `edits.note_edit()` called outside the open profile (`logical_device.py`,
-/// `osc_device_model.py`, `binding_edit.py`, user scripts finishing their start): Python's
+/// `binding_edit.py`, user scripts finishing their start; `osc_device_model.note_edit` only
+/// names an edit for the page and counts none, and OSC's rows only set their own dirty flag): Python's
 /// edit count is one global one, so these also move the open profile's count (the title's
 /// "*" works the answer out again and a recovery copy is written). Each model counts its own
 /// edits, plus these.
