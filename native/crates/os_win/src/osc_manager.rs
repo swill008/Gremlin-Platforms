@@ -1658,7 +1658,9 @@ mod tests {
         assert_eq!(m.bound_addr().expect("saved port").port(), saved);
         assert!(!m.loopback_on());
 
-        let port = m.open_loopback().expect("test mode opens outside the test mode");
+        let port = m
+            .open_loopback()
+            .expect("test mode opens outside the test mode");
         assert!(m.loopback_on());
         assert_eq!(m.loopback_port(), Some(port));
         assert_eq!(m.bound_addr().unwrap().ip().to_string(), "127.0.0.1");
@@ -1668,7 +1670,9 @@ mod tests {
         assert!(!m.loopback_on());
         assert_eq!(m.loopback_port(), None);
         assert_eq!(
-            m.bound_addr().expect("the saved settings listen again").port(),
+            m.bound_addr()
+                .expect("the saved settings listen again")
+                .port(),
             saved
         );
     }
@@ -1726,7 +1730,10 @@ mod tests {
         assert_eq!(m.send_test_message(), TestOutcome::Off);
         m.open_loopback().expect("bound");
         let outcome = m.send_test_message();
-        assert!(matches!(outcome, TestOutcome::Received { ms } if ms < 2000), "{outcome:?}");
+        assert!(
+            matches!(outcome, TestOutcome::Received { ms } if ms < 2000),
+            "{outcome:?}"
+        );
         assert!(test_outcome_text(&outcome).starts_with("Test message received in "));
         assert!(wait_handled(&m, 1));
         let recent = m.shared().traffic().recent();
@@ -1734,10 +1741,14 @@ mod tests {
         assert!(recent[0].matched.is_empty(), "reaches no input");
         assert!(lock(&fake.applied).is_empty(), "reaches no input");
         assert!(
-            details(&tr, "Receive").iter().any(|d| d.contains(TEST_ADDRESS)),
+            details(&tr, "Receive")
+                .iter()
+                .any(|d| d.contains(TEST_ADDRESS)),
             "traced like any message"
         );
-        assert!(lock(&fake.incoming).iter().any(|(a, _, _)| a == TEST_ADDRESS));
+        assert!(lock(&fake.incoming)
+            .iter()
+            .any(|(a, _, _)| a == TEST_ADDRESS));
         m.close_loopback();
         assert_eq!(m.send_test_message(), TestOutcome::Off);
         assert_eq!(

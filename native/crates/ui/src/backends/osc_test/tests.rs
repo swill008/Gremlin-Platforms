@@ -61,7 +61,9 @@ fn send_test_message_shows_the_received_line_and_the_next_switch_clears_it() {
     let backend = OscTestBackend::new(manager(&tracer()));
     backend.set_on(true);
     backend.send_test();
-    assert!(wait_until(|| !backend.busy() && !backend.result_text().is_empty()));
+    assert!(wait_until(
+        || !backend.busy() && !backend.result_text().is_empty()
+    ));
     let text = backend.result_text();
     assert!(
         text.starts_with("Test message received in ") && text.ends_with(" ms."),
