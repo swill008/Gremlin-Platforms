@@ -3960,10 +3960,11 @@ use cxx_qt_lib::{QList, QMap, QMapPair_QString_QVariant, QPointF, QString, QStri
 use serde_json::{json, Map, Value};
 
 use crate::action_editor_host::{self as host, Handle, Sink};
-use crate::action_editors::curve::{Curve, Kind, Knot, P};
+use crate::action_editors::curve::Curve;
+use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of, rc_deadzone_of};
 use crate::action_editors::response_curve::{PointView, ResponseCurveEditor};
 use crate::action_editors::simple::{self, SimpleEditor, Val};
-use crate::action_editors::{Effect, Num, Outcome, SlotError};
+use crate::action_editors::{Effect, Outcome, SlotError};
 
 type VariantMap = QMap<QMapPair_QString_QVariant>;
 
@@ -4657,125 +4658,11 @@ thread_local! {
     static RC: RefCell<HashMap<Handle, Rc<RcShared>>> = RefCell::new(HashMap::new());
 }
 
-fn rc_num(v: &Value) -> Num {
-    match v.as_i64() {
-        Some(i) if !v.is_f64() => Num {
-            v: i as f64,
-            int: true,
-        },
-        _ => Num::f(v.as_f64().unwrap_or(f64::NAN)),
-    }
-}
-
-fn rc_point(v: &Value) -> Option<P> {
-    Some(P {
-        x: rc_num(v.get(0)?),
-        y: rc_num(v.get(1)?),
-    })
-}
-
-/// A curve as `rc_state` sends it: `{"kind", "symmetric", "points" | "knots"}`.
-fn rc_curve_of(v: &Value) -> Option<Curve> {
-    let kind = Kind::from_name(v.get("kind")?.as_str()?)?;
-    let symmetric = v.get("symmetric")?.as_bool()?;
-    let points = v
-        .get("points")
-        .and_then(Value::as_array)
-        .map(|list| list.iter().filter_map(rc_point).collect())
-        .unwrap_or_default();
-    let knots = v
-        .get("knots")
-        .and_then(Value::as_array)
-        .map(|list| {
-            list.iter()
-                .filter_map(|k| {
-                    Some(Knot {
-                        center: rc_point(k.get(0)?)?,
-                        left: k.get(1).and_then(rc_point),
-                        right: k.get(2).and_then(rc_point),
-                    })
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-    // A Bezier curve's lookup as the Python object holds it (a failed fit left the old one).
-    let lookup: Option<Vec<Vec<(f64, f64)>>> =
-        v.get("lookup").and_then(Value::as_array).map(|segs| {
-            segs.iter()
-                .map(|seg| {
-                    seg.as_array()
-                        .map(|pts| {
-                            pts.iter()
-                                .map(|p| (rc_num(&p[0]).v, rc_num(&p[1]).v))
-                                .collect()
-                        })
-                        .unwrap_or_default()
-                })
-                .collect()
-        });
-    Some(match (kind, lookup) {
-        (Kind::CubicBezierSpline, Some(lookup)) => {
-            Curve::from_parts_with_lookup(kind, symmetric, knots, lookup)
-        }
-        _ => Curve::from_parts(kind, symmetric, points, knots),
-    })
-}
-
-fn rc_num_json(n: Num) -> Value {
-    if n.int {
-        json!(n.v as i64)
-    } else {
-        serde_json::Number::from_f64(n.v).map_or(Value::Null, Value::Number)
-    }
-}
-
-fn rc_point_json(p: &P) -> Value {
-    json!([rc_num_json(p.x), rc_num_json(p.y)])
-}
-
-/// A curve as `rc_write` takes it; `fits`: Python's lookup can be built from the points
-/// (when not, the data keeps its old lookup, as after Python's failed `fit`).
-pub(crate) fn rc_curve_json(curve: &Curve) -> Value {
-    let mut out = Map::new();
-    out.insert("kind".into(), json!(curve.kind.name()));
-    out.insert("symmetric".into(), json!(curve.is_symmetric()));
-    match curve.kind {
-        Kind::CubicBezierSpline => {
-            let knots: Vec<Value> = curve
-                .knots
-                .iter()
-                .map(|k| {
-                    json!([
-                        rc_point_json(&k.center),
-                        k.left.as_ref().map_or(Value::Null, rc_point_json),
-                        k.right.as_ref().map_or(Value::Null, rc_point_json),
-                    ])
-                })
-                .collect();
-            out.insert("knots".into(), Value::Array(knots));
-            out.insert("fits".into(), json!(curve.fits()));
-        }
-        _ => {
-            let points: Vec<Value> = curve.points.iter().map(rc_point_json).collect();
-            out.insert("points".into(), Value::Array(points));
-        }
-    }
-    Value::Object(out)
-}
-
 fn rc_state_json(rules: &ResponseCurveEditor) -> Value {
     json!({
         "curve": rc_curve_json(rules.curve()),
         "deadzone": rules.deadzone_values().to_vec(),
     })
-}
-
-fn rc_deadzone_of(v: &Value) -> [f64; 4] {
-    let mut out = [0.0; 4];
-    for (i, slot) in out.iter_mut().enumerate() {
-        *slot = v.get(i).map_or(0.0, |n| rc_num(n).v);
-    }
-    out
 }
 
 /// The editor's shared state (made from the data on first use; `model`: the model's

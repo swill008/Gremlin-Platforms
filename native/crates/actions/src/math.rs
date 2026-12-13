@@ -341,6 +341,11 @@ impl CubicBezierSpline {
         Ok(spline)
     }
 
+    /// The lookup now held (each segment's `(x, y)` points), for a state that sends it.
+    pub fn lookup(&self) -> &[Vec<(f64, f64)>] {
+        &self.lookup
+    }
+
     /// A lookup Python already built (each segment's 101 `(x, y)` points), as a Python
     /// curve object holds it after a failed `fit` left it behind: for
     /// [`Self::eval_with_centers`] only.
