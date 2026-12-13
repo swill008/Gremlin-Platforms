@@ -8,8 +8,8 @@
 //! `ProcessListModel` (`gremlin/ui/util.py`). The settings themselves live in Python's
 //! `Configuration` (the program's live configuration) and the option registry
 //! (`MetaConfigOption`), the voices in `TTSManager` and the processes in `process_monitor`,
-//! so reading and writing them comes through an [`OptionsBackend`] that Python installs once
-//! (`set_options_window_backend` in `python.rs`). No Qt.
+//! so reading and writing them comes through an [`OptionsBackend`] installed once
+//! (`set_options_window_backend`). No Qt.
 
 use std::sync::{Arc, Mutex};
 

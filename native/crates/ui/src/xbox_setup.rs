@@ -3,8 +3,8 @@
 //! Xbox Setup (D-XBOX-PADS, 06): how many Xbox pads the program sends to. Moved from
 //! `gremlin/ui/xbox_setup.py`. The window's rules are here: the pad range, the clamp when
 //! applying, which pads a lower count turns off. The output module's data (the pad count,
-//! setting it, the Map to Xbox bindings on pads) is Python-side still, so it comes through
-//! a [`PadBackend`] that Python installs once (`set_xbox_backend` in `python.rs`). No Qt.
+//! setting it, the Map to Xbox bindings on pads) comes through
+//! a [`PadBackend`] installed once (`set_xbox_backend`). No Qt.
 
 use std::sync::{Arc, Mutex};
 

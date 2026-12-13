@@ -5,8 +5,7 @@
 //! `window.read` and `test.clipboard`. The rules (naming and picking items, key names,
 //! points, answers, error texts and log lines) are here, Qt-free, over a [`Seam`]; the Qt
 //! half is `gremlin_ui_shim::window_tools_ffi` (`ui_shim/src/window_tools.cpp`), reached by
-//! [`qt::QtSeam`]. Both programs call [`call`]: the hybrid through `rust_install.py`, the
-//! Rust program with its windows. Names and errors follow `windows.rs` (13 S25, S27).
+//! [`qt::QtSeam`]. The program calls [`call`] with its windows. Names and errors follow `windows.rs` (13 S25, S27).
 
 use gremlin_core::pytext;
 use serde_json::{json, Map, Value};

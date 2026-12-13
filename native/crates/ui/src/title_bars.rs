@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Title bars (01 S57; was `gremlin/ui/window_titles.py`): the Rust program starts them
-//! (`start`, from `build_app` on Windows), and the Python-hosted build's entry points
-//! (`window_plumbing_python.rs`) call the same three functions. The Qt part is `TitleBars` in
+//! (`start`, from `build_app` on Windows) calls the same three functions. The Qt part is `TitleBars` in
 //! `src/title_bars.cpp` (feature `qt_base`); the text rule is
 //! [`crate::window_plumbing::titles::format_title`]. Main (Qt) thread only.
 

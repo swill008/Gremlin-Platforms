@@ -5,7 +5,7 @@
 //! Device Bindings (hardware), Keyboard, Logical Device and OSC pages, over the open profile
 //! ([`ProfileModel`], through [`LayoutWorld`]'s `OpenProfile`). Python:
 //! `gremlin.ui.rust_install._LayoutProfileBackend` (one call per question, named as the Rust
-//! side calls it), which `python.rs` `PyLayoutProfile` reaches today.
+//! side calls it), .
 //!
 //! What the pages need from the model is the model's own rules: an input by (device, type,
 //! number, mode), its bindings' rows and leaves (`core::binding_summary`), the pane's draft

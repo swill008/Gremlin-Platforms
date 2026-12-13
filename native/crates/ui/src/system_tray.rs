@@ -6,8 +6,7 @@
 //! (`src/system_tray.cpp`). The rules are [`crate::window_plumbing::tray`]. What stays
 //! Python (Configuration, the Backend, start-up entry, Screen Saver Mode, the window trace
 //! and system log, window placement, tray memory) is reached through the backend object
-//! [`TrayBackend`] (the Rust program's `tray_host`; the hybrid's Python backend is
-//! `system_tray_python.rs`, TMP-16). Main (Qt) thread only.
+//! [`TrayBackend`] (the program's `tray_host`). Main (Qt) thread only.
 //!
 //! Errors go to [`TrayBackend::report`] with where they happened: an uncaught one in a Qt
 //! callback (a visibility change, a queued step), in the tray window's procedure, or in the

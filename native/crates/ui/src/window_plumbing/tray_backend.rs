@@ -9,10 +9,10 @@
 use std::any::Any;
 use std::fmt;
 
-/// A failed backend call: its text, and (the hybrid) the Python error behind it.
+/// A failed backend call: its text and the adapter's own error, if any.
 pub struct BackendError {
     pub text: String,
-    /// What the adapter that raised it keeps (the hybrid's `PyErr`); nothing in Rust.
+    /// What the adapter that raised it keeps; nothing in Rust.
     pub raw: Option<Box<dyn Any + Send>>,
 }
 

@@ -8,7 +8,7 @@
 //! (start, poll, finish) with its two-half HidHide update. No Qt.
 //!
 //! What stays Python's, behind a [`DriversBackend`] that Python installs once
-//! (`set_drivers_backend` in `python.rs`): starting the elevated helper (`device_disable`'s
+//! (`set_drivers_backend`): starting the elevated helper (`device_disable`'s
 //! "runas" launch, its process handle and its `Refused` error), the vJoyConfig reads (the
 //! command runner with its test guard), the Windows restart, and the paths (the program's
 //! folder, the temp folder, the data folder), because they need Python-only state.

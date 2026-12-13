@@ -216,7 +216,7 @@ impl cxx_qt::Initialize for qobject::DevicePhotoMaker {
     }
 }
 
-/// A new maker (the hybrid's Python makes its own; the program uses [`new_following`]).
+/// A new maker (the program uses [`new_following`]).
 pub fn new_address() -> usize {
     qobject::new_device_photo_maker() as usize
 }

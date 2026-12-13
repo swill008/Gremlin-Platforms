@@ -4,8 +4,8 @@
 //! check, the offer, the download, the install and a failed update. Moved from
 //! `gremlin/ui/update_model.py`; the decisions themselves (release parsing, version
 //! compare, the check, the download verdict, the pending install) are `gremlin_core::updater`.
-//! Everything that touches the outside world comes through [`UpdateBackend`], which Python
-//! installs once (`set_update_backend` in `python.rs`): the settings, the HTTP calls (no HTTP
+//! Everything that touches the outside world comes through [`UpdateBackend`], which is
+//! installed once (`set_update_backend`): the settings, the HTTP calls (no HTTP
 //! client is in the workspace, so Python's `urllib` fetches and downloads), starting the
 //! installer and opening the release page. No Qt: the QObject is `update_model.rs`.
 

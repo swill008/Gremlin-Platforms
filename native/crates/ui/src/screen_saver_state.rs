@@ -6,8 +6,8 @@
 //! (`gremlin/ui/screen_saver_mode_model.py`, `ScreenSaverModeModel`); no Qt, so the races are
 //! tested here with a fake backend.
 //!
-//! Everything the window reads or changes outside itself goes through [`ScreenSaverBackend`]
-//! (Python's `_ScreenSaverBackend` while the app is hybrid): the settings store, the core
+//! Everything the window reads or changes outside itself goes through [`ScreenSaverBackend`]:
+//! the settings store, the core
 //! manager, the device disabler and its helper, the scans and the trace. A call returns what
 //! the model must do next: the signals to send ([`Sig`]), the program-thread work to start
 //! ([`Job`]) and the "in use now" timer to arm or stop ([`TimerReq`]). Work results come back
@@ -24,7 +24,7 @@ use crate::screen_saver_window::{
     RequestsResult, StatusRow, Typed, View, WaitTyped, WakeRow, WakeState, PROGRAMS, SYSTEM,
 };
 
-/// What the window needs from the program (one Python call each while the app is hybrid).
+/// What the window needs from the program (one call each).
 /// Methods that can fail log as the Python model did and return the fallback named.
 pub trait ScreenSaverBackend: Send + Sync {
     /// `_ensure_options()` and `register_snapshot()` (a new window).

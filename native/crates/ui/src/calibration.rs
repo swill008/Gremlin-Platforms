@@ -8,9 +8,7 @@
 //! The curve maths and its validity check are core's ([`gremlin_core::modules::Curve`]), so
 //! the window and the run-time share one owner. The module files (which sticks, a stick's
 //! axes, the saved curves, the write with its History entry) are Python-side still: they come
-//! through a [`CalibrationBackend`] that Python installs once (`set_calibration_backend` in
-//! `python.rs`). Live axis values come from Python's event handler through
-//! `gremlin_ui.calibration_axis_event`.
+//! through a [`CalibrationBackend`] installed once (`set_calibration_backend`).
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;

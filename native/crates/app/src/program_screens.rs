@@ -638,7 +638,7 @@ pub(crate) fn install_device_map_pairing(
 /// program's `Config` (its `Settings`), the titles are Options' own (`settings_layout`), and
 /// `configChanged` goes out on the hub, where `hardware_world::follow_notices` hands it to every
 /// model. Python: `_DeviceMapBackend`'s `group_title`, `entry_title` and `config_changed`, made
-/// only by the hybrid's `set_device_map_backend`.
+/// only by `set_device_map_backend`.
 struct ProgramOptionsHost {
     config: Arc<Config>,
     notices: Arc<dyn NoticeHub>,

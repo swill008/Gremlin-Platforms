@@ -5,8 +5,7 @@
 //! [`RustOptionBackend`] is [`OptionBackend`] over the settings owner and the notice hub, as
 //! `gremlin/ui/{ui_scale_option,windows_scale_option,highlight_option,log_option}.py` did
 //! through `rust_install._OptionBackend`. Replaces that class once the app installs it
-//! (J3); until then the hybrid keeps the Python backend, because the settings owner is
-//! Python's `Configuration` (J1-F's facade makes it a `ConfigOwner`).
+//! (J3).
 //!
 //! What the Python modules also did and where it went:
 //! - registering the settings (`register`, `ensure_registered`) is J1-F's option registry;

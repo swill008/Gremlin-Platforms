@@ -37,7 +37,7 @@ pub mod device_pack_window; // H23B: Export / Import Device model rules
 pub mod diagnostics_window; // H16: Save Diagnostics and red debug mode rules
 pub mod driver_input_window; // H22: Configure Module input list rules
 pub mod drivers_window; // H8: Drivers window rules
-pub mod facade; // J0: the hybrid facades' error mapping (D-RUST-J-HANDOVER)
+pub mod facade; // J0: the facades' error mapping (D-RUST-J-HANDOVER)
 pub mod folder_memory; // MAIN-HOSTS: the last folder per kind of file (FolderMemory's rules)
 pub mod health_window; // H11: Health window rules
 pub mod hidhide_window; // H9: HidHide window rules
@@ -239,7 +239,7 @@ pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 pub mod osc_layout_model; // OSC page: the page's QObject
 
 // H21 part b (Sensitivity window); J3 PACK-SENS: the model builds with `qt_base`, over the
-// backend port (`sensitivity_backend`); only its Python adapter stays `pyext`.
+// backend port (`sensitivity_backend`).
 pub mod sensitivity_backend;
 #[cfg(feature = "qt_base")]
 pub mod sensitivity_model;
@@ -256,7 +256,7 @@ pub mod tools_model;
 pub mod window_placement_model;
 
 // H25 part b (the main window's models); MAIN-HOSTS (J3): the models read installed hosts
-// (`main_window::hosts`), so they build with `qt_base`; Python's hosts stay `pyext`.
+// (`main_window::hosts`), so they build with `qt_base`.
 #[cfg(feature = "qt_base")]
 pub mod axis_series_model;
 #[cfg(feature = "qt_base")]

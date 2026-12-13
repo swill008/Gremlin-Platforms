@@ -2,7 +2,7 @@
 
 //! J2-W9A: what the module models (Home's cards, Configure Module's list, the module file
 //! watch) ask of the rest of the program, as a Qt-free trait: the Rust backend
-//! (`backends/modules.rs`) and the hybrid's Python adapter (`module_python.rs`) both implement
+//! (`backends/modules.rs`) implements
 //! it, the models (`module_model.rs`) call it. Moved out of `module_model.rs` so the Rust
 //! backend and its tests build with no feature (as the edit lock's trait moved in J2-W6).
 

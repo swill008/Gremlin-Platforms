@@ -395,8 +395,7 @@ fn with_handler(events: &[String], handler: &[String]) -> Vec<String> {
     out
 }
 
-/// The handler's steps the Rust program keeps: `rust_install.scripts_changed` is the
-/// hybrid's (TMP-6); the Rust Scripts models hear `profileChanged` from the hub.
+/// The handler's steps the Rust program keeps: the Rust Scripts models hear `profileChanged` from the hub.
 fn handler_steps() -> Vec<String> {
     texts(&golden()["flows"]["profile_change_handler"]["events"])
         .into_iter()

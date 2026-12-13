@@ -4,8 +4,7 @@
 //! Moved from `gremlin/ui/backend.py`; the rules are [`crate::main_window::backend::BackendRules`]
 //! (golden-tested against the Python class) and everything the rules call out to is the object's
 //! [`BackendLink`] (MAIN-HOSTS, J3): the Rust program's (`backends::main_backend`, over the
-//! owners) or, while the hybrid lives, Python's (`gremlin/ui/backend_host.py`, see
-//! `crate::backend_python`).
+//! owners).
 //!
 //! Every slot takes `&self`: the rules and this object's state are `Cell`/`RefCell` fields held
 //! only for single reads and writes, so a handler that runs from a signal this object sent (a

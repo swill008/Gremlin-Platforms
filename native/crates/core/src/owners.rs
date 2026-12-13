@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Stage J0 contract: the owner traits of the files the program writes (one writer per
-//! file, D-RUST-J-HANDOVER). While the hybrid lives, each Python owner becomes a thin facade
-//! over the Rust owner behind one of these traits (`gremlin_ui`, feature `pyext`); after
-//! the switch the app context holds the same owners. The method lists are the calls the
-//! Python facades and the J2 screen backends need; an owner adds inherent methods in its own
+//! file, D-RUST-J-HANDOVER). The app context holds the Rust owners behind these traits. The
+//! method lists are the calls the J2 screen backends need; an owner adds inherent methods in its own
 //! files, and a new trait method is a contract change for the lead
 //! (claude/plans/rust-port-j0-contract.md).
 //!

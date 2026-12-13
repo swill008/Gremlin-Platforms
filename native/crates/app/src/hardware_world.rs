@@ -352,7 +352,7 @@ pub(crate) fn profile_generation() -> u64 {
 }
 
 /// The hub's `bindingsChanged` and `configChanged` reach the Device Mapping Editor's models
-/// (`install_device_map` in the hybrid): the editor's own, the mapped lists and the options.
+/// (`install_device_map`): the editor's own, the mapped lists and the options.
 pub(crate) fn follow_notices(notices: &Arc<dyn NoticeHub>) {
     notices.subscribe(
         Topic::BindingsChanged,

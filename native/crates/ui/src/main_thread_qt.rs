@@ -54,7 +54,7 @@ pub fn install_leave_text() {
 }
 
 /// The same for the application at `app` (0: the running one); the filter's address. The
-/// hybrid's window plumbing installs it through here (one bridge declares the C++ function).
+/// window plumbing installs it through here (one bridge declares the C++ function).
 pub fn install_leave_text_on(app: u64) -> u64 {
     ffi::leave_text_install(app)
 }

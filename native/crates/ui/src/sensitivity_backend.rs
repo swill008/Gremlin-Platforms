@@ -7,8 +7,7 @@
 //! caller uses it. With no backend the model loads and shows nothing (every call reads as
 //! no answer).
 //!
-//! J3 PACK-SENS: split out of `sensitivity_python.rs` so the model builds with `qt_base`;
-//! the Python adapter that implements this trait stays there (`pyext`).
+//! J3 PACK-SENS: split out so the model builds with `qt_base`.
 
 use std::sync::{Arc, Mutex};
 

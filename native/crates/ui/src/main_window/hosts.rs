@@ -6,8 +6,8 @@
 //! - [`MainWindowFacts`]: the device lists, the identifier and device facts, the Logical
 //!   Device's inputs, the clock and the error report every device model reads (`DeviceListModel`,
 //!   `Device`, `InputIdentifier`, `LogicalDeviceSelectorModel`, `DeviceAxisSeries`, `UIState`).
-//!   One per process, installed on start: the Rust program installs its own over the owners
-//!   (`backends::main_backend`), the hybrid installs Python's (`device_models_python`).
+//!   One per process, installed on start: the program installs its own over the owners
+//!   (`backends::main_backend`).
 //! - [`BackendLink`]: everything one `Backend` object calls besides its rules: the host the
 //!   rules call (one per call), the properties and slots its host owns. Given to the object when
 //!   it is made.

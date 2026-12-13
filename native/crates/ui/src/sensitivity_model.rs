@@ -6,7 +6,7 @@
 //! [`crate::sensitivity_window`]. Every QML-facing name is kept.
 //!
 //! What the model does not own is behind one backend object ([`crate::sensitivity_backend`]; the
-//! program installs it, the hybrid's Python adapter is `crate::sensitivity_python`): reading the axis back from the
+//! program installs it): reading the axis back from the
 //! profile, Save and Remove (the page's `applyEdit` step), the page model's slots (the row,
 //! the panes), the precision button's objects, the live input feed, the two timers and the
 //! Advanced curves' data. Python's side calls back into this object through its invokables

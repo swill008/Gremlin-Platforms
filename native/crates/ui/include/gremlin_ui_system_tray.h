@@ -2,7 +2,7 @@
 // The system tray (01 S63, S73, S85, S87, S173-S176, S194; was gremlin/ui/system_tray.py):
 // the Win32 tray window, icon and menu, the main window's event filter and the native show
 // filter. Defined in src/system_tray.cpp; the flow is the SystemTray object
-// (src/system_tray_python.rs), the rules src/window_plumbing/tray.rs. Main (Qt) thread only.
+// (src/system_tray.rs), the rules src/window_plumbing/tray.rs. Main (Qt) thread only.
 //
 // A "glue" is the C++ half of one SystemTray (a QObject child of it). With `native` it
 // makes the real tray window and icon; without, every tray call is recorded instead

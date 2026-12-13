@@ -85,7 +85,7 @@ use crate::input_listener::relay::{self, Done, InputListener};
 use crate::input_listener::Heard;
 use crate::qjson::variant_of;
 
-/// What the model needs of its listener: the Rust relay, or (the hybrid) the Python one.
+/// What the model needs of its listener: the Rust relay.
 pub trait Core: Send + Sync {
     fn event_types(&self) -> Vec<String>;
     fn set_event_types(&self, names: &[String]) -> Result<bool, String>;

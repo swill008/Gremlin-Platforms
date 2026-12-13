@@ -4,9 +4,8 @@
 //! `windowTrace` (01 S175-S178), moved from `gremlin/ui/memory_release.py` and
 //! `gremlin/ui/window_trace.py`. The rules are [`crate::window_plumbing::trace`]; the taps and
 //! timers are Qt's (`src/window_trace.cpp`); what each needs from the program is a host trait
-//! ([`MemoryReleaseHost`], [`WindowTraceHost`]), set once: the Rust program's is
-//! `backends::window_trace` (the window state store and the tracer), the hybrid's is Python's
-//! (`window_plumbing_python.rs`).
+//! ([`MemoryReleaseHost`], [`WindowTraceHost`]), set once: the program's is
+//! `backends::window_trace` (the window state store and the tracer).
 //!
 //! `MemoryRelease` is one per engine, a child of it, with one single-shot timer that each
 //! `request()` restarts; `WindowTrace` is the one object the main window's taps call. A slot

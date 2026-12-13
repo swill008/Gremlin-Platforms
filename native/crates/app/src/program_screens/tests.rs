@@ -323,7 +323,7 @@ fn the_viewers_models_follow_the_hubs_notices_by_python_numbers() {
 
 /// The Device Mapping Editor's options host the program installs answers: a side panel's width
 /// saved through it is read back (07 S128-S131). The old Rust program never installed the host
-/// (only `python.rs` did), so the options model answered nothing and the panels were drawn ajar.
+/// so the options model answered nothing and the panels were drawn ajar.
 #[test]
 fn the_editors_options_host_answers_in_the_program() {
     use gremlin_ui::device_map::options as opts;
