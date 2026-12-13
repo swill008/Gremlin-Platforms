@@ -2640,3 +2640,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | Lead: silent install 2.0.1 over 2.0.0 (exit 0, version.json + exe 2.0.1, vJoy same, notes 2.0.1.md present) | lead install | ~2 min | 1 min | 14:06-14:07 |
 | 2026-12-13 | Lead: handover snapshot 14:20 | lead records | rough guess 3 min | 3 min | 14:17-14:20 |
 | 2026-12-13 | NF2-SPEC: spec for disconnected cards (03 S81 S86 S88 S90a S96, new S149, Q10) and Sensitivity from the card (05 S126 S155-S157 + D-NF2-UNDO), glossary, to-dos; fu21-nf2spec 0f0c1d3ef | spec (Sonnet) | 5-10 min | 3 min | 14:17-14:20 |
+| 2026-12-13 | SENS: Sensitivity for a whole controller (sensitivity_open.js forDevice/forAxis, axis list, per-axis kept edits + Undo, backend axes call, own page model when the page is not on the device, Help) + tests; fu21-sens 2c0e92f12 | agent feature (Opus), write-only | 10-25 min | ~8 min | 14:15-14:23 |
