@@ -55,6 +55,8 @@ ColumnLayout {
                 ComboBox {
                     id: _startupBox
                     objectName: "startupModeBox"
+                    // Saved in the profile, so greyed out while it runs (04 S49).
+                    enabled: !_root._locked
                     Layout.preferredWidth: Style.dp(240)
 
                     readonly property StartupModeModel _startupModes:
