@@ -403,13 +403,14 @@ ApplicationWindow {
             id: _tabs
             objectName: "ssmTabs"
             Layout.fillWidth: true
-            // The tabs are a third of this bar's width, so its implicitWidth (their sum)
-            // must not feed the layout: that was a binding loop (audit K1).
-            Layout.preferredWidth: 0
+            // Each tab is a third of the column the bar sits in, and the bar's own
+            // implicitWidth is that width too: the style's default (the tabs' sum)
+            // reads tab widths, so it would be a binding loop (audit K1).
+            implicitWidth: parent.width
             spacing: 0
-            FullTab { objectName: "ssmTabSettings"; text: "Settings"; width: _tabs.width / 3 }
-            FullTab { objectName: "ssmTabDevices"; text: "Devices"; width: _tabs.width / 3 }
-            FullTab { objectName: "ssmTabWake"; text: "Wake PC"; width: _tabs.width / 3 }
+            FullTab { objectName: "ssmTabSettings"; text: "Settings"; width: _tabs.parent.width / 3 }
+            FullTab { objectName: "ssmTabDevices"; text: "Devices"; width: _tabs.parent.width / 3 }
+            FullTab { objectName: "ssmTabWake"; text: "Wake PC"; width: _tabs.parent.width / 3 }
         }
 
         StackLayout {
