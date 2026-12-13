@@ -362,6 +362,9 @@ pub struct Calibrations {
     /// The older data's curve of each (device, axis) asked so far: read once, then kept
     /// (Python `calibration.py` caches its curves); a reload builds a new, empty one.
     resolved: Arc<Mutex<HashMap<(String, u32), Curve>>>,
+    /// The (device, axis) pairs already logged as having no calibration data (Python
+    /// `log_once`, "calibration" key); a reload builds a new, empty set.
+    no_data_logged: Arc<Mutex<HashSet<(String, u32)>>>,
 }
 
 impl Calibrations {
@@ -404,6 +407,7 @@ impl Calibrations {
             curves,
             fallback,
             resolved: Arc::default(),
+            no_data_logged: Arc::default(),
         }
     }
 
@@ -418,6 +422,7 @@ impl Calibrations {
             return *curve;
         }
         let Some(older) = &self.fallback else {
+            self.log_no_data(device_guid, axis);
             return Curve::default();
         };
         let key = (guid_key(device_guid), axis);
@@ -425,11 +430,22 @@ impl Calibrations {
             return *curve;
         }
         // Asked outside the lock: the fallback reads the Config.
-        let curve = older(device_guid, axis)
-            .filter(|c| c.problem().is_none())
-            .unwrap_or_default();
+        let found = older(device_guid, axis).filter(|c| c.problem().is_none());
+        if found.is_none() {
+            self.log_no_data(device_guid, axis);
+        }
+        let curve = found.unwrap_or_default();
         lock(&self.resolved).insert(key, curve);
         curve
+    }
+
+    /// The default centred curve is used: say so once per axis, at Info (Python
+    /// `_apply_calibration` with `log_once`).
+    fn log_no_data(&self, device_guid: &str, axis: u32) {
+        let first = lock(&self.no_data_logged).insert((guid_key(device_guid), axis));
+        if first {
+            log::info!(target: "system", "No calibration data for {device_guid} - Axis {axis}");
+        }
     }
 
     /// A raw axis value of the device as -1..1 (`_apply_calibration`).

@@ -12,6 +12,14 @@ Update the file ONLY when the behaviour changes on purpose (spec change):
     poetry run python test/golden_files/make_options_backend.py
 
 Run it with a temporary USERPROFILE (set here); it never loads real vJoy.
+
+NOTE (2026-12-13, F-UI17 / F-CALINFO): 13 rows of the committed JSON are HAND-CORRECTED
+and this script does not produce them: Python shows raw setting names ("Keep alive",
+"Allow other programs", the 11 Screen Saver Mode rows) where spec 01 S42/S45 and the
+glossary want the KEY_TITLES names, and the Rust program shows the titles on purpose
+(claude/audits/python-bug-log.md PY-OPTIONS-RAW-NAMES; rust-port-differences.md). A
+regenerate silently undoes this: after running it, re-apply the 13 `name`/`title` edits
+(git diff the JSON against the previous commit and restore those rows).
 """
 
 from __future__ import annotations
