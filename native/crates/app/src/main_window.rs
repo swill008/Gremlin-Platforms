@@ -443,6 +443,14 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
     };
     let installed = main_backend::install(ports, 0);
     backend_at.set(installed.backend);
+    // `EventListener().device_change_event.connect(self._relay.device_change)` (backend.py)
+    // and the device models' connections: each device change reaches the window (02 S32, S33).
+    let backend = installed.backend;
+    wire_device_change(
+        engine.as_ref(),
+        Arc::new(gremlin_ui::main_thread_qt::QtMainThread),
+        Arc::new(move || main_backend::device_change(backend)),
+    );
     // A renamed or deleted mode moves the window's mode (`profile._follow_editor`).
     let backend = installed.backend;
     crate::mode_manager::program(inputs.config).set_follow(Arc::new(move |old, new| {
@@ -490,6 +498,22 @@ fn wire_health(
         }));
     }
     health.follow(main, emit);
+}
+
+/// The engine's device changes for the window: each change the hot-plug reports (on its own
+/// thread) is queued to `main` and `change` runs there, once per change, after the jobs queued
+/// before it. No engine (the scan failed): nothing to follow.
+fn wire_device_change(
+    engine: Option<&Arc<crate::test_mode::Engine>>,
+    main: Arc<dyn gremlin_core::notices::MainThread>,
+    change: gremlin_core::search_index::Callback,
+) {
+    if let Some(engine) = engine {
+        engine.follow_device_changes(Arc::new(move || {
+            let change = Arc::clone(&change);
+            gremlin_core::notices::MainThread::post(&*main, Box::new(move || change()));
+        }));
+    }
 }
 
 /// No device list (the scan failed: `MainFailure.qml` shows instead).
