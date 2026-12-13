@@ -270,6 +270,33 @@ def test_check_catches_damage(built: pathlib.Path, damage: str, expect: str) -> 
     assert any(expect in p for p in problems), problems
 
 
+def test_long_path_check_uses_the_install_prefix_and_the_240_limit(
+    built: pathlib.Path,
+) -> None:
+    assert pn.INSTALL_PREFIX == "C:\\Program Files\\Gremlin Platforms\\"
+    assert pn.MAX_INSTALLED_PATH == 240
+    assert pn.long_paths(built) == []  # the fake build is short
+    room = pn.MAX_INSTALLED_PATH - len(pn.INSTALL_PREFIX) - len("qml\\" + "\\x.q")
+    fits = "qml\\" + "a" * (room - 1) + "\\x.q"  # 239 characters with the prefix
+    over = "qml\\" + "a" * room + "\\x.q"  # 240
+    assert len(pn.INSTALL_PREFIX + fits) == 239
+    assert pn.too_long([fits]) == []
+    assert len(pn.too_long([fits, over])) == 1
+    assert "installed path" in pn.too_long([over])[0]
+
+
+def test_repository_data_fits_under_a_typical_install_prefix() -> None:
+    """The loose data folders are copied as they are: the longest file in the
+    repository must stay installable (the real build checks the whole folder)."""
+    longest = 0
+    for folder in pn.DATA_DIRS:
+        for p in (_ROOT / folder).rglob("*"):
+            if p.is_file():
+                rel = str(p.relative_to(_ROOT)).replace("/", "\\")
+                longest = max(longest, len(pn.INSTALL_PREFIX + rel))
+    assert longest < pn.MAX_INSTALLED_PATH, longest
+
+
 def test_unpack_python_full_stdlib_keeps_everything(tmp_path: pathlib.Path) -> None:
     out = tmp_path / "full"
     out.mkdir()

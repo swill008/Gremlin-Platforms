@@ -98,6 +98,12 @@ SUBSYSTEM_GUI, SUBSYSTEM_CONSOLE = 2, 3
 # newer toolset (MinorLinkerVersion in the PE header is the toolset's minor).
 REDIST_TOOLSET = (14, 52)
 
+# Longest packaged path (relative, with backslashes) plus a typical install prefix must
+# stay under this many characters: the old 260-character path limit (MAX_PATH) still
+# bites Inno Setup, Explorer and tools that don't opt in to long paths.
+INSTALL_PREFIX = "C:\\Program Files\\Gremlin Platforms\\"
+MAX_INSTALLED_PATH = 240
+
 DATA_DIRS = ("gfx", "qml", "theme", "licenses", "release-notes")
 DATA_FILES = ("device_db.json", "version.json")
 # Loaded by full path (libloading); no root copies (those existed for PATH lookup).
@@ -467,6 +473,28 @@ def pe_problems(out: Path) -> list[str]:
     return problems
 
 
+def too_long(rels: list[str]) -> list[str]:
+    """The relative paths (backslashes) whose path under INSTALL_PREFIX is
+    MAX_INSTALLED_PATH characters or more, as problem lines."""
+    return [
+        f"{rel}: installed path is {len(INSTALL_PREFIX + rel)} characters, limit "
+        f"{MAX_INSTALLED_PATH - 1}"
+        for rel in rels
+        if len(INSTALL_PREFIX + rel) >= MAX_INSTALLED_PATH
+    ]
+
+
+def long_paths(out: Path) -> list[str]:
+    """Every packaged file of the folder checked with too_long."""
+    return too_long(
+        [
+            str(p.relative_to(out)).replace("/", "\\")
+            for p in out.rglob("*")
+            if p.is_file()
+        ]
+    )
+
+
 def check_folder(
     out: Path, *, skip_qt: bool = False, full_stdlib: bool = False
 ) -> list[str]:
@@ -475,7 +503,8 @@ def check_folder(
     Used by main() and by test/unit/test_package_manifest.py, on a fake tree and on a
     real build. Checks: required_files.txt, python313._pth, python313.zip and DLLs/
     against python_stdlib.txt, Qt plugins and QML against qt_keep.txt, one set of Qt
-    DLLs (no PySide6, no Qt DLL outside the root), program-files.txt.
+    DLLs (no PySide6, no Qt DLL outside the root), no installed path of 240 characters
+    or more (INSTALL_PREFIX + path), program-files.txt.
     """
     problems = [
         f"missing: {rel}"
@@ -524,6 +553,7 @@ def check_folder(
         elif name.startswith("qt6") and len(rel.parts) > 1:
             problems.append(f"{rel.as_posix()}: a second Qt DLL")
     problems += pe_problems(out)
+    problems += long_paths(out)
     listed = out / "program-files.txt"
     if listed.is_file():
         names = sorted(p.name for p in out.iterdir() if p.name != listed.name)
