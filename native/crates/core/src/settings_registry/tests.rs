@@ -156,3 +156,19 @@ fn exposed_settings_are_listed_by_the_config() {
         .entries("global", "general", true)
         .contains(&"log-level".to_owned()));
 }
+
+#[test]
+fn find_filters_pool_option_is_off_by_default() {
+    // D-07-FIND-POOL-FILTER (07 S163): Device Map Options > Editing has the tick box that makes
+    // Press to find filter the pool; off by default, so the pool keeps its filter text.
+    let cfg = config();
+    register_with(&cfg, "D:\\data", "C:\\p").expect("registers");
+    let name = "07-find-filters-pool";
+    assert!(cfg
+        .entries("device-mapping-editor", "editing", true)
+        .contains(&name.to_owned()));
+    let spec = group("device-mapping-editor", "editing")
+        .find(|s| s.name == name)
+        .expect("the table has the setting");
+    assert!(matches!(spec.default, Def::Bool(false)), "off by default");
+}

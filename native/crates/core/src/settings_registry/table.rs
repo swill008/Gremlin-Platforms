@@ -1210,6 +1210,16 @@ pub(super) const TABLE: &[Spec] = &[
     },
     Spec {
         section: "device-mapping-editor",
+        group: "editing",
+        name: "07-find-filters-pool",
+        kind: PropertyType::Bool,
+        default: Def::Bool(false),
+        description: "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+        properties: "",
+        expose: true,
+    },
+    Spec {
+        section: "device-mapping-editor",
         group: "right-click",
         name: "01-favourites-shown",
         kind: PropertyType::Int,

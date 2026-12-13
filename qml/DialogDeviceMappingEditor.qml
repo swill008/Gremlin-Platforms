@@ -1179,6 +1179,51 @@ ApplicationWindow {
         poolFilter = ""
     }
 
+    // Press to find, a pressed control with no chip (07 S163). Option "Filter
+    // the pool to a control that isn't on the map" on: the filter becomes its
+    // name. Off: the filter stays; the pool scrolls to the control's entry and
+    // lights it for about 2 s, and the note says so when the filter hides it.
+    property string poolFlashKey: ""
+    function findInPool(label, kind, hwId) {
+        if (_opts.values["find-filters-pool"] === true) {
+            poolFilter = label
+            return
+        }
+        var e = _ed()
+        var leaf = (e && e.leafKind) ? e.leafKind : function(k) { return k }
+        var at = -1
+        for (var i = 0; i < resItems.length; i++) {
+            var row = resItems[i]
+            if (row && row.hwId === hwId && leaf(row.kind) === leaf(kind)) {
+                at = i
+                break
+            }
+        }
+        if (at < 0) {
+            if (e && (poolFilter || "").trim().length)
+                e.showFindMessage(label + " is not on the map yet: it is in the pool. (clear the filter to see it)")
+            return
+        }
+        poolFlashKey = resItems[at].key
+        _poolFlashTimer.restart()
+        scrollPoolTo(at)
+    }
+
+    // Brings the pool entry at index i into view.
+    function scrollPoolTo(i) {
+        var item = _resRep.itemAt(i)
+        if (!item)
+            return
+        var top = item.y - Style.dp(4)
+        _resFlick.contentY = Math.max(0, Math.min(top, _resFlick.contentHeight - _resFlick.height))
+    }
+
+    Timer {
+        id: _poolFlashTimer
+        interval: 2000
+        onTriggered: _editorWin.poolFlashKey = ""
+    }
+
     function dropPool(vx, vy) {
         var kind = poolKind
         var hw = poolHw
@@ -4060,6 +4105,7 @@ ApplicationWindow {
                                     Item { Layout.fillWidth: true }
                                 }
                                 Flickable {
+                                    id: _resFlick
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     clip: true
@@ -4073,6 +4119,7 @@ ApplicationWindow {
                                         width: parent.width
                                         spacing: Style.dp(6)
                                         Repeater {
+                                            id: _resRep
                                             model: resItems
                                             delegate: Rectangle {
                                                 required property var modelData
@@ -4080,6 +4127,9 @@ ApplicationWindow {
                                                     var t = _editorWin.resTick
                                                     if (!_editorWin.faceLive || !modelData)
                                                         return false
+                                                    // Press to find lit it (S163), for about 2 s.
+                                                    if (_editorWin.poolFlashKey.length && modelData.key === _editorWin.poolFlashKey)
+                                                        return true
                                                     var e = _ed()
                                                     if (!e || !e.litOf)
                                                         return false
@@ -4246,7 +4296,7 @@ ApplicationWindow {
                             function onSelectedChanged() { _editorWin.deferSelected() }
                             function onTickChanged() { _editorWin.resTick++ }
                             function onChipMenuRequested(x, y) { _editorWin.openChipMenu(x, y) }
-                            function onFindNotPlaced(label) { _editorWin.poolFilter = label }
+                            function onFindNotPlaced(label, kind, hwId) { _editorWin.findInPool(label, kind, hwId) }
                             function onEditPlaneChanged() { _editorWin.planeChanged() }
                             function onShowFgFaintChanged() { _editorWin.keepPlaneView("bm-fg-faint") }
                             function onBgViewHiddenChanged() { _editorWin.keepPlaneView("bm-bg-hidden") }

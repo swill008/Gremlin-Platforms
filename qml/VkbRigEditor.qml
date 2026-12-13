@@ -254,8 +254,9 @@ Item {
     signal choosePictureRequested(string nodeId)
     signal historyChanged()
     signal colorPickRequested(string field, string hex)
-    // Press to find: a pressed control that has no chip on the map.
-    signal findNotPlaced(string label)
+    // Press to find: a pressed control that has no chip on the map (its
+    // kind as the pool lists it, and its hardware id).
+    signal findNotPlaced(string label, string kind, var hwId)
     // Save this style: the window asks for a name.
     signal saveStyleRequested(string kind, string fieldsJson)
     // A ruler guide was added, dropped or removed: the window saves them.

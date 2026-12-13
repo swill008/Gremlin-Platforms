@@ -30,6 +30,10 @@ const ENTRY_TITLES: &[(&str, &str)] = &[
     ("pad-args", "Treat address-only messages as 1.0"),
     ("delay-presets", "Auto-release delay presets"),
     ("recovery-copies", "Keep recovery copies"),
+    (
+        "find-filters-pool",
+        "Filter the pool to a control that isn't on the map",
+    ),
     ("recovery-seconds", "Seconds between recovery copies"),
     (
         "no-profile-action",
