@@ -331,6 +331,16 @@ pub mod input_tester_link_model;
 pub mod osc_setup_link_model;
 #[cfg(feature = "qt_base")]
 pub mod output_devices_model; // MH-OUTDEV
+// QML-TYPES: DeviceNames, OscDeviceManagementModel, OscBulkCapture
+#[cfg(feature = "qt_base")]
+pub mod device_names_model;
+#[cfg(feature = "qt_base")]
+pub mod osc_device_model_qt;
+pub mod osc_model_host;
+#[cfg(all(test, feature = "qt_base"))]
+mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(test)]
+mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(feature = "qt_base")]
 pub mod program_types;
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.

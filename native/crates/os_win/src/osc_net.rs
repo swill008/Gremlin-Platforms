@@ -180,12 +180,16 @@ impl OscShared {
 pub type IncomingListener = Arc<dyn Fn(&str, &[Value], SocketAddr) + Send + Sync>;
 /// Hears that the port's state changed (`OscRuntime.listenChanged`).
 pub type ListenListener = Arc<dyn Fn() + Send + Sync>;
+/// Hears a message a Listen captured (`OscRuntime.learned`): address, values and the owner
+/// that started the Listen (`None`: nobody in particular).
+pub type LearnedListener = Arc<dyn Fn(&str, &[Value], Option<u64>) + Send + Sync>;
 
 #[derive(Default)]
 struct SignalLists {
     next: u64,
     incoming: Vec<(u64, IncomingListener)>,
     listen: Vec<(u64, ListenListener)>,
+    learned: Vec<(u64, LearnedListener)>,
 }
 
 /// The OSC runtime's two Qt signals as listener lists (Python `OscRuntime.incoming` and
@@ -222,9 +226,19 @@ impl OscSignals {
         id
     }
 
-    /// Removes a listener of either kind; an unknown id is ignored.
+    /// Adds a `learned` listener (a Listen captured a message).
+    pub fn on_learned(&self, listener: LearnedListener) -> u64 {
+        let mut lists = lock(&self.lists);
+        lists.next += 1;
+        let id = lists.next;
+        lists.learned.push((id, listener));
+        id
+    }
+
+    /// Removes a listener of any kind; an unknown id is ignored.
     pub fn remove(&self, id: u64) {
         let mut lists = lock(&self.lists);
+        lists.learned.retain(|(i, _)| *i != id);
         lists.incoming.retain(|(i, _)| *i != id);
         lists.listen.retain(|(i, _)| *i != id);
     }
@@ -242,6 +256,23 @@ impl OscSignals {
             .is_err()
             {
                 log::error!("OSC incoming listener failed");
+            }
+        }
+    }
+
+    pub(crate) fn emit_learned(&self, address: &str, args: &[Value], owner: Option<u64>) {
+        let listeners: Vec<LearnedListener> = lock(&self.lists)
+            .learned
+            .iter()
+            .map(|(_, l)| Arc::clone(l))
+            .collect();
+        for listener in listeners {
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                listener(address, args, owner);
+            }))
+            .is_err()
+            {
+                log::error!("OSC learned listener failed");
             }
         }
     }

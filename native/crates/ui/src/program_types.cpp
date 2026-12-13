@@ -7,6 +7,8 @@
 #include "gremlin_ui/src/input_tester_link_model.cxxqt.h"
 #include "gremlin_ui/src/osc_setup_link_model.cxxqt.h"
 #include "gremlin_ui/src/output_devices_model.cxxqt.h" // MH-OUTDEV
+#include "gremlin_ui/src/device_names_model.cxxqt.h" // QML-TYPES
+#include "gremlin_ui/src/osc_device_model_qt.cxxqt.h" // QML-TYPES
 
 #include <QtCore/QThread>
 #include <QtCore/QVariant>
@@ -63,6 +65,32 @@ OscModuleSetupLink* gremlin_ui_new_osc_setup_link(std::size_t parent)
 OutputModuleDevices* gremlin_ui_new_output_devices(std::size_t parent)
 {
     return made<OutputModuleDevices>(parent);
+}
+
+// QML-TYPES
+DeviceNames* gremlin_ui_new_device_names(std::size_t parent)
+{
+    return made<DeviceNames>(parent);
+}
+
+OscDeviceManagementModel* gremlin_ui_new_osc_device_model(std::size_t parent)
+{
+    return made<OscDeviceManagementModel>(parent);
+}
+
+OscBulkCapture* gremlin_ui_new_osc_bulk_capture(std::size_t parent)
+{
+    return made<OscBulkCapture>(parent);
+}
+
+void gremlin_ui_osc_bulk_start(const QVariant& model, const QVariant& settings)
+{
+    auto* object = model.value<QObject*>();
+    if (object == nullptr) {
+        return;
+    }
+    QMetaObject::invokeMethod(object, "startBulk", Qt::DirectConnection,
+                              Q_ARG(QVariant, settings));
 }
 
 GremlinModelFactory::GremlinModelFactory(QObject* parent) : QObject(parent) {}
@@ -149,4 +177,12 @@ void gremlin_ui_register_program_types()
     // MH-OUTDEV: `Gremlin.Device`'s one type (VJoySelector.qml).
     qmlRegisterUncreatableType<OutputModuleDevices>("Gremlin.Device", 1, 0, "OutputModuleDevices",
                                                     uncreatable("OutputModuleDevices"));
+    // QML-TYPES: the three more `Gremlin.Device` types the ModelFactory makes.
+    qmlRegisterUncreatableType<DeviceNames>("Gremlin.Device", 1, 0, "DeviceNames",
+                                            uncreatable("DeviceNames"));
+    qmlRegisterUncreatableType<OscDeviceManagementModel>("Gremlin.Device", 1, 0,
+                                                         "OscDeviceManagementModel",
+                                                         uncreatable("OscDeviceManagementModel"));
+    qmlRegisterUncreatableType<OscBulkCapture>("Gremlin.Device", 1, 0, "OscBulkCapture",
+                                               uncreatable("OscBulkCapture"));
 }

@@ -520,10 +520,22 @@ impl AppProgram {
             );
             if let Some(names) = &names {
                 crate::main_facts::set_aliases(Arc::clone(&names.aliases));
+                // `DeviceNames` (Device Mapping Editor): the shown name over the same owner.
+                gremlin_ui::device_names_model::set_source(Arc::new(AliasNames(Arc::clone(
+                    &names.aliases,
+                ))));
             }
             // The Logical Device's and OSC's rows and the key tables, one for the program.
             let owners = crate::program_screens::install_owners(runtime, notices, profile);
             sensitivity_names = names.as_ref().map(|names| Arc::clone(&names.inputs));
+            if let (Some(owners), Some(engine)) = (&owners, runtime.engine()) {
+                // `OscDeviceManagementModel` / `OscBulkCapture`: the program's OSC rows and Listen.
+                gremlin_ui::osc_device_model_qt::install(gremlin_ui::osc_model_host::OscModelHost {
+                    device: Arc::clone(&owners.osc),
+                    manager: engine.osc_manager(),
+                    clipboard: Some(Arc::new(OscClipboard)),
+                });
+            }
             if let Some(owners) = &owners {
                 page_inputs = Some((
                     Arc::clone(owners),
@@ -1373,6 +1385,30 @@ pub(crate) fn run(mode: Mode) -> i32 {
     };
     let mut program = AppProgram::new(mode, argv, exe, root);
     startup::run(&mut program)
+}
+
+/// The shown name of a device (`DeviceNames.display`): the user's alias over `DeviceAliases`.
+struct AliasNames(Arc<gremlin_core::device_aliases::DeviceAliases>);
+
+impl gremlin_ui::device_names_model::NameSource for AliasNames {
+    fn display(&self, key: &str, fallback: &str) -> String {
+        match self.0.display_name(key, fallback) {
+            Ok(name) => name,
+            Err(error) => {
+                ::log::error!(target: "system", "DeviceNames.display: {error}");
+                fallback.to_owned()
+            }
+        }
+    }
+}
+
+/// The Qt clipboard for the OSC model's `copyText`.
+struct OscClipboard;
+
+impl gremlin_ui::backends::Clipboard for OscClipboard {
+    fn set_text(&self, text: &str) {
+        app_shim::app_clipboard_set_text(text);
+    }
 }
 
 #[cfg(test)]
