@@ -234,7 +234,7 @@ fn the_three_types_work_in_qml_off_screen() {
             "seen=0",
             "copy=false",
             // A QVariantMap's keys are sorted.
-            r#"import={"error":"The file can't be read: No such file or directory","text":""}"#,
+            r#"import={"error":"The file can't be read: The system cannot find the path specified","text":""}"#,
             "importInputs=[]",
             "ok=functionfunctionfunctionfunctionfunctionfunctionfunction",
             "skippedAfter=0",

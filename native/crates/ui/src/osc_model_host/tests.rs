@@ -38,9 +38,37 @@ fn import_text_refuses_a_big_or_missing_file_with_pythons_words() {
         read_import_text(missing.to_str().unwrap()),
         (
             String::new(),
-            "The file can't be read: No such file or directory".to_owned()
+            // Python: `os.path.getsize` raises the Windows error, whose text is kept.
+            "The file can't be read: The system cannot find the file specified".to_owned()
         )
     );
+}
+
+#[test]
+fn import_text_errors_use_the_words_python_gives_for_each_failing_call() {
+    // A folder that isn't there: the size check fails (WinError 3).
+    let no_folder = std::env::temp_dir().join("gremlin_osc_model_host_no_folder/x.txt");
+    assert_eq!(
+        read_import_text(no_folder.to_str().unwrap()).1,
+        "The file can't be read: The system cannot find the path specified"
+    );
+    // A folder named as the file: the size check passes, `open()` fails with errno
+    // EACCES (the C library's text, not "Access is denied").
+    let folder = temp_file("a_folder_file.txt", b"x").parent().unwrap().to_path_buf();
+    assert_eq!(
+        read_import_text(folder.to_str().unwrap()).1,
+        "The file can't be read: Permission denied"
+    );
+}
+
+#[test]
+fn the_c_library_text_of_a_windows_error_is_the_one_python_shows() {
+    let why = |code: i32| super::crt_why(&std::io::Error::from_raw_os_error(code));
+    assert_eq!(why(2), "No such file or directory");
+    assert_eq!(why(5), "Permission denied");
+    assert_eq!(why(32), "Permission denied");
+    assert_eq!(why(87), "Invalid argument");
+    assert_eq!(why(4), "Too many open files");
 }
 
 #[test]

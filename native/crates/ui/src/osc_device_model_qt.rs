@@ -8,12 +8,11 @@
 //! `gremlin_core::osc_bulk` and `gremlin_core::osc_device_model::tosc`; what the model reads
 //! is [`crate::osc_model_host`], installed by the app with [`install`].
 //!
-//! Differences from Python (OSC-MODEL-DIFFERENCES, accepted): `listenForCommand` takes its one
-//! settings argument (its only caller sends it; Python also had a no-argument form);
-//! `inputIdentifier(index)` is not here (no QML file calls it on this model; the OSC page's
-//! inputs are the Rust `OscLayoutModel`'s); the `description` role is empty (nothing reads
-//! it); a message the runtime's Listen caught reaches the model through the Qt event loop with
-//! the owner that started the Listen taken when it was caught, not read again afterwards.
+//! Differences from Python: a message the runtime's Listen caught reaches the model through
+//! the Qt event loop with the owner that started the Listen taken when it was caught, not read
+//! again afterwards. `inputIdentifier(index)` is not here: no QML file, Python model or the
+//! control API calls it on this model (`DeviceBindingsPage.qml` calls it on `Device`; the OSC
+//! page's inputs are the Rust `OscLayoutModel`'s); only Python's own unit test did.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -130,7 +129,14 @@ pub mod qobject {
         #[qinvokable]
         fn listen_for_input(self: Pin<&mut OscDeviceManagementModel>);
 
+        /// Python's `@Slot()` form: no settings, the capture settings stay as they are.
         #[qinvokable]
+        #[cxx_name = "listenForCommand"]
+        fn listen_for_command_plain(self: Pin<&mut OscDeviceManagementModel>);
+
+        /// Python's `@Slot("QVariantMap")` form: the Add window's settings are kept first.
+        #[qinvokable]
+        #[cxx_name = "listenForCommand"]
         fn listen_for_command(self: Pin<&mut OscDeviceManagementModel>, settings: &QVariant);
 
         #[qinvokable]
@@ -327,11 +333,12 @@ impl qobject::OscDeviceManagementModel {
         let Some(&(_, name)) = ROLES.iter().find(|(r, _)| *r == role) else {
             return QVariant::from(&text("Unknown"));
         };
-        let row = hosts::host().and_then(|h| {
-            usize::try_from(index.row())
-                .ok()
-                .and_then(|i| hosts::ordered(&h.device).into_iter().nth(i))
-        });
+        let Some(host) = hosts::host() else {
+            return QVariant::from(&text(""));
+        };
+        let row = usize::try_from(index.row())
+            .ok()
+            .and_then(|i| hosts::ordered(&host.device).into_iter().nth(i));
         let Some(row) = row else {
             return QVariant::from(&text(""));
         };
@@ -344,6 +351,13 @@ impl qobject::OscDeviceManagementModel {
             "label" => row.label.clone(),
             "uid" => uid,
             "mode" => row.mode.clone(),
+            // `_description_from_item(profile.get_input_item(...))`.
+            "description" => (host.description)(
+                gremlin_core::modules::UUID_OSC,
+                row.input_type,
+                row.input_id,
+                &self.rust().mode,
+            ),
             _ => String::new(),
         };
         QVariant::from(&text(&shown))
@@ -454,6 +468,15 @@ impl qobject::OscDeviceManagementModel {
 
     fn listen_for_input(mut self: Pin<&mut Self>) {
         self.as_mut().rust_mut().capture_only = false;
+        let owner = self.owner();
+        if let Some(host) = hosts::host() {
+            host.manager.listen_once(false, Some(owner));
+        }
+    }
+
+    fn listen_for_command_plain(mut self: Pin<&mut Self>) {
+        self.as_mut().rust_mut().bulk_active = false;
+        self.as_mut().rust_mut().capture_only = true;
         let owner = self.owner();
         if let Some(host) = hosts::host() {
             host.manager.listen_once(false, Some(owner));

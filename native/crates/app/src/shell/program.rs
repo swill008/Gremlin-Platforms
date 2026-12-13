@@ -534,6 +534,21 @@ impl AppProgram {
                     device: Arc::clone(&owners.osc),
                     manager: engine.osc_manager(),
                     clipboard: Some(Arc::new(OscClipboard)),
+                    // The `description` role: the open profile's name for the input.
+                    description: {
+                        let profile = Arc::clone(profile);
+                        Arc::new(move |guid, input_type, input_id, mode| {
+                            let key = gremlin_core::profile_model::InputKey::new(
+                                guid, input_type, input_id, mode,
+                            );
+                            profile.with_open(|model| {
+                                model
+                                    .input(&key)
+                                    .map(|input| input.action_name.clone())
+                                    .unwrap_or_default()
+                            })
+                        })
+                    },
                 });
             }
             if let Some(owners) = &owners {
