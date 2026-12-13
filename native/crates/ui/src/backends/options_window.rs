@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! J2 backend of the Options window's list models (01 Options): [`RustOptionsWindowBackend`]
-//! is [`OptionsBackend`] over the settings owner, the option rows, the notice hub and three
+//! is [`OptionsBackend`] over the settings owner, the option rows, the notice hub and two
 //! ports, as `gremlin.ui.option.OptionsWindowBackend` was over `Configuration`,
-//! `MetaConfigOption`, `TTSManager` and `process_monitor`.
+//! `MetaConfigOption` and `process_monitor`. The speech voices are not here: Voice Settings
+//! has its own backend ([`super::voice_settings`]).
 //!
 //! - The sections, groups, titles and shown words are `gremlin/settings_layout.py`, ported in
 //!   [`layout`]; its golden is `test/golden_files/options_backend.json`, made from Python's
@@ -12,8 +13,7 @@
 //! - The rows that are not stored settings (`MetaConfigOption`): [`RowOption`], given by
 //!   J1-F's option registry.
 //! - Ports to owners that are not Rust yet: [`StartupEntry`] (Start with Windows, J1-G's
-//!   `startup_entry`), [`Speech`] (voices, the speech engine, J1-C's `speech`),
-//!   [`ProcessList`] (J1-G's `process_paths`).
+//!   `startup_entry`), [`ProcessList`] (J1-G's `process_paths`).
 //!
 //! A call that fails is logged as `Options: <call> raised: <Type>: <text>` and reads as
 //! nothing there, as `PyOptionsWindowBackend` did.
@@ -36,7 +36,6 @@ use crate::options_window::{
 
 const ACTION_KEY: (&str, &str, &str) = ("action", "general", "action-priorities");
 const AUTO_LOADING_KEY: (&str, &str, &str) = ("profile", "automation", "entries-auto-loading");
-const VOICE_KEY: (&str, &str, &str) = ("action", "text-to-speech", "voice");
 const START_WITH_WINDOWS: (&str, &str, &str) = ("global", "general", "start-with-windows");
 
 /// A row of the Options window that is not a stored setting (`MetaConfigOption.register`).
@@ -62,14 +61,6 @@ pub trait StartupEntry: Send + Sync {
     fn write(&self, on: bool) -> bool;
 }
 
-/// The speech engine's voices (`TTSManager`).
-pub trait Speech: Send + Sync {
-    /// Starts the engine and lists the installed voices' names.
-    fn voices(&self) -> Vec<String>;
-    /// `update_voice(name)`: the engine uses this voice ("" is the system default).
-    fn update_voice(&self, name: &str);
-}
-
 /// The running processes (`process_monitor.list_current_processes`).
 pub trait ProcessList: Send + Sync {
     /// The names of the running processes.
@@ -82,7 +73,6 @@ pub struct RustOptionsWindowBackend {
     rows: Vec<RowOption>,
     notices: Arc<dyn NoticeHub>,
     startup: Arc<dyn StartupEntry>,
-    speech: Arc<dyn Speech>,
     processes: Arc<dyn ProcessList>,
 }
 
@@ -183,7 +173,6 @@ impl RustOptionsWindowBackend {
         rows: Vec<RowOption>,
         notices: Arc<dyn NoticeHub>,
         startup: Arc<dyn StartupEntry>,
-        speech: Arc<dyn Speech>,
         processes: Arc<dyn ProcessList>,
     ) -> Self {
         Self {
@@ -191,7 +180,6 @@ impl RustOptionsWindowBackend {
             rows,
             notices,
             startup,
-            speech,
             processes,
         }
     }
@@ -559,34 +547,6 @@ impl OptionsBackend for RustOptionsWindowBackend {
                 .collect(),
         );
         self.write_json(AUTO_LOADING_KEY, "set_auto_loading", json);
-    }
-
-    fn voices(&self) -> Vec<String> {
-        self.speech.voices()
-    }
-
-    fn saved_voice(&self) -> String {
-        match self.stored(VOICE_KEY) {
-            Ok(Setting::Text(name)) => name,
-            Ok(_) => String::new(),
-            Err(error) => {
-                log_raised("saved_voice", &error);
-                String::new()
-            }
-        }
-    }
-
-    fn set_voice(&self, name: &str) {
-        if let Err(error) = self.config.set(
-            VOICE_KEY.0,
-            VOICE_KEY.1,
-            VOICE_KEY.2,
-            Setting::Text(name.to_owned()),
-        ) {
-            log_raised("set_voice", &error);
-            return;
-        }
-        self.speech.update_voice(name);
     }
 
     fn processes(&self) -> Vec<String> {

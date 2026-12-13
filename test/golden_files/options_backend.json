@@ -64,18 +64,6 @@
   },
   {
    "key": [
-    "action",
-    "text-to-speech",
-    "voice"
-   ],
-   "type": "string",
-   "value": "",
-   "description": "Name of the TTS voice to use for all Text to Speech actions.",
-   "properties": {},
-   "expose": false
-  },
-  {
-   "key": [
     "auto-mapping-tool",
     "mapper",
     "overwrite-used-inputs"
@@ -1834,6 +1822,79 @@
     "max": 200
    },
    "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "engine"
+   ],
+   "type": "selection",
+   "value": "windows",
+   "description": "The engine that speaks every Text to Speech action.",
+   "properties": {
+    "valid_options": [
+     "windows",
+     "piper",
+     "kokoro",
+     "edge"
+    ]
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "online-confirmed"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Microsoft online voices were confirmed once.",
+   "properties": {},
+   "expose": false
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "speed"
+   ],
+   "type": "float",
+   "value": 1.0,
+   "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+   "properties": {
+    "min": 0.5,
+    "max": 2.0
+   },
+   "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice"
+   ],
+   "type": "string",
+   "value": "",
+   "description": "The voice of the chosen engine.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "volume"
+   ],
+   "type": "int",
+   "value": 100,
+   "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+   "properties": {
+    "min": 0,
+    "max": 100
+   },
+   "expose": true
   }
  ],
  "rows": [
@@ -1850,10 +1911,10 @@
    "key": [
     "action",
     "text-to-speech",
-    "voice-selection"
+    "voice-settings-pointer"
    ],
-   "description": "Voices available for use with Text to Speech actions.",
-   "qml": "file:///qml:OptionTTSVoiceSelection.qml"
+   "description": "Voice settings are in Voice Settings.",
+   "qml": "file:///qml:OptionVoiceSettingsPointer.qml"
   },
   {
    "key": [
@@ -1926,6 +1987,15 @@
    ],
    "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
    "qml": "file:///qml:OptionUiScale.qml"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice-settings"
+   ],
+   "description": "Engine, voice, speed and volume for every Text to Speech action.",
+   "qml": "file:///qml:OptionVoiceSettings.qml"
   }
  ],
  "sections": [
@@ -2118,7 +2188,22 @@
       [
        "action",
        "text-to-speech",
-       "voice-selection"
+       "voice-settings-pointer"
+      ]
+     ]
+    ]
+   ]
+  ],
+  [
+   "Voice Settings",
+   [
+    [
+     "",
+     [
+      [
+       "voice",
+       "general",
+       "voice-settings"
       ]
      ]
     ]
@@ -2602,7 +2687,7 @@
       [
        "action",
        "text-to-speech",
-       "voice-selection"
+       "voice-settings-pointer"
       ]
      ]
     ]
@@ -2658,7 +2743,7 @@
       [
        "action",
        "text-to-speech",
-       "voice-selection"
+       "voice-settings-pointer"
       ]
      ],
      "Text to Speech"
@@ -3104,6 +3189,45 @@
      "general"
     ]
    ]
+  },
+  {
+   "section": "",
+   "groups": [
+    [
+     "",
+     [
+      [
+       "voice",
+       "general",
+       "voice-settings"
+      ]
+     ]
+    ]
+   ],
+   "out": [
+    [
+     "",
+     [
+      [
+       "voice",
+       "general",
+       "voice-settings"
+      ]
+     ],
+     ""
+    ]
+   ]
+  },
+  {
+   "section": "voice",
+   "groups": null,
+   "out": [
+    [
+     "general",
+     null,
+     "general"
+    ]
+   ]
   }
  ],
  "entry_keys": [
@@ -3430,14 +3554,14 @@
     [
      "action",
      "text-to-speech",
-     "voice-selection"
+     "voice-settings-pointer"
     ]
    ],
    "out": [
     [
      "action",
      "text-to-speech",
-     "voice-selection"
+     "voice-settings-pointer"
     ]
    ]
   },
@@ -3727,7 +3851,7 @@
     [
      "action",
      "text-to-speech",
-     "voice-selection"
+     "voice-settings-pointer"
     ]
    ]
   },
@@ -4103,6 +4227,36 @@
      "ui-scale"
     ]
    ]
+  },
+  {
+   "section": "",
+   "group": "",
+   "keys": [
+    [
+     "voice",
+     "general",
+     "voice-settings"
+    ]
+   ],
+   "out": [
+    [
+     "voice",
+     "general",
+     "voice-settings"
+    ]
+   ]
+  },
+  {
+   "section": "voice",
+   "group": "general",
+   "keys": null,
+   "out": [
+    [
+     "voice",
+     "general",
+     "voice-settings"
+    ]
+   ]
   }
  ],
  "entry_values": [
@@ -4214,19 +4368,19 @@
    "key": [
     "action",
     "text-to-speech",
-    "voice-selection"
+    "voice-settings-pointer"
    ],
    "roles": {
-    "name": "Voice selection",
+    "name": "Voice",
     "enabled": true,
-    "description": "Voices available for use with Text to Speech actions.",
-    "value": "file:///qml:OptionTTSVoiceSelection.qml",
+    "description": "Voice settings are in Voice Settings.",
+    "value": "file:///qml:OptionVoiceSettingsPointer.qml",
     "data_type": "meta_option",
     "properties": null
    },
-   "description": "Voices available for use with Text to Speech actions.",
-   "full_title": "Voice selection",
-   "title": "Voice selection"
+   "description": "Voice settings are in Voice Settings.",
+   "full_title": "Voice",
+   "title": "Voice"
   },
   {
    "key": [
@@ -5524,6 +5678,109 @@
    "description": "Scale the program UI when Windows scaling is disabled. The UI resizes when the slider is released.",
    "full_title": "UI scale",
    "title": "UI scale"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "engine"
+   ],
+   "roles": {
+    "name": "Voice engine",
+    "enabled": true,
+    "description": "The engine that speaks every Text to Speech action.",
+    "value": "windows",
+    "data_type": "selection",
+    "properties": {
+     "valid_options": [
+      "windows",
+      "piper",
+      "kokoro",
+      "edge"
+     ]
+    }
+   },
+   "description": "The engine that speaks every Text to Speech action.",
+   "full_title": "Voice engine",
+   "title": "Voice engine"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "speed"
+   ],
+   "roles": {
+    "name": "Voice speed",
+    "enabled": true,
+    "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+    "value": 1.0,
+    "data_type": "float",
+    "properties": {
+     "min": 0.5,
+     "max": 2.0
+    }
+   },
+   "description": "Speed of every Text to Speech action; each action's own rate scales it.",
+   "full_title": "Voice speed",
+   "title": "Voice speed"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice-settings"
+   ],
+   "roles": {
+    "name": "Voice settings",
+    "enabled": true,
+    "description": "Engine, voice, speed and volume for every Text to Speech action.",
+    "value": "file:///qml:OptionVoiceSettings.qml",
+    "data_type": "meta_option",
+    "properties": null
+   },
+   "description": "Engine, voice, speed and volume for every Text to Speech action.",
+   "full_title": "Voice settings",
+   "title": "Voice settings"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "voice"
+   ],
+   "roles": {
+    "name": "Voice",
+    "enabled": true,
+    "description": "The voice of the chosen engine.",
+    "value": "",
+    "data_type": "string",
+    "properties": {}
+   },
+   "description": "The voice of the chosen engine.",
+   "full_title": "Voice",
+   "title": "Voice"
+  },
+  {
+   "key": [
+    "voice",
+    "general",
+    "volume"
+   ],
+   "roles": {
+    "name": "Voice volume",
+    "enabled": true,
+    "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+    "value": 100,
+    "data_type": "int",
+    "properties": {
+     "min": 0,
+     "max": 100
+    }
+   },
+   "description": "Volume of every Text to Speech action; each action's own volume scales it.",
+   "full_title": "Voice volume",
+   "title": "Voice volume"
   }
  ],
  "depends_on": [
@@ -5727,9 +5984,13 @@
    "name": "",
    "key": "",
    "out": ""
+  },
+  {
+   "name": "voice-settings-pointer",
+   "key": "",
+   "out": "Voice"
   }
  ],
  "priorities": [],
- "auto_loading": [],
- "saved_voice": ""
+ "auto_loading": []
 }

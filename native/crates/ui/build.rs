@@ -24,6 +24,8 @@ const QT_FILES: &[&str] = &[
     // J2-W1B (Options rows, Options window, Scripts)
     "src/option_models_model.rs",
     "src/options_window_model.rs",
+    // Voice Settings (09 S181-S193)
+    "src/voice_settings_model.rs",
     "src/scripts_model.rs",
     // J2-W2A (OSC Monitor, Home OSC card line and its Add window text: Rust backends)
     "src/osc_monitor_model.rs",

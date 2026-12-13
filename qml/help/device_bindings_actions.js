@@ -951,9 +951,10 @@ function topics() {
                 + _good([
                     "Typing <code>${current_mode}</code> in the text speaks the current mode's name.",
                     "Speech plays only while the profile runs. <b>Stop</b> cuts it off.",
-                    "Choose the voice in Options under <b>Text to Speech</b> <a href=\"show:option/Voice selection\">Show me ›</a>. If that voice is gone, the Windows default voice speaks."
+                    "Choose the engine and voice in Options under <b>Voice Settings</b> <a href=\"show:option/Voice settings\">Show me ›</a>. If that voice is gone, the engine's default voice speaks.",
+                    "<b>Rate</b> and <b>Volume</b> scale the <b>Speed</b> and <b>Volume</b> set in Voice Settings. <b>Pitch</b> changes only Windows voices. See <a href=\"topic:options-profile-voice-settings\">Choose how Text to Speech sounds</a>."
                 ]),
-            related: ["device-bindings-actions-play-sound"]
+            related: ["options-profile-voice-settings", "device-bindings-actions-play-sound"]
         },
         {
             id: "device-bindings-actions-send-osc",

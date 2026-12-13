@@ -2,12 +2,12 @@
 
 //! The rules behind the Options window's list models (01 Options): the sections, groups and
 //! settings it lists, its search, the Add Action menu's order, the profile auto-loading
-//! rows, the text-to-speech voice choice and the running-process list. Moved from
+//! rows and the running-process list. Moved from
 //! `ConfigSectionModel`, `ConfigGroupModel`, `ConfigEntryModel`, `ActionSequenceOrdering`,
-//! `ProfileAutoLoadingModel`, `TTSVoiceSelectionModel` (`gremlin/ui/option.py`) and
+//! `ProfileAutoLoadingModel` (`gremlin/ui/option.py`) and
 //! `ProcessListModel` (`gremlin/ui/util.py`). The settings themselves live in Python's
 //! `Configuration` (the program's live configuration) and the option registry
-//! (`MetaConfigOption`), the voices in `TTSManager` and the processes in `process_monitor`,
+//! (`MetaConfigOption`) and the processes in `process_monitor`,
 //! so reading and writing them comes through an [`OptionsBackend`] installed once
 //! (`set_options_window_backend`). No Qt.
 
@@ -177,12 +177,6 @@ pub trait OptionsBackend: Send + Sync {
     fn auto_loading(&self) -> Vec<(String, String, bool)>;
     /// Saves the profile auto-loading rows.
     fn set_auto_loading(&self, rows: &[AutoLoad]);
-    /// Starts the voice engine and lists the installed voices' names.
-    fn voices(&self) -> Vec<String>;
-    /// The saved voice's name ("" for the system's default).
-    fn saved_voice(&self) -> String;
-    /// Saves the voice ("" for the default) and tells the speech engine.
-    fn set_voice(&self, name: &str);
     /// The names of the running processes (any order).
     fn processes(&self) -> Vec<String>;
 }
@@ -371,24 +365,6 @@ pub fn default_order() -> Vec<(String, bool)> {
         .collect()
 }
 
-// ---- the text-to-speech voice row (TTSVoiceSelectionModel) -------------------------------
-
-/// Row 0 of the voice list: the system's default voice.
-pub const DEFAULT_VOICE: &str = "(default)";
-
-/// The row of the saved voice: its place in the list of installed voices (row 0 is the
-/// default one), or 0 when none is saved or the saved one is no longer installed.
-pub fn voice_row(voices: &[String], saved: &str) -> usize {
-    if saved.is_empty() {
-        return 0;
-    }
-    voices
-        .iter()
-        .skip(1)
-        .position(|v| v == saved)
-        .map_or(0, |p| p + 1)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -465,20 +441,6 @@ mod tests {
         );
         assert_eq!(out.len(), gremlin_actions::plugin_table::PLUGINS.len());
         assert!(out.iter().all(|(_, shown)| *shown));
-    }
-
-    #[test]
-    fn voice_row_finds_the_saved_voice_after_the_default_row() {
-        let voices: Vec<String> = [DEFAULT_VOICE, "Anna", "Bob"]
-            .iter()
-            .map(|s| s.to_string())
-            .collect();
-        assert_eq!(voice_row(&voices, "Bob"), 2);
-        assert_eq!(voice_row(&voices, "Anna"), 1);
-        assert_eq!(voice_row(&voices, ""), 0);
-        assert_eq!(voice_row(&voices, "Gone"), 0);
-        // The default row's own name is never a saved voice.
-        assert_eq!(voice_row(&voices, DEFAULT_VOICE), 0);
     }
 
     #[test]
@@ -581,13 +543,6 @@ mod tests {
             Vec::new()
         }
         fn set_auto_loading(&self, _rows: &[AutoLoad]) {}
-        fn voices(&self) -> Vec<String> {
-            Vec::new()
-        }
-        fn saved_voice(&self) -> String {
-            String::new()
-        }
-        fn set_voice(&self, _name: &str) {}
         fn processes(&self) -> Vec<String> {
             Vec::new()
         }

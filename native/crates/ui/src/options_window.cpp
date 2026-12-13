@@ -29,10 +29,6 @@ ProfileAutoLoadingModel* gremlin_ui_new_profile_auto_loading_model()
 {
     return new ProfileAutoLoadingModel();
 }
-TTSVoiceSelectionModel* gremlin_ui_new_tts_voice_selection_model()
-{
-    return new TTSVoiceSelectionModel();
-}
 ProcessListModel* gremlin_ui_new_process_list_model() { return new ProcessListModel(); }
 
 void gremlin_ui_layout_about_to_change(ActionSequenceOrdering& model)
