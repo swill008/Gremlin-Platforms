@@ -726,6 +726,7 @@ impl AppProgram {
         crate::screen_ports::install(runtime, config, notices, self.test_mode());
         // The four binding pages (Keyboard, Logical Device, Device Bindings, OSC).
         if let (Some(profile), Some((owners, input_names))) = (profile.as_ref(), page_inputs) {
+            let layout_names = sensitivity_names.clone();
             // The Sensitivity window (TMP-550): live once the action editors' backend is installed
             // (WIRE-ACT's install; it logs and returns false until then).
             if let (Some(engine), Some(devices), Some(names)) = (
@@ -756,6 +757,7 @@ impl AppProgram {
                 keys: Arc::clone(&owners.keys),
                 key_layout: Arc::clone(&owners.key_layout),
                 input_names,
+                world_names: layout_names,
                 highlight_held: Some(Arc::new({
                     let holds = Arc::clone(&holds);
                     move || holds.suspended()

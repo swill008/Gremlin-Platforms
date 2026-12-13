@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::*;
 
-const STICK: &str = "ABCDEF01-2345-6789-ABCD-EF0123456789";
+pub(crate) const STICK: &str = "ABCDEF01-2345-6789-ABCD-EF0123456789";
 const OTHER: &str = "11111111-1111-4111-8111-111111111111";
 const NO_MAP: &str = "22222222-2222-4222-8222-222222222222";
 
@@ -25,7 +25,7 @@ impl DeviceIds for Ids {
     }
 }
 
-fn names(tag: &str, mode: Option<&str>) -> Arc<AppInputNames> {
+pub(crate) fn names(tag: &str, mode: Option<&str>) -> Arc<AppInputNames> {
     let dir = std::env::temp_dir().join(format!(
         "gremlin-device-names-{tag}-{}-{:?}",
         std::process::id(),

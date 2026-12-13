@@ -52,3 +52,27 @@ fn the_host_models_give_the_pages_the_one_open_profile() {
     });
     assert_eq!(seen, 1);
 }
+
+#[test]
+fn the_pages_world_names_inputs_as_options_input_names_ask() {
+    use gremlin_core::layout_world::LayoutWorld;
+
+    use crate::device_names::tests::{names, STICK};
+
+    let w = world("layout-pages-names", 0);
+    // The world `install_program` hands the pages: with the program's names it shows the
+    // user's Options > Input names; without them (the old call, `AppLayoutWorld::new` alone)
+    // it showed none, so the sequences fell back to plain names.
+    let named = super::install::page_world(
+        Arc::clone(&w.host),
+        Some(names("layout-pages", Some("Label"))),
+    );
+    assert_eq!(
+        named
+            .input_name(STICK, InputType::JoystickButton, 1)
+            .as_deref(),
+        Some("Trigger")
+    );
+    let plain = super::install::page_world(Arc::clone(&w.host), None);
+    assert_eq!(plain.input_name(STICK, InputType::JoystickButton, 1), None);
+}

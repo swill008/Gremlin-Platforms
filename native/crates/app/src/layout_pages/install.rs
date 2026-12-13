@@ -59,6 +59,9 @@ pub(crate) struct LayoutPagesParts<'a> {
     pub key_layout: Arc<dyn CoreKeyLayout + Send + Sync>,
     /// The device database's input names (DEV-DB); `None` until it is merged.
     pub input_names: Option<InputNamesPort>,
+    /// The same names for the pages' world (Options > Input names in the sequences); `None`:
+    /// the pages show plain input names.
+    pub world_names: Option<Arc<crate::device_names::AppInputNames>>,
     /// `shared_state.suspend_input_highlighting()`; `None`: never held.
     pub highlight_held: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
@@ -306,6 +309,18 @@ fn logical_event_json(event: &gremlin_core::event::Event) -> Option<String> {
     )
 }
 
+/// The pages' world over the open profile, naming inputs as Options > Input names ask.
+pub(crate) fn page_world(
+    profile: Arc<ProfileHost>,
+    names: Option<Arc<crate::device_names::AppInputNames>>,
+) -> Arc<AppLayoutWorld> {
+    let world = AppLayoutWorld::new(profile);
+    Arc::new(match names {
+        Some(names) => world.with_input_names(names),
+        None => world,
+    })
+}
+
 /// Installs the four binding pages: makes the one `HeldLayouts` (also the module store's,
 /// the profile's and Discard's, through `runtime.held()`), gives the page models their makers
 /// and routes the program's notices, device changes, key events and OSC's live state to the
@@ -324,6 +339,7 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
         keys,
         key_layout,
         input_names,
+        world_names,
         highlight_held,
     } = parts;
     let (Some(engine), Some(store), Some(devices), Some(osc_files)) = (
@@ -376,7 +392,7 @@ pub(crate) fn install_program(parts: LayoutPagesParts<'_>) -> bool {
         hub: Arc::clone(&notices),
         profile: Arc::clone(&profile),
         facts: engine.program_facts(),
-        world: Arc::new(AppLayoutWorld::new(Arc::clone(&profile))),
+        world: page_world(Arc::clone(&profile), world_names),
         follow,
         keys,
         key_layout,
