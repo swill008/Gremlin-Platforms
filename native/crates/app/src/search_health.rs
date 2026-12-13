@@ -221,6 +221,8 @@ impl ProgramProfileEnv {
     }
 
     /// A new action's defaults come from the program's owners (`CreationFacts`).
+    // TEMP (TMP-340): removed at J3 (the switch builds the program's env with its owners)
+    #[cfg_attr(not(test), allow(dead_code, reason = "the switch calls it (J3)"))]
     pub(crate) fn with_creation(mut self, creation: Arc<dyn CreationFacts>) -> Self {
         self.creation = Some(creation);
         self

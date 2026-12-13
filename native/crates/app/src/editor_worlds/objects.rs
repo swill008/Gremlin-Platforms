@@ -48,6 +48,8 @@ pub(crate) trait EditorObjects: Send + Sync {
 }
 
 #[cfg(feature = "qt")]
+// TEMP (TMP-340): removed at J3 (the switch builds `QtEditorObjects`)
+#[allow(unused_imports, reason = "the switch builds it (J3)")]
 pub(crate) use qt::QtEditorObjects;
 
 #[cfg(feature = "qt")]
@@ -57,7 +59,7 @@ mod qt {
     use gremlin_core::references::IdKey;
     use gremlin_ui::action_editor_models as models;
     use gremlin_ui::input_identifier_model as identifier;
-    use gremlin_ui::main_window::device::Rules;
+    use gremlin_ui::main_window::device::InputIdentifier as Rules;
     use gremlin_ui::profile_qml::selection::Selection;
 
     use crate::runtime::main_jobs::MainJobs;
@@ -106,7 +108,7 @@ mod qt {
 
     impl EditorObjects for QtEditorObjects {
         fn editor(&self, handle: Handle) -> Option<u64> {
-            models::editor_address(handle).and_then(|a| u64::try_from(a).ok())
+            models::editor_model_address(handle).and_then(|a| u64::try_from(a).ok())
         }
 
         fn identifier_new(&self, parent: u64) -> u64 {

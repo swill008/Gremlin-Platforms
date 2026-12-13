@@ -14,7 +14,7 @@ mod context; // J0: the app context (owners and their threads)
 mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
-                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
+                 // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]

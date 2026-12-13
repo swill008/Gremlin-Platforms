@@ -3990,7 +3990,7 @@ thread_local! {
 /// The editor model of this handle (main thread). A Macro model's entry goes with the
 /// model; the others stay until the editor's record is closed (their handle is not used
 /// again).
-pub fn editor_address(handle: Handle) -> Option<usize> {
+pub fn editor_model_address(handle: Handle) -> Option<usize> {
     EDITOR_MODELS
         .try_with(|map| map.borrow().get(&handle).copied())
         .ok()

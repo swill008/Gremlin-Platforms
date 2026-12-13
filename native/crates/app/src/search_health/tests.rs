@@ -210,6 +210,50 @@ fn the_profile_env_names_the_internal_inputs_and_follows_the_run() {
     w.finish();
 }
 
+/// What a new action takes from the program: nothing without the owners, their answers with.
+#[test]
+fn the_profile_env_gives_a_new_actions_firsts_from_the_creation_owners() {
+    use crate::editor_worlds::creation::CreationFacts;
+
+    struct Firsts;
+    impl CreationFacts for Firsts {
+        fn logical_first(&self, _: InputType) -> Option<(i64, String)> {
+            Some((2, "u2".to_owned()))
+        }
+        fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
+            Some((1, Some(3)))
+        }
+        fn osc_first_target(&self) -> Option<(String, String)> {
+            Some(("t1".to_owned(), "Mixer".to_owned()))
+        }
+    }
+
+    let w = world("env-creation");
+    let make = || {
+        ProgramProfileEnv::new(
+            Arc::clone(&w.config),
+            w.runtime.devices().cloned(),
+            Arc::downgrade(w.engine()),
+            w.engine().program_facts(),
+        )
+    };
+    let bare = make();
+    assert_eq!(bare.vjoy_first(), None);
+    assert_eq!(bare.logical_first(InputType::JoystickButton), None);
+    assert_eq!(bare.osc_first_target(), None);
+    let env = make().with_creation(Arc::new(Firsts));
+    assert_eq!(env.vjoy_first(), Some((1, Some(3))));
+    assert_eq!(
+        env.logical_first(InputType::JoystickAxis),
+        Some((2, "u2".to_owned()))
+    );
+    assert_eq!(
+        env.osc_first_target(),
+        Some(("t1".to_owned(), "Mixer".to_owned()))
+    );
+    w.finish();
+}
+
 #[test]
 fn both_backends_are_installed_and_search_reads_the_open_profile() {
     let w = world("install");

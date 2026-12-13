@@ -196,8 +196,7 @@ impl Identifiers for AppIdentifiers {
     /// Map to Logical Device's control picker is a QObject of its own (Python's
     /// `ControlPicker`); the Rust program has no such class yet (gap ACTWORLDS-PICKER): 0,
     /// and the failure is logged.
-    // TEMP (TMP-480): removed when the Rust `ControlPicker` model exists (J3 Map to Logical
-    // Device editor)
+    // TEMP (TMP-480): removed at J3 (the Rust `ControlPicker` model of Map to Logical Device)
     fn control_picker(&self, record: &Record) -> u64 {
         ::log::error!(
             target: "system",
