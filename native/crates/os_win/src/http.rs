@@ -21,6 +21,7 @@ pub mod proxy;
 #[cfg(test)]
 mod tests;
 pub mod url;
+pub mod websocket;
 
 use std::ffi::c_void;
 use std::fs::File;
@@ -312,6 +313,44 @@ impl HttpClient {
             progress(received);
         }
         TransferEnd::Cancelled
+    }
+
+    /// A WebSocket (`wss://` or `ws://`) with these extra headers, under the same rules as
+    /// a request: offline, the real-mode guard and the proxy choice; each wait of the
+    /// handshake is limited to `timeout`. No redirects.
+    pub fn websocket(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        timeout: Duration,
+    ) -> Result<websocket::WebSocket, NetError> {
+        if self.offline {
+            return Err(NetError::Text("offline".to_owned()));
+        }
+        let Some(address) = websocket::http_address(url) else {
+            return Err(NetError::Text(format!("Not a WebSocket address: {url}")));
+        };
+        let request = Request::parse(&address)?;
+        let loopback = matches!(request.hostname.as_str(), "127.0.0.1" | "localhost" | "::1");
+        if !loopback && gremlin_core::real_mode::refused() {
+            return Err(NetError::Text(
+                gremlin_core::real_mode::REFUSED_TEXT.to_owned(),
+            ));
+        }
+        let choice = proxy::choose(
+            &request.scheme,
+            &request.host,
+            &self.proxies.environment(),
+            &self.proxies.registry(),
+        )
+        .map_err(|e| match e {
+            ProxyError::Value(t) => NetError::Text(t),
+            ProxyError::Url(r) => NetError::Url(r),
+            ProxyError::Unsupported(kind) => {
+                NetError::Url(format!("a {kind}:// proxy is not supported by this client"))
+            }
+        })?;
+        websocket::open(&request, &choice, headers, timeout)
     }
 
     /// `urlopen(_request(url, accept), timeout=...)`: the open reply, redirects followed.
