@@ -8,12 +8,12 @@
 
 #[cfg(feature = "qt")]
 mod activity; // J3: when the activity log's lines reach logs.txt
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
-mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
-mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -91,7 +91,7 @@ mod trace_targets; // J3: what the Trace tab reads from the program
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
 )]
 mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
-// TEMP (TMP-240): removed at J3 (the switch): the attribute below
+                 // TEMP (TMP-240): removed at J3 (the switch): the attribute below
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
