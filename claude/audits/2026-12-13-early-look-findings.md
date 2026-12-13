@@ -9,3 +9,4 @@ The user tried the batch-2 build (fu21-b2 2528e722d) on the side monitor: normal
 Startup log (lead): one false ERROR "TODO (TMP-83) ... profile_qml::install" (stale line; deleted by MAPPER, batch 4).
 | 1b | (lead, live via gremlin_ctl with USERPROFILE=early_profile) state says tracing: yes; the main window read has no DEBUG badge/frame item (only the Debug menu button) | confirms #1 | — |
 Note: the gremlin MCP server cannot reach the early-look program because it reads the control key from the real USERPROFILE; gremlin_ctl with USERPROFILE set to the temp folder works.
+| 2 | Sensitivity window does not capture control stick input when opened | (investigating: SENS-INPUT) | — |
