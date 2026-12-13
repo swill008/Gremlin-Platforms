@@ -191,3 +191,4 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Sixteen axes on one vJoy device don't reach games (DirectInput has 8 places), no other remapper offers them, and driver 2.1.9 can't make them. The program's axis table (gremlin/axis_names.py, used by gremlin/drivers.py VJOY_AXES) has the 8 original axes only.
     Study: claude/audits/2026-11-22-vjoy-new-axes/ (README.md first) and claude/audits/2026-11-21-vjoy-22-compat/.
     Kept: the user's choice (2026-11-22: 1a, parked after study).
+190. SAVED (2026-12-13) **RUST-FULL-AUDIT** The recommended full window audit, behaviour walk and real-mode soak, saved for later at the user's word ("save this method as recommended for when we let this run later on ... we will circle back to it"). Plan: claude/plans/rust-port-full-audit.md.
