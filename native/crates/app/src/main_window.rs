@@ -219,7 +219,11 @@ impl ProgramPort for AppProgram {
             .store(restart, std::sync::atomic::Ordering::SeqCst);
     }
     fn refresh_audio(&self) {
-        todo("audio player refresh");
+        // `AudioPlayer().refresh()`: the engine's player reads the saved mode again (none is
+        // made before the engine, and it reads the setting when it is made).
+        if let Some(engine) = crate::listener_host::program_engine() {
+            engine.host().refresh_audio(&self.config);
+        }
     }
     fn trace_screen_saver(&self, text: &str) {
         gremlin_core::trace::global().screen_saver(text, true, None);
