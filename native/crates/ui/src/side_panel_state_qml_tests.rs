@@ -81,6 +81,7 @@ const NAME: &str = "side_panel_state_qml_tests::side_panel_state_reaches_qml_as_
 const CHILD: &str = "GREMLIN_SIDE_PANEL_CHILD";
 
 /// Runs this test alone in a child copy of the test program; the wait is bounded (2 min).
+#[allow(clippy::expect_used)] // a test helper: a failed spawn must fail the test
 fn in_own_process() {
     use std::process::{Command, Stdio};
     use std::time::Duration;

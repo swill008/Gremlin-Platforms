@@ -1331,7 +1331,10 @@ fn the_pipe_opens_outside_the_switch_lock() {
     cell.set(Arc::clone(&switch)).ok();
     let s = Arc::clone(&switch);
     let done = gremlin_core::threads::start("switch-open-test", move || s.start(), None).unwrap();
-    assert!(done.wait(Duration::from_secs(5)), "the pipe opened under the switch lock");
+    assert!(
+        done.wait(Duration::from_secs(5)),
+        "the pipe opened under the switch lock"
+    );
     assert!(!switch.running(), "stopped while it opened");
     assert_eq!(closed.load(Ordering::SeqCst), 1);
     let _ = std::fs::remove_dir_all(&dir);

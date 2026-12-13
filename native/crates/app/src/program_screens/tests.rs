@@ -430,8 +430,14 @@ const WIRED: &[(&str, &str)] = &[
     ("drivers_window::set_backend", "drivers::install"),
     ("hidhide_window::set_backend", "hidhide::install"),
     ("history_window::set_backend", "history::install"),
-    ("screen_saver_state::set_backend", "backend::install(Arc::clone(&backend))"),
-    ("auto_mapping_tool_window::set_backend", "auto_mapping::install"),
+    (
+        "screen_saver_state::set_backend",
+        "backend::install(Arc::clone(&backend))",
+    ),
+    (
+        "auto_mapping_tool_window::set_backend",
+        "auto_mapping::install",
+    ),
     ("scripts_window::set_backend", "scripts::install"),
     ("live_debug_model::set_log_backend", "live_log::install"),
     ("live_debug_model::set_monitor_backend", "live_log::install"),
@@ -440,21 +446,42 @@ const WIRED: &[(&str, &str)] = &[
     ("debug_mode_model::set_backend", "debug_mode::install"),
     ("xbox_device_window::set_backend", "xbox_page::install"),
     ("device_pack_window::set_backend", "device_pack::install"),
-    ("osc_monitor_window::set_monitor_backend", "osc_monitor::install"),
+    (
+        "osc_monitor_window::set_monitor_backend",
+        "osc_monitor::install",
+    ),
     ("osc_monitor_window::set_card_backend", "osc_card::install"),
     ("osc_server_window::set_backend", "osc_server::install"),
-    ("osc_companion_window::set_backend", "osc_companion::install"),
+    (
+        "osc_companion_window::set_backend",
+        "osc_companion::install",
+    ),
     ("osc_feedback_window::set_backend", "osc_feedback::install"),
-    ("input_viewer_window::set_backend", "backends::viewer::{install"),
+    (
+        "input_viewer_window::set_backend",
+        "backends::viewer::{install",
+    ),
     ("main_window::hosts::install_facts", "main_backend::install"),
-    ("input_listener_python::set_factory", "listener_host::install"),
+    (
+        "input_listener_python::set_factory",
+        "listener_host::install",
+    ),
 ];
 
 /// What only the hybrid's Python bridge needs (it goes with `python.rs`): the call and why.
 const HYBRID_ONLY: &[(&str, &str)] = &[
-    ("diagnostics_model::set_worker_starter", "lists the worker in Python's thread list (TMP-61)"),
-    ("drivers_window::set_test_hooks", "the Python-driven test's poll hooks"),
-    ("py_log::install", "routes the Rust log into Python's logging"),
+    (
+        "diagnostics_model::set_worker_starter",
+        "lists the worker in Python's thread list (TMP-61)",
+    ),
+    (
+        "drivers_window::set_test_hooks",
+        "the Python-driven test's poll hooks",
+    ),
+    (
+        "py_log::install",
+        "routes the Rust log into Python's logging",
+    ),
 ];
 
 /// Every program source file under `dir` that is not a test file.

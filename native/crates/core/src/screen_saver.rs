@@ -1254,7 +1254,11 @@ impl ScreenSaverMode {
                 }
                 Err(reason) => {
                     i.listening = false;
-                    let reason = if reason.is_empty() { "unknown reason".into() } else { reason };
+                    let reason = if reason.is_empty() {
+                        "unknown reason".into()
+                    } else {
+                        reason
+                    };
                     if self.listener.hooks_enabled() {
                         self.error(&format!("listener failed: {reason}"));
                     } else {

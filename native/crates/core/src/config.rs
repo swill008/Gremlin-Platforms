@@ -895,7 +895,9 @@ impl Config {
         let mut notes: Vec<String> = Vec::new();
         if let Some(entry) = inner.data.get_mut(&key) {
             if entry.properties != properties {
-                notes.push(format!("Properties for parameter '{key:?}' changed, updating"));
+                notes.push(format!(
+                    "Properties for parameter '{key:?}' changed, updating"
+                ));
                 entry.properties = properties;
                 changed = true;
             }
@@ -999,7 +1001,10 @@ impl Config {
                 .collect();
             for key in &doomed {
                 // A retired setting: cleanup, not a problem.
-                notes.push(format!("Removed setting {}: no longer used.", key_text(key)));
+                notes.push(format!(
+                    "Removed setting {}: no longer used.",
+                    key_text(key)
+                ));
                 inner.data.remove(key);
             }
             if !doomed.is_empty() {
