@@ -574,3 +574,96 @@ fn a_failed_logical_or_osc_file_save_names_its_file() {
     owners.close();
     w.finish();
 }
+
+/// 08 Device Library / Search: the index Search reads holds the Device Library's saved setups
+/// (`search_index.library_rows`). Fails on the old code: the program's index was made with no
+/// Device Library source, so a saved setup's bindings were never rows ("library" source).
+#[test]
+fn the_search_index_finds_a_device_library_setups_bindings() {
+    use gremlin_core::library::{DiskFs, Library, SetupDraft};
+
+    struct NoEnv;
+    impl gremlin_core::library::LibraryEnv for NoEnv {
+        fn connected(&self) -> Vec<(String, String)> {
+            Vec::new()
+        }
+        fn set_up(&self) -> Vec<gremlin_core::library::SetUp> {
+            Vec::new()
+        }
+        fn is_built_in_guid(&self, _: &str) -> bool {
+            false
+        }
+        fn internal_inputs(&self) -> Vec<gremlin_core::library::InternalInput> {
+            Vec::new()
+        }
+        fn device_kind(&self, _: &str, _: &str) -> String {
+            String::new()
+        }
+        fn alias(&self, _: &str, default: &str) -> String {
+            default.to_owned()
+        }
+        fn set_alias(&self, _: &str, _: &str) -> String {
+            String::new()
+        }
+        fn remove_device_folder(&self, _: &str, _: &str) -> String {
+            String::new()
+        }
+    }
+
+    let w = world("library-source");
+    install_program(
+        &w.runtime,
+        &w.config,
+        &w.notices,
+        Some(&w.folders),
+        &w.clock,
+        &ProfileOwnersSlot::default(),
+    );
+    let index = search_index::current_index().expect("the program's one index");
+    assert!(index.wait(Duration::from_secs(5)));
+    // A Device Library holding one saved setup with bindings (a Device Pack's own file).
+    let library = Library::new(
+        Box::new(DiskFs::new(w.dir.join("library"))),
+        Box::new(NoEnv),
+        Arc::clone(&w.clock),
+    );
+    let pack = include_bytes!("../../../core/src/device_pack/testdata/imp1_pack.gmap");
+    let kept = library.keep_setups(
+        "Library Stick",
+        "{AAAAAAAA-1111-2222-3333-444455556666}",
+        &[SetupDraft {
+            name: "Wired".to_owned(),
+            origin: "user".to_owned(),
+            own: true,
+            reason: String::new(),
+            holds: vec!["setup".to_owned(), "bindings".to_owned()],
+            profiles: Vec::new(),
+            vjoys: serde_json::Map::new(),
+            covers: None,
+            module_file: String::new(),
+            pack: pack.to_vec(),
+            entry: None,
+        }],
+        false,
+        "Saved",
+    );
+    assert!(kept.ok, "{}", kept.error);
+    let in_library = |index: &SearchIndex| {
+        index
+            .rows()
+            .iter()
+            .filter(|row| row.source == "library")
+            .count()
+    };
+    assert_eq!(in_library(&index), 0, "no Device Library source yet");
+    let refresh = add_library_source(
+        &index,
+        Arc::new(library),
+        w.engine().program_facts() as Arc<dyn IndexFacts>,
+    )
+    .expect("the sources are read again");
+    assert!(refresh.wait(Duration::from_secs(10)));
+    assert!(in_library(&index) > 0, "the saved setup's bindings are rows");
+    stop();
+    w.finish();
+}

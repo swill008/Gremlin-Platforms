@@ -582,7 +582,6 @@ pub(crate) fn program_index(parts: &Parts<'_>) -> Arc<SearchIndex> {
     let facts = Arc::clone(&parts.facts);
     let profile = Arc::clone(&parts.profile);
     let clock = Arc::clone(&parts.clock);
-    // TEMP (TMP-90): removed at J3 (the Library host's `Library` is set as `config.library`: no Device Library source yet)
     let index = search_index::default_index(move || {
         let mut config = IndexConfig::new(move || folder.clone(), facts as Arc<dyn IndexFacts>);
         config.ctx = profile.load_context();
@@ -592,6 +591,18 @@ pub(crate) fn program_index(parts: &Parts<'_>) -> Arc<SearchIndex> {
     });
     follow_program(&index, parts.notices.as_ref());
     index
+}
+
+/// The Device Library as a place to search (`register_source("Device Library", library_rows)`).
+/// The Library is built after the index (it needs the device names and owners the index does
+/// not), so the source is added once it exists and read at once.
+pub(crate) fn add_library_source(
+    index: &SearchIndex,
+    library: Arc<gremlin_core::library::Library>,
+    facts: Arc<dyn IndexFacts>,
+) -> Option<gremlin_core::threads::ThreadHandle> {
+    index.register_source("Device Library", search_index::library_source(library, facts));
+    index.refresh_sources()
 }
 
 /// `search_index._follow_program`: the open profile's rows are rebuilt after each profile,

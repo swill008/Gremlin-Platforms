@@ -659,6 +659,16 @@ impl AppProgram {
             }
             if let Some(library) = library {
                 let _ = self.library_store.set(Arc::clone(&library.store));
+                // Search's Device Library source (TMP-90's last part).
+                if let (Some(index), Some(engine)) =
+                    (gremlin_core::search_index::current_index(), runtime.engine())
+                {
+                    let _ = crate::search_health::add_library_source(
+                        &index,
+                        library.host.library_shared(),
+                        engine.program_facts(),
+                    );
+                }
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
                 if !crate::program_screens::install_library_model(
                     engine_address,
