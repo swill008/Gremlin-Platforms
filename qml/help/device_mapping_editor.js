@@ -147,7 +147,7 @@ function topics() {
             + "<li><b>Mirror pictures</b>: Mirror Layout and Copy Device Map from Device also flip pictures. Off, pictures only move, so their text still reads.</li>"
             + "<li><b>Undo steps</b>: how far Undo can go back (80 at first).</li>"
             + "<li><b>Rotate snap</b>: the degrees per step when you hold Shift while turning an item or drawing a line.</li>"
-            + "<li><b>Press to find</b> and <b>Find axes</b>: press a control to find its chip (see <a href=\"topic:device-mapping-editor-select\">Select items and find a control</a>).</li>"
+            + "<li><b>Press to find</b> and <b>Find axes</b>: press a control to find its chip (see <a href=\"topic:device-mapping-editor-select\">Select items and find a control</a>). <b>Filter the pool to a control that isn't on the map</b> (off at first) makes the pool filter itself to a pressed control that has no chip.</li>"
             + "<li><b>Chip only</b>: chips from the pool are placed without a leader or hotspot (see <a href=\"topic:device-mapping-editor-chips\">Place and style chips</a>).</li>"
             + "</ul></li>"
             + "<li><b>Recovery copies</b>: with <b>Keep recovery copies</b> on (the default), unsaved edits are copied every 60 seconds while you edit.<ul>"
@@ -278,7 +278,7 @@ function topics() {
             + "<h4>Find a control</h4>"
             + "<ul>"
             + "<li>With <b>Press to find</b> on (the default), press a button or hat on the device while editing. Its chip is selected and scrolled into view.</li>"
-            + "<li>If the control isn't on the map yet, the pool filters to it. If its chip is hidden, Layers points you to it.</li>"
+            + "<li>If the control isn't on the map yet, the pool scrolls to its entry and lights it for a moment; the pool's filter is kept (if the filter hides the entry, the note says to clear it). Turn on <b>Filter the pool to a control that isn't on the map</b> in Device Map Options to make the pool filter itself to that control instead. If its chip is hidden, Layers points you to it.</li>"
             + "<li>Turn on <b>Find axes</b> in Device Map Options to let an axis pushed past halfway count too.</li>"
             + "</ul>"
             + "<h4>Good to know</h4>"
@@ -962,7 +962,7 @@ function topics() {
             "<p>No. Chips are layout only: moving, renaming or deleting one never changes the actions in the profile. See <a href=\"topic:device-mapping-editor-about\">What the Device Mapping Editor is</a>.</p>",
             ["device-mapping-editor-about"]),
         t("device-mapping-editor-qa-find-control", "Common questions", "How do I find which chip is a control?",
-            "<p>While editing, with <b>Press to find</b> on (the default), press the button or hat on the device. Its chip is selected and scrolled into view. Or press <b>Ctrl+F</b> and type the control's name; see <a href=\"topic:device-mapping-editor-select\">Select items and find a control</a>.</p>",
+            "<p>While editing, with <b>Press to find</b> on (the default), press the button or hat on the device. Its chip is selected and scrolled into view; a control with no chip is lit in the pool (turn on <b>Filter the pool to a control that isn't on the map</b> in Device Map Options to filter the pool to it). Or press <b>Ctrl+F</b> and type the control's name; see <a href=\"topic:device-mapping-editor-select\">Select items and find a control</a>.</p>",
             ["device-mapping-editor-select", "device-mapping-editor-search-layers"]),
         t("device-mapping-editor-qa-other-hand", "Common questions", "How do I lay out the other hand's stick?",
             "<p>Open the other stick and choose <b>Edit Mapping</b>. Then choose <b>Edit › Copy Device Map from Device</b> with <b>Mirror left to right</b> ticked. See <a href=\"topic:device-mapping-editor-copy-from-device\">Copy a device map from another device</a>.</p>",

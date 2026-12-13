@@ -320,6 +320,18 @@
   {
    "key": [
     "device-mapping-editor",
+    "editing",
+    "07-find-filters-pool"
+   ],
+   "type": "bool",
+   "value": false,
+   "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+   "properties": {},
+   "expose": true
+  },
+  {
+   "key": [
+    "device-mapping-editor",
     "internal",
     "favourites"
    ],
@@ -3792,6 +3804,11 @@
      "device-mapping-editor",
      "editing",
      "06-chip-only"
+    ],
+    [
+     "device-mapping-editor",
+     "editing",
+     "07-find-filters-pool"
     ]
    ]
   },
@@ -4380,6 +4397,24 @@
    "description": "Chip only: a chip added from the pool is placed on its own, with no leader and no hotspot. Add them later from the chip's menu (Leader → Add Leader, Hotspot → Hide Hotspot).",
    "full_title": "Chip only",
    "title": "Chip only"
+  },
+  {
+   "key": [
+    "device-mapping-editor",
+    "editing",
+    "07-find-filters-pool"
+   ],
+   "roles": {
+    "name": "Filter the pool to a control that isn't on the map",
+    "enabled": true,
+    "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+    "value": false,
+    "data_type": "bool",
+    "properties": {}
+   },
+   "description": "Press to find, for a control that is not on the map: filter the pool to that control. Off, the pool keeps its filter, scrolls to the control's entry and lights it for about 2 seconds.",
+   "full_title": "Filter the pool to a control that isn't on the map",
+   "title": "Filter the pool to a control that isn't on the map"
   },
   {
    "key": [
