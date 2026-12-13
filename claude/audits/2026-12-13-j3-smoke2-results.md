@@ -123,3 +123,15 @@ Where the warning would show: not found in `action_plugins/text_to_speech/TextTo
 - Nothing in qt.log: no ReferenceError, no TypeError, no "beginResetModel" in the second instance.
 - Not changed: no tracked files edited; the `mainrun_smoke_profile.xml` in the J3 scratchpad was saved over once by a test and
   restored from its backup.
+
+## Lead note (2026-12-13 01:47): finding D is not a bug
+
+FIX-HL checked it: Python also holds input highlighting for the whole Run (`activate_gremlin` calls `hold_input_highlighting("run")`, frozen `gremlin/ui/backend.py` 213-220, 698, 719-742), and spec 05 S131 / 03 S114 say the rows only tint while running. Rust matches (`ui/src/main_window/backend.rs` 417-423, 454, 686). Recorded on page 14 (fu21-fixhl d0f832605).
+
+## Lead note (2026-12-13 01:50): finding E is an off-screen font artefact
+
+CARD-PHOTO: the offscreen platform has no fonts, so labels fall back to ~1 em per letter and widen the card body; with `QT_QPA_FONTDIR=C:/Windows/Fonts` the photo fits (256 px in a 280 px card). Rust values match Python. Smokes that judge widths set QT_QPA_FONTDIR (fu21-cardphoto 878b2b0ce, page 14 note).
+
+## Lead note (2026-12-13 02:00): findings B and C match Python
+
+CHECK-BC (fu21-checkbc e9809028f): B: the Map to vJoy picker starts with the pane behaviour, so a shared action under Axis Delta (button behaviour) is saved as a button in Python too; only reachable from a hand-edited file; logged as PY-SHARED-VJOY-TYPE in the Python bug log. C: Python Sensitivity Save also replaces the action with new pieces labelled "Normal"/"Precision" (rust_install._new_piece). Tests pin both.
