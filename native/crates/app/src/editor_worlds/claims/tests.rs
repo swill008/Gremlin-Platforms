@@ -139,11 +139,10 @@ fn an_excluded_output_is_passed_over_and_a_key_has_no_output() {
     assert_eq!(claims.first_claimed_output(&[], &[]), None);
 }
 
-use crate::editor_worlds::testkit::{DEVICE, MODULE};
+use crate::editor_worlds::testkit::{kit_dir, DEVICE, MODULE};
 
 fn engine_dir(tag: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("gremlin-actworlds-{tag}-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
+    let dir = kit_dir(tag);
     let folder = dir.join("modules").join("vJoy 1");
     fs::create_dir_all(&folder).unwrap();
     fs::write(folder.join("module.json"), MODULE).unwrap();

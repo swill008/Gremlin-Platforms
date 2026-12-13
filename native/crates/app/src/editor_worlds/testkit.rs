@@ -139,10 +139,24 @@ impl Kit {
     }
 }
 
+/// A user folder of this call's own. Tests run in parallel in one process, and a helper called
+/// by two tests passes the same tag: a folder named by tag and process alone was shared, so one
+/// test's start or `finish` rewrote or removed the other's module files while its engine ran
+/// (TEST-RULES then failed it at shutdown with MODULES-DAMAGED or MODULES-NO-ID).
+pub(crate) fn kit_dir(tag: &str) -> PathBuf {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "gremlin-actworlds-{tag}-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
 /// `before` runs on the user folder before the runtime is built (module files to read).
 pub(crate) fn kit(tag: &str, before: impl FnOnce(&std::path::Path)) -> Kit {
-    let dir = std::env::temp_dir().join(format!("gremlin-actworlds-{tag}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
+    let dir = kit_dir(tag);
     let folder = dir.join("modules").join("vJoy 1");
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("module.json"), MODULE).unwrap();
