@@ -6,7 +6,9 @@
 file under claude/ is named in it (directly, or through a folder named
 with a trailing slash), every repo path it names exists, and the root
 README.md, AGENTS.md and .claude/CLAUDE.md all point to it. Pure file
-reading; no Qt."""
+reading; no Qt. Each folder that has its own README (claude/plans/,
+claude/audits/, claude/program-map/) names every Markdown file directly in
+it there; files in its subfolders are left to that subfolder's README."""
 
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ _INDEX = _ROOT / "claude" / "README.md"
 _TICKED = re.compile(r"`([^`\n]+)`")
 _PREFIXES = ("claude/", "qml/", "release-notes/", ".claude/")
 _ROOT_FILE = re.compile(r"^[\w.-]+\.(md|txt|toml|json|yml|yaml)$")
+_OWN_README_FOLDERS = ("claude/plans", "claude/audits", "claude/program-map")
 
 
 def _named() -> list[str]:
@@ -48,6 +51,26 @@ def test_every_claude_document_is_listed() -> None:
         f"{len(missing)} document(s) under claude/ are not listed in "
         f"{_INDEX_REL}: add it to claude/README.md (name the file, or its "
         "folder with a trailing slash):\n  " + "\n  ".join(missing)
+    )
+
+
+def test_every_file_in_a_folder_with_its_own_readme_is_listed_there() -> None:
+    missing = []
+    for folder in _OWN_README_FOLDERS:
+        base = _ROOT / folder
+        readme = base / "README.md"
+        assert readme.is_file(), f"{folder}/README.md is missing"
+        text = readme.read_text(encoding="utf-8")
+        for doc in sorted(base.glob("*.md")):
+            if doc.name == "README.md":
+                continue
+            name = re.escape(doc.name)
+            if not re.search(rf"(?<![\w.-]){name}(?![\w.-])", text):
+                missing.append(f"{folder}/{doc.name}")
+    assert not missing, (
+        f"{len(missing)} document(s) are not named in the README of their "
+        "folder: add each file to that folder's README.md:\n  "
+        + "\n  ".join(missing)
     )
 
 
