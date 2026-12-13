@@ -185,7 +185,9 @@ Every piece of work, not only big batches:
      never a new folder per agent), builds every program file (main
      program, Device Helper, gremlin-ctl, Input Tester) and copies them
      with their .pdb symbol files into that batch's own folder (a later
-     build overwrites the build folder's copies), runs the full
+     build overwrites the build folder's copies; the batch builder makes
+     each batch's program folder with `tools/deploy_batch.py`, never by
+     hand, user 2026-12-13), runs the full
      suites and lint once,
      and runs any new test that compiles on the old code against the
      pre-merge commit (the old-code proof), each under a hard time limit:
