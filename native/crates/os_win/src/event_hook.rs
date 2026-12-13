@@ -160,10 +160,15 @@ pub fn mouse_event(n_code: i32, w_param: u32, msg: &MSLLHOOKSTRUCT) -> Option<Mo
     Some(MouseEvent { button, is_pressed })
 }
 
+/// What the hook callback calls after it queued an event, to wake the input thread
+/// (D-HOOK-WAKE-DIRECT): a short non-blocking set, never a wait or a log line.
+pub type Wake = Arc<dyn Fn() + Send + Sync>;
+
 /// What a hook callback can reach: the bounded queue, drop count and hook thread id.
 /// Nothing in here blocks.
 pub struct Shared<T> {
     sink: Mutex<Option<SyncSender<T>>>,
+    wake: Mutex<Option<Wake>>,
     dropped: AtomicU64,
     thread_id: AtomicU32,
     rehook_asked: AtomicBool,
@@ -173,6 +178,7 @@ impl<T> Shared<T> {
     pub const fn new() -> Self {
         Self {
             sink: Mutex::new(None),
+            wake: Mutex::new(None),
             dropped: AtomicU64::new(0),
             thread_id: AtomicU32::new(0),
             rehook_asked: AtomicBool::new(false),
@@ -184,6 +190,11 @@ impl<T> Shared<T> {
         let (tx, rx) = mpsc::sync_channel(capacity.max(1));
         *lock(&self.sink) = Some(tx);
         rx
+    }
+
+    /// Sets (or clears) what the callback calls after each queued event.
+    pub fn set_wake(&self, wake: Option<Wake>) {
+        *lock(&self.wake) = wake;
     }
 
     /// Closes the queue; later events are dropped and counted.
@@ -204,7 +215,15 @@ impl<T> Shared<T> {
             },
             Err(_) => false,
         };
-        if !sent {
+        if sent {
+            // try_lock: a busy lock only skips one wake; the next event or the input
+            // thread's own drain still picks the queue up. Never blocks the hook.
+            if let Ok(guard) = self.wake.try_lock() {
+                if let Some(wake) = guard.as_ref() {
+                    wake();
+                }
+            }
+        } else {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }
         sent
@@ -446,6 +465,11 @@ impl KeyboardHook {
         self.running.is_some()
     }
 
+    /// What the hook callback calls after it queued a key (set before `start`).
+    pub fn set_wake(&self, wake: Option<Wake>) {
+        KEY_SHARED.set_wake(wake);
+    }
+
     pub fn dropped(&self) -> u64 {
         KEY_SHARED.dropped()
     }
@@ -501,6 +525,11 @@ impl MouseHook {
         self.users
     }
 
+    /// What the hook callback calls after it queued a mouse event (set before `acquire`).
+    pub fn set_wake(&self, wake: Option<Wake>) {
+        MOUSE_SHARED.set_wake(wake);
+    }
+
     pub fn dropped(&self) -> u64 {
         MOUSE_SHARED.dropped()
     }
@@ -553,6 +582,31 @@ mod tests {
         assert!(own.is_injected && own.is_own);
         let real = key_event(0, WM_KEYDOWN, &kbd(0x1E, 0, OWN_KEY_MARK)).unwrap();
         assert!(!real.is_own);
+    }
+
+    #[test]
+    fn a_queued_event_calls_the_wake_and_a_dropped_one_does_not() {
+        let shared = Shared::<MouseEvent>::new();
+        let calls = Arc::new(AtomicU32::new(0));
+        let counter = Arc::clone(&calls);
+        shared.set_wake(Some(Arc::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        })));
+        let click = MouseEvent {
+            button: Some(MouseButton::Left),
+            is_pressed: true,
+        };
+        assert!(!shared.push(click), "no queue open: dropped");
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        let queue = shared.open(1);
+        assert!(shared.push(click));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert!(!shared.push(click), "queue full: dropped, no wake");
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(queue.try_recv().unwrap(), click);
+        shared.set_wake(None);
+        assert!(shared.push(click));
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
 
     #[test]

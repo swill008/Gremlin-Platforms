@@ -9,7 +9,7 @@
 //! - The engine emits `joystick` for every hardware event BEFORE any input module's gate
 //!   (the driver callback did in Python) and `keyboard` for every key before the gate.
 //! - `mouse` is emitted by the mouse hook's pump (HOOK-B) through
-//!   [`ProgramBus::emit_mouse_hook`]: an event whose button Python does not name is dropped.
+//!   [`mouse_event`]: an event whose button Python does not name is dropped.
 //! - `virtual` is reserved for Run's virtual buttons: nothing emits it yet and no editor
 //!   connects to it (the recorder does not listen to virtual buttons).
 //!
@@ -145,12 +145,6 @@ impl ProgramBus {
     }
 
     /// `mouse_event.emit`.
-    // TEMP (TMP-921): removed at the hook feeds' `HookHost` (HOOK-B), which emits the mouse
-    // hook's events here.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "no mouse hook pump yet (TMP-921)")
-    )]
     pub(crate) fn emit_mouse(&self, event: &Event) {
         self.emit(Kind::Mouse, event);
     }
@@ -164,26 +158,10 @@ impl ProgramBus {
     pub(crate) fn emit_virtual(&self, event: &Event) {
         self.emit(Kind::Virtual, event);
     }
-
-    /// One mouse hook event as `EventListener._mouse_handler` emits it; a button Python does
-    /// not name (an extra button, a wheel step it has no name for) is dropped.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "no mouse hook pump yet (TMP-921)")
-    )]
-    pub(crate) fn emit_mouse_hook(&self, hook: &MouseEvent) {
-        if let Some(event) = mouse_event(hook) {
-            self.emit_mouse(&event);
-        }
-    }
 }
 
 /// `_mouse_handler`'s event: the keyboard's device id, the button as identifier. None for an
 /// unknown button.
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "no mouse hook pump yet (TMP-921)")
-)]
 pub(crate) fn mouse_event(hook: &MouseEvent) -> Option<Event> {
     let button = hook.button?;
     Some(Event::new(

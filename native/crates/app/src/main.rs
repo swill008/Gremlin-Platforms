@@ -26,11 +26,17 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
+                   // TEMP (TMP-930): removed at J3 (the program's install builds the host)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
+#[allow(
+    dead_code,
+    reason = "J3-OWN installs HookHost in the program (TMP-930)"
+)]
+mod hook_host; // HOOK-B: the keyboard and mouse hooks' one owner
 mod host;
 #[cfg_attr(
     not(any(test, feature = "qt")),

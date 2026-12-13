@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! HookHost against `FakeHooks`: never a real hook.
+
+use std::sync::atomic::{AtomicU32, Ordering};
+
+use gremlin_core::event::{InputId, InputType, InputValue, UUID_KEYBOARD};
+use gremlin_core::output::MouseButton;
+
+use super::*;
+
+#[derive(Default)]
+struct Heard(Mutex<Vec<Event>>);
+
+impl MouseFeed for Heard {
+    fn emit_mouse(&self, event: &Event) {
+        lock(&self.0).push(event.clone());
+    }
+}
+
+struct Rig {
+    host: Arc<HookHost>,
+    fake: FakeHooks,
+    heard: Arc<Heard>,
+    wakes: Arc<AtomicU32>,
+}
+
+fn rig(no_hooks: bool) -> Rig {
+    let fake = FakeHooks::default();
+    let heard = Arc::new(Heard::default());
+    let wakes = Arc::new(AtomicU32::new(0));
+    let counter = Arc::clone(&wakes);
+    let host = HookHost::new(
+        Box::new(fake.clone()),
+        Arc::clone(&heard) as Arc<dyn MouseFeed>,
+        no_hooks,
+        Arc::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }),
+    );
+    Rig {
+        host,
+        fake,
+        heard,
+        wakes,
+    }
+}
+
+fn key(scan_code: u32) -> KeyEvent {
+    KeyEvent {
+        scan_code,
+        is_extended: false,
+        is_pressed: true,
+        is_injected: false,
+        is_own: false,
+    }
+}
+
+fn click(button: Option<MouseButton>, is_pressed: bool) -> MouseEvent {
+    MouseEvent { button, is_pressed }
+}
+
+#[test]
+fn the_keyboard_hook_starts_once_at_build_and_stops_at_quit() {
+    let r = rig(false);
+    assert!(!r.host.keys_running());
+    assert!(r.host.start());
+    assert!(!r.host.start(), "a second start does nothing");
+    assert!(r.host.keys_running());
+    assert_eq!(r.fake.calls(), ["start_keys"]);
+    r.host.stop();
+    r.host.stop();
+    assert!(!r.host.keys_running());
+    assert_eq!(r.fake.calls(), ["start_keys", "stop_keys"]);
+    // `restart()`: a start after a stop starts again.
+    assert!(r.host.start());
+    assert_eq!(r.fake.calls().len(), 3);
+}
+
+#[test]
+fn mouse_acquires_are_counted_and_the_last_release_stops_it() {
+    let r = rig(false);
+    r.host.mouse_acquire();
+    r.host.mouse_acquire();
+    assert_eq!(r.host.mouse_users(), 2);
+    assert_eq!(
+        r.fake.calls(),
+        ["mouse_acquire"],
+        "only the first starts it"
+    );
+    r.host.mouse_release();
+    assert_eq!(r.host.mouse_users(), 1);
+    assert!(r.host.mouse_running(), "2 acquires + 1 release: still on");
+    assert_eq!(r.fake.calls(), ["mouse_acquire"]);
+    r.host.mouse_release();
+    assert!(!r.host.mouse_running());
+    assert_eq!(r.fake.calls(), ["mouse_acquire", "mouse_release"]);
+    // A release with no acquire does nothing.
+    r.host.mouse_release();
+    assert_eq!(r.host.mouse_users(), 0);
+    assert_eq!(r.fake.calls().len(), 2);
+}
+
+#[test]
+fn quit_stops_both_hooks_whatever_the_mouse_count() {
+    let r = rig(false);
+    r.host.start();
+    r.host.mouse_acquire();
+    r.host.mouse_acquire();
+    r.host.stop();
+    assert!(!r.host.keys_running() && !r.host.mouse_running());
+    assert_eq!(r.host.mouse_users(), 0);
+    assert_eq!(
+        r.fake.calls(),
+        ["start_keys", "mouse_acquire", "stop_keys", "mouse_release"]
+    );
+}
+
+#[test]
+fn no_hooks_starts_nothing_and_says_hooks_are_off() {
+    let r = rig(true);
+    assert!(!r.host.hooks_enabled());
+    assert!(!r.host.start());
+    r.host.mouse_acquire();
+    assert_eq!(r.host.mouse_users(), 1, "the count still runs, as Python's");
+    assert!(!r.host.mouse_running());
+    r.host.mouse_release();
+    assert!(r.fake.calls().is_empty(), "no port call at all");
+    assert!(rig(false).host.hooks_enabled());
+}
+
+#[test]
+fn the_hook_callback_wakes_the_input_thread_which_drains_the_keys() {
+    let r = rig(false);
+    r.host.start();
+    assert!(r.fake.press_key(key(30)));
+    assert_eq!(r.wakes.load(Ordering::SeqCst), 1, "the callback woke it");
+    let own = KeyEvent {
+        is_own: true,
+        ..key(31)
+    };
+    assert!(r.fake.press_key(own));
+    let mut seen = Vec::new();
+    let handed = r.host.drain_keys(|| true, |e| seen.push(e.scan_code));
+    assert_eq!((handed, seen), (1, vec![30]), "own key skipped in a Run");
+    assert!(r.fake.press_key(own));
+    let mut seen = Vec::new();
+    r.host.drain_keys(|| false, |e| seen.push(e.scan_code));
+    assert_eq!(seen, [31]);
+}
+
+#[test]
+fn a_mouse_event_wakes_converts_and_reaches_the_bus_with_no_run_gating() {
+    let r = rig(false);
+    r.host.mouse_acquire();
+    assert!(r.fake.click(click(Some(MouseButton::Right), true)));
+    assert!(r.fake.click(click(None, true)), "an unknown button");
+    assert!(r.fake.click(click(Some(MouseButton::WheelUp), true)));
+    assert_eq!(r.wakes.load(Ordering::SeqCst), 3);
+    assert_eq!(r.host.drain_mouse(), 2, "the unknown button is dropped");
+    let heard = lock(&r.heard.0);
+    assert_eq!(heard.len(), 2);
+    assert_eq!(heard[0].event_type, InputType::Mouse);
+    assert_eq!(heard[0].identifier, InputId::Index(2));
+    assert_eq!(
+        heard[0].device_guid,
+        gremlin_core::event::normalize_guid(UUID_KEYBOARD)
+    );
+    assert_eq!(heard[0].value, InputValue::Button(true));
+    assert_eq!(heard[1].identifier, InputId::Index(10));
+}
+
+#[test]
+fn after_the_last_release_mouse_events_are_not_queued() {
+    let r = rig(false);
+    r.host.mouse_acquire();
+    r.host.mouse_release();
+    assert!(!r.fake.click(click(Some(MouseButton::Left), true)));
+    assert_eq!(r.host.drain_mouse(), 0);
+}
+
+#[test]
+fn real_hooks_refuse_when_real_mode_is_off() {
+    assert!(RealHooks::new().is_none(), "a test never makes a real hook");
+    // The program's host falls back to no hooks and starts nothing.
+    let host = HookHost::for_program(
+        false,
+        Arc::new(Heard::default()) as Arc<dyn MouseFeed>,
+        Arc::new(|| {}),
+    );
+    assert!(!host.start());
+    assert!(!host.keys_running());
+}

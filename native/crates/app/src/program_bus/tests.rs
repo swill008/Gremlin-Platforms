@@ -152,19 +152,25 @@ fn a_mouse_hook_event_is_converted_and_an_unknown_button_is_dropped() {
     let heard: Arc<Mutex<Vec<Event>>> = Arc::default();
     let sink = Arc::clone(&heard);
     let _guard = bus.connect_kind(Kind::Mouse, Arc::new(move |e| lock(&sink).push(e.clone())));
-    bus.emit_mouse_hook(&MouseEvent {
+    if let Some(e) = mouse_event(&MouseEvent {
         button: None,
         is_pressed: true,
-    });
+    }) {
+        bus.emit_mouse(&e);
+    }
     assert!(lock(&heard).is_empty(), "an unknown button is dropped");
-    bus.emit_mouse_hook(&MouseEvent {
+    if let Some(e) = mouse_event(&MouseEvent {
         button: Some(MouseButton::Middle),
         is_pressed: true,
-    });
-    bus.emit_mouse_hook(&MouseEvent {
+    }) {
+        bus.emit_mouse(&e);
+    }
+    if let Some(e) = mouse_event(&MouseEvent {
         button: Some(MouseButton::WheelDown),
         is_pressed: false,
-    });
+    }) {
+        bus.emit_mouse(&e);
+    }
     let heard = lock(&heard);
     assert_eq!(heard.len(), 2);
     assert_eq!(heard[0].event_type, InputType::Mouse);
