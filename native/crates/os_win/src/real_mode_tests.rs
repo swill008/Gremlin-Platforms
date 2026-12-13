@@ -5,13 +5,15 @@
 //! mouse move, a reserved address), and each answer tells a refusal from a real try.
 
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
+use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
 use gremlin_core::real_mode::{self, REFUSED_TEXT};
 use gremlin_core::screen_saver::disabler::{DisablerSeams, LaunchError};
 use gremlin_core::screen_saver::WindowsApi;
 
 use crate::launcher::{ProcessApi, WinApi as LaunchApi};
+use crate::osc_net::OscShared;
 use crate::screen_saver_win::{RealDisablerSeams, WinApi as SaverApi};
 
 const MISSING: &str = "C:\\gremlin-guard-test-missing\\no-such-program.exe";
@@ -64,4 +66,55 @@ fn the_network_beyond_loopback_refuses() {
     // 192.0.2.1 is reserved for documentation (TEST-NET-1): never a real host.
     let answer = client.fetch("http://192.0.2.1/", Duration::from_millis(200));
     assert_eq!(answer, Err(REFUSED_TEXT.to_owned()));
+}
+
+#[test]
+fn run_bounded_starts_nothing() {
+    // Even a missing guard would only run `cmd /c echo` (harmless); a refusal is None.
+    let command = ["cmd".to_owned(), "/c".to_owned(), "echo x".to_owned()];
+    assert_eq!(
+        crate::instance_win::run_bounded(&command, Duration::from_secs(5), &SystemClock),
+        None
+    );
+}
+
+#[test]
+fn ending_other_programs_is_refused() {
+    // A pid no process has: a missing guard would only fail to open it, then wait on the
+    // virtual clock; a refusal returns before the wait, so the clock stays put.
+    let clock = VirtualClock::new(SystemTime::UNIX_EPOCH, Duration::ZERO);
+    crate::instance_win::terminate_processes(&[u32::MAX], &clock);
+    assert_eq!(clock.monotonic(), Duration::ZERO);
+}
+
+#[test]
+fn the_osc_listener_refuses_a_host_beyond_loopback() {
+    // 192.0.2.1 is TEST-NET-1: even a missing guard could not bind it (a different error).
+    let error = crate::osc_net::OscListener::start("192.0.2.1", 0, OscShared::new())
+        .err()
+        .map(|e| e.to_string());
+    assert_eq!(error.as_deref(), Some(REFUSED_TEXT));
+    // Loopback with an OS-picked port is what tests use, and it still works.
+    assert!(crate::osc_net::OscListener::start("127.0.0.1", 0, OscShared::new()).is_ok());
+}
+
+#[test]
+fn loopback_hosts_are_told_from_the_rest() {
+    use crate::osc_net::is_loopback_host;
+    for yes in ["127.0.0.1", "localhost", "LOCALHOST", " ::1 ", "127.5.5.5"] {
+        assert!(is_loopback_host(yes), "{yes}");
+    }
+    for no in ["0.0.0.0", "", "192.168.1.5", "example.com", "::"] {
+        assert!(!is_loopback_host(no), "{no}");
+    }
+}
+
+#[test]
+fn the_local_address_list_does_not_ask_the_network() {
+    use crate::osc_discovery::mdns::SystemHost;
+    use crate::osc_discovery::HostInfo;
+    assert_eq!(
+        SystemHost.local_ipv4_addresses(),
+        vec!["127.0.0.1".to_owned(), "0.0.0.0".to_owned()]
+    );
 }
