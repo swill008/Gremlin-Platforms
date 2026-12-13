@@ -1215,6 +1215,14 @@ impl ProfileModel {
             .unwrap_or_else(|| unreachable!("the input was just added"))
     }
 
+    /// Python `item.osc_uid = uid` on an input that is there: no edit is noted (the field is
+    /// set on the item, as the Logical Device page does when it links an OSC input).
+    pub fn set_input_osc_uid(&mut self, key: &InputKey, uid: &str) {
+        if let Some(input) = self.input_mut(key) {
+            input.osc_uid = Some(uid.to_owned());
+        }
+    }
+
     /// The user's name for an input (05 Q15).
     pub fn set_action_name(&mut self, key: &InputKey, name: &str) -> Result<()> {
         let input = self

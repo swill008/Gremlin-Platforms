@@ -497,13 +497,15 @@ impl ProfileLinks {
     }
 
     fn add(&self, model: &mut ProfileModel, record: &Value) -> bool {
-        // An OSC input's uid is written from OSC's rows when the profile is (as Python's
-        // `item.osc_uid = uid` then `to_xml` did).
-        let Some((key, _osc_uid)) = self.record_key(record) else {
+        // An OSC input takes its uid at once (Python's `item.osc_uid = osc_uid`).
+        let Some((key, osc_uid)) = self.record_key(record) else {
             return false;
         };
         let src_type = key.input_type;
         model.get_or_create_input(&key);
+        if let Some(uid) = osc_uid.filter(|u| !u.is_empty()) {
+            model.set_input_osc_uid(&key, &uid);
+        }
         let Some(logical_type) = type_of_value(&record["logical_type"]) else {
             return false;
         };
