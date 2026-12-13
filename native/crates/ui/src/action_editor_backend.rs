@@ -62,6 +62,8 @@ pub mod send_osc;
 #[cfg(test)]
 mod rest_tests;
 #[cfg(test)]
+mod shared_vjoy_tests;
+#[cfg(test)]
 mod tests;
 
 /// What the editors need from outside the profile (Python read these from singletons).
