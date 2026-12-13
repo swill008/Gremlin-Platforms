@@ -50,9 +50,9 @@ pub(crate) struct LayoutPagesParts<'a> {
     pub notices: Arc<dyn NoticeHub>,
     pub config: Arc<Config>,
     pub clock: Arc<dyn Clock>,
-    /// The Logical Device rows' owner (`AppContext.logical_store`).
+    /// The Logical Device rows' owner (the program's one, `app::program_owners`).
     pub logical: Arc<LogicalDeviceRows>,
-    /// OSC's rows and their file (`AppContext`'s OSC device).
+    /// OSC's rows and their file (the program's one OSC device, `app::program_owners`).
     pub osc: Arc<OscDevice>,
     /// The program's key tables and the Windows key layout (test mode: the fake layout).
     pub keys: Arc<Mutex<KeyTables>>,

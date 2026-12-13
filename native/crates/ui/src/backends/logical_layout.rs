@@ -410,7 +410,7 @@ impl<P: ProfileAccess> LogicalBackend for RustLogicalBackend<P> {
 
 /// What the program gives the Logical Device page (made once at start, J3).
 pub struct LogicalPageParts {
-    /// The Logical Device rows' owner (`AppContext.logical_store`).
+    /// The Logical Device rows' owner (the program's one, `app::program_owners`).
     pub rows: Arc<LogicalDeviceRows>,
     /// The open profile for the links (`ProfileHost::with_open`).
     pub profile: Rc<dyn ProfileModels>,

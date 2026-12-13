@@ -78,7 +78,7 @@ impl MainJobs {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (TMP-38)")
+        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
     )]
     /// Waits (bounded) for a job to be posted.
     pub fn wait(&self, limit: Duration) {
