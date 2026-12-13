@@ -173,7 +173,10 @@ STUB
 "#;
     tpl.replace("WIDTH", &width.to_string())
         .replace("STUB", STUB)
-        .replace("ROW", &row.replacen("RowLayout {", "RowLayout {\n    id: _footerRow", 1))
+        .replace(
+            "ROW",
+            &row.replacen("RowLayout {", "RowLayout {\n    id: _footerRow", 1),
+        )
 }
 
 /// The comma-separated numbers a find-bar run printed; a load error or script exception (the

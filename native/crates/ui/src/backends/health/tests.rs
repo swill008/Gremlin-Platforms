@@ -240,11 +240,12 @@ fn the_first_window_follows_devices_once_and_each_window_the_results() {
     // Opening a window reads the index's sources on a thread and tells the listeners when
     // it ends (the window sees setups saved since the index was built): let those reads end
     // before counting, or their notices land among the ones this test counts.
+    let pause = gremlin_core::sync::Event::new();
     for _ in 0..500 {
         if m.registry.running().is_empty() {
             break;
         }
-        std::thread::sleep(std::time::Duration::from_millis(10));
+        pause.wait_timeout(std::time::Duration::from_millis(10));
     }
     assert!(m.registry.running().is_empty(), "the source reads ended");
     // Plugging in or out resets the results and the window hears of it, once: the same
