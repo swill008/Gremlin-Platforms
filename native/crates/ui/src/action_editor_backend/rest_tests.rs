@@ -252,7 +252,13 @@ impl FakeIds {
 }
 
 impl Identifiers for FakeIds {
-    fn make(&self, guid: Option<&str>, kind: Option<InputType>, id: &Value) -> u64 {
+    fn make(
+        &self,
+        _handle: Handle,
+        guid: Option<&str>,
+        kind: Option<InputType>,
+        id: &Value,
+    ) -> u64 {
         let mut state = self.0.lock().unwrap();
         let addr = state.next;
         state.next += 1;

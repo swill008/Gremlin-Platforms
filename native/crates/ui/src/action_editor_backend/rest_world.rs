@@ -60,8 +60,8 @@ pub struct IdFields {
 /// The `InputIdentifier` objects the editors make and read (Python `input_identifier`).
 pub trait Identifiers: Send + Sync {
     /// `input_identifier.make(guid, kind, id, parent=editor)`: a new identifier owned by the
-    /// editor; its address.
-    fn make(&self, guid: Option<&str>, kind: Option<InputType>, id: &Value) -> u64;
+    /// editor `handle`; its address.
+    fn make(&self, handle: Handle, guid: Option<&str>, kind: Option<InputType>, id: &Value) -> u64;
     /// The one identifier of an axis pair editor's axis `idx` (1 or 2), made when first
     /// asked (`axis_pair_view._view`); its address.
     fn view(&self, handle: Handle, idx: i64) -> u64;

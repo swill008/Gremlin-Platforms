@@ -211,6 +211,25 @@ pub fn names_changed() {
     qobject::identifiers_names_changed();
 }
 
+/// The three parts of the identifier at `address` (None: there is none, or its `fields` are
+/// not understood).
+pub fn rules_at(address: usize) -> Option<Rules> {
+    let parts: Vec<String> = qobject::identifier_get_fields(address)
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    decode_fields(&parts)
+}
+
+/// Writes all three parts of the identifier at `address` (`changed` once).
+pub fn set_rules_at(address: usize, rules: &Rules) {
+    let mut parts = QStringList::default();
+    for part in encode_fields(rules) {
+        parts.append(QString::from(part.as_str()));
+    }
+    qobject::identifier_set_fields(address, &parts);
+}
+
 // TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
 /// `deleteLater` on the QObject at `address` (the object must still exist).
 pub fn delete_object_later(address: usize) {

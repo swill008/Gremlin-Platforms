@@ -46,6 +46,7 @@ use gremlin_ui::backends::search::{PluggedDevices, RustSearchBackend, SearchSink
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
+use crate::editor_worlds::creation::CreationFacts;
 use crate::profile_host::{
     AppProfileFiles, HistoryRecorder, HostEditEnv, OtherFile, ProfileEnv, ProfileHost, StepFailure,
 };
@@ -204,6 +205,8 @@ pub(crate) struct ProgramProfileEnv {
     facts: Arc<EngineFacts>,
     /// The Device Bindings page's unsaved layouts (unsaved check, Save).
     held: crate::layout_pages::HeldSlot,
+    /// What a new action takes from the program (the Logical Device, the vJoy outputs, OSC).
+    creation: Option<Arc<dyn CreationFacts>>,
 }
 
 impl ProgramProfileEnv {
@@ -219,12 +222,21 @@ impl ProgramProfileEnv {
             engine,
             facts,
             held: crate::layout_pages::HeldSlot::default(),
+            creation: None,
         }
     }
 
     /// The slot the binding pages' `HeldLayouts` is set in.
     pub(crate) fn with_held(mut self, held: crate::layout_pages::HeldSlot) -> Self {
         self.held = held;
+        self
+    }
+
+    /// A new action's defaults come from the program's owners (`CreationFacts`).
+    // TEMP (TMP-340): removed at J3 (the switch builds the program's env with its owners)
+    #[cfg_attr(not(test), allow(dead_code, reason = "the switch calls it (J3)"))]
+    pub(crate) fn with_creation(mut self, creation: Arc<dyn CreationFacts>) -> Self {
+        self.creation = Some(creation);
         self
     }
 
@@ -313,6 +325,18 @@ impl ProfileEnv for ProgramProfileEnv {
 
     fn driver_name(&self, uid: &str) -> String {
         self.connected(uid).unwrap_or_default()
+    }
+
+    fn osc_first_target(&self) -> Option<(String, String)> {
+        self.creation.as_ref()?.osc_first_target()
+    }
+
+    fn logical_first(&self, kind: InputType) -> Option<(i64, String)> {
+        self.creation.as_ref()?.logical_first(kind)
+    }
+
+    fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
+        self.creation.as_ref()?.vjoy_first()
     }
 }
 

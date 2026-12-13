@@ -779,6 +779,11 @@ impl AppOscHost {
         id
     }
 
+    /// Some recorder is registered.
+    pub fn has_recorders(&self) -> bool {
+        !lock(&self.inner).state.recorders.is_empty()
+    }
+
     /// `remove_recorder`: with the last one gone and no Run, what recording alone started
     /// (pulses, held buttons) ends quietly.
     pub fn remove_recorder(&self, id: u64) {

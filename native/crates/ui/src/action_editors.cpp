@@ -281,6 +281,13 @@ QVariant gremlin_ui_editor_invoke(std::size_t address, const QString& name,
     return QVariant();
 }
 
+std::int32_t gremlin_ui_editor_int_property(std::size_t address, const QString& name)
+{
+    auto* object = reinterpret_cast<QObject*>(address);
+    const QVariant value = object->property(name.toUtf8().constData());
+    return value.isValid() ? value.toInt() : -1;
+}
+
 std::size_t gremlin_ui_new_macro_list(std::size_t parent, std::uint64_t handle)
 {
     auto* list = new MacroStepList();

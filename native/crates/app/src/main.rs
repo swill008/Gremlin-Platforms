@@ -17,6 +17,8 @@ mod diag_source; // J3: what Save Diagnostics reads from the program
                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
 #[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
+#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
+mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners (TMP-340)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")

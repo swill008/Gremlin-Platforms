@@ -931,6 +931,44 @@ impl Engine {
         self.output.refresh();
     }
 
+    /// `device_initialization.output_vjoy_devices()`: the vJoy devices the program's device
+    /// list has as outputs, ascending.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds (J3)")
+    )]
+    pub(crate) fn output_vjoy_ids(&self) -> Vec<u32> {
+        let mut ids = self.vjoy.ids();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// `OscRuntime().add_recorder`: the callback hears every OSC input event, and the port is
+    /// held open while any recorder is registered.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds (J3)")
+    )]
+    pub(crate) fn add_osc_recorder(&self, recorder: crate::osc_host::Recorder) -> u64 {
+        let id = self.osc.add_recorder(recorder);
+        self.osc_manager
+            .hold_open(gremlin_os_win::osc_manager::RECORDER_TOKEN);
+        id
+    }
+
+    /// `OscRuntime().remove_recorder`: the port is let go with the last recorder.
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds (J3)")
+    )]
+    pub(crate) fn remove_osc_recorder(&self, id: u64) {
+        self.osc.remove_recorder(id);
+        if !self.osc.has_recorders() {
+            self.osc_manager
+                .release_open(gremlin_os_win::osc_manager::RECORDER_TOKEN);
+        }
+    }
+
     /// What Search, Health and the Xbox page ask the running program (read live, each time).
     #[cfg_attr(
         not(feature = "qt"),
@@ -1008,7 +1046,10 @@ impl Engine {
     }
 
     /// `output.vjoy_modules()`: the vJoy output modules (vJoy number, name, claim), read fresh.
-    #[cfg(feature = "qt")]
+    #[cfg_attr(
+        not(any(test, feature = "qt")),
+        allow(dead_code, reason = "the editors' worlds and the screens (J3)")
+    )]
     pub(crate) fn vjoy_module_claims(&self) -> Vec<(u32, String, Claim)> {
         self.output.vjoy_module_claims()
     }
@@ -1627,7 +1668,7 @@ impl Engine {
 
     /// One input through the driver's queue and the pump thread, then the input thread;
     /// false if either didn't answer in time.
-    fn deliver(&self, guid: Guid, input_type: u8, index: u8, raw: i32) -> bool {
+    pub(crate) fn deliver(&self, guid: Guid, input_type: u8, index: u8, raw: i32) -> bool {
         let rest = match input_type {
             INPUT_HAT => -1,
             _ => 0,
