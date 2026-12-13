@@ -174,7 +174,7 @@ impl Drivers {
         hooks: bool,
         config: Arc<dyn ConfigOwner>,
     ) -> Result<Drivers, String> {
-        if cfg!(test) {
+        if cfg!(test) || gremlin_core::real_mode::refused() {
             vjoy::mark_test_run();
         }
         let dill = Dill::load(&dll_path(exe_dir, root, "dill", dill::DLL_NAME))
