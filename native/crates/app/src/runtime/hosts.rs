@@ -252,19 +252,23 @@ fn text_setting(config: &Config, section: &str, group: &str, name: &str) -> Stri
     }
 }
 
+/// The saved playback mode (`AudioPlayer.__init__` and `refresh` read it the same way).
+pub(crate) fn playback_mode_setting(config: &Config) -> PlaybackMode {
+    PlaybackMode::from_name(&text_setting(
+        config,
+        "action",
+        "play-sound",
+        "playback-mode",
+    ))
+    .unwrap_or_default()
+}
+
 impl Hosts {
     /// Normal mode (J1-C2's hosts): sound on the default audio device in the saved playback
     /// mode (`AudioPlayer`), speech in the saved voice (`TTSManager`), the program launcher.
     /// OSC output is [`LiveOsc`], which sends once the OSC manager's shared state is attached.
     pub(crate) fn real(config: &Config, main: Arc<dyn MainThread>, osc: &LiveOsc) -> Self {
-        let mode = PlaybackMode::from_name(&text_setting(
-            config,
-            "action",
-            "play-sound",
-            "playback-mode",
-        ))
-        .unwrap_or_default();
-        let sound = SoundHost::new(mode);
+        let sound = SoundHost::new(playback_mode_setting(config));
         let voice = text_setting(config, "action", "text-to-speech", "voice");
         let speech = SpeechHost::new(Arc::new(SpeechMain(main)), &voice);
         let (s, v, o) = (sound.clone(), speech.clone(), osc.clone());
