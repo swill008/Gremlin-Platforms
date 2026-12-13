@@ -10,8 +10,7 @@
 //! and wires what `install` returns: Macro's recorder is bound to its tag, the Condition's
 //! notices follow the device names. What has no owner in the app yet is a trait the switch
 //! passes: [`objects::EditorObjects`] (the Qt objects; [`objects::QtEditorObjects`] is the
-//! program's), [`macro_world::RecorderHooks`] (keyboard, mouse and virtual-button feeds, the
-//! mouse hook, input highlighting) and [`macro_world::OscRecording`].
+//! program's), [`macro_world::RecorderHooks`] (the mouse hook, input highlighting) and [`macro_world::OscRecording`].
 
 use std::sync::Arc;
 
@@ -25,12 +24,12 @@ use gremlin_ui::action_editor_host::Handle;
 use gremlin_ui::profile_qml::ProfilePort;
 
 use crate::editor_world::{install, EditorSources, SwitchWorlds};
+use crate::program_bus::ProgramBus;
 
 pub(crate) mod claims;
 pub(crate) mod condition_world;
 pub(crate) mod creation;
 pub(crate) mod curve_world;
-pub(crate) mod feed;
 pub(crate) mod lists;
 pub(crate) mod macro_world;
 pub(crate) mod objects;
@@ -40,7 +39,6 @@ pub(crate) mod testkit;
 
 use condition_world::{AppConditionEnv, ConditionSources, InputNamesPort};
 use curve_world::AppCurveWorld;
-use feed::EventFeed;
 use lists::{AppIdentifiers, AppLists};
 use macro_world::{AppMacroWorld, MacroSources, OscRecording, RecorderHooks};
 use objects::EditorObjects;
@@ -86,8 +84,8 @@ pub(crate) struct WorldInputs {
     pub(crate) layout: Arc<dyn KeyLayout + Send + Sync>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) objects: Arc<dyn EditorObjects>,
-    /// The engine's input path ([`EventFeed::follow`] made it follow the engine).
-    pub(crate) feed: Arc<EventFeed>,
+    /// The program's bus: the engine's input path and the hooks' streams.
+    pub(crate) bus: Arc<ProgramBus>,
     pub(crate) osc_recording: Arc<dyn OscRecording>,
     pub(crate) hooks: Arc<dyn RecorderHooks>,
 }
@@ -166,7 +164,7 @@ pub(crate) fn install_editors(
         config: Arc::clone(&src.config),
         clock: inputs.clock,
         objects: Arc::clone(&objects),
-        feed: Arc::clone(&inputs.feed),
+        bus: Arc::clone(&inputs.bus),
         osc_recording: inputs.osc_recording,
         hooks: inputs.hooks,
     }));
@@ -175,7 +173,7 @@ pub(crate) fn install_editors(
         macro_world: Arc::clone(&macro_world) as _,
         curve: Arc::new(AppCurveWorld::new(
             inputs.profile.clone(),
-            inputs.feed,
+            inputs.bus,
             Arc::clone(&objects),
         )),
         layout: Arc::new(ProgramKeyLayout(inputs.layout)),

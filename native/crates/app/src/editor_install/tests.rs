@@ -78,11 +78,8 @@ fn the_editors_ask_for_the_input_item_notice_at_the_next_turn() {
 }
 
 #[test]
-fn no_hook_feed_is_offered_until_the_hook_host_lands() {
+fn no_mouse_hook_is_offered_until_the_hook_host_lands() {
     let hooks = NoRecorderHooks;
-    for kind in ["keyboard", "mouse", "virtual"] {
-        assert_eq!(hooks.listen(kind, Arc::new(|_| {})), None);
-    }
     hooks.mouse_hook(true);
     hooks.highlight(true, "macro");
 }

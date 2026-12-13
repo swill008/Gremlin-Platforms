@@ -320,28 +320,28 @@ fn axis(value: f64) -> Event {
 #[test]
 fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
     let w = World::new("feed");
-    let bus = w.engine.listen_bus();
-    bus.joystick(&axis(0.0));
+    let bus = w.engine.program_bus();
+    bus.emit_joystick(&axis(0.0));
     assert!(
         lock(&w.window.highlighted).is_empty(),
         "queued, not run on the engine's thread"
     );
-    bus.joystick(&axis(0.1));
-    bus.joystick(&axis(0.5));
-    bus.joystick(&axis(0.6));
-    bus.joystick(&Event::new(
+    bus.emit_joystick(&axis(0.1));
+    bus.emit_joystick(&axis(0.5));
+    bus.emit_joystick(&axis(0.6));
+    bus.emit_joystick(&Event::new(
         InputType::JoystickButton,
         InputId::Index(2),
         "{11111111-2222-3333-4444-555555555555}",
         InputValue::Button(true),
     ));
-    bus.joystick(&Event::new(
+    bus.emit_joystick(&Event::new(
         InputType::JoystickHat,
         InputId::Index(1),
         "{11111111-2222-3333-4444-555555555555}",
         InputValue::Hat(HatDirection::Center),
     ));
-    bus.joystick(&Event::new(
+    bus.emit_joystick(&Event::new(
         InputType::JoystickHat,
         InputId::Index(1),
         "{11111111-2222-3333-4444-555555555555}",
@@ -357,8 +357,8 @@ fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
     );
     // Quiet for over 5 s: the axis is seen anew (not significant), then moves count again.
     w.clock.step(Duration::from_secs(6));
-    bus.joystick(&axis(-0.9));
-    bus.joystick(&axis(0.0));
+    bus.emit_joystick(&axis(-0.9));
+    bus.emit_joystick(&axis(0.0));
     w.engine.main_thread().run_pending();
     let verdicts: Vec<bool> = lock(&w.window.highlighted)
         .iter()

@@ -498,7 +498,7 @@ pub struct Engine {
     /// The Keyboard module's key listeners (`follow_key_events`).
     key_listeners: Mutex<Vec<KeyEventListener>>,
     /// The input listener's streams (`EventListener().joystick_event` / `keyboard_event`).
-    listen: Arc<crate::listener_host::ListenBus>,
+    listen: Arc<crate::program_bus::ProgramBus>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
@@ -778,7 +778,7 @@ impl Engine {
             device_listeners: Mutex::new(Vec::new()),
             module_listeners: Mutex::new(Vec::new()),
             key_listeners: Mutex::new(Vec::new()),
-            listen: Arc::default(),
+            listen: crate::program_bus::ProgramBus::new(),
             feedback,
             osc,
             osc_manager,
@@ -1028,7 +1028,7 @@ impl Engine {
     }
 
     /// The input listener's event streams (what `EventListener()`'s signals are for it).
-    pub(crate) fn listen_bus(&self) -> Arc<crate::listener_host::ListenBus> {
+    pub(crate) fn program_bus(&self) -> Arc<crate::program_bus::ProgramBus> {
         Arc::clone(&self.listen)
     }
 
@@ -1601,7 +1601,7 @@ impl Engine {
             // before any input module's gate.
             self.screen_saver.joystick_event(&event);
             // Likewise the input listener (Record Inputs, Search's Listen).
-            self.listen.joystick(&event);
+            self.listen.emit_joystick(&event);
             if !self.modules.forward_joystick(
                 &event.device_guid,
                 event.event_type,
@@ -1712,7 +1712,7 @@ impl Engine {
         event.synthetic = key.is_own;
         self.table.set(&event);
         // `keyboard_event.emit`: the input listener hears every key, before the module gate.
-        self.listen.keyboard(&event);
+        self.listen.emit_keyboard(&event);
         // Only what the keyboard's module passes enters the wiring (`_on_key`).
         if !self
             .modules
@@ -2984,7 +2984,7 @@ mod tests {
         use gremlin_ui::input_listener::relay::InputListener;
         let (engine, dir) = behaviour_engine("listen", KEY_LOOPBACK);
         let source = ProgramSource::new(
-            engine.listen_bus(),
+            engine.program_bus(),
             Arc::new(HighlightHolds::new(Arc::clone(&engine.time))),
             Arc::clone(&engine) as Arc<dyn crate::listener_host::Program>,
         );
@@ -3025,6 +3025,76 @@ mod tests {
         assert_eq!(both[1][0].identifier, vec![30, 0]);
         assert!(engine.is_output_device(&guid_text(&gremlin_drivers::fakes::vjoy_guid(1))));
         assert!(!engine.is_output_device(&guid_text(&gremlin_drivers::fakes::stick_guid())));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// HOOKS: the input listener (Record Inputs, Search's Listen) and the Macro recorder's
+    /// connections hear the joystick and the keyboard through the engine's one bus, and the
+    /// joystick event is emitted BEFORE the input module's gate (as the driver callback did in
+    /// Python): a button no module forwards still reaches them.
+    #[test]
+    fn listeners_and_the_recorder_hear_through_one_bus_before_the_module_gate() {
+        use crate::listener_host::{HighlightHolds, ProgramSource};
+        use crate::program_bus::Kind;
+        use gremlin_ui::input_listener::relay::InputListener;
+        let (engine, dir) = behaviour_engine("one-bus", KEY_LOOPBACK);
+        let bus = engine.program_bus();
+        let source = ProgramSource::new(
+            Arc::clone(&bus),
+            Arc::new(HighlightHolds::new(Arc::clone(&engine.time))),
+            Arc::clone(&engine) as Arc<dyn crate::listener_host::Program>,
+        );
+        let listened: Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>> = Arc::default();
+        let sink = Arc::clone(&listened);
+        let listener = InputListener::new(
+            Arc::new(source),
+            Arc::clone(&engine.time),
+            Arc::new(move |inputs| lock(&sink).push(inputs)),
+        );
+        listener
+            .set_event_types(&["button".to_owned(), "key".to_owned()])
+            .unwrap();
+        listener.set_enabled(true);
+        // The recorder's two connections (`AppMacroWorld::listener`).
+        let recorded: Arc<Mutex<Vec<String>>> = Arc::default();
+        let tap = |name: &'static str| -> crate::program_bus::EventSink {
+            let recorded = Arc::clone(&recorded);
+            Arc::new(move |event| lock(&recorded).push(format!("{name} {}", event.identifier)))
+        };
+        let _joystick = bus.connect_kind(Kind::Joystick, tap("joystick"));
+        let _keyboard = bus.connect_kind(Kind::Keyboard, tap("keyboard"));
+        // Button 250 is outside anything the Test Stick's module claims: the gate drops it.
+        assert!(!engine.modules.forward_joystick(
+            &gremlin_core::event::normalize_guid(&guid_text(&gremlin_drivers::fakes::stick_guid())),
+            InputType::JoystickButton,
+            &InputId::Index(250)
+        ));
+        let mut gated = Map::new();
+        gated.insert("device".into(), json!("Test Stick"));
+        gated.insert("kind".into(), json!("button"));
+        gated.insert("id".into(), json!(250));
+        gated.insert("value".into(), json!(true));
+        engine.send_input(&gated).unwrap();
+        engine.key_heard(&KeyEvent {
+            scan_code: 30,
+            is_extended: false,
+            is_pressed: true,
+            is_injected: false,
+            is_own: false,
+        });
+        assert_eq!(
+            *lock(&recorded),
+            ["joystick 250".to_owned(), "keyboard (30, False)".to_owned()]
+        );
+        let heard = lock(&listened).clone();
+        assert_eq!(
+            heard.len(),
+            1,
+            "the listener hears the first input: {heard:?}"
+        );
+        assert_eq!(heard[0][0].event_type, "button");
+        assert_eq!(heard[0][0].identifier, vec![250]);
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

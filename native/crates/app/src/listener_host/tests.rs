@@ -3,7 +3,6 @@
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
-use gremlin_core::event::{InputId, InputValue};
 
 use super::*;
 
@@ -57,61 +56,6 @@ fn listen_words_name_the_first_input_only() {
     let odd = ProgramListen::heard(&words, &[heard("key", &[99, 1])]);
     assert_eq!(odd[0].label, "(99, True)");
     assert!(ProgramListen::heard(&words, &[]).is_empty());
-}
-
-struct Count(Mutex<Vec<String>>);
-
-impl Hear for Count {
-    fn joystick(&self, event: &Event) {
-        lock(&self.0).push(format!("joystick {}", event.identifier));
-    }
-    fn keyboard(&self, event: &Event) {
-        lock(&self.0).push(format!("keyboard {}", event.identifier));
-    }
-    fn mouse(&self, event: &Event) {
-        lock(&self.0).push(format!("mouse {}", event.identifier));
-    }
-}
-
-#[test]
-fn the_bus_serves_only_the_streams_each_connection_wants() {
-    let bus = Arc::new(ListenBus::default());
-    let sink = Arc::new(Count(Mutex::default()));
-    let event = Event::new(
-        InputType::JoystickButton,
-        InputId::Index(2),
-        "abc",
-        InputValue::Button(true),
-    );
-    let guard = bus.connect(
-        Wants {
-            joystick: false,
-            mouse: false,
-        },
-        Arc::clone(&sink) as Arc<dyn Hear>,
-    );
-    bus.joystick(&event);
-    bus.mouse(&event);
-    bus.keyboard(&event);
-    assert_eq!(*lock(&sink.0), vec!["keyboard 2".to_owned()]);
-    let both = bus.connect(
-        Wants {
-            joystick: true,
-            mouse: true,
-        },
-        Arc::clone(&sink) as Arc<dyn Hear>,
-    );
-    bus.joystick(&event);
-    bus.mouse(&event);
-    assert_eq!(lock(&sink.0).len(), 3);
-    drop(both);
-    drop(guard);
-    bus.keyboard(&event);
-    assert_eq!(
-        lock(&sink.0).len(),
-        3,
-        "disconnected: nothing more is heard"
-    );
 }
 
 #[test]

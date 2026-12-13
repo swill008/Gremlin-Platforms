@@ -13,7 +13,7 @@
 //!   thread): `on_run_started`, `on_run_stopped` and `on_mode_changed` are called on the
 //!   Backend, which tells QML (`activityChanged`) and the control API's waiters ([`RunWaits`],
 //!   `runStartHandled` / `runStopHandled`).
-//! - The highlight feed: every hardware event the engine heard (`ListenBus::joystick`, Python's
+//! - The highlight feed: every hardware event the engine heard (`ProgramBus::emit_joystick`, Python's
 //!   `EventListener().joystick_event`) goes to the main thread and then to the Backend's
 //!   `highlight_input` and the axis series. The Backend asks `should_process(event)` for the
 //!   event it is highlighting; the answer is the program's one `Significance`
@@ -286,7 +286,7 @@ pub(crate) struct MainRun {
     clock: Arc<dyn Clock>,
     significance: Arc<Significance>,
     /// The highlight feed's connection to the engine's events (dropping it disconnects).
-    _feed: Mutex<Option<Box<dyn Send>>>,
+    _feed: Mutex<Option<crate::program_bus::Guard>>,
 }
 
 impl MainRun {
@@ -299,7 +299,7 @@ impl MainRun {
                 waits: parts.waits,
                 notices: parts.notices,
             }));
-            feed = Some(engine.listen_bus().connect(
+            feed = Some(engine.program_bus().connect(
                 Wants {
                     joystick: true,
                     mouse: false,

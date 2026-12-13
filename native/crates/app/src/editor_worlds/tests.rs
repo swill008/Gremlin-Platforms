@@ -18,7 +18,6 @@ use gremlin_ui::action_editor_host::backend as installed_backend;
 use gremlin_ui::profile_qml::bindings::BindingAt;
 
 use super::claims::{AppOutputClaims, EngineClaims};
-use super::feed::{EventFeed, EventSink};
 use super::macro_world::{OscRecording, OscSink, RecorderHooks};
 use super::testkit::{kit, FakePort};
 use super::*;
@@ -37,10 +36,6 @@ impl EditorUi for NoUi {
 struct NoHooks;
 
 impl RecorderHooks for NoHooks {
-    fn listen(&self, _: &str, _: EventSink) -> Option<u64> {
-        None
-    }
-    fn stop(&self, _: &str, _: u64) {}
     fn mouse_hook(&self, _: bool) {}
     fn highlight(&self, _: bool, _: &str) {}
 }
@@ -121,8 +116,6 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
         speech: Arc::new(|| false),
         plugins_dir: kit.dir.join("action_plugins"),
     });
-    let feed = EventFeed::new();
-    feed.follow(engine);
     let hub = Arc::new(Hub::default());
     let notices: Arc<dyn NoticeHub> = Arc::clone(&hub) as _;
     let installed = install_editors(
@@ -137,7 +130,7 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
             layout: Arc::clone(&kit.owners.key_layout),
             clock: Arc::clone(&kit.clock),
             objects: Arc::clone(&kit.objects) as _,
-            feed,
+            bus: engine.program_bus(),
             osc_recording: Arc::new(NoOsc),
             hooks: Arc::new(NoHooks),
         },

@@ -4,9 +4,8 @@
 //! `rust_install._ListenerRelay` and `_SearchBackend.listen_start`): what the Record Inputs
 //! prompt, the Keyboard page's Add Key and Search's Listen ask of the program.
 //!
-//! - [`ListenBus`]: the engine's event streams for listeners (`EventListener().joystick_event`
-//!   and `keyboard_event`), emitted by the engine's pump and key path before any input
-//!   module's gate;
+//! - the event streams for listeners (`EventListener().joystick_event`, `keyboard_event`,
+//!   `mouse_event`) are the program's one [`ProgramBus`] (`program_bus.rs`);
 //! - [`HighlightHolds`] (`shared_state.hold_input_highlighting` / `release_input_highlighting`):
 //!   the named holds that keep input highlighting off, with the delayed release;
 //! - [`ProgramSource`]: the listeners' [`ListenerSource`] over the bus, the holds and the
@@ -20,12 +19,11 @@
 //! false).
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use gremlin_core::clock::Clock;
-use gremlin_core::event::{Event, InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
 use gremlin_core::modules::UUID_OSC;
 use gremlin_core::references::IdKey;
 use gremlin_core::search_query::Labels;
@@ -36,78 +34,7 @@ use gremlin_ui::input_listener::relay::{self, Hear, InputListener, ListenerSourc
 use gremlin_ui::input_listener::Heard;
 use gremlin_ui::search_window::Heard as SearchHeard;
 
-// ---- the streams ---------------------------------------------------------------------------
-
-struct Connection {
-    id: u64,
-    wants: Wants,
-    sink: Arc<dyn Hear>,
-}
-
-/// The engine's event streams as listeners see them. Emitting hands each connected sink the
-/// event on the emitting thread; a sink may connect or disconnect while it is called.
-#[derive(Default)]
-pub(crate) struct ListenBus {
-    next: AtomicU64,
-    connections: Mutex<Vec<Connection>>,
-}
-
-/// Dropping it disconnects.
-struct Guard {
-    bus: Arc<ListenBus>,
-    id: u64,
-}
-
-impl Drop for Guard {
-    fn drop(&mut self) {
-        lock(&self.bus.connections).retain(|c| c.id != self.id);
-    }
-}
-
-impl ListenBus {
-    /// Connects `sink` to the wanted streams (the keyboard always).
-    pub(crate) fn connect(self: &Arc<Self>, wants: Wants, sink: Arc<dyn Hear>) -> Box<dyn Send> {
-        let id = self.next.fetch_add(1, Ordering::SeqCst) + 1;
-        lock(&self.connections).push(Connection { id, wants, sink });
-        Box::new(Guard {
-            bus: Arc::clone(self),
-            id,
-        })
-    }
-
-    fn sinks(&self, wanted: impl Fn(&Wants) -> bool) -> Vec<Arc<dyn Hear>> {
-        lock(&self.connections)
-            .iter()
-            .filter(|c| wanted(&c.wants))
-            .map(|c| Arc::clone(&c.sink))
-            .collect()
-    }
-
-    /// `joystick_event.emit`.
-    pub(crate) fn joystick(&self, event: &Event) {
-        for sink in self.sinks(|w| w.joystick) {
-            sink.joystick(event);
-        }
-    }
-
-    /// `keyboard_event.emit`.
-    pub(crate) fn keyboard(&self, event: &Event) {
-        for sink in self.sinks(|_| true) {
-            sink.keyboard(event);
-        }
-    }
-
-    /// `mouse_event.emit`.
-    #[cfg_attr(
-        not(test),
-        allow(dead_code, reason = "no mouse hook feed yet (RUST-LISTEN-MOUSE)")
-    )]
-    pub(crate) fn mouse(&self, event: &Event) {
-        for sink in self.sinks(|w| w.mouse) {
-            sink.mouse(event);
-        }
-    }
-}
+use crate::program_bus::ProgramBus;
 
 // ---- input highlighting -------------------------------------------------------------------
 
@@ -199,14 +126,14 @@ impl Program for crate::test_mode::Engine {
 
 /// The listeners' [`ListenerSource`] over the engine's streams.
 pub(crate) struct ProgramSource {
-    bus: Arc<ListenBus>,
+    bus: Arc<ProgramBus>,
     highlight: Arc<dyn Highlight>,
     program: Arc<dyn Program>,
 }
 
 impl ProgramSource {
     pub(crate) fn new(
-        bus: Arc<ListenBus>,
+        bus: Arc<ProgramBus>,
         highlight: Arc<dyn Highlight>,
         program: Arc<dyn Program>,
     ) -> Self {
@@ -220,7 +147,7 @@ impl ProgramSource {
 
 impl ListenerSource for ProgramSource {
     fn connect(&self, wants: Wants, sink: Arc<dyn Hear>) -> Box<dyn Send> {
-        self.bus.connect(wants, sink)
+        Box::new(self.bus.connect(wants, sink))
     }
 
     fn mouse_hook_acquire(&self) {
@@ -281,7 +208,7 @@ pub(crate) fn install(
         engine: Arc::downgrade(engine),
     });
     let source = ProgramSource::new(
-        engine.listen_bus(),
+        engine.program_bus(),
         highlight,
         Arc::clone(engine) as Arc<dyn Program>,
     );

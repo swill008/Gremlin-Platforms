@@ -19,25 +19,10 @@ const STICK: &str = "11111111-1111-4111-8111-111111111111";
 #[derive(Default)]
 struct Hooks {
     calls: Mutex<Vec<String>>,
-    sinks: Mutex<Vec<(String, EventSink)>>,
     mouse: AtomicBool,
 }
 
 impl RecorderHooks for Hooks {
-    fn listen(&self, kind: &str, sink: EventSink) -> Option<u64> {
-        self.calls.lock().unwrap().push(format!("listen {kind}"));
-        if kind == "virtual" {
-            return None;
-        }
-        let mut sinks = self.sinks.lock().unwrap();
-        sinks.push((kind.to_owned(), sink));
-        Some(sinks.len() as u64)
-    }
-
-    fn stop(&self, kind: &str, id: u64) {
-        self.calls.lock().unwrap().push(format!("stop {kind} {id}"));
-    }
-
     fn mouse_hook(&self, acquire: bool) {
         self.mouse.store(acquire, Ordering::SeqCst);
         self.calls.lock().unwrap().push(format!("mouse {acquire}"));
@@ -75,7 +60,7 @@ struct World {
     world: Arc<AppMacroWorld>,
     /// Keeps the tag alive: the world holds it weakly.
     _tag: Arc<MacroTag>,
-    feed: Arc<EventFeed>,
+    bus: Arc<ProgramBus>,
     hooks: Arc<Hooks>,
     osc: Arc<Osc>,
 }
@@ -83,8 +68,7 @@ struct World {
 fn world(tag: &str) -> World {
     let kit = kit(tag, |_| {});
     let engine = kit.engine();
-    let feed = EventFeed::new();
-    feed.follow(engine);
+    let bus = engine.program_bus();
     let (hooks, osc) = (Arc::new(Hooks::default()), Arc::new(Osc::default()));
     let world = Arc::new(AppMacroWorld::new(MacroSources {
         logical: Arc::clone(&kit.owners.logical),
@@ -96,7 +80,7 @@ fn world(tag: &str) -> World {
         config: Arc::clone(&kit.config) as _,
         clock: Arc::clone(&kit.clock),
         objects: Arc::clone(&kit.objects) as _,
-        feed: Arc::clone(&feed),
+        bus: Arc::clone(&bus),
         osc_recording: Arc::clone(&osc) as _,
         hooks: Arc::clone(&hooks) as _,
     }));
@@ -106,7 +90,7 @@ fn world(tag: &str) -> World {
         kit,
         world,
         _tag: macro_tag,
-        feed,
+        bus,
         hooks,
         osc,
     }
@@ -304,11 +288,11 @@ fn an_event_the_program_made_itself_is_not_recorded() {
         STICK,
         InputValue::Button(true),
     );
-    w.feed.publish(&event);
+    w.bus.emit_joystick(&event);
     assert_eq!(w.kit.objects.posted_count(), 1);
     w.kit.objects.run_posted();
     event.synthetic = true;
-    w.feed.publish(&event);
+    w.bus.emit_joystick(&event);
     assert_eq!(
         w.kit.objects.posted_count(),
         0,
@@ -317,10 +301,13 @@ fn an_event_the_program_made_itself_is_not_recorded() {
     w.kit.finish();
 }
 
+// Keyboard and mouse reach the recorder through the program's one bus; the recorder has no
+// feed for virtual buttons (Run's stream).
 #[test]
-fn the_other_listeners_are_the_programs_hook_feeds() {
+fn the_keyboard_and_mouse_listeners_are_the_programs_bus_and_virtual_has_none() {
     let w = world("macro-hooks");
     w.world.listener(true, "keyboard", 9);
+    w.world.listener(true, "mouse", 9);
     w.world.listener(true, "virtual", 9);
     let key = Event::new(
         InputType::Keyboard,
@@ -331,22 +318,36 @@ fn the_other_listeners_are_the_programs_hook_feeds() {
         gremlin_core::event::UUID_KEYBOARD,
         InputValue::Button(true),
     );
-    let sink = Arc::clone(&w.hooks.sinks.lock().unwrap()[0].1);
-    sink(&key);
+    w.bus.emit_keyboard(&key);
     assert_eq!(w.kit.objects.posted_count(), 1);
-    w.world.listener(false, "keyboard", 9);
-    w.world.listener(false, "virtual", 9);
-    assert_eq!(
-        *w.hooks.calls.lock().unwrap(),
-        ["listen keyboard", "listen virtual", "stop keyboard 1"],
-        "no feed for virtual buttons: said, nothing to stop"
+    w.kit.objects.run_posted();
+    let click = Event::new(
+        InputType::Mouse,
+        InputId::Index(1),
+        gremlin_core::event::UUID_KEYBOARD,
+        InputValue::Button(true),
     );
+    w.bus.emit_mouse(&click);
+    assert_eq!(w.kit.objects.posted_count(), 1);
+    w.kit.objects.run_posted();
+    w.bus.emit_virtual(&click);
+    assert_eq!(
+        w.kit.objects.posted_count(),
+        0,
+        "no recorder feed for virtual buttons"
+    );
+    w.world.listener(false, "keyboard", 9);
+    w.world.listener(false, "mouse", 9);
+    w.world.listener(false, "virtual", 9);
+    w.bus.emit_keyboard(&key);
+    w.bus.emit_mouse(&click);
+    assert_eq!(w.kit.objects.posted_count(), 0, "disconnected");
     w.world.mouse_hook(true);
     w.world.highlight(true, "record-1");
     w.world.highlight(false, "record-1");
     assert!(w.hooks.mouse.load(Ordering::SeqCst));
     assert_eq!(
-        w.hooks.calls.lock().unwrap()[3..],
+        *w.hooks.calls.lock().unwrap(),
         [
             "mouse true",
             "highlight true record-1",
