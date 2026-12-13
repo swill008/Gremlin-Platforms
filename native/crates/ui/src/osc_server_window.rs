@@ -11,7 +11,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::pytext::{casefold, is_space, strip};
+use gremlin_core::pytext::{casefold, strip};
 use serde_json::{json, Map, Value};
 
 use crate::py_value::{py_int, py_str, PyInt};
@@ -673,11 +673,6 @@ impl Server {
         self.say(&format!("Copied {text}."), false, &mut out);
         (true, out)
     }
-}
-
-/// Python `str.isspace` helper kept for callers that trim a typed value.
-pub fn is_blank(text: &str) -> bool {
-    text.chars().all(is_space)
 }
 
 #[cfg(test)]
