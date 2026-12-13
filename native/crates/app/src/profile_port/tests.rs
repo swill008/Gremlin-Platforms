@@ -55,7 +55,6 @@ fn the_lock_the_delay_and_the_run_are_the_programs() {
         crate::mode_manager::tests::manager("port"),
     );
     assert!(!port.editing_locked());
-    assert!(!port.run_active());
     // The setting's default (Options > Action > Macro > Default delay).
     assert!((port.options_macro_delay() - 0.05).abs() < 1e-9);
     kit.config

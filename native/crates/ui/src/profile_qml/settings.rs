@@ -111,6 +111,9 @@ impl ProfileSettings {
     /// The `macroDefaultDelay` setter: gives the profile its own delay (it stops following
     /// Options). Negative values are ignored.
     pub fn set_macro_default_delay(&self, port: &dyn ProfilePort, delay: f64) -> Vec<Out> {
+        if edit_refused(port) {
+            return Vec::new();
+        }
         let changed = with_open(port, |m| {
             if delay < 0.0 || m.settings().macro_default_delay == Some(delay) {
                 return false;
@@ -133,6 +136,9 @@ impl ProfileSettings {
     /// The `macroDelayFromOptions` setter: leaving Options keeps today's value as the
     /// profile's own start.
     pub fn set_macro_delay_from_options(&self, port: &dyn ProfilePort, follow: bool) -> Vec<Out> {
+        if edit_refused(port) {
+            return Vec::new();
+        }
         let options = port.options_macro_delay();
         let changed = with_open(port, |m| {
             let settings = m.settings();
@@ -206,7 +212,7 @@ impl VjoyModes {
     }
 
     /// `setData(row, value, "isInput")`: device lists and claims follow `profileChanged`;
-    /// during a Run the change waits for the next one (GL-119, 02 Q1, 04 Q12).
+    /// while a Run goes it does nothing (04 S49, D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
     pub fn set_is_input(
         &self,
         port: &dyn ProfilePort,
@@ -214,6 +220,9 @@ impl VjoyModes {
         value: bool,
     ) -> Result<Vec<Out>, SlotError> {
         let vid = self.devices.get(row).ok_or_else(index_error)?.vjoy_id;
+        if edit_refused(port) {
+            return Ok(Vec::new());
+        }
         with_open(port, |m| {
             // Python assigns `vjoy_as_input[vid] = value` every time: a device set to output
             // that wasn't listed takes its place in the order then (Python's dict did), an
@@ -229,14 +238,7 @@ impl VjoyModes {
             }
             m.edit_settings(|s| s.set_vjoy_as_input(vid, value));
         });
-        let mut outs = vec![Out::Notice(Notice::Plain(Topic::ProfileChanged))];
-        if port.run_active() {
-            outs.push(Out::Notice(Notice::ShowNotification {
-                title: "vJoy Behavior".to_owned(),
-                text: "This change takes effect at the next Run.".to_owned(),
-            }));
-        }
-        Ok(outs)
+        Ok(vec![Out::Notice(Notice::Plain(Topic::ProfileChanged))])
     }
 }
 
@@ -310,6 +312,9 @@ impl InitialValues {
     /// `setData(row, value, "value")` (`set_initial_vjoy_axis_value`); false for a row it
     /// doesn't have.
     pub fn set_value(&self, port: &dyn ProfilePort, row: usize, value: f64) -> bool {
+        if edit_refused(port) {
+            return true;
+        }
         let Some(d) = self.device.as_ref() else {
             return false;
         };

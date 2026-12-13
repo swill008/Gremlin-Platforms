@@ -67,8 +67,6 @@ pub trait ProfilePort: Send + Sync {
     fn options_macro_delay(&self) -> f64;
     /// Every vJoy device with its axis ids, by vJoy id (`output.vjoy_axes()`, sorted).
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)>;
-    /// `EventListener.instance.gremlin_active`: a Run is going on.
-    fn run_active(&self) -> bool;
     /// `ModeManager().rename_mode(old, new)`: the running mode stack follows a rename.
     fn rename_running_mode(&self, old: &str, new: &str);
     /// `ModeManager().drop_mode(name)`: the running mode stack lets go of a deleted mode.

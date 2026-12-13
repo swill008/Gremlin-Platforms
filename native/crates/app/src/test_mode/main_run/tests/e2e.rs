@@ -600,6 +600,17 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
         .with_open(|m| m.set_action_name(&key, "Renamed").is_err()
             && m.edit_action(&root, |_| ()).is_none()
             && m.remove_binding(&key, 0).is_err()));
+    // The settings saved in the profile (D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
+    let settings = gremlin_ui::profile_qml::settings::ProfileSettings;
+    assert!(settings.set_macro_default_delay(p, 0.4).is_empty());
+    assert!(settings.set_macro_delay_from_options(p, false).is_empty());
+    assert!(rig.host.host.with_open(|m| {
+        m.edit_settings(|s| {
+            s.set_vjoy_as_input(1, true);
+            s.set_initial_vjoy_axis_value(1, 1, 0.5);
+        });
+        m.settings().vjoy_as_input.is_empty() && m.settings().vjoy_initial_values.is_empty()
+    }));
     assert_eq!(xml(), before, "nothing changed");
     // A mode switch is not an edit; Options are not the profile.
     rig.run
@@ -620,6 +631,7 @@ fn every_profile_edit_is_refused_while_a_run_goes_and_works_after_stop() {
     rig.heard();
     assert!(!rig.host.host.editing_locked());
     assert!(!startup.set_current_index(p, other).unwrap().is_empty());
+    assert!(!settings.set_macro_default_delay(p, 0.4).is_empty());
     assert!(rig
         .host
         .host

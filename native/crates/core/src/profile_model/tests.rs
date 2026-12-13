@@ -398,12 +398,25 @@ fn profile_edits_are_refused_while_a_run_goes() {
         !model.has_unsaved_changes(),
         "a refused edit is not a change"
     );
-    // Not listed in S49: the profile's macro delay stays editable (open question to the user).
+    // The settings saved in the profile: the macro delay, the vJoy Behavior and the initial
+    // vJoy axis values (D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
     model.edit_settings(|s| s.macro_default_delay = Some(0.5));
-    assert!(model.has_unsaved_changes());
-    model.edit_settings(|s| s.macro_default_delay = None);
+    model.edit_settings(|s| s.set_vjoy_as_input(2, true));
+    model.edit_settings(|s| s.set_initial_vjoy_axis_value(1, 2, 0.5));
+    assert_eq!(model.xml_text(), before, "the settings did not change");
+    assert!(!model.has_unsaved_changes());
 
     running.store(false, Ordering::SeqCst);
+    model.edit_settings(|s| s.macro_default_delay = Some(0.5));
+    assert!(model.has_unsaved_changes());
+    assert_eq!(model.settings().macro_default_delay, Some(0.5));
+    model.edit_settings(|s| s.set_vjoy_as_input(2, true));
+    assert!(model.settings().is_vjoy_input(2));
+    model.edit_settings(|s| s.set_initial_vjoy_axis_value(1, 2, 0.5));
+    assert!((model.settings().initial_vjoy_axis_value(1, 2) - 0.5).abs() < 1e-9);
+    model.edit_settings(|s| s.macro_default_delay = None);
+    model.edit_settings(|s| s.set_vjoy_as_input(2, false));
+    model.edit_settings(|s| s.set_initial_vjoy_axis_value(1, 2, 0.0));
     model.set_action_name(&two, "Fire").unwrap();
     let id = model.add_binding(&nine);
     assert!(!id.is_empty());
