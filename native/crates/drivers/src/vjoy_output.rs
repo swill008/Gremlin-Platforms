@@ -104,6 +104,10 @@ impl DllVJoy {
         }
     }
 
+    /// A `VJoyError` Python logs twice: `vjoy.py` writes `logging.getLogger("system").error(msg)`
+    /// itself and then raises, and `GremlinError.__init__` logs the text again. This line is
+    /// Python's own explicit call; the constructor writes the second. Errors Python only raises
+    /// use `GremlinError::vjoy` alone.
     fn fail(message: String) -> GremlinError {
         ::log::error!(target: "system", "{message}");
         GremlinError::vjoy(message)
@@ -190,7 +194,8 @@ impl DllVJoy {
                 continue;
             }
             if min != 0 {
-                return Err(Self::fail(format!(
+                // Python `Axis.__init__` raises without its own log line.
+                return Err(GremlinError::vjoy(format!(
                     "vJoy axis minimum value is not 0  - {}",
                     error_text(vjoy_id, usage, min)
                 )));
@@ -440,6 +445,22 @@ mod tests {
         assert_eq!(axis_raw(0.5, 32767), 24575);
         assert_eq!(axis_raw(-0.5, 32767), 8192);
         assert_eq!(axis_raw(2.0, 32767), 32767);
+    }
+
+    /// D-14-ERRORS-LOG-WHEN-MADE: `fail` is Python's explicit `.error(msg)` line plus the line
+    /// `GremlinError.__init__` writes (two lines, as Python); an error Python only raises
+    /// (`GremlinError::vjoy`) is one line. Pins the rule after the sweep (the axis-minimum
+    /// error moved from `fail` to the plain constructor; `DllVJoy` needs the real DLL, so
+    /// that path is not driven here).
+    #[test]
+    fn explicit_log_calls_and_made_errors_each_log_once() {
+        crate::test_log::capture_logs();
+        let _ = DllVJoy::fail("g4 explicit and made".into());
+        let _ = GremlinError::vjoy("g4 made only");
+        let lines = crate::test_log::lines();
+        let count = |text: &str| lines.iter().filter(|l| l.as_str() == text).count();
+        assert_eq!(count("ERROR: g4 explicit and made"), 2);
+        assert_eq!(count("ERROR: g4 made only"), 1);
     }
 
     #[test]

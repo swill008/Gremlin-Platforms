@@ -45,6 +45,7 @@ use std::sync::{mpsc, Arc, Condvar, Mutex, PoisonError};
 use std::thread::{self, ThreadId};
 use std::time::Duration;
 
+use gremlin_core::error::ErrorText;
 use gremlin_core::script_list::Declared;
 use gremlin_core::sync::lock;
 use gremlin_core::{threads, GremlinError, Result};
@@ -420,14 +421,20 @@ fn io_class(error: &std::io::Error) -> &'static str {
     }
 }
 
+/// A `GremlinError` Python never makes at this point: Rust plumbing around the embedding
+/// (a failed import, a missing callback, a bad start-up). Not logged.
+fn plumbing(text: impl Into<String>) -> GremlinError {
+    // UNLOGGED: Rust-only plumbing; Python has no GremlinError with these texts.
+    GremlinError::Gremlin(ErrorText::unlogged(text))
+}
+
 fn py_err(context: &str, err: PyErr) -> GremlinError {
-    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-    GremlinError::gremlin(format!("{context}: {err}"))
+    // The Python exception was made (and logged, if it is a GremlinError) where it was raised.
+    plumbing(format!("{context}: {err}"))
 }
 
 fn c_string(text: &str) -> Result<CString> {
-    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-    CString::new(text).map_err(|e| GremlinError::gremlin(format!("NUL in Python source: {e}")))
+    CString::new(text).map_err(|e| plumbing(format!("NUL in Python source: {e}")))
 }
 
 /// Runs `src` in a new module `name` and enters it in `sys.modules`.
@@ -573,13 +580,13 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
         match *state {
             StartState::Started => return Ok(()),
             StartState::Starting(id) if id == me => {
-                return Err(GremlinError::gremlin(
+                return Err(plumbing(
                     "Python start-up called again from inside start-up",
                 ))
             }
             StartState::Starting(_) => {
                 debug_assert!(timeout.timed_out());
-                return Err(GremlinError::gremlin(format!(
+                return Err(plumbing(format!(
                     "Python start-up on another thread did not finish within {} s",
                     START_WAIT.as_secs()
                 )));
@@ -761,8 +768,7 @@ fn exec_script(
             .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         let dispatch = dispatch
             .cast::<Dispatch>()
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .map_err(|e| LoadFailure::plain(GremlinError::gremlin(format!("{context}: {e}"))))?;
+            .map_err(|e| LoadFailure::plain(plumbing(format!("{context}: {e}"))))?;
         let registry = Bound::new(py, Registry::default())
             .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         dispatch.get().enter(registry.clone().unbind());
@@ -825,8 +831,8 @@ impl ScriptHost {
     ) -> std::result::Result<Self, LoadFailure> {
         start_python(search_path).map_err(LoadFailure::plain)?;
         let source = std::fs::read_to_string(path).map_err(|e| LoadFailure {
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            error: GremlinError::gremlin(format!("{}: {e}", path.display())),
+            // A read failure is an OSError in Python (not a GremlinError), so nothing is logged.
+            error: plumbing(format!("{}: {e}", path.display())),
             described: if path.is_file() {
                 format!("{}: {e}", io_class(&e))
             } else {
@@ -876,14 +882,13 @@ impl ScriptHost {
                     limit = limit.as_secs_f64()
                 );
                 Err(LoadFailure {
-                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                    // Python `_TopLevel.finish`: a GremlinError with this text (logged when made).
                     error: GremlinError::gremlin(format!("Script: {described}")),
                     described,
                 })
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                Err(LoadFailure::plain(GremlinError::gremlin(format!(
+                Err(LoadFailure::plain(plumbing(format!(
                     "{file_name}: the script's thread ended without a result"
                 ))))
             }
@@ -925,7 +930,8 @@ impl ScriptHost {
                 };
                 for var in vars {
                     variables::apply(var, value)
-                        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                        // Python `Script._apply_saved`: a GremlinError ("Script: Type mismatch ..."),
+                        // logged when made.
                         .map_err(|e| GremlinError::gremlin(format!("Script: {}", e.value(py))))?;
                 }
             }
@@ -992,8 +998,7 @@ impl ScriptHost {
             .entries
             .inputs
             .get(id)
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .ok_or_else(|| GremlinError::gremlin(format!("no script callback {id}")))?;
+            .ok_or_else(|| plumbing(format!("no script callback {id}")))?;
         self.invoke(&entry.callback, Some(event))
     }
 
@@ -1003,8 +1008,7 @@ impl ScriptHost {
             .entries
             .keys
             .get(id)
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .ok_or_else(|| GremlinError::gremlin(format!("no key callback {id}")))?;
+            .ok_or_else(|| plumbing(format!("no key callback {id}")))?;
         self.invoke(&entry.callback, Some(event))
     }
 
@@ -1014,8 +1018,7 @@ impl ScriptHost {
             .entries
             .periodics
             .get(id)
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .ok_or_else(|| GremlinError::gremlin(format!("no periodic callback {id}")))?;
+            .ok_or_else(|| plumbing(format!("no periodic callback {id}")))?;
         self.invoke(&entry.callback, None)
     }
 

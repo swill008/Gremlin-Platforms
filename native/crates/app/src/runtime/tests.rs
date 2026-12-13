@@ -439,6 +439,14 @@ fn a_scan_still_running_is_waited_for_and_then_reported() {
     let second = list.initialize();
     let error = second.unwrap_err().to_string();
     assert_eq!(error, "The device scan is still busy after 0 s.");
+    // D-14-ERRORS-LOG-WHEN-MADE: the error's own constructor writes the one ERROR line; the
+    // environment's log (the old hand-written copy) gets none. Fails on the old code, which
+    // wrote the line through `env.log` as well.
+    let log = fake.take_record().log;
+    assert!(
+        !log.iter().any(|l| l.to_string().contains("still busy")),
+        "{log:?}"
+    );
     gate.set();
     first.join().unwrap().unwrap();
     // Released: a later scan runs.

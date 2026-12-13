@@ -7,6 +7,7 @@ use core::ffi::c_void;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use gremlin_core::error::ErrorText;
 use gremlin_core::sync::lock;
 use gremlin_core::{GremlinError, Result};
 
@@ -128,9 +129,10 @@ impl DllXbox {
             return Ok(bus);
         }
         if gremlin_core::real_mode::refused() {
-            return Err(GremlinError::gremlin(
+            // UNLOGGED: Rust-only safety refusal (SAFETY-REAL-MODE); Python has no such error.
+            return Err(GremlinError::Gremlin(ErrorText::unlogged(
                 gremlin_core::real_mode::REFUSED_TEXT,
-            ));
+            )));
         }
         let f = self.vigem.functions();
         // SAFETY: functions of the loaded `self.vigem`; a client that fails to connect
