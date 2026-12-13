@@ -127,6 +127,20 @@ while the event loop keeps going; the window shows it is busy and user input
 waits. Only the saved profiles' scan (`profilesUsing`) and the size measure
 run wholly on a program thread (`threads.start`). One change at a time.
 
+Rust (F-LIBTHREAD, 2026-12-13, audit C-08): `gremlin_core::library_profiles`
+has `responsive_enter` / `responsive_exit` (entered by `AppLibraryOwners` when
+`device_library_ops::run_main` / `run_plan` call the backend's
+`responsive_enter` / `responsive_exit`) and `background(name, f)`; the program
+installs the pump `gremlin_ui_shim` `app_events_turn` (one
+`processEvents(ExcludeUserInputEvents)` turn) on the Qt thread in
+`program_screens::install_library_model` (`set_pump`). A saved profile's read
+and parse (`Profiles::load`) and its write (`Profiles::save_profile`) run on a
+program thread (`Device Library read profile` / `save profile`, through the
+threads owner) while the Qt thread turns every 10 ms on the program clock,
+bounded by `BACKGROUND_LIMIT` (300 s). Still inline on the Qt thread: the pack
+steps (`keep_setups` / `import_pack` write and read back, Export's
+`save_pack`) and Move's copy; see gap LIB-BG-PACKS (section 10).
+
 Timers: one plan timer per dialog (`_PLAN_SETTLE_MS` 150 ms: only the newest
 plan runs, after the ticks settle); the Remove / Clear Setup group limit
 (`_GROUP_LIMIT_MS` 60 s: a group left open is closed as one History entry).
@@ -289,8 +303,12 @@ Built 2026-10-08/09 (S1-S56). Swap Devices (04 S77-S83), Delete Device's
 
 - RUST-LIBRARY-HISTORY-ACTION / J2W8-LIB-HISTORY-RECORD (CLOSED 2026-12-12, LIB-HIST; S51, S53): the Rust Library recorded no History entry after a change (Python's `_finish`), so Undo / Redo had steps only for Copy, Swap, Change vJoy Output and Restore, and a Restore of a Library entry recorded no entry of its own inside History's Restore group. Now every change Python recorded records the same entry through the Library's write path (`core/src/library/record.rs`), with Python's title, subject and before / after; Undo and Redo put it back and do it again through History's Restore. Proven against the Python program (`library_history_expected.json`, 46 steps). Differences, on purpose: a setup whose `file` is empty is not noted (Python noted it as "." and kept nothing); a list read with a broken encoding is `null` in both; the wait for another thread's change is in 100 ms looks with one log line after 10 s (Python's `RLock` waited with no limit). Python bugs: none found.
 
+- LIB-BG-PROFILES (CLOSED 2026-12-13, F-LIBTHREAD, audit C-08; section 6): in the Rust program `responsive()` and `background()` were no-ops, so a Copy, Swap or Change vJoy Output over many saved profiles read and wrote every profile inline on the Qt thread and the window froze (no repaint, the busy state may not paint). Now the saved profiles' read and write run on a program thread while the Qt thread turns its event loop without user input. [test: `rs:core::library_profiles::tests::inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns`]
+- LIB-BG-PACKS (open 2026-12-13, F-LIBTHREAD, audit C-08 remainder; section 6): Python also ran the pack steps through `_bg` (`_keep`'s read and write of each new `.gmap`, `import_pack`'s read and write, Export's `save_pack`, Move's `_sync`); in Rust they still run inline on the Qt thread. Not ported in the same way because `Library::keep_setups` and `import_pack` hold the Library's `Mutex<()>` (`library.rs` field `lock`, not re-entrant; Python's `_LOCK` was an `RLock`) across `write_pack`, and Move holds it across its second `sync`: turning the event loop there lets a plan timer or a refresh that reads the Library take the same lock on the same thread (a hang). Needs a choice: write the pack outside the lock, or a re-entrant gate.
+
 ## 11. Size and test coverage
 
+- F-LIBTHREAD (2026-12-13, section 6, audit C-08): `rs:core::library_profiles::tests::inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns` (a Copy batch over a saved profile on slow files: the read and the write run off the waiting thread while the pump probe turns, and the profile is changed), `rs:core::library_profiles::tests::background_runs_here_without_a_pump_and_brings_a_panic_back`.
 - LIB-HIST (2026-12-12, S51, S53): `rs:app::library_owners::history_tests::*` 3 (the 46 steps of `library_history_expected.json`: save, rename, describe a setup and a device, settings, import, keep, tidy, delete, Delete Saved Setups, delete of several, Remove from Library, each with its Undo and Redo, an export and a refused delete that record nothing, a Restore of an older entry and its Reapply; the answer, Edit's Undo and Redo texts, the entries each step added and the Library folder; races: a save while Undo runs (x4), two threads saving ten times each), `rs:core::library::record::tests::*` 6 (one entry with the list and packs before and after, nested changes and their titles, quiet and unchanged changes, no recorder, the devices an entry is about, two threads never mix).
 - The Device Library model on Rust (H14, 2026-12-11): Rust `device_library_ops/tests.rs` (28) and `device_library_window/tests.rs` (4); `test/unit/test_device_library_rust_parity.py` (the Rust model against Python's timing and raises, including `test_a_name_change_inside_another_models_call_refreshes_it_safely`, the GIL case) through the helper `test/rust_device_library.py`; the Device Library tests (`test_device_library_*_model.py`, `test_device_library_FM2_threads.py`, `test_library_*`, `test_b2_lib.py`, `test_device_image_carry.py`, `test_device_names_notice.py`, `test_owner_notices_e2e.py`, `test_lib_*`, journey `test_j13_multi_device.py`) and the smoke scripts `library_rows_smoke.py`, `library_undo_ui_smoke.py`, `device_library_*_smoke.py` run on the Rust model.
 - D-01-SEARCH-FINISH (2026-10-12, batch R2, gap SEARCH-LIB-PRIVATE on page 01): `test_device_library_setup_wires.py` (3: `setup_wires` returns the wires dict, {} or the reason a setup can't be read).

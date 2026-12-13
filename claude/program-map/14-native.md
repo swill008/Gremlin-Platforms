@@ -2029,3 +2029,12 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 - Section 5 (talks to): unchanged.
 - Section 10 (known gaps): F-EXPORTHANG closed (pages 04 and 08). Not changed: a closure under a lend that adds a device and then asks the store sees the list from before its own change (before the fix it froze).
 - Section 11 (tests): `rs:app::pack_owners::tests::a_device_known_only_by_its_module_file_exports_and_previews_without_hanging` (fails on the old code by timing out after 20 s; the stuck thread holds the lock, so the test panics without its clean-up).
+
+### F-LIBTHREAD (2026-12-13): the Device Library's saved-profile file work runs on a program thread while the Qt thread repaints (audit C-08)
+
+- Section 2 (files): `native/crates/core/src/library_profiles.rs` (now also `responsive_enter`, `responsive_exit`, `set_pump`, `background`, `BACKGROUND_LIMIT`, `Pump`: Python's `library_profiles.responsive()` / `background()`); `native/crates/ui_shim/src/app.cpp`, `include/gremlin_app_shim.h`, `src/app_ffi.rs` (`app_events_turn`: one `processEvents(ExcludeUserInputEvents)` turn, false while the application closes).
+- Section 3 (owns): the responsive depth and the waiting flag (per thread), the one event-loop pump and the thread it belongs to.
+- Section 4 (entry points): `program_screens::install_library_model` installs the pump on the Qt thread; `AppLibraryOwners::responsive_enter` / `responsive_exit` (called by `device_library_ops::run_main` / `run_plan` through the backend) enter and leave; `LibraryOs` lost its no-op `responsive_enter` / `responsive_exit` (unused).
+- Section 5 (talks to): the threads owner (`threads::start`, `Device Library read profile` / `save profile`), the program clock (`wait_timeout` every 10 ms, the 300 s limit).
+- Section 10 (gaps): page 10 LIB-BG-PROFILES closed; LIB-BG-PACKS open (the pack steps and Move's copy still inline; the Library's non-re-entrant lock is held across them).
+- Section 11 (tests): `rs:core::library_profiles::tests::inside_responsive_saved_profiles_file_work_runs_while_the_event_loop_turns` (fails on the old code: `set_pump` / `responsive_enter` do not exist, so it does not compile; with the same calls stubbed, the read and write run on the test's thread and the probe never turns), `rs:core::library_profiles::tests::background_runs_here_without_a_pump_and_brings_a_panic_back`.
