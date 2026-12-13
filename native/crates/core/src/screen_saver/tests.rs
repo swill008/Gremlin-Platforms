@@ -3361,12 +3361,15 @@ fn test_hold_change_with_tracing_on_does_not_deadlock() {
     );
 }
 
-/// LOCK-FIX (LOCK-AUDIT item 1): Screen Saver Mode switched off, and the program shut down,
-/// with tracing on and a hold active. `stop` tells the tracer the snapshot changed and the
-/// tracer's provider reads the mode's hold (`hold_now`, as the UI backend's provider does).
-/// Before SSM-DEADLOCK's outbox (fu21-b6) `stop` called the tracer inside `with`: the provider
-/// waited on the mode's lock on the same thread, the thread never ended and the 5 s wait
-/// failed. Now the call goes out once the lock is let go.
+/// LOCK-FIX (LOCK-AUDIT item 1), PROOF-SSM: Screen Saver Mode switched off, and the program
+/// shut down, with tracing on and a hold active. The tracer half (`stop` telling the tracer
+/// the snapshot changed) was already outboxed by SSM-DEADLOCK on the old code, which is why
+/// this test used to pass there. What the old `stop` still did under the mode's lock was
+/// `listener.stop()`: here the listener's stop reads the hold (`hold_now`, as the tracer's
+/// provider does) once armed, so it waits on the lock `stop`'s own thread holds, the thread
+/// never ends and the 5 s wait fails. Now `stop` defers `listener.stop()` until the lock is
+/// let go, and the tracer calls go out then too. The probe is armed only just before each
+/// switch-off or shutdown, so the listener's starts do not hide the stop's deadlock.
 #[test]
 fn test_switch_off_and_shutdown_with_a_hold_and_tracing_do_not_deadlock() {
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -3392,8 +3395,17 @@ fn test_switch_off_and_shutdown_with_a_hold_and_tracing_do_not_deadlock() {
     });
     tracer.set_screen_saver(true);
     tracer.set_enabled(true);
+    let armed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let (probe_env, probe_armed) = (Arc::downgrade(&e), Arc::clone(&armed));
+    lock(&e.listener.0).probe = Some(Arc::new(move || {
+        if probe_armed.load(Ordering::SeqCst) {
+            if let Some(env) = probe_env.upgrade() {
+                let _ = env.mode.hold_now();
+            }
+        }
+    }));
     let done = Arc::new(AtomicUsize::new(0));
-    let (worker, finished) = (Arc::clone(&e), Arc::clone(&done));
+    let (worker, finished, arm) = (Arc::clone(&e), Arc::clone(&done), Arc::clone(&armed));
     let handle = crate::threads::start(
         "ssm-stop-lock-test",
         move || {
@@ -3402,11 +3414,13 @@ fn test_switch_off_and_shutdown_with_a_hold_and_tracing_do_not_deadlock() {
                 worker.api.s().locked = true;
                 worker.adv(1.0);
                 worker.mode.tick();
+                arm.store(true, Ordering::SeqCst);
                 if shut_down {
                     worker.mode.shutdown();
                 } else {
                     worker.mode.apply(&Settings::default());
                 }
+                arm.store(false, Ordering::SeqCst);
                 worker.api.s().locked = false;
                 finished.fetch_add(1, Ordering::SeqCst);
             }
@@ -3416,7 +3430,7 @@ fn test_switch_off_and_shutdown_with_a_hold_and_tracing_do_not_deadlock() {
     .expect("the test thread starts");
     assert!(
         handle.wait(Duration::from_secs(5)),
-        "stop called the tracer under the mode's lock (deadlock)"
+        "stop stopped the listener under the mode's lock (deadlock)"
     );
     assert_eq!(done.load(Ordering::SeqCst), 2);
     let details: Vec<String> = tracer.lines().iter().map(|l| l.detail.clone()).collect();
