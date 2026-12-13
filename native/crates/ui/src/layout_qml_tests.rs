@@ -155,13 +155,14 @@ STUB
             // No forceLayout() in JS (Qt 6.11): a Layout arranges its children when it is
             // completed and again on every geometry change, so by the root's onCompleted
             // (children complete first) the rows are laid out at the item's width.
+            // a child's x is the row's own: the row sits inside the item by its margins
             var out = []
             for (var i = 0; i < row.children.length; ++i) {
                 var c = row.children[i]
                 if (!c.visible)
                     continue
                 out.push((c.text !== undefined && String(c.text).indexOf("Library folder") === 0 ? "folder" : "item")
-                         + ":" + Math.round((c.x + c.width) * 10) / 10)
+                         + ":" + Math.round((row.x + c.x + c.width) * 10) / 10)
             }
             return out.join(",")
         } catch (e) {
