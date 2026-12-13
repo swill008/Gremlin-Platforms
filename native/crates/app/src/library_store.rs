@@ -483,11 +483,13 @@ impl LibraryStore {
 
     /// `store.live_devices()`: the connected sticks and vJoy devices, with their counts (the
     /// control API's `devices` call lists them).
+    #[cfg(feature = "qt")]
     pub fn live_devices_listed(&self) -> Vec<OutsideDevice> {
         self.outside.live()
     }
 
     /// What the folder lookup and `device_class.device_kind` know of the connected devices.
+    #[cfg(feature = "qt")]
     pub fn device_context(&self) -> DeviceContext {
         self.ctx()
     }
