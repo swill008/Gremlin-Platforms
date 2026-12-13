@@ -219,7 +219,7 @@ cannot catch them: the lead adds tracker rows (suggested under TMP-8's family) i
 Also, in the batch that removes `pyext`: the header comment of `native/crates/ui/src/lib.rs` (lines 7-10) and the `qt_base`
 comment in `Cargo.toml` still say every Qt model is behind `pyext`; both are false now. The gates left to remove (git grep
 counts on fu21-b2): `facade.rs` 12 `#[cfg(feature = "pyext")]` lines, `lib.rs` 15, `py_log.rs` 2,
-`input_listener_model.rs` 1, `build.rs` 4. Tracker today: 66 open, 48 removed, 2 kept; TMP-83 becomes `kept` (answer 11).
+`input_listener_model.rs` 1, `build.rs` 4. Tracker today: 66 open, 48 removed, 2 kept; TMP-83 stays `open` (answer 11 reopened 2026-12-13, D-J3-GATE-2026-12-13-REOPENED); recount the tracker figures then.
 
 ## Questions for the user (decided 2026-12-13)
 
