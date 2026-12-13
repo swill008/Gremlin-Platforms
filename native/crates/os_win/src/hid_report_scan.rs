@@ -12,7 +12,7 @@
 //! * [`scan`], [`present`] and [`device_name`] are the logic, over the [`HidApi`] seam (the
 //!   Windows calls `scan` makes); time goes through the core's `Clock`.
 //! * [`Win32Hid`] is the real seam (SetupAPI, hid.dll, kernel32). [`Win32Hid::new`] refuses
-//!   under any cargo test (`cfg!(test)` or `CARGO_MANIFEST_DIR` set), so no test opens a real
+//!   unless the real program enabled `gremlin_core::real_mode` (never in a test), so no test opens a real
 //!   device; tests use a fake `HidApi`.
 //!
 //! A failure is a [`HidError`] that carries Python's exception class, errno and message, so
@@ -513,9 +513,9 @@ fn take<A: HidApi>(api: &A, dev: &mut Device<A>, state: ReadState) -> Result<(),
 
 // Windows ---------------------------------------------------------------------
 
-/// True under any cargo test: no device is opened.
+/// True unless the real program enabled real mode, and under any test: no device is opened.
 fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 /// One device's read: its buffer, OVERLAPPED and event stay alive (boxed, so their address

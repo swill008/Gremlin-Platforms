@@ -1083,6 +1083,10 @@ pub mod win {
 
     impl Control for WinControl {
         fn open(&self) -> Result<Box<dyn ControlSession>, i32> {
+            if gremlin_core::real_mode::refused() {
+                // ERROR_ACCESS_DENIED: real ports are off (not the real program, or a test).
+                return Err(5);
+            }
             // SAFETY: a plain open of a fixed device path; no pointers are kept.
             let device = unsafe {
                 CreateFileW(
