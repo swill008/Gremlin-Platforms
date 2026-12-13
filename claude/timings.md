@@ -2638,3 +2638,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | Lead: monitor sound incident: specs checked (LG stereo speakers), cause = Windows default format 5.1, fixed by the user (stereo); logged in claude/audits/2026-12-13-monitor-audio-5-1 | lead support | - | ~10 min | 13:42-13:52 |
 | 2026-12-13 | REL-201: version 2.0.1 + notes (cdc9b979a), release build 3 min, package, installer 2.0.1 (70.6 MB) | release build + installer (Sonnet) | 8-10 min | 5 min | 14:01-14:06 |
 | 2026-12-13 | Lead: silent install 2.0.1 over 2.0.0 (exit 0, version.json + exe 2.0.1, vJoy same, notes 2.0.1.md present) | lead install | ~2 min | 1 min | 14:06-14:07 |
+| 2026-12-13 | Lead: handover snapshot 14:20 | lead records | rough guess 3 min | 3 min | 14:17-14:20 |
