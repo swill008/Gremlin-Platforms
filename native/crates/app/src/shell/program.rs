@@ -948,7 +948,12 @@ impl Program for AppProgram {
         // The command line is read first, as `JoystickGremlinApp.__init__` reads it: one argparse
         // refuses ends the process here (usage on stderr, exit code 2), before Qt or a window.
         let Some(start_args) =
-            start_steps::read_command_line(&self.argv, &*self, &mut std::io::stderr())
+            start_steps::read_command_line(
+                &self.argv,
+                &*self,
+                &mut std::io::stdout(),
+                &mut std::io::stderr(),
+            )
         else {
             return Err(StartupError::new("The command line was not understood.", ""));
         };
