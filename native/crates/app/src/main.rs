@@ -10,6 +10,9 @@ mod alias_port; // DEV-DB: the device aliases' port over the settings, device li
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
 mod device_names; // DEV-DB: a stick's own input names (TMP-300)
+                  // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
+#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
+mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")

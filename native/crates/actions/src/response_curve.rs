@@ -73,7 +73,7 @@ fn point(text: &str) -> Result<(f64, f64)> {
     let parts: Vec<&str> = text.split(',').collect();
     let bad = || {
         GremlinError::Profile(format!(
-            "Failed parsing property value '{text}' which should be of type 'point2d"
+            "Failed parsing property value '{text}' which should be of type 'PropertyType.Point2D"
         ))
     };
     if parts.len() != 2 {

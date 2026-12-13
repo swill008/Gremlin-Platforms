@@ -116,7 +116,7 @@ impl EditorWorld for FakeWorld {
         format!("core_plugins:{relative}")
     }
 
-    fn create_env(&self) -> CreateEnv {
+    fn create_env(&self, _behavior: InputType) -> CreateEnv {
         CreateEnv::default()
     }
 

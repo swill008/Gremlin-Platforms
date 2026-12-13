@@ -75,17 +75,6 @@ fn model(expected: &Value) -> ProfileModel {
     model
 }
 
-/// The one difference from Python (ACTFB-MACRO-PROBLEM-TEXT): the reason a Macro step can't be
-/// read comes from the Macro's own reader (`macro_action::failed`), which words a value that
-/// does not parse as `... which should be of type 'bool` where Python's `ProfileError` text
-/// reads `("... which should be of type 'PropertyType.Bool")`. Only that tail differs.
-fn rust_wording(python: &str) -> String {
-    python.replace(
-        "(\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\")",
-        "(Failed parsing property value 'Maybe' which should be of type 'bool)",
-    )
-}
-
 fn pairs(list: &[Feedback]) -> Vec<(u8, String)> {
     list.iter()
         .map(|f| (f.severity as u8, f.text.clone()))
@@ -111,7 +100,7 @@ fn every_case_answers_what_python_answered() {
             .map(|e| {
                 (
                     e[0].as_u64().unwrap() as u8,
-                    rust_wording(e[1].as_str().unwrap()),
+                    e[1].as_str().unwrap().to_owned(),
                 )
             })
             .collect();

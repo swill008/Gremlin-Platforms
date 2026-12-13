@@ -2393,3 +2393,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | PACK-SENS part 1: Export/Import Device model to qt_base; Sensitivity model to qt_base, backend trait split (fu21-packsens d12421eb6) | agent (Sonnet) port | 58-67 min | 70 min | 18:45-19:55 |
 | 2026-12-12 | MH-WIN: windowTrace, memoryRelease, devicePhotoMaker off pyext with Rust hosts (fu21-mhwin 182303a8f) | agent (Sonnet) port | 58-66 min | 99 min (builds under load) | 18:17-19:56 |
 | 2026-12-12 | SSM-FIX: test-mode Refresh buttons reach only fakes; test.set_windows/test.set_scans; Open Devices = test issue; found settings never saved (fu21-ssmfix) | agent (Sonnet) fixes | 12-58 min | 63 min | 19:04-20:07 |
+| 2026-12-12 | ACT-INSTALL phase 1: save drops drafts, made/copied behaviour, unnoted edit, PropertyType texts (fu21-actinstall) | agent (Sonnet) fixes | 23-76 min (similar) | see report | 17:57-18:20 |

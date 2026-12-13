@@ -345,6 +345,8 @@ impl ProfileModel {
         }
         let new_id = (self.new_id)();
         id_map.insert(key, new_id.clone());
+        // Python `type(action)(action.behavior_type)` / `ReferenceData(self.behavior_type)`.
+        let behavior = self.behavior_of(action);
         let copy = if original.attribute("type") == Some("reference") {
             reference_copy(&original, &new_id)
         } else {
@@ -355,6 +357,9 @@ impl ProfileModel {
             node
         };
         self.add_action(copy);
+        if let Some(behavior) = behavior {
+            self.made_types.insert(new_id.clone(), behavior);
+        }
         match mark {
             Mark::Draft(id) => {
                 if let Some(draft) = self.draft_mut(id) {
@@ -957,6 +962,7 @@ impl ProfileModel {
         let element = rules.create(tag, behavior, &first_mode, env, &mut *self.new_id)?;
         let id = element.attribute("id").unwrap_or_default().to_owned();
         self.add_action(element);
+        self.made_types.insert(id.clone(), behavior);
         Some(id)
     }
 

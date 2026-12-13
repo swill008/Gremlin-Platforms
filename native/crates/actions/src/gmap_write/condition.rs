@@ -130,6 +130,16 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
     );
     // `ConditionType.to_enum` of the text: only these five read.
     let kind = kind?;
+    // `is_valid`: a condition other than Current Input with no comparator, or (keyboard,
+    // joystick) with no states, is a draft the editor made; `to_xml` leaves it out
+    // (CONDITION-DRAFT-SAVE) before it reads anything else of it.
+    if kind != "current_input" {
+        let no_states =
+            matches!(kind, "keyboard" | "joystick") && !entry.elements().any(|e| e.tag == "input");
+        if no_states || !entry.elements().any(|e| e.tag == "comparator") {
+            return Some(None);
+        }
+    }
     let comparator = comparator(entry)?;
     let mut node = Element::new("condition");
     push_all(
@@ -194,9 +204,6 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
                 );
                 states.push(state);
             }
-            if states.is_empty() {
-                return Some(None);
-            }
             push_all(&mut node, states);
         }
         _ => {
@@ -234,9 +241,6 @@ fn condition(entry: &Element, ctx: &WriteCtx<'_>) -> Option<Option<Element>> {
                 }
                 push_all(&mut state, props);
                 states.push(state);
-            }
-            if states.is_empty() {
-                return Some(None);
             }
             push_all(&mut node, states);
         }

@@ -29,10 +29,9 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Map, Value};
 
-use gremlin_core::action_write::{first_property, py_uuid, read_text_of};
+use gremlin_core::action_write::{first_property, py_uuid};
 use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::{py_bool, py_float, Element, Node};
-use gremlin_core::pyfloat::{python_float, PyInt};
 
 use super::fields::set_property;
 use super::{gremlin_py_error, key_error, py_error, CallCx, Record, TagCalls};
@@ -267,36 +266,26 @@ fn step_at(action: &Element, place: usize) -> Option<&Element> {
     }
 }
 
-fn missing(name: &str) -> String {
-    format!("A property named '{name}' is missing.")
+/// Python's `str(GremlinError)` of an error of `util.read_property`: the message's `repr`.
+fn py_text(e: gremlin_core::error::GremlinError) -> String {
+    gremlin_core::py_repr::str_repr(&e.to_string())
 }
 
+/// `util.read_property` (the shared reader, with its texts).
 fn text_prop(e: &Element, name: &str, kind: &str) -> Result<String, String> {
-    read_text_of(e, name, &[kind]).ok_or_else(|| {
-        if first_property(e, name).is_none() {
-            missing(name)
-        } else {
-            format!("Property '{name}' can't be read")
-        }
-    })
+    gremlin_actions::props::read_named(e, name, kind).map_err(py_text)
 }
 
 fn int_prop(e: &Element, name: &str) -> Result<i64, String> {
-    let text = text_prop(e, name, "int")?;
-    PyInt::parse(&text)
-        .and_then(|i| i.as_i64())
-        .ok_or_else(|| format!("Property '{name}' can't be read"))
+    gremlin_actions::props::read_int(e, name).map_err(py_text)
 }
 
 fn float_prop(e: &Element, name: &str) -> Result<f64, String> {
-    let text = text_prop(e, name, "float")?;
-    python_float(&text).ok_or_else(|| format!("Property '{name}' can't be read"))
+    gremlin_actions::props::read_float(e, name).map_err(py_text)
 }
 
 fn bool_prop(e: &Element, name: &str) -> Result<bool, String> {
-    let text = text_prop(e, name, "bool")?;
-    gremlin_core::action_write::parse_bool(Some(&text))
-        .ok_or_else(|| format!("Property '{name}' can't be read"))
+    gremlin_actions::props::read_bool(e, name).map_err(py_text)
 }
 
 fn enum_prop(e: &Element, name: &str, kind: &str, table: &[&str]) -> Result<String, String> {
@@ -304,7 +293,7 @@ fn enum_prop(e: &Element, name: &str, kind: &str, table: &[&str]) -> Result<Stri
     if table.contains(&text.as_str()) {
         Ok(text)
     } else {
-        Err("Invalid type in lookup".to_owned())
+        Err(gremlin_core::py_repr::str_repr("Invalid type in lookup"))
     }
 }
 
@@ -399,7 +388,7 @@ fn read_known(e: &Element, tag: &str, world: &dyn MacroWorld) -> Result<Fields, 
         "mouse-button" => {
             let button = text_prop(e, "button", "string")?;
             if !MOUSE_BUTTONS.contains(&button.as_str()) {
-                return Err("Invalid type in lookup".to_owned());
+                return Err(gremlin_core::py_repr::str_repr("Invalid type in lookup"));
             }
             f.insert("button".into(), json!(button));
             f.insert("is_pressed".into(), json!(bool_prop(e, "is-pressed")?));
@@ -1173,7 +1162,7 @@ impl MacroTag {
         let key = self.next_key();
         let at = cx.with_action(|m, id| {
             let mut place = 0;
-            m.edit_action(id, |a| {
+            m.edit_action_unnoted(id, |a| {
                 let positions = step_positions(a);
                 place = insert_place(row, positions.len());
                 let at = positions.get(place).copied().unwrap_or(a.children.len());
@@ -1197,7 +1186,7 @@ impl MacroTag {
             let place = index_of(row, len)
                 .ok_or_else(|| py_error("IndexError", "list assignment index out of range"))?;
             let mut taken = None;
-            m.edit_action(id, |a| {
+            m.edit_action_unnoted(id, |a| {
                 let at = step_positions(a)[place];
                 if let Node::Element(e) = a.children.remove(at) {
                     taken = Some(e);
@@ -1233,7 +1222,7 @@ impl MacroTag {
                 destination
             };
             let to = insert_place(target, len - 1);
-            m.edit_action(id, |a| {
+            m.edit_action_unnoted(id, |a| {
                 let at = step_positions(a)[from];
                 let step = a.children.remove(at);
                 let positions = step_positions(a);

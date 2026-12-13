@@ -410,7 +410,7 @@ fn a_step_kept_as_saved_reads_with_its_problem_and_can_be_moved_and_removed() {
     assert!(bad["f"]["problem"]
         .as_str()
         .unwrap()
-        .starts_with("This key step can't be read (A property named 'scan-code' is missing.)"));
+        .starts_with("This key step can't be read (\"A property named 'scan-code' is missing.\")"));
     // A write to a step kept as saved changes nothing in it.
     call(
         &backend,
@@ -578,4 +578,31 @@ fn osc_events_are_delivered_as_numbers_and_taken_by_token() {
         [json!("osc-b"), json!("button"), json!(1.0)]
     );
     let _ = backend;
+}
+
+#[test]
+fn the_step_list_calls_note_no_edit_as_python_changed_the_list_unnoted() {
+    // Python `_macro_insert` / `_macro_remove` / `_macro_move` only change the list; the
+    // editor's own `note_edit` follows.
+    let (backend, port, _world, _tag, h) = macro_editor();
+    call(
+        &backend,
+        h,
+        "macro_write",
+        vec![
+            json!({}),
+            json!([
+                {"make": "create", "tag": "pause", "f": {"duration": 0.5}},
+                {"make": "create", "tag": "pause", "f": {"duration": 0.25}}
+            ]),
+            json!(0),
+        ],
+    );
+    let edits = || crate::profile_qml::with_open(&*port, |m| m.edit_count()).unwrap();
+    let before = edits();
+    call(&backend, h, "macro_insert", vec![json!(0)]);
+    call(&backend, h, "macro_insert", vec![json!(1)]);
+    call(&backend, h, "macro_move", vec![json!(0), json!(2)]);
+    call(&backend, h, "macro_remove", vec![json!(0)]);
+    assert_eq!(edits(), before);
 }
