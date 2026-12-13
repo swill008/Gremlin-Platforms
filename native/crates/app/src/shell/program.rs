@@ -155,6 +155,8 @@ pub(crate) struct AppProgram {
     library_store: std::sync::OnceLock<Arc<crate::library_store::LibraryStore>>,
     /// Log When Not Responding (`watchdog.py`): the beat, the option and the input heartbeat.
     watchdog: Option<crate::watchdog::Wired>,
+    /// The foreground-program watcher (auto-load, 02 Q19).
+    process_watch: Option<crate::process_watch::Wired>,
 }
 
 impl AppProgram {
@@ -190,6 +192,7 @@ impl AppProgram {
             main_window_address: Arc::default(),
             library_store: std::sync::OnceLock::new(),
             watchdog: None,
+            process_watch: None,
         }
     }
 
@@ -337,6 +340,12 @@ impl AppProgram {
         window
             .installed
             .call("profile_changed", &serde_json::json!([]));
+        // FG-WATCH: auto-load's foreground watcher, started now when the option is on.
+        self.process_watch = Some(crate::process_watch::wire_program(
+            config,
+            &notices,
+            window.installed.backend,
+        ));
         self.restart_on_exit = Arc::clone(&window.restart_on_exit);
         self.main_window = Some(window);
     }
@@ -1127,6 +1136,9 @@ impl Program for AppProgram {
 
     fn shutdown_cleanup(&mut self) {
         if let Some(wired) = self.watchdog.take() {
+            wired.stop();
+        }
+        if let Some(wired) = self.process_watch.take() {
             wired.stop();
         }
         crate::search_health::stop(); // WIRE-2

@@ -24,6 +24,7 @@ pub mod osc_net;
 pub mod osc_traffic;
 pub mod pipe;
 pub mod power_requests;
+pub mod foreground_watch; // FG-WATCH: the real foreground-window reader
 pub mod process;
 pub mod process_paths;
 pub mod registry;

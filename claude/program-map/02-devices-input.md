@@ -623,7 +623,7 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 - `EventListener._joystick_event_handler` and `_apply_calibration` on real DLL data; `JoystickWrapper` bounds; an event for an unknown device.
 - `InputListenerModel`: several inputs, mouse wheel (Esc hold/tap and the vJoy/own-pad filter are now tested).
 - HidHide: `apply_saved_list`, `apply_on_start` with the driver present, `setDeviceHidden` failure path, whitelist building, Allow/Block switch. All need the real driver (test-plan section 13 is [U]).
-- `ProcessMonitor._update` loop and signal timing (G21); WMI `list_current_processes`.
+- `ProcessMonitor._update` loop and signal timing (G21) in Python; WMI `list_current_processes`. Rust (FG-WATCH, 2026-12-13): the loop is `core::process_monitor` with 4 tests over a fake foreground, `os_win::foreground_watch` refuses in tests, `app::process_watch` follows the auto-load option (page 14 section 11).
 - `DeviceDatabase` with a damaged `device_db.json` (missing is tested).
 - `EventHandler.build_event_lookup` (parent-mode copy) directly; covered only through action tests.
 - Device-list race under hot-plug (G2 fixed by swapping the list in one step).
