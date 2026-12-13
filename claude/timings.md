@@ -2698,3 +2698,12 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | CI-CHECK: check job gets Qt + keeps RUSTUP_HOME/CARGO_HOME under the temp USERPROFILE; pipe test waits 20 s for success paths; fu22-cicheck 9c417501b | agent CI fix (Sonnet) | 10-20 min (guess) | 2 min | 17:40-17:42 |
 | 2026-12-13 | Lead: to-do 159, 160, 192 removed (done), 193 status line, count table fixed | lead records | ~3 min | 3 min | 17:41-17:44 |
 | 2026-12-13 | PKG-201 (first pass, notes-only tree): package --skip-cargo 8 s, drivers 17 s, installer 22 s, 65.3 MB, exe version 2.0.1; repackaging from fu22-release for the licence texts | release package + installer (Sonnet) | 5 min (REL-201) | 1 min | 17:43-17:45 |
+| 2026-12-13 | REL-NOTES: 2.0.1.md covers all since 1.1.3 (2.0.0 folded in, file removed), fresh draft; fu22-relnotes af878e8ff | agent docs (Sonnet) | 5-10 min (guess) | ~1 min | 17:42 |
+| 2026-12-13 | LICENCES: bzip2-1.0.6 allowed, 4 licence texts, deny check ok; fu22-cicheck 6df61ec2d | agent fix (Sonnet) | 5-10 min (guess) | 2 min | 17:42-17:44 |
+| 2026-12-13 | PKG-201 (release branch fc70d5e01): package + installer 2.0.1, 65.3 MB | release package + installer (Sonnet) | 5 min | <1 min | 17:45 |
+| 2026-12-13 | MAP-CHECK: pre-release full map check, gaps 111 -> 113, S158 Bind Button, no one-time code open; fu22-mapcheck 0caab0b49 | agent docs (Sonnet) | 10-20 min (guess) | 6 min | 17:42-17:48 |
+| 2026-12-13 | VER-FIX: control API state/hello report version.json's version (Options.version), 1 test; fu22-verfix 326311ce0 (unbuilt) | agent code (Sonnet), write-only | ~5 min (guess) | 1.5 min | 17:46-17:48 |
+| 2026-12-13 | MAP-CHECK follow-up: built marks, Bind Button renames (ab09667e4); lead closed SENSITIVITY-WINDOW-STALLED (user) | agent docs + lead | ~3 min | 3 + 2 min | 17:49-17:58 |
+| 2026-12-13 | DOCS-201: root README for the native program, rust-port.md evening progress; fu22-docs 8733ae62d | agent docs (Sonnet) | 10-15 min (guess) | 3 min | 17:50-17:53 |
+| 2026-12-13 | BUILD-201B: version-fix test corrected, 115 test_mode tests + targeted sets, clippy clean, release build 1m58, package + installer 2.0.1 (65.2 MB), off-screen smoke state/hello 2.0.1 | batch build (Sonnet) | 10-15 min | ~11 min | 17:49-18:00 |
+| 2026-12-13 | Lead: silent install 2.0.1 over 2.0.1 (exit 0, version 2.0.1, notes 2.0.1 only, licences present), started installed program, gremlin-ctl state version 2.0.1 | lead install | ~2 min | 2 min | 17:58-18:00 |
