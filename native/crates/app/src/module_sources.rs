@@ -164,6 +164,9 @@ impl ModuleSources {
     /// `device_aliases._load`: {id key: alias}; a row with no key is left out.
     fn aliases(&self) -> HashMap<String, String> {
         let (section, group, name) = ALIAS_SETTING;
+        if !self.config.exists(section, group, name) {
+            return HashMap::new();
+        }
         let Ok(ConfigValue::Json(Json::Array(rows))) = self.config.value(section, group, name)
         else {
             return HashMap::new();

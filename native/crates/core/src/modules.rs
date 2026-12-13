@@ -358,8 +358,11 @@ pub type CalibrationFallback = Arc<dyn Fn(&str, u32) -> Option<Curve> + Send + S
 #[derive(Clone, Default)]
 pub struct Calibrations {
     curves: HashMap<String, BTreeMap<u32, Curve>>,
-    fallback: Option<CalibrationFallback>,
 }
+
+/// Axes of a stick whose fallback curve is resolved when the curves are built (dill reads
+/// 8 axes, as vJoy has).
+const FALLBACK_AXES: u32 = 8;
 
 impl Calibrations {
     /// Each connected stick's curves from its input module (`calibration._source_modules`,
@@ -386,33 +389,42 @@ impl Calibrations {
         ctx: &DeviceContext,
         fallback: Option<CalibrationFallback>,
     ) -> Self {
+        // The older data's curve is read here once per stick axis (Python
+        // `calibration.py` caches its curves), so `curve` never calls the fallback and an
+        // input event or a watch poll makes no Config call.
         let mut curves = HashMap::new();
         for stick in &ctx.sticks {
-            let Some(module) = for_device_in(modules, folders, ctx, &stick.name, &stick.guid)
-            else {
-                continue;
+            let mut own = match for_device_in(modules, folders, ctx, &stick.name, &stick.guid) {
+                Some(module) if !module.is_output() && !is_internal_input_name(&module.slug) => {
+                    module.calibration.clone()
+                }
+                _ => BTreeMap::new(),
             };
-            if module.is_output() || is_internal_input_name(&module.slug) {
-                continue;
+            if let Some(older) = &fallback {
+                for axis in 1..=FALLBACK_AXES {
+                    if own.contains_key(&axis) {
+                        continue;
+                    }
+                    if let Some(curve) = older(&stick.guid, axis).filter(|c| c.problem().is_none())
+                    {
+                        own.insert(axis, curve);
+                    }
+                }
             }
-            curves.insert(guid_key(&stick.guid), module.calibration.clone());
+            if !own.is_empty() {
+                curves.insert(guid_key(&stick.guid), own);
+            }
         }
-        Self { curves, fallback }
+        Self { curves }
     }
 
-    /// The curve of one axis: the module file's, else the fallback's, else the default.
+    /// The curve of one axis: the module file's, else the older data's (resolved at build),
+    /// else the default.
     pub fn curve(&self, device_guid: &str, axis: u32) -> Curve {
-        if let Some(curve) = self
-            .curves
+        self.curves
             .get(&guid_key(device_guid))
             .and_then(|c| c.get(&axis))
-        {
-            return *curve;
-        }
-        self.fallback
-            .as_ref()
-            .and_then(|f| f(device_guid, axis))
-            .filter(|c| c.problem().is_none())
+            .copied()
             .unwrap_or_default()
     }
 
@@ -3752,6 +3764,44 @@ mod tests {
 
     // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
     // else the default; a curve is looked up as str(int(axis)).
+    // HANG-FIX: the older data's curves are read when the curves are built, not per event
+    // or per watch poll (Python `calibration.py` caches them).
+    // Fails on the old code: `curve` called the fallback on every call (one Config read each).
+    #[test]
+    fn the_older_data_is_read_once_when_the_curves_are_built() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let counted = Arc::clone(&calls);
+        let older: CalibrationFallback = Arc::new(move |_, axis| {
+            counted.fetch_add(1, Ordering::SeqCst);
+            (axis == 1).then_some(Curve {
+                low: 0,
+                center_low: 0,
+                center_high: 0,
+                high: 100,
+                with_center: false,
+            })
+        });
+        let base = temp_folder("cal-once");
+        let inputs = InputModules::new();
+        inputs.reload(
+            &base,
+            &GateSources {
+                sticks: vec![stick()],
+                ..GateSources::default()
+            },
+            Some(older),
+        );
+        let built = calls.load(Ordering::SeqCst);
+        for _ in 0..50 {
+            assert_eq!(inputs.calibrate(STICK, 1, 50), 0.0);
+            assert_eq!(inputs.calibrated(STICK, 1, 100), 1.0);
+            assert_eq!(inputs.calibrated(STICK, 2, 32767), 1.0);
+        }
+        assert_eq!(calls.load(Ordering::SeqCst), built, "no fallback call after build");
+        let _ = fs::remove_dir_all(&base);
+    }
+
     #[test]
     fn calibration_order_is_module_then_older_data_then_default() {
         let base = temp_folder("cal-order");

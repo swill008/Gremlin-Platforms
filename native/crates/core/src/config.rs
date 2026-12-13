@@ -1021,29 +1021,29 @@ impl Config {
         value: Value,
     ) -> Result<bool> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
-        let changed = {
+        // The error is made (and logged) after the lock is released: no log line is written
+        // while the Config mutex is held (D-14, logging outside locks).
+        let outcome: std::result::Result<bool, String> = {
             let mut inner = lock(&self.inner);
-            let Some(entry) = inner.data.get_mut(&key) else {
-                return Err(err(format!(
-                    "No parameter with key '{}' exists.",
-                    key_repr(&key)
-                )));
-            };
-            if !value.fits(entry.data_type) {
-                // Python's text, typo included (`gremlin/config.py` `set`).
-                return Err(err(format!(
+            match inner.data.get_mut(&key) {
+                None => Err(format!("No parameter with key '{}' exists.", key_repr(&key))),
+                Some(entry) if !value.fits(entry.data_type) => Err(format!(
+                    // Python's text, typo included (`gremlin/config.py` `set`).
                     "Value has wrong data type, expted: 'PropertyType.{}' got '{}'",
                     entry.data_type.python_member(),
                     value.python_type_text()
-                )));
+                )),
+                Some(entry) => {
+                    let changed = entry.value != value;
+                    if changed {
+                        entry.value = value;
+                        inner.dirty = true;
+                    }
+                    Ok(changed)
+                }
             }
-            let changed = entry.value != value;
-            if changed {
-                entry.value = value;
-                inner.dirty = true;
-            }
-            changed
         };
+        let changed = outcome.map_err(err)?;
         if changed {
             self.after_change();
         }
@@ -1058,11 +1058,10 @@ impl Config {
         f: impl Fn(&Entry) -> T,
     ) -> Result<T> {
         let key: Key = (section.to_owned(), group.to_owned(), name.to_owned());
-        lock(&self.inner)
-            .data
-            .get(&key)
-            .map(f)
-            .ok_or_else(|| err(format!("No parameter with key {} exists.", key_repr(&key))))
+        // The guard is a statement of its own: the error is made (and logged) after it is
+        // released (D-14, logging outside locks).
+        let found = lock(&self.inner).data.get(&key).map(f);
+        found.ok_or_else(|| err(format!("No parameter with key {} exists.", key_repr(&key))))
     }
 
     pub fn exists(&self, section: &str, group: &str, name: &str) -> bool {
@@ -1152,6 +1151,10 @@ impl Config {
     pub fn get_calibration(&self, device_uuid: &str, axis_id: u32) -> (i64, i64, i64, i64, bool) {
         const DEFAULT: (i64, i64, i64, i64, bool) = (-32768, 0, 0, 32767, true);
         let uuid = device_uuid.to_uppercase();
+        // Python `get_calibration`: `exists` first, so a missing key is not an error line.
+        if !self.exists("calibration", &uuid, &axis_id.to_string()) {
+            return DEFAULT;
+        }
         let Ok(Value::Json(Json::Array(list))) =
             self.value("calibration", &uuid, &axis_id.to_string())
         else {
