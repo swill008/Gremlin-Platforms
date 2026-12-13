@@ -16,7 +16,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use gremlin_core::config::PropertyType;
+use gremlin_core::config::{PropertyType, Value as Setting};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
 use gremlin_core::history::History;
 use gremlin_core::owners::ConfigOwner;
@@ -28,6 +28,8 @@ use serde_json::{json, Map, Value};
 const SWITCH_KEY: (&str, &str, &str) = ("global", "control", "allow-other-programs");
 /// `control_api.BY_API`.
 const BY_API: &str = "(by API)";
+/// `settings_layout.LIVE_VALUES`' key: Windows' own sign-in list answers it.
+const START_WITH_WINDOWS: (&str, &str, &str) = ("global", "general", "start-with-windows");
 
 /// What the calls read from the program.
 pub(crate) struct Parts {
@@ -417,10 +419,7 @@ fn describe(
     item.insert("section".into(), json!(place.0));
     item.insert("group".into(), json!(place.1));
     item.insert("type".into(), json!(data_type.name()));
-    item.insert(
-        "value".into(),
-        json_of(&b.entry_value(key, EntryRole::Value)),
-    );
+    item.insert("value".into(), shown_setting(p, b, key, &props)?);
     item.insert(
         "description".into(),
         json!(p.config.description(s, g, n).map_err(|e| fault(&e))?),
@@ -434,6 +433,36 @@ fn describe(
         }
     }
     Ok(Value::Object(item))
+}
+
+/// `shown_setting`: a setting's value as Options shows it (a live value's reader, a choice in
+/// its shown words, a path as text). Read from the settings, not from the row: a custom row
+/// has the same key and its `Value` role is its QML file.
+fn shown_setting(
+    p: &Parts,
+    b: &dyn OptionsBackend,
+    key: &Key,
+    props: &Map<String, Value>,
+) -> Result<Value, CallError> {
+    if (key.0.as_str(), key.1.as_str(), key.2.as_str()) == START_WITH_WINDOWS {
+        return Ok(json_of(&b.entry_value(key, EntryRole::Value)));
+    }
+    let stored = p
+        .config
+        .value(&key.0, &key.1, &key.2)
+        .map_err(|e| fault(&e))?;
+    Ok(match stored {
+        Setting::Bool(v) => json!(v),
+        Setting::Int(v) => json!(v),
+        Setting::Float(v) => json!(v),
+        Setting::Text(text) => json!(layout::shown_choice(key, &text)),
+        Setting::Path(text) => {
+            let folder = props.get("is_folder").is_some_and(truthy);
+            json!(if text == "." && !folder { "" } else { &text })
+        }
+        Setting::Json(v) => v,
+        Setting::Hat(_) => json_of(&b.entry_value(key, EntryRole::Value)),
+    })
 }
 
 /// A selection's choices in the words Options shows.

@@ -10,7 +10,7 @@ use gremlin_core::config::{Config, PropertyType, Value as Setting};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{MainThread, NoticeHub};
 use gremlin_ui::backends::options_window::{
-    ProcessList, RustOptionsWindowBackend, Speech, StartupEntry,
+    ProcessList, RowOption, RustOptionsWindowBackend, Speech, StartupEntry,
 };
 
 use super::*;
@@ -95,7 +95,17 @@ fn api(dir: &Path, backend: usize) -> (Arc<ControlApi>, Arc<Config>) {
     let owner = Arc::clone(&config) as Arc<dyn ConfigOwner>;
     let window: Arc<dyn OptionsBackend> = Arc::new(RustOptionsWindowBackend::new(
         Arc::clone(&owner),
-        Vec::new(),
+        // A custom row shares the key of a stored setting (as Options' scaling check does):
+        // the call still answers the stored value, not the row's QML file.
+        vec![RowOption {
+            key: (
+                "global".into(),
+                "general".into(),
+                "refresh-axis-on-activation".into(),
+            ),
+            description: String::new(),
+            qml_path: "file:///qml:Row.qml".into(),
+        }],
         notices,
         Arc::new(NoStartup),
         Arc::new(NoSpeech),
