@@ -86,6 +86,8 @@ pub(crate) struct WorldInputs {
     pub(crate) objects: Arc<dyn EditorObjects>,
     /// The program's bus: the engine's input path and the hooks' streams.
     pub(crate) bus: Arc<ProgramBus>,
+    /// The engine: Response Curve's live dot hears its input module feed.
+    pub(crate) engine: std::sync::Weak<crate::test_mode::Engine>,
     pub(crate) osc_recording: Arc<dyn OscRecording>,
     pub(crate) hooks: Arc<dyn RecorderHooks>,
 }
@@ -158,7 +160,7 @@ pub(crate) fn install_editors(
         macro_world: Arc::clone(&macro_world) as _,
         curve: Arc::new(AppCurveWorld::new(
             inputs.profile.clone(),
-            inputs.bus,
+            inputs.engine,
             Arc::clone(&objects),
         )),
         layout: Arc::new(ProgramKeyLayout(inputs.layout)),

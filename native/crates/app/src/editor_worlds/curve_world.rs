@@ -2,11 +2,12 @@
 
 //! Response Curve's world: the live dot's input feed (`rc_connect_feed`,
 //! `action_plugins/response_curve/model.py` `_FeedHandler`). An attached editor on an axis
-//! input hears that input's axis values from the engine's input path; each goes, on the main
+//! input hears that input's axis values from the input module feed (`InputModuleRuntime().event`:
+//! only what an input module claims, not the raw hardware stream); each goes, on the main
 //! thread, to the editor's live dot.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 
 use gremlin_core::event::{normalize_guid, Event, InputId, InputType, InputValue};
 use gremlin_core::profile_model::ItemRef;
@@ -16,28 +17,48 @@ use gremlin_ui::action_editor_host::Handle;
 use gremlin_ui::profile_qml::{with_open, ProfilePort};
 
 use super::objects::EditorObjects;
-use crate::program_bus::{Guard, Kind, ProgramBus};
+use crate::test_mode::Engine;
+
+/// The input an open editor follows: its (device, axis number).
+type Feeds = Mutex<HashMap<Handle, (String, u32)>>;
 
 /// The live feeds of the open Response Curve editors.
 pub(crate) struct AppCurveWorld {
     profile: Arc<dyn ProfilePort>,
-    bus: Arc<ProgramBus>,
-    objects: Arc<dyn EditorObjects>,
-    feeds: Mutex<HashMap<Handle, Guard>>,
+    feeds: Arc<Feeds>,
 }
 
 impl AppCurveWorld {
+    /// Hears the input module feed (`InputModuleRuntime().event`: the events the input modules
+    /// claim, after their gate), as Python's `_connect_feed` does. The engine's feed cannot
+    /// drop a listener, so the one listener lives as long as the engine and finds the open
+    /// editors in `feeds`; a let-go editor's entry is removed.
     pub(crate) fn new(
         profile: Arc<dyn ProfilePort>,
-        bus: Arc<ProgramBus>,
+        engine: Weak<Engine>,
         objects: Arc<dyn EditorObjects>,
     ) -> Self {
-        Self {
-            profile,
-            bus,
-            objects,
-            feeds: Mutex::new(HashMap::new()),
+        let feeds = Arc::new(Feeds::default());
+        if let Some(engine) = engine.upgrade() {
+            let heard = Arc::clone(&feeds);
+            engine.follow_module_events(Arc::new(move |event| {
+                let hits: Vec<(Handle, f64)> = heard
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .iter()
+                    .filter_map(|(handle, (device, number))| {
+                        axis_value(event, device, *number).map(|value| (*handle, value))
+                    })
+                    .collect();
+                for (handle, value) in hits {
+                    // Emitted on the pump thread: queued to the main-thread editor.
+                    let target = Arc::clone(&objects);
+                    let at = Arc::clone(&objects);
+                    at.post(Box::new(move || target.live_value(handle, value)));
+                }
+            }));
         }
+        Self { profile, feeds }
     }
 
     /// The input the editor sits on: (device, number); None for anything but an axis.
@@ -72,31 +93,17 @@ fn axis_value(event: &Event, device: &str, number: u32) -> Option<f64> {
 
 impl CurveWorld for AppCurveWorld {
     fn connect_feed(&self, record: &Record) {
-        let Some((device, number)) = self.axis_of(record) else {
+        let Some(axis) = self.axis_of(record) else {
             return;
         };
-        let handle = record.handle;
-        let objects = Arc::clone(&self.objects);
-        let guard = self.bus.connect_kind(
-            Kind::Joystick,
-            Arc::new(move |event| {
-                if let Some(value) = axis_value(event, &device, number) {
-                    // Emitted on the input path's thread: queued to the main-thread editor.
-                    let objects = Arc::clone(&objects);
-                    let at = Arc::clone(&objects);
-                    at.post(Box::new(move || objects.live_value(handle, value)));
-                }
-            }),
-        );
-        // A replaced feed disconnects as its guard drops.
+        // A second connect for the editor replaces the first: one listener per editor.
         self.feeds
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .insert(handle, guard);
+            .insert(record.handle, axis);
     }
 
     fn disconnect_feed(&self, handle: Handle) {
-        // Its guard drops here: the feed disconnects.
         let _ = self
             .feeds
             .lock()

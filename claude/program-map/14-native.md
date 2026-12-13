@@ -1983,3 +1983,10 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 - Section 5 (talks to): the hot-plug (`runtime/devices.rs` `HotPlug` -> `EngineHotPlug::device_change` -> `Engine::tell_device_listeners`) -> `QtMainThread.post` -> `ui_state_model`, `device_list_model`, `device_model`, `logical_selector_model` deliveries, then the Backend's `device_change` call (`BackendRules::device_change`: Reload / Ignore / Disable over `MainRun`).
 - Section 10 (gaps): MAIN-HOSTS-SIGNALS narrowed: the runtime's device change now reaches `Installed` (closed by F-DEVCHANGE; page 02 section 10).
 - Section 11 (tests): `app::main_window::tests::a_plug_or_unplug_reaches_the_window_and_the_run_follows_device_change_behavior`. Written without cargo; the batch build must run it.
+
+### F-CURVE (batch 9, audit B finding D5)
+
+- Section 2 (files): `native/crates/app/src/editor_worlds/curve_world.rs` (`AppCurveWorld::new(profile, engine: Weak<Engine>, objects)` registers one `Engine::follow_module_events` listener, the Rust `InputModuleRuntime().event`; the open editors' (device, axis) are kept in a map, `connect_feed` inserts, `disconnect_feed` removes), `curve_world/tests.rs` (5 tests, now over the test-mode engine); `editor_worlds.rs` (`WorldInputs.engine`), `editor_install.rs` and `editor_worlds/tests.rs` pass it.
+- Section 5 (talks to): Response Curve's live dot now hears the engine's input module feed (claimed inputs only, after the gate; Python `model.py` `_connect_feed`), no longer the program bus's raw joystick stream.
+- Section 10 (gaps): audit B D5 (the dot moved for unclaimed axes) closed.
+- Section 11 (tests): `app::editor_worlds::curve_world::tests::an_axis_no_input_module_claims_does_not_move_the_dot` (new: fails on the old code, which posted the value of any hardware axis); the other four now drive the real path (driver queue, pump, claim gate). Written without cargo; the batch build must run them.
