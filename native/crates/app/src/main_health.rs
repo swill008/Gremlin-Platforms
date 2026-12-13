@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! MAIN-HEALTH (TMP-83's Health part, TMP-319's can't-send list): what the main window reads
+//! of Health and of the output module's can't-send check.
+//!
+//! - [`HealthCount`] is `health.broken_count()` (the toolbar's Health number): the open
+//!   profile's rows with the `notFound` finding, over the one [`HealthResults`] the Health
+//!   window's backend also uses, and `health.on_changed(self._healthPoked.emit)` (backend.py
+//!   486, 391-394): a change of the results is queued to the main thread and told as
+//!   `healthChanged`. The program keeps it ([`program_health`], like
+//!   `program_owners::program`) once `search_health::install` has built the results.
+//! - [`cant_send_bindings`] is `output.cant_send_bindings(profile)`: every use of the open
+//!   profile that sends an output and has a reason it can't (`usage.why`), nested actions
+//!   included. It is not the Health rule: Health's `notFound` also counts a use flagged as
+//!   missing without a reason, and counts rows, not uses.
+
+use std::sync::{Arc, Mutex, OnceLock};
+
+use gremlin_core::notices::MainThread;
+use gremlin_core::profile_xml::Profile;
+use gremlin_core::references::type_name;
+use gremlin_core::search_index::{Callback, SearchIndex, SearchRow};
+use gremlin_core::sync::lock;
+use gremlin_core::usages::{iter_usages, UsageFacts};
+use gremlin_ui::backends::health::HealthResults;
+use gremlin_ui::module_window::CantSend;
+use serde_json::{json, Value};
+
+/// The check Health's toolbar number counts.
+const NOT_FOUND: &str = "notFound";
+
+/// The toolbar's Health number and its change notice.
+pub(crate) struct HealthCount {
+    index: Arc<SearchIndex>,
+    results: Arc<HealthResults>,
+    /// The listener now on the results (the one [`HealthCount::follow`] added).
+    following: Mutex<Option<Callback>>,
+}
+
+impl HealthCount {
+    pub(crate) fn new(index: Arc<SearchIndex>, results: Arc<HealthResults>) -> Arc<Self> {
+        Arc::new(Self {
+            index,
+            results,
+            following: Mutex::new(None),
+        })
+    }
+
+    /// `health.broken_count()`: the open profile's bindings whose output isn't found.
+    pub(crate) fn count(&self) -> i32 {
+        let open: Vec<Arc<SearchRow>> = self
+            .index
+            .rows()
+            .iter()
+            .filter(|row| row.source == "open")
+            .cloned()
+            .collect();
+        let counts = self.results.counts(&open);
+        i32::try_from(counts.get(NOT_FOUND).copied().unwrap_or(0)).unwrap_or(i32::MAX)
+    }
+
+    /// `health.on_changed(self._healthPoked.emit)`: each change of the results queues `emit`
+    /// (`healthChanged`) to the main thread, in order. Following again replaces the earlier
+    /// `emit`, so a change is told once.
+    pub(crate) fn follow(&self, main: Arc<dyn MainThread>, emit: Callback) {
+        let callback: Callback = Arc::new(move || {
+            let emit = Arc::clone(&emit);
+            main.post(Box::new(move || emit()));
+        });
+        let mut following = lock(&self.following);
+        if let Some(old) = following.replace(Arc::clone(&callback)) {
+            self.results.remove_listener(&old);
+        }
+        self.results.on_changed(&callback);
+    }
+}
+
+static PROGRAM_HEALTH: OnceLock<Arc<HealthCount>> = OnceLock::new();
+
+/// Keeps the program's Health count (once); `search_health::install` calls it.
+pub(crate) fn set_program_health(count: Arc<HealthCount>) {
+    // A test's count is never the process's: other tests read `program_health()` for none.
+    #[cfg(not(test))]
+    let _ = PROGRAM_HEALTH.set(count);
+    #[cfg(test)]
+    drop(count);
+}
+
+/// The program's Health count; `None` before the program's Search and Health are installed.
+pub(crate) fn program_health() -> Option<Arc<HealthCount>> {
+    PROGRAM_HEALTH.get().cloned()
+}
+
+/// One binding output that can't be sent (a dictionary of `output.cant_send_bindings`).
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct CantSendBinding {
+    pub device_guid: String,
+    pub device_name: String,
+    /// `InputType.to_string`: "axis", "button", "hat", "key" ...
+    pub input_type: String,
+    pub input_id: Value,
+    pub input_label: String,
+    pub mode: String,
+    /// The tooltip: why it can't be sent.
+    pub text: String,
+}
+
+impl CantSendBinding {
+    /// The dictionary the main window's load notice reads.
+    pub(crate) fn to_value(&self) -> Value {
+        json!({
+            "device_guid": self.device_guid,
+            "device_name": self.device_name,
+            "input_type": self.input_type,
+            "input_id": self.input_id,
+            "input_label": self.input_label,
+            "mode": self.mode,
+            "text": self.text,
+        })
+    }
+
+    /// What the module cards read.
+    pub(crate) fn to_card(&self) -> CantSend {
+        CantSend {
+            device_guid: self.device_guid.clone(),
+            input_label: self.input_label.clone(),
+            mode: self.mode.clone(),
+            text: self.text.clone(),
+        }
+    }
+}
+
+/// `output.cant_send_bindings(profile)`: every use that sends an output and has a reason it
+/// can't, in the walk's order.
+pub(crate) fn cant_send_bindings(
+    profile: &Profile,
+    facts: &dyn UsageFacts,
+) -> Vec<CantSendBinding> {
+    iter_usages(profile, facts)
+        .into_iter()
+        .filter(|r| r.usage.role == "sends-output" && !r.usage.why.is_empty())
+        .map(|r| {
+            let use_ = r.usage;
+            CantSendBinding {
+                // `_usage_device_name`: Gremlin's name for the device.
+                device_name: facts.device_name(&use_.device_guid),
+                device_guid: use_.device_guid,
+                input_type: type_name(use_.input_type),
+                input_id: use_.input_id.to_value(),
+                input_label: use_.input_label,
+                mode: use_.mode,
+                text: use_.why,
+            }
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests;
