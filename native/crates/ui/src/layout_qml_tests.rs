@@ -82,7 +82,9 @@ STUB
     }
     function run() {
         try {
-            row.forceLayout()
+            // No forceLayout() in JS (Qt 6.11): a Layout arranges its children when it is
+            // completed and again on every geometry change, so by the root's onCompleted
+            // (children complete first) the rows are laid out at the item's width.
             var n = null
             for (var i = 0; i < row.children.length; ++i) {
                 if (row.children[i].objectName === "tLockedNote")
@@ -150,7 +152,9 @@ STUB
     function run() {
         try {
             var row = _footerRow
-            row.forceLayout()
+            // No forceLayout() in JS (Qt 6.11): a Layout arranges its children when it is
+            // completed and again on every geometry change, so by the root's onCompleted
+            // (children complete first) the rows are laid out at the item's width.
             var out = []
             for (var i = 0; i < row.children.length; ++i) {
                 var c = row.children[i]
