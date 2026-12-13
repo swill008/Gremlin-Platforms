@@ -186,31 +186,70 @@ def test_every_program_file_is_on_a_map_page() -> None:
         raise AssertionError("\n".join(lines))
 
 
-_MAP_FILE_NAME = re.compile(r"\.(?:py|rs|qml|js)$")
+# The program's own folders and top-level files. A path in a Files section
+# that starts with one of these must exist, even when the folder is gone
+# (`gremlin/`, `joystick_gremlin.py`, `input_tester.py` went at the J3 gate).
+_PROGRAM_TOPS = {
+    "gremlin", "gremlin_ctl", "qml", "theme", "action_plugins", "dill",
+    "vigem", "vjoy", "native", "joystick_gremlin.py", "input_tester.py",
+}
+# How the pages mark a path as history: one of these words in the same
+# table cell or bullet lead as the path, or within 120 characters after it
+# (`gremlin/ui/hidhide.py` (removed 2026-12-11, H9)), or the path struck
+# through (~~`path`~~).
+_HISTORY_WORD = re.compile(
+    r"\b(?:deleted|removed|gone|no longer exists?)\b", re.IGNORECASE)
+_HISTORY_REACH = 120
+# A real file name or a folder; `gremlin/osc_output.send` is a code name.
+_FILE_OR_FOLDER = re.compile(r"(?:\.(?:py|pyi|rs|qml|js|toml|md|json|dll|spec)|/)$")
+
+
+def _path_is_history(text: str, start: int, end: int) -> bool:
+    """True when the page marks the path at text[start:end] as history."""
+    if text[max(0, start - 3):start].endswith("~~") or text[end + 1:end + 3] == "~~":
+        return True
+    line_start = text.rfind("\n", 0, start) + 1
+    line_end = text.find("\n", end)
+    line_end = len(text) if line_end < 0 else line_end
+    # The cell the path sits in (table row) or the whole bullet line.
+    cell_start = max(line_start, text.rfind("|", 0, start) + 1)
+    cell_end = text.find("|", end, line_end)
+    cell_end = line_end if cell_end < 0 else cell_end
+    if _HISTORY_WORD.search(text[cell_start:cell_end]):
+        return True
+    return bool(_HISTORY_WORD.search(text[end:end + _HISTORY_REACH]))
 
 
 def test_every_path_a_files_section_names_exists() -> None:
-    """The other direction: a line for a deleted or moved file is stale."""
+    """The other direction: a path for a deleted or moved file is stale.
+
+    Every backticked repo path in a Files section (bullet lines, table
+    cells, and paths inside descriptions) whose top folder is a program
+    folder (`_PROGRAM_TOPS`, which includes folders that no longer exist)
+    must exist on disk, unless the page marks it as history: the words
+    deleted / removed / gone in the same cell or within `_HISTORY_REACH`
+    characters after it, or the path struck through. Patterns (`*`),
+    placeholders (`<name>`), names with spaces and short forms such as
+    `ui/util.py` (first folder not a program folder) are skipped."""
     text = _files_sections()
-    gone = []
-    # The file entries: lines that start with a backticked path. A line that
-    # says the file was removed names it on purpose.
-    for line in text.splitlines():
-        lead = re.match(r"^- `([^`\n]+)`", line)
-        if lead is None or "removed" in line:
+    gone: dict[str, int] = {}
+    for found in _TICKED.finditer(text):
+        token = found.group(1).strip()
+        if "*" in token or "<" in token or " " in token:
             continue
-        token = lead.group(1).strip()
-        if "/" not in token or "*" in token or " " in token:
+        if not _PATHLIKE.match(token) or not _FILE_OR_FOLDER.search(token):
             continue
-        if not _PATHLIKE.match(token) or not _MAP_FILE_NAME.search(token):
+        if token.split("/")[0] not in _PROGRAM_TOPS:
             continue
-        if not (_ROOT / token).exists():
-            gone.append(token)
-    # Only full repo paths are checked: a name with a folder that is not a
-    # repo top-level folder is a short form (`ui/util.py`) and is skipped.
-    tops = {p.name for p in _ROOT.iterdir() if p.is_dir()}
-    gone = [g for g in gone if g.split("/")[0] in tops]
-    assert not gone, "Named in a Files section but not on disk:\n" + "\n".join(gone)
+        if (_ROOT / token).exists():
+            continue
+        if _path_is_history(text, found.start(), found.end()):
+            continue
+        gone[token] = gone.get(token, 0) + 1
+    assert not gone, (
+        f"{len(gone)} paths named in a Files section are not on disk and not "
+        "marked deleted/removed/gone:\n"
+        + "\n".join(f"{p} ({n}x)" for p, n in sorted(gone.items())))
 
 
 def test_a_trivial_module_file_is_recognised(tmp_path: Path) -> None:
