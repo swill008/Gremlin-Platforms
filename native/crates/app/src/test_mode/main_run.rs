@@ -33,10 +33,7 @@ pub(crate) trait RunEvents: Send + Sync {
     /// stopped, is now `name`. Main thread.
     fn on_mode_changed(&self, name: &str);
     /// `Backend.run_profile(path)`: a Load Profile action handed to the main window. Main
-    /// thread. Not called yet: the engine opens the file itself until question 10 is
-    /// answered (the seam is `Engine::load_requested`).
-    // TEMP (TMP-760): removed at question 10's answer (called from load_requested, or dropped)
-    #[allow(dead_code, reason = "called once question 10 is answered (TMP-760)")]
+    /// thread. Called by `Engine::load_requested` when the events are set (port question 10, answered a: through the window; spec 04 row 104).
     fn run_profile(&self, path: &str);
     /// `mode_manager.flush_last_modes`: the last mode kept in memory during the Run is
     /// saved. Called directly (not posted) on the input thread at the end of a Stop that

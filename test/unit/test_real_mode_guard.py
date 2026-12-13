@@ -63,6 +63,7 @@ _GUARDED = {
     "ui/src/system_tray.rs": 1,  # the real tray icon (moved from system_tray_python.rs, J3-OWN)
     "input_tester/src/qt_model.rs": 2,  # Input Tester clipboard, open a folder
     "app/src/main_window.rs": 1,  # open a folder in the file manager
+    "app/src/hook_host.rs": 1,  # RealHooks::new (HOOK-B)
 }
 
 
@@ -139,3 +140,24 @@ def test_the_known_real_ports_keep_their_guard() -> None:
         if found < least:
             short[rel] = (found, least)
     assert not short, f"real ports lost their guard (found, wanted): {short}"
+
+
+def test_real_hooks_are_made_only_by_the_host_and_the_program_install() -> None:
+    """HOOK-B: `RealHooks::new` may be named only in hook_host.rs (its owner) and the
+    program's install (shell/program.rs); never in a test file."""
+    # The owner's own tests name it only to check that it refuses.
+    allowed = {
+        "app/src/hook_host.rs",
+        "app/src/hook_host/tests.rs",
+        "app/src/shell/program.rs",
+    }
+    bad = [
+        f"{_rel(p)}:{n}"
+        for p in _rust_files()
+        if _rel(p) not in allowed
+        for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if re.search(r"\bRealHooks::new\b", line)
+    ]
+    assert not bad, "RealHooks::new outside the owner and the install: " + ", ".join(bad)
+    owner = (_CRATES / "app" / "src" / "hook_host" / "tests.rs").read_text(encoding="utf-8")
+    assert "RealHooks::new().is_none()" in owner, "the refusal test is gone"

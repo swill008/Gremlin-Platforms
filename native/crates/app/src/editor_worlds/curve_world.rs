@@ -15,26 +15,26 @@ use gremlin_ui::action_editor_backend::Record;
 use gremlin_ui::action_editor_host::Handle;
 use gremlin_ui::profile_qml::{with_open, ProfilePort};
 
-use super::feed::EventFeed;
 use super::objects::EditorObjects;
+use crate::program_bus::{Guard, Kind, ProgramBus};
 
 /// The live feeds of the open Response Curve editors.
 pub(crate) struct AppCurveWorld {
     profile: Arc<dyn ProfilePort>,
-    feed: Arc<EventFeed>,
+    bus: Arc<ProgramBus>,
     objects: Arc<dyn EditorObjects>,
-    feeds: Mutex<HashMap<Handle, u64>>,
+    feeds: Mutex<HashMap<Handle, Guard>>,
 }
 
 impl AppCurveWorld {
     pub(crate) fn new(
         profile: Arc<dyn ProfilePort>,
-        feed: Arc<EventFeed>,
+        bus: Arc<ProgramBus>,
         objects: Arc<dyn EditorObjects>,
     ) -> Self {
         Self {
             profile,
-            feed,
+            bus,
             objects,
             feeds: Mutex::new(HashMap::new()),
         }
@@ -77,33 +77,31 @@ impl CurveWorld for AppCurveWorld {
         };
         let handle = record.handle;
         let objects = Arc::clone(&self.objects);
-        let id = self.feed.subscribe(Arc::new(move |event| {
-            if let Some(value) = axis_value(event, &device, number) {
-                // Emitted on the input path's thread: queued to the main-thread editor.
-                let objects = Arc::clone(&objects);
-                let at = Arc::clone(&objects);
-                at.post(Box::new(move || objects.live_value(handle, value)));
-            }
-        }));
-        if let Some(old) = self
-            .feeds
+        let guard = self.bus.connect_kind(
+            Kind::Joystick,
+            Arc::new(move |event| {
+                if let Some(value) = axis_value(event, &device, number) {
+                    // Emitted on the input path's thread: queued to the main-thread editor.
+                    let objects = Arc::clone(&objects);
+                    let at = Arc::clone(&objects);
+                    at.post(Box::new(move || objects.live_value(handle, value)));
+                }
+            }),
+        );
+        // A replaced feed disconnects as its guard drops.
+        self.feeds
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .insert(handle, id)
-        {
-            self.feed.unsubscribe(old);
-        }
+            .insert(handle, guard);
     }
 
     fn disconnect_feed(&self, handle: Handle) {
-        let id = self
+        // Its guard drops here: the feed disconnects.
+        let _ = self
             .feeds
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .remove(&handle);
-        if let Some(id) = id {
-            self.feed.unsubscribe(id);
-        }
     }
 }
 

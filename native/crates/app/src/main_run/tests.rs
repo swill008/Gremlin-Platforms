@@ -320,28 +320,28 @@ fn axis(value: f64) -> Event {
 #[test]
 fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
     let w = World::new("feed");
-    let bus = w.engine.listen_bus();
-    bus.joystick(&axis(0.0));
+    let bus = w.engine.program_bus();
+    bus.emit_joystick(&axis(0.0));
     assert!(
         lock(&w.window.highlighted).is_empty(),
         "queued, not run on the engine's thread"
     );
-    bus.joystick(&axis(0.1));
-    bus.joystick(&axis(0.5));
-    bus.joystick(&axis(0.6));
-    bus.joystick(&Event::new(
+    bus.emit_joystick(&axis(0.1));
+    bus.emit_joystick(&axis(0.5));
+    bus.emit_joystick(&axis(0.6));
+    bus.emit_joystick(&Event::new(
         InputType::JoystickButton,
         InputId::Index(2),
         "{11111111-2222-3333-4444-555555555555}",
         InputValue::Button(true),
     ));
-    bus.joystick(&Event::new(
+    bus.emit_joystick(&Event::new(
         InputType::JoystickHat,
         InputId::Index(1),
         "{11111111-2222-3333-4444-555555555555}",
         InputValue::Hat(HatDirection::Center),
     ));
-    bus.joystick(&Event::new(
+    bus.emit_joystick(&Event::new(
         InputType::JoystickHat,
         InputId::Index(1),
         "{11111111-2222-3333-4444-555555555555}",
@@ -357,8 +357,8 @@ fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
     );
     // Quiet for over 5 s: the axis is seen anew (not significant), then moves count again.
     w.clock.step(Duration::from_secs(6));
-    bus.joystick(&axis(-0.9));
-    bus.joystick(&axis(0.0));
+    bus.emit_joystick(&axis(-0.9));
+    bus.emit_joystick(&axis(0.0));
     w.engine.main_thread().run_pending();
     let verdicts: Vec<bool> = lock(&w.window.highlighted)
         .iter()
@@ -417,4 +417,18 @@ fn a_backend_not_installed_yet_drops_the_call() {
     let at = BackendAt::default();
     at.call("on_run_stopped", &json!([]));
     at.joystick(&axis(0.0));
+}
+
+/// A Load Profile action handed to the window reaches the Backend's own `run_profile` (Stop,
+/// open, Run: the window's Load) with the path as its one argument, on the main thread.
+#[test]
+fn the_window_events_hand_a_load_profile_to_the_backends_run_profile() {
+    let w = World::new("loadprofile");
+    let events = WindowEvents {
+        window: Arc::clone(&w.window) as _,
+        waits: Arc::clone(&w.waits),
+        notices: Arc::clone(&w.notices),
+    };
+    events.run_profile("C:/profiles/other.xml");
+    assert_eq!(w.heard(), [r#"run_profile ["C:/profiles/other.xml"]"#]);
 }

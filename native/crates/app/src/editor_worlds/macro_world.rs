@@ -27,9 +27,9 @@ use gremlin_ui::action_editor_backend::macro_tag::{MacroTag, MacroWorld};
 use gremlin_ui::action_editor_backend::rest_world::IdFields;
 use gremlin_ui::action_editor_host::Handle;
 
-use super::feed::{EventFeed, EventSink};
 use super::objects::EditorObjects;
 use crate::editor_world::OutputClaims;
+use crate::program_bus::{EventSink, Guard, Kind, ProgramBus};
 
 /// Takes an OSC message the recorder hears: (uid, "button" or "axis", the value).
 pub(crate) type OscSink = Arc<dyn Fn(&str, &str, Value) + Send + Sync>;
@@ -40,15 +40,10 @@ pub(crate) trait OscRecording: Send + Sync {
     fn remove(&self, id: u64);
 }
 
-/// What the recorder needs that has no owner in the app yet (the switch passes it): the
-/// keyboard, mouse and virtual-button event feeds, the shared mouse hook and the input
-/// highlighting.
+/// What the recorder needs besides the program's bus (the switch passes it): the shared mouse
+/// hook and the input highlighting (`hook_host::ProgramRecorderHooks`, over the one host and
+/// the one set of holds).
 pub(crate) trait RecorderHooks: Send + Sync {
-    /// Starts feeding the `kind` events ("keyboard", "mouse", "virtual") to `sink`; None:
-    /// this program has no such feed.
-    fn listen(&self, kind: &str, sink: EventSink) -> Option<u64>;
-    /// Ends a feed started by [`listen`](Self::listen).
-    fn stop(&self, kind: &str, id: u64);
     /// `MouseHook().acquire()` / `release()`.
     fn mouse_hook(&self, acquire: bool);
     /// `shared_state.hold_input_highlighting` / `release_input_highlighting`.
@@ -66,18 +61,9 @@ pub(crate) struct MacroSources {
     pub(crate) config: Arc<dyn ConfigOwner>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) objects: Arc<dyn EditorObjects>,
-    pub(crate) feed: Arc<EventFeed>,
+    pub(crate) bus: Arc<ProgramBus>,
     pub(crate) osc_recording: Arc<dyn OscRecording>,
     pub(crate) hooks: Arc<dyn RecorderHooks>,
-}
-
-/// Where an editor's listeners are, to take them out again.
-#[derive(Clone, Copy)]
-enum Listening {
-    /// The engine's feed.
-    Feed(u64),
-    /// The program's hook feed.
-    Hook(u64),
 }
 
 /// Macro's world over the program.
@@ -85,7 +71,7 @@ pub(crate) struct AppMacroWorld {
     src: MacroSources,
     tag: OnceLock<Weak<MacroTag>>,
     holders: AtomicU64,
-    listening: Mutex<HashMap<(Handle, String), Listening>>,
+    listening: Mutex<HashMap<(Handle, String), Guard>>,
     osc_ids: Mutex<HashMap<Handle, u64>>,
 }
 
@@ -328,12 +314,8 @@ impl MacroWorld for AppMacroWorld {
         let key = (handle, kind.to_owned());
         if !connect {
             // A disconnect that finds nothing is ignored (Python's `RuntimeError`).
-            let found = lock(&self.listening).remove(&key);
-            match found {
-                Some(Listening::Feed(id)) => self.src.feed.unsubscribe(id),
-                Some(Listening::Hook(id)) => self.src.hooks.stop(kind, id),
-                None => {}
-            }
+            // The guard drops here: the editor stops hearing that stream.
+            let _ = lock(&self.listening).remove(&key);
             return;
         }
         let tag = self.tag.get().cloned();
@@ -342,14 +324,13 @@ impl MacroWorld for AppMacroWorld {
                 tag.queue_event(handle, plain_event(event));
             }
         });
-        let started = if kind == "joystick" {
-            Some(Listening::Feed(self.src.feed.subscribe(sink)))
-        } else {
-            self.src.hooks.listen(kind, sink).map(Listening::Hook)
-        };
-        match started {
-            Some(listening) => {
-                lock(&self.listening).insert(key, listening);
+        // The recorder hears the joystick, keyboard and mouse streams; the virtual-button
+        // stream is Run's, so the recorder has no feed for it.
+        match Kind::from_name(kind).filter(|k| *k != Kind::Virtual) {
+            Some(stream) => {
+                let guard = self.src.bus.connect_kind(stream, sink);
+                // A listener asked for twice replaces the first (its guard drops).
+                lock(&self.listening).insert(key, guard);
             }
             None => ::log::warn!(target: "system", "Macro Record: no {kind} input feed"),
         }
