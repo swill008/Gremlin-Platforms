@@ -180,14 +180,10 @@ pub fn undo_delete_mode(port: &dyn ProfilePort, memo: &DeletedMode) -> Result<Ve
 const CHANGED: Out = Out::Signal("modesChanged");
 
 /// While a Run goes the mode slots do nothing and say nothing (04 S49,
-/// D-04-NO-MODE-EDITS-RUNNING): the model refuses every edit at its one owner, and the window
+/// D-04-NO-PROFILE-EDITS-RUNNING): the model refuses every edit at its one owner, and the window
 /// greys the controls out; the program's existing log line is the only trace.
 fn refused(port: &dyn ProfilePort) -> bool {
-    let locked = with_open(port, |m| m.edits_locked()).unwrap_or(false);
-    if locked {
-        log::info!(target: "system", "{}", gremlin_core::profile_model::EDIT_REFUSED_TEXT);
-    }
-    locked
+    with_open(port, |m| m.refuse_edit()).unwrap_or(false)
 }
 
 /// `ModeHierarchyModel`: Manage Modes and Change Mode's mode questions. Every answer reads

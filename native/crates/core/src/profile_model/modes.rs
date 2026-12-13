@@ -157,13 +157,12 @@ impl ProfileModel {
             .any(|m| m.name != ignore && fold(&clean_mode_name(&m.name)) == fold(&text))
     }
 
-    /// Mode edits are refused while a Run is going (04 S49, D-04-NO-MODE-EDITS-RUNNING,
+    /// Mode edits are refused while a Run is going (04 S49, D-04-NO-PROFILE-EDITS-RUNNING,
     /// user 2026-12-13): this is the one place every path that changes modes passes (Manage
     /// Modes, Undo Delete Mode, History Restore, Device Pack Import and Undo Import, scripts
     /// and the control API). Switching modes is not an edit and is not asked here.
     fn refuse_while_running(&self) -> Result<()> {
-        if self.edits_locked() {
-            log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
+        if self.refuse_edit() {
             return Err(error(EDIT_REFUSED_TEXT));
         }
         Ok(())

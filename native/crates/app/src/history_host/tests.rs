@@ -821,6 +821,51 @@ fn restoring_an_input_leaves_what_python_leaves() {
     }
 }
 
+/// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): while a Run goes, History Restore of an input puts
+/// nothing back and says nothing; after Stop it works.
+#[test]
+fn restoring_an_input_does_nothing_while_a_run_goes() {
+    let doc = golden();
+    let r = rig("input-locked");
+    let dir = r.w.dir.0.clone();
+    let profile = dir.join("p.xml");
+    std::fs::write(&profile, doc["inputsSetup"]["start"].as_str().unwrap()).unwrap();
+    r.w.host.load(&profile).unwrap();
+    r.w.host.set_profile_path(Some(profile.clone()));
+    let case = doc["inputs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["result"][0].as_bool() == Some(true) && c["subject"]["profile"] == "{PROFILE}")
+        .expect("a case that puts an input back");
+    let mut subject = case["subject"].clone();
+    subject["profile"] = json!(profile.to_string_lossy().into_owned());
+    let side = if case["side"].as_object().is_some_and(|o| !o.is_empty()) {
+        Some(doc["inputsSetup"]["snapshot"].as_object().unwrap().clone())
+    } else {
+        None
+    };
+    let entry = entry_of(&json!({"subject": subject}));
+    let running = Arc::new(AtomicBool::new(true));
+    let flag = Arc::clone(&running);
+    *r.w.env.run_going.lock().unwrap() = Some(Arc::new(move || flag.load(Ordering::SeqCst)));
+    let before = r.w.host.with_open(|m| m.xml_text());
+    r.heard.lock().unwrap().clear();
+    assert_eq!(
+        r.host.restore_input(&entry, side.as_ref()),
+        (false, String::new())
+    );
+    assert_eq!(
+        r.w.host.with_open(|m| m.xml_text()),
+        before,
+        "nothing put back"
+    );
+    assert!(r.heard.lock().unwrap().is_empty(), "nothing announced");
+    running.store(false, Ordering::SeqCst);
+    let (ok, _) = r.host.restore_input(&entry, side.as_ref());
+    assert!(ok, "after Stop it is put back");
+}
+
 // ---- the Device Library --------------------------------------------------------------------------
 
 #[test]

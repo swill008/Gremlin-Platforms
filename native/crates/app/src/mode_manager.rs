@@ -13,7 +13,7 @@
 //!   matched with `same_path`): kept in memory while a Run goes ([`ModeManager::note_mode`]:
 //!   only a mode that is not temporary) and saved at Run stop and quit ([`ModeManager::flush`]).
 //! - A rename or delete of a mode, which only happens while stopped (modes are not edited
-//!   while a Run is going, 04 S49, D-04-NO-MODE-EDITS-RUNNING), rewrites the stored last mode
+//!   while a Run is going, 04 S49, D-04-NO-PROFILE-EDITS-RUNNING), rewrites the stored last mode
 //!   ([`ModeManager::rename_stored`], [`ModeManager::drop_stored`]); the window's mode follows
 //!   ([`ModeManager::follow_editor`]).
 

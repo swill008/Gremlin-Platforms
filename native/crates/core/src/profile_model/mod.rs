@@ -428,7 +428,7 @@ pub struct ProfileModel {
     clash_logged: HashSet<String>,
     new_id: IdSource,
     other_unsaved: Option<DirtyCheck>,
-    /// A Run is going: the profile is not edited (04 S49, D-04-NO-MODE-EDITS-RUNNING).
+    /// A Run is going: the profile is not edited (04 S49, D-04-NO-PROFILE-EDITS-RUNNING).
     edit_lock: Option<DirtyCheck>,
     rules: Option<Arc<ActionRules>>,
     osc: Option<OscLookup>,
@@ -877,10 +877,11 @@ impl ProfileModel {
         self.other_unsaved = check;
     }
 
-    /// THE one check "profile edits are locked while a Run is going" (`edits_locked`): it tells
-    /// whether a Run is going. Today the mode edits (add, rename, delete, change parent, Undo
-    /// Delete Mode) read it and refuse with [`EDIT_REFUSED_TEXT`]; other profile edits can read
-    /// the same check. The program binds it to the Run in `ProfileHost`.
+    /// The profile's end of THE one edit lock (04 S49, D-04-NO-PROFILE-EDITS-RUNNING): the
+    /// program's own `editing_locked` (Python `binding_summary.editing_locked`, owned by
+    /// `ProfileHost`), handed over by `ProfileHost::bind`; this is the same lock, not a second
+    /// one. The edit surfaces read it through [`refuse_edit`](Self::refuse_edit): a binding's
+    /// edits, an action's edits and the action tree, the modes, the scripts.
     pub fn set_edit_lock(&mut self, locked: Option<Box<dyn Fn() -> bool + Send>>) {
         self.edit_lock = locked;
     }
@@ -888,6 +889,23 @@ impl ProfileModel {
     /// A Run is going, so profile edits are refused (see [`set_edit_lock`](Self::set_edit_lock)).
     pub fn edits_locked(&self) -> bool {
         self.edit_lock.as_ref().is_some_and(|locked| locked())
+    }
+
+    /// The guard every edit surface passes (04 S49): true while a Run is going, with the
+    /// program's existing log line and nothing else (no new message text anywhere); the
+    /// edit then does nothing.
+    pub fn refuse_edit(&self) -> bool {
+        if !self.edits_locked() {
+            return false;
+        }
+        log::info!(target: "system", "{EDIT_REFUSED_TEXT}");
+        true
+    }
+
+    /// The refusal as an error, for the edits that answer a `Result` (shown nowhere; the
+    /// callers log it).
+    pub(crate) fn refused_error() -> GremlinError {
+        profile_error(EDIT_REFUSED_TEXT)
     }
 
     /// Options > Action > Macro > Default delay, written while the profile follows it.
@@ -1288,6 +1306,9 @@ impl ProfileModel {
 
     /// The user's name for an input (05 Q15).
     pub fn set_action_name(&mut self, key: &InputKey, name: &str) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1300,6 +1321,9 @@ impl ProfileModel {
     /// Python `InputItem.add_item_binding`: a new binding with a new Root, the input's own
     /// type as behaviour. Returns the root's id.
     pub fn add_binding(&mut self, key: &InputKey) -> String {
+        if self.refuse_edit() {
+            return String::new();
+        }
         self.get_or_create_input(key);
         let id = (self.new_id)();
         self.doc.library.push(actions::new_root(&id));
@@ -1319,6 +1343,9 @@ impl ProfileModel {
     /// Python `InputItem.remove_item_binding`. Its actions stay in the library (Undo) but
     /// are no longer saved.
     pub fn remove_binding(&mut self, key: &InputKey, index: usize) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1337,6 +1364,9 @@ impl ProfileModel {
     /// Puts a binding back at `index` (clamped to the end; Python `sequences.insert(min(index,
     /// len), binding)`, the undo of [`remove_binding`](Self::remove_binding), `binding_edit`).
     pub fn insert_binding(&mut self, key: &InputKey, index: usize, binding: Binding) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1355,6 +1385,9 @@ impl ProfileModel {
         index: usize,
         behavior: InputType,
     ) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let input = self
             .input_mut(key)
             .ok_or_else(|| profile_error(format!("No input {}", key.descriptor())))?;
@@ -1392,6 +1425,9 @@ impl ProfileModel {
         index: usize,
         button: Element,
     ) -> Result<()> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let binding = self
             .input_mut(key)
             .and_then(|i| i.bindings.get_mut(index))
@@ -1676,6 +1712,9 @@ impl ProfileModel {
         id: &str,
         change: impl FnOnce(&mut Element) -> T,
     ) -> Option<T> {
+        if self.refuse_edit() {
+            return None;
+        }
         let action = self
             .doc
             .library
@@ -1693,6 +1732,9 @@ impl ProfileModel {
         edits: u64,
         change: impl FnOnce(&mut Element) -> T,
     ) -> Option<T> {
+        if self.refuse_edit() {
+            return None;
+        }
         let action = self
             .doc
             .library
@@ -1833,6 +1875,9 @@ impl ProfileModel {
         selector: &str,
         change: impl FnOnce(&mut Element) -> Result<T>,
     ) -> Result<T> {
+        if self.refuse_edit() {
+            return Err(Self::refused_error());
+        }
         let action = self
             .doc
             .library

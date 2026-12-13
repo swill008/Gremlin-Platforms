@@ -15,7 +15,8 @@ pub struct FakePort {
     pub profile: Mutex<Option<ProfileModel>>,
     pub log: Mutex<Vec<String>>,
     pub sent: Mutex<Vec<Notice>>,
-    pub locked: Mutex<bool>,
+    /// A Run is going: the port's lock and, the same object, the open profile's own.
+    pub locked: Arc<Mutex<bool>>,
     pub running: Mutex<bool>,
     pub options_delay: f64,
     pub vjoy: Vec<(i64, Vec<i64>)>,
@@ -23,11 +24,19 @@ pub struct FakePort {
 
 impl FakePort {
     pub fn new(profile: Option<ProfileModel>) -> Self {
+        let locked = Arc::new(Mutex::new(false));
+        let mut profile = profile;
+        if let Some(model) = profile.as_mut() {
+            let lock = Arc::clone(&locked);
+            model.set_edit_lock(Some(Box::new(move || {
+                *lock.lock().unwrap_or_else(|e| e.into_inner())
+            })));
+        }
         Self {
             profile: Mutex::new(profile),
             log: Mutex::new(Vec::new()),
             sent: Mutex::new(Vec::new()),
-            locked: Mutex::new(false),
+            locked,
             running: Mutex::new(false),
             options_delay: 0.05,
             vjoy: Vec::new(),

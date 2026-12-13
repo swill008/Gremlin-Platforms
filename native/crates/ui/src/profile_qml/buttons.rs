@@ -10,7 +10,7 @@ use gremlin_core::event::{AxisButtonDirection, HatDirection};
 use gremlin_core::profile_xml::{py_float, Element, Node};
 
 use super::bindings::BindingAt;
-use super::{with_open, Out, ProfilePort, SlotError};
+use super::{edit_refused, with_open, Out, ProfilePort, SlotError};
 
 /// The hat directions in the order of the models' properties (`hatNorth` ...
 /// `hatNorthWest`).
@@ -110,6 +110,9 @@ impl VirtualButton {
         port: &dyn ProfilePort,
         change: impl FnOnce(&mut Element) -> bool,
     ) -> Result<bool, SlotError> {
+        if edit_refused(port) {
+            return Ok(false);
+        }
         let Some(result) = with_open(port, |m| {
             let Some(mut button) = self.at.virtual_button(m) else {
                 return Ok(false);

@@ -685,6 +685,77 @@ fn edits_are_refused_while_the_profile_runs() {
     assert_eq!(port.xml(), before);
 }
 
+/// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING): the Startup Mode does nothing while a Run goes,
+/// with no signal and no text; after Stop it works.
+#[test]
+fn startup_mode_is_refused_while_the_profile_runs() {
+    let port = FakePort::with_file("actions_all.xml");
+    let startup = StartupModes::new(&port);
+    let other = startup
+        .names()
+        .iter()
+        .position(|n| *n != "Last Active" && n != "Default")
+        .or_else(|| startup.names().iter().position(|n| n != "Last Active"))
+        .expect("a mode");
+    let was = startup.current_index(&port);
+    *port.locked.lock().unwrap() = true;
+    let before = port.xml();
+    assert_eq!(
+        startup
+            .set_current_index(&port, i32::try_from(other).unwrap())
+            .expect("refused"),
+        Vec::new()
+    );
+    assert_eq!(startup.current_index(&port), was);
+    assert_eq!(port.xml(), before);
+    *port.locked.lock().unwrap() = false;
+    if i32::try_from(other).unwrap() != was {
+        assert!(!startup
+            .set_current_index(&port, i32::try_from(other).unwrap())
+            .expect("allowed")
+            .is_empty());
+    }
+}
+
+/// 04 S49: a virtual button's limits and an action appended to a binding's tree do nothing
+/// while a Run goes (Python's `append_action` was one of the six `_edit_refused` places).
+#[test]
+fn a_virtual_button_and_the_tree_are_refused_while_the_profile_runs() {
+    use super::action_tree::BindingTree;
+    let port = FakePort::with_file("actions_all.xml");
+    let axis_key = key(InputType::JoystickAxis, 1);
+    let root = with_open(&port, |m| {
+        m.input(&axis_key).expect("input").bindings[0]
+            .root_action
+            .clone()
+    })
+    .expect("profile");
+    let at = BindingAt {
+        item: ItemRef::Input(axis_key),
+        root,
+    };
+    ItemBinding::new(at.clone(), None)
+        .set_behavior(&port, "button")
+        .expect("treat as button");
+    let vb = VirtualButton::new(at.clone());
+    let tree = BindingTree::new(&port, at.clone());
+    let spare = with_open(&port, |m| m.create_root()).expect("profile");
+    *port.locked.lock().unwrap() = true;
+    let before = port.xml();
+    assert_eq!(
+        vb.set_lower_limit(&port, 0.25).expect("refused"),
+        Vec::new()
+    );
+    tree.insert_action(&port, 0, &spare, "children")
+        .expect("refused");
+    assert_eq!(port.xml(), before);
+    *port.locked.lock().unwrap() = false;
+    assert!(!vb.set_lower_limit(&port, 0.25).expect("allowed").is_empty());
+    tree.insert_action(&port, 0, &spare, "children")
+        .expect("allowed");
+    assert_ne!(port.xml(), before);
+}
+
 #[test]
 fn warnings_refresh_for_their_own_input_at_most_every_tenth_of_a_second() {
     let at = BindingAt {

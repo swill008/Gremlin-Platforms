@@ -1813,7 +1813,7 @@ fn run_undo(
     );
 }
 
-/// 04 S49, S47 (D-04-NO-MODE-EDITS-RUNNING): while a Run goes, an import that would add a mode
+/// 04 S49, S47 (D-04-NO-PROFILE-EDITS-RUNNING): while a Run goes, an import that would add a mode
 /// is refused and writes nothing, and Restore Import (which would delete the modes the import
 /// made) does nothing at all, not even the files; after Stop both work.
 #[test]
@@ -1859,8 +1859,8 @@ fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
         "an import that adds a mode is refused while running"
     );
     assert!(
-        out.error.contains(crate::profile_model::EDIT_REFUSED_TEXT),
-        "{}",
+        out.error.is_empty(),
+        "the window says nothing: {}",
         out.error
     );
     assert_eq!(profile.mode_names(), names_before);
@@ -1885,7 +1885,7 @@ fn an_import_and_a_restore_that_edit_modes_are_refused_while_a_run_goes() {
     running.store(true, Ordering::SeqCst);
     let refused = undo.undo_import(true, &store, &world, Some(("profile-1", &mut profile)));
     assert!(!refused.ok && !refused.ask);
-    assert_eq!(refused.error, crate::profile_model::EDIT_REFUSED_TEXT);
+    assert!(refused.error.is_empty(), "the window says nothing");
     assert!(undo.can_undo(), "the import can still be restored");
     assert!(profile.mode_exists("Combat"));
     assert_eq!(tree_files(&dir.0), files_imported, "not even the files");

@@ -10,7 +10,7 @@ use gremlin_core::notices::{Notice, Topic};
 use gremlin_core::profile_model::LAST_ACTIVE;
 use gremlin_core::references::{axis_long_name, IdKey};
 
-use super::{with_open, Out, ProfilePort, SlotError};
+use super::{edit_refused, with_open, Out, ProfilePort, SlotError};
 
 const SELECTION: Out = Out::Signal("selectionChanged");
 const SETTINGS: Out = Out::Signal("settingsChanged");
@@ -73,6 +73,10 @@ impl StartupModes {
             .and_then(|i| self.names.get(i))
             .ok_or_else(index_error)?
             .clone();
+        // Startup Mode is a profile edit: nothing changes while a Run is going (04 S49).
+        if edit_refused(port) {
+            return Ok(Vec::new());
+        }
         let changed = with_open(port, |m| {
             if m.settings().startup_mode == name {
                 return false;
