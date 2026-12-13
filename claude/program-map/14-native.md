@@ -1953,3 +1953,6 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 - Section 10 (known gaps): audit C-01, C-02, C-03, C-06, C-07 closed (page 09).
 - Section 11 (tests): see page 09 section 11 (four tests, written without cargo; each fails to compile or fails on the old code: no part for the step, no subscriber, `show_error` the default, no settings line).
 
+## F-SEARCH (2026-12-13; Spec: 01 S158, S162; matches Python)
+
+- The index Search and Health read has its Device Library source (TMP-90's last part, removed): `search_health::add_library_source` (`app/src/search_health.rs`) registers `search_index::library_source` as "Device Library" and reads it; `shell/program.rs` calls it right after the Library host is built (the Library needs the device names and owners, so it exists after the index). `LibraryHost::library_shared()` (`app/src/library_host.rs`, now holds `Arc<Library>`). Section 10: the TMP-90 gap is closed. Test: `rs:app::search_health::tests::the_search_index_finds_a_device_library_setups_bindings` (fails on the old code: no "library" rows).

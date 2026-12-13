@@ -114,7 +114,7 @@ pub struct StoreWorld<'a> {
 
 /// The Device Library's owner.
 pub struct LibraryHost {
-    library: Library,
+    library: Arc<Library>,
     profiles: Profiles,
     steps: Arc<Steps>,
     profile: Arc<ProfileHost>,
@@ -153,7 +153,7 @@ impl LibraryHost {
             });
         }
         Self {
-            library,
+            library: Arc::new(library),
             profiles,
             steps,
             profile,
@@ -163,13 +163,21 @@ impl LibraryHost {
     /// Tests: the Library with its own clock zone and keys.
     #[cfg(test)]
     pub fn with_library(mut self, f: impl FnOnce(Library) -> Library) -> Self {
-        self.library = f(self.library);
+        let library = Arc::try_unwrap(self.library)
+            .ok()
+            .expect("the Library is not shared yet");
+        self.library = Arc::new(f(library));
         self
     }
 
     /// The Library's list, setups and packs.
     pub fn library(&self) -> &Library {
         &self.library
+    }
+
+    /// The same Library, shared (the search index's Device Library source reads it).
+    pub fn library_shared(&self) -> Arc<Library> {
+        Arc::clone(&self.library)
     }
 
     /// The profiles a Library change edits (the open one in memory, the others on disk).
