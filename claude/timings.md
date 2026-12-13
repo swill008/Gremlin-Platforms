@@ -2506,3 +2506,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | DEL2-GEN: hook-off line in 4 generators, proc_tree in 2 generators + 2 tests, 2 stale guard exceptions removed; fu21-del2gen 3e5bad3cc | agent (Python tests, no cargo) | 3-10 min | 4 min | 08:28-08:32 |
 | 2026-12-13 | B9-MERGE: gatedel2 merged onto batch 8 (3 conflicts), TMP-990 test removed, guards 15 pass; fu21-b9 1f50786e5 | merge agent write-only | 2-9 min | 3 min | 08:31-08:34 |
 | 2026-12-13 | COMMENT-SWEEP: 39 files, hybrid/pyext/python.rs comments reworded; found live hybrid-only code left (facade.rs, Origin::Python/subscribe_bridge, config hooks); fu21-b9 11c8cb112 | agent write-only | 3-10 min | 1 min | 08:34-08:35 |
+| 2026-12-13 | Switch user test program b7 -> b8 (file.exit via control API, start b8_app on early_profile copy, tracing on); b7 ran 08:10-08:36 with tracing on, no freeze | lead step | ~1 min | 1 min | 08:36-08:37 |
