@@ -47,9 +47,6 @@ _HOOK_MODULE = "gremlin.windows_event_hook"
 _MAY_IMPORT_JOYSTICK_GREMLIN = {
     "make_runtime_order_expected.py",  # replays joystick_gremlin.main()
     "make_shell_expected.py",  # records joystick_gremlin's start-up helpers
-    "make_options_backend.py",  # calls joystick_gremlin.register_config_options()
-    "make_binding_edit_expected.py",  # start-up registration
-    "make_profile_model_edits.py",  # same
 }
 
 

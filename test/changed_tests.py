@@ -11,7 +11,7 @@ chosen when it:
 - is itself a changed test file;
 - imports a changed module, or imports a module that imports it (two
   steps: further out nearly every test would be chosen; the full run
-  catches the rest). joystick_gremlin and conftest.py import nearly
+  catches the rest). conftest.py imports nearly
   everything, so the search does not go through them;
 - names a changed QML or JavaScript file ("X.qml", or uses it as "X {"),
   or a QML file that uses one (VkbRigEditor uses rig_menu.js, the Button
@@ -33,8 +33,11 @@ import re
 import subprocess
 
 _ROOT = pathlib.Path(__file__).parents[1]
-# Where the program's Python lives (and joystick_gremlin.py at the top).
-_CODE = ["gremlin", "action_plugins", "vjoy", "vigem", "dill", "test"]
+# Where the Python lives: the frozen copy of the removed Python program
+# (reference/python/, import names without that prefix) and the tests.
+_FROZEN = "reference/python/"
+_CODE = [_FROZEN + n for n in ("gremlin", "action_plugins", "vjoy", "vigem", "dill")]
+_CODE.append("test")
 _QML = ["qml", "theme"]
 _TESTS = [
     "test/unit", "test/behaviour", "test/parity_ui", "test/qml",
@@ -47,7 +50,7 @@ _QML_PIECES_FILES = (
     "native/crates/ui/include/gremlin_ui_leave_text.h",
 )
 # Imported by nearly everything: not searched through.
-_HUBS = {"joystick_gremlin", "test.unit.conftest", "test.conftest"}
+_HUBS = {"test.unit.conftest", "test.conftest"}
 # Steps from a changed module to the tests that use it.
 _DEPTH = 2
 _IMPORT = re.compile(
@@ -96,7 +99,7 @@ def changed_files() -> list[str]:
 
 
 def _module_of(rel: str) -> str:
-    return rel[:-3].replace("/", ".").removesuffix(".__init__")
+    return rel.removeprefix(_FROZEN)[:-3].replace("/", ".").removesuffix(".__init__")
 
 
 def _read(rel: str) -> str:
@@ -105,7 +108,7 @@ def _read(rel: str) -> str:
 
 def _python_files() -> dict[str, str]:
     """Module name: path, for the program's and the tests' Python."""
-    found = {"joystick_gremlin": "joystick_gremlin.py"}
+    found: dict[str, str] = {}
     for folder in _CODE:
         for path in (_ROOT / folder).rglob("*.py"):
             rel = path.relative_to(_ROOT).as_posix()

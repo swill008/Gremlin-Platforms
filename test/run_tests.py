@@ -12,9 +12,6 @@
                                              since the last commit (while working)
     python test/run_tests.py --random-order  any of the above in random order (the
                                              seed is printed; --seed N repeats it)
-    python test/run_tests.py --real-vjoy     test/integration against the real vJoy
-                                             device, in one process (only when asked;
-                                             every other run uses the stand-in vJoy)
 
 The folders run at the same time in separate pytest runs, and test/unit is
 split into parts, balanced by how long each file took last time (chosen
@@ -79,9 +76,9 @@ QUIET_S = 15  # say which test a part is in after this long without output
 # about then; STACKS_S is how long to wait for them before ending it.
 EXIT_HANG_S = 20.0
 STACKS_S = 5.0
-# Set only by --real-vjoy: test/integration then drives the real vJoy device.
+# Never passed on: the guard (test/vjoy_guard.py) allows the real vJoy only when
+# this is set (nothing sets it since test/integration went with the Python program).
 REAL_VJOY_ENV = "GREMLIN_REAL_VJOY"
-REAL_VJOY_NOTE = "Real vJoy run: drives your real vJoy device; don't stop it mid-run."
 
 _ROOT = pathlib.Path(__file__).parents[1]
 # GREMLIN_TEST_STATE moves the times and last-failed lists: CI keeps them
@@ -127,9 +124,6 @@ class Part:
     # When pytest's summary line came, and when the part was found hung after it.
     summary_at: float = 0.0
     exit_hang_at: float = 0.0
-    # The real vJoy run: never ended from here (ending a process that has
-    # the vJoy device open crashed the PC once, to-do 44).
-    real_vjoy: bool = False
 
     @property
     def exit_hang(self) -> bool:
@@ -339,8 +333,6 @@ def _child_env(part: Part) -> dict[str, str]:
         GREMLIN_VALIDATE_REPORT=str(_validate_report(part)),
     )
     env.pop(REAL_VJOY_ENV, None)
-    if part.real_vjoy:
-        env[REAL_VJOY_ENV] = "1"
     return env
 
 
@@ -358,11 +350,8 @@ def _start(
         cwd=_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, encoding="utf-8", errors="replace", env=_child_env(part),
     )
-    if part.real_vjoy:  # never ended from here (to-do 44)
-        part.process = subprocess.Popen(command, **options)
-    else:
-        part.tree = proc_tree.popen(command, **options)
-        part.process = part.tree.process
+    part.tree = proc_tree.popen(command, **options)
+    part.process = part.tree.process
     part.began = part.last_output = part.last_result = time.monotonic()
 
     def read() -> None:
@@ -412,7 +401,7 @@ def _saves_times(targets: list[str], args: argparse.Namespace) -> bool:
     files, --changed, --failed or --quick (stops at a failure) would save
     times that aren't the full run's."""
     return (
-        not (args.failed or args.changed or args.quick or args.real_vjoy)
+        not (args.failed or args.changed or args.quick)
         and all(t.replace("\\", "/").rstrip("/") in FOLDERS for t in targets)
     )
 
@@ -465,25 +454,17 @@ def run(  # noqa: PLR0913
                 p.tree.kill()
             elif p.exit_hang:
                 # Its stacks had their time (test/conftest.py's deadman).
-                if not p.real_vjoy and now - p.exit_hang_at > stacks_s:
+                if now - p.exit_hang_at > stacks_s:
                     say(p, "!!! EXIT HANG: ending it")
                     _end(p)
                     p.exit_hang_at = float("inf")  # ended: not again
             elif p.summary_at and now - p.summary_at > exit_hang_s:
                 exit_hang(p, f"still running {exit_hang_s:.0f} s after pytest's "
                              "summary")
-                if p.real_vjoy:
-                    say(p, "!!! real vJoy run: not ending it (to-do 44); it has "
-                           "to end by itself")
             elif now - p.began > LIMIT_S:
-                if not p.real_vjoy:
-                    say(p, f"!!! over {LIMIT_S // 60} min, stopping it")
-                    _end(p)
-                    p.summary = f"STOPPED after {LIMIT_S // 60} min"
-                elif now - p.last_note > QUIET_S:
-                    p.last_note = now
-                    say(p, f"!!! over {LIMIT_S // 60} min; real vJoy run: not "
-                           "stopping it (to-do 44)")
+                say(p, f"!!! over {LIMIT_S // 60} min, stopping it")
+                _end(p)
+                p.summary = f"STOPPED after {LIMIT_S // 60} min"
             elif now - p.last_output > QUIET_S and now - p.last_note > QUIET_S:
                 p.last_note = now
                 where = ("after pytest's summary" if p.summary_at
@@ -572,16 +553,9 @@ def main() -> int:
                              "shuffles them; the seed is printed)")
     parser.add_argument("--seed", type=int, default=None,
                         help="the random order's seed (implies --random-order)")
-    parser.add_argument("--real-vjoy", action="store_true",
-                        help="run test/integration against the real vJoy device, "
-                             "in one process (other runs use the stand-in vJoy)")
     args = parser.parse_args()
 
-    if args.real_vjoy:
-        if args.targets or args.failed or args.changed or args.quick:
-            parser.error("--real-vjoy runs test/integration only, on its own")
-        targets = ["test/integration"]
-    elif args.failed:
+    if args.failed:
         targets = list(_load(_failed_file(), []))
         if not targets:
             print("Nothing failed in the last run.")
@@ -625,12 +599,6 @@ def _order_options(args: argparse.Namespace) -> tuple[str, ...]:
 
             seed = random.randrange(1, 1_000_000)
     return ("--random-order", f"--random-seed={seed}")
-
-
-def real_vjoy_parts() -> list[Part]:
-    """--real-vjoy: test/integration in one process, with the real vJoy."""
-    return [Part("integration", "test/integration", ["test/integration"],
-                 real_vjoy=True)]
 
 
 # The Rust workspace (native/, page 14): a "rust" part beside the pytest
@@ -728,11 +696,7 @@ class RustPart:
 def _run_and_report(targets: list[str], args: argparse.Namespace) -> int:
     targets, rust_targets = _split_rust(targets)
     rust = RustPart(rust_targets, args.quick) if rust_targets else None
-    if args.real_vjoy:
-        print(REAL_VJOY_NOTE, flush=True)
-        parts = real_vjoy_parts()
-    else:
-        parts = plan(targets, args.parts) if targets else []
+    parts = plan(targets, args.parts) if targets else []
     extra = _order_options(args)
     with _LOG.open("w", encoding="utf-8") as log:
         print(f"Log: {_LOG}", flush=True)

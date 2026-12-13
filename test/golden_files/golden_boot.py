@@ -24,6 +24,11 @@ for _p in (_ROOT / "test" / "unit", _ROOT / "reference" / "python", _ROOT):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import gremlin.windows_event_hook  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+gremlin.windows_event_hook.enabled = False
+
 import dill  # noqa: E402, F401
 import resources  # noqa: E402, F401
 from gremlin.config import use as _use_settings_helpers  # noqa: E402
@@ -50,10 +55,6 @@ def _settings_write(path, text) -> None:  # noqa: ANN001
 _use_settings_helpers(
     trace=_settings_trace, title=_settings_title, write_text=_settings_write
 )
-
-import gremlin.windows_event_hook  # noqa: E402
-
-gremlin.windows_event_hook.enabled = False
 
 import gremlin.util  # noqa: E402
 

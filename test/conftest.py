@@ -47,6 +47,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import vjoy_guard  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 vjoy_guard.install()
+import program_gate  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 # DL1: no test process ever loads the real dill.dll (it loads on first use);
 # the fake comes from test/fake_hardware. Child processes get the same guard
@@ -92,6 +93,13 @@ if _HANG_TRACE not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
         p for p in (_HANG_TRACE, os.environ.get("PYTHONPATH", "")) if p
     )
 sys.path.insert(0, _HANG_TRACE)
+# Children (programs and scripts a test starts) import the frozen Python
+# program from reference/python (J3 gate), as pytest does (pyproject.toml).
+_FROZEN = str(pathlib.Path(__file__).resolve().parents[1] / "reference" / "python")
+if _FROZEN not in os.environ.get("PYTHONPATH", "").split(os.pathsep):
+    os.environ["PYTHONPATH"] = os.pathsep.join(
+        p for p in (os.environ.get("PYTHONPATH", ""), _FROZEN) if p
+    )
 import stall_watch  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 
@@ -175,6 +183,7 @@ def pytest_report_header(config: pytest.Config) -> str | None:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _input_thread_inline() -> Iterator[None]:
     """Existing tests run the wiring inline on their own thread (user answer,
     2026-11-19); wrong-thread guards raise. End-to-end tests that need the real
@@ -190,6 +199,7 @@ def _input_thread_inline() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _no_highlight_hold_left(request: pytest.FixtureRequest) -> Iterator[None]:
     """A test that ends with input highlighting still held off fails and
     names the holder; the hold is cleared so the next test starts free."""
@@ -486,6 +496,7 @@ def _fail_on_cross_thread_timer(item: pytest.Item, report: pytest.TestReport) ->
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _gc_on_main_thread() -> Iterator[None]:
     """The cycle collector runs on the main thread, as in the program
     (gremlin/gc_guard.py, installed with the application): installed for
@@ -690,6 +701,7 @@ def _no_controller_tracker_left() -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _history_written_before_the_test() -> None:
     """History work an earlier test left (a writer still busy when its thread
     check gave up) is written before this test's fixtures point History at
@@ -704,6 +716,7 @@ def _history_written_before_the_test() -> None:
 
 
 @pytest.fixture(autouse=True)
+@program_gate.program_only
 def _settings_history_view_from_now(monkeypatch: pytest.MonkeyPatch) -> None:
     """History's view of the settings (Configuration._history_view, the
     last saved values a save compares against) starts at today's values.

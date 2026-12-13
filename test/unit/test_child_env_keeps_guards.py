@@ -24,9 +24,6 @@ _TEST = pathlib.Path(__file__).resolve().parents[1]
 
 # Children that drop the guards on purpose, each checked by hand.
 _ALLOWED = {
-    # Proves `import dill` loads nothing with no guard in the way, and the
-    # guarded child is refused; both paths go through one assignment.
-    "unit/test_dill_safety.py",
     # Its child pytest installs test/vjoy_guard.py itself, by path.
     "unit/test_vjoy_guard.py",
 }
@@ -176,6 +173,7 @@ def _files() -> list[pathlib.Path]:
         p for p in _TEST.rglob("*.py")
         if "hang_trace" not in p.parts and "__pycache__" not in p.parts
         and not p.is_relative_to(_SCRIPT_FIXTURES)
+        and "scripts_owner_fixtures" not in p.parts  # sample scripts, one has a syntax error
     )
 
 
