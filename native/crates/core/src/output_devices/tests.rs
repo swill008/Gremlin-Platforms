@@ -151,3 +151,39 @@ fn every_step_sends_and_answers_as_python_does() {
     }
     assert!(steps_run >= 44, "the golden has its steps");
 }
+
+/// CHECK-BC finding B (J3-SMOKE2): a pane opened on a Map to vJoy inside Axis Delta starts
+/// the picker with the action's behaviour (button) and the saved output (vJoy 1, id 3); the
+/// picker answers with that output as a button, so the pane's QML writes the type "button"
+/// into its copy. Python's run (the real `VJoySelector.qml` over `OutputModuleDevices`,
+/// `initialize(1, behaviour, 3)`) answered `selectionChanged(1, "button", 3)` for a button
+/// behaviour and `(1, "axis", 3)` for an axis one, with vJoy 1 claiming axes 1-4 and buttons
+/// 1-32. Matches Python.
+#[test]
+fn the_picker_answers_the_saved_output_in_the_panes_behaviour_as_python_does() {
+    let module = json!({
+        "vjoy_id": 1, "name": "vJoy 1",
+        "claim": {"axes": [1, 2, 3, 4], "buttons": (1..=32).collect::<Vec<_>>(), "hats": [1]},
+        "driver": {"axes": [1, 2, 3, 4], "buttons": (1..=32).collect::<Vec<_>>(), "hats": [1]},
+    });
+    for (behaviour, kind) in [("button", "button"), ("axis", "axis")] {
+        let port = Arc::new(World {
+            modules: Mutex::new(vec![module.clone()]),
+            osc: Map::new(),
+        });
+        let mut devices = OutputDevices::new(port);
+        devices.set_valid_types(&[behaviour.to_owned()]).unwrap();
+        let events = devices.set_initial_state(1, behaviour, 3).unwrap();
+        let answered: Vec<&Event> = events
+            .iter()
+            .filter(|e| matches!(e, Event::CurrentSelectionChanged(..)))
+            .collect();
+        assert_eq!(answered.len(), 1, "{behaviour}: {events:?}");
+        match answered[0] {
+            Event::CurrentSelectionChanged(vjoy, type_name, id) => {
+                assert_eq!((*vjoy, type_name.as_str(), *id), (1, kind, 3));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}

@@ -412,6 +412,40 @@ fn the_golden_replays_over_the_backend() {
     assert_eq!(compared, 59);
 }
 
+/// CHECK-BC finding C (J3-SMOKE2): saving the Sensitivity window again makes new pieces (the
+/// action the axis had is replaced), so an Axis Sensitivity the user labelled "Label sens
+/// <23>" comes back as "Normal" under a new id. Python does the same (`_new_piece` labels
+/// the new action "Normal"; Python's run: label "Label sens <23>" and id 0c7ad942 before,
+/// "Normal" and id 972f31fa after, output range 60). Matches Python.
+#[test]
+fn saving_again_replaces_a_relabelled_sensitivity_with_normal_as_python_does() {
+    let golden = golden();
+    let steps = golden["scenarios"][0]["steps"].as_array().expect("steps");
+    let args = steps[16]["args"].as_array().expect("save args").clone();
+    let first = rig(&golden, &start_xml(&golden));
+    first
+        .backend
+        .call(1, "save_write", args.clone())
+        .expect("first save");
+    let written = first.world.inner.xml();
+    assert_eq!(written.matches("type=\"axis-sensitivity\"").count(), 1);
+    let relabelled = written.replacen(
+        "<value>Normal</value>",
+        "<value>Label sens &lt;23&gt;</value>",
+        1,
+    );
+    assert!(relabelled.contains("Label sens"));
+    let second = rig(&golden, &relabelled);
+    second
+        .backend
+        .call(1, "save_write", args)
+        .expect("second save");
+    let saved = second.world.inner.xml();
+    assert!(!saved.contains("Label sens"), "{saved}");
+    assert_eq!(saved.matches("type=\"axis-sensitivity\"").count(), 1);
+    assert!(saved.contains("<value>Normal</value>"));
+}
+
 #[test]
 fn trace_lines_go_to_the_window_trace() {
     let golden = golden();
