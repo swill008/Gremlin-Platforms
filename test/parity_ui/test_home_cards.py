@@ -26,6 +26,9 @@ from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
 from .harness import POLL_S, WAIT_S, Ui
+from .j3_pending import HOME_CARDS
+
+pytestmark = HOME_CARDS
 
 
 @pytest.fixture
