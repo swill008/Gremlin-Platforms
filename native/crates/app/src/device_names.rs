@@ -59,6 +59,15 @@ pub(crate) fn program() -> Option<Arc<AppInputNames>> {
     PROGRAM.get().cloned()
 }
 
+/// The names as the layout pages' port takes them: (device id, input type word, id).
+#[cfg(feature = "qt")]
+// TEMP (TMP-390): removed at J3 (the layout pages' install call, once OWNERS gives it its rows)
+#[allow(dead_code, reason = "the layout pages' install passes it (TMP-390)")]
+pub(crate) fn port(names: &Arc<AppInputNames>) -> crate::layout_pages::InputNamesPort {
+    let names = Arc::clone(names);
+    Arc::new(move |guid, kind, id| names.input_name_of_kind(guid, kind, id))
+}
+
 pub(crate) struct AppInputNames {
     database: Arc<DeviceDatabase>,
     devices: Arc<dyn DeviceIds>,

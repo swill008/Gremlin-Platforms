@@ -58,6 +58,12 @@ const QT_FILES: &[&str] = &[
     "src/space_key_model.rs",
     "src/folder_memory_model.rs",
     "src/input_tester_link_model.rs",
+    // J3 WIRE-PAGES: the four binding pages' models over the Rust backends
+    "src/control_layout_model.rs",
+    "src/hardware_layout_model.rs",
+    "src/osc_layout_model.rs",
+    "src/keyboard_layout_model.rs",
+    "src/logical_layout_model.rs",
     "src/osc_setup_link_model.rs",
     // MAIN-HOSTS (J3): the `signal` context property
     "src/signal_object.rs",
@@ -133,6 +139,10 @@ const QT_CPP: &[&str] = &[
     "src/device_library_model.cpp",
     // H24 part b / ACT-HOSTS
     "src/action_editors.cpp",
+    // J3 WIRE-PAGES: the four binding pages' models over the Rust backends
+    "src/binding_pages.cpp",
+    "src/keyboard_layout_model.cpp",
+    "src/logical_layout_model.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
@@ -142,11 +152,6 @@ const PYEXT_FILES: &[&str] = &[
     // H23 (Device Mapping Editor)
     // H22 (Home status cards, Configure Module's list)
     // H24 (binding pages)
-    "src/control_layout_model.rs",
-    "src/hardware_layout_model.rs",
-    "src/osc_layout_model.rs",
-    "src/keyboard_layout_model.rs",
-    "src/logical_layout_model.rs",
     // H19 (Xbox page)
     // H23B (Export / Import Device)
     "src/device_pack_model.rs",
@@ -169,9 +174,6 @@ const PYEXT_CPP: &[&str] = &[
     // H23
     // H22
     // H24
-    "src/binding_pages.cpp",
-    "src/keyboard_layout_model.cpp",
-    "src/logical_layout_model.cpp",
     // H19
     // H17
     // H21 part b

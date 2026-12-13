@@ -5753,14 +5753,7 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     // H24 (binding pages)
     m.add_function(wrap_pyfunction!(set_edit_lock_backend, m)?)?;
     m.add_function(wrap_pyfunction!(new_control_layout_test_model, m)?)?;
-    m.add_function(wrap_pyfunction!(
-        crate::binding_pages::hardware_python::set_hardware_backend,
-        m
-    )?)?;
     m.add_function(wrap_pyfunction!(layout_notice, m)?)?;
-    crate::binding_pages::keyboard_python::register(m)?;
-    // H24 part b: Logical Device page
-    crate::binding_pages::logical_python::register(m)?;
     // H23 (Device Mapping Editor)
     m.add_function(wrap_pyfunction!(set_device_map_backend, m)?)?;
     m.add_function(wrap_pyfunction!(mapped_bindings_changed, m)?)?;
@@ -5774,10 +5767,6 @@ fn gremlin_ui(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(device_photo_want, m)?)?;
     // H24 part b: action editor models
     crate::action_editor_python::register(m)?;
-    m.add_function(wrap_pyfunction!(
-        crate::binding_pages::osc_python::set_osc_layout_backend,
-        m
-    )?)?;
     // H21 part b (Sensitivity window)
     crate::sensitivity_python::register(m)?;
     // H26: window plumbing

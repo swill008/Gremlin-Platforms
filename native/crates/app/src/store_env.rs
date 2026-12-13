@@ -36,6 +36,8 @@ pub(crate) struct AppStoreEnv {
     refresh: Refresh,
     /// A `ModuleFilesChanged` is waiting for the main thread's next turn (`BurstNotice`).
     pending: Arc<AtomicBool>,
+    /// The Device Bindings page's unsaved layouts (`held_parts_of`, `drop_replaced`).
+    held: crate::layout_pages::HeldSlot,
 }
 
 impl AppStoreEnv {
@@ -53,7 +55,14 @@ impl AppStoreEnv {
             main,
             refresh,
             pending: Arc::new(AtomicBool::new(false)),
+            held: crate::layout_pages::HeldSlot::default(),
         }
+    }
+
+    /// The slot the binding pages' `HeldLayouts` is set in when they are installed.
+    pub(crate) fn with_held(mut self, held: crate::layout_pages::HeldSlot) -> Self {
+        self.held = held;
+        self
     }
 }
 
@@ -95,6 +104,14 @@ impl StoreEnv for AppStoreEnv {
 
     fn devices(&self) -> DeviceContext {
         (self.devices)()
+    }
+
+    fn held_parts_of(&self, path: &Path) -> gremlin_core::module_store::HeldParts {
+        self.held.held_parts_of(path)
+    }
+
+    fn drop_replaced(&self, held: &gremlin_core::module_store::HeldParts, text: Option<&str>) {
+        self.held.drop_replaced(held, text);
     }
 }
 

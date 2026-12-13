@@ -391,6 +391,10 @@ impl MonitorNames for EngineNames {
 pub(crate) type DeviceListener = Arc<dyn Fn() + Send + Sync>;
 /// A listener of the input module feed (`InputModuleRuntime().event`; the pump thread).
 pub(crate) type ModuleEventListener = Arc<dyn Fn(&Event) + Send + Sync>;
+/// A listener of the Keyboard module's key events (`InputModuleRuntime().key_event`; the input
+/// thread): the key's id (`key_id_of(identifier)`: scan code, extended in bit 16), pressed,
+/// synthetic.
+pub(crate) type KeyEventListener = Arc<dyn Fn(i64, bool, bool) + Send + Sync>;
 
 /// Starts the low-level keyboard hook (normal mode, Python `KeyboardHook`): every key it hears
 /// goes where the fake send function's keys go (`heard`: the hook queue, drained on the input
@@ -471,6 +475,8 @@ pub struct Engine {
     device_listeners: Mutex<Vec<DeviceListener>>,
     /// The input module feed's listeners (`follow_module_events`).
     module_listeners: Mutex<Vec<ModuleEventListener>>,
+    /// The Keyboard module's key listeners (`follow_key_events`).
+    key_listeners: Mutex<Vec<KeyEventListener>>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
@@ -725,6 +731,7 @@ impl Engine {
             hot_plug: Mutex::new(None),
             device_listeners: Mutex::new(Vec::new()),
             module_listeners: Mutex::new(Vec::new()),
+            key_listeners: Mutex::new(Vec::new()),
             feedback,
             osc,
             osc_manager,
@@ -1560,6 +1567,16 @@ impl Engine {
         {
             return;
         }
+        // `InputModuleRuntime().key_event`: the Keyboard page's live tint (each listener
+        // queues it to the main thread, none merged).
+        let listeners: Vec<KeyEventListener> = lock(&self.key_listeners).clone();
+        for listener in listeners {
+            listener(
+                gremlin_core::modules::key_id(scan_code, extended).into(),
+                down,
+                event.synthetic,
+            );
+        }
         // No Run on: dropped, as for any input (the handler is set only while one is).
         if lock(&self.state).running {
             self.handle_event(event);
@@ -1771,6 +1788,25 @@ impl Engine {
     )]
     pub(crate) fn follow_module_events(&self, listener: ModuleEventListener) {
         lock(&self.module_listeners).push(listener);
+    }
+
+    /// Follows the Keyboard module's key events (`InputModuleRuntime().key_event.connect`):
+    /// each key its claim lets through, on the input thread, before the Run's own check.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Keyboard page (feature qt)")
+    )]
+    pub(crate) fn follow_key_events(&self, listener: KeyEventListener) {
+        lock(&self.key_listeners).push(listener);
+    }
+
+    /// OSC's inputs and what they do (live values, Send Test; the OSC page reads them).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the OSC page (feature qt)")
+    )]
+    pub(crate) fn osc_host(&self) -> Arc<AppOscHost> {
+        Arc::clone(&self.osc)
     }
 
     /// The listeners, called with no lock held.
