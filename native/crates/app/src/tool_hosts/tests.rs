@@ -205,7 +205,11 @@ fn the_report_wants_the_testers_expected_file_only_when_it_runs_or_has_one() {
 
 // ---- Drivers -------------------------------------------------------------------------------
 
-/// Test mode: nothing is installed, no vJoyConfig answers a device, the helper never starts and
+fn versions_of(backend: &dyn DriversBackend) -> Vec<(String, String)> {
+    backend.installed_versions().expect("versions")
+}
+
+/// Test mode: the three fake drivers read installed (D-AUDIT-Q6-13), no vJoyConfig answers a device, the helper never starts and
 /// Windows never restarts; the last two fail plainly, not as a guard (a guard panics the model).
 #[test]
 fn test_mode_drivers_have_nothing_and_change_nothing() {
@@ -215,8 +219,22 @@ fn test_mode_drivers_have_nothing_and_change_nothing() {
     assert!(backend.app_dir().is_none());
     let versions = backend.installed_versions().expect("versions");
     assert!(!versions.is_empty());
-    // (The fake driver state of `test.set_driver` is process-wide, so another test may have
-    // set a version; the empty registry gives none.)
+    // (The fake driver state is process-wide: the test-mode start seeds all three installed
+    // (13 S47, D-AUDIT-Q6-13) and `test.set_driver` changes one; the empty registry gives none.)
+    gremlin_core::test_drivers::seed_installed();
+    let version = |key: &str| {
+        versions_of(backend.as_ref())
+            .into_iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v)
+            .unwrap()
+    };
+    assert!(!version("vjoy").is_empty(), "vJoy reads installed at test-mode start");
+    assert!(!version("hidhide").is_empty(), "HidHide reads installed");
+    assert!(!version("vigembus").is_empty(), "ViGEmBus reads installed");
+    gremlin_core::test_drivers::set("vjoy", gremlin_core::test_drivers::State::Missing);
+    assert_eq!(version("vjoy"), "", "test.set_driver still changes one");
+    gremlin_core::test_drivers::set("vjoy", gremlin_core::test_drivers::State::Installed);
     assert_eq!(backend.vjoy_devices().expect("layout"), Vec::new());
     assert_eq!(backend.busy_ids().expect("busy"), Vec::<i64>::new());
     let launch = NoLaunch.launch("helper.exe", "--x");

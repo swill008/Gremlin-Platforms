@@ -2,8 +2,8 @@
 
 //! Test mode's fake driver states (13 S47, `test.set_driver`): which of the drivers the
 //! driver checks read as installed, missing or old instead of the PC's registry. Set only by
-//! the test-mode call (both programs' test modes); empty otherwise, so the real registry is
-//! read. Process-local: the Device Helper process never sees it.
+//! the test-mode call (both programs' test modes) over the start's seed (`seed_installed`: all
+//! three installed); empty outside test mode, so the real registry is read. Process-local: the Device Helper process never sees it.
 
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -47,6 +47,16 @@ static STATES: Mutex<BTreeMap<&'static str, State>> = Mutex::new(BTreeMap::new()
 /// Sets the state of driver `key` (a driver check key: "vjoy", "vigembus", "hidhide").
 pub fn set(key: &'static str, state: State) {
     lock(&STATES).insert(key, state);
+}
+
+/// Test mode's start (13 S47, D-AUDIT-Q6-13): the three fake drivers (vJoy, ViGEmBus, HidHide)
+/// are installed, so Tools > Drivers agrees with Xbox Setup, HidHide and Device Information.
+/// A state already set (`test.set_driver`) is kept.
+pub fn seed_installed() {
+    let mut states = lock(&STATES);
+    for key in ["vjoy", "vigembus", "hidhide"] {
+        states.entry(key).or_insert(State::Installed);
+    }
 }
 
 /// The fake state of driver `key`, None when the real registry is read.
