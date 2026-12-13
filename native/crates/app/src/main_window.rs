@@ -8,8 +8,8 @@
 //!
 //! The Run, the modes and input highlighting are `main_run::MainRun` over the engine; Health's
 //! count and the can't-send list are `main_health`'s; the device facts are `main_facts`'.
-//! What the app does not own yet answers loudly (`TODO (TMP-83)` on the system log, the
-//! default value): the audio player's refresh, the Auto Mapping Tool's mapper.
+//! The Auto Mapping Tool's mapper is `gremlin_core::auto_mapping` over the open profile, put in
+//! the Tools dialog's slot by `mapper_wiring` (J3 MAPPER); nothing in this file answers a `TODO`.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -31,20 +31,6 @@ use serde_json::Value;
 use crate::listener_host::HighlightHolds;
 use crate::profile_host::{ProfileHost, RestoreOutcome};
 use crate::runtime::devices::{DeviceInfo, DeviceList};
-
-/// What is not built yet: logged once per name, as a loud TODO.
-// TEMP (TMP-83): removed at J3 (each owner wired: the Run, History, Health, the stores)
-fn todo(what: &str) {
-    static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
-    let mut said = lock(&SAID);
-    if !said.iter().any(|s| s == what) {
-        said.push(what.to_owned());
-        ::log::error!(
-            target: "system",
-            "TODO (TMP-83): the main window's {what} is not wired to its Rust owner yet (J3)"
-        );
-    }
-}
 
 // ---- the open profile ----------------------------------------------------------------
 
@@ -627,15 +613,15 @@ pub(crate) fn install_program_types(
     tester: gremlin_os_win::input_tester_link::TesterLink,
 ) {
     // The `Gremlin.Profile` models follow the program's notices for the program's life (the
-    // hub closes at quit, S13). Their port over the open profile is not built yet: they
-    // show empty lists until it is (TMP-83).
-    todo("Gremlin.Profile models' port (profile_qml::install)");
+    // hub closes at quit, S13); their port over the open profile is installed later by the
+    // shell, once the editors' port exists (`shell/program.rs`, `profile_qml::install`).
     let _ = gremlin_ui::profile_qml_model::install_notices(&notices);
     // A text box is left by Esc or a click outside it (01 S134); the application owns the filter.
     gremlin_ui::main_thread_qt::install_leave_text();
     gremlin_ui::tools_window::set_backend(Arc::new(AppTools {
         config: Arc::clone(config),
         notices: Arc::clone(&notices),
+        mapper: crate::mapper_wiring::program_slot(),
     }));
     gremlin_ui::window_placement::set_backend(Arc::new(AppPlacement {
         config: Arc::clone(config),
@@ -756,11 +742,13 @@ impl gremlin_ui::window_placement::PlacementBackend for AppPlacement {
 
 // ---- Tools (the Auto Mapping Tool dialog) ------------------------------------------------
 
-/// `rust_install._ToolsBackend` over the app: the settings auto-mapping-tool/mapper and the
-/// hub. The mapper itself (`AutoMappingTool.generate_module_mappings`) is not ported.
+/// `rust_install._ToolsBackend` over the app: the settings auto-mapping-tool/mapper, the hub and
+/// the mapper (`AutoMappingTool.generate_module_mappings`, `gremlin_core::auto_mapping`) in the
+/// slot `mapper_wiring` fills once the runtime is up.
 pub(crate) struct AppTools {
     pub config: Arc<Config>,
     pub notices: Arc<dyn NoticeHub>,
+    pub mapper: Arc<crate::mapper_wiring::MapperSlot>,
 }
 
 impl AppTools {
@@ -780,19 +768,24 @@ impl gremlin_ui::tools_window::ToolsBackend for AppTools {
     }
     fn run_mapper(
         &self,
-        _mode: &str,
-        _sources: &[String],
-        _dests: &[String],
-        _overwrite: bool,
-        _repeat: bool,
-        _claim_outputs: bool,
-        _toolbar_mode: &str,
+        mode: &str,
+        sources: &[String],
+        dests: &[String],
+        overwrite: bool,
+        repeat: bool,
+        claim_outputs: bool,
+        toolbar_mode: &str,
     ) -> Result<String, String> {
-        todo("Auto Mapping Tool's mapper (generate_module_mappings)");
-        Err(
-            "RuntimeError: TODO (TMP-83): the Auto Mapping Tool's mapper is not built in \
-             the Rust program yet"
-                .to_owned(),
+        self.mapper.run(
+            sources,
+            dests,
+            &gremlin_core::auto_mapping::Options {
+                mode: mode.to_owned(),
+                repeat_vjoy_inputs: repeat,
+                overwrite_used_inputs: overwrite,
+                claim_outputs,
+                toolbar_mode: toolbar_mode.to_owned(),
+            },
         )
     }
     fn emit_changed(&self) {

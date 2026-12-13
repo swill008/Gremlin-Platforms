@@ -481,6 +481,8 @@ Mapped against code at 4f6bdfa4 (6 Oct). Line numbers drift; re-check them befor
 - History's app host (J3-ASM, 2026-12-12): Rust `history_host::tests::*` 16 (texts: 13 module documents, Options titles and choices, 12 Device Library sides, 9 plug-in names, settings titles, all from the Python program; module restores: 6 scenarios compared with the files and the module History entries Python leaves; settings: 7 scenarios; input: 9 scenarios with the open profile's XML; the Library side picked as Python's `side is entry.get("before")`; a restore while the writer writes 60 entries x4; two restores back to back x6 and from two threads x4).
 - Auto Mapping Tool lists Rust backend (J2-W1A, 2026-12-12): Rust `backends::auto_mapping::tests` (4, golden from `testdata/gen_golden.py`).
 
+- Auto Mapping Tool mapper in Rust (2026-12-13, J3 MAPPER; S90-S99, S108, S109): `core/src/auto_mapping.rs` + `app/src/mapper_wiring.rs`; tests `actions/tests/auto_mapping_golden.rs` (golden from the Python mapper) and `app/src/mapper_wiring/tests.rs`. Page 14 has the details.
+
 ## 12. Review (user, 2026-10-06)
 
 Approved by the user as recommended (2026-10-06, blanket approval of the remaining pages): every [code only] statement in section 8 is confirmed, except where a question's recommendation changes it; every question in section 9 is decided as its **Recommend** says. Where a recommendation and a section 8 statement disagree, the recommendation wins.
