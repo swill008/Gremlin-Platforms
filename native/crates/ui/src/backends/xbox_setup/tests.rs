@@ -419,13 +419,9 @@ fn the_model_hears_each_pads_notice_once_and_not_after_unsubscribing() {
     let id = follow(m.hub.as_ref(), sink.clone());
     m.backend.set_pad_count(2);
     assert_eq!(sink.0.load(Ordering::SeqCst), 1);
-    // Python's own notice (the hybrid's other writer) reaches the model too.
-    m.hub
-        .send(Notice::Plain(Topic::XboxPadsChanged), Origin::Python);
-    assert_eq!(sink.0.load(Ordering::SeqCst), 2);
     m.hub.unsubscribe(id);
     m.backend.set_pad_count(3);
-    assert_eq!(sink.0.load(Ordering::SeqCst), 2);
+    assert_eq!(sink.0.load(Ordering::SeqCst), 1);
 }
 
 #[test]

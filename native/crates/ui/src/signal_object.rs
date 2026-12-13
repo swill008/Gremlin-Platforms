@@ -13,9 +13,6 @@
 //!   side marks it), and QML's notice the hub hands back to this object's subscriber is not
 //!   emitted again ([`FORWARDING`], the subscriber runs inside the hub's `send` on the
 //!   main thread because the sender is QML's).
-//!
-//! Hybrid: Python keeps its own `signal` (`facade/notices.rs` is the hub's bridge there); this
-//! object is only made by the app.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

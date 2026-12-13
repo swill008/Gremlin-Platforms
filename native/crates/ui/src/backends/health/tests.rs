@@ -397,7 +397,7 @@ fn the_four_notices_reach_the_model_and_no_others() {
     for id in ids {
         hub.unsubscribe(id);
     }
-    hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Python);
+    hub.send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);
     assert_eq!(m.sink.notices.load(Ordering::SeqCst), 4);
 }
 
