@@ -14,9 +14,7 @@ use gremlin_core::event::normalize_guid;
 use gremlin_core::notices::MainThread;
 use gremlin_core::threads::TimerHandle;
 
-use crate::action_editor_backend as editors;
 use crate::action_editor_host::PyError;
-use crate::action_editors::curve::{Curve, Kind};
 
 /// The live dot's repaint limit (`QTimer.setInterval(33)`, single shot).
 const LIVE_MS: u64 = 33;
@@ -188,8 +186,6 @@ impl State {
 
 struct Side {
     model: usize,
-    /// The placeholder's detached editor (closed when the model is gone).
-    placeholder: Option<u64>,
     st: Mutex<State>,
 }
 
@@ -295,9 +291,6 @@ impl SensitivityQt {
             st.live.stop();
             st.poll.stop();
         }
-        if let (Some(editor), Some(backend)) = (side.placeholder, editors::installed()) {
-            backend.close_editor(editor);
-        }
         let hook = lock(&self.gone).clone();
         if let Some(hook) = hook {
             hook(handle);
@@ -338,13 +331,10 @@ impl SensitivityQt {
         }))
     }
 
-    /// `c_created`: the record, the placeholder editor, the activity follow.
+    /// `c_created`: the record and the activity follow.
     fn created(&self, handle: u64, model: usize) -> Value {
-        let placeholder = self.make_placeholder(model);
-        let address = placeholder.map_or(0, |(address, _)| address);
         let side = Arc::new(Side {
             model,
-            placeholder: placeholder.map(|(_, editor)| editor),
             st: Mutex::new(State::default()),
         });
         lock(&self.records).insert(handle, side);
@@ -355,25 +345,7 @@ impl SensitivityQt {
         if owner != 0 && !self.ops.follow_activity(model, owner) {
             log::error!("Sensitivity: the window could not follow the Run's activity");
         }
-        json!({"running": self.world.editing_locked(), "placeholder": address})
-    }
-
-    /// Basic shows this disabled in the Response Curve editor's place: a straight line,
-    /// never saved, edited, fed or in undo / dirty. Its Qt object and its detached record.
-    fn make_placeholder(&self, model: usize) -> Option<(usize, u64)> {
-        let backend = editors::installed()?;
-        let curve = Curve::new(Kind::PiecewiseLinear, &[(-1.0, -1.0), (1.0, 1.0)]).ok()?;
-        let editor = backend.open_detached(
-            "sensitivity-placeholder".to_owned(),
-            curve,
-            [-1.0, 0.0, 0.0, 1.0],
-        );
-        let address = self.ops.new_editor(model, editor);
-        if address == 0 {
-            backend.close_editor(editor);
-            return None;
-        }
-        Some((address, editor))
+        json!({"running": self.world.editing_locked()})
     }
 
     fn set_layout(&self, handle: u64, layout: usize) {

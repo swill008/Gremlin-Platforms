@@ -206,7 +206,7 @@ Item {
         Bar {
             objectName: "sensitivityStickBar"
             label: "Stick"
-            tint: Style.live
+            tint: Style.gold
             value: _root.liveValue
             tip: _root.barsTip
         }
@@ -347,7 +347,7 @@ Item {
                 width: Style.dp(12)
                 height: width
                 radius: width / 2
-                color: Style.live
+                color: Style.gold
                 border.color: Style.onColor
                 border.width: Style.dp(1)
                 x: _root._dotX - width / 2

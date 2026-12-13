@@ -156,7 +156,6 @@ def state(model: Any, counts: dict) -> dict:  # noqa: ANN401
         "previewing": model.previewing,
         "outputNow": safe(lambda: fl(model.outputNow)),
         "outputTip": safe(lambda: model.outputTip),
-        "alsoAxes": model.alsoAxes,
         "signals": dict(counts),
         "trace": list(Env.traced),
     }
@@ -184,9 +183,6 @@ def apply(model: Any, op: list) -> list:  # noqa: ANN401
     if name == "live":
         model._live = float(op[1])
         model.liveChanged.emit()
-        return op
-    if name == "also_rows":
-        model._also = [dict(r) for r in op[1]]
         return op
     if name == "pane":
         model._layout.pane_on = bool(op[1])
@@ -229,7 +225,6 @@ def apply(model: Any, op: list) -> list:  # noqa: ANN401
         "set_precision_on": "setPrecisionOn",
         "set_works": "setWorks",
         "quick_pick": "quickPick",
-        "set_also_axis": "setAlsoAxis",
         "copy_curve": "copyCurve",
         "reset_to_linear": "resetToLinear",
         "reset_basic_to_default": "resetBasicToDefault",
@@ -336,23 +331,6 @@ SCENARIOS: dict[str, list[list]] = {
         ["take_button", 2],
         ["take_button", 3],
         ["set_precision_on", False],
-    ],
-    "also_axes": [
-        [
-            "also_rows",
-            [
-                {"key": "parent:axis:2", "name": "Y", "ticked": False},
-                {"key": "parent:axis:3", "name": "Z", "ticked": True},
-            ],
-        ],
-        ["clear_history"],
-        ["set_also_axis", "parent:axis:2", True],
-        ["set_also_axis", "parent:axis:2", True],
-        ["set_also_axis", "parent:axis:3", False],
-        ["set_also_axis", "parent:axis:9", True],
-        ["undo"],
-        ["undo"],
-        ["redo"],
     ],
     "advanced_first_time": [
         ["set_normal_curvature", 40],

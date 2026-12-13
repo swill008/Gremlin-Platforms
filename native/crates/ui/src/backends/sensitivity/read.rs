@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Reading an axis back from the open profile for the Sensitivity window (J3 PACK-SENS piece
-//! B; Python `c_read`, `_ours`, `_read_curve`, `_left_out_names`, `_also_axes`, `_sens_adv`
+//! B; Python `c_read`, `_ours`, `_read_curve`, `_left_out_names`, `_sens_adv`
 //! and `_sens_data`; 05 S157, S160): the window's pieces on the axis's binding (found by
 //! `core::binding_summary::recognise`), each slot as Basic values or an Advanced curve
-//! copy, the other actions the window leaves out, and the "Also use for" axes.
+//! copy, the other actions the window leaves out, and the device's axes.
 
 use gremlin_actions::math::{clamp_curvature, clamp_output_range};
 use gremlin_core::binding_summary::{action_name, recognise, InputName, Shape};
@@ -365,7 +365,6 @@ impl SensitivityRust {
             .button
             .as_ref()
             .map(|button| json!({"ident": button.ident(), "name": button.name(&*self.world)}));
-        let also = self.also_axes(handle, key, input.as_ref())?;
         Ok(json!({
             "parsed": true,
             "item": true,
@@ -378,7 +377,6 @@ impl SensitivityRust {
             "button": button,
             "works": found.works,
             "left_out": found.left_out,
-            "also": also,
         }))
     }
 
@@ -419,40 +417,6 @@ impl SensitivityRust {
         .unwrap_or_else(|| Ok(Analysis::empty()))
     }
 
-    /// `_also_axes`: the page's other axes, ticked when they share this axis's Normal action.
-    fn also_axes(
-        &self,
-        handle: u64,
-        own_key: &str,
-        input: Option<&InputKey>,
-    ) -> Result<Vec<Value>, PyError> {
-        if self.page(handle).is_none() {
-            return Ok(Vec::new());
-        }
-        let normal_id = match input {
-            Some(input) => self.normal_id_of(input),
-            None => None,
-        };
-        let mut rows = Vec::new();
-        for item in self.ordered_items(handle)? {
-            if item.kind != InputType::JoystickAxis {
-                continue;
-            }
-            let key = item.key();
-            if key == own_key {
-                continue;
-            }
-            let mut ticked = false;
-            if let Some(wanted) = &normal_id {
-                if let Some(other) = self.input_key(handle, &key)? {
-                    ticked = self.normal_id_of(&other).as_ref() == Some(wanted);
-                }
-            }
-            rows.push(json!({"key": key, "name": item.choice_label, "ticked": ticked}));
-        }
-        Ok(rows)
-    }
-
     /// The device's axis list (05 S155, the window opened for a whole device): every axis of
     /// the page in its order, each with its key, its shown name and whether it has the
     /// window's pieces (`has`: the dot). Reads only; the feed's axis is unchanged.
@@ -468,23 +432,5 @@ impl SensitivityRust {
             rows.push(json!({"key": key, "name": item.choice_label, "has": has}));
         }
         Ok(Value::Array(rows))
-    }
-
-    /// The id of the Normal action of the window's pieces on an input.
-    fn normal_id_of(&self, key: &InputKey) -> Option<String> {
-        let facts = self.world.facts();
-        let input_name =
-            |guid: &str, kind: InputType, id: i64| self.world.input_name(guid, kind, id);
-        self.with_profile(|model| {
-            find_ours(
-                model,
-                key,
-                facts.as_deref().map(|f| f as &dyn UsageFacts),
-                &input_name,
-            )
-            .1
-            .and_then(|found| found.normal.attribute("id").map(normalize_uuid))
-        })
-        .flatten()
     }
 }

@@ -21,6 +21,12 @@ Item {
             _place.restoreTool(host, name, defaultWidth, defaultHeight)
     }
 
+    // The window has a saved size (a window that fits itself to its content
+    // does so only while it has none; D-SENS-SPACE).
+    function hasSaved() {
+        return !!host && name.length > 0 && _place.hasTool(name)
+    }
+
     function save() {
         if (host && name.length)
             _place.saveTool(host, name)

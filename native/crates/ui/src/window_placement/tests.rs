@@ -259,3 +259,37 @@ fn every_call_result_and_setting_matches_the_python_class() {
         );
     }
 }
+
+/// A plain settings store (no screens or window), for the store-only calls.
+struct Settings(RefCell<Map<String, Value>>);
+
+impl Store for Settings {
+    fn ensure(&self) {
+        let mut store = self.0.borrow_mut();
+        for (key, value) in defaults() {
+            store.entry(key.to_string()).or_insert(value);
+        }
+    }
+    fn get(&self, key: &str) -> Value {
+        self.0.borrow()[key].clone()
+    }
+    fn set(&self, key: &str, value: Value) {
+        self.0.borrow_mut().insert(key.to_string(), value);
+    }
+}
+
+/// D-SENS-SPACE: the Sensitivity window fits itself to its content only while it has no
+/// saved size; `has_tool` says whether it has one. Fails on the old code: there was no
+/// `has_tool` (the window fitted itself on every open and lost the size the user dragged).
+#[test]
+fn has_tool_is_true_only_for_a_tool_window_with_a_saved_size() {
+    let settings = Settings(RefCell::new(Map::new()));
+    assert!(!has_tool(&settings, "sensitivity"));
+    settings.set(
+        KEY_TOOLS,
+        json!(r#"{"sensitivity": {"x": 10, "y": 20, "w": 900, "h": 700}, "half": {"x": 1}}"#),
+    );
+    assert!(has_tool(&settings, "sensitivity"));
+    assert!(!has_tool(&settings, "half"));
+    assert!(!has_tool(&settings, "history"));
+}

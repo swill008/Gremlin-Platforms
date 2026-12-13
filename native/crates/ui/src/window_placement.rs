@@ -469,6 +469,14 @@ pub fn restore_tool(
     window.set_geometry(centered_frame((width, height), &screen, m));
 }
 
+/// Whether a tool window has a saved size (D-SENS-SPACE: a window that fits itself to its
+/// content does so only while it has none, the first time it opens).
+pub fn has_tool(store: &dyn Store, name: &str) -> bool {
+    store.ensure();
+    let tools = object_of(&store.get(KEY_TOOLS));
+    matches!(tools.get(name), Some(Value::Object(map)) if map.contains_key("w") && map.contains_key("h"))
+}
+
 /// `save_tool`.
 pub fn save_tool(store: &dyn Store, window: &dyn Window, name: &str) {
     store.ensure();
