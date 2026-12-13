@@ -110,3 +110,6 @@ pub fn next_dialog_answer(kind: &str) -> Option<String> {
 fn take_dialog_answer(kind: &str) -> String {
     next_dialog_answer(kind).unwrap_or_else(|| "\u{1}".to_owned())
 }
+
+#[cfg(test)]
+mod tests;

@@ -447,6 +447,12 @@ QList<QPointer<QObject>> objects_under(QQuickWindow* w, const char* cls)
 }
 
 // Answers each shown QML FileDialog / FolderDialog once (test mode).
+//
+// Where the window system has no file dialog of its own (the off-screen one), Qt's FileDialog
+// shows its own QML dialog: a QQuickFileDialogImpl / QQuickFolderDialogImpl popup under the
+// window, while the FileDialog object itself stays `visible: false` (its platform handle's
+// show() answers false before the popup has opened). So the popups are answered as well, and
+// a FileDialog object only when no popup of its kind is shown (one answer per dialog).
 class DialogWatch : public QObject {
 public:
     explicit DialogWatch(QObject* parent) : QObject(parent)
@@ -457,6 +463,50 @@ public:
     }
 
 private:
+    static bool shown(const QPointer<QObject>& dialog)
+    {
+        return !dialog.isNull() && dialog->property("visible").toBool();
+    }
+
+    // Each shown file and folder dialog under every window: the FileDialog objects (visible
+    // when the window system's own dialog is up) and the QML fallback popups, once each.
+    static QList<QPointer<QObject>> shown_dialogs()
+    {
+        QList<QPointer<QObject>> popups;
+        QList<QPointer<QObject>> objects;
+        bool popup_file = false;
+        bool popup_folder = false;
+        for (QWindow* top : QGuiApplication::topLevelWindows()) {
+            auto* w = qobject_cast<QQuickWindow*>(top);
+            if (w == nullptr)
+                continue;
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickFileDialogImpl")) {
+                if (shown(dialog) && !popups.contains(dialog)) {
+                    popups.append(dialog);
+                    popup_file = true;
+                }
+            }
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickFolderDialogImpl")) {
+                if (shown(dialog) && !popups.contains(dialog)) {
+                    popups.append(dialog);
+                    popup_folder = true;
+                }
+            }
+            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickAbstractDialog")) {
+                if (shown(dialog) && !objects.contains(dialog))
+                    objects.append(dialog);
+            }
+        }
+        for (const QPointer<QObject>& dialog : objects) {
+            const bool folder = dialog->inherits("QQuickFolderDialog");
+            if (!folder && !dialog->inherits("QQuickFileDialog"))
+                continue;
+            if (folder ? !popup_folder : !popup_file)
+                popups.append(dialog);
+        }
+        return popups;
+    }
+
     void scan()
     {
         // Answered dialogs that have closed may be answered again when they open again.
@@ -466,38 +516,27 @@ private:
             else
                 ++it;
         }
-        for (QWindow* top : QGuiApplication::topLevelWindows()) {
-            auto* w = qobject_cast<QQuickWindow*>(top);
-            if (w == nullptr)
+        for (const QPointer<QObject>& dialog : shown_dialogs()) {
+            if (dialog.isNull() || m_answered.contains(dialog))
                 continue;
-            for (const QPointer<QObject>& dialog : objects_under(w, "QQuickAbstractDialog")) {
-                if (dialog.isNull() || !dialog->property("visible").toBool())
-                    continue;
-                bool done = false;
-                for (const QPointer<QObject>& seen : m_answered)
-                    done = done || seen == dialog;
-                if (done)
-                    continue;
-                const bool folder = dialog->inherits("QQuickFolderDialog");
-                if (!folder && !dialog->inherits("QQuickFileDialog"))
-                    continue;
-                const QString answer = QString::fromStdString(
-                    std::string(take_dialog_answer(folder ? "folder" : "file")));
-                if (answer.isEmpty() || answer == QStringLiteral("\x01")) {
-                    QMetaObject::invokeMethod(dialog.data(), "reject");
-                } else {
-                    dialog->setProperty(folder ? "selectedFolder" : "selectedFile",
-                                        QUrl::fromLocalFile(answer));
-                    // done(Accepted), not accept(): the file and folder dialogs' accept()
-                    // takes the selection back from their own (unused) view.
-                    if (!QMetaObject::invokeMethod(dialog.data(), "done", Q_ARG(int, 1)))
-                        QMetaObject::invokeMethod(dialog.data(), "accept");
-                }
-                // One still shown after its answer isn't answered again until it closes;
-                // one that closed is answered afresh when it opens again, however soon.
-                if (!dialog.isNull() && dialog->property("visible").toBool())
-                    m_answered.append(dialog);
+            const bool folder = dialog->inherits("QQuickFolderDialog")
+                || dialog->inherits("QQuickFolderDialogImpl");
+            const QString answer = QString::fromStdString(
+                std::string(take_dialog_answer(folder ? "folder" : "file")));
+            if (answer.isEmpty() || answer == QStringLiteral("\x01")) {
+                QMetaObject::invokeMethod(dialog.data(), "reject");
+            } else {
+                dialog->setProperty(folder ? "selectedFolder" : "selectedFile",
+                                    QUrl::fromLocalFile(answer));
+                // done(Accepted), not accept(): the file and folder dialogs' accept()
+                // takes the selection back from their own (unused) view.
+                if (!QMetaObject::invokeMethod(dialog.data(), "done", Q_ARG(int, 1)))
+                    QMetaObject::invokeMethod(dialog.data(), "accept");
             }
+            // One still shown after its answer isn't answered again until it closes;
+            // one that closed is answered afresh when it opens again, however soon.
+            if (shown(dialog))
+                m_answered.append(dialog);
         }
     }
 
