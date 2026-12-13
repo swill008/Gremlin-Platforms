@@ -498,6 +498,9 @@ pub struct Engine {
     screen_saver: Arc<crate::ssm::Ssm>,
     /// The Calibration models' live feed, once the screen is installed (WIRE-6).
     calibration_feed: OnceLock<gremlin_ui::backends::calibration::CalibrationFeed>,
+    /// The Logical Device's rows (`program_owners`), once the program's owners stand: OSC
+    /// Feedback's picker reads the controls in memory from it.
+    logical_rows: OnceLock<Arc<gremlin_core::logical_device::LogicalDeviceRows>>,
     me: Weak<Engine>,
 }
 
@@ -742,6 +745,7 @@ impl Engine {
             pump_thread: Mutex::new(None),
             screen_saver,
             calibration_feed: OnceLock::new(),
+            logical_rows: OnceLock::new(),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's

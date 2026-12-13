@@ -59,7 +59,16 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod profile_host; // J1-D2: the open profile's owner
+                  // TEMP (TMP-460): removed at J3 (the switch: the shell calls `program_owners::build`)
 mod program_history; // J3: the program's one History and its host
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "the shell calls `build` and the installs read the owners (J3-WIRE)"
+    )
+)]
+mod program_owners; // J3: the program's one Logical Device rows, OSC rows and key tables
 #[cfg(feature = "qt")]
 mod program_screens; // J3: History, Library, Export / Import, What's New, edit lock
 mod runtime; // J1 group C
