@@ -51,7 +51,7 @@ struct FakePort {
 }
 
 fn hook(text: &str) -> GremlinError {
-    GremlinError::Gremlin(text.to_owned())
+    GremlinError::gremlin(text.to_owned())
 }
 
 impl FakePort {

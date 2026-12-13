@@ -52,7 +52,7 @@ impl InputType {
             .iter()
             .find(|(_, n)| *n == lower)
             .map(|(t, _)| *t)
-            .ok_or_else(|| GremlinError::Gremlin("Invalid type in lookup".into()))
+            .ok_or_else(|| GremlinError::gremlin("Invalid type in lookup"))
     }
 }
 
@@ -112,7 +112,7 @@ impl HatDirection {
             .iter()
             .find(|r| r.2 == lower)
             .map(|r| r.0)
-            .ok_or_else(|| GremlinError::Gremlin("Invalid HatDirection in lookup".into()))
+            .ok_or_else(|| GremlinError::gremlin("Invalid HatDirection in lookup"))
     }
 }
 
@@ -139,7 +139,7 @@ impl AxisButtonDirection {
             "anywhere" => Ok(Self::Anywhere),
             "below" => Ok(Self::Below),
             "above" => Ok(Self::Above),
-            other => Err(GremlinError::Gremlin(format!(
+            other => Err(GremlinError::gremlin(format!(
                 "Invalid AxisButtonDirection lookup, {other}"
             ))),
         }
@@ -170,7 +170,8 @@ impl InputId {
         let number: u32 = text
             .trim()
             .parse()
-            .map_err(|_| GremlinError::Profile(format!("Invalid input id '{text}'")))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G2): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .map_err(|_| GremlinError::profile(format!("Invalid input id '{text}'")))?;
         Ok(if input_type == InputType::Keyboard {
             Self::Key {
                 scan_code: number & 0xFF,

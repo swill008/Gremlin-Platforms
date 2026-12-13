@@ -117,7 +117,8 @@ impl Element {
 
     fn required_text(&self, tag: &str) -> Result<String> {
         self.child_text(tag)
-            .ok_or_else(|| GremlinError::Profile(format!("<{}> has no <{tag}> entry", self.tag)))
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .ok_or_else(|| GremlinError::profile(format!("<{}> has no <{tag}> entry", self.tag)))
     }
 
     fn is_mixed(&self) -> bool {
@@ -343,13 +344,13 @@ pub fn mode_warnings(root: &Element) -> Vec<String> {
 fn read_root(root: &Element) -> Result<Profile> {
     let version_text = root.attribute("version").unwrap_or("0");
     let version: u32 = version_text.trim().parse().map_err(|_| {
-        GremlinError::Profile(format!(
+        GremlinError::profile(format!(
             "The profile version '{version_text}' isn't a number."
         ))
     })?;
     if !READABLE_VERSIONS.contains(&version) {
         let readable: Vec<String> = READABLE_VERSIONS.iter().map(u32::to_string).collect();
-        return Err(GremlinError::Profile(format!(
+        return Err(GremlinError::profile(format!(
             "This profile is of version {version}; only versions {} can be read.",
             readable.join(" and ")
         )));
@@ -396,7 +397,8 @@ fn read_root(root: &Element) -> Result<Profile> {
 pub fn parse_element(text: &str) -> Result<Element> {
     let text = text.strip_prefix(BOM).unwrap_or(text);
     let doc = roxmltree::Document::parse(text)
-        .map_err(|e| GremlinError::Profile(format!("The profile's XML can't be read: {e}")))?;
+        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+        .map_err(|e| GremlinError::profile(format!("The profile's XML can't be read: {e}")))?;
     Ok(convert(doc.root_element()))
 }
 
@@ -457,7 +459,7 @@ fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
             a.attribute("id")
                 .is_some_and(|id| crate::profile_model::normalize_uuid(id) == wanted)
         }) {
-            return Err(GremlinError::Profile(format!(
+            return Err(GremlinError::profile(format!(
                 "{} links to an invalid library item {wanted}",
                 crate::profile_model::python_descriptor_of(&device_id, &input_type, &input_id)
             )));
@@ -469,7 +471,7 @@ fn read_input(node: &Element, library: &[Element]) -> Result<Input> {
             matches!(input_type.as_str(), "axis" | "hat") && behavior == "button";
         let virtual_button = if needs_virtual_button {
             Some(entry.child("virtual-button").cloned().ok_or_else(|| {
-                GremlinError::Profile(format!(
+                GremlinError::profile(format!(
                     "Missing virtual-button entry for input {input_id} of device {device_id}"
                 ))
             })?)

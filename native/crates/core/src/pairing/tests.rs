@@ -76,7 +76,7 @@ impl DestFacts for FakePort {
 }
 
 fn missing(what: &str) -> GremlinError {
-    GremlinError::Gremlin(format!("KeyError {what}"))
+    GremlinError::gremlin(format!("KeyError {what}"))
 }
 
 impl PairingPort for FakePort {

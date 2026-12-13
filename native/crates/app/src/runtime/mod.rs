@@ -355,7 +355,8 @@ impl Runtime {
             Mode::Test => {
                 let main = Arc::new(MainJobs::default());
                 let engine = Engine::with(&options.user_folder, main, None)
-                    .map_err(GremlinError::Gremlin)?;
+                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                    .map_err(GremlinError::gremlin)?;
                 Self::build_over(
                     engine,
                     Arc::clone(&context.clock),
@@ -365,7 +366,7 @@ impl Runtime {
                     &options,
                 )
             }
-            Mode::Normal => Err(GremlinError::MissingImplementation(
+            Mode::Normal => Err(GremlinError::missing_implementation(
                 "the runtime over the real drivers (normal mode) is built at stage J3".to_owned(),
             )),
         }
@@ -393,7 +394,8 @@ impl Runtime {
             inputs.main,
             Some(Arc::clone(&inputs.config)),
         )
-        .map_err(GremlinError::Gremlin)?;
+        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+        .map_err(GremlinError::gremlin)?;
         // The program's one activity log (`logs.txt`): the stores and the Live Log share it.
         let activity = Arc::new(ActivityLog::new());
         // The program's one History: its folder and the profiles folder follow the settings.

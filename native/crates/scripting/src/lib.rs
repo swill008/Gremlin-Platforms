@@ -421,11 +421,13 @@ fn io_class(error: &std::io::Error) -> &'static str {
 }
 
 fn py_err(context: &str, err: PyErr) -> GremlinError {
-    GremlinError::Gremlin(format!("{context}: {err}"))
+    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+    GremlinError::gremlin(format!("{context}: {err}"))
 }
 
 fn c_string(text: &str) -> Result<CString> {
-    CString::new(text).map_err(|e| GremlinError::Gremlin(format!("NUL in Python source: {e}")))
+    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+    CString::new(text).map_err(|e| GremlinError::gremlin(format!("NUL in Python source: {e}")))
 }
 
 /// Runs `src` in a new module `name` and enters it in `sys.modules`.
@@ -571,13 +573,13 @@ fn start_python(search_path: &[PathBuf]) -> Result<()> {
         match *state {
             StartState::Started => return Ok(()),
             StartState::Starting(id) if id == me => {
-                return Err(GremlinError::Gremlin(
-                    "Python start-up called again from inside start-up".into(),
+                return Err(GremlinError::gremlin(
+                    "Python start-up called again from inside start-up",
                 ))
             }
             StartState::Starting(_) => {
                 debug_assert!(timeout.timed_out());
-                return Err(GremlinError::Gremlin(format!(
+                return Err(GremlinError::gremlin(format!(
                     "Python start-up on another thread did not finish within {} s",
                     START_WAIT.as_secs()
                 )));
@@ -759,7 +761,8 @@ fn exec_script(
             .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         let dispatch = dispatch
             .cast::<Dispatch>()
-            .map_err(|e| LoadFailure::plain(GremlinError::Gremlin(format!("{context}: {e}"))))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .map_err(|e| LoadFailure::plain(GremlinError::gremlin(format!("{context}: {e}"))))?;
         let registry = Bound::new(py, Registry::default())
             .map_err(|e| LoadFailure::plain(py_err(context, e)))?;
         dispatch.get().enter(registry.clone().unbind());
@@ -822,7 +825,8 @@ impl ScriptHost {
     ) -> std::result::Result<Self, LoadFailure> {
         start_python(search_path).map_err(LoadFailure::plain)?;
         let source = std::fs::read_to_string(path).map_err(|e| LoadFailure {
-            error: GremlinError::Gremlin(format!("{}: {e}", path.display())),
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            error: GremlinError::gremlin(format!("{}: {e}", path.display())),
             described: if path.is_file() {
                 format!("{}: {e}", io_class(&e))
             } else {
@@ -872,12 +876,14 @@ impl ScriptHost {
                     limit = limit.as_secs_f64()
                 );
                 Err(LoadFailure {
-                    error: GremlinError::Gremlin(format!("Script: {described}")),
+                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                    error: GremlinError::gremlin(format!("Script: {described}")),
                     described,
                 })
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                Err(LoadFailure::plain(GremlinError::Gremlin(format!(
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                Err(LoadFailure::plain(GremlinError::gremlin(format!(
                     "{file_name}: the script's thread ended without a result"
                 ))))
             }
@@ -919,7 +925,8 @@ impl ScriptHost {
                 };
                 for var in vars {
                     variables::apply(var, value)
-                        .map_err(|e| GremlinError::Gremlin(format!("Script: {}", e.value(py))))?;
+                        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                        .map_err(|e| GremlinError::gremlin(format!("Script: {}", e.value(py))))?;
                 }
             }
             Ok(())
@@ -985,7 +992,8 @@ impl ScriptHost {
             .entries
             .inputs
             .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no script callback {id}")))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .ok_or_else(|| GremlinError::gremlin(format!("no script callback {id}")))?;
         self.invoke(&entry.callback, Some(event))
     }
 
@@ -995,7 +1003,8 @@ impl ScriptHost {
             .entries
             .keys
             .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no key callback {id}")))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .ok_or_else(|| GremlinError::gremlin(format!("no key callback {id}")))?;
         self.invoke(&entry.callback, Some(event))
     }
 
@@ -1005,7 +1014,8 @@ impl ScriptHost {
             .entries
             .periodics
             .get(id)
-            .ok_or_else(|| GremlinError::Gremlin(format!("no periodic callback {id}")))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .ok_or_else(|| GremlinError::gremlin(format!("no periodic callback {id}")))?;
         self.invoke(&entry.callback, None)
     }
 

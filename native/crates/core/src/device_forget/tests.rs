@@ -30,7 +30,7 @@ impl FakePort {
 
     fn check(&self, call: &'static str) -> Result<()> {
         if self.fail_at == Some(call) {
-            return Err(GremlinError::Gremlin(format!("{call} raised")));
+            return Err(GremlinError::gremlin(format!("{call} raised")));
         }
         Ok(())
     }
@@ -68,7 +68,7 @@ impl ForgetPort for FakePort {
             .unwrap()
             .get(&text(key))
             .cloned()
-            .ok_or_else(|| GremlinError::Gremlin("KeyError".to_owned()))
+            .ok_or_else(|| GremlinError::gremlin("KeyError".to_owned()))
     }
 
     fn entries(&self, section: &str, group: &str) -> Result<Vec<String>> {

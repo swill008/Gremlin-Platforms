@@ -72,7 +72,7 @@ impl Action for PauseResume {
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let operation = property_text(element, "operation").ok_or_else(|| {
-        GremlinError::Profile("A property named 'operation' is missing.".to_owned())
+        GremlinError::profile("A property named 'operation' is missing.".to_owned())
     })?;
     Ok(Some(Box::new(PauseResume {
         operation: Operation::lookup(&operation),

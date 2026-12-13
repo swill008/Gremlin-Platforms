@@ -106,7 +106,7 @@ impl DllVJoy {
 
     fn fail(message: String) -> GremlinError {
         ::log::error!(target: "system", "{message}");
-        GremlinError::VJoy(message)
+        GremlinError::vjoy(message)
     }
 
     /// The driver checks, once per process (Python `VJoy._driver_verified`).
@@ -289,7 +289,7 @@ impl DllVJoy {
     }
 
     fn not_acquired(vjoy_id: u32) -> GremlinError {
-        GremlinError::VJoy(format!("vJoy device {vjoy_id} is not acquired"))
+        GremlinError::vjoy(format!("vJoy device {vjoy_id} is not acquired"))
     }
 }
 
@@ -304,7 +304,7 @@ impl VJoyOutput for DllVJoy {
             // SAFETY: as above.
             let owner = unsafe { (f.get_owner_pid)(vjoy_id) };
             if i64::from(owner) == i64::from(std::process::id()) {
-                return Err(GremlinError::VJoyConcurrency(format!(
+                return Err(GremlinError::vjoy_concurrency(format!(
                     "vJoy device {vjoy_id} is already acquired by this process"
                 )));
             }
@@ -358,7 +358,7 @@ impl VJoyOutput for DllVJoy {
             .get_mut(&vjoy_id)
             .ok_or_else(|| Self::not_acquired(vjoy_id))?;
         let Some(&max) = device.axis_max.get(&axis) else {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Invalid axis index requested - {}",
                 error_text(vjoy_id, axis, "")
             )));
@@ -373,7 +373,7 @@ impl VJoyOutput for DllVJoy {
         let value = value.clamp(-1.0, 1.0);
         device.state.axes.insert(axis, value);
         if !self.write_axis(vjoy_id, axis, max, value) {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Failed setting axis value - {}",
                 error_text(vjoy_id, axis_usage(axis), value)
             )));
@@ -394,7 +394,7 @@ impl VJoyOutput for DllVJoy {
             device.state.buttons.remove(&button);
         }
         if !self.write_button(vjoy_id, button, pressed) {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Failed setting button value - {}",
                 error_text(vjoy_id, button, pressed)
             )));
@@ -411,7 +411,7 @@ impl VJoyOutput for DllVJoy {
         self.ensure_ownership(vjoy_id)?;
         device.state.hats.insert(hat, direction);
         if !self.write_hat(vjoy_id, hat, direction) {
-            return Err(GremlinError::VJoy(format!(
+            return Err(GremlinError::vjoy(format!(
                 "Failed to set hat direction - {}",
                 error_text(vjoy_id, hat, format!("{direction:?}"))
             )));

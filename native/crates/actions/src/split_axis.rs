@@ -72,7 +72,7 @@ pub(crate) fn list_ids(element: &Element, name: &str) -> Result<Vec<String>> {
     element
         .child(name)
         .map(action_ids)
-        .ok_or_else(|| GremlinError::Profile(format!("Missing '{name}' node")))
+        .ok_or_else(|| GremlinError::profile(format!("Missing '{name}' node")))
 }
 
 /// `SplitAxisData._from_xml` (:92), with the base `from_xml` activation mode (unused).

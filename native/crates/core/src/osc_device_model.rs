@@ -21,6 +21,7 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 
+use crate::error::Quiet;
 use crate::event::InputType;
 use crate::notices::{Notice, Origin};
 use crate::osc;
@@ -28,7 +29,7 @@ use crate::osc_device::OscDevice;
 use crate::osc_files::{self, OscResult};
 use crate::osc_rows::{
     float_of, match_key_of, py_int, to_enum, truthy, type_of_mode, value_str, OscRow, OscRows,
-    Quiet, RowError, ENC_ACCELS, ENC_FORMATS, ENC_OUTPUTS, MODES,
+    RowError, ENC_ACCELS, ENC_FORMATS, ENC_OUTPUTS, MODES,
 };
 use crate::pytext;
 use crate::trace::{OscArea, OscOpts, Tracer};

@@ -264,7 +264,7 @@ impl<E: Send + 'static> InputThread<E> {
         drop(handle_slot);
         if !self.shared.ready.wait_timeout(START_LIMIT) {
             self.shared.request_stop();
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "The input thread did not start within {:.1} s",
                 START_LIMIT.as_secs_f64()
             )));
@@ -277,8 +277,8 @@ impl<E: Send + 'static> InputThread<E> {
     /// a call is left running and logged.
     pub fn stop(&self, timeout: Duration) -> Result<bool> {
         if self.shared.is_input_thread() {
-            return Err(GremlinError::Gremlin(
-                "The input thread cannot stop itself".into(),
+            return Err(GremlinError::gremlin(
+                "The input thread cannot stop itself",
             ));
         }
         let Some(handle) = lock(&self.shared.handle).clone() else {
@@ -513,7 +513,7 @@ fn run_for_result<T, F: FnOnce() -> T>(f: F) -> Result<T> {
     panic::catch_unwind(AssertUnwindSafe(f)).map_err(|payload| {
         let text = panic_text(payload.as_ref());
         ::log::error!(target: "system", "A call on the input thread failed: {text}");
-        GremlinError::Gremlin(format!("A call on the input thread failed: {text}"))
+        GremlinError::gremlin(format!("A call on the input thread failed: {text}"))
     })
 }
 

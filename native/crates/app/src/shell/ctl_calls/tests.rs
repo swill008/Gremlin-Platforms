@@ -391,13 +391,13 @@ impl FileOwner for Failing {
 impl ConfigOwner for Failing {
     fn value(&self, s: &str, g: &str, n: &str) -> gremlin_core::error::Result<Setting> {
         if self.value.load(Ordering::SeqCst) {
-            return Err(GremlinError::Gremlin("the file is damaged".into()));
+            return Err(GremlinError::gremlin("the file is damaged"));
         }
         self.inner.value(s, g, n)
     }
     fn set(&self, s: &str, g: &str, n: &str, value: Setting) -> gremlin_core::error::Result<()> {
         if self.set.load(Ordering::SeqCst) {
-            return Err(GremlinError::Plugin("cannot write".into()));
+            return Err(GremlinError::plugin("cannot write"));
         }
         self.inner.set(s, g, n, value)
     }

@@ -136,7 +136,7 @@ impl ModuleStoreOwner for FakeModules {
     fn ensure_device_dir(&self, name: &str, guid: &str) -> gremlin_core::Result<PathBuf> {
         assert_eq!(guid, "", "an Xbox module is made without a bound device");
         if let Some(why) = &self.fail_make {
-            return Err(gremlin_core::error::GremlinError::Gremlin(why.clone()));
+            return Err(gremlin_core::error::GremlinError::gremlin(why.clone()));
         }
         let dir = self.folder.join(name);
         std::fs::create_dir_all(&dir).expect("make folder");

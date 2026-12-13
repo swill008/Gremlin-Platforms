@@ -342,7 +342,7 @@ impl RustOptionsWindowBackend {
             match value {
                 Value::Text(text) => Setting::path(text),
                 other => {
-                    return Err(GremlinError::Gremlin(format!(
+                    return Err(GremlinError::gremlin(format!(
                         "expected str, bytes or os.PathLike object, not {}",
                         python_kind(other)
                     )))
@@ -498,7 +498,7 @@ impl OptionsBackend for RustOptionsWindowBackend {
 
     fn change_entry(&self, key: &Key, value: Value) -> Result<bool, GremlinError> {
         if !self.exists(key) {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "Cannot set data for non-config entry {}.{}.{}",
                 key.0, key.1, key.2
             )));

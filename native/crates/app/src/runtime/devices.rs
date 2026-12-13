@@ -380,7 +380,7 @@ impl DeviceList {
                     );
                     // `GremlinError.__init__` logs its text.
                     self.env.log(Level::Error, &text);
-                    return Err(GremlinError::Gremlin(text));
+                    return Err(GremlinError::gremlin(text));
                 }
             }
             *busy = true;

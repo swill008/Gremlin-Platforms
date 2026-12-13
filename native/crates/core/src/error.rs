@@ -1,39 +1,162 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! The program's error type: one variant per Python `gremlin.error` class, plus core's own.
+//!
+//! D-14-ERRORS-LOG-WHEN-MADE: Python's `GremlinError.__init__` writes the error's text to the
+//! "system" log at ERROR when the error is made. The eight variants that stand for a Python
+//! class hold an [`ErrorText`], which can only be made by [`ErrorText::made`] (logs unless the
+//! thread is [`Quiet`]) or [`ErrorText::unlogged`] (Rust-only plumbing with a Python-free
+//! reason, marked `// UNLOGGED:`). So an error cannot exist without its log line, and nobody
+//! else writes it. The other variants are Rust-only or Python's silent `VJoyBusyError`.
 
+use std::cell::Cell;
 use std::io;
+use std::marker::PhantomData;
+
+thread_local! {
+    /// How many [`Quiet`] guards this thread holds.
+    static QUIET: Cell<u32> = const { Cell::new(0) };
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The error lines this thread logged (tests read them; the process logger is shared).
+    pub(crate) static LOGGED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// `gremlin.error.quiet()`: `GremlinError`s made on this thread while it lives are not logged
+/// (for callers that catch them and say why themselves). Not `Send`: it is dropped on the
+/// thread that entered it.
+#[must_use]
+pub struct Quiet {
+    _thread_bound: PhantomData<*const ()>,
+}
+
+impl Quiet {
+    pub fn enter() -> Self {
+        QUIET.with(|q| q.set(q.get() + 1));
+        Quiet {
+            _thread_bound: PhantomData,
+        }
+    }
+}
+
+impl Drop for Quiet {
+    fn drop(&mut self) {
+        QUIET.with(|q| q.set(q.get().saturating_sub(1)));
+    }
+}
+
+/// The one place an error line is written (Python `GremlinError.__init__`).
+fn log_made(value: &str) {
+    if QUIET.with(Cell::get) == 0 {
+        ::log::error!(target: "system", "{value}");
+        #[cfg(test)]
+        LOGGED.with(|l| l.borrow_mut().push(format!("ERROR: {value}")));
+    }
+}
+
+/// The text of a `GremlinError` that Python logs when it is made (`GremlinError.__init__`).
+/// The field is private: the only ways to get one are [`ErrorText::made`] (logs unless quiet)
+/// and [`ErrorText::unlogged`] (Rust-only plumbing; its line or the line above says why with
+/// `// UNLOGGED: <why>`). There is no `From<String>`, `From<&str>` or `Default`: each would
+/// make a text without its log line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ErrorText(String);
+
+impl ErrorText {
+    /// Python `GremlinError.__init__`: writes `value` at ERROR on the "system" log unless this
+    /// thread is [`Quiet`].
+    pub fn made(value: impl Into<String>) -> Self {
+        let value = value.into();
+        log_made(&value);
+        Self(value)
+    }
+
+    /// A text Python never logs at this point (a Rust-only wrapper with no Python
+    /// `GremlinError`). The call line or the line above carries `// UNLOGGED: <why>`.
+    pub fn unlogged(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_string(self) -> String {
+        self.0
+    }
+}
+
+impl std::fmt::Display for ErrorText {
+    /// The raw text.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::ops::Deref for ErrorText {
+    type Target = str;
+    fn deref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for ErrorText {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+
+impl PartialEq<str> for ErrorText {
+    fn eq(&self, other: &str) -> bool {
+        self.0 == other
+    }
+}
+
+impl PartialEq<&str> for ErrorText {
+    fn eq(&self, other: &&str) -> bool {
+        self.0 == *other
+    }
+}
+
+impl PartialEq<String> for ErrorText {
+    fn eq(&self, other: &String) -> bool {
+        &self.0 == other
+    }
+}
 
 /// An error of the program (Python `gremlin.error.GremlinError` and its subclasses).
 #[derive(Debug, thiserror::Error)]
 pub enum GremlinError {
     /// `GremlinError` itself.
     #[error("{0}")]
-    Gremlin(String),
+    Gremlin(ErrorText),
     /// `ProfileError`.
     #[error("{0}")]
-    Profile(String),
+    Profile(ErrorText),
     /// `KeyboardError`.
     #[error("{0}")]
-    Keyboard(String),
+    Keyboard(ErrorText),
     /// `MouseError`.
     #[error("{0}")]
-    Mouse(String),
+    Mouse(ErrorText),
     /// `MissingImplementationError`.
     #[error("{0}")]
-    MissingImplementation(String),
+    MissingImplementation(ErrorText),
     /// `VJoyError`.
     #[error("{0}")]
-    VJoy(String),
-    /// `VJoyBusyError`: another program holds the device; expected, retried, logged once.
+    VJoy(ErrorText),
+    /// `VJoyBusyError`: another program holds the device; expected, retried, logged once. Python's
+    /// `VJoyBusyError` skips `GremlinError.__init__`, so making one never logs.
     #[error("{0}")]
     VJoyBusy(String),
     /// `VJoyConcurrencyError`.
     #[error("{0}")]
-    VJoyConcurrency(String),
+    VJoyConcurrency(ErrorText),
     /// `PluginError`.
     #[error("{0}")]
-    Plugin(String),
+    Plugin(ErrorText),
     /// A bounded wait ran out.
     #[error("{0}")]
     Timeout(String),
@@ -62,6 +185,46 @@ pub enum GremlinError {
 }
 
 impl GremlinError {
+    /// `GremlinError(value)`: logs when made (unless [`Quiet`]).
+    pub fn gremlin(value: impl Into<String>) -> Self {
+        Self::Gremlin(ErrorText::made(value))
+    }
+
+    /// `ProfileError(value)`.
+    pub fn profile(value: impl Into<String>) -> Self {
+        Self::Profile(ErrorText::made(value))
+    }
+
+    /// `KeyboardError(value)`.
+    pub fn keyboard(value: impl Into<String>) -> Self {
+        Self::Keyboard(ErrorText::made(value))
+    }
+
+    /// `MouseError(value)`.
+    pub fn mouse(value: impl Into<String>) -> Self {
+        Self::Mouse(ErrorText::made(value))
+    }
+
+    /// `MissingImplementationError(value)`.
+    pub fn missing_implementation(value: impl Into<String>) -> Self {
+        Self::MissingImplementation(ErrorText::made(value))
+    }
+
+    /// `VJoyError(value)`.
+    pub fn vjoy(value: impl Into<String>) -> Self {
+        Self::VJoy(ErrorText::made(value))
+    }
+
+    /// `VJoyConcurrencyError(value)`.
+    pub fn vjoy_concurrency(value: impl Into<String>) -> Self {
+        Self::VJoyConcurrency(ErrorText::made(value))
+    }
+
+    /// `PluginError(value)`.
+    pub fn plugin(value: impl Into<String>) -> Self {
+        Self::Plugin(ErrorText::made(value))
+    }
+
     /// True for the vJoy errors (`VJoyError` and its subclasses in Python).
     pub fn is_vjoy(&self) -> bool {
         matches!(
@@ -81,7 +244,7 @@ mod tests {
     #[test]
     fn message_is_the_text() {
         assert_eq!(
-            GremlinError::Profile("bad profile".into()).to_string(),
+            GremlinError::profile("bad profile").to_string(),
             "bad profile"
         );
     }
@@ -89,7 +252,7 @@ mod tests {
     #[test]
     fn vjoy_family() {
         assert!(GremlinError::VJoyBusy("held".into()).is_vjoy());
-        assert!(!GremlinError::Mouse("m".into()).is_vjoy());
+        assert!(!GremlinError::mouse("m").is_vjoy());
     }
 
     #[test]
@@ -127,6 +290,182 @@ mod tests {
         assert!(error.source().is_some());
     }
 }
+
+#[cfg(test)]
+mod logging_tests {
+    use super::*;
+    use std::path::{Path, PathBuf};
+
+    /// The error lines this thread logged since the last call.
+    fn lines() -> Vec<String> {
+        crate::log::tests::test_log();
+        LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()))
+    }
+
+    fn made_all(text: &str) -> Vec<GremlinError> {
+        vec![
+            GremlinError::gremlin(text),
+            GremlinError::profile(text),
+            GremlinError::keyboard(text),
+            GremlinError::mouse(text),
+            GremlinError::missing_implementation(text),
+            GremlinError::vjoy(text),
+            GremlinError::vjoy_concurrency(text),
+            GremlinError::plugin(text),
+        ]
+    }
+
+    #[test]
+    fn a_made_error_logs_one_line() {
+        let _ = lines();
+        let error = GremlinError::profile("made-unique-1");
+        assert_eq!(lines(), ["ERROR: made-unique-1"]);
+        assert_eq!(error.to_string(), "made-unique-1");
+        // The system log got it too, once.
+        let system: Vec<String> = crate::log::tests::test_log()
+            .lines()
+            .into_iter()
+            .filter(|l| l.ends_with("ERROR made-unique-1"))
+            .collect();
+        assert_eq!(system.len(), 1, "{system:?}");
+    }
+
+    #[test]
+    fn each_python_variant_logs_when_made() {
+        let _ = lines();
+        let made = made_all("made-unique-2");
+        assert_eq!(made.len(), 8);
+        assert_eq!(lines().len(), 8);
+        for error in &made {
+            assert_eq!(error.to_string(), "made-unique-2");
+        }
+    }
+
+    #[test]
+    fn a_quiet_thread_logs_nothing_and_nesting_restores() {
+        let _ = lines();
+        {
+            let _outer = Quiet::enter();
+            {
+                let _inner = Quiet::enter();
+                let _ = GremlinError::gremlin("quiet-unique-1");
+            }
+            let _ = GremlinError::gremlin("quiet-unique-2");
+            assert!(lines().is_empty());
+        }
+        let _ = GremlinError::gremlin("quiet-unique-3");
+        assert_eq!(lines(), ["ERROR: quiet-unique-3"]);
+    }
+
+    #[test]
+    fn quiet_is_per_thread() {
+        let _ = lines();
+        let _quiet = Quiet::enter();
+        std::thread::spawn(|| {
+            let _ = GremlinError::gremlin("other-thread-unique");
+            assert_eq!(lines(), ["ERROR: other-thread-unique"]);
+        })
+        .join()
+        .unwrap();
+        assert!(lines().is_empty());
+    }
+
+    #[test]
+    fn silent_variants_and_unlogged_texts_do_not_log() {
+        let _ = lines();
+        let _ = GremlinError::VJoyBusy("busy".into());
+        let _ = GremlinError::Timeout("slow".into());
+        let _ = GremlinError::NotRunning("stopped".into());
+        let _ = GremlinError::LoggerInstalled;
+        let _ = GremlinError::Io {
+            context: "c".into(),
+            source: io::Error::new(io::ErrorKind::NotFound, "missing"),
+        };
+        // UNLOGGED: this test makes the text on purpose to prove it writes no line.
+        let text = ErrorText::unlogged("plumbing");
+        let _ = GremlinError::Gremlin(text.clone());
+        assert!(lines().is_empty());
+        assert_eq!(text.as_str(), "plumbing");
+        assert_eq!(text.into_string(), "plumbing");
+    }
+
+    #[test]
+    fn the_text_shows_raw_and_compares_with_strings() {
+        // UNLOGGED: this test makes the text on purpose to prove how it reads.
+        let text = ErrorText::unlogged("raw");
+        assert_eq!(text.to_string(), "raw");
+        assert_eq!(&*text, "raw");
+        assert!(text == "raw");
+    }
+
+    fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        for entry in entries {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                rust_files(&path, out);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                out.push(path);
+            }
+        }
+    }
+
+    /// Every crate's `src` and `tests` Rust files, with their text.
+    fn all_sources() -> Vec<(PathBuf, String)> {
+        let crates = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+        let mut files = Vec::new();
+        for entry in std::fs::read_dir(&crates).unwrap() {
+            let krate = entry.unwrap().path();
+            rust_files(&krate.join("src"), &mut files);
+            rust_files(&krate.join("tests"), &mut files);
+        }
+        files
+            .into_iter()
+            .filter(|p| !p.ends_with("core/src/error.rs"))
+            .map(|p| {
+                let text = std::fs::read_to_string(&p).unwrap();
+                (p, text)
+            })
+            .collect()
+    }
+
+    /// An `ErrorText` is made only here: by `made` (logs) or `unlogged` (with its reason).
+    #[test]
+    fn an_error_text_cannot_be_made_without_its_log_decision() {
+        let sources = all_sources();
+        assert!(sources.len() > 100, "the scan found {} files", sources.len());
+        let mut offenders = Vec::new();
+        for (path, text) in &sources {
+            let lines: Vec<&str> = text.lines().collect();
+            for (i, line) in lines.iter().enumerate() {
+                let code = line.split("//").next().unwrap_or("");
+                let place = format!("{}:{}", path.display(), i + 1);
+                if code.contains("ErrorText(") {
+                    offenders.push(format!("{place}: builds the field directly"));
+                }
+                if code.contains("for ErrorText")
+                    && (code.contains("impl From<")
+                        || code.contains("impl Default")
+                        || code.contains("impl std::str::FromStr")
+                        || code.contains("impl FromStr"))
+                {
+                    offenders.push(format!("{place}: a conversion that skips the log"));
+                }
+                if code.contains("ErrorText::unlogged(") {
+                    let said = line.contains("// UNLOGGED:")
+                        || (i > 0 && lines[i - 1].contains("// UNLOGGED:"));
+                    if !said {
+                        offenders.push(format!("{place}: unlogged without `// UNLOGGED:`"));
+                    }
+                }
+            }
+        }
+        assert!(offenders.is_empty(), "{offenders:#?}");
+    }
+}
+
 
 #[cfg(test)]
 mod parity_tests;

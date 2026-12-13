@@ -185,7 +185,7 @@ impl MacroWorld for FakeMacroWorld {
     fn key(&self, scan: u32, extended: bool) -> Result<String, String> {
         match lock(&self.tables).key_from_code(&FakeLayout, scan, extended) {
             Ok(key) => Ok(key.name().to_owned()),
-            Err(GremlinError::Keyboard(text)) => Err(text),
+            Err(GremlinError::Keyboard(text)) => Err(text.into_string()),
             Err(other) => Err(other.to_string()),
         }
     }

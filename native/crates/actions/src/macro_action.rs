@@ -51,7 +51,7 @@ impl RepeatMode {
             "count" => Ok(Self::Count),
             "toggle" => Ok(Self::Toggle),
             "hold" => Ok(Self::Hold),
-            _ => Err(GremlinError::Profile(format!(
+            _ => Err(GremlinError::profile(format!(
                 "Invalid macro repeat mode: {text}"
             ))),
         }
@@ -272,7 +272,7 @@ fn read_mouse_button(e: &Element) -> Result<Step> {
         "Back" => MouseButton::Back,
         "Wheel Up" => MouseButton::WheelUp,
         "Wheel Down" => MouseButton::WheelDown,
-        _ => return Err(GremlinError::Gremlin("Invalid type in lookup".to_owned())),
+        _ => return Err(GremlinError::gremlin("Invalid type in lookup".to_owned())),
     };
     Ok(Step::MouseButton {
         button,
@@ -331,7 +331,7 @@ fn read_value(e: &Element, input_type: InputType) -> Result<StepValue> {
                 "absolute" => AxisMode::Absolute,
                 "relative" => AxisMode::Relative,
                 _ => {
-                    return Err(GremlinError::Gremlin(
+                    return Err(GremlinError::gremlin(
                         "Invalid AxisMode in lookup".to_owned(),
                     ));
                 }
@@ -357,12 +357,14 @@ fn read_input_type(e: &Element) -> Result<InputType> {
 
 fn read_u32(element: &Element, name: &str) -> Result<u32> {
     u32::try_from(read_int(element, name)?)
-        .map_err(|_| GremlinError::Profile(format!("'{name}' is out of range")))
+        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+        .map_err(|_| GremlinError::profile(format!("'{name}' is out of range")))
 }
 
 fn read_i32(element: &Element, name: &str) -> Result<i32> {
     i32::try_from(read_int(element, name)?)
-        .map_err(|_| GremlinError::Profile(format!("'{name}' is out of range")))
+        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G3): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+        .map_err(|_| GremlinError::profile(format!("'{name}' is out of range")))
 }
 
 /// The profile's macro delay, or the Options default when it has none or says to use

@@ -1083,12 +1083,14 @@ impl OptionsWindowBackend for PyOptionsWindowBackend {
         // raises (the Rust owner splits the two).
         with_gil(|py| {
             let value = py_of_value(py, &value)
-                .map_err(|e| gremlin_core::error::GremlinError::Gremlin(e.to_string()))?;
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                .map_err(|e| gremlin_core::error::GremlinError::gremlin(e.to_string()))?;
             self.backend
                 .bind(py)
                 .call_method1("set_entry", (key.clone(), value))
                 .and_then(|v| v.is_truthy())
-                .map_err(|e| gremlin_core::error::GremlinError::Gremlin(e.to_string()))
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                .map_err(|e| gremlin_core::error::GremlinError::gremlin(e.to_string()))
         })
     }
 
@@ -5387,7 +5389,7 @@ impl PyPairing {
                         .and_then(|v| v.extract::<String>())
                         .or_else(|_| value.str().map(|s| s.to_string()))
                         .unwrap_or_default();
-                    gremlin_core::error::GremlinError::Gremlin(text)
+                    gremlin_core::error::GremlinError::gremlin(text)
                 })
         })
     }
@@ -5449,7 +5451,8 @@ impl crate::device_map::options::Settings for PyPairing {
     ) -> gremlin_core::Result<gremlin_core::config::Value> {
         let got = self.settings_call("cfg_value", (section, group, name))?;
         let (type_name, text): (String, String) = with_gil(|py| got.bind(py).extract())
-            .map_err(|e: PyErr| gremlin_core::error::GremlinError::Gremlin(e.to_string()))?;
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .map_err(|e: PyErr| gremlin_core::error::GremlinError::gremlin(e.to_string()))?;
         let json = gremlin_core::pyjson::parse(&text).unwrap_or(serde_json::Value::Null);
         // A Path setting holds Python's Path: its text as str(Path) prints it.
         if type_name == "path" {
@@ -5469,7 +5472,7 @@ impl crate::device_map::options::Settings for PyPairing {
         let got = self.settings_call("cfg_data_type", (section, group, name))?;
         let name: String = with_gil(|py| got.bind(py).extract()).unwrap_or_default();
         gremlin_core::config::PropertyType::from_name(&name).ok_or_else(|| {
-            gremlin_core::error::GremlinError::Gremlin(format!("unknown data type {name}"))
+            gremlin_core::error::GremlinError::gremlin(format!("unknown data type {name}"))
         })
     }
 }

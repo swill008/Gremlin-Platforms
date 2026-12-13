@@ -513,7 +513,7 @@ fn is_osc_device(device_id: &str) -> bool {
 }
 
 fn profile_error(text: impl Into<String>) -> GremlinError {
-    GremlinError::Profile(text.into())
+    GremlinError::profile(text)
 }
 
 fn needs_virtual_button(input_type: InputType, behavior: InputType) -> bool {
@@ -1562,8 +1562,8 @@ impl ProfileModel {
         let (first, second) = (normalize_uuid(first), normalize_uuid(second));
         self.note_edit();
         if first == second {
-            return Err(GremlinError::Gremlin(
-                "A device can't be swapped with itself.".into(),
+            return Err(GremlinError::gremlin(
+                "A device can't be swapped with itself.",
             ));
         }
         let take = |groups: &mut Vec<(String, Vec<Input>)>, d: &str| {
@@ -1601,7 +1601,7 @@ impl ProfileModel {
     ) -> Result<SwapResult> {
         let (source, target) = (normalize_uuid(source), normalize_uuid(target));
         if source == target {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "Device {source} can't be swapped with itself"
             )));
         }

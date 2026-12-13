@@ -26,7 +26,7 @@ pub fn clean_mode_name(name: &str) -> String {
 }
 
 fn error(text: impl Into<String>) -> GremlinError {
-    GremlinError::Gremlin(text.into())
+    GremlinError::gremlin(text)
 }
 
 /// Python `str.casefold` for sorting (`core::pytext`).

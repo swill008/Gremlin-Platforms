@@ -52,7 +52,7 @@ pub fn touchosc_rows(tracer: &Tracer, path_or_url: &str) -> (Vec<ToscRow>, Vec<S
             let why = refused.to_string();
             log::warn!(target: "system", "TouchOSC file {shown} refused: {why}");
             #[cfg(test)]
-            crate::osc_rows::LOGGED.with(|l| {
+            crate::error::LOGGED.with(|l| {
                 l.borrow_mut()
                     .push(format!("WARNING: TouchOSC file {shown} refused: {why}"));
             });

@@ -38,7 +38,7 @@ fn counting_ids() -> IdSource {
 }
 
 fn take_logs() -> Vec<String> {
-    crate::osc_rows::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()))
+    crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()))
 }
 
 /// The hub's main thread is the fake loop's.

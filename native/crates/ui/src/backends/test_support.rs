@@ -77,7 +77,7 @@ impl FileOwner for FakeConfig {
 impl ConfigOwner for FakeConfig {
     fn value(&self, s: &str, g: &str, n: &str) -> Result<Value> {
         self.get(s, g, n).ok_or_else(|| {
-            GremlinError::Gremlin(format!(
+            GremlinError::gremlin(format!(
                 "No parameter with key ('{s}', '{g}', '{n}') exists."
             ))
         })
@@ -85,11 +85,11 @@ impl ConfigOwner for FakeConfig {
 
     fn set(&self, s: &str, g: &str, n: &str, value: Value) -> Result<()> {
         if self.refuse.load(Ordering::SeqCst) {
-            return Err(GremlinError::Gremlin("refused".into()));
+            return Err(GremlinError::gremlin("refused"));
         }
         let mut data = lock(&self.data);
         let Some(entry) = data.get_mut(&key(s, g, n)) else {
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "No parameter with key ('{s}', '{g}', '{n}') exists."
             )));
         };
@@ -138,7 +138,8 @@ impl ConfigOwner for FakeConfig {
         lock(&self.data)
             .get(&key(s, g, n))
             .map(|e| e.0)
-            .ok_or_else(|| GremlinError::Gremlin("no such key".to_owned()))
+            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G5): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            .ok_or_else(|| GremlinError::gremlin("no such key".to_owned()))
     }
 }
 

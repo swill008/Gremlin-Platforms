@@ -105,7 +105,7 @@ impl Action for ChangeMode {
 fn collect_targets(element: &Element, out: &mut Vec<String>) -> Result<()> {
     if element.tag == "target-mode" {
         out.push(property_text(element, "name").ok_or_else(|| {
-            GremlinError::Profile("A property named 'name' is missing.".to_owned())
+            GremlinError::profile("A property named 'name' is missing.".to_owned())
         })?);
     }
     for child in element.elements() {
@@ -132,7 +132,7 @@ pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {
     let activation = Activation::from_element(element)?;
     let change_type = property_text(element, "change-type").ok_or_else(|| {
-        GremlinError::Profile("A property named 'change-type' is missing.".to_owned())
+        GremlinError::profile("A property named 'change-type' is missing.".to_owned())
     })?;
     let mut target_modes = Vec::new();
     collect_targets(element, &mut target_modes)?;

@@ -91,7 +91,7 @@ impl ModuleStoreOwner for Mem {
         _report: bool,
     ) -> Result<bool> {
         if self.fail.load(Ordering::SeqCst) {
-            return Err(GremlinError::Gremlin("disk full".into()));
+            return Err(GremlinError::gremlin("disk full"));
         }
         let key = Self::key_of(path);
         let mut files = self.files.lock().unwrap();

@@ -22,7 +22,7 @@ use crate::error::{GremlinError, Result};
 use crate::fingerprint::python_json_dumps_sorted;
 
 fn bad(what: &str, why: &str) -> GremlinError {
-    GremlinError::Gremlin(format!("{what}: {why}"))
+    GremlinError::gremlin(format!("{what}: {why}"))
 }
 
 fn parse(text: &str, what: &str) -> Result<Value> {
@@ -1155,21 +1155,22 @@ impl DevicePack {
     fn read_with(bytes: &[u8], lenient: bool) -> Result<DevicePack> {
         let pack = PackMembers::read(bytes).map_err(|e| match e {
             GremlinError::Gremlin(m) => {
-                GremlinError::Gremlin(m.strip_prefix("pack: ").unwrap_or(&m).to_string())
+                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                GremlinError::gremlin(m.strip_prefix("pack: ").unwrap_or(m.as_str()).to_string())
             }
             other => other,
         })?;
-        let cant = |why: &str| GremlinError::Gremlin(format!("This file can't be read. {why}"));
+        let cant = |why: &str| GremlinError::gremlin(format!("This file can't be read. {why}"));
         let names = pack.names();
         if !names.contains(&GMAP_JSON) {
-            return Err(GremlinError::Gremlin(
-                "This is not a device folder file: it has no gmap.json.".into(),
+            return Err(GremlinError::gremlin(
+                "This is not a device folder file: it has no gmap.json.",
             ));
         }
         let gmap = pack.json(GMAP_JSON).map_err(|e| cant(&strip_pack(e)))?;
         if !lenient && gmap.get("format").and_then(Value::as_str) != Some(GMAP_FORMAT) {
-            return Err(GremlinError::Gremlin(
-                "This is not a device folder file: its gmap.json is not one.".into(),
+            return Err(GremlinError::gremlin(
+                "This is not a device folder file: its gmap.json is not one.",
             ));
         }
         // `_too_new`: `int(head.get("version") or 1)`, 1 when it is no number.
@@ -1189,7 +1190,7 @@ impl DevicePack {
             } else {
                 format!(" (version {app})")
             };
-            return Err(GremlinError::Gremlin(format!(
+            return Err(GremlinError::gremlin(format!(
                 "This file was made by a newer Gremlin-Platforms{by}. Update the program to import it."
             )));
         }

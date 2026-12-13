@@ -566,7 +566,7 @@ impl ProfileHost {
                         .unwrap_or_else(|| files.write(&target.to_string_lossy(), bytes))
                         .map_err(|error| {
                             failure = Some(error);
-                            gremlin_core::error::GremlinError::Gremlin("not written".into())
+                            gremlin_core::error::GremlinError::gremlin("not written")
                         })
                 },
             );

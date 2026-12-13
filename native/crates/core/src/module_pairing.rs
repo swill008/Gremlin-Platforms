@@ -89,7 +89,7 @@ pub struct ViewerDevice {
 }
 
 fn raised(class: &str, text: &str) -> GremlinError {
-    GremlinError::Gremlin(format!("{class}: {text}"))
+    GremlinError::gremlin(format!("{class}: {text}"))
 }
 
 /// `str(value)` of a document field that should be text.
