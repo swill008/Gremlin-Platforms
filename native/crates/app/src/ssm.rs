@@ -54,54 +54,6 @@ fn under_test() -> bool {
     cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
 }
 
-/// Windows as a PC with no screen saver, Windows waits of "never" and no input.
-struct FakeWindows;
-
-impl WindowsApi for FakeWindows {
-    fn screen_saver_path(&self) -> Result<String, String> {
-        Ok(String::new())
-    }
-    fn screen_saver_wait_s(&self) -> Result<i64, String> {
-        Ok(0)
-    }
-    fn display_off_wait_s(&self) -> Result<i64, String> {
-        Ok(0)
-    }
-    fn windows_idle_s(&self) -> f64 {
-        0.0
-    }
-    fn display_required(&self) -> bool {
-        false
-    }
-    fn screen_saver_running(&self) -> bool {
-        false
-    }
-    fn foreground_is_own(&self) -> bool {
-        false
-    }
-    fn fullscreen_busy(&self) -> bool {
-        false
-    }
-    fn locked(&self) -> bool {
-        false
-    }
-    fn start_screen_saver(&self, _path: &str) -> Result<bool, String> {
-        Ok(false)
-    }
-    fn power_off_displays(&self) -> Result<(), String> {
-        Ok(())
-    }
-    fn foreground_program(&self) -> String {
-        String::new()
-    }
-    fn device_name(&self, _handle: u64) -> String {
-        String::new()
-    }
-    fn device_physical_id(&self, _handle: u64) -> String {
-        String::new()
-    }
-}
-
 /// A listener that never listens (no raw input window in test mode).
 struct NoListener;
 
@@ -339,6 +291,16 @@ pub(crate) struct Ssm {
     activity: Arc<ControllerActivity>,
     disabler: DeviceDisabler,
     windows: Arc<dyn WindowsApi>,
+    /// Test mode's Windows side (`None` on the real layer): what `test.set_windows` and
+    /// `test.set_scans` set, and the window's scans.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(
+            dead_code,
+            reason = "read by the Qt shell's window; test.set_* next commit"
+        )
+    )]
+    fakes: Option<fakes::Fakes>,
     tick: Arc<MainTick>,
     #[cfg(test)]
     layer: Layer,
@@ -370,6 +332,7 @@ impl Ssm {
             timer: Mutex::new(None),
         });
         let input = Arc::new(InputClock::new(Arc::clone(&clock)));
+        let fakes = fakes::Fakes::new();
         let raw = match live {
             Some(hooks) if !under_test() => {
                 Some(Arc::new(RawListener::new(Arc::clone(&input), hooks)))
@@ -383,7 +346,7 @@ impl Ssm {
                 Arc::new(RealDisablerSeams::new()),
             ),
             None => (
-                Arc::new(FakeWindows),
+                Arc::clone(&fakes.windows) as Arc<dyn WindowsApi>,
                 Arc::new(NoListener),
                 Arc::new(NoHelper),
             ),
@@ -417,6 +380,7 @@ impl Ssm {
             activity,
             disabler,
             windows,
+            fakes: if raw.is_some() { None } else { Some(fakes) },
             tick,
             #[cfg(test)]
             output,
@@ -457,6 +421,15 @@ impl Ssm {
     #[cfg(test)]
     pub(crate) fn layer(&self) -> Layer {
         self.layer
+    }
+
+    /// The fake Windows side while the mode is on the fakes (test mode, every cargo test).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's window; test.set_* next commit")
+    )]
+    pub(crate) fn fakes(&self) -> Option<&fakes::Fakes> {
+        self.fakes.as_ref()
     }
 
     /// The mode (the window backend's manager).
@@ -609,6 +582,7 @@ fn set_listener_handlers(raw: &RawListener, mode: &Arc<ScreenSaverMode>) {
     );
 }
 
+pub(crate) mod fakes;
 #[cfg(test)]
 mod tests;
 #[cfg(feature = "qt")]

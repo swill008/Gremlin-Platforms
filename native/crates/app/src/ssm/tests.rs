@@ -506,3 +506,87 @@ fn events_arriving_while_settings_change_never_deadlock_and_settle() {
     assert_eq!(hold(&r).0, "");
     r.ssm.end();
 }
+
+// ---- The window's Refresh buttons in test mode (SSM-FIX) ----
+
+/// The safety proof for the window's three Refresh buttons and the Ignore switch: on the
+/// fakes layer (test mode, every cargo test) the window's backend runs on [`fakes::FakeScans`],
+/// so a press reaches only the rows `test.set_scans` set. The real scans (HID reads,
+/// `powercfg` through the elevation seam, which would raise a UAC prompt) are never built, so
+/// no process starts; the real ones refuse under a cargo test with an error, the fakes answer.
+#[cfg(feature = "qt")]
+#[test]
+fn the_refresh_buttons_in_test_mode_reach_only_the_fake_scans() {
+    use gremlin_core::clock::Clock;
+    use gremlin_core::config::Config;
+    use gremlin_ui::screen_saver_state::ScreenSaverBackend;
+    use gremlin_ui::screen_saver_window::{DevicesResult, RequestsResult, PROGRAMS, SYSTEM};
+    for live in [None, Some(false), Some(true)] {
+        let ssm = build(live, "scans");
+        assert!(ssm.fakes().is_some(), "{live:?}");
+        let dir = folder("scans_config");
+        let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+        let config = Arc::new(Config::open(
+            dir.join("configuration.json"),
+            Arc::clone(&clock),
+        ));
+        let backend = window::make_backend(&ssm, &config, &clock);
+        // Nothing set: the scans find nothing and say nothing (the real ones would read Windows).
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        assert!(
+            matches!(backend.scan_devices(stop.clone()), DevicesResult::Found(rows) if rows.is_empty())
+        );
+        assert!(
+            matches!(backend.list_requests(PROGRAMS), RequestsResult::Rows(rows) if rows.is_empty())
+        );
+        assert!(
+            matches!(backend.list_requests(SYSTEM), RequestsResult::Rows(rows) if rows.is_empty())
+        );
+        // Ignore: refused by the fake, the elevated change is never run.
+        assert_eq!(
+            backend.set_ignored("RustDesk.exe", true, "PROCESS"),
+            (false, "Administrator rights were refused.".to_owned())
+        );
+        // What a test sets is what the buttons show.
+        let fakes = ssm.fakes().unwrap();
+        let set = serde_json::json!({
+            "devices": [{"name": "PD200X", "rate": 18}],
+            "requests": [
+                {"name": "chrome.exe", "kind": "PROCESS", "display": true},
+                {"name": "USB Audio", "kind": "DRIVER", "system": true},
+            ],
+            "set_ignored": "accepted",
+        });
+        fakes.scans.set(set.as_object().unwrap()).expect("set");
+        match backend.scan_devices(stop) {
+            DevicesResult::Found(rows) => {
+                assert_eq!(rows.len(), 1);
+                assert_eq!((rows[0].0.as_str(), rows[0].2), ("PD200X", 18.0));
+            }
+            _ => panic!("a scan"),
+        }
+        match backend.list_requests(PROGRAMS) {
+            RequestsResult::Rows(rows) => {
+                assert_eq!(
+                    rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
+                    ["chrome.exe"]
+                );
+            }
+            _ => panic!("programs"),
+        }
+        match backend.list_requests(SYSTEM) {
+            RequestsResult::Rows(rows) => {
+                assert_eq!(
+                    rows.iter().map(|r| r.name.as_str()).collect::<Vec<_>>(),
+                    ["USB Audio"]
+                );
+            }
+            _ => panic!("system"),
+        }
+        assert_eq!(
+            backend.set_ignored("chrome.exe", true, "PROCESS"),
+            (true, String::new())
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
