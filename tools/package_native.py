@@ -336,15 +336,24 @@ def deploy_qt(qt_dir: Path, out: Path, fetch: bool) -> None:
             ],
             ROOT,
         )
-    # windeployqt skips the offscreen platform plugin; the packaged tests run with
-    # QT_QPA_PLATFORM=offscreen, so copy it in (its folder is kept by trim_qt).
-    offscreen = qt_dir / "plugins" / "platforms" / "qoffscreen.dll"
-    packed = out / "qt" / "plugins" / "platforms" / "qoffscreen.dll"
-    if not packed.is_file():
-        if not offscreen.is_file():
-            raise RuntimeError(f"{offscreen} not found (the Qt install lacks it)")
+    # windeployqt skips the offscreen platform plugin (the packaged tests run with
+    # QT_QPA_PLATFORM=offscreen) and may skip the qtimageformats plugins (WebP, TIFF,
+    # WBMP, ICNS, TGA): copy in every plugin DLL required_files.txt names that is
+    # still missing (the folders are kept by trim_qt).
+    for rel in required():
+        if not (rel.startswith("qt/plugins/") and rel.endswith(".dll")):
+            continue
+        packed = out / rel
+        if packed.is_file():
+            continue
+        source = qt_dir / rel.removeprefix("qt/")
+        if not source.is_file():
+            raise RuntimeError(
+                f"{source} not found (the Qt install lacks it; "
+                "imageformats plugins come from the qtimageformats add-on: --fetch-qt)"
+            )
         packed.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(offscreen, packed)
+        shutil.copy2(source, packed)
     trim_qt(out)
     write_qt_conf(out)
 

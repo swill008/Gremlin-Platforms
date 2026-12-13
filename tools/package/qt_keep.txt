@@ -9,7 +9,7 @@
 
 # Plugins
 plugin platforms  # the Windows window system (qwindows)
-plugin imageformats  # PNG/JPEG/SVG loading for gfx/
+plugin imageformats  # PNG/JPEG/SVG loading for gfx/, plus WebP/TIFF/WBMP/ICNS/TGA device pictures (required_files.txt)
 plugin iconengines  # SVG icons
 plugin generic  # touch and pointer input
 

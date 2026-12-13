@@ -91,3 +91,12 @@ def test_quit_request_window_class_follows_the_qt_version() -> None:
     assert "Copy(Name, 1, 2) = 'Qt'" in body
     assert "'QWindowIcon'" in body
     assert prefix not in body
+
+
+def test_qt_fetch_gets_the_image_format_plugins_and_the_cache_key_changed() -> None:
+    # D-J3-QT-IMAGEFORMATS: qwebp/qtiff/qwbmp/qicns/qtga come from qtimageformats; a
+    # cache made before that add-on joined the fetch list is v2 and must not be reused.
+    assert '"qtimageformats"' in _read("tools", "qt_fetch.py")
+    for name in _WORKFLOWS:
+        for key in re.findall(r"key: (qt-\S+)", _workflow(name)):
+            assert key.endswith("-v3"), key
