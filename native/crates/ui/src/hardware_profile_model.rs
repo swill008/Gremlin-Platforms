@@ -404,7 +404,12 @@ pub fn set_host(host: Arc<dyn HardwareHost>) {
     *HOST.lock().unwrap_or_else(|e| e.into_inner()) = Some(host);
 }
 
-/// The host, cloned out so no lock is held across a Python call.
+/// Whether the program has installed the host.
+pub fn is_installed() -> bool {
+    host().is_some()
+}
+
+/// The host, cloned out so no lock is held across a call.
 fn host() -> Option<Arc<dyn HardwareHost>> {
     HOST.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }

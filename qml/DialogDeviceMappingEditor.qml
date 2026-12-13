@@ -1268,7 +1268,11 @@ ApplicationWindow {
         for (var i = 0; i < sides.length; i++) {
             var st = _opts.sidePanelState(sides[i][1]) || {}
             // Kept in logical px at 100 % UI scale.
-            sides[i][0].panelWidth = Number(st.width) * Style.dp(1)
+            // A width that isn't a positive number leaves the panel's own width
+            // (a NaN width is ignored by Qt and left the drawer drawn ajar).
+            var kept = Number(st.width)
+            if (kept > 0)
+                sides[i][0].panelWidth = kept * Style.dp(1)
             sides[i][0].pinned = !!st.pinned
             sides[i][0].open = !!st.open
         }

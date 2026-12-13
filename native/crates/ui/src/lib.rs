@@ -339,6 +339,8 @@ pub mod osc_device_model_qt;
 pub mod osc_model_host;
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
+#[cfg(all(test, feature = "qt_base"))]
+mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
 #[cfg(test)]
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(feature = "qt_base")]

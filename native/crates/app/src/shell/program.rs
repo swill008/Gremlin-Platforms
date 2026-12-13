@@ -378,6 +378,10 @@ impl AppProgram {
         }
         // The pages' edit lock follows the Run.
         crate::program_screens::install_edit_lock(runtime);
+        // The Device Mapping Editor's options model and the bindings notice its mapped lists
+        // start (WIRE-HOSTS), before any QML loads.
+        crate::program_screens::install_device_map_options(config, notices);
+        crate::program_screens::install_bindings_notice(notices);
         // The input listener (Record Inputs, the Keyboard page's Add Key, Search's Listen): the
         // engine's streams and the program's input highlighting holds, before any QML loads.
         let holds = Arc::new(crate::listener_host::HighlightHolds::new(Arc::clone(
