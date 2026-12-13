@@ -643,6 +643,9 @@ fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
             .setattr("error", error)
             .map_err(|e| py_err("gremlin", e))?;
         let logical_device = stub_module(py, "gremlin.logical_device", LOGICAL_DEVICE_SRC)?;
+        wrap_pyfunction!(variables::_host_row, &logical_device)
+            .and_then(|function| logical_device.add_function(function))
+            .map_err(|e| py_err("gremlin", e))?;
         package
             .setattr("logical_device", logical_device)
             .map_err(|e| py_err("gremlin", e))?;

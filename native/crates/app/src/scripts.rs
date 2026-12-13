@@ -364,6 +364,25 @@ fn saved_int(text: &str) -> Option<i64> {
     gremlin_core::pyfloat::python_int(text)
 }
 
+/// A `LogicalDeviceVariable`'s saved value: the control the Logical Device found for the
+/// saved reference (its uid, type and number now), else the saved uid and number as they are,
+/// so a control the Logical Device doesn't have stays missing and its last known number is
+/// kept (`_from_xml`'s `_identifier` and `_uid`).
+fn saved_logical(
+    saved_uid: &str,
+    saved_type: InputType,
+    saved_id: u32,
+    found: Option<(String, InputType, u32)>,
+) -> Option<ScriptValue> {
+    let (uid, input_type, id) =
+        found.unwrap_or_else(|| (saved_uid.to_owned(), saved_type, saved_id));
+    Some(ScriptValue::Logical {
+        uid,
+        input_type: member_name(input_type.name())?.to_owned(),
+        input_id: i64::from(id),
+    })
+}
+
 fn flag(text: &str) -> bool {
     text.trim() == "True"
 }
@@ -414,19 +433,17 @@ fn saved_value(
             let input_type = InputType::from_name(&text("input-type")?).ok()?;
             let id = u32::try_from(int("input-id")?).ok()?;
             let uid = node.attribute("uid").unwrap_or_default();
-            // A saved uid the Logical Device doesn't have stays: the control is missing.
-            let found = with.logical.resolve(uid, input_type, id);
-            let uid = match found {
-                Some((t, i)) => with
+            let found = with.logical.resolve(uid, input_type, id).map(|(t, i)| {
+                let found_uid = with
                     .logical
                     .controls()
                     .iter()
                     .find(|c| c.input_type == t && c.id == i)
                     .map(|c| c.uid.clone())
-                    .unwrap_or_default(),
-                None => uid.to_owned(),
-            };
-            ScriptValue::Uid(uid)
+                    .unwrap_or_default();
+                (found_uid, t, i)
+            });
+            saved_logical(uid, input_type, id, found)?
         }
         "osc-input" => ScriptValue::Uid(node.attribute("uid").unwrap_or_default().to_owned()),
         // A selection is saved as an index into the script's own options; the variable
@@ -1277,5 +1294,33 @@ mod py_text_tests {
         assert_eq!(saved_int("\u{ff14}\u{ff12}"), Some(42));
         assert_eq!(saved_int(" 1_0 "), Some(10));
         assert_eq!(saved_int("1.5"), None);
+    }
+
+    #[test]
+    fn a_missing_control_keeps_its_saved_number() {
+        let saved = |value: Option<ScriptValue>| value.unwrap();
+        // Found: the uid and number it has now.
+        assert_eq!(
+            saved(saved_logical(
+                "u1",
+                InputType::JoystickButton,
+                3,
+                Some(("u1".into(), InputType::JoystickButton, 5))
+            )),
+            ScriptValue::Logical {
+                uid: "u1".into(),
+                input_type: "JoystickButton".into(),
+                input_id: 5
+            }
+        );
+        // Not found: the saved uid and number stay (D105's missing control).
+        assert_eq!(
+            saved(saved_logical("gone", InputType::JoystickHat, 9, None)),
+            ScriptValue::Logical {
+                uid: "gone".into(),
+                input_type: "JoystickHat".into(),
+                input_id: 9
+            }
+        );
     }
 }
