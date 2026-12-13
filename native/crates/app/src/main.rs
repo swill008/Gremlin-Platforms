@@ -6,14 +6,22 @@
 //! S32-S37): headless, fake drivers, the test clock and the control pipe. Without it the
 //! program says so and ends.
 
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
+// TEMP (TMP-258): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -55,6 +63,12 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+// TEMP (TMP-240): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
+)]
+mod viewer_owners; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

@@ -76,9 +76,6 @@ pub trait ProfilePort: Send + Sync {
     /// `_follow_editor(old, new)`: the main window's mode follows a renamed or deleted mode
     /// (when it shows `old` and `new` is not empty; nothing without a main window).
     fn follow_editor(&self, old: &str, new: &str);
-    /// `action_analysis.action_sequence_feedback(binding)`: the binding's warnings (no Rust
-    /// owner yet: page 14 QML-PROFILE).
-    fn binding_feedback(&self, at: &bindings::BindingAt) -> Vec<bindings::Feedback>;
 }
 
 /// One thing a rule did that the Qt object replays, in Python's order.

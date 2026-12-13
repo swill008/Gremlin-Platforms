@@ -84,7 +84,7 @@ pub fn value_repr(value: &Value) -> String {
         Value::Bool(false) => "False".to_owned(),
         Value::Number(n) if n.is_f64() => float_repr(n.as_f64().unwrap_or(0.0)),
         Value::Number(n) => n.to_string(),
-        Value::String(s) => str_repr(s),
+        Value::String(s) => held_repr(s).unwrap_or_else(|| str_repr(s)),
         Value::Array(items) => {
             let parts: Vec<String> = items.iter().map(value_repr).collect();
             format!("[{}]", parts.join(", "))
@@ -99,10 +99,21 @@ pub fn value_repr(value: &Value) -> String {
     }
 }
 
+/// What `repr` writes for a number `pyjson::parse` holds as a string: a non-finite float
+/// (`nan`, `inf`, `-inf`) or an integer too big for 64 bits (its digits).
+fn held_repr(text: &str) -> Option<String> {
+    Some(match crate::pyjson::held_literal(text)? {
+        "NaN" => "nan".to_owned(),
+        "Infinity" => "inf".to_owned(),
+        "-Infinity" => "-inf".to_owned(),
+        digits => digits.to_owned(),
+    })
+}
+
 /// `str(value)`: a string as itself, everything else as its repr.
 pub fn value_str(value: &Value) -> String {
     match value {
-        Value::String(s) => s.clone(),
+        Value::String(s) => held_repr(s).unwrap_or_else(|| s.clone()),
         other => value_repr(other),
     }
 }
@@ -212,6 +223,15 @@ mod tests {
             "{'a': [1, 2.5, None, True, \"x'y\"], 'b': {}}"
         );
         assert_eq!(value_str(&json!("t")), "t");
+        // numbers `pyjson::parse` holds as strings read as Python prints them
+        let held =
+            crate::pyjson::parse(r#"{"a": [NaN, -Infinity, 123456789012345678901234567890]}"#)
+                .unwrap();
+        assert_eq!(
+            value_repr(&held),
+            "{'a': [nan, -inf, 123456789012345678901234567890]}"
+        );
+        assert_eq!(value_str(&held["a"][0]), "nan");
     }
     #[test]
     fn winreg_text_matches_python() {

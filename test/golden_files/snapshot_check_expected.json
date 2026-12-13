@@ -1,0 +1,85 @@
+[
+ {
+  "name": "action_block_unclosed",
+  "input": "<input/>",
+  "actions": [
+   "<action id='x' type='y'"
+  ],
+  "error": "ProfileError: \"The kept copy of the input can't be read: unclosed token: line 1, column 0\""
+ },
+ {
+  "name": "action_block_no_root",
+  "input": "<input/>",
+  "actions": [
+   ""
+  ],
+  "error": "ProfileError: \"The kept copy of the input can't be read: no element found: line 1, column 0\""
+ },
+ {
+  "name": "action_block_mismatched",
+  "input": "<input/>",
+  "actions": [
+   "<action id='x' type='y'></acton>"
+  ],
+  "error": "ProfileError: \"The kept copy of the input can't be read: mismatched tag: line 1, column 26\""
+ },
+ {
+  "name": "input_unclosed",
+  "input": "<input><device-id>",
+  "actions": [],
+  "error": "ProfileError: \"The kept copy of the input can't be read: no element found: line 1, column 18\""
+ },
+ {
+  "name": "input_empty",
+  "input": "",
+  "actions": [],
+  "error": "ProfileError: \"The kept copy of the input can't be read: no element found: line 1, column 0\""
+ },
+ {
+  "name": "input_two_roots",
+  "input": "<input/><input/>",
+  "actions": [],
+  "error": "ProfileError: \"The kept copy of the input can't be read: junk after document element: line 1, column 8\""
+ },
+ {
+  "name": "missing_id_then_bad_xml",
+  "input": "<input/>",
+  "actions": [
+   "<action type='y'/>",
+   "<action id='x'"
+  ],
+  "error": "ProfileError: \"The kept copy of the input can't be read: unclosed token: line 1, column 0\""
+ },
+ {
+  "name": "missing_id",
+  "input": "<input/>",
+  "actions": [
+   "<action type='y'/>"
+  ],
+  "error": "ProfileError: 'Incomplete library action specification'"
+ },
+ {
+  "name": "missing_type",
+  "input": "<input/>",
+  "actions": [
+   "<action id='aaaaaaaa-0000-4000-8000-000000000001'/>"
+  ],
+  "error": "ProfileError: 'Incomplete library action specification'"
+ },
+ {
+  "name": "other_block_skipped",
+  "input": "<input/>",
+  "actions": [
+   "<note id='x'/>"
+  ],
+  "error": "ProfileError: 'Element input has no subelement with name device-id'"
+ },
+ {
+  "name": "other_block_without_id_skipped",
+  "input": "<input/>",
+  "actions": [
+   "<note/>"
+  ],
+  "error": "ProfileError: 'Element input has no subelement with name device-id'"
+ }
+]

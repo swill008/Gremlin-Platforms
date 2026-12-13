@@ -5,6 +5,7 @@
 /// The crate's name, so the workspace has one test that runs.
 pub const NAME: &str = "gremlin_core";
 
+pub mod action_analysis; // ACT-HOSTS part 3: a binding's sequence warnings (gremlin/action_analysis.py)
 pub mod action_tree; // ACT-HOSTS: a binding's action tree as the editors see it (gremlin/ui/profile.py)
 pub mod action_write;
 pub mod activity_log; // J1-F: logs.txt, the activity log
@@ -17,6 +18,7 @@ pub mod control;
 pub mod data_folder;
 pub mod dest_text;
 pub mod device_aliases; // J1-D1: the names users give devices
+pub mod device_database; // DEV-DB: the device database (names of known sticks' inputs)
 pub mod device_forget; // J1-D1: Remove from Library forgets a device's settings
 pub mod device_helper_protocol;
 pub mod device_pack;
@@ -52,6 +54,7 @@ pub mod module_pictures; // J1-E: the pictures and staged edits of the module st
 pub mod module_store;
 pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
+pub mod os_errors; // D78: Python's OSError words for every Windows error code
 pub mod osc;
 pub mod osc_companion_check;
 pub mod osc_device;

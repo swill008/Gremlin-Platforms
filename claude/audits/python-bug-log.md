@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 49 entries: 24 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 51 entries: 26 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -2553,10 +2553,36 @@ index 5e4d8ddb..9ab60309 100644
 
 - **Test:** `test/unit/test_device_library_FX_gaps.py::test_lowering_the_limit_removes_the_dropped_autosaves_files`.
 
+## PY-HIDHIDE-WATCH-DEVICE-CHANGE-MID-CHECK: a device change during a HidHide watch check ends that pass early
+
+- **Status:** logged only, found by HH-WATCH (fu21-hhwatch 0f8adb806, 2026-12-12); not fixed (decision 13)
+- **Affects:** main Python repo, `gremlin/hidhide_watch.py` `device_changed` (sets the module global `_rows = None`) with `_not_hidden` -> `_stick_rows`
+- **Symptom:** a device change arriving while a watch check is between reading the rows and `_stick_rows` ends that pass with the debug line "HidHide watch failed" and skips its standing warnings until the next tick.
+- **Cause:** `_not_hidden` reads the global `_rows` again after `device_changed` cleared it and passes `None` to `_stick_rows`, which raises.
+- **Fix:** take a local copy of the rows for the whole pass and do not store rows read before a device change. Test (fails on the old code): call `device_changed()` between the rows read and `_stick_rows`; the pass still finishes with its warnings.
+- **Spec:** none. Rust pin: `rs:drivers::hidhide_watch::tests::a_device_change_during_a_check_is_not_lost`
+
+## PY-LOADED-ACTION-TYPE: An action read from a saved profile keeps the Button input type, so an axis or hat Condition acts like a button after a restart
+
+- **Status:** logged only, found by EARLY-BUGS from commit 99410d75 (fixed on rust-port in 99410d75, 2026-12-11, C-TYPE, Python and Rust, test first); not re-fixed in the main repo
+- **Affects:** main Python repo (`gremlin/profile.py` `Library._parse_xml_action` creates each loaded action with `tag_map[type_key]()` (line 1432 at 23a1a322), so `AbstractActionData.__init__` sets `_behavior_type = InputType.JoystickButton` (`gremlin/base_classes.py` line 151); `InputItemBinding.from_xml` (line 2194 at 23a1a322) reads the binding's `behavior` but never gives it to the actions)
+- **Symptom / how to trigger:** Make a Condition on an axis binding (or a hat binding), save the profile, restart the program and load it. The Condition now works like a button's: it is evaluated only on press and release, not on every move (axis) or every push (hat), so it does not switch lists as soon as its test changes (05 S145). The same Condition made in the editor in the same session works correctly. Any action that reads `behavior_type` after a load is affected, the Condition's `process_event` match at `action_plugins/condition/__init__.py` line 92 included.
+- **Cause:** `_behavior_type` of a loaded action is the constructor default (Button); the file only stores the type on the binding (`<behavior>`), and nothing copies it to the root action or the actions inside it. The editor sets it through `set_behavior_type` when it creates an action, so only loaded profiles go wrong.
+- **Fix:** After a binding is read, give its root action and every action inside it the binding's type, without the side effects of `set_behavior_type`:
+  - `AbstractActionData.load_behavior_type(behavior)`: sets `_behavior_type` without calling `_handle_behavior_change`.
+  - `AbstractActionData.child_behavior(behavior)`: returns `behavior`; `AxisDeltaData` and `HatButtonsData` override it to return `InputType.JoystickButton`, since their children are button actions as the editor makes them.
+  - `Library.bind_behavior(root, behavior, where)`: walks the root and its children (`_children` reads `get_actions()[0]`), calls `load_behavior_type(...)` on each, and uses `child_behavior` for the next level. An action shared by bindings of different types (only a hand-edited file) keeps the first type and is logged once as a system warning.
+  - `InputItemBinding.from_xml`: after the behavior is read, `if self.behavior is not None: self.input_item.library.bind_behavior(self.root_action, self.behavior, self.input_item.descriptor())`.
+
+  Apply with `git show 99410d75 -- gremlin/profile.py gremlin/base_classes.py action_plugins/axis_delta/__init__.py action_plugins/hat_buttons/__init__.py | git apply --3way` (these four paths only).
+- **Test (fails on the old code):** `test/unit/test_loaded_action_input_type.py` (`test_condition_on_an_axis_and_a_hat_takes_their_type`, `test_hat_buttons_holds_button_actions`, `test_axis_delta_holds_button_actions`, `test_an_action_shared_by_two_input_types_keeps_the_first`, `test_load_does_not_change_the_saved_file`) and `test/behaviour/test_condition_axis_hat.py` (axis and hat Conditions after a load). Both files exist on rust-port. The behaviour test uses `test/behaviour/profiles/` and the fake-clock test mode, so in the main repo keep only the unit test, or adapt the behaviour test.
+- **Spec:** 05 S164 (decided 2026-12-11, user "approved" (1a); D-05-S164)
+- **Rust pin:** `native/crates/core/src/profile_model/tests.rs` `loaded_actions_take_their_bindings_input_type`
+
 ## Found by the port, not yet fixed or not traced to code
 
 - SEARCH-QUERYERROR-PY (page 01 section 10, 2026-12-11, found by H10): Search's `queryError` is never set; `search_query.parse` records a bad regex in `Query.error` but the Search model never passes it on, so a bad pattern shows no error line (S169). Open in both programs (fix both after the port, D-RUST-PY-GAPS-AFTER-PORT). Main Python repo affected.
 - Update retry flag (H4, handover 2026-12-11): after a failed Try Again the retry flag stayed set, so a later plain Check for Updates for that version downloaded without asking. Fixed on the Rust side (`rs:ui::update::tests::a_plain_check_after_a_failed_try_again_offers_and_does_not_download`); the Python `update_model.py` was removed in 5297a58f and the Python code was not traced for this log. Affects the main Python repo if its update model has the same flag; not verified.
 - Listener `currentInput` label (handover 2026-12-12-b, H25-LISTENER): one U+FFFF per input and stale text on reopen; follow-up "fix test-first in both" was sent; no fixing commit was found.
 - Rust-only bugs (no Python counterpart): Map to Keyboard / Macro VK 0, XInput struct layout, large action ids, NaN knot crossing (page 05 SENSITIVITY-WINDOW-PORT), restored curve id.
-- Not examined: Python changes in the early port commits b167d75b, a3d6a242, e72ac15a (other than the journal), 99410d75 (control API NaN / Infinity refusal, `pipe_wire.py`: new port code), 9b4f0b2b.
+- Examined by EARLY-BUGS on 2026-12-12: the Python changes in the early port commits b167d75b, a3d6a242, e72ac15a, 9b4f0b2b and 99410d75; PY-LOADED-ACTION-TYPE is the only new entry. Two points stayed unclear and are not entries: the key/endpoint file permissions hardening and the control API's refusal of NaN / Infinity.

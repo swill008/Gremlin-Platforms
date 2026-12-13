@@ -200,6 +200,11 @@ impl StoreEnv for FakeStoreEnv {
 
 /// A store over `modules` (already laid out) with the same fakes as [`Rig`], shared.
 pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
+    shared_store_and_host(modules).0
+}
+
+/// [`shared_store`] and the module files' owner under it (History's Restore needs it).
+pub(crate) fn shared_store_and_host(modules: PathBuf) -> (Arc<LibraryStore>, Arc<StoreHost>) {
     let outside = Arc::new(FakeOutside {
         wires: FakeEnvWires,
         world: device_pack::NoWorld,
@@ -215,7 +220,10 @@ pub(crate) fn shared_store(modules: PathBuf) -> Arc<LibraryStore> {
         Arc::new(SystemClock),
         env,
     ));
-    Arc::new(LibraryStore::new(modules, host, outside))
+    (
+        Arc::new(LibraryStore::new(modules, Arc::clone(&host), outside)),
+        host,
+    )
 }
 
 /// The layout of the Library store's golden, written under `modules`.

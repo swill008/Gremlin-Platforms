@@ -218,6 +218,15 @@ fn is_quiet() -> bool {
     QUIET.with(|d| d.get() > 0)
 }
 
+/// Why an open failed with Windows error `err`, in trace words (Python `open_result`).
+pub fn open_result_text(err: i32) -> String {
+    match err {
+        ERROR_ACCESS_DENIED => "in use by another program (HidHide window open)".to_owned(),
+        ERROR_FILE_NOT_FOUND => "not installed".to_owned(),
+        err => format!("failed: could not open HidHide (error {err})"),
+    }
+}
+
 /// The file name of an app list entry (HidHide stores volume paths).
 pub fn app_name(path: &str) -> String {
     let text = path.replace('/', "\\");
@@ -294,11 +303,7 @@ impl<C: Control> ControlHidHide<C> {
 
     /// Why the last open failed, in trace words.
     pub fn open_result(&self) -> String {
-        match self.last_open_error.load(Ordering::SeqCst) {
-            ERROR_ACCESS_DENIED => "in use by another program (HidHide window open)".to_owned(),
-            ERROR_FILE_NOT_FOUND => "not installed".to_owned(),
-            err => format!("failed: could not open HidHide (error {err})"),
-        }
+        open_result_text(self.last_open_error.load(Ordering::SeqCst))
     }
 
     /// One HIDHIDE line: what was asked or sent, and how it went.
@@ -1656,6 +1661,7 @@ struct FakeState {
     rows: Vec<HidDevice>,
     session: Vec<String>,
     version: String,
+    marks: HashMap<&'static str, Mark>,
 }
 
 impl FakeHidHide {
@@ -1696,6 +1702,11 @@ impl FakeHidHide {
         lock(&self.inner).session.clone()
     }
 
+    /// What was written since the last take, as the real driver marks it (and forgets it).
+    pub fn take_program_marks(&self) -> HashMap<&'static str, Mark> {
+        std::mem::take(&mut lock(&self.inner).marks)
+    }
+
     /// Every call so far, as `name` or `name(argument)`, in order.
     pub fn calls(&self) -> Vec<String> {
         lock(&self.inner).calls.clone()
@@ -1724,6 +1735,7 @@ impl HidHide for FakeHidHide {
             return false;
         }
         state.cloak = on;
+        state.marks.insert("cloak", Mark::Flag(on));
         true
     }
 
@@ -1738,6 +1750,7 @@ impl HidHide for FakeHidHide {
             return false;
         }
         state.inverse = on;
+        state.marks.insert("inverse", Mark::Flag(on));
         true
     }
 
@@ -1756,6 +1769,7 @@ impl HidHide for FakeHidHide {
             return false;
         }
         state.devices = ids.to_vec();
+        state.marks.insert("devices", Mark::List(ids.to_vec()));
         true
     }
 
@@ -1774,6 +1788,7 @@ impl HidHide for FakeHidHide {
             return false;
         }
         state.apps = paths.to_vec();
+        state.marks.insert("apps", Mark::List(paths.to_vec()));
         true
     }
 

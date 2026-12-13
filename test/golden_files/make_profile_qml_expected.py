@@ -46,7 +46,6 @@ gremlin.windows_event_hook.enabled = False
 # isort: split
 import shiboken6  # noqa: E402
 
-
 # isort: split
 from gremlin import (  # noqa: E402
     event_handler,

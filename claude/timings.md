@@ -2353,3 +2353,28 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | ACT-HOSTS step 2: FIELDS for all 22 table-driven action types, kept-aside values, gremlin_py_error, golden (fu21-acthosts 201cbc05) | agent (Opus) port | 1.5-2.5 h (guess) | 16 min | 16:27-16:43 |
 | 2026-12-12 | WIRE-6: Calibration + OSC Server + OSC Feedback installed (screen_ports.rs, discovery runtime part, ui_shim clipboard setter; 10 tests, smoke ok) (fu21-wire6 7fafabb7) | agent (Sonnet) wiring | 20-40 min | 41 min | 16:06-16:47 |
 | 2026-12-12 | SET-REG: core settings_registry, 147 settings, golden of Python's full registry (fu21-setreg eb75e71a) | agent (Sonnet) port | 40-70 min (guess) | 11 min | 16:41-16:52 |
+| 2026-12-12 | ACT-HOSTS: Tempo golden + Qt half of the action tree (editor objects per node, rootAction) (fu21-acthosts 91771a8c, 56e0b532) | agent (Opus) port | 30-60 min (guess) | 23 min | 16:43-17:06 |
+| 2026-12-12 | MAIN-HOSTS part 2b: Main.qml loads in the Rust program (Gremlin.Profile registered; EditLock, WindowPlacement, Home cards, Tools, DME/Viewer/Xbox/Library models moved to qt_base) (fu21-mainhosts 6ecc901a) | agent (Opus) port | 45 min chain (guess) | 58 min | 16:08-17:06 |
+| 2026-12-12 | TEST-HYG: generator hook guard (139 generators, 129 fixed), 4 of 5 flaky tests fixed incl. a real store_host read-during-swap race, test_temporary_code via git grep (fu21-testhyg) | agent (Sonnet) test fixes | 30-45 min | 42 min | 16:27-17:09 |
+| 2026-12-12 | ED-COND: Condition editor calls (182-call golden; small contract extensions) (fu21-edcond 94d151db) | agent (Sonnet) port | 1.5-2.5 h (guess) | 41 min | 16:29-17:10 |
+| 2026-12-12 | ACT-AN: core action_analysis binding warnings (golden 25 crafted + fixtures x3 behaviours) (fu21-actan 238b5f03b) | agent (Sonnet) port | 45-90 min (guess) | 33 min | 16:42-17:15 |
+| 2026-12-12 | ED-MACRO: Macro editor 25 calls (372-call golden, recorder race) (fu21-edmacro d9623121c) | agent (Sonnet) port | 1.5-2.5 h (guess) | 40 min | 16:35-17:15 |
+| 2026-12-12 | VIEWER-APP: AppViewerOwners (4 ports, 8 tests) (fu21-viewerapp 69ff792df) | agent (Sonnet) wiring | 25-48 min | 23 min | 16:53-17:16 |
+| 2026-12-12 | LIB-HIST: Library changes recorded in History via RecordingFs + action recorder (46-step golden, 2 races) (fu21-libhist ce050c2e3) | agent (Opus) port | 60-90 min (guess) | 29 min | 16:48-17:17 |
+| 2026-12-12 | J3-ASM: Save Diagnostics inputs + D-J3-DIAG-VERSIONS, merged WIRE-3/4/5/6 + main 7n into fu21-j3 with fixes (fu21-j3 1de4fe58) | agent (Opus) assembly | 40-60 min (guess) | 66 min | 16:14-17:20 |
+| 2026-12-12 | TESTER-LINK: Input Tester link owner (os_win TesterLink + RealLauncher, app host; golden 14 scenarios + tables; race) (fu21-testerlink 8ea7a6caa) | agent (Sonnet) port | 33-66 min | 37 min | 17:02-17:39 |
+| 2026-12-12 | DEV-DB: core device_database (golden: real db + 47 files, ~5400 names x5 modes) + app AliasPort/InputNames adapters (fu21-devdb) | agent (Sonnet) port | 23-41 min | 23 min | 17:17-17:40 |
+| 2026-12-12 | ACT-FB: 28 action types' own warnings (actions crate action_feedback, 85-case golden) (fu21-actfb f9e83f99f) | agent (Sonnet) port | 33-50 min | 38 min | 17:16-17:54 |
+| 2026-12-12 | ED-REST: family 4 tag calls (8 types, 3 goldens 253 steps) (fu21-edrest) | agent (Sonnet) port | 1.5-2.5 h (guess) | 76 min | 16:40-17:56 |
+| 2026-12-12 | SSM-GAPS: SSM controller feed + output info (fu21-ssmgaps 6c3d294a5) | agent (Sonnet) wiring | 25-48 min | 35 min | 17:21-17:56 |
+| 2026-12-12 | HH-WATCH: HidHide watch owner (drivers hidhide_watch.rs; golden 12 scenarios/180 steps; race) (fu21-hhwatch 0f8adb806) | agent (Sonnet) port | 37 min (TESTER-LINK) | 19 min | 17:40-17:59 |
+| 2026-12-12 | DIFF-LIST: claude/audits/rust-port-differences.md (12 accepted, 72 to review, 20 removable) | agent (Sonnet) docs | 25-40 min (guess) | ~5 min clock (longer tool time) | 17:55-18:00 |
+| 2026-12-12 | EARLY-BUGS: 5 early port commits reviewed for unlogged Python bugs (1 new: PY-LOADED-ACTION-TYPE) | agent (Sonnet) review | 20-35 min (guess) | 4 min | 17:58-18:02 |
+| 2026-12-12 | SCRIPTS-OWN: core ScriptList + 11 variable classes, ScriptHost adapters, loader reuse (202-call golden, race) (fu21-scripts) | agent (Sonnet) port | 60-120 min (guess) | 78 min | 16:52-18:10 |
+| 2026-12-12 | DIFF-FILL: reasons D16/D28-D34, D41/D52 text, 20 new rows D73-D92, table-3 candidates | agent (Sonnet) review | 20-35 min (guess) | 8 min | 18:02-18:10 |
+| 2026-12-12 | ACT-INSTALL phase 1: save drops drafts/unfinished, behaviour of copies, edit_action_unnoted, Python property text (fu21-actinstall 962c54340) | agent (Sonnet) fixes | 30-60 min (guess) | 17 min | 17:57-18:14 |
+| 2026-12-12 | DME-HOST: RustHardwareHost 25 methods (golden + Qt child tests) (fu21-dmehost ba5aa6776) | agent (Sonnet) port | 33-66 min | 58 min | 17:16-18:14 |
+| 2026-12-12 | MH-SIGNAL: GremlinSignal QObject (27 signals, hub<->Qt no echo), icon font qrc, whatsNew property (fu21-mhsignal 2221b3a9c) | agent (Sonnet) port | 45-60 min (guess) | 66 min | 17:11-18:17 |
+| 2026-12-12 | MH-OUTDEV: OutputModuleDevices on Rust (core OutputDevices 44-step golden, Qt model, app port) (fu21-mhoutdev 25d68bd43) | agent (Sonnet) port | 45-60 min (guess) | 67 min | 17:11-18:18 |
+| 2026-12-12 | J3-WIRE: merged main 7o-7p + ssmgaps; installed History (one program History under the store), History window, Device Library owners, Export/Import, What's New, edit lock (fu21-j3 1d170342c) | agent (Sonnet) wiring | 25-48 min/group | 62 min | 17:21-18:23 |
+| 2026-12-12 | RM-C part 1: D79 PNG text chunks (one png_text owner), D73 OSC link uid at once (fu21-rmc 78fd8af32, b6c9f9aeb) | agent (Sonnet) fixes | 30-50 min (guess) | 12 min | 18:13-18:25 |
