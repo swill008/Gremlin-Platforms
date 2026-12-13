@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use gremlin_core::error::{GremlinError, Result as CoreResult};
+use gremlin_core::error::{ErrorText, GremlinError, Result as CoreResult};
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::osc_files::{OscError, OscResult};
 use gremlin_core::owners::{Doc, FileOwner, ModuleStoreOwner};
@@ -190,7 +190,8 @@ impl ModuleStoreOwner for PyStore {
             .take();
         result.ok_or_else(|| {
             let _ = &raised;
-            GremlinError::gremlin("the module store failed".to_owned())
+            // UNLOGGED: stands for the exception the module store raised, which logged itself in Python.
+            GremlinError::Gremlin(ErrorText::unlogged("the module store failed"))
         })
     }
 
@@ -214,7 +215,10 @@ impl ModuleStoreOwner for PyStore {
 /// `facade/module_store.rs`).
 impl PyStore {
     fn not_here(what: &str) -> GremlinError {
-        GremlinError::missing_implementation(format!("the module store's {what} (not asked here)"))
+        // UNLOGGED: Rust-only guard for a call no owner makes; Python has no such error.
+        GremlinError::MissingImplementation(ErrorText::unlogged(format!(
+            "the module store's {what} (not asked here)"
+        )))
     }
 }
 

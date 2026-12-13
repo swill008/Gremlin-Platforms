@@ -170,11 +170,6 @@ impl Pairing for RustDeviceMapPairing {
         }
     }
 
-    fn gremlin_error(&self, text: &str) {
-        // `GremlinError(text)` logs it to the system log as it is made.
-        log::error!(target: "system", "{text}");
-    }
-
     fn read_doc(&self, name: &str, guid: &str) -> Map<String, Value> {
         self.modules.read_path(&self.world.module_file(name, guid))
     }

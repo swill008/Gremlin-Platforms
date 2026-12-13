@@ -45,6 +45,23 @@ impl PyError {
     }
 }
 
+impl PyError {
+    /// The refusal of a script variable edit during a Run (`script_list.rs` `edit()`, 04 S49,
+    /// D-04-NO-PROFILE-EDITS-RUNNING): the owner already wrote the INFO line, so it is not an
+    /// error to log.
+    pub fn is_edit_refusal(&self) -> bool {
+        self.kind == "GremlinError" && self.msg == gremlin_core::profile_model::EDIT_REFUSED_TEXT
+    }
+}
+
+/// What a failed backend call reads as: logged as `<what> raised: ...` at ERROR, except the
+/// refusal of an edit during a Run, which is only the owner's INFO line (04 S49).
+pub fn log_raise(what: &str, error: &PyError) {
+    if !error.is_edit_refusal() {
+        log::error!("{what} raised: {error}");
+    }
+}
+
 impl fmt::Display for PyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.kind, self.msg)

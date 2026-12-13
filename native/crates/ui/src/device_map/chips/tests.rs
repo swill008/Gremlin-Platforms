@@ -160,9 +160,6 @@ impl Pairing for World {
             .cloned()
             .unwrap_or_else(|| json!({}))
     }
-    fn gremlin_error(&self, text: &str) {
-        self.logged.borrow_mut().push(text.to_owned());
-    }
     fn read_doc(&self, name: &str, _guid: &str) -> Map<String, Value> {
         self.w["docs"][name]
             .as_object()

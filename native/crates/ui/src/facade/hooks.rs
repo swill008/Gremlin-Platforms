@@ -10,7 +10,7 @@
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::burst::{Job, Turns};
-use gremlin_core::error::{GremlinError, Result as CoreResult};
+use gremlin_core::error::{ErrorText, GremlinError, Result as CoreResult};
 use gremlin_core::notices::MainThread;
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::prelude::*;
@@ -22,7 +22,8 @@ use crate::main_thread_qt::{next_turn, QtMainThread};
 /// A call on the hooks object whose answer the owner needs: a hook that raised gives an
 /// error (the exception itself is kept for the facade function to raise).
 pub(crate) fn failed() -> GremlinError {
-    GremlinError::gremlin("a hook raised".to_owned())
+    // UNLOGGED: stands for the exception the hook raised, which logged itself when made in Python.
+    GremlinError::Gremlin(ErrorText::unlogged("a hook raised"))
 }
 
 /// Builds a call's arguments: `args!(py; a, b)`.
