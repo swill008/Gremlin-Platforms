@@ -143,4 +143,5 @@ pub fn remember(
 }
 
 #[cfg(test)]
+#[cfg(feature = "qt_base")] // its one test reads `file:` text (Qt)
 mod tests;

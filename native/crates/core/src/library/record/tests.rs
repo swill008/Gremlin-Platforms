@@ -138,6 +138,24 @@ fn nested_changes_are_one_entry_named_by_their_titles() {
 }
 
 #[test]
+fn a_setup_with_an_empty_file_is_noted_as_dot_with_nothing_kept() {
+    // Python: `_rel(folder / "")` is ".", `_kept` of the folder says not a file.
+    let (_dir, fs, rec) = rig();
+    fs.write(LIST_NAME, b"{\"devices\": []}\n").unwrap();
+    {
+        let _a = fs.action("Saved it", false);
+        fs.note_file("");
+        fs.write(LIST_NAME, b"{\"devices\": [1]}\n").unwrap();
+    }
+    let entries = rec.entries.lock().unwrap();
+    assert_eq!(entries.len(), 1);
+    let (_, _, before, after) = &entries[0];
+    let dot = json!([{"file": ".", "exists": false, "keptFile": ""}]);
+    assert_eq!(before["files"], dot);
+    assert_eq!(after["files"], dot);
+}
+
+#[test]
 fn quiet_changes_and_changes_that_changed_nothing_write_no_entry() {
     let (_dir, fs, rec) = rig();
     fs.write(LIST_NAME, b"{}\n").unwrap();

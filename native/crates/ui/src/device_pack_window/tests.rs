@@ -8,6 +8,7 @@
 use super::*;
 use std::sync::Mutex;
 
+#[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 const GOLDEN: &str = include_str!("testdata/golden.json");
 
 struct Fake {
@@ -304,6 +305,7 @@ fn built(answer: Value) -> Result<Assembled, String> {
 }
 
 /// A slot's result as the golden writes it.
+#[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 fn shown<T: Into<Value>>(result: Result<T, SlotRaise>) -> Value {
     match result {
         Ok(value) => value.into(),
@@ -311,6 +313,7 @@ fn shown<T: Into<Value>>(result: Result<T, SlotRaise>) -> Value {
     }
 }
 
+#[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 fn event_value(event: &Event) -> Value {
     match event {
         Event::LogException(text, _) | Event::LogStartFailed(text, _) => {
@@ -321,6 +324,7 @@ fn event_value(event: &Event) -> Value {
     }
 }
 
+#[cfg(feature = "qt_base")] // used only by the tests that read `file:` text (Qt)
 fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
     let mut rules = DevicePackRules::new(Fake {
         sc: sc.clone(),
@@ -371,6 +375,7 @@ fn run(sc: &Value) -> (Value, Vec<Value>, bool, Vec<Value>) {
     (result, calls, rules.pack_exporting(), events)
 }
 
+#[cfg(feature = "qt_base")] // reads `file:` text: Qt's `toLocalFile` (`local_file`)
 #[test]
 fn slots_match_the_python_model_over_fakes() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
@@ -409,6 +414,7 @@ fn slots_match_the_python_model_over_fakes() {
     );
 }
 
+#[cfg(feature = "qt_base")] // reads `file:` text: Qt's `toLocalFile` (`local_file`)
 #[test]
 fn path_words_match_python() {
     let golden: Value = serde_json::from_str(GOLDEN).unwrap();
@@ -500,4 +506,32 @@ fn a_failed_export_and_a_failed_import_log_the_exception_line_too() {
             "OSError: disk full".into()
         )]
     );
+}
+
+/// A `file:` URL reads as Qt's `QUrl(url).toLocalFile()` (the 45 URLs of the golden file made
+/// by PySide6's `QUrl`, odd forms included): the path is the golden's local file through the
+/// module's own path rules, "." where Qt names no file.
+#[cfg(feature = "qt_base")]
+#[test]
+fn file_urls_read_as_qt_reads_them_pack() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../test/golden_files/hidhide_setup_expected.json"
+    );
+    let g: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).unwrap();
+    let rows = g["to_local_file"].as_array().expect("rows");
+    assert!(rows.len() > 40, "the odd URLs are in the golden file");
+    for row in rows {
+        let (url, local) = (row[0].as_str().unwrap(), row[1].as_str().unwrap());
+        if !url.starts_with("file:") {
+            continue;
+        }
+        let want = if local.is_empty() {
+            ".".to_owned()
+        } else {
+            paths::to_local_path(local)
+        };
+        assert_eq!(paths::to_local_path(url), want, "{row}");
+    }
 }

@@ -589,6 +589,63 @@ mod links_golden {
     }
 }
 
+/// An Assign Hardware link from an OSC input sets the input's `osc_uid` at once, as Python's
+/// `_add_link` did (`item.osc_uid = osc_uid`), not only when the profile is saved.
+#[test]
+fn a_link_from_an_osc_input_sets_its_uid_at_once() {
+    use gremlin_core::profile_model::{InputKey, LoadContext, ProfileModel};
+
+    struct Open(RefCell<ProfileModel>);
+    impl ProfileModels for Open {
+        fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+            f(Some(&mut self.0.borrow_mut()));
+        }
+    }
+    struct Osc;
+    impl OscRefs for Osc {
+        fn resolve(
+            &self,
+            uid: Option<&str>,
+            kind: InputType,
+            id: i64,
+        ) -> Option<(InputType, i64, String)> {
+            Some((
+                kind,
+                id,
+                uid.unwrap_or("0123456789abcdef0123456789abcdef").to_owned(),
+            ))
+        }
+        fn uid_of(&self, _: InputType, _: i64) -> Option<String> {
+            None
+        }
+    }
+    crate::test_log::capture_logs();
+    let hub: Arc<dyn NoticeHub> = Arc::new(CountHub::default());
+    let rows = owner(&hub);
+    rows.edit(|r| {
+        r.load_dict(&json!({}), false);
+    });
+    let model = ProfileModel::load_python(
+        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs/><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library/><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        None,
+        &LoadContext {
+            rules: Some(Arc::new(gremlin_actions::validity::rules())),
+            ..LoadContext::default()
+        },
+    )
+    .unwrap();
+    let open = Rc::new(Open(RefCell::new(model)));
+    let mut links = ProfileLinks::new(open.clone(), Arc::clone(&rows), Rc::new(Osc));
+    let record = json!({
+        "guid": OSC_GUID, "src_type": 3, "src_id": 4, "mode": "Default",
+        "logical_type": 3, "logical_id": 1, "behavior": 3,
+    });
+    let _ = links.add_link(&record);
+    let key = InputKey::new(OSC_GUID, InputType::JoystickButton, 4, "Default");
+    let uid = open.0.borrow().input(&key).and_then(|i| i.osc_uid.clone());
+    assert_eq!(uid.as_deref(), Some("0123456789abcdef0123456789abcdef"));
+}
+
 // -- races -------------------------------------------------------------------------------
 
 /// The page's edits (Add, rename, move, delete, Undo) on the main thread while the Run's

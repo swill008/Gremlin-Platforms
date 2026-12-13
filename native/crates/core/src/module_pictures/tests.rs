@@ -531,6 +531,63 @@ fn the_header_reader_gives_the_sizes_qt_gives() {
     assert_eq!(size_of(b"nothing"), None);
 }
 
+/// A PNG with the given chunks between the signature and IEND (the reader ignores CRCs).
+fn png_with(chunks: &[(&[u8; 4], Vec<u8>)]) -> Vec<u8> {
+    let mut out = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    for (kind, body) in chunks
+        .iter()
+        .map(|(k, b)| (*k, b.as_slice()))
+        .chain([(b"IEND", &[][..])])
+    {
+        out.extend((body.len() as u32).to_be_bytes());
+        out.extend(kind);
+        out.extend(body);
+        out.extend([0u8; 4]);
+    }
+    out
+}
+
+fn zlib(data: &[u8]) -> Vec<u8> {
+    use std::io::Write;
+    let mut enc = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    enc.write_all(data).unwrap();
+    enc.finish().unwrap()
+}
+
+#[test]
+fn the_png_text_reader_reads_every_chunk_kind_qt_reads() {
+    // Qt's libpng reader hands back tEXt, zTXt and iTXt (plain or compressed) text alike;
+    // Qt itself writes a long value as zTXt.
+    let key = "GremlinBackgroundKey";
+    let value = "0123456789abcdef-the-background-key-value-0123456789";
+    let mut ztxt = [key.as_bytes(), &[0, 0]].concat();
+    ztxt.extend(zlib(value.as_bytes()));
+    let mut itxt_plain = [key.as_bytes(), &[0, 0, 0, 0, 0]].concat();
+    itxt_plain.extend(value.as_bytes());
+    let mut itxt_zip = [key.as_bytes(), &[0, 1, 0, 0, 0]].concat();
+    itxt_zip.extend(zlib(value.as_bytes()));
+    let mut text = [key.as_bytes(), &[0]].concat();
+    text.extend(value.as_bytes());
+    for body in [
+        (b"zTXt", ztxt),
+        (b"iTXt", itxt_plain),
+        (b"iTXt", itxt_zip),
+        (b"tEXt", text),
+    ] {
+        let data = png_with(&[(b"tEXt", b"Other\0x".to_vec()), (body.0, body.1)]);
+        assert_eq!(
+            png_text(&data, key),
+            value,
+            "{}",
+            String::from_utf8_lossy(body.0)
+        );
+        assert_eq!(png_text(&data, "Missing"), "");
+    }
+    // A zTXt that is not valid zlib reads as no key.
+    let bad = png_with(&[(b"zTXt", [key.as_bytes(), &[0, 0, 1, 2, 3]].concat())]);
+    assert_eq!(png_text(&bad, key), "");
+}
+
 #[test]
 fn a_free_name_follows_the_python_numbering() {
     let rig = Rig::new("free-name");
