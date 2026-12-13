@@ -17,7 +17,6 @@ pub struct FakePort {
     pub sent: Mutex<Vec<Notice>>,
     /// A Run is going: the port's lock and, the same object, the open profile's own.
     pub locked: Arc<Mutex<bool>>,
-    pub running: Mutex<bool>,
     pub options_delay: f64,
     pub vjoy: Vec<(i64, Vec<i64>)>,
 }
@@ -37,7 +36,6 @@ impl FakePort {
             log: Mutex::new(Vec::new()),
             sent: Mutex::new(Vec::new()),
             locked,
-            running: Mutex::new(false),
             options_delay: 0.05,
             vjoy: Vec::new(),
         }
@@ -137,10 +135,6 @@ impl ProfilePort for FakePort {
 
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)> {
         self.vjoy.clone()
-    }
-
-    fn run_active(&self) -> bool {
-        *self.running.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn rename_running_mode(&self, old: &str, new: &str) {

@@ -1188,8 +1188,13 @@ impl ProfileModel {
         &self.settings
     }
 
-    /// Changes the settings; counted as an edit.
+    /// Changes the settings; counted as an edit. Does nothing while a Run goes: the Startup
+    /// Mode, the macro delay, the vJoy Behavior and the initial vJoy axis values are saved in
+    /// the profile (04 S49, D-04-NO-PROFILE-EDITS-RUNNING-VJOY).
     pub fn edit_settings(&mut self, change: impl FnOnce(&mut Settings)) {
+        if self.refuse_edit() {
+            return;
+        }
         change(&mut self.settings);
         self.note_edit();
         self.sync();

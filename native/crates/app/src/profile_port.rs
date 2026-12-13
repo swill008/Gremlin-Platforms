@@ -94,10 +94,6 @@ impl ProfilePort for AppProfileQmlPort {
             .collect()
     }
 
-    fn run_active(&self) -> bool {
-        self.engine.upgrade().is_some_and(|e| e.run_active())
-    }
-
     /// A mode was renamed (only while stopped, 04 S49): the stored last mode follows (S44).
     fn rename_running_mode(&self, old: &str, new: &str) {
         self.modes.rename_stored(&self.open_path(), old, new);

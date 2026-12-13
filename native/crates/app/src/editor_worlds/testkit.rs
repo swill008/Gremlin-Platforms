@@ -108,9 +108,6 @@ impl ProfilePort for FakePort {
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)> {
         Vec::new()
     }
-    fn run_active(&self) -> bool {
-        false
-    }
     fn rename_running_mode(&self, _: &str, _: &str) {}
     fn drop_running_mode(&self, _: &str) {}
     fn follow_editor(&self, _: &str, _: &str) {}

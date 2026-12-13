@@ -82,9 +82,6 @@ impl ProfilePort for HubPort {
     fn vjoy_axes(&self) -> Vec<(i64, Vec<i64>)> {
         vec![(1, vec![1, 2, 3]), (2, vec![1, 2]), (3, vec![4])]
     }
-    fn run_active(&self) -> bool {
-        false
-    }
     fn rename_running_mode(&self, old: &str, new: &str) {
         self.fake.rename_running_mode(old, new);
     }

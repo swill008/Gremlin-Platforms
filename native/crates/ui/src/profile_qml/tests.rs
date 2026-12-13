@@ -354,14 +354,12 @@ fn settings_match_the_python_models_step_by_step() {
             }
             "vjoy[1].isInput=true" | "vjoy[0].isInput=false" | "vjoy[0].isInput=true" => {
                 let row = usize::from(call.starts_with("vjoy[1]"));
-                *port.running.lock().unwrap() = call == "vjoy[0].isInput=false";
                 let o = vmodes
                     .lock()
                     .unwrap()
                     .set_is_input(&port, row, call.ends_with("true"))
                     .expect("isInput");
                 bus.replay(o);
-                *port.running.lock().unwrap() = false;
                 json!(true)
             }
             "initial[0][1]=0.5" | "initial[0][0]=-2" => {
@@ -753,6 +751,50 @@ fn a_virtual_button_and_the_tree_are_refused_while_the_profile_runs() {
     assert!(!vb.set_lower_limit(&port, 0.25).expect("allowed").is_empty());
     tree.insert_action(&port, 0, &spare, "children")
         .expect("allowed");
+    assert_ne!(port.xml(), before);
+}
+
+/// 04 S49 (D-04-NO-PROFILE-EDITS-RUNNING-VJOY): the macro delay, the vJoy Behavior and the
+/// initial vJoy axis values are saved in the profile, so they do nothing while a Run goes (no
+/// signal, no notice, nothing written); after Stop each works.
+#[test]
+fn the_macro_delay_and_the_vjoy_settings_are_refused_while_the_profile_runs() {
+    use super::settings::{InitialValues, ProfileSettings, VjoyDevice, VjoyModes};
+    let mut port = FakePort::with_file("actions_all.xml");
+    port.vjoy = vec![(1, vec![1, 2])];
+    let port = port;
+    let settings = ProfileSettings;
+    let modes = VjoyModes::new(&port);
+    let initial = InitialValues::new(VjoyDevice {
+        vjoy_id: 1,
+        axis_ids: vec![1, 2],
+    });
+    let was = initial.value(&port, 1);
+    let was_input = modes.is_input(&port, 0).expect("row");
+    *port.locked.lock().unwrap() = true;
+    let before = port.xml();
+    assert_eq!(settings.set_macro_default_delay(&port, 0.4), Vec::new());
+    assert_eq!(
+        settings.set_macro_delay_from_options(&port, false),
+        Vec::new()
+    );
+    assert!(modes
+        .set_is_input(&port, 0, !was_input)
+        .expect("refused")
+        .is_empty());
+    assert!(initial.set_value(&port, 1, 0.5));
+    assert_eq!(port.xml(), before, "nothing was written");
+    assert_eq!(initial.value(&port, 1), was);
+    assert_eq!(modes.is_input(&port, 0), Some(was_input));
+    *port.locked.lock().unwrap() = false;
+    assert!(!settings.set_macro_default_delay(&port, 0.4).is_empty());
+    assert!(!modes
+        .set_is_input(&port, 0, !was_input)
+        .expect("allowed")
+        .is_empty());
+    assert_eq!(modes.is_input(&port, 0), Some(!was_input));
+    assert!(initial.set_value(&port, 1, 0.5));
+    assert_eq!(initial.value(&port, 1), Some(0.5));
     assert_ne!(port.xml(), before);
 }
 
