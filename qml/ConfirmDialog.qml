@@ -21,6 +21,8 @@ Popup {
     property bool undoable: false
     property string note: ""
     property string actionText: ""
+    // The second button (the one that keeps things as they are).
+    property string cancelText: "Cancel"
 
     // Exactly one of these, once, after the question closes.
     signal confirmed()
@@ -113,7 +115,7 @@ Popup {
             Button {
                 id: _cancel
                 objectName: "confirmCancel"
-                text: "Cancel"
+                text: _root.cancelText
                 onClicked: _root.cancel()
                 Keys.onReturnPressed: _root.cancel()
                 Keys.onEnterPressed: _root.cancel()

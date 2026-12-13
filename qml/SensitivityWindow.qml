@@ -182,35 +182,15 @@ ApplicationWindow {
         var what = edited.length > 1 ? edited.length + " axes"
             : edited.length === 1 ? edited[0]
             : (_axisName.length ? _axisName : "this axis")
-        var dialog = Confirm.ask(_root, {
+        Confirm.ask(_root, {
             title: "Discard the changes to " + what + "?",
             action: "Discard",
+            cancelText: "Keep editing",
             onAccept: function() {
                 _model.traceCancel()
                 _root._closeNow()
             }
         })
-        // The question's second button keeps the window as it is.
-        var keep = dialog ? _findChild(dialog, "confirmCancel") : null
-        if (keep)
-            keep.text = "Keep editing"
-    }
-
-    // The item called name under item (depth first), or null.
-    function _findChild(item, name) {
-        if (!item)
-            return null
-        if (item.objectName === name)
-            return item
-        var kids = item.children || []
-        for (var i = 0; i < kids.length; ++i) {
-            var hit = _findChild(kids[i], name)
-            if (hit)
-                return hit
-        }
-        if (item.contentItem && item.contentItem !== item && kids.indexOf(item.contentItem) < 0)
-            return _findChild(item.contentItem, name)
-        return null
     }
 
     readonly property color _precisionColor: Style.series[3]
@@ -468,11 +448,9 @@ ApplicationWindow {
         && _model.buttonText.length === 0
 
     // Why Save is grey (the profile running too), or why a Save was
-    // refused: amber at the left of the bottom bar, with the axis it is
-    // about (D-SENS-CLEANUP 2a); "" when Save can run.
-    readonly property string _saveTip: _model.saveProblem
-    readonly property string _saveNote: !_saveTip.length ? ""
-        : (_model.running || !_axisName.length ? _saveTip : _axisName + ": " + _saveTip)
+    // refused: amber at the left of the bottom bar; the model's sentence
+    // names its axis (D-SENS-CLEANUP 2a); "" when Save can run.
+    readonly property string _saveNote: _model.saveProblem
 
     // Controls that change the curves are grey while the profile runs.
     readonly property bool _editable: !_model.running
@@ -672,9 +650,14 @@ ApplicationWindow {
     // The Response Curve action's own editor (one owner for curves:
     // action_plugins/response_curve) on the edited Advanced curve, made
     // with its action set (the editor reads action.deadzone as it is made).
+    // parts is which part of the editor this one shows (its partsShown):
+    // "type" the curve-type row, "grid" the grid alone on the chart square,
+    // "values" the Chosen Point and Deadzone rows. Every instance has the
+    // chart's size, since each sets the model's widget size.
     component CurveEditor: Loader {
         id: _editorLoader
         property var editor: null
+        property string parts: "all"
         onEditorChanged: _load()
         Component.onCompleted: _load()
         function _load() {
@@ -684,56 +667,27 @@ ApplicationWindow {
             }
             setSource(Qt.resolvedUrl(editor.qmlPath), { action: editor })
         }
+        // RestoreNone: the editor is replaced as a whole, so there is
+        // nothing to restore.
+        Binding {
+            target: _editorLoader.item
+            property: "partsShown"
+            restoreMode: Binding.RestoreNone
+            value: _editorLoader.parts
+            when: !!_editorLoader.item && _editorLoader.item.partsShown !== undefined
+        }
+        Binding {
+            target: _editorLoader.item
+            property: "fixedSize"
+            restoreMode: Binding.RestoreNone
+            value: _root._chartSize
+            when: !!_editorLoader.item && _editorLoader.item.fixedSize !== undefined
+        }
         // A finished edit ends one Undo step.
         Connections {
             target: _editorLoader.item
             ignoreUnknownSignals: true
             function onEditFinished() { _root._commit() }
-        }
-    }
-
-    // One part of the Response Curve editor for the Advanced curve (its
-    // grid lies on the chart): its curve-type row ("type", on the picks'
-    // rows) or its Chosen Point and Deadzone rows ("below", under the
-    // chart), each cut from a copy of the editor laid out without the grid.
-    component EditorPart: Item {
-        id: _part
-        property var editor: null
-        property string part: "type"
-        readonly property var _ed: _partEditor.item
-        readonly property var _typeRow: _ed ? _root._findChild(_ed, "responseCurveTypeRow") : null
-        readonly property var _boxes: _ed ? _root._findChild(_ed, "responseCurvePointBoxes") : null
-        // Where the part starts in the editor, and its height.
-        readonly property real _top: part === "type" || !_boxes ? 0 : _boxes.y
-        implicitHeight: !_ed ? 0
-            : part === "type" ? (_typeRow ? _typeRow.y + _typeRow.height : 0)
-            : _ed.implicitHeight - _top
-        clip: true
-
-        CurveEditor {
-            id: _partEditor
-            y: -_part._top
-            width: _part.width
-            height: item ? item.implicitHeight : 0
-            editor: _part.editor
-        }
-        // RestoreNone: the editor is replaced as a whole, so there is
-        // nothing to restore.
-        Binding {
-            target: _partEditor.item
-            property: "gridRoomShown"
-            restoreMode: Binding.RestoreNone
-            value: false
-            when: !!_partEditor.item && _partEditor.item.gridRoomShown !== undefined
-        }
-        // The same size as the chart's editor: each sets the model's widget
-        // size.
-        Binding {
-            target: _partEditor.item
-            property: "fixedSize"
-            restoreMode: Binding.RestoreNone
-            value: _root._chartSize
-            when: !!_partEditor.item && _partEditor.item.fixedSize !== undefined
         }
     }
 
@@ -1138,15 +1092,15 @@ ApplicationWindow {
                                 }
                             }
 
-                            EditorPart {
+                            CurveEditor {
                                 id: _typePart
                                 objectName: "sensitivityCurveEditorType"
-                                part: "type"
+                                parts: "type"
                                 visible: !_root._basicNow
                                 enabled: _root._editable
                                 x: _root._choicesX - _root._indent
                                 width: Math.max(0, parent.width - x)
-                                height: implicitHeight
+                                height: item ? item.implicitHeight : 0
                                 editor: _root._advancedEditor
                             }
                         }
@@ -1209,6 +1163,7 @@ ApplicationWindow {
                                 CurveEditor {
                                     id: _gridEditor
                                     objectName: "sensitivityCurveEditorGrid"
+                                    parts: "grid"
                                     enabled: _root._editable
                                     visible: !_root._basicNow
                                     editor: _root._advancedEditor
@@ -1219,20 +1174,6 @@ ApplicationWindow {
                                 }
                                 // RestoreNone: the editor is replaced as a whole,
                                 // so there is nothing to restore.
-                                Binding {
-                                    target: _gridEditor.item
-                                    property: "controlsShown"
-                                    restoreMode: Binding.RestoreNone
-                                    value: false
-                                    when: !!_gridEditor.item && _gridEditor.item.controlsShown !== undefined
-                                }
-                                Binding {
-                                    target: _gridEditor.item
-                                    property: "fixedSize"
-                                    restoreMode: Binding.RestoreNone
-                                    value: _root._chartSize
-                                    when: !!_gridEditor.item && _gridEditor.item.fixedSize !== undefined
-                                }
                                 // The window's two dots stand for the editor's one.
                                 Binding {
                                     target: _gridEditor.item
@@ -1379,15 +1320,15 @@ ApplicationWindow {
 
                         // Under the chart: the editor's Chosen Point and
                         // Deadzone (Advanced).
-                        EditorPart {
+                        CurveEditor {
                             id: _belowPart
                             objectName: "sensitivityCurveEditorControls"
-                            part: "below"
+                            parts: "values"
                             visible: !_root._basicNow
                             enabled: _root._editable
                             Layout.leftMargin: _root._indent
                             Layout.preferredWidth: _root._chartSize + _root._barsRoom
-                            Layout.preferredHeight: implicitHeight
+                            Layout.preferredHeight: item ? item.implicitHeight : 0
                             editor: _root._advancedEditor
                         }
 
