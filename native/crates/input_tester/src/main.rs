@@ -4,6 +4,8 @@
 
 #[cfg(feature = "qt")]
 fn main() {
+    // The Input Tester is always the real program: its real ports may act.
+    gremlin_core::real_mode::enable();
     std::process::exit(gremlin_input_tester::app::run(std::env::args().collect()));
 }
 

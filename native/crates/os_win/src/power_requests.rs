@@ -13,8 +13,8 @@
 //! * [`list_requests`] and [`set_ignored`] run the commands through the [`Runner`] seam
 //!   (`runner(commands) -> outputs`); tests pass a fake.
 //! * [`ElevatedRunner`] is the real one: one `ShellExecuteExW` "runas" `cmd.exe`, waited on
-//!   for [`RUN_TIMEOUT_S`]. Under any cargo test (`cfg!(test)` or `CARGO_MANIFEST_DIR` set)
-//!   it refuses with [`RunError::Blocked`] and never creates a process.
+//!   for [`RUN_TIMEOUT_S`]. Unless the real program enabled `gremlin_core::real_mode` (never in
+//!   a test or test mode) it refuses with [`RunError::Blocked`] and never creates a process.
 //!
 //! Python differences: a [`RunError::Blocked`] (Python `RealRunnerBlocked`, a `RuntimeError`
 //! that escapes `_run`) comes back as a failed result with its text, and logs an error; the
@@ -665,9 +665,10 @@ pub fn merge(
 
 // The elevated run ----------------------------------------------------------------
 
-/// True under any cargo test: no process, no elevation, no device is touched.
+/// True unless the real program enabled real mode, and under any test: no process, no
+/// elevation, no device is touched.
 fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 /// cmd.exe parameters running each command into its output file.

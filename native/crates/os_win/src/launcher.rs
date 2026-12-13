@@ -102,6 +102,10 @@ pub struct WinApi;
 
 impl ProcessApi for WinApi {
     fn create_process(&self, command_line: &str, dir: &str) -> Result<(), u32> {
+        if gremlin_core::real_mode::refused() {
+            // ERROR_ACCESS_DENIED: real ports are off (not the real program, or a test).
+            return Err(5);
+        }
         let mut wide: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
         // `QDir::toNativeSeparators(workingDirectory)`, or none.
         let wide_dir: Vec<u16> = dir
@@ -171,6 +175,9 @@ impl ProcessApi for WinApi {
     }
 
     fn shell_runas(&self, program: &str, parameters: &str, dir: &str) -> bool {
+        if gremlin_core::real_mode::refused() {
+            return false;
+        }
         let file: Vec<u16> = program.encode_utf16().chain(Some(0)).collect();
         let folder: Vec<u16> = dir
             .replace('/', "\\")

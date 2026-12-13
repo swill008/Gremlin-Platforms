@@ -31,3 +31,6 @@ pub mod sound;
 pub mod speech;
 pub mod startup_entry;
 pub mod stderr_pipe;
+
+#[cfg(test)]
+mod real_mode_tests; // GUARD-FIX: the real ports refuse while real mode is off
