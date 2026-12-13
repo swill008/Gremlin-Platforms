@@ -14,10 +14,12 @@
 //! - [`ProgramListen`]: Search's Listen (axis, button, hat and key, one input) as its
 //!   [`ListenPort`].
 //!
-//! Open gaps (page 14, section 10): RUST-LISTEN-MOUSE (the program has no mouse hook feed
-//! yet: a listener for the mouse hears nothing) and RUST-LISTEN-OSC (the OSC manager has no
-//! `incoming` stream, so Search's Listen does not hear OSC messages and `start` answers
-//! false).
+//! Search's Listen also hears OSC: while the OSC port is listening, `start` hooks the OSC
+//! host's `incoming` stream ([`OscSource`]) and the first message's address goes to the
+//! window (`search_model._on_osc`); RUST-LISTEN-OSC is closed.
+//!
+//! Open gap (page 14, section 10): RUST-LISTEN-MOUSE (the program has no mouse hook feed
+//! yet: a listener for the mouse hears nothing).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -300,21 +302,64 @@ pub(crate) trait Words: Send + Sync {
     fn device_label(&self, guid: &str) -> String;
 }
 
+/// Where Search's Listen reports an OSC message's address.
+pub(crate) type HeardOsc = Arc<dyn Fn(&str) + Send + Sync>;
+
+/// OSC as Search's Listen sees it (`OscRuntime().listenInfo()` and `.incoming`).
+pub(crate) trait OscSource: Send + Sync {
+    /// The OSC port is listening (`listenInfo().state == "listening"`).
+    fn listening(&self) -> bool;
+    /// Hears every packet's address until the returned guard is dropped
+    /// (`incoming.connect` / `disconnect`).
+    fn hook(&self, heard: HeardOsc) -> Box<dyn Send>;
+}
+
+/// The program's OSC: the manager's port state and the host's `incoming` stream.
+pub(crate) struct ProgramOsc {
+    pub(crate) host: Arc<crate::osc_host::AppOscHost>,
+    pub(crate) manager: gremlin_os_win::osc_manager::OscManager,
+}
+
+impl OscSource for ProgramOsc {
+    fn listening(&self) -> bool {
+        self.manager.listen_info().state == gremlin_os_win::osc_manager::ListenState::Listening
+    }
+
+    fn hook(&self, heard: HeardOsc) -> Box<dyn Send> {
+        Box::new(
+            self.host
+                .subscribe_incoming(Arc::new(move |address, _args, _peer| heard(address))),
+        )
+    }
+}
+
 /// Search's Listen (`_SearchBackend.listen_start` / `listen_stop`): a listener for sticks'
-/// axes, buttons and hats and keys, one input; what it hears goes to the window as
-/// (is a key, the input's text, the device's label).
+/// axes, buttons and hats and keys, one input, and OSC while its port listens; what it hears
+/// goes to the window as (is a key, the input's text, the device's label) or an address.
 pub(crate) struct ProgramListen {
     words: Arc<dyn Words>,
     report: Heard1,
+    osc: Arc<dyn OscSource>,
+    osc_report: HeardOsc,
     listener: Mutex<Option<Arc<InputListener>>>,
+    /// The `incoming` hook while Listen is open (`_osc_hooked`).
+    osc_hook: Mutex<Option<Box<dyn Send>>>,
 }
 
 impl ProgramListen {
-    pub(crate) fn new(words: Arc<dyn Words>, report: Heard1) -> Self {
+    pub(crate) fn new(
+        words: Arc<dyn Words>,
+        report: Heard1,
+        osc: Arc<dyn OscSource>,
+        osc_report: HeardOsc,
+    ) -> Self {
         Self {
             words,
             report,
+            osc,
+            osc_report,
             listener: Mutex::new(None),
+            osc_hook: Mutex::new(None),
         }
     }
 
@@ -373,13 +418,28 @@ impl ListenPort for ProgramListen {
             }
             None => log::error!(target: "system", "Search: no input listener installed"),
         }
-        // RUST-LISTEN-OSC: no OSC `incoming` stream yet, so OSC is not listened to.
-        false
+        // `runtime.incoming.connect(self._on_osc)`, only while OSC is listening.
+        if !self.osc.listening() {
+            return false;
+        }
+        let report = Arc::clone(&self.osc_report);
+        let hook = self.osc.hook(Arc::new(move |address| {
+            // `if self._listening and address`.
+            if !address.is_empty() {
+                report(address);
+            }
+        }));
+        *lock(&self.osc_hook) = Some(hook);
+        true
     }
 
-    fn stop(&self, _unhook_osc: bool) {
+    fn stop(&self, unhook_osc: bool) {
         if let Some(listener) = lock(&self.listener).clone() {
             listener.set_enabled(false);
+        }
+        if unhook_osc {
+            // `incoming.disconnect(self._on_osc)`.
+            lock(&self.osc_hook).take();
         }
     }
 }

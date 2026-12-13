@@ -106,6 +106,9 @@ pub trait OscHost: Send + Sync {
     fn release_held(&self) {}
     /// Stop: the Run's last values are dropped (`_osc_state("clear")`).
     fn run_stopped(&self) {}
+    /// Every packet, once, before it is routed (`OscRuntime().incoming`, `osc.py:1180`):
+    /// its address, data and who sent it. Search's Listen hears OSC here.
+    fn incoming(&self, _address: &str, _args: &[Value], _peer: SocketAddr) {}
     /// A Listen captured a message (`learned` signal).
     fn learned(&self, _address: &str, _args: &[Value]) {}
     /// `listenChanged`.
@@ -847,6 +850,10 @@ impl OscManager {
     /// Monitor) runs here ([`window_part`](Self::window_part), `_on_main` when routed).
     /// Otherwise the whole message is handled here (`_on_main`, `_handle`).
     fn handle(&self, received: &Received) -> Option<Vec<OscRow>> {
+        // `self.incoming.emit(address, args, peer)`: every packet, before the route.
+        self.inner
+            .host
+            .incoming(&received.address, &received.args, received.peer);
         let (running, routed) = {
             let s = lock(&self.inner.state);
             (s.running, s.running && s.input_here)
@@ -1208,6 +1215,7 @@ mod tests {
         rows: Mutex<Vec<(String, OscRow)>>,
         applied: Mutex<Vec<Applied>>,
         learned: Mutex<Vec<String>>,
+        incoming: Mutex<Vec<(String, Vec<Value>, SocketAddr)>>,
         errors: Mutex<Vec<(String, String)>>,
         infos: Mutex<Vec<ListenInfo>>,
         changes: Mutex<u32>,
@@ -1248,6 +1256,9 @@ mod tests {
         }
         fn release_held(&self) {
             *lock(&self.released) += 1;
+        }
+        fn incoming(&self, address: &str, args: &[Value], peer: SocketAddr) {
+            lock(&self.incoming).push((address.to_owned(), args.to_vec(), peer));
         }
         fn learned(&self, address: &str, _args: &[Value]) {
             lock(&self.learned).push(address.to_owned());
@@ -1582,6 +1593,29 @@ mod tests {
         assert!(setup.contains(&"Listen started (Bulk capture)".to_owned()));
         assert!(setup.contains(&"Listen captured /one (no values) (Bulk capture)".to_owned()));
         assert!(setup.contains(&"Listen cancelled".to_owned()));
+    }
+
+    #[test]
+    fn every_packet_reaches_incoming_once_with_address_data_and_peer() {
+        // `OscRuntime().incoming` (osc.py:1180): all packets, matched or not, Listen or not.
+        let fake = fake_with_port0();
+        let (m, _tr) = manager("incoming", &fake);
+        assert!(m.listen_bulk(None));
+        let addr = m.bound_addr().expect("open");
+        send(addr, "/one", vec![Value::Float(0.5)]);
+        assert!(wait_polled(&m));
+        send(addr, "/two", vec![]);
+        assert!(wait_polled(&m));
+        let got = lock(&fake.incoming).clone();
+        assert_eq!(got.len(), 2, "once per packet");
+        assert_eq!(
+            (got[0].0.as_str(), got[0].1.clone()),
+            ("/one", vec![Value::Float(0.5)])
+        );
+        assert_eq!(got[1].0, "/two");
+        assert!(got[1].1.is_empty());
+        assert!(got[0].2.ip().is_loopback(), "the sender's address");
+        m.cancel_listen(None);
     }
 
     #[test]

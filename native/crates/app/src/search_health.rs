@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
 
-use crate::listener_host::{ProgramListen, ProgramWords};
+use crate::listener_host::{ProgramListen, ProgramOsc, ProgramWords};
 use gremlin_core::binding_edit::{EditEnv, InputId, Target as EditTarget};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
@@ -489,6 +489,11 @@ pub(crate) fn install(parts: Parts<'_>) {
                 labels: Arc::new(ProgramLabels(Arc::clone(&parts.facts))),
             }),
             Arc::new(|heard| search::QtSearchSink.listened(heard)),
+            Arc::new(ProgramOsc {
+                host: engine.osc_host(),
+                manager: engine.osc_manager(),
+            }),
+            Arc::new(|address| search::QtSearchSink.osc(address)),
         )),
     );
     search::install(backend, parts.notices.as_ref());

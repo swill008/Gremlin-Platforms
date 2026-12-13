@@ -138,3 +138,95 @@ fn highlighting_returns_after_the_delay_and_a_new_hold_cancels_it() {
     holds.release("never-held", Duration::from_secs(2));
     assert!(!holds.suspended());
 }
+
+/// The real host and manager (as the program has them), with the port's state set by the test:
+/// the manager's own port never opens in test mode.
+struct HostOsc {
+    host: Arc<crate::osc_host::AppOscHost>,
+    listening: std::sync::atomic::AtomicBool,
+}
+
+impl OscSource for HostOsc {
+    fn listening(&self) -> bool {
+        self.listening.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn hook(&self, heard: HeardOsc) -> Box<dyn Send> {
+        Box::new(
+            self.host
+                .subscribe_incoming(Arc::new(move |address, _, _| heard(address))),
+        )
+    }
+}
+
+fn osc_rig(
+    listening: bool,
+) -> (
+    ProgramListen,
+    gremlin_os_win::osc_manager::OscManager,
+    Arc<HostOsc>,
+    Arc<Mutex<Vec<String>>>,
+) {
+    use gremlin_core::input_thread::InputThread;
+    let clock = VirtualClock::starting_now();
+    let input: InputThread<Event> = InputThread::new(Arc::new(clock) as Arc<dyn Clock>);
+    let host = crate::osc_host::AppOscHost::new(
+        Arc::new(|| None),
+        Arc::new(|| "Default".to_owned()),
+        Arc::new(input),
+        gremlin_core::trace::global().clone(),
+    );
+    let manager = gremlin_os_win::osc_manager::OscManager::new(
+        host.clone(),
+        gremlin_core::trace::global().clone(),
+        true,
+    );
+    let osc = Arc::new(HostOsc {
+        host,
+        listening: std::sync::atomic::AtomicBool::new(listening),
+    });
+    let said: Arc<Mutex<Vec<String>>> = Arc::default();
+    let sink = Arc::clone(&said);
+    let listen = ProgramListen::new(
+        Arc::new(Words1),
+        Arc::new(|_| {}),
+        Arc::clone(&osc) as Arc<dyn OscSource>,
+        Arc::new(move |address| lock(&sink).push(address.to_owned())),
+    );
+    (listen, manager, osc, said)
+}
+
+fn packet(manager: &gremlin_os_win::osc_manager::OscManager, address: &str) {
+    manager.dispatch(&gremlin_os_win::osc_net::Received {
+        address: address.to_owned(),
+        args: vec![],
+        peer: "127.0.0.1:9000".parse().unwrap(),
+        time: 0.0,
+    });
+}
+
+#[test]
+fn search_listen_hears_an_osc_message_while_the_port_listens() {
+    let (listen, manager, _osc, said) = osc_rig(true);
+    // Before Listen: not heard.
+    packet(&manager, "/before");
+    assert!(ListenPort::start(&listen), "OSC is listening: hooked");
+    packet(&manager, "/fire");
+    packet(&manager, "");
+    assert_eq!(*lock(&said), vec!["/fire".to_owned()]);
+    // Stopped but not unhooked (the window unhooks by `unhook_osc`): still hooked.
+    ListenPort::stop(&listen, false);
+    packet(&manager, "/still");
+    assert_eq!(lock(&said).len(), 2);
+    ListenPort::stop(&listen, true);
+    packet(&manager, "/after");
+    assert_eq!(lock(&said).len(), 2, "unhooked: nothing more is heard");
+}
+
+#[test]
+fn search_listen_does_not_hook_osc_while_the_port_is_off() {
+    let (listen, manager, _osc, said) = osc_rig(false);
+    assert!(!ListenPort::start(&listen));
+    packet(&manager, "/fire");
+    assert!(lock(&said).is_empty());
+}
