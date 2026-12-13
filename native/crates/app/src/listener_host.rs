@@ -243,12 +243,43 @@ impl ListenerSource for ProgramSource {
     }
 }
 
+/// What [`install`] gave the program: the one set of input highlighting holds and the engine
+/// (MAIN-RUN: the main window's Run and highlight read them, so the shell passes nothing more).
+struct Kept {
+    holds: Arc<HighlightHolds>,
+    engine: std::sync::Weak<crate::test_mode::Engine>,
+}
+
+static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
+
+/// The program's one set of input highlighting holds (`shared_state`), once [`install`] ran.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "read by the main window (feature qt)")
+)]
+pub(crate) fn program_holds() -> Option<Arc<HighlightHolds>> {
+    lock(&KEPT).as_ref().map(|k| Arc::clone(&k.holds))
+}
+
+/// The engine [`install`] made the listeners over, while it lives.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "read by the main window (feature qt)")
+)]
+pub(crate) fn program_engine() -> Option<Arc<crate::test_mode::Engine>> {
+    lock(&KEPT).as_ref().and_then(|k| k.engine.upgrade())
+}
+
 /// Gives every listener the program's streams (before any QML loads); replaces an earlier one.
 pub(crate) fn install(
     engine: &Arc<crate::test_mode::Engine>,
-    highlight: Arc<dyn Highlight>,
+    highlight: Arc<HighlightHolds>,
     clock: Arc<dyn Clock>,
 ) {
+    *lock(&KEPT) = Some(Kept {
+        holds: Arc::clone(&highlight),
+        engine: Arc::downgrade(engine),
+    });
     let source = ProgramSource::new(
         engine.listen_bus(),
         highlight,

@@ -355,6 +355,7 @@ Who else changes profile data (not single-owner)
 
 ## 10. Known gaps
 
+- MAIN-RUN (2026-12-13; Spec: 04 S52-S54; matches Python): in the Rust program the toolbar mode is the Run's start mode, the mode pick reaches the running engine (`MainRun::input_call`), and the start mode after a profile change is the profile's start-up mode (`MainRun::reset_modes`). Last Active and a mode rename or drop while running stay open (TMP-661, question 8).
 - UP-EVENT-TYPES (B1 upstream sync, 2026-11-23, D-04-EVENT-TYPES; fixed, no spec change): an upstream R14 script annotating `gremlin.types.Event` failed to load here, because our event class was `gremlin.event_handler.Event`. `Event` and `NO_MODE` now live in `gremlin/types.py`.
 Code differs from the spec or a rule
 0. Options profile pages (S96, D-04-OPTIONS-PROFILE, 2026-11-24): built, seen by the user 2026-11-24 ("ok looks good"); Options' This profile pages replace the Profile Settings and Scripts windows, their toolbar buttons and Tools entries. Close this entry when the build is verified live. (checked 2026-12-11, gap audit: waits for the user — the live check of the built pages is a hands-on check on the user's PC.)

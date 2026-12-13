@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The engine's side of the main window's Run (MAINWIN-STUDY 2.4; Python `RunControl` in
+//! `gremlin/code_runner.py` and `_to_input` / `_switch_mode` in `gremlin/ui/backend.py`).
+//!
+//! The window asks; it never waits. Run, Stop, the toolbar's mode pick and a profile change
+//! go to the input thread as commands (`input_thread.call`, no wait; before the input thread
+//! runs, they run on the caller's thread, as `_to_input` does). What the Run did comes back
+//! through [`RunEvents`], posted to the main thread in the order it happened: a start's mode
+//! change, then `on_run_started`; a Stop's mode change (a temporary mode ending), then
+//! `on_run_stopped`. The Run runs the copy the window took of its one open profile
+//! (`ProfileHost::snapshot_text`, unsaved edits included), never the file on disk (06 S104).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use gremlin_core::notices::{Notice, NoticeHub, Origin};
+use gremlin_core::profile_xml;
+use gremlin_core::sync::lock;
+use gremlin_core::wiring::Request;
+
+use super::Engine;
+
+/// What the engine tells the main window about its Run.
+pub(crate) trait RunEvents: Send + Sync {
+    /// `RunControl.runStarted(ok, error)`: the Run started, or it failed and stopped (the
+    /// error text, `CodeRunner.last_error`). Main thread.
+    fn on_run_started(&self, ok: bool, error: &str);
+    /// `RunControl.runStopped`: Stop ran (also when no Run was going). Main thread.
+    fn on_run_stopped(&self);
+    /// `ModeManager.mode_changed(name)`: the running mode, or the toolbar's mode while
+    /// stopped, is now `name`. Main thread.
+    fn on_mode_changed(&self, name: &str);
+    /// `Backend.run_profile(path)`: a Load Profile action handed to the main window. Main
+    /// thread. Not called yet: the engine opens the file itself until question 10 is
+    /// answered (the seam is `Engine::load_requested`).
+    // TEMP (TMP-760): removed at question 10's answer (called from load_requested, or dropped)
+    #[allow(dead_code, reason = "called once question 10 is answered (TMP-760)")]
+    fn run_profile(&self, path: &str);
+    /// `mode_manager.flush_last_modes`: the last mode kept in memory during the Run is
+    /// saved. Called directly (not posted) on the input thread at the end of a Stop that
+    /// ended a Run, and at quit (also when the quit's Stop overran its limit).
+    fn flush_last_modes(&self) {}
+}
+
+/// The program's Health count (`health.broken_count()`); any thread.
+pub(crate) type HealthCount = Arc<dyn Fn() -> usize + Send + Sync>;
+
+/// The message of a failed start (Python `CodeRunner.start`'s
+/// `signal.display_error`, `gremlin/code_runner.py`).
+pub(crate) const START_FAILED: &str = "Could not run the profile.";
+
+/// A Run that failed to start shows its error as Python did: `showError(message, details)`
+/// through the notice hub (the one owner of `display_error`; the main window's error box
+/// listens to it), message "Could not run the profile." and the error as the details
+/// (`RunEvents::on_run_started`'s `error`, `CodeRunner.last_error`). Call it from
+/// `on_run_started` when `ok` is false. The wording for a missing script module (06 S12) is
+/// not here: the Rust Run has no script imports to fail.
+pub(crate) fn show_start_failed(hub: &dyn NoticeHub, error: &str) {
+    hub.send(
+        Notice::ShowError {
+            message: START_FAILED.to_owned(),
+            details: error.to_owned(),
+        },
+        Origin::Rust,
+    );
+}
+
+impl Engine {
+    /// Who hears the Run from now on (the main window).
+    pub(crate) fn set_run_events(&self, events: Arc<dyn RunEvents>) {
+        *lock(&self.run_events) = Some(events);
+    }
+
+    /// `Engine::state().health` reads `count` from now on instead of the engine's own copy.
+    pub(crate) fn set_health_count(&self, count: HealthCount) {
+        if self.health_count.set(count).is_err() {
+            log::warn!(target: "system", "The Health count was handed over twice; the first stays.");
+        }
+    }
+
+    /// Posts `f` to the main thread with the events, when they are set.
+    pub(super) fn tell(&self, f: impl FnOnce(&dyn RunEvents) + Send + 'static) {
+        let Some(events) = lock(&self.run_events).clone() else {
+            return;
+        };
+        self.main.post(Box::new(move || f(&*events)));
+    }
+
+    /// The events' flush, here and now (input thread, or the quitting thread).
+    pub(super) fn flush_last_modes(&self) {
+        let events = lock(&self.run_events).clone();
+        if let Some(events) = events {
+            events.flush_last_modes();
+        }
+    }
+
+    /// `_to_input(fn)`: on the input thread without waiting; before it runs (or inline),
+    /// here.
+    fn to_input(&self, job: impl FnOnce(&Engine) + Send + 'static) {
+        if self.input.is_running() || self.input.is_inline() {
+            let weak = self.me.clone();
+            let queued = self.input.call(move || {
+                if let Some(engine) = weak.upgrade() {
+                    job(&engine);
+                }
+            });
+            if let Err(error) = queued {
+                log::warn!(target: "system", "A Run command was not queued: {error}");
+            }
+        } else {
+            job(self);
+        }
+    }
+
+    /// `RunControl.start(snapshot, mode)`: runs `snapshot` (the window's copy of its open
+    /// profile, as text) in `mode` (the toolbar mode, 06 Q3), then `on_run_started`. A Run
+    /// still going ends first. Queued on the input thread; returns at once.
+    pub(crate) fn run_snapshot(&self, snapshot: String, path: Option<PathBuf>, mode: String) {
+        self.to_input(move |engine| engine.run_snapshot_here(&snapshot, path.as_deref(), &mode));
+    }
+
+    /// `RunControl.stop()`: ends the Run (nothing to end is fine), then `on_run_stopped`.
+    /// Queued on the input thread; returns at once.
+    pub(crate) fn run_stop(&self) {
+        self.to_input(|engine| {
+            engine.stop_here();
+            engine.tell(|events| events.on_run_stopped());
+        });
+    }
+
+    /// `_switch_mode(name)`: the toolbar's mode pick. Queued on the input thread; returns
+    /// at once.
+    pub(crate) fn switch_mode(&self, name: String) {
+        self.to_input(move |engine| engine.switch_mode_here(&name));
+    }
+
+    /// The window's open profile changed (loaded, new, restored): the engine follows the
+    /// window's copy (`snapshot`, as text; the file is not read again): the profile's vJoy
+    /// read-back settings, the input modules, what can't be sent and, while the engine
+    /// keeps its own scripts list, the scripts start loading. A Run going is not touched.
+    /// Queued on the input thread; returns at once.
+    pub(crate) fn follow_open_profile(&self, snapshot: String, path: Option<PathBuf>) {
+        self.to_input(move |engine| engine.follow_here(&snapshot, path.as_deref()));
+    }
+
+    /// Waits (bounded) until every command queued before has run; true when it got there
+    /// (`run_direct`: the window's command, done before it goes on).
+    pub(crate) fn wait_input(&self, limit: Duration) -> bool {
+        !self.input.is_running() || self.input.wait_idle(limit)
+    }
+
+    /// `input_thread.is_running()`.
+    pub(crate) fn input_is_running(&self) -> bool {
+        self.input.is_running()
+    }
+
+    /// `not EventHandler().process_callbacks`: the Run is paused (Pause action).
+    pub(crate) fn run_paused(&self) -> bool {
+        lock(&self.state).paused
+    }
+
+    /// The Run's mode (running), or the toolbar's last pick the engine heard (stopped).
+    pub(crate) fn run_mode(&self) -> String {
+        lock(&self.state).mode.clone()
+    }
+
+    // ---- On the input thread ----------------------------------------------------------
+
+    fn run_snapshot_here(&self, snapshot: &str, path: Option<&Path>, mode: &str) {
+        // `CodeRunner.start`: a Run never stopped (Run pressed twice) ends first; that is
+        // not a Stop the window hears.
+        self.stop_here();
+        let started = read_snapshot(snapshot).and_then(|profile| {
+            {
+                let mut state = lock(&self.state);
+                state.profile = Some(profile);
+                state.path = path.map(|p| p.display().to_string()).unwrap_or_default();
+                state.paused = false;
+            }
+            self.start_here(Some(mode))
+        });
+        let error = match started {
+            Ok(()) => String::new(),
+            Err(error) => {
+                log::error!(target: "system", "Gremlin start failed: {error}");
+                if error.is_empty() {
+                    "Error".to_owned()
+                } else {
+                    error
+                }
+            }
+        };
+        let ok = lock(&self.state).running;
+        let error = if ok { String::new() } else { error };
+        self.tell(move |events| events.on_run_started(ok, &error));
+    }
+
+    fn switch_mode_here(&self, name: &str) {
+        let loads = {
+            let mut slot = lock(&self.wiring);
+            let running = lock(&self.state).running;
+            match slot.as_mut().filter(|_| running) {
+                Some(wiring) => {
+                    if wiring.current_mode() == name {
+                        return;
+                    }
+                    // `switch_to(Mode(name, current))`; the wiring refuses a mode the
+                    // running profile does not have.
+                    wiring.apply(Request::SwitchMode(name.to_owned()));
+                    self.after_input(wiring)
+                }
+                None => {
+                    drop(slot);
+                    self.switch_stopped(name);
+                    return;
+                }
+            }
+        };
+        self.load_requested(loads);
+    }
+
+    /// The toolbar's pick while stopped: the mode the next Run starts in (06 Q3); a mode the
+    /// open profile does not have is refused, as `ModeManager.switch_to` does.
+    fn switch_stopped(&self, name: &str) {
+        let mut state = lock(&self.state);
+        if state.mode == name {
+            return;
+        }
+        let known = state
+            .profile
+            .as_ref()
+            .is_none_or(|p| p.modes.is_empty() || p.modes.iter().any(|m| m.name == name));
+        if !known {
+            drop(state);
+            log::warn!(
+                target: "system",
+                "Mode '{name}' is not in the profile: the mode was not changed."
+            );
+            return;
+        }
+        state.mode = name.to_owned();
+        drop(state);
+        let name = name.to_owned();
+        self.tell(move |events| events.on_mode_changed(&name));
+    }
+
+    fn follow_here(&self, snapshot: &str, path: Option<&Path>) {
+        let profile = match read_snapshot(snapshot) {
+            Ok(profile) => profile,
+            Err(error) => {
+                log::warn!(target: "system", "The open profile could not be followed: {error}");
+                return;
+            }
+        };
+        self.profile_changed(&profile);
+        let shown = path.map(|p| p.display().to_string()).unwrap_or_default();
+        // The scripts start loading at profile load, without waiting for them (the engine's
+        // own list; the program's Scripts list follows the open profile itself).
+        if let Some(own) = lock(&self.own_scripts).as_ref() {
+            own.open(snapshot.trim_start_matches('\u{feff}'), &shown);
+        }
+        let mut state = lock(&self.state);
+        if !state.running {
+            state.mode = super::startup_mode(&profile);
+            state.paused = false;
+        }
+        state.path = shown;
+        state.profile = Some(profile);
+    }
+}
+
+/// The window's copy, read as the Run reads a profile.
+fn read_snapshot(snapshot: &str) -> Result<profile_xml::Profile, String> {
+    profile_xml::read(snapshot.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests;

@@ -135,7 +135,7 @@ Run turns the open profile into live behaviour: claimed inputs fire their action
 | Trigger | Handler | Function(s) |
 |---|---|---|
 | Toolbar Run / Stop button | `Main.qml` `_toggleButton` → `toggleRun` | `backend.toggleActiveState` -> `activate_gremlin(not running)` -> `CodeRunner.start(profile, ui_state.currentMode)` or `stop()` |
-| Run / Stop / mode pick from the window or the tray (2026-11-19, D-06-INPUT-THREAD, S102; thread batch 2) | `backend.activate_gremlin`, `selectMode`, the tray's Run / Stop | take the profile copy on the main thread (S104), then `input_thread.call(run_control().start | stop, ...)`; the status bar shows **Starting** until `runStarted` arrives (queued); no wait without a limit on the main thread |
+| Run / Stop / mode pick from the window or the tray (2026-11-19, D-06-INPUT-THREAD, S102; thread batch 2) | `backend.activate_gremlin`, `selectMode`, the tray's Run / Stop | take the profile copy on the main thread (S104), then `input_thread.call(run_control().start | stop, ...)`; the status bar shows **Starting** until `runStarted` arrives (queued); no wait without a limit on the main thread Rust (ENGINE-RUN, 2026-12-12): the engine's side is `app/src/test_mode/main_run.rs` (`run_snapshot` runs the window's copy in the toolbar mode, `run_stop`, `switch_mode`; `RunEvents` posted to the main thread in Python's order); the window's `MainRun` that calls it is MAIN-RUN's (page 14, TMP-761) |
 | Run start (2026-11-20, S106) | `CodeRunner._start` | `output.open_claimed_vjoy()` after `output.refresh()` and before any input is connected: `_open_vjoy` for each vJoy output module with a claim; never raises; off/busy devices as S47 |
 | Tray menu "Run Profile" / "Stop Profile" | `system_tray._handle_context_menu_cb` | `backend.toggleActiveState` |
 | Mode change while running (2026-10-10) | `CodeRunner._refresh_on_mode_change` | `ModeChangeActions.fire` (Map to Mouse stops motion the new mode doesn't route to the same binding, S88) |
@@ -449,6 +449,7 @@ Keyboard and mouse output (`keyboard.py`, `sendinput.py`) go straight to Windows
 
 ## 10. Known gaps
 
+- MAIN-RUN (2026-12-13; Spec: 06 S102, S104, Q3; matches Python): in the Rust program the window's Run, Stop and mode pick are `MainRun` over the engine (`RunControl.start/stop`, `_to_input`, `_switch_mode`); the Run runs the window's copy of its open profile and the window hears `on_run_started` / `on_run_stopped` / `on_mode_changed` on the main thread; a failed start shows the RUN-ERR-MSG box.
 - J2W6 (2026-12-12, Rust backends; open): the pages' edit lock (S13) and the Xbox page's profile and output reads have Rust backends (`ui/src/backends/edit_lock.rs`, `xbox_page.rs`), golden-tested against `editing_locked`, `_XboxBackend` and `XboxProxy.snapshot`; the app installs them at J3 (page 14, J2W6-INSTALL-J3).
 - QMLPROFILE-VJOY-PORT (2026-12-12, QML-PROFILE; open, J3): the Rust Profile Settings vJoy lists ask the vJoy output module for its devices through `ProfilePort::vjoy_axes` (Python `gremlin.modules.output.vjoy_axes()`, GL-253); the app answers it at J3.
 

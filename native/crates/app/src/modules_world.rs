@@ -191,11 +191,19 @@ impl ModulesWorld for ProgramModulesWorld {
             .collect()
     }
 
-    /// `output.cant_send_bindings()`: no Rust owner lists the bindings whose output cannot be
-    /// sent; no card shows the red line.
-    // TEMP (TMP-319): removed at J3 (the output module's can't-send list)
+    /// `output.cant_send_bindings()`: the open profile's uses that send an output and have a
+    /// reason they can't (`main_health::cant_send_bindings`).
     fn cant_send_bindings(&self) -> Vec<CantSend> {
-        Vec::new()
+        let Some(engine) = self.engine.upgrade() else {
+            return Vec::new();
+        };
+        let facts = engine.program_facts();
+        // The profile is copied: the usage walk asks for names, which read the profile too.
+        let document: Profile = self.profile.with_open(|model| model.document().clone());
+        crate::main_health::cant_send_bindings(&document, &*facts)
+            .iter()
+            .map(crate::main_health::CantSendBinding::to_card)
+            .collect()
     }
 
     // TEMP (TMP-319): removed at J3 (the output module's other-program check)

@@ -1,22 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The control API's `state` and `profile.load` over the main window's one open profile
-//! (13 S20; Python `control_api._state` and `_profile_load` read `Backend`): the profile's path
-//! and title and whether it has unsaved changes come from the window's `Backend`, the Run's
-//! state (run, paused, mode, tracing, Health) from the engine. `profile.load` refuses while the
-//! open profile has unsaved changes, loads the file through the window's `Backend` (the one
-//! profile the pages edit) and hands the same file to the Run's engine.
+//! The control API's `state`, `profile.load`, `run.start` and `run.stop` over the main window's
+//! one open profile (13 S20; Python `control_api._state`, `_profile_load` and `_run_set` read
+//! `Backend`): the profile's path and title and whether it has unsaved changes come from the
+//! window's `Backend`, the Run's state (run, paused, mode, tracing, Health) from the engine.
+//! `profile.load` refuses while the open profile has unsaved changes and loads the file through
+//! the window's `Backend` (the one profile the pages edit; the file is read once, and the
+//! window's profile change hands the engine the window's copy). `run.start` / `run.stop` ask
+//! the window (`Backend.activate_gremlin`, on the main thread) and wait here for its answer
+//! (`runStartHandled` / `runStopHandled`), bounded.
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use serde_json::{json, Map, Value};
 
+use crate::main_run::RunWaits;
 use crate::test_mode::Engine;
 
 /// The long calls' limit, as the engine's own `profile.load` has it.
-const LONG: std::time::Duration = std::time::Duration::from_secs(120);
+const LONG: Duration = Duration::from_secs(120);
+/// How long `profile.load` waits for the Run's engine to follow the window's new profile.
+const FOLLOW_WAIT: Duration = Duration::from_secs(10);
 
 /// The main window's `Backend` rules by name (a failed one is the call's `failed`).
 pub(crate) trait Window: Send + Sync {
@@ -45,6 +53,8 @@ impl Window for BackendObject {
 struct Parts {
     engine: Arc<Engine>,
     window: Arc<dyn Window>,
+    /// What the window's Run and Stop answers set (`runStartHandled`, `runStopHandled`).
+    waits: Arc<RunWaits>,
 }
 
 impl Parts {
@@ -72,13 +82,41 @@ pub(crate) fn register(api: &ControlApi, engine: Arc<Engine>, backend: usize) {
     if backend == 0 {
         return;
     }
-    register_over(api, engine, Arc::new(BackendObject(backend)));
+    register_over(
+        api,
+        engine,
+        Arc::new(BackendObject(backend)),
+        crate::main_run::program_waits(),
+    );
 }
 
 /// The same over any window (the tests').
-fn register_over(api: &ControlApi, engine: Arc<Engine>, window: Arc<dyn Window>) {
-    let parts = Arc::new(Parts { engine, window });
+fn register_over(
+    api: &ControlApi,
+    engine: Arc<Engine>,
+    window: Arc<dyn Window>,
+    waits: Arc<RunWaits>,
+) {
+    let parts = Arc::new(Parts {
+        engine,
+        window,
+        waits,
+    });
     let p = Arc::clone(&parts);
+    // The Run's answer comes on the main thread, so these two cannot run there: the request
+    // goes to the main thread, the wait stays on the call's own thread (D-13-RUN-WAIT).
+    let run = Arc::clone(&parts);
+    api.register(
+        "run.start",
+        CallSpec::new("Runs the open profile.").timeout(LONG),
+        Arc::new(move |_| run_set(&run, true)),
+    );
+    let stop = Arc::clone(&parts);
+    api.register(
+        "run.stop",
+        CallSpec::new("Stops the Run.").timeout(LONG),
+        Arc::new(move |_| run_set(&stop, false)),
+    );
     api.register(
         "state",
         CallSpec::new("Version, profile, Run state, mode, tracing, Health count.").main_thread(),
@@ -152,9 +190,104 @@ fn profile_load(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError
         }
         return Err(CallError::failed(text));
     }
-    // The Run reads its own copy of the file until the Run is wired to the one profile.
-    p.engine.profile_load(args)?;
+    // The window's profile change handed the engine the window's copy (the file is not read
+    // again); wait, bounded, until it has taken it.
+    if !p.engine.wait_input(FOLLOW_WAIT) {
+        log::warn!(target: "system", "The Run's engine did not follow the loaded profile in time.");
+    }
     Ok(json!({"profile": path}))
+}
+
+/// `control_api._run_state`.
+fn run_state(p: &Parts) -> Result<&'static str, CallError> {
+    let starting = p.call("state", &json!([]))?["starting"]
+        .as_bool()
+        .unwrap_or(false);
+    Ok(if starting {
+        "starting"
+    } else if p.engine.run_active() {
+        "running"
+    } else {
+        "stopped"
+    })
+}
+
+/// `control_api._run_send`, on the main thread: asks for the Run (or Stop). `done` when
+/// nothing is left to wait for (already in the wanted state).
+fn run_send(p: &Parts, run: bool) -> Result<(bool, &'static str), CallError> {
+    let state = run_state(p)?;
+    if state == if run { "running" } else { "stopped" } {
+        return Ok((true, state));
+    }
+    if !(run && state == "starting") {
+        // A Run already on its way isn't asked for again: its answer follows.
+        p.call("activate_gremlin", &json!([run]))?;
+    }
+    if !p.engine.input_is_running() {
+        return Ok((true, run_state(p)?));
+    }
+    Ok((false, state))
+}
+
+/// A Run that didn't start, under the heading the program shows.
+fn run_failed(reason: &str) -> CallError {
+    const HEADING: &str = "Could not run the profile";
+    let reason = reason.trim();
+    let mut text = if reason.starts_with(HEADING) {
+        reason.to_owned()
+    } else if reason.is_empty() {
+        format!("{HEADING}.")
+    } else {
+        format!("{HEADING}: {reason}")
+    };
+    if !text.ends_with('.') {
+        text.push('.');
+    }
+    CallError::failed(text)
+}
+
+fn run_late(run: bool) -> CallError {
+    CallError::new(
+        format!(
+            "The Run didn't {} within {} s.",
+            if run { "start" } else { "stop" },
+            LONG.as_secs()
+        ),
+        Code::Timeout,
+    )
+}
+
+/// `control_api._run_set`: the request goes to the main thread (`Backend.activate_gremlin`),
+/// the wait for its answer stays here.
+fn run_set(p: &Arc<Parts>, run: bool) -> Result<Value, CallError> {
+    let clock = SystemClock;
+    let deadline = clock.monotonic() + LONG;
+    // Armed before the request, so the answer cannot come first.
+    let mark = p.waits.mark();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let asked = Arc::clone(p);
+    p.engine.main_thread().post(Box::new(move || {
+        let _ = tx.send(run_send(&asked, run));
+    }));
+    let (done, state) = rx.recv_timeout(LONG).map_err(|_| run_late(run))??;
+    if done {
+        if run && state != "running" {
+            return Err(run_failed(""));
+        }
+        return Ok(json!({"run": state}));
+    }
+    let left = deadline.saturating_sub(clock.monotonic());
+    if run {
+        match p.waits.wait_started(mark, left) {
+            None => Err(run_late(true)),
+            Some((false, error)) => Err(run_failed(&error)),
+            Some((true, _)) => Ok(json!({"run": "running"})),
+        }
+    } else if p.waits.wait_stopped(mark, left) {
+        Ok(json!({"run": "stopped"}))
+    } else {
+        Err(run_late(false))
+    }
 }
 
 /// `util.same_path`: the same file, whatever the spelling (case, slashes).

@@ -70,6 +70,16 @@ mod listener_host; // LISTEN-TRAY: the input listener's program side
 mod logs; // J3: the program's three logs (system, user, event)
 #[cfg(any(test, feature = "qt"))]
 mod main_facts; // MAIN-FACTS (J3): the main window's labels and names over the owners
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(
+        dead_code,
+        reason = "the main window (feature qt) reads the count and follows it"
+    )
+)]
+mod main_health; // MAIN-HEALTH: the main window's Health count and the can't-send list
+#[cfg(feature = "qt")]
+mod main_run; // MAIN-RUN (J3): the main window's Run over the engine
 #[cfg(feature = "qt")]
 mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
