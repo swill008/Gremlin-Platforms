@@ -125,7 +125,10 @@ impl Engine {
     /// the engine's own list is dropped.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the Qt program's Scripts install calls it (feature qt)")
+        allow(
+            dead_code,
+            reason = "the Qt program's Scripts install calls it (feature qt)"
+        )
     )]
     pub(crate) fn set_script_errors(&self, errors: Arc<dyn crate::scripts::ScriptErrors>) {
         *lock(&self.script_errors) = errors;
