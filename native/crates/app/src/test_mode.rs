@@ -260,12 +260,22 @@ pub(crate) fn device_info(summary: &DeviceSummary) -> DeviceInfo {
         .take(usize::try_from(summary.axis_count).unwrap_or(0))
         .map(|m| m.axis_index)
         .collect();
+    // Python's `axis_lookup` dict over all 8 slots: a repeated index keeps its first place
+    // and its last value.
+    let mut axis_lookup: Vec<(u32, u32)> = Vec::new();
+    for m in &summary.axis_map {
+        match axis_lookup.iter_mut().find(|(k, _)| *k == m.axis_index) {
+            Some(entry) => entry.1 = m.linear_index,
+            None => axis_lookup.push((m.axis_index, m.linear_index)),
+        }
+    }
     DeviceInfo {
         guid: guid_text(&summary.device_guid).to_uppercase(),
         name: device_name(summary),
         vendor_id: summary.vendor_id,
         product_id: summary.product_id,
         axes,
+        axis_lookup,
         button_count: summary.button_count,
         hat_count: summary.hat_count,
         vjoy_id: -1,

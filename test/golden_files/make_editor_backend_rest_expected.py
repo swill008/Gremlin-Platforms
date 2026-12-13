@@ -725,8 +725,12 @@ def curve_steps(steps: list[dict[str, Any]], models: list[tuple[str, Any]]) -> N
             ("rc_state",),
         ],
     )
-    # (The file holds that int 0 as text: a new editor reads it back as the float 0.0,
-    # where Python's data kept the int until the profile was loaded again.)
+    # A new editor of the same action (the tree made again): Python's data kept the int 0
+    # the write made, so the state shows [0, 0] (not [0.0, 0.0]) until the profile is
+    # loaded again.
+    c.call(steps, f"{key}#0", rec_of(model, 0), "binding.sync_data", "")
+    after(steps[-1], model, rec_of(model, sidx).data)
+    run(steps, key, model, sidx, [("rc_state",)])
 
 
 # ---- the files ------------------------------------------------------------

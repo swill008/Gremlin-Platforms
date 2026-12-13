@@ -27,6 +27,7 @@ use gremlin_core::action_write::{
 };
 use gremlin_core::event::InputType;
 use gremlin_core::profile_model::library_ops::ItemRef;
+use gremlin_core::profile_model::ProfileModel;
 use gremlin_core::profile_xml::{py_float, Element, Node};
 use gremlin_core::pyfloat::python_float;
 
@@ -63,6 +64,9 @@ struct Seen {
     objects: HashMap<String, (u64, u64)>,
     /// The editors whose input feed is connected.
     feeds: std::collections::HashSet<Handle>,
+    /// Per action object (profile, action id, object generation): the curve the last write
+    /// put in, which keeps the int `0`s Python's data kept (a file holds them as text only).
+    written: HashMap<(u64, String, u64), Curve>,
 }
 
 /// Response Curve's calls.
@@ -215,6 +219,51 @@ fn point_of(v: &Value) -> Option<P> {
         x: num_of(v.get(0)?),
         y: num_of(v.get(1)?),
     })
+}
+
+/// Every coordinate of the curve in the order `_to_xml` writes them.
+fn each_num(curve: &mut Curve, f: &mut impl FnMut(&mut Num)) {
+    let mut point = |p: &mut P| {
+        f(&mut p.x);
+        f(&mut p.y);
+    };
+    if curve.kind == Kind::CubicBezierSpline {
+        for k in &mut curve.knots {
+            if let Some(left) = &mut k.left {
+                point(left);
+            }
+            point(&mut k.center);
+            if let Some(right) = &mut k.right {
+                point(right);
+            }
+        }
+    } else {
+        for p in &mut curve.points {
+            point(p);
+        }
+    }
+}
+
+fn nums_of(curve: &Curve) -> Vec<Num> {
+    let mut copy = curve.clone();
+    let mut out = Vec::new();
+    each_num(&mut copy, &mut |n| out.push(*n));
+    out
+}
+
+/// A curve read from the file, given the int `0`s of the curve object Python still held
+/// since the last write (`written`), when the file holds the same numbers. Another
+/// object (the profile loaded again, the action replaced) or other numbers keep the floats
+/// `_from_xml` reads.
+fn with_kept_ints(read: &mut Curve, written: Option<&Curve>) {
+    let Some(written) = written else { return };
+    let (a, b) = (nums_of(read), nums_of(written));
+    if read.kind != written.kind || a.len() != b.len() || a.iter().zip(&b).any(|(x, y)| x.v != y.v)
+    {
+        return;
+    }
+    let mut ints = b.into_iter().map(|n| n.int);
+    each_num(read, &mut |n| n.int = ints.next().unwrap_or(false));
 }
 
 /// What `_fill` made: the curve (also when the fit raised), whether the lookup was rebuilt,
@@ -372,9 +421,14 @@ impl ResponseCurveCalls {
     }
 
     fn state(&self, cx: &CallCx<'_>) -> Result<Value, PyError> {
-        let (curve, deadzone) = cx.with_action(|m, id| read_data(action_of(m, id)?))?;
-        let now = curve_state(&curve, false);
+        let (mut curve, deadzone, key) = cx.with_action(|m, id| {
+            let (curve, deadzone) = read_data(action_of(m, id)?)?;
+            let key = (m.id(), id.to_owned(), m.object_generation(id));
+            Ok((curve, deadzone, key))
+        })?;
         let mut seen = self.seen();
+        with_kept_ints(&mut curve, seen.written.get(&key));
+        let now = curve_state(&curve, false);
         let (object, lookup) = seen
             .objects
             .get(&cx.record.action)
@@ -408,6 +462,12 @@ impl ResponseCurveCalls {
             "new_object": new_object,
             "detached": false,
         }))
+    }
+
+    /// The curve a write put into the action: the object Python's data went on holding.
+    fn remember(&self, m: &ProfileModel, id: &str, curve: &Curve) {
+        let key = (m.id(), id.to_owned(), m.object_generation(id));
+        self.seen().written.insert(key, curve.clone());
     }
 
     fn write(&self, cx: &CallCx<'_>, args: &[Value]) -> Result<Value, PyError> {
@@ -444,6 +504,7 @@ impl ResponseCurveCalls {
             match filled.error {
                 None => {
                     m.edit_action(id, |a| write_data(a, Some(&filled.curve), &deadzone));
+                    self.remember(m, id, &filled.curve);
                     Ok((filled.curve, deadzone, filled.fits))
                 }
                 Some(e) => {
@@ -451,6 +512,9 @@ impl ResponseCurveCalls {
                     // place; a new curve object is not put in.
                     let put = (!replace).then_some(&filled.curve);
                     m.edit_action(id, |a| write_data(a, put, &deadzone));
+                    if let Some(curve) = put {
+                        self.remember(m, id, curve);
+                    }
                     Err(e)
                 }
             }

@@ -60,12 +60,34 @@ pub(crate) struct DeviceInfo {
     pub product_id: u32,
     /// The axis ids of the driver's axis map, in order (`axis_map[i].axis_index`).
     pub axes: Vec<u32>,
+    /// `axis_lookup`: DirectInput axis index to linear index, one entry for each distinct
+    /// axis index of the driver's whole axis map (all 8 slots, also those past the axis
+    /// count; a repeated index keeps its first place and its last value, as a dict does).
+    pub axis_lookup: Vec<(u32, u32)>,
     pub button_count: u32,
     pub hat_count: u32,
     pub vjoy_id: i32,
 }
 
 impl DeviceInfo {
+    /// What a driver's axis map of `axes` (linear index 1, 2, ... in order, the unused slots
+    /// zero) gives `axis_lookup`.
+    #[cfg(test)]
+    pub(crate) fn lookup_of_listed(axes: &[u32]) -> Vec<(u32, u32)> {
+        let mut found: Vec<(u32, u32)> = Vec::new();
+        for slot in 0..8 {
+            let (axis, linear) = match axes.get(slot) {
+                Some(a) => (*a, count(slot + 1)),
+                None => (0, 0),
+            };
+            match found.iter_mut().find(|(k, _)| *k == axis) {
+                Some(entry) => entry.1 = linear,
+                None => found.push((axis, linear)),
+            }
+        }
+        found
+    }
+
     /// `DeviceSummary.is_virtual`.
     pub(crate) fn is_virtual(&self) -> bool {
         self.vendor_id == VJOY_VID && self.product_id == VJOY_PID

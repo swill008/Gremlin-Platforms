@@ -3306,6 +3306,121 @@
        ]
       }
      }
+    },
+    {
+     "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#0",
+     "name": "binding.sync_data",
+     "args": [
+      ""
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "69a42b5a-c478-5b20-8fdd-0336752fa946",
+      "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+      "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+      "624e0a51-906a-5e98-b594-b4e04a61890e",
+      "9559311c-9caa-595c-97b1-c7c10921ac42",
+      "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+      "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+      "75425a3c-1ea0-5d77-b786-3350064a6249",
+      "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+      "d8bf921e-0103-5387-8ea3-cd56f6158926"
+     ],
+     "props": {
+      "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d": {
+       "curve-type": [
+        "string",
+        "PiecewiseLinear"
+       ],
+       "symmetric": [
+        "bool",
+        "True"
+       ],
+       "action-label": [
+        "string",
+        "Label curve & <26>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "both"
+       ]
+      }
+     }
+    },
+    {
+     "who": "69a42b5a-c478-5b20-8fdd-0336752fa946#2",
+     "name": "rc_state",
+     "args": [],
+     "answer": {
+      "curve": {
+       "kind": "Piecewise Linear",
+       "symmetric": true,
+       "points": [
+        [
+         -1.0,
+         -1.0
+        ],
+        [
+         -0.4,
+         -0.2
+        ],
+        [
+         0,
+         0
+        ],
+        [
+         0.4,
+         0.2
+        ],
+        [
+         1.0,
+         1.0
+        ]
+       ]
+      },
+      "deadzone": [
+       -0.9,
+       -0.1,
+       0.1,
+       0.9
+      ],
+      "new_object": true,
+      "detached": false
+     },
+     "log": [],
+     "tree": [
+      "69a42b5a-c478-5b20-8fdd-0336752fa946",
+      "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+      "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+      "624e0a51-906a-5e98-b594-b4e04a61890e",
+      "9559311c-9caa-595c-97b1-c7c10921ac42",
+      "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+      "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+      "75425a3c-1ea0-5d77-b786-3350064a6249",
+      "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+      "d8bf921e-0103-5387-8ea3-cd56f6158926"
+     ],
+     "props": {
+      "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d": {
+       "curve-type": [
+        "string",
+        "PiecewiseLinear"
+       ],
+       "symmetric": [
+        "bool",
+        "True"
+       ],
+       "action-label": [
+        "string",
+        "Label curve & <26>"
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "both"
+       ]
+      }
+     }
     }
    ]
   }
