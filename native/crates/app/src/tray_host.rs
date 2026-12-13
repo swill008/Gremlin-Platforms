@@ -12,7 +12,7 @@
 //! true, ..)` only in normal mode; test mode and tests make it without `native` (every tray
 //! call is recorded, nothing reaches Windows).
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use gremlin_core::config::{Config, Value};
@@ -307,6 +307,29 @@ pub(crate) struct WindowCalls {
     pub quit: Arc<dyn Fn() + Send + Sync>,
     /// `window_placement.save_window(window)`.
     pub save_window: Arc<dyn Fn() + Send + Sync>,
+    /// The main window's address (0 until it loaded), as the program's wiring keeps it.
+    pub window: Arc<AtomicUsize>,
+    /// The main window's `QQmlApplicationEngine` address (Python's `Backend.engine`).
+    pub engine: usize,
+    /// The hidden window's memory release (01 S87, S199).
+    pub memory: Arc<dyn TrayMemory>,
+}
+
+/// The Qt side of the memory while the window is hidden to the tray (01 S87, S199; Python
+/// `rust_install.enter_tray`, `leave_tray`, `let_hidden_window_release_graphics`). Windows and
+/// engines cross as `QObject*` addresses; Qt thread only. The program's is
+/// `tray_wiring::QtTrayMemory`; tests give a fake.
+pub(crate) trait TrayMemory: Send + Sync {
+    /// The window went to the tray: it unloads its pages (`enterTray`), then
+    /// `TRAY_SETTLE_MS` later Qt drops its graphics, the engine's unused QML memory (the
+    /// JavaScript collection and the component cache trim) and the working set. False when the
+    /// window could not be told (its pages stay loaded). `engine` may be 0.
+    fn enter(&self, window: u64, engine: u64) -> bool;
+    /// The window is shown again: it loads its pages (`leaveTray`); false when it could not be
+    /// told.
+    fn leave(&self, window: u64) -> bool;
+    /// A hidden window lets go of its scene graph and graphics.
+    fn release_graphics(&self, window: u64);
 }
 
 impl TrayProgram for WindowCalls {
@@ -322,15 +345,21 @@ impl TrayProgram for WindowCalls {
     fn save_window(&self) {
         (self.save_window)();
     }
-    // TEMP (TMP-400): removed at the window memory release on Rust (unloading the pages of a hidden
-    // window, `tray_memory`); until then the pages stay loaded in the tray
+    // Python's `enter_tray(window, backend.engine)`, `leave_tray(window)` and
+    // `let_hidden_window_release_graphics(window)`. `gc.collect` has no Rust counterpart: the
+    // Rust program has no garbage collector of its own, so the release's collection step is
+    // the JavaScript one only (`MemoryReleaseHost::collect` is empty).
     fn enter_tray(&self) -> bool {
-        true
+        self.memory
+            .enter(self.window.load(Ordering::SeqCst) as u64, self.engine as u64)
     }
     fn leave_tray(&self) -> bool {
-        true
+        self.memory.leave(self.window.load(Ordering::SeqCst) as u64)
     }
-    fn release_graphics(&self) {}
+    fn release_graphics(&self) {
+        self.memory
+            .release_graphics(self.window.load(Ordering::SeqCst) as u64);
+    }
 }
 
 /// Screen Saver Mode's tray calls (`screen_saver_mode_model.ssm_enabled`, `set_ssm_enabled`,

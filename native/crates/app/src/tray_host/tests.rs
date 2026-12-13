@@ -180,3 +180,101 @@ fn windows_errors_read_like_pywin32s() {
     // An error with no text.
     assert!(!host.strerror(0).is_empty());
 }
+
+/// A fake window memory release that records what the tray asked of it.
+#[derive(Default)]
+struct FakeMemory {
+    calls: Mutex<Vec<String>>,
+    told: bool,
+}
+
+impl TrayMemory for FakeMemory {
+    fn enter(&self, window: u64, engine: u64) -> bool {
+        lock(&self.calls).push(format!("enter {window} {engine}"));
+        self.told
+    }
+    fn leave(&self, window: u64) -> bool {
+        lock(&self.calls).push(format!("leave {window}"));
+        self.told
+    }
+    fn release_graphics(&self, window: u64) {
+        lock(&self.calls).push(format!("graphics {window}"));
+    }
+}
+
+fn window_calls(window: usize, told: bool) -> (WindowCalls, Arc<FakeMemory>) {
+    let memory = Arc::new(FakeMemory {
+        told,
+        ..FakeMemory::default()
+    });
+    let nothing: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
+    let calls = WindowCalls {
+        active: Arc::new(|| false),
+        toggle: Arc::clone(&nothing),
+        quit: Arc::clone(&nothing),
+        save_window: nothing,
+        window: Arc::new(AtomicUsize::new(window)),
+        engine: 0x2000,
+        memory: Arc::clone(&memory) as Arc<dyn TrayMemory>,
+    };
+    (calls, memory)
+}
+
+// Fails on the old code: `WindowCalls::enter_tray`, `leave_tray` and `release_graphics` answered
+// true and did nothing (TMP-400), so the memory port was never called and a hidden window
+// kept every page loaded.
+#[test]
+fn hiding_to_the_tray_releases_the_windows_memory_and_showing_restores_it() {
+    let (calls, memory) = window_calls(0x1000, true);
+    // The tray's setup lets the hidden window drop its graphics, then it hides and shows.
+    calls.release_graphics();
+    assert!(calls.enter_tray());
+    assert!(calls.leave_tray());
+    assert_eq!(
+        *lock(&memory.calls),
+        ["graphics 4096", "enter 4096 8192", "leave 4096"]
+    );
+}
+
+// Fails on the old code: the old calls always answered true, so a window that could not be told
+// still counted as trayed (and a failed enter never warned).
+#[test]
+fn a_window_that_could_not_be_told_answers_false() {
+    let (calls, _) = window_calls(0x1000, false);
+    assert!(!calls.enter_tray());
+    assert!(!calls.leave_tray());
+}
+
+// Fails on the old code: the window is read when the call is made, not when the calls are built
+// (the address is stored after Main.qml loads); the old calls read no window at all.
+#[test]
+fn the_window_address_is_read_at_each_call() {
+    let (calls, memory) = window_calls(0, true);
+    calls.enter_tray();
+    calls.window.store(0x3000, Ordering::SeqCst);
+    calls.leave_tray();
+    assert_eq!(*lock(&memory.calls), ["enter 0 8192", "leave 12288"]);
+}
+
+// Fails on the old code: the hidden-window release reached the tray's backend as nothing.
+#[test]
+fn the_tray_host_passes_the_window_memory_calls_to_the_program() {
+    let dir = std::env::temp_dir().join(format!("gremlin-tray-host-mem-{}", std::process::id()));
+    let clock: Arc<dyn gremlin_core::clock::Clock> = Arc::new(gremlin_core::clock::SystemClock);
+    let config = Arc::new(Config::open(dir.join("config.json"), clock));
+    let (calls, memory) = window_calls(0x1000, true);
+    let host = TrayHost::new(
+        config,
+        Arc::new(calls),
+        None,
+        Arc::new(Startup(Mutex::new((None, false)), Arc::new(Calls::default()))),
+        std::path::PathBuf::from("C:/app"),
+    );
+    host.release_graphics().unwrap();
+    assert!(host.enter_tray().unwrap());
+    assert!(host.leave_tray().unwrap());
+    assert_eq!(
+        *lock(&memory.calls),
+        ["graphics 4096", "enter 4096 8192", "leave 4096"]
+    );
+}

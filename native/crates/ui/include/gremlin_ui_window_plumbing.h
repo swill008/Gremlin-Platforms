@@ -11,25 +11,6 @@
 
 #include "gremlin_ui_window_trace.h"
 
-// ---- Memory while hidden to the tray (01 S87, S199; was gremlin/ui/tray_memory.py) -------
-
-// The window was hidden to the tray: calls its `enterTray` (its pages unload), then
-// `delay_ms` later gremlin_ui_tray_release. False (nothing queued) when the window could not
-// be told. `engine` may be 0. A window or engine gone by then raises Python's RuntimeError
-// into sys.excepthook, named by its Python type (`window_type`, `engine_type`).
-bool gremlin_ui_tray_enter(uint64_t window, uint64_t engine, int32_t delay_ms,
-                           const QString& window_type, const QString& engine_type);
-// The window is shown again: calls its `leaveTray`. False when it could not be told.
-bool gremlin_ui_tray_leave(uint64_t window);
-// Drops what a hidden window does not need (release_unused, the window's graphics, the
-// working set); notes "tray: release skipped" instead while the window is visible or the
-// program closes.
-void gremlin_ui_tray_release(uint64_t window, uint64_t engine);
-// Lets Windows take back the process's unused memory pages (nothing off Windows).
-void gremlin_ui_trim_working_set();
-// A hidden QQuickWindow lets go of its scene graph and graphics.
-void gremlin_ui_release_hidden_graphics(uint64_t window);
-
 // ---- The control API's window calls (13 S18, S25-S29; was gremlin/ui/control_windows.py) -
 
 // The application's QQuickWindows as JSON [{"id", "title", "visible"}] (top-level order);

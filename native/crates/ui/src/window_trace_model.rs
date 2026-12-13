@@ -64,6 +64,23 @@ pub mod ffi {
         fn wt_timer_start(which: i32, ms: i32);
         #[cxx_name = "gremlin_ui_wt_timer_active"]
         fn wt_timer_active(which: i32) -> bool;
+        /// Tray memory (01 S87, S199): see the header.
+        #[cxx_name = "gremlin_ui_tray_enter"]
+        fn tray_enter(
+            window: u64,
+            engine: u64,
+            delay_ms: i32,
+            window_type: &QString,
+            engine_type: &QString,
+        ) -> bool;
+        #[cxx_name = "gremlin_ui_tray_leave"]
+        fn tray_leave(window: u64) -> bool;
+        #[cxx_name = "gremlin_ui_tray_release"]
+        fn tray_release(window: u64, engine: u64);
+        #[cxx_name = "gremlin_ui_trim_working_set"]
+        fn trim_working_set();
+        #[cxx_name = "gremlin_ui_release_hidden_graphics"]
+        fn release_hidden_graphics(window: u64);
     }
 
     extern "RustQt" {
@@ -145,6 +162,10 @@ pub mod ffi {
         /// A Window trace step for "Main window" (the host's `note`).
         #[cxx_name = "gremlin_ui_wp_note"]
         fn wp_note(text: &QString);
+        /// The window or engine the tray memory release was to work on was gone (the host's
+        /// `deleted`).
+        #[cxx_name = "gremlin_ui_wp_deleted"]
+        fn wp_deleted(type_name: &QString);
     }
 }
 
@@ -156,6 +177,9 @@ pub trait MemoryReleaseHost: Send + Sync {
     fn collect(&self);
     /// A Window trace step for "Main window" (`window_state.note("Main window", text)`).
     fn note(&self, text: &str);
+    /// The window or the engine (`type_name`) was gone when the tray memory release came to
+    /// work on it (Python: PySide's RuntimeError, to `sys.excepthook`).
+    fn deleted(&self, type_name: &str);
 }
 
 /// What the window trace needs from the program besides Qt. A call may not fail: the trace
@@ -261,6 +285,50 @@ fn wp_note(text: &QString) {
     if let Some(host) = mr_host() {
         host.note(&String::from(text));
     }
+}
+
+fn wp_deleted(type_name: &QString) {
+    if let Some(host) = mr_host() {
+        host.deleted(&String::from(type_name));
+    }
+}
+
+// ---- Memory while hidden to the tray (01 S87, S199) -----------------------------------------
+
+/// Let the pages finish unloading before the clean-up (`tray_memory._SETTLE_MS`).
+pub const TRAY_SETTLE_MS: i32 = 400;
+
+/// `enter_tray(window, engine)`: tells the window to unload its pages, then releases
+/// [`TRAY_SETTLE_MS`] later (Qt's timer, Qt thread). `engine` may be 0. False when the window
+/// could not be told. `window_type` and `engine_type` name them if they are gone by then.
+pub fn tray_enter_window(window: u64, engine: u64, window_type: &str, engine_type: &str) -> bool {
+    ffi::tray_enter(
+        window,
+        engine,
+        TRAY_SETTLE_MS,
+        &QString::from(window_type),
+        &QString::from(engine_type),
+    )
+}
+
+/// `leave_tray(window)`: the window loads its pages again. False when it could not be told.
+pub fn tray_leave_window(window: u64) -> bool {
+    ffi::tray_leave(window)
+}
+
+/// `release(window, engine)` now.
+pub fn tray_release_now(window: u64, engine: u64) {
+    ffi::tray_release(window, engine);
+}
+
+/// Lets Windows take back the memory pages nothing is using now.
+pub fn trim_working_set() {
+    ffi::trim_working_set();
+}
+
+/// A hidden main window lets go of its scene graph and graphics.
+pub fn release_hidden_graphics(window: u64) {
+    ffi::release_hidden_graphics(window);
 }
 
 /// Sets the context property `memoryRelease`'s object: the engine's (made on first use); its

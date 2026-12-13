@@ -1080,6 +1080,7 @@ impl Program for AppProgram {
                     engine: live,
                     backend: self.main_window.as_ref().map_or(0, |w| w.installed.backend),
                     window: &self.main_window_address,
+                    qml_engine: engine,
                     exe: &self.exe,
                     root: &self.root,
                     test_mode: self.test_mode(),

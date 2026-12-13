@@ -23,23 +23,6 @@ pub mod ffi {
         type QString = cxx_qt_lib::QString;
         include!("gremlin_ui_window_plumbing.h");
 
-        /// Tray memory (01 S87, S199): see the header.
-        #[cxx_name = "gremlin_ui_tray_enter"]
-        fn tray_enter(
-            window: u64,
-            engine: u64,
-            delay_ms: i32,
-            window_type: &QString,
-            engine_type: &QString,
-        ) -> bool;
-        #[cxx_name = "gremlin_ui_tray_leave"]
-        fn tray_leave(window: u64) -> bool;
-        #[cxx_name = "gremlin_ui_tray_release"]
-        fn tray_release(window: u64, engine: u64);
-        #[cxx_name = "gremlin_ui_trim_working_set"]
-        fn trim_working_set();
-        #[cxx_name = "gremlin_ui_release_hidden_graphics"]
-        fn release_hidden_graphics(window: u64);
         /// The control API's window calls (13 S18, S25-S29): see the header.
         #[cxx_name = "gremlin_ui_cw_windows"]
         fn cw_windows_qt() -> QString;
@@ -74,11 +57,6 @@ pub mod ffi {
         fn set_context_property(engine: u64, name: &QString, object: u64);
     }
 
-    extern "Rust" {
-        /// PySide's RuntimeError for a wrapper whose C++ object is gone, to sys.excepthook.
-        #[cxx_name = "gremlin_ui_wp_raise_deleted"]
-        fn raise_deleted(type_name: &QString);
-    }
 }
 
 use std::sync::{Arc, Mutex};
@@ -115,25 +93,25 @@ impl MemoryReleaseHost for PyMemoryReleaseHost {
             let _ = self.note.call1(py, (text,));
         });
     }
+
+    /// Python's uncaught RuntimeError in a Qt callback: PySide handed it to `sys.excepthook`
+    /// (the program logs it as "Unhandled exception"). No traceback: its frames were in the
+    /// deleted Python module.
+    fn deleted(&self, type_name: &str) {
+        let text = deleted_text(type_name);
+        crate::python::with_gil(|py| {
+            let error = pyo3::exceptions::PyRuntimeError::new_err(text);
+            let value = error.value(py);
+            if let Ok(hook) = py.import("sys").and_then(|sys| sys.getattr("excepthook")) {
+                let _ = hook.call1((value.get_type(), value, py.None()));
+            }
+        });
+    }
 }
 
 /// What PySide raised calling a method on a wrapper whose C++ object was deleted.
 pub fn deleted_text(type_name: &str) -> String {
     format!("libshiboken: Internal C++ object ({type_name}) already deleted.")
-}
-
-/// Python's uncaught RuntimeError in a Qt callback: PySide handed it to `sys.excepthook`
-/// (the program logs it as "Unhandled exception"). No traceback: its frames were in the
-/// deleted Python module.
-fn raise_deleted(type_name: &QString) {
-    let text = deleted_text(&String::from(type_name));
-    crate::python::with_gil(|py| {
-        let error = pyo3::exceptions::PyRuntimeError::new_err(text);
-        let value = error.value(py);
-        if let Ok(hook) = py.import("sys").and_then(|sys| sys.getattr("excepthook")) {
-            let _ = hook.call1((value.get_type(), value, py.None()));
-        }
-    });
 }
 
 /// `set_memory_release_backend(collect, note)`.
@@ -196,43 +174,34 @@ fn title_bars_last(bars: u64) -> String {
 
 // ---- Memory while hidden to the tray (01 S87, S199) ---------------------------------------
 
-/// Let the pages finish unloading before the clean-up (tray_memory._SETTLE_MS).
-pub const TRAY_SETTLE_MS: i32 = 400;
-
-/// `enter_tray(window, engine)`: tells the window, then releases TRAY_SETTLE_MS later.
+/// `enter_tray(window, engine)`: tells the window, then releases `TRAY_SETTLE_MS` later.
 #[pyfunction]
 fn tray_enter_window(window: u64, engine: u64, window_type: &str, engine_type: &str) -> bool {
-    ffi::tray_enter(
-        window,
-        engine,
-        TRAY_SETTLE_MS,
-        &QString::from(window_type),
-        &QString::from(engine_type),
-    )
+    model::tray_enter_window(window, engine, window_type, engine_type)
 }
 
 /// `leave_tray(window)`.
 #[pyfunction]
 fn tray_leave_window(window: u64) -> bool {
-    ffi::tray_leave(window)
+    model::tray_leave_window(window)
 }
 
 /// `release(window, engine)` now.
 #[pyfunction]
 fn tray_release_now(window: u64, engine: u64) {
-    ffi::tray_release(window, engine);
+    model::tray_release_now(window, engine);
 }
 
 /// Lets Windows take back the memory pages nothing is using now.
 #[pyfunction]
 fn trim_working_set() {
-    ffi::trim_working_set();
+    model::trim_working_set();
 }
 
 /// A hidden main window lets go of its scene graph and graphics.
 #[pyfunction]
 fn release_hidden_graphics(window: u64) {
-    ffi::release_hidden_graphics(window);
+    model::release_hidden_graphics(window);
 }
 
 // ---- Leaving a text box (01 S134) ---------------------------------------------------------

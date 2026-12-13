@@ -35,8 +35,8 @@ stale (not corrected here: the tracker is the lead's file).
    `input_listener_model.cpp`, `system_tray.cpp` and `leave_text.cpp` (`QT_CPP`). The Rust program gets them through
    `native/crates/app/Cargo.toml` feature `qt` = `gremlin_ui/qt_base`. What is still `pyext` only (`PYEXT_FILES`,
    `PYEXT_CPP`): `src/window_plumbing_python.rs` and `src/window_plumbing.cpp` (with `include/gremlin_ui_window_plumbing.h`),
-   the Qt half of TMP-16. Its missing piece in the Rust program is the hidden window's memory release (TMP-400,
-   `app/src/tray_host.rs:325`); the Rust program's window tools use `ui_shim/src/window_tools.cpp`. Which other
+   the Qt half of TMP-16. The hidden window's memory release (TMP-400, closed 2026-12-13) moved out of it: its Qt half is now in
+   `window_trace.cpp` (`qt_base`); the Rust program's window tools use `ui_shim/src/window_tools.cpp`. Which other
    functions of `window_plumbing.cpp` the Rust program lacks was not checked. This flag is no longer a work list of eight
    models; it is one Qt half plus the rename in question 4 below (delete `pyext` and `qt`, CI uses `gremlin_ui/qt_base`).
    TMP-17 to 20 (the four binding pages' Python adapters) and TMP-26 are `removed`.
