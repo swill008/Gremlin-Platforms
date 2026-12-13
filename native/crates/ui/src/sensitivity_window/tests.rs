@@ -467,3 +467,104 @@ fn the_faint_other_curve_raises_where_python_does() {
         .value(0.0)
         .is_nan());
 }
+
+/// The window opened for a whole device (to-do 159 answer 3a, D-05-KEPT-EDITS): an axis
+/// left for another keeps its edits, its Advanced curve and its Undo until Save or Cancel;
+/// an axis with no edits is not kept (it is read again). Fails on the old code: `Rules` had
+/// no `park` / `unpark` (switching axes read the profile again and lost the edits).
+#[test]
+fn an_axis_left_for_another_keeps_its_edits_and_undo() {
+    let mut h = Harness::new();
+    // Nothing edited: nothing to keep.
+    h.rules.finish_read();
+    h.rules.clear_history();
+    assert!(h.rules.park().is_none());
+
+    // X: a curvature, then an Advanced Precision curve, each its own step.
+    h.rules.set_normal_curvature(40);
+    h.rules.commit_step();
+    h.rules.set_precision_on(true);
+    h.rules.set_kind("precision", "advanced");
+    h.rules.commit_step();
+    let adv = h
+        .rules
+        .advanced(Slot::Precision)
+        .expect("advanced")
+        .fingerprint();
+    let kept = h.rules.park().expect("X has edits");
+
+    // Y is read from the profile (nothing saved there) and shown.
+    h.rules.reset_values();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.events.clear();
+    assert_eq!(h.rules.normal_curvature(), 0);
+    assert!(!h.rules.dirty());
+    assert!(!h.rules.can_undo());
+
+    // Back to X: read again, then its kept edits on top.
+    h.rules.reset_values();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.events.clear();
+    h.rules.unpark(kept);
+    assert_eq!(h.rules.normal_curvature(), 40);
+    assert!(h.rules.precision_on());
+    assert_eq!(h.rules.kind(Slot::Precision), Kind::Advanced);
+    assert_eq!(
+        h.rules.advanced(Slot::Precision).map(Advanced::fingerprint),
+        Some(adv)
+    );
+    assert!(h.rules.dirty());
+    // The editor of the kept Advanced curve is made again.
+    assert!(h
+        .rules
+        .events
+        .contains(&Ev::Editor(EditorEvent::New(Slot::Precision))));
+    // Its own two Undo steps came back with it.
+    assert_eq!(h.rules.undo_depth(), 2);
+    h.rules.undo();
+    assert_eq!(h.rules.normal_curvature(), 40);
+    assert!(!h.rules.precision_on());
+    h.rules.undo();
+    assert_eq!(h.rules.normal_curvature(), 0);
+}
+
+/// D-NF2-UNSAVED-MARK: the axis list marks the shown axis while it has unsaved edits and
+/// every axis whose edits are kept; an axis undone back to its saved state is not kept and
+/// not marked. Fails on the old code: there was no `axis_rows` (rows had no `edited`).
+#[test]
+fn the_axis_list_marks_axes_with_unsaved_edits() {
+    let axes = vec![
+        serde_json::json!({"key": "parent:axis:1", "name": "X Axis", "has": true}),
+        serde_json::json!({"key": "parent:axis:2", "name": "Y Axis", "has": false}),
+        serde_json::json!({"key": "parent:axis:3", "name": "Z Axis", "has": false}),
+    ];
+    let edited = |rows: Vec<Value>| -> Vec<bool> {
+        rows.iter()
+            .map(|r| r["edited"].as_bool().unwrap())
+            .collect()
+    };
+    // X shown with edits, Z's edits kept.
+    let kept = |key: &str| key == "parent:axis:3";
+    let rows = axis_rows(&axes, "parent:axis:1", true, &kept);
+    assert_eq!(edited(rows.clone()), vec![true, false, true]);
+    assert_eq!(rows[0]["has"], serde_json::json!(true));
+    // Saved (nothing kept, X clean): no marks.
+    let none = |_: &str| false;
+    assert_eq!(
+        edited(axis_rows(&axes, "parent:axis:1", false, &none)),
+        vec![false; 3]
+    );
+
+    // Undone back to the saved state: not kept, so not marked when left.
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    h.rules.set_normal_curvature(30);
+    h.rules.commit_step();
+    assert!(h.rules.dirty());
+    h.rules.undo();
+    assert!(!h.rules.dirty());
+    assert!(h.rules.park().is_none());
+}

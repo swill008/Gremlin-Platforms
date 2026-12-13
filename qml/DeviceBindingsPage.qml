@@ -11,6 +11,7 @@ import Gremlin.Device
 import Gremlin.Menus
 import Gremlin.Style
 import "helpers.js" as Helpers
+import "sensitivity_open.js" as SensitivityOpen
 import "confirm.js" as Confirm
 import "control_menu.js" as ControlMenu
 import Gremlin.UI
@@ -652,31 +653,17 @@ Item {
         return !!st && st.onRow && !st.many && String(key).indexOf(":axis:") >= 0
     }
 
-    // The Sensitivity window (S155): one window, re-used, as History.
+    // The Sensitivity window (S155) for one axis: sensitivity_open.js opens
+    // it (one window, re-used, as History; the card opens it for the device).
     function openSensitivity(key, title) {
-        if (String(key).indexOf(":axis:") < 0)
-            return null
-        var props = {
+        return SensitivityOpen.forAxis({
             deviceGuid: guid,
             deviceName: deviceName,
             inputTitle: String(title || ""),
             mode: mode,
             layoutModel: _layout,
             inputKey: String(key)
-        }
-        // Already open: it asks before dropping unsaved changes (answer 9a).
-        var open = Helpers.windowOf("SensitivityWindow.qml")
-        if (open && typeof open.reopen === "function") {
-            open.show()
-            open.raise()
-            open.requestActivate()
-            open.reopen(props)
-            return open
-        }
-        var win = Helpers.createComponent("SensitivityWindow.qml", props)
-        if (win && typeof win.load === "function")
-            win.load()
-        return win
+        })
     }
 
     // Delete actions… asks first (01 S140); Undo puts them back.

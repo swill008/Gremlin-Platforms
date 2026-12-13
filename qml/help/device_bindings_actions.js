@@ -641,7 +641,7 @@ function topics() {
             title: "Sensitivity window",
             body: "<p>Sets up an axis's sensitivity in one place, with an optional slower <b>Precision mode</b> on a button. It writes the actions for you.</p>"
                 + _how([
-                    "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>.",
+                    "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>. To set every axis of a controller in one window, right-click its input module card on Home and choose <b>Sensitivity…</b> there instead.",
                     "Choose <b>Control style</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. Then choose <b>Gentle at</b>: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle.",
                     "Click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>. <b>Curvature</b> is always available in Basic, even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on). For an Advanced curve these are greyed.",
                     "For a slower setting on a button, switch on <b>Precision mode</b>. Then <b>Normal/Precision</b> chooses which curve you are changing; you can also click a curve on the chart.",
@@ -662,6 +662,12 @@ function topics() {
                     "Hold the pointer over a control to read its note. The window has no grey help lines.",
                     "If Save is greyed, hold the pointer over it to read why. While the profile runs the window can be looked at but not saved."
                 ])
+                + "<h4>Every axis of a controller</h4>"
+                + "<p>When you open the window from an input module card on Home, its title is <b>Sensitivity —</b> followed by the controller's name, and a list of the controller's axes runs down the left side. A dot next to an axis means it already has sensitivity settings. Click an axis to show and change its settings.</p>"
+                + "<p>You can move between axes as often as you like. Each axis keeps the changes you made to it, along with its own Undo steps, until you click Save or Cancel. Save then writes every axis you changed, and each axis written is its own Undo step on the Device Bindings page. Cancel drops the changes on every axis.</p>"
+                + "<p><b>Apply to other axes on</b> the controller works here too: it gives the ticked axes the same settings as the axis you are showing.</p>"
+                + "<p>If the Device Bindings page is showing that controller when you open the window, you can undo a Save there as usual. If it is showing another controller, or is not open, the Save is still written and listed in History, but the page's Undo can't take it back. Open the window again and change the settings, or use <b>Remove</b>.</p>"
+                + "<p>When you open the window from an axis on the Device Bindings page, it shows just that axis, as before.</p>"
                 + "<h4>Basic or Advanced curve</h4>"
                 + "<p>Each curve (Normal and Precision) has a <b>Curve</b> choice. <b>Basic</b> uses Start from and Fine-tune, and Save puts an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
                 + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor in the chart: your own points. Its curve is drawn in the curve's color (blue for Normal, orange for Precision). Save puts a Response Curve in its place.</p>"
