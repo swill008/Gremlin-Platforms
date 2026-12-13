@@ -254,9 +254,12 @@ impl AppProgram {
         runtime: &Runtime,
         profile: Option<Arc<crate::profile_host::ProfileHost>>,
     ) {
-        let (Some(folders), Some(notices), Some(profile)) =
-            (self.folders.as_ref(), self.notices.clone(), profile)
-        else {
+        let (Some(folders), Some(notices), Some(profile), Some(tester)) = (
+            self.folders.as_ref(),
+            self.notices.clone(),
+            profile,
+            crate::tester_wiring::program(),
+        ) else {
             return;
         };
         // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
@@ -265,8 +268,7 @@ impl AppProgram {
             config,
             &self.main_window_address,
             Arc::clone(&notices),
-            &self.exe,
-            &self.root,
+            tester.link,
         );
         let window = crate::main_window::build(crate::main_window::Inputs {
             config,
@@ -409,6 +411,26 @@ impl AppProgram {
             self.folders.as_deref(),
             &self.clock,
         );
+        // The Input Tester's link and the HidHide watch over the program's one HidHide driver.
+        let tester = match (runtime.engine(), runtime.devices()) {
+            (Some(engine), Some(devices)) => {
+                let wiring = crate::tester_wiring::build(crate::tester_wiring::TesterInputs {
+                    engine,
+                    devices: Arc::clone(devices),
+                    config: Arc::clone(config),
+                    clock: Arc::clone(&self.clock),
+                    program_dir: self.exe.parent().unwrap_or(Path::new("")),
+                    data_folder: &self.user_folder,
+                    modules: &self.user_folder.join("modules"),
+                    test_mode: self.test_mode(),
+                });
+                // `hidhide_watch.install()` at start: the watch follows the trace's changes.
+                wiring.watch.install();
+                crate::tester_wiring::set_program(wiring.clone());
+                Some(wiring)
+            }
+            _ => None,
+        };
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
         if let (Some(profile), Some(folders), Some(history)) =
@@ -458,7 +480,9 @@ impl AppProgram {
             }
         }
         // WIRE-4: Reset Devices + Drivers + HidHide + Update
-        self.install_device_tools(runtime, config, profile.clone());
+        if let Some(tester) = tester {
+            self.install_device_tools(runtime, config, profile.clone(), tester);
+        }
         // The Update window's model, after What's New (it records the running version).
         if !crate::program_screens::install_updater_model(engine_address) {
             ::log::error!(target: "system", "Update: the model could not be installed");
@@ -548,6 +572,7 @@ impl AppProgram {
         runtime: &Runtime,
         config: &Arc<Config>,
         profile: Option<Arc<crate::profile_host::ProfileHost>>,
+        tester: crate::tester_wiring::TesterWiring,
     ) {
         let devices = runtime.devices().cloned();
         let env = crate::tool_hosts::ToolEnv {
@@ -566,6 +591,7 @@ impl AppProgram {
             }),
             version: self.version.clone(),
             exe_dir: self.exe.parent().map(Path::to_path_buf).unwrap_or_default(),
+            tester,
         };
         let profile = profile.map(|p| p as Arc<dyn crate::tool_hosts::OpenProfile>);
         match crate::tool_hosts::ToolBackends::build(&env, profile) {
@@ -865,8 +891,9 @@ impl Program for AppProgram {
 
     fn shutdown_cleanup(&mut self) {
         crate::search_health::stop(); // WIRE-2
-                                      // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
-                                      // main window's notice links go before the hub closes.
+        crate::tester_wiring::stop();
+        // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
+        // main window's notice links go before the hub closes.
         if let Some(window) = self.main_window.take() {
             window.profile.quit();
         }

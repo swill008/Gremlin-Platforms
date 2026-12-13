@@ -10,8 +10,8 @@
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::sync::lock;
-use gremlin_drivers::hidhide::{self, win::WinHid, FakeHidHide, HidHide, HidSystem};
-use gremlin_os_win::process_paths::{LocalTime, ProcessSource, WinProcesses};
+use gremlin_drivers::hidhide::{win::WinHid, HidHide, HidSystem};
+use gremlin_os_win::process_paths::{LocalTime, ProcessSource};
 use gremlin_os_win::startup_entry::{Opener, ShellOpener};
 use gremlin_ui::backends::hidhide::{
     DillDevices, HidHideParts, ModulePhotos, PlacementSplits, RustHidHideBackend, Shell,
@@ -21,31 +21,52 @@ use gremlin_ui::hidhide_window::DillDevice;
 use gremlin_ui::window_placement::BackendStore;
 
 use super::placement::AppPlacement;
-use super::reset::{NoHidSystem, NoProcesses};
+use super::reset::NoHidSystem;
 use super::ToolEnv;
 use crate::runtime::device_env::HidHideLog;
 
-/// The Input Tester link has no Rust owner yet: the window shows the Input Tester as not
-/// there (`SetupEnv::tester_link` answers false, so these are never asked).
-// TEMP (TMP-94): removed at the Input Tester link's Rust owner (tester lines, expected.json)
-pub(crate) struct NoTesterLink;
+/// The HidHide window's port to the Input Tester link: the program's one link.
+pub(crate) struct AppTesterPort(pub(crate) gremlin_os_win::input_tester_link::TesterLink);
 
-impl TesterLink for NoTesterLink {
+impl TesterLink for AppTesterPort {
     fn tester_path(&self) -> Result<Option<String>, String> {
-        Ok(None)
+        Ok(self.0.tester_path())
     }
     fn last_result(&self) -> Result<Option<TesterFile>, String> {
-        Ok(None)
+        let text = |value: &serde_json::Value, key: &str| {
+            value
+                .get(key)
+                .map(gremlin_core::py_repr::value_str)
+                .unwrap_or_default()
+        };
+        Ok(self
+            .0
+            .last_result()
+            .filter(|v| v.as_object().is_some_and(|o| !o.is_empty()))
+            .map(|v| TesterFile {
+                verdict: text(&v, "verdict"),
+                written: text(&v, "written"),
+                summary: text(&v, "summary"),
+            }))
     }
     fn last_hidhide_change(&self) -> Result<Option<LocalTime>, String> {
-        Ok(None)
+        Ok(self.0.last_hidhide_change().map(|(when, _)| when))
     }
-    fn launch(&self, _fresh: bool) -> Result<String, String> {
-        Ok("The Input Tester is not part of this program yet.".to_owned())
+    fn launch(&self, fresh: bool) -> Result<String, String> {
+        Ok(self.0.launch(fresh))
     }
+    /// Connects the result watcher to `hidhide_model::result_changed`, once (the link keeps
+    /// one hook: the same `Arc` registers once).
     fn watch(&self) -> Result<(), String> {
+        self.0.on_result_changed(Arc::clone(result_hook()));
         Ok(())
     }
+}
+
+/// The one hook the window's models hear the result file's change through.
+fn result_hook() -> &'static Arc<dyn Fn() + Send + Sync> {
+    static HOOK: std::sync::OnceLock<Arc<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+    HOOK.get_or_init(|| Arc::new(gremlin_ui::hidhide_model::result_changed))
 }
 
 /// No module picture: the module store's photo owner is not in the program yet.
@@ -141,22 +162,13 @@ impl Shell for AppShell {
 
 /// The HidHide window's backend.
 pub(crate) fn build(env: &ToolEnv) -> Arc<RustHidHideBackend> {
-    let (driver, system, processes): (
-        Arc<dyn HidHide>,
-        Arc<dyn HidSystem>,
-        Arc<dyn ProcessSource + Send + Sync>,
-    ) = if env.test_mode {
-        (
-            Arc::new(FakeHidHide::default()),
-            Arc::new(NoHidSystem),
-            Arc::new(NoProcesses),
-        )
+    // The program's one driver and process source (the watch reads the same ones).
+    let driver: Arc<dyn HidHide> = Arc::clone(&env.tester.driver);
+    let processes: Arc<dyn ProcessSource + Send + Sync> = Arc::clone(&env.tester.processes);
+    let system: Arc<dyn HidSystem> = if env.test_mode {
+        Arc::new(NoHidSystem)
     } else {
-        (
-            Arc::new(hidhide::real()),
-            Arc::new(WinHid),
-            Arc::new(WinProcesses),
-        )
+        Arc::new(WinHid)
     };
     let placement = Arc::new(BackendStore(Arc::new(AppPlacement::new(Arc::clone(
         &env.config,
@@ -164,10 +176,10 @@ pub(crate) fn build(env: &ToolEnv) -> Arc<RustHidHideBackend> {
     Arc::new(RustHidHideBackend::new(HidHideParts {
         settings: Arc::clone(&env.config) as _,
         driver,
-        env: Arc::new(HidHideLog),
+        env: Arc::new(HidHideLog::with_link(env.tester.link.clone())),
         system,
         processes,
-        tester: Arc::new(NoTesterLink),
+        tester: Arc::new(AppTesterPort(env.tester.link.clone())),
         devices: Arc::new(AppDillDevices {
             joysticks: Arc::clone(&env.joysticks),
         }),

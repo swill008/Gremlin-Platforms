@@ -1798,11 +1798,9 @@ impl Engine {
     /// the fake driver; forgetting only edits the program's settings).
     pub(crate) fn forget_hidhide(&self, label_gone: &dyn Fn(&str) -> bool) -> Result<(), String> {
         let driver = gremlin_drivers::hidhide::FakeHidHide::default();
-        let setup = gremlin_drivers::hidhide_setup::Setup::new(
-            self.sources.config(),
-            &driver,
-            &crate::runtime::device_env::HidHideLog,
-        );
+        let log = crate::runtime::device_env::HidHideLog::plain();
+        let setup =
+            gremlin_drivers::hidhide_setup::Setup::new(self.sources.config(), &driver, &log);
         setup.forget_devices(label_gone)
     }
 
@@ -3233,11 +3231,9 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(MODULE_FILE), "{}").unwrap();
         let driver = gremlin_drivers::hidhide::FakeHidHide::default();
-        let setup = gremlin_drivers::hidhide_setup::Setup::new(
-            engine.sources.config(),
-            &driver,
-            &crate::runtime::device_env::HidHideLog,
-        );
+        let log = crate::runtime::device_env::HidHideLog::plain();
+        let setup =
+            gremlin_drivers::hidhide_setup::Setup::new(engine.sources.config(), &driver, &log);
         setup.save_links(&[
             ("HID_GONE".to_owned(), "Gone Stick".to_owned()),
             ("HID_KEPT".to_owned(), "Test Stick".to_owned()),

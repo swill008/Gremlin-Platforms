@@ -570,38 +570,15 @@ impl gremlin_ui::folder_memory::FolderStore for AppFolders {
     }
 }
 
-/// `input_tester_link`: the tester next to the program (installed), or the dev build in
-/// `dist\Gremlin Input Tester\` of the program folder. Starting it is not built yet.
-struct AppTester {
-    exe: PathBuf,
-    root: PathBuf,
-}
-
-/// `TESTER_EXE`, `TESTER_FOLDER`.
-const TESTER_EXE: &str = "Gremlin Input Tester.exe";
-const TESTER_FOLDER: &str = "Gremlin Input Tester";
-
-impl AppTester {
-    fn tester_path(&self) -> Option<PathBuf> {
-        let installed = self.exe.parent().map(|p| p.join(TESTER_EXE));
-        let dev = self.root.join("dist").join(TESTER_FOLDER).join(TESTER_EXE);
-        installed.into_iter().chain([dev]).find(|p| p.is_file())
-    }
-}
+/// `input_tester_link`: the program's one link (the tester beside the program).
+struct AppTester(gremlin_os_win::input_tester_link::TesterLink);
 
 impl gremlin_ui::program_types::TesterLink for AppTester {
     fn built(&self) -> bool {
-        self.tester_path().is_some()
+        self.0.built()
     }
     fn launch(&self) -> String {
-        if self.tester_path().is_none() {
-            // `NOT_BUILT`.
-            return "The Input Tester isn't built. From the program folder run: \
-                    python tools/build_input_tester.py"
-                .to_owned();
-        }
-        todo("Input Tester start (input_tester_link.launch)");
-        "TODO (TMP-83): starting the Input Tester is not built in the Rust program yet".to_owned()
+        self.0.launch(false)
     }
 }
 
@@ -610,8 +587,7 @@ pub(crate) fn install_program_types(
     config: &Arc<Config>,
     main_window: &Arc<std::sync::atomic::AtomicUsize>,
     notices: Arc<dyn NoticeHub>,
-    exe: &Path,
-    root: &Path,
+    tester: gremlin_os_win::input_tester_link::TesterLink,
 ) {
     // The `Gremlin.Profile` models follow the program's notices for the program's life (the
     // hub closes at quit, S13). Their port over the open profile is not built yet: they
@@ -633,10 +609,7 @@ pub(crate) fn install_program_types(
         folders: Arc::new(AppFolders {
             config: Arc::clone(config),
         }),
-        tester: Arc::new(AppTester {
-            exe: exe.to_path_buf(),
-            root: root.to_path_buf(),
-        }),
+        tester: Arc::new(AppTester(tester)),
         notices,
     });
 }

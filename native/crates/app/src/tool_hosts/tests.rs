@@ -23,7 +23,7 @@ use gremlin_ui::update::UpdateBackend;
 use gremlin_ui::window_placement::PlacementBackend;
 
 use super::drivers_tool::{NoLaunch, NoRestart};
-use super::hidhide_tool::{AppDillDevices, AppShell, NoPhotos, NoTesterLink};
+use super::hidhide_tool::{AppDillDevices, AppShell, AppTesterPort, NoPhotos};
 use super::placement::AppPlacement;
 use super::reset::{AppProfileDevices, RefusedRunner};
 use super::update_tool::{no_feed, NoNetUpdate};
@@ -69,6 +69,7 @@ fn env_in(dir: &Path, test_mode: bool, sticks: Vec<DeviceInfo>) -> ToolEnv {
         dir.join("configuration.json"),
         Arc::clone(&clock),
     ));
+    let tester = crate::tester_wiring::tests::inert(dir, &config, &clock);
     ToolEnv {
         test_mode,
         folders: Arc::new(DataFolders::new(dir, Some(Arc::clone(&config)))),
@@ -77,6 +78,7 @@ fn env_in(dir: &Path, test_mode: bool, sticks: Vec<DeviceInfo>) -> ToolEnv {
         joysticks: Arc::new(move || sticks.clone()),
         version: "1.2.3".to_owned(),
         exe_dir: dir.to_path_buf(),
+        tester,
     }
 }
 
@@ -189,10 +191,14 @@ fn the_refused_runner_blocks() {
 }
 
 #[test]
-fn the_report_never_wants_the_testers_expected_file() {
+fn the_report_wants_the_testers_expected_file_only_when_it_runs_or_has_one() {
     use gremlin_os_win::device_reset::report::ReportEnv;
-    assert_eq!(reset::AppResetReport.tester_wants_expected(), Ok(false));
-    assert_eq!(reset::AppResetReport.write_expected(), Ok(()));
+    let dir = Folder::new("report-tester");
+    let env = env_in(&dir.0, true, Vec::new());
+    let report = reset::AppResetReport(env.tester.link.clone());
+    // No tester runs and no `expected.json` is there: it is not asked for.
+    assert_eq!(report.tester_wants_expected(), Ok(false));
+    assert_eq!(report.write_expected(), Ok(()));
 }
 
 // ---- Drivers -------------------------------------------------------------------------------
@@ -266,10 +272,16 @@ fn the_shell_in_test_mode_only_notes_what_it_was_asked() {
 }
 
 #[test]
-fn there_is_no_tester_link_and_no_module_photo() {
-    assert_eq!(NoTesterLink.tester_path(), Ok(None));
-    assert_eq!(NoTesterLink.last_result(), Ok(None));
-    assert_eq!(NoTesterLink.last_hidhide_change(), Ok(None));
+fn the_tester_port_is_the_shared_link_and_there_is_no_module_photo() {
+    let dir = Folder::new("tester-port");
+    let env = env_in(&dir.0, true, Vec::new());
+    let port = AppTesterPort(env.tester.link.clone());
+    // The tester is not beside the test program; no result was written; no change is known.
+    assert_eq!(port.tester_path(), Ok(None));
+    assert_eq!(port.last_result(), Ok(None));
+    assert_eq!(port.last_hidhide_change(), Ok(None));
+    env.tester.link.hidhide_changed("test");
+    assert!(port.last_hidhide_change().unwrap().is_some());
     NoPhotos.begin();
     assert_eq!(NoPhotos.photo("Stick"), "");
 }

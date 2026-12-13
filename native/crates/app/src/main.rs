@@ -20,10 +20,9 @@ mod diag_source; // J3: what Save Diagnostics reads from the program
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
-// TEMP (TMP-258): removed at J3 (the switch): the attribute below
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
 #[cfg_attr(
@@ -85,6 +84,9 @@ mod store_env; // J1-E finish: what the module store's owner asks of the app
     allow(dead_code, reason = "built by the runtime (group C) at the switch")
 )]
 mod test_mode;
+#[cfg(feature = "qt")]
+mod tester_wiring; // J3: the Input Tester's link and the HidHide watch over the program
+#[cfg(feature = "qt")]
 mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 #[cfg(feature = "qt")]
 mod trace_targets; // J3: what the Trace tab reads from the program

@@ -21,6 +21,7 @@ mod hidhide_tool;
 mod placement;
 mod reset;
 mod update_tool;
+pub(crate) use reset::NoProcesses;
 
 #[cfg(test)]
 mod tests;
@@ -52,6 +53,8 @@ pub(crate) struct ToolEnv {
     pub version: String,
     /// The folder of the program's exe.
     pub exe_dir: PathBuf,
+    /// The program's one HidHide driver, watch and Input Tester link.
+    pub tester: crate::tester_wiring::TesterWiring,
 }
 
 /// What Reset Devices reads from the open profile.

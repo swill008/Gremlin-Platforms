@@ -166,6 +166,19 @@ fn xbox_module_names(folder: &Path) -> Vec<String> {
         .collect()
 }
 
+/// The pads of the output modules that are Gremlin's own Xbox pads (`output._xbox_modules`),
+/// read from the modules folder now.
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Input Tester's facts (feature qt)")
+)]
+pub(crate) fn xbox_module_pads(folder: &Path) -> Vec<i64> {
+    xbox_module_names(folder)
+        .iter()
+        .map(|name| i64::from(gremlin_core::modules::xbox_pad_of(name)))
+        .collect()
+}
+
 /// `output.xbox_pad_label(pad)`: the pad's output module's name, else its name to be.
 fn pad_label(folder: &Path, pad: i64) -> String {
     let pad = i32::try_from(pad).unwrap_or(1);

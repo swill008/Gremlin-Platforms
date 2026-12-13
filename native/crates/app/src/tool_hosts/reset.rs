@@ -23,9 +23,8 @@ use gremlin_ui::backends::reset_devices::{
 use super::{OpenProfile, ToolEnv};
 
 /// The system log, the trace and the Input Tester's `expected.json` as the reset's report
-/// writes them (`device_reset_log`). The Input Tester link has no Rust owner yet
-/// (TMP-94), so the tester never wants `expected.json`.
-pub(crate) struct AppResetReport;
+/// writes them (`device_reset_log`); the Input Tester is the program's one link.
+pub(crate) struct AppResetReport(pub(crate) gremlin_os_win::input_tester_link::TesterLink);
 
 impl ReportEnv for AppResetReport {
     fn info(&self, text: &str) {
@@ -45,11 +44,13 @@ impl ReportEnv for AppResetReport {
         trace::global().hidhide(text, warning);
     }
 
+    /// `input_tester_link.running() or expected_file().exists()`.
     fn tester_wants_expected(&self) -> Result<bool, String> {
-        Ok(false)
+        Ok(self.0.running() || self.0.expected_file().exists())
     }
 
     fn write_expected(&self) -> Result<(), String> {
+        self.0.write_expected();
         Ok(())
     }
 }
@@ -190,6 +191,6 @@ pub(crate) fn build(env: &ToolEnv, profile: Option<Arc<dyn OpenProfile>>) -> Arc
         runner,
         present,
         clock,
-        Arc::new(AppResetReport),
+        Arc::new(AppResetReport(env.tester.link.clone())),
     ))
 }
