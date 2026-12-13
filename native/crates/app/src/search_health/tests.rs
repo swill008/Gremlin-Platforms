@@ -87,6 +87,7 @@ impl World {
         program_profile(
             env,
             program_recorder(history),
+            &self.config,
             &self.notices,
             &self.folders,
             &self.clock,

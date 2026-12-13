@@ -35,6 +35,8 @@ mod library_store; // J1-D2 follow-up: the Library's module-store ports
 mod library_wiring; // J3: the Device Library's owners over the running program
 #[cfg(feature = "qt")]
 mod logs; // J3: the program's three logs (system, user, event)
+#[cfg(feature = "qt")]
+mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program

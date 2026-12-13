@@ -319,3 +319,22 @@ fn a_scale_set_on_a_worker_thread_refreshes_the_models_on_the_main_thread() {
     r.main.run_pending();
     assert_eq!(r.refreshes.load(Ordering::SeqCst), 1);
 }
+
+/// `str(value)` of a hat setting is Python's enum text, the member's name
+/// (`str(HatDirection.NorthEast)` is "HatDirection.NorthEast"), not the stored name.
+#[test]
+fn a_hat_value_reads_as_pythons_enum_text() {
+    use gremlin_core::config::HatDirection;
+    assert_eq!(
+        text_of(&Value::Hat(HatDirection::North)),
+        "HatDirection.North"
+    );
+    assert_eq!(
+        text_of(&Value::Hat(HatDirection::NorthEast)),
+        "HatDirection.NorthEast"
+    );
+    assert_eq!(
+        text_of(&Value::Hat(HatDirection::Center)),
+        "HatDirection.Center"
+    );
+}

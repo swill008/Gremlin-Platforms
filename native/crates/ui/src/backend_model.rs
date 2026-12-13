@@ -2,16 +2,17 @@
 
 //! `Backend` (H25 part b): the main window's context property `backend`, as a Rust QObject.
 //! Moved from `gremlin/ui/backend.py`; the rules are [`crate::main_window::backend::BackendRules`]
-//! (golden-tested against the Python class) and everything the rules call out to is the Python
-//! host (`gremlin/ui/backend_host.py`, see [`crate::backend_python`]). What Python keeps: the
-//! profile, the configuration, the Run itself, the process monitor, the recovery timer, health,
-//! and the connections of Python signals to this object (`gremlin/ui/backend.py`'s facade).
+//! (golden-tested against the Python class) and everything the rules call out to is the object's
+//! [`BackendLink`] (MAIN-HOSTS, J3): the Rust program's (`backends::main_backend`, over the
+//! owners) or, while the hybrid lives, Python's (`gremlin/ui/backend_host.py`, see
+//! `crate::backend_python`).
 //!
 //! Every slot takes `&self`: the rules and this object's state are `Cell`/`RefCell` fields held
 //! only for single reads and writes, so a handler that runs from a signal this object sent (a
 //! QML binding reading `gremlinActive`, a Python handler calling `loadProfile`) can read and
-//! call this object again, as it could the Python class. Signals are sent by the Python host
-//! (`QMetaObject.invokeMethod` on the signal), in the order the rules ask.
+//! call this object again, as it could the Python class. Signals are sent in the order the rules
+//! ask: by the link through [`BackendObject::emit_own`] (`src/backend.cpp`), or by Python's host
+//! (`QMetaObject.invokeMethod` on the signal).
 //!
 //! `setCommandBridge(list, run)` keeps the two JavaScript functions (as QVariants of QJSValue)
 //! here and calls them through C++ (`src/backend.cpp`).
@@ -46,6 +47,8 @@ pub mod qobject {
         fn bk_keep_object(address: usize) -> u64;
         #[cxx_name = "gremlin_ui_kept_variant"]
         fn bk_kept_variant(handle: u64) -> QVariant;
+        #[cxx_name = "gremlin_ui_object_emit"]
+        fn object_emit(address: usize, name: &QString, args: &QStringList) -> bool;
     }
 
     #[auto_cxx_name]
@@ -176,7 +179,7 @@ pub mod qobject {
         #[qinvokable]
         fn forget_profile(self: &Backend, fpath: &QString);
 
-        // ---- calls Python makes (answers are JSON text: {"ok": value} or {"error": ...}) ----
+        // ---- calls the program makes (answers are JSON text: {"ok": value} or {"error": ...}) ----
         #[qinvokable]
         fn call(self: &Backend, name: &QString, args_json: &QString) -> QString;
     }
@@ -186,42 +189,46 @@ pub mod qobject {
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::{Arc, RwLock};
 
 use cxx_qt::CxxQtType;
 use cxx_qt_lib::{QString, QStringList, QVariant};
-use pyo3::prelude::*;
 use serde_json::{json, Value};
 
-use crate::backend_python::{Bridge, PyHost};
-use crate::device_models_python::report;
-use crate::main_window::backend::{BackendRules, HighlightEvent};
+use crate::main_window::backend::{BackendHost, BackendRules, HighlightEvent, JsResult};
+use crate::main_window::hosts::{facts, BackendLink, BackendObject};
 use crate::main_window::ui_state::UiStateRules;
 use crate::main_window::PyError;
 
 /// What `new_address` hands the object being made (read by its `initialize`).
 struct Pending {
-    host: Py<PyAny>,
+    link: Rc<dyn BackendLink>,
     ui_state: usize,
     ui_rules: Rc<RefCell<UiStateRules>>,
 }
 
 thread_local! {
     static PENDING: RefCell<Option<Pending>> = const { RefCell::new(None) };
-    /// The exception the last failed `call` raised, for Python to raise again.
-    static LAST_ERROR: RefCell<Option<Py<PyAny>>> = const { RefCell::new(None) };
+    /// Every `Backend` made on this thread, by its address (for [`call_address`]).
+    static LIVE: RefCell<std::collections::HashMap<usize, std::rc::Weak<Inner>>> =
+        RefCell::new(std::collections::HashMap::new());
 }
 
-/// The exception the last failed `call` answered with, once.
-pub fn take_last_error() -> Option<Py<PyAny>> {
-    LAST_ERROR.with(|e| e.borrow_mut().take())
+/// The two JavaScript functions `setCommandBridge` was given (QVariants of QJSValue).
+#[derive(Default)]
+struct Bridge {
+    list: Option<QVariant>,
+    run: Option<QVariant>,
 }
 
 /// Everything one `Backend` object works with.
 pub struct Inner {
     rules: BackendRules,
-    slot: Arc<RwLock<Option<Py<PyAny>>>>,
-    bridge: Rc<RefCell<Bridge>>,
+    link: Rc<dyn BackendLink>,
+    bridge: RefCell<Bridge>,
+    /// The object's own address (for its signals).
+    address: usize,
+    /// Its `UIState`'s address (0: none) and the guarded handle to it.
+    ui_state: usize,
     ui_state_handle: Option<u64>,
 }
 
@@ -231,29 +238,102 @@ pub struct BackendRust {
     inner: RefCell<Option<Rc<Inner>>>,
 }
 
-fn js_call(function: &QVariant, argument: Option<&str>) -> String {
-    let text = argument.map_or_else(QString::default, QString::from);
-    qobject::js_call(function, &text, argument.is_some()).to_string()
+/// The JSON C++ gave for a JavaScript call: {"error", "variant", "text", "bool"}.
+fn js_result(text: &str) -> JsResult {
+    let value: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+    JsResult {
+        is_error: value["error"].as_bool().unwrap_or(false),
+        variant: value.get("variant").filter(|v| !v.is_null()).cloned(),
+        text: value["text"].as_str().unwrap_or("").to_owned(),
+        bool_value: value["bool"].as_bool().unwrap_or(false),
+    }
 }
 
-fn js_callable(function: &QVariant) -> bool {
-    qobject::js_callable(function)
+fn js_call(function: &QVariant, argument: Option<&str>) -> JsResult {
+    let text = argument.map_or_else(QString::default, QString::from);
+    js_result(&qobject::js_call(function, &text, argument.is_some()).to_string())
+}
+
+/// Sends the signal `name` of the QObject at `address` now, the arguments as Python wrote them.
+fn emit_signal(address: usize, name: &str, args: &[String]) {
+    if address == 0 {
+        return;
+    }
+    let mut list = QStringList::default();
+    for arg in args {
+        list.append(QString::from(arg.as_str()));
+    }
+    if !qobject::object_emit(address, &QString::from(name), &list) {
+        log::error!(target: "system", "Backend: no signal {name} with {} arguments", args.len());
+    }
+}
+
+impl BackendObject for Inner {
+    fn js_callable(&self, which: &str) -> bool {
+        let bridge = self.bridge.borrow();
+        let function = if which == "list" {
+            bridge.list.as_ref()
+        } else {
+            bridge.run.as_ref()
+        };
+        function.is_some_and(qobject::js_callable)
+    }
+
+    fn js_call_list(&self) -> JsResult {
+        let function = self.bridge.borrow().list.clone();
+        function.map_or_else(JsResult::default, |f| js_call(&f, None))
+    }
+
+    fn js_call_run(&self, command_id: &str) -> JsResult {
+        let function = self.bridge.borrow().run.clone();
+        function.map_or_else(JsResult::default, |f| js_call(&f, Some(command_id)))
+    }
+
+    fn emit_own(&self, name: &str, args: &[String]) {
+        emit_signal(self.address, name, args);
+    }
+
+    fn emit_ui(&self, name: &str) {
+        emit_signal(self.ui_state, name, &[]);
+    }
+
+    fn set_ui_mode(&self, name: &str) {
+        self.rules.ui().set_current_mode(name);
+        let mut host = self.link.host(self);
+        self.rules.flush_ui(&mut *host);
+    }
+
+    fn call(&self, name: &str, args: &Value) -> Value {
+        call_inner(Some(self), name, args)
+    }
 }
 
 impl cxx_qt::Initialize for qobject::Backend {
     fn initialize(self: std::pin::Pin<&mut Self>) {
         let pending = PENDING.with(|p| p.borrow_mut().take());
         if let Some(pending) = pending {
-            let slot = Arc::new(RwLock::new(Some(pending.host)));
+            let address = &*self as *const Self as usize;
             let handle = (pending.ui_state != 0).then(|| qobject::bk_keep_object(pending.ui_state));
-            *self.rust().inner.borrow_mut() = Some(Rc::new(Inner {
+            let inner = Rc::new(Inner {
                 rules: BackendRules::with_ui_state(pending.ui_rules),
-                slot,
-                bridge: Rc::new(RefCell::new(Bridge::default())),
+                link: pending.link,
+                bridge: RefCell::new(Bridge::default()),
+                address,
+                ui_state: pending.ui_state,
                 ui_state_handle: handle,
-            }));
+            });
+            LIVE.with(|live| {
+                let mut live = live.borrow_mut();
+                live.retain(|_, weak| weak.strong_count() > 0);
+                live.insert(address, Rc::downgrade(&inner));
+            });
+            *self.rust().inner.borrow_mut() = Some(inner);
         }
     }
+}
+
+fn report(error: &PyError) {
+    facts().report(error);
 }
 
 impl qobject::Backend {
@@ -261,41 +341,47 @@ impl qobject::Backend {
         self.rust().inner.borrow().clone()
     }
 
-    fn host(inner: &Inner) -> PyHost {
-        PyHost {
-            slot: inner.slot.clone(),
-            bridge: inner.bridge.clone(),
-            js_call,
-            js_callable,
-        }
-    }
-
-    /// Runs `f` with the rules and a host; `None` while the object has no Python host.
-    fn with<T>(&self, f: impl FnOnce(&BackendRules, &mut PyHost) -> T) -> Option<T> {
+    /// Runs `f` with the rules and a host; `None` while the object has no link.
+    fn with<T>(&self, f: impl FnOnce(&BackendRules, &mut dyn BackendHost) -> T) -> Option<T> {
         let inner = self.inner()?;
-        let mut host = Self::host(&inner);
-        Some(f(&inner.rules, &mut host))
+        let mut host = inner.link.host(&*inner);
+        Some(f(&inner.rules, &mut *host))
     }
 
-    /// A slot QML calls: an exception goes to `sys.excepthook` like a Python slot that raised.
-    fn slot(&self, f: impl FnOnce(&BackendRules, &mut PyHost) -> Result<(), PyError>) {
+    /// Runs `f` with the link and this object's side.
+    fn with_link<T>(&self, f: impl FnOnce(&dyn BackendLink, &dyn BackendObject) -> T) -> Option<T> {
+        let inner = self.inner()?;
+        Some(f(&*inner.link, &*inner))
+    }
+
+    /// A slot QML calls: an error is reported like a Python slot that raised.
+    fn slot(&self, f: impl FnOnce(&BackendRules, &mut dyn BackendHost) -> Result<(), PyError>) {
         if let Some(Err(e)) = self.with(f) {
             report(&e);
         }
     }
 
-    /// Reads one Python-owned property: `host.get(name)`; a failure is what PySide did for a
-    /// property getter that raised (excepthook, a warning, a JavaScript error in QML).
+    /// A slot the link does.
+    fn link_slot(
+        &self,
+        f: impl FnOnce(&dyn BackendLink, &dyn BackendObject) -> Result<(), PyError>,
+    ) {
+        if let Some(Err(e)) = self.with_link(f) {
+            report(&e);
+        }
+    }
+
+    /// Reads one property the link owns; a failure is what PySide did for a property getter
+    /// that raised (reported, a warning, a JavaScript error in QML).
     fn read<T: Default>(
         &self,
-        name: &str,
         property: &str,
-        extract: impl for<'py> FnOnce(Bound<'py, PyAny>) -> PyResult<T>,
+        get: impl FnOnce(&dyn BackendLink) -> Result<T, PyError>,
     ) -> T {
         let Some(inner) = self.inner() else {
             return T::default();
         };
-        match crate::input_identifier_python::call_backend(&inner.slot, name, (), extract) {
+        match get(&*inner.link) {
             Ok(value) => value,
             Err(e) => {
                 report(&e);
@@ -311,10 +397,8 @@ impl qobject::Backend {
 
     fn get_gremlin_version(&self) -> QString {
         QString::from(
-            self.read("get_gremlin_version", "gremlinVersion", |v| {
-                v.extract::<String>()
-            })
-            .as_str(),
+            self.read("gremlinVersion", |l| l.gremlin_version())
+                .as_str(),
         )
     }
 
@@ -326,11 +410,11 @@ impl qobject::Backend {
     }
 
     fn get_gremlin_paused(&self) -> bool {
-        self.read("get_gremlin_paused", "gremlinPaused", |v| v.extract())
+        self.read("gremlinPaused", |l| l.gremlin_paused())
     }
 
     fn get_gremlin_active(&self) -> bool {
-        self.read("get_gremlin_active", "gremlinActive", |v| v.extract())
+        self.read("gremlinActive", |l| l.gremlin_active())
     }
 
     fn get_gremlin_starting(&self) -> bool {
@@ -338,22 +422,19 @@ impl qobject::Backend {
     }
 
     fn get_use_dark_mode(&self) -> bool {
-        self.read("get_use_dark_mode", "useDarkMode", |v| v.extract())
+        self.read("useDarkMode", |l| l.use_dark_mode())
     }
 
     fn get_health_broken_count(&self) -> i32 {
-        self.read("get_health_broken_count", "healthBrokenCount", |v| {
-            v.extract()
-        })
+        self.read("healthBrokenCount", |l| l.health_broken_count())
     }
 
     fn get_ui_scale(&self) -> i32 {
-        self.read("get_ui_scale", "uiScale", |v| v.extract())
+        self.read("uiScale", |l| l.ui_scale())
     }
 
     fn get_recent_profiles(&self) -> QStringList {
-        let items: Vec<String> =
-            self.read("get_recent_profiles", "recentProfiles", |v| v.extract());
+        let items = self.read("recentProfiles", |l| l.recent_profiles());
         let mut list = QStringList::default();
         for item in items {
             list.append(QString::from(item.as_str()));
@@ -362,24 +443,17 @@ impl qobject::Backend {
     }
 
     fn get_profile_contains_unsaved_changes(&self) -> bool {
-        self.read(
-            "get_profile_contains_unsaved_changes",
-            "profileContainsUnsavedChanges",
-            |v| v.extract(),
-        )
-    }
-
-    fn get_profile_looks_unsaved(&self) -> bool {
-        self.read("get_profile_looks_unsaved", "profileLooksUnsaved", |v| {
-            v.extract()
+        self.read("profileContainsUnsavedChanges", |l| {
+            l.profile_contains_unsaved_changes()
         })
     }
 
+    fn get_profile_looks_unsaved(&self) -> bool {
+        self.read("profileLooksUnsaved", |l| l.profile_looks_unsaved())
+    }
+
     fn get_current_mode(&self) -> QString {
-        QString::from(
-            self.read("get_current_mode", "currentMode", |v| v.extract::<String>())
-                .as_str(),
-        )
+        QString::from(self.read("currentMode", |l| l.current_mode()).as_str())
     }
 
     fn get_window_title(&self) -> QString {
@@ -395,23 +469,23 @@ impl qobject::Backend {
     }
 
     fn open_program_folder(&self) {
-        self.slot(|_, h| h.call_plain("open_program_folder"));
+        self.link_slot(|l, _| l.open_program_folder());
     }
 
     fn open_data_folder(&self) {
-        self.slot(|_, h| h.call_plain("open_data_folder"));
+        self.link_slot(|l, _| l.open_data_folder());
     }
 
     fn request_restart(&self) {
-        self.slot(|_, h| h.call_plain("request_restart"));
+        self.link_slot(|l, o| l.request_restart(o));
     }
 
     fn set_restart_on_exit(&self, restart: bool) {
-        self.slot(|_, h| h.call_flag("set_restart_on_exit", restart));
+        self.link_slot(|l, _| l.set_restart_on_exit(restart));
     }
 
     fn emit_config_changed(&self) {
-        self.slot(|_, h| h.call_plain("emit_config_changed"));
+        self.link_slot(|l, _| l.emit_config_changed());
     }
 
     fn toggle_active_state(&self) {
@@ -433,12 +507,18 @@ impl qobject::Backend {
 
     fn pause_input_highlighting(&self, holder: &QString) {
         let holder = holder.to_string();
-        self.slot(|_, h| h.call_text("hold_highlight", &holder));
+        self.slot(|_, h| {
+            h.hold_highlight(&holder);
+            Ok(())
+        });
     }
 
     fn resume_input_highlighting(&self, holder: &QString) {
         let holder = holder.to_string();
-        self.slot(|_, h| h.call_text("release_highlight", &holder));
+        self.slot(|_, h| {
+            h.release_highlight(&holder);
+            Ok(())
+        });
     }
 
     fn is_action_expanded(&self, uuid_str: &QString, index: i32) -> bool {
@@ -466,25 +546,25 @@ impl qobject::Backend {
 
     fn restore_recovery(&self, fpath: &QString) -> bool {
         let path = fpath.to_string();
-        self.with(|_, h| h.call_text_bool("restore_recovery", &path))
+        self.with_link(|l, o| l.restore_recovery(o, &path))
             .unwrap_or(false)
     }
 
     fn discard_logical_device(&self) {
-        self.slot(|_, h| h.call_plain("discard_logical_device"));
+        self.link_slot(|l, _| l.discard_logical_device());
     }
 
     fn discard_osc_device(&self) {
-        self.slot(|_, h| h.call_plain("discard_osc_device"));
+        self.link_slot(|l, _| l.discard_osc_device());
     }
 
     fn discard_device_bindings_layouts(&self) {
-        self.slot(|_, h| h.call_plain("discard_device_bindings_layouts"));
+        self.link_slot(|l, _| l.discard_device_bindings_layouts());
     }
 
     fn discard_recovery(&self, fpath: &QString) {
         let path = fpath.to_string();
-        self.slot(|_, h| h.call_text("discard_recovery", &path));
+        self.link_slot(|l, _| l.discard_recovery(&path));
     }
 
     fn new_profile(&self) {
@@ -493,7 +573,7 @@ impl qobject::Backend {
 
     fn unfinished_actions(&self) -> QVariant {
         let text = self
-            .with(|_, h| h.call_text_string("unfinished_actions", ""))
+            .with_link(|l, _| l.unfinished_actions())
             .unwrap_or_else(|| "[]".to_owned());
         qobject::json_variant(&QString::from(text.as_str()))
     }
@@ -514,12 +594,12 @@ impl qobject::Backend {
 
     fn note_save(&self, text: &QString) {
         let text = text.to_string();
-        self.slot(|_, h| h.call_text("note_save", &text));
+        self.link_slot(|l, o| l.note_save(o, &text));
     }
 
     fn profiles_folder_url(&self) -> QString {
         QString::from(
-            self.with(|_, h| h.call_text_string("profiles_folder_url", ""))
+            self.with_link(|l, _| l.profiles_folder_url())
                 .unwrap_or_default()
                 .as_str(),
         )
@@ -527,7 +607,7 @@ impl qobject::Backend {
 
     fn scripts_folder_url(&self) -> QString {
         QString::from(
-            self.with(|_, h| h.call_text_string("scripts_folder_url", ""))
+            self.with_link(|l, _| l.scripts_folder_url())
                 .unwrap_or_default()
                 .as_str(),
         )
@@ -559,41 +639,46 @@ impl qobject::Backend {
         });
     }
 
-    /// The calls Python makes: `{"ok": value}` or `{"error": {"class", "message", "code"}}`
-    /// (the exception itself is kept for `take_last_error`).
+    /// The calls the program makes: `{"ok": value}` or `{"error": {"class", "message", "code"}}`
+    /// (the link keeps the error itself, for Python to raise again).
     fn call(&self, name: &QString, args_json: &QString) -> QString {
         let name = name.to_string();
         let args: Value = serde_json::from_str(&args_json.to_string()).unwrap_or(Value::Null);
-        let answer = self
-            .with(|rules, host| dispatch(rules, host, &name, &args))
-            .unwrap_or_else(|| Err(PyError::new("RuntimeError", "the backend has no host")));
-        let text = match answer {
-            Ok(value) => json!({ "ok": value }),
-            Err(e) => {
-                let kept = e
-                    .source
-                    .as_ref()
-                    .and_then(|s| s.0.downcast_ref::<PyErr>())
-                    .map(|err| {
-                        crate::python::with_gil(|py| err.value(py).clone().unbind().into_any())
-                    });
-                LAST_ERROR.with(|slot| *slot.borrow_mut() = kept);
-                json!({"error": {"class": e.class, "message": e.message, "code": e.code}})
-            }
-        };
-        QString::from(text.to_string().as_str())
+        QString::from(
+            call_inner(self.inner().as_deref(), &name, &args)
+                .to_string()
+                .as_str(),
+        )
     }
 }
 
-/// The calls Python makes by name.
-fn dispatch(
-    rules: &BackendRules,
-    host: &mut PyHost,
-    name: &str,
-    args: &Value,
-) -> Result<Value, PyError> {
-    // What Python's own `threads.assert_main` said first in each of these.
-    let main_only = match name {
+/// One call by name on a `Backend`'s rules (see `call`).
+fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
+    let answer = match inner {
+        Some(inner) => {
+            let checked =
+                main_only(name).map_or(Ok(()), |what| inner.link.assert_main_checked(what));
+            checked.and_then(|()| {
+                let mut host = inner.link.host(inner);
+                dispatch(&inner.rules, &mut *host, name, args)
+            })
+        }
+        None => Err(PyError::new("RuntimeError", "the backend has no host")),
+    };
+    match answer {
+        Ok(value) => json!({ "ok": value }),
+        Err(e) => {
+            if let Some(inner) = inner {
+                inner.link.keep_error(&e);
+            }
+            json!({"error": {"class": e.class, "message": e.message, "code": e.code}})
+        }
+    }
+}
+
+/// What Python's own `threads.assert_main` said first in each of these calls.
+fn main_only(name: &str) -> Option<&'static str> {
+    match name {
         "activate_gremlin" => Some("Backend.activate_gremlin"),
         "on_run_started" => Some("Backend._on_run_started"),
         "on_run_stopped" => Some("Backend._on_run_stopped"),
@@ -603,10 +688,16 @@ fn dispatch(
         "command_list" => Some("Backend.command_list"),
         "run_command_id" => Some("Backend.run_command_id"),
         _ => None,
-    };
-    if let Some(what) = main_only {
-        host.assert_main_checked(what)?;
     }
+}
+
+/// The calls the program makes by name.
+fn dispatch(
+    rules: &BackendRules,
+    host: &mut dyn BackendHost,
+    name: &str,
+    args: &Value,
+) -> Result<Value, PyError> {
     let text = |i: usize| args.get(i).and_then(Value::as_str).unwrap_or("").to_owned();
     let flag = |i: usize| args.get(i).and_then(Value::as_bool).unwrap_or(false);
     match name {
@@ -736,21 +827,48 @@ fn dispatch(
             rules.flush_ui(host);
             Ok(Value::Null)
         }
+        // The program's start (Python's constructor ends with `profileChanged.emit()`).
+        "profile_changed" => {
+            host.emit("profileChanged", &[]);
+            Ok(Value::Null)
+        }
         other => Err(PyError::new("AttributeError", format!("no call {other}"))),
     }
 }
 
-/// A new `Backend` as a `QObject*` address, owned by the QObject at `parent` (0: none). `host` is
-/// the Python host object and `ui_state` the address of its `UIState` (whose rules it shares).
-pub fn new_address(host: Py<PyAny>, ui_state: usize, parent: usize) -> usize {
+/// A new `Backend` as a `QObject*` address, owned by the QObject at `parent` (0: none). `link`
+/// is what it calls out to and `ui_state` the address of its `UIState` (whose rules it shares).
+pub fn new_address(link: Rc<dyn BackendLink>, ui_state: usize, parent: usize) -> usize {
     let ui_rules = crate::ui_state_model::shared_rules(ui_state)
         .unwrap_or_else(|| Rc::new(RefCell::new(UiStateRules::new())));
     PENDING.with(|p| {
         *p.borrow_mut() = Some(Pending {
-            host,
+            link,
             ui_state,
             ui_rules,
         });
     });
     qobject::new_backend(parent) as usize
+}
+
+/// `Backend.call(name, args)` on the `Backend` at `address`, made on this thread (the program's connected slots:
+/// a run started or stopped, a mode or device change, the program in front, an input to
+/// highlight; the control API's command calls): the JSON answer `call` gives.
+pub fn call_address(address: usize, name: &str, args: &Value) -> Value {
+    let inner = LIVE.with(|live| live.borrow().get(&address).and_then(std::rc::Weak::upgrade));
+    call_inner(inner.as_deref(), name, args)
+}
+
+/// Sends the signal `name` of the `Backend` at `address` now (a program-wide notice the
+/// Python constructor connected: `uiScaleChanged`, `unsavedChanged`, `activityChanged`,
+/// `healthChanged`), the arguments as Python wrote them.
+pub fn emit_address(address: usize, name: &str, args: &[String]) {
+    let live = LIVE.with(|live| {
+        live.borrow()
+            .get(&address)
+            .is_some_and(|w| w.strong_count() > 0)
+    });
+    if live {
+        emit_signal(address, name, args);
+    }
 }

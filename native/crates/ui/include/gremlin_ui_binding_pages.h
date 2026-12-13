@@ -7,10 +7,8 @@
 #include <QtCore/QString>
 #include <cstddef>
 
-class EditLock;
 class ControlLayoutModel;
 
-bool gremlin_ui_edit_lock_follow(EditLock& lock, std::size_t owner);
 
 // A new parentless ControlLayoutModel; the caller owns it.
 ControlLayoutModel* gremlin_ui_new_control_layout_model();

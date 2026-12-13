@@ -306,6 +306,8 @@ impl ProfileHistory for HistoryRecorder {
 struct Slots {
     open: ProfileModel,
     pending: Option<ProfileModel>,
+    /// A recovery copy read for Restore, not yet the open one ([`ProfileHost::adopt_restored`]).
+    restored: Option<ProfileModel>,
 }
 
 /// The open profile's owner.
@@ -352,6 +354,7 @@ impl ProfileHost {
             slots: Mutex::new(Slots {
                 open: ProfileModel::new(),
                 pending: None,
+                restored: None,
             }),
             recovery: Mutex::new(recovery),
             timer: Mutex::new(None),
@@ -760,10 +763,12 @@ impl ProfileHost {
         self.recovery_forget_session();
     }
 
-    /// `Backend.restoreRecovery(fpath)` ("" for Untitled): only the open profile's copy; an
-    /// Untitled one replaces a profile with no edits. The restored profile is unsaved
-    /// against the open one's saved text when it is the same profile.
-    pub fn restore_recovery(&self, fpath: &str) -> RestoreOutcome {
+    /// `Backend._restore_recovery(fpath)`'s read ("" for Untitled): only the open profile's
+    /// copy; an Untitled one replaces a profile with no edits. The copy read is kept, not
+    /// open yet: Python stops the Run (`activate_gremlin(False)`) between the read and
+    /// `self.profile = restored` ([`ProfileHost::adopt_restored`]). The restored profile is
+    /// unsaved against the open one's saved text when it is the same profile.
+    pub fn read_recovery(&self, fpath: &str) -> RestoreOutcome {
         let path = Some(fpath).filter(|p| !p.is_empty());
         let mut slots = lock(&self.slots);
         let current = slots.open.fpath().map(|p| p.to_string_lossy().into_owned());
@@ -803,10 +808,19 @@ impl ProfileHost {
         match restored {
             None => RestoreOutcome::Unreadable,
             Some(model) => {
-                slots.open = model;
-                self.serial.fetch_add(1, Ordering::SeqCst);
+                slots.restored = Some(model);
                 RestoreOutcome::Restored
             }
+        }
+    }
+
+    /// `self.profile = restored`: the copy [`ProfileHost::read_recovery`] read becomes the open
+    /// profile (nothing when there is none).
+    pub fn adopt_restored(&self) {
+        let mut slots = lock(&self.slots);
+        if let Some(model) = slots.restored.take() {
+            slots.open = model;
+            self.serial.fetch_add(1, Ordering::SeqCst);
         }
     }
 

@@ -1,0 +1,190 @@
+{
+ "normpath": [
+  {
+   "in": "",
+   "out": "."
+  },
+  {
+   "in": ".",
+   "out": "."
+  },
+  {
+   "in": "a/b/../c",
+   "out": "a\\c"
+  },
+  {
+   "in": "C:/x/./y",
+   "out": "C:\\x\\y"
+  },
+  {
+   "in": "..\\a",
+   "out": "..\\a"
+  },
+  {
+   "in": "C:\\a\\..\\..\\b",
+   "out": "C:\\b"
+  },
+  {
+   "in": "\\\\s\\sh\\x",
+   "out": "\\\\s\\sh\\x"
+  }
+ ],
+ "local_path": [
+  {
+   "in": "",
+   "out": ""
+  },
+  {
+   "in": "   ",
+   "out": ""
+  },
+  {
+   "in": "file:///{TU}/Profiles/p.xml",
+   "out": "{T}\\Profiles\\p.xml"
+  },
+  {
+   "in": "file:///{TU}/Profiles/new.xml",
+   "out": "{T}\\Profiles\\new.xml"
+  },
+  {
+   "in": "{T}\\Profiles\\Sub",
+   "out": "{T}\\Profiles\\Sub"
+  },
+  {
+   "in": "https://example.com/x.xml",
+   "out": ""
+  },
+  {
+   "in": "{TU}/Profiles/./Sub/../p.xml",
+   "out": "{T}\\Profiles\\p.xml"
+  }
+ ],
+ "steps": [
+  {
+   "op": "last",
+   "kind": "profile",
+   "url": "",
+   "path": "",
+   "out": "",
+   "stored": {}
+  },
+  {
+   "op": "remember",
+   "kind": "profile",
+   "url": "file:///{TU}/Profiles/p.xml",
+   "path": "",
+   "out": true,
+   "stored": {
+    "profile": "{T}\\Profiles"
+   }
+  },
+  {
+   "op": "last",
+   "kind": "profile",
+   "url": "",
+   "path": "",
+   "out": "{T}\\Profiles",
+   "stored": {
+    "profile": "{T}\\Profiles"
+   }
+  },
+  {
+   "op": "remember",
+   "kind": "profile",
+   "url": "file:///{TU}/Profiles/p.xml",
+   "path": "",
+   "out": true,
+   "stored": {
+    "profile": "{T}\\Profiles"
+   }
+  },
+  {
+   "op": "remember",
+   "kind": "script",
+   "url": "{T}\\Profiles\\Sub",
+   "path": "",
+   "out": true,
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "remember",
+   "kind": "nonsense",
+   "url": "{T}\\Profiles",
+   "path": "",
+   "out": false,
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "remember",
+   "kind": "export",
+   "url": "https://example.com/x",
+   "path": "",
+   "out": false,
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "remember",
+   "kind": "log",
+   "url": "{T}\\Missing\\x.txt",
+   "path": "",
+   "out": false,
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "last",
+   "kind": "nonsense",
+   "url": "",
+   "path": "",
+   "out": "",
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "remove",
+   "kind": "",
+   "url": "",
+   "path": "{T}\\Profiles\\Sub",
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "last",
+   "kind": "script",
+   "url": "",
+   "path": "",
+   "out": "",
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  },
+  {
+   "op": "last",
+   "kind": "profile",
+   "url": "",
+   "path": "",
+   "out": "{T}\\Profiles",
+   "stored": {
+    "profile": "{T}\\Profiles",
+    "script": "{T}\\Profiles\\Sub"
+   }
+  }
+ ],
+ "writes": 2
+}

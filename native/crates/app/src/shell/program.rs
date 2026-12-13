@@ -130,6 +130,14 @@ pub(crate) struct AppProgram {
     /// The program's History (closed at S18).
     history: Option<Arc<gremlin_core::history::History>>,
     version: String,
+    /// The notice hub the runtime and the main window share.
+    notices: Option<Arc<dyn NoticeHub>>,
+    /// The main window's `backend` and `uiState` (MAIN-HOSTS).
+    main_window: Option<crate::main_window::MainWindow>,
+    /// `Backend.restart_on_exit` (`setRestartOnExit`), read after the event loop.
+    restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
+    /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
+    main_window_address: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl AppProgram {
@@ -159,6 +167,10 @@ impl AppProgram {
             runtime: None,
             history: None,
             version,
+            notices: None,
+            main_window: None,
+            restart_on_exit: Arc::default(),
+            main_window_address: Arc::default(),
         }
     }
 
@@ -231,6 +243,51 @@ impl AppProgram {
         )
     }
 
+    /// The QML modules Python registered by importing its `@QmlElement` files, and the main
+    /// window's `backend` and `uiState` over the owners (`Backend(engine)` then the context
+    /// properties, `joystick_gremlin.py` steps 58-66); the constructor's last step,
+    /// `profileChanged`, before `Main.qml` loads.
+    fn install_main_window(
+        &mut self,
+        engine: usize,
+        config: &Arc<Config>,
+        runtime: &Runtime,
+        profile: Option<Arc<crate::profile_host::ProfileHost>>,
+    ) {
+        let (Some(folders), Some(notices), Some(profile)) =
+            (self.folders.as_ref(), self.notices.clone(), profile)
+        else {
+            return;
+        };
+        // `Gremlin.Device` (DeviceModuleMarker's only job, TMP-40), `Gremlin.UI`,
+        // `Gremlin.Config` and the types Python registered in them, `ModelFactory`.
+        crate::main_window::install_program_types(
+            config,
+            &self.main_window_address,
+            Arc::clone(&notices),
+            &self.exe,
+            &self.root,
+        );
+        let window = crate::main_window::build(crate::main_window::Inputs {
+            config,
+            folders,
+            notices,
+            profile,
+            clock: Arc::clone(&self.clock),
+            devices: runtime.devices(),
+            version: self.version.clone(),
+            exe: &self.exe,
+            root: &self.root,
+        });
+        app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
+        app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
+        window
+            .installed
+            .call("profile_changed", &serde_json::json!([]));
+        self.restart_on_exit = Arc::clone(&window.restart_on_exit);
+        self.main_window = Some(window);
+    }
+
     /// The screens' Rust backends (Python `install_defaults`), before any QML loads. Each one
     /// joins as J3 step 3 reaches it (`claude/plans/rust-port-j3-assembly.md` section 4).
     fn install_screens(
@@ -239,7 +296,7 @@ impl AppProgram {
         config: &Arc<Config>,
         notices: &Arc<dyn NoticeHub>,
         engine_address: usize,
-    ) {
+    ) -> Option<Arc<crate::profile_host::ProfileHost>> {
         // What's New: its model reads the last-run version, so it is made before the Update
         // window's model records the running one (01 S121).
         if !crate::program_screens::install_whats_new(
@@ -425,7 +482,7 @@ impl AppProgram {
         // WIRE-6: Calibration + OSC Server + Feedback (OSC discovery's part joins the runtime)
         crate::screen_ports::install(runtime, config, notices, self.test_mode());
         let (Some(engine), Some(files)) = (runtime.engine(), runtime.osc_files()) else {
-            return;
+            return profile;
         };
         let files: Arc<dyn OscFilesOwner> = Arc::clone(files) as Arc<dyn OscFilesOwner>;
         let manager = engine.osc_manager();
@@ -450,6 +507,7 @@ impl AppProgram {
             "TODO (TMP-80): screens without a backend installed yet: {}",
             NOT_INSTALLED.join(", ")
         );
+        profile
     }
 
     /// WIRE-4: Reset Devices + Drivers + HidHide + Update (`tool_hosts`); in test mode over fakes
@@ -665,6 +723,7 @@ impl Program for AppProgram {
         }));
         // The notice hub (J1-B): Qt's main thread delivers the queued notices.
         let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::new(QtMainThread)));
+        self.notices = Some(Arc::clone(&notices));
         let runtime = self.build_runtime(&config, &notices)?;
         self.history = runtime.history().map(|h| Arc::clone(&h.history));
         if self.test_mode() {
@@ -690,11 +749,16 @@ impl Program for AppProgram {
                 &mut errors,
             );
         } else {
-            self.install_screens(&runtime, &config, &notices, engine);
+            let profile = self.install_screens(&runtime, &config, &notices, engine);
+            self.install_main_window(engine, &config, &runtime, profile);
             let roots = app_shim::engine_load(
                 engine,
                 &self.root.join(MAIN_QML).display().to_string(),
                 &mut errors,
+            );
+            self.main_window_address.store(
+                app_shim::engine_root_window(engine),
+                std::sync::atomic::Ordering::SeqCst,
             );
             if roots <= 0 {
                 let keep = std::env::var(KEEP_RUNNING_ENV).is_ok_and(|v| v == "1");
@@ -773,6 +837,11 @@ impl Program for AppProgram {
 
     fn shutdown_cleanup(&mut self) {
         crate::search_health::stop(); // WIRE-2
+        // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
+        // main window's notice links go before the hub closes.
+        if let Some(window) = self.main_window.take() {
+            window.profile.quit();
+        }
         if let Some(runtime) = self.runtime.take() {
             runtime.shutdown(super::THREADS_LIMIT);
         }
@@ -806,7 +875,8 @@ impl Program for AppProgram {
     }
 
     fn restart_requested(&mut self, _app: &mut App) -> bool {
-        false
+        self.restart_on_exit
+            .load(std::sync::atomic::Ordering::SeqCst)
     }
 
     fn restart_command(&mut self) -> RestartCommand {

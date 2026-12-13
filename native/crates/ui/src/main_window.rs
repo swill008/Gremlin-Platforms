@@ -36,6 +36,7 @@
 
 pub mod backend;
 pub mod device;
+pub mod hosts; // MAIN-HOSTS (J3): the installed facts and the Backend's link
 pub mod ui_state;
 
 /// What Python raises: the exception class name and `str(exc)`. The rules return it where

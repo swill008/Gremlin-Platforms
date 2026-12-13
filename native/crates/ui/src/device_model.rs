@@ -137,10 +137,15 @@ use cxx_qt_lib::{
     QByteArray, QHash, QHashPair_i32_QByteArray, QList, QModelIndex, QString, QVariant,
 };
 
-use crate::device_models_python::{report, DeviceFactsPy};
 use crate::input_identifier_model::encode_fields;
 use crate::main_window::device::{Cell, DeviceRules, Emit};
+use crate::main_window::hosts::facts;
 use crate::main_window::PyError;
+
+/// Reports an error as the program reports one (the installed facts).
+fn report(error: &PyError) {
+    facts().report(error);
+}
 
 /// Rust state behind `Device`.
 #[derive(Default)]
@@ -215,7 +220,7 @@ impl qobject::Device {
         if self.rules().is_none_or(|r| r.guid_is_current(&guid)) {
             return;
         }
-        self.reset_with(|rules| rules.set_guid(&DeviceFactsPy, &guid));
+        self.reset_with(|rules| rules.set_guid(facts().device(), &guid));
     }
 
     fn row_count(&self, _parent: &QModelIndex) -> i32 {
@@ -226,7 +231,7 @@ impl qobject::Device {
         let Some(rules) = self.rules() else {
             return QVariant::default();
         };
-        match rules.data(&DeviceFactsPy, i64::from(index.row()), role) {
+        match rules.data(facts().device(), i64::from(index.row()), role) {
             Ok(Cell::Text(t)) => QVariant::from(&QString::from(t.as_str())),
             Ok(Cell::Int(n)) => QVariant::from(&(n as i32)),
             Err(e) => {
@@ -248,7 +253,7 @@ impl qobject::Device {
         // `_device_list_changed`: the device asked for comes back.
         let wanted = self.rules().is_some_and(DeviceRules::wants_device);
         if wanted {
-            self.reset_with(|rules| rules.device_list_changed(&DeviceFactsPy));
+            self.reset_with(|rules| rules.device_list_changed(facts().device()));
         }
     }
 
@@ -340,6 +345,7 @@ pub fn deliver(kind: i32, index: i32) {
     qobject::device_deliver(kind, index);
 }
 
+// TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
 /// `inputIdentifier(index)` of the model at `address`: the identifier's address (0 for none).
 pub fn identifier_address(address: usize, index: i32) -> usize {
     qobject::device_identifier(address, index)

@@ -78,8 +78,8 @@ use cxx_qt_lib::{QString, QStringList};
 use gremlin_core::event::InputType;
 use gremlin_core::references::IdKey;
 
-use crate::input_identifier_python as facts;
 use crate::main_window::device::{type_from_text, InputIdentifier as Rules};
+use crate::main_window::hosts::facts;
 
 /// Rust state behind `InputIdentifier`.
 #[derive(Default)]
@@ -139,13 +139,13 @@ pub fn decode_fields(parts: &[String]) -> Option<Rules> {
 
 impl qobject::InputIdentifier {
     fn get_label(&self) -> QString {
-        match self.rust().rules.label(&facts::Facts) {
+        match self.rust().rules.label(facts().identifier()) {
             Ok(text) => QString::from(text.as_str()),
             Err(e) => {
                 // What PySide did for a Python property getter that raised: the exception
                 // went to `sys.excepthook` (the traceback), Qt got a warning, QML's binding got the exception
                 // as a JavaScript error, and a read from Python gave an empty text.
-                facts::print_error(&e);
+                facts().report(&e);
                 qobject::identifier_raise(
                     self,
                     &QString::from("label"),
@@ -163,14 +163,14 @@ impl qobject::InputIdentifier {
     fn get_linear_index(&self) -> i32 {
         self.rust()
             .rules
-            .linear_index(&facts::Facts)
+            .linear_index(facts().identifier())
             .ok()
             .and_then(|i| i32::try_from(i).ok())
             .unwrap_or(-1)
     }
 
     fn get_linear_index_error(&self) -> QString {
-        match self.rust().rules.linear_index(&facts::Facts) {
+        match self.rust().rules.linear_index(facts().identifier()) {
             Ok(_) => QString::default(),
             Err(e) => QString::from(format!("{}\n{}", e.class, e.message).as_str()),
         }
@@ -205,6 +205,7 @@ pub fn names_changed() {
     qobject::identifiers_names_changed();
 }
 
+// TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
 /// `deleteLater` on the QObject at `address` (the object must still exist).
 pub fn delete_object_later(address: usize) {
     qobject::delete_later(address);

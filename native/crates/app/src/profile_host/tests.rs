@@ -407,7 +407,9 @@ fn step(world: &World, op: &[Value]) -> Value {
         }
         "restore" => {
             let where_ = text_of(full(world, &arg(1)).as_ref()).unwrap_or_default();
-            json!(match host.restore_recovery(&where_) {
+            let outcome = host.read_recovery(&where_);
+            host.adopt_restored();
+            json!(match outcome {
                 RestoreOutcome::Refused => "refused",
                 RestoreOutcome::Unreadable => "unreadable",
                 RestoreOutcome::Restored => "restored",

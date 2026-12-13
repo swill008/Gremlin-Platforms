@@ -121,12 +121,7 @@ pub(crate) fn install_whats_new(
 /// follows its `activityChanged`.
 static BACKEND_OWNER: AtomicUsize = AtomicUsize::new(0);
 
-/// The main window's `Backend` was made at `address`.
-// TEMP (TMP-313): removed at J3 (MAIN-HOSTS' backend install calls it)
-#[allow(
-    dead_code,
-    reason = "the main window's backend install calls it (TMP-313)"
-)]
+/// The main window's `Backend` was made at `address` (`main_window::build` calls it).
 pub(crate) fn set_backend_owner(address: usize) {
     BACKEND_OWNER.store(address, Ordering::SeqCst);
 }

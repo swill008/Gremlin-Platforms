@@ -278,11 +278,23 @@ pub(crate) fn program_recorder(history: &Arc<History>) -> Arc<dyn ProfileHistory
     Arc::new(HistoryRecorder::new(Arc::clone(history), internal))
 }
 
+/// `global/internal/recent-profiles`: the Recent list (paths, newest first).
+fn recent_profiles(config: &Config) -> Vec<String> {
+    match config.value("global", "internal", "recent-profiles") {
+        Ok(gremlin_core::config::Value::Json(Value::Array(items))) => items
+            .iter()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
 /// The program's open profile over the profiles folder: its saves are kept by History
 /// (`record`) and found again by the index.
 pub(crate) fn program_profile(
     env: Arc<dyn ProfileEnv>,
     record: Arc<dyn ProfileHistory>,
+    config: &Config,
     notices: &Arc<dyn NoticeHub>,
     folders: &DataFolders,
     clock: &Arc<dyn Clock>,
@@ -301,7 +313,7 @@ pub(crate) fn program_profile(
         record,
         Arc::new(AppProfileFiles::new(
             folders.profiles_dir(),
-            Vec::new(),
+            recent_profiles(config),
             Arc::clone(clock),
         )),
         Arc::clone(notices),
@@ -451,6 +463,7 @@ pub(crate) fn install_program(
     let profile = program_profile(
         env,
         program_recorder(&history.history),
+        config,
         notices,
         folders,
         clock,
