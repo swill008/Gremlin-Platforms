@@ -76,6 +76,7 @@ impl World {
             &self.notices,
             Some(&self.folders),
             &self.clock,
+            &search_health::ProfileOwnersSlot::default(),
         )
         .expect("the open profile");
         let history = self.runtime.history().expect("History");
@@ -126,6 +127,7 @@ fn history_the_library_and_the_pack_window_are_installed() {
         &w.notices,
         Some(&w.folders),
         &w.clock,
+        &search_health::ProfileOwnersSlot::default(),
     )
     .expect("the open profile");
     install_device_map_pairing(&w.runtime, &profile, &library);
@@ -190,6 +192,7 @@ fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
         &w.notices,
         Some(&w.folders),
         &w.clock,
+        &search_health::ProfileOwnersSlot::default(),
     )
     .expect("the open profile");
     // The shipped database is read from the program's folder (the repository root here).
@@ -386,6 +389,7 @@ fn every_device_map_host_is_installed_by_the_programs_start_wiring() {
         &w.notices,
         Some(&w.folders),
         &w.clock,
+        &search_health::ProfileOwnersSlot::default(),
     )
     .expect("the open profile");
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");

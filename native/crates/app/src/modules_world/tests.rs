@@ -35,6 +35,7 @@ fn parts(tag: &str) -> Parts {
         &w.notices,
         Some(&w.folders),
         &w.clock,
+        &search_health::ProfileOwnersSlot::default(),
     )
     .expect("the open profile");
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");

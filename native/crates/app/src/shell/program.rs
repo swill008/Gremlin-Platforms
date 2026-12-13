@@ -466,13 +466,16 @@ impl AppProgram {
                 ),
             ));
         }
-        // WIRE-2: Search + Health (the program's one ProfileHost, TMP-90, is made here)
+        // WIRE-2: Search + Health (the program's one ProfileHost is made here). Its env asks
+        // the Logical Device's, OSC's and the device names' owners, set below once built.
+        let profile_owners = crate::search_health::ProfileOwnersSlot::default();
         let profile = crate::search_health::install_program(
             runtime,
             config,
             notices,
             self.folders.as_deref(),
             &self.clock,
+            &profile_owners,
         );
         // The settings' trace, titles and History (`config.use`).
         crate::program_screens::install_config_hooks(runtime, config);
@@ -516,6 +519,7 @@ impl AppProgram {
                 runtime, config, notices, profile, &self.root,
             );
             if let Some(names) = &names {
+                profile_owners.set_aliases(Arc::clone(&names.aliases));
                 crate::main_facts::set_aliases(Arc::clone(&names.aliases));
                 // `DeviceNames` (Device Mapping Editor): the shown name over the same owner.
                 gremlin_ui::device_names_model::set_source(Arc::new(AliasNames(Arc::clone(
@@ -524,6 +528,9 @@ impl AppProgram {
             }
             // The Logical Device's and OSC's rows and the key tables, one for the program.
             let owners = crate::program_screens::install_owners(runtime, notices, profile);
+            if let Some(owners) = &owners {
+                profile_owners.set_owners(Arc::clone(owners));
+            }
             sensitivity_names = names.as_ref().map(|names| Arc::clone(&names.inputs));
             if let (Some(owners), Some(engine)) = (&owners, runtime.engine()) {
                 // `OscDeviceManagementModel` / `OscBulkCapture`: the program's OSC rows and Listen.
