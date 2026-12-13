@@ -56,7 +56,7 @@ const ERROR_SRC: &str = include_str!("stubs/error.py");
 
 pub use io::{Control, ControlValue, NullIo, NullOsc, OscArg, OscOutput, ScriptIo};
 pub use macros::{MacroDescription, MacroRepeat, MacroStep, StepValue};
-pub use services::{NullApp, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
+pub use services::{NullApp, NullKeyLayout, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
 pub use variables::{InputKind, ScriptValue};
 
 /// Resets `sys.path` to the standard library plus the host's folders. Run once after start-up.

@@ -12,7 +12,6 @@ use gremlin_core::modules::{guid_key, GateSources};
 use gremlin_core::owners::Doc;
 use gremlin_core::references::{self as refs, IdKey};
 use gremlin_core::usages::{children_of, input_id_of};
-use gremlin_core::wiring::LogicalValues;
 use gremlin_ui::backends::calibration::{CalibrationFeed, JoystickEvent};
 
 use super::*;
@@ -101,38 +100,21 @@ impl Engine {
         self.vjoy.ids().into_iter().map(i64::from).collect()
     }
 
-    /// `LogicalDevice().to_dict()["controls"]`: the controls of the Logical Device's layout
-    /// as the module file has it (none when there is no readable file).
-    // TEMP (TMP-140): removed at J3 (when the Logical Device's rows owner, `LogicalDeviceRows`,
-    // is built in the program: then its `controls()` gives the controls in memory, unsaved
-    // ones included, and this file read goes)
+    /// Hands the engine the Logical Device's rows (once): the controls Feedback lists.
+    pub(crate) fn set_logical_rows(
+        &self,
+        rows: Arc<gremlin_core::logical_device::LogicalDeviceRows>,
+    ) {
+        let _ = self.logical_rows.set(rows);
+    }
+
+    /// `LogicalDevice().to_dict()["controls"]`: the controls in memory, unsaved ones included
+    /// (none until the program's owners stand).
     pub(crate) fn logical_controls(&self) -> Vec<Doc> {
-        let path: PathBuf = LOGICAL_DEVICE_FILE
-            .iter()
-            .fold(self.user_folder.clone(), |p, part| p.join(part));
-        if !gremlin_core::module_file_io::damage_reason(&path).is_empty() {
-            return Vec::new();
-        }
-        let Ok(text) = fs::read_to_string(&path) else {
-            return Vec::new();
-        };
-        let Ok(file) = ModuleFile::read(&text) else {
-            return Vec::new();
-        };
-        let Some(layout) = file.doc.get("logical-device") else {
-            return Vec::new();
-        };
-        let ids: gremlin_core::osc_rows::IdSource =
-            Arc::new(|| crate::osc_files_env::uuid4_hex().unwrap_or_default());
-        let mut rows = gremlin_core::logical_rows::LogicalRows::new(ids, LogicalValues::default());
-        rows.load_dict(layout, false);
-        match rows.to_dict().get("controls") {
-            Some(Value::Array(items)) => items
-                .iter()
-                .filter_map(|control| control.as_object().cloned())
-                .collect(),
-            _ => Vec::new(),
-        }
+        self.logical_rows
+            .get()
+            .map(|rows| rows.controls())
+            .unwrap_or_default()
     }
 
     /// `action_state.stateful_actions(profile)` of the open profile: (action id,
@@ -260,23 +242,9 @@ mod tests {
     }
 
     #[test]
-    fn the_logical_devices_controls_are_read_from_its_file_and_none_without_one() {
+    fn the_logical_devices_controls_are_none_until_the_programs_owners_stand() {
+        // The rows' own tests (and `program_owners`) cover the controls once they are given.
         let (engine, dir) = engine("logical");
-        assert!(engine.logical_controls().is_empty());
-        let file = dir.join("modules").join("Logical Device");
-        fs::create_dir_all(&file).unwrap();
-        fs::write(
-            file.join("module.json"),
-            r#"{"logical-device": {"controls": [
-                {"uid": "abc", "type": "button", "id": 1, "label": "Fire", "user-label": "Trigger"}
-            ]}}"#,
-        )
-        .unwrap();
-        let controls = engine.logical_controls();
-        assert_eq!(controls.len(), 1, "{controls:?}");
-        assert_eq!(controls[0].get("uid"), Some(&json!("abc")));
-        // A damaged file gives none (and is left alone).
-        fs::write(file.join("module.json"), "{not json").unwrap();
         assert!(engine.logical_controls().is_empty());
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);

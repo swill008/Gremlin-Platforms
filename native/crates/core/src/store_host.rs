@@ -83,8 +83,30 @@ pub trait StoreEnv: Send + Sync {
     }
 }
 
+/// Who reads a replaced file again (`_reload_internal`: the Logical Device and OSC).
+type ReloadListener = Arc<dyn Fn(&Path) + Send + Sync>;
+
+/// The listeners of `_reload_internal`, in the order they were added (Python: the Logical
+/// Device first, then OSC); the env's own step runs before them.
+#[derive(Default)]
+struct Reloads {
+    listeners: Mutex<Vec<ReloadListener>>,
+}
+
+impl Reloads {
+    fn run(&self, env: &dyn StoreEnv, path: &Path) {
+        env.reload_internal(path);
+        // Copied out: a listener may add another or write a module file itself.
+        let listeners: Vec<ReloadListener> = lock(&self.listeners).clone();
+        for listener in listeners {
+            listener(path);
+        }
+    }
+}
+
 struct HostHooks {
     env: Arc<dyn StoreEnv>,
+    reloads: Arc<Reloads>,
 }
 
 impl ModuleStoreHooks for HostHooks {
@@ -127,7 +149,7 @@ impl ModuleStoreHooks for HostHooks {
     }
 
     fn reload_internal(&self, path: &Path) {
-        self.env.reload_internal(path);
+        self.reloads.run(self.env.as_ref(), path);
     }
 }
 
@@ -188,6 +210,7 @@ impl Drop for EditGuard<'_> {
 pub struct StoreHost {
     store: ModuleStore,
     env: Arc<dyn StoreEnv>,
+    reloads: Arc<Reloads>,
     folder: PathBuf,
     /// One edit at a time: begin, stage, commit, cancel, recover and the unused-picture
     /// clean-up run one after the other (Python ran them on the main thread). Readers of a
@@ -203,12 +226,15 @@ impl StoreHost {
         clock: Arc<dyn Clock>,
         env: Arc<dyn StoreEnv>,
     ) -> Self {
+        let reloads = Arc::new(Reloads::default());
         let hooks = Arc::new(HostHooks {
             env: Arc::clone(&env),
+            reloads: Arc::clone(&reloads),
         });
         Self {
             store: ModuleStore::with_history(history, clock, hooks),
             env,
+            reloads,
             folder,
             edits: EditLock::default(),
         }
@@ -275,8 +301,15 @@ impl StoreHost {
             .write(path, &data, Some(&text.replace("\r\n", "\n")))?;
         let who = if who.is_empty() { "Module files" } else { who };
         self.env.trace("SAVE", who, "write", path, "ok");
-        self.env.reload_internal(path);
+        self.reloads.run(self.env.as_ref(), path);
         Ok(())
+    }
+
+    /// Adds one reader of a replaced file (`_reload_internal`'s `_reload_logical_device` and
+    /// `_reload_osc`): it gets the path of every module file that was replaced as a whole
+    /// (Restore, Import, Undo, History Restore) and decides whether it is its own.
+    pub fn on_file_replaced(&self, listener: Arc<dyn Fn(&Path) + Send + Sync>) {
+        lock(&self.reloads.listeners).push(listener);
     }
 
     /// Runs `run` over the picture rules of the store, one edit at a time (a picture is
