@@ -488,6 +488,8 @@ fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging()
         r#"{"kind": "control.hardware", "device": "OSC", "direction": "source", "inputs": []}"#,
     )
     .unwrap();
+    // The device folder holds its id, as the store writes it (rules check MODULES-NO-ID).
+    std::fs::write(folder.join("device.json"), r#"{"id": "OSC"}"#).unwrap();
     let dest = w.dir.join("osc.gmap").display().to_string();
     let backend = RustPackBackend::new(Arc::clone(&library.pack_owners) as Arc<dyn PackOwners>);
     let (tx, rx) = std::sync::mpsc::channel();

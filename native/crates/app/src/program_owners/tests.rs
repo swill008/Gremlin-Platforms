@@ -300,5 +300,7 @@ fn what_the_start_up_read_of_a_module_file_warned_of_is_kept_to_be_told_once() {
         (Vec::new(), Vec::new()),
         "told once"
     );
+    // This world holds a damaged module file on purpose: its end-of-test rules check is left out.
+    world.engine().rules_off();
     world.finish();
 }
