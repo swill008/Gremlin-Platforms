@@ -41,9 +41,11 @@ Item {
     // The Sensitivity window splits the editor in two over one model (the
     // chosen point is the model's): the grid alone on its chart
     // (controlsShown false), and the curve-type row, the X / Y boxes and the
-    // Deadzone rows alone in its Advanced curve fold (gridRoomShown false).
+    // Deadzone rows alone above and under that chart (gridRoomShown false).
     property bool controlsShown: true
     property bool gridRoomShown: true
+    // False hides the live dot (the Sensitivity window draws its own two).
+    property bool liveDotShown: true
     // The grid square in the editor's own coordinates.
     readonly property rect gridRect: Qt.rect(
         _content.x + _visRow.x + _vis.x + _vis.border,
@@ -655,7 +657,7 @@ Item {
                 // is in use, a hollow grey ring when it is not.
                 Rectangle {
                     objectName: "responseCurveLiveDot"
-                    visible: _root.showGrid && !isNaN(_root._liveValue)
+                    visible: _root.showGrid && _root.liveDotShown && !isNaN(_root._liveValue)
                         && !isNaN(_root._liveOutput)
                     z: 1
                     // Hover hint (contract Round 5).
