@@ -220,6 +220,11 @@ Tracker refs in brackets.
 | The status while a Run is starting (06 S102) [D-06-INPUT-THREAD, 2026-11-19] | **Starting** (status bar, between **Stopped** and **Running**) | Loading, Initializing, Connecting, Please wait |
 | A change made to the profile while it runs (06 S104) [D-06-INPUT-THREAD, 2026-11-19] | "applies at the next Run" (the running profile is a copy taken when Run starts) | applies live, hot reload, restart needed |
 | Retired with Search's pickers (D-01-SEARCH-INDEX, 2026-10-12) | the kind buttons **Input** / **Output** / **Mode** / **Action type**, the groups (**Reads this input**, **Sends to this output** and the rest), the group row **Inherited from <mode>: …** (the row tag **Inherited from <mode>** is back from D-01-SEARCH-FINISH, above), **Press the input to find. Hold Esc to stop.**, the "Choose a …" prompts, **OSC target <name>** / **Mouse** picker entries, **‹ Previous** / **Next ›** in Search, "No uses found." are no longer on screen | (do not bring them back in Search) |
+| The Options section for the speech of every Text to Speech action (09 S181) [D-VOICE-SETTINGS, 2026-12-13] | **Voice Settings** (sidebar section after Actions; the pointer in Actions › Text to Speech reads "Voice settings are in Voice Settings.") | TTS settings, Speech options, Audio |
+| What makes the speech (09 S182) [D-VOICE-SETTINGS] | **Engine** (row in Voice Settings): **Windows voices**, **Piper**, **Kokoro**, **Microsoft online** | TTS backend, provider, synthesizer |
+| Hearing the chosen voice without a Run (09 S188) [D-VOICE-SETTINGS] | **Test voice** (button; reads **Stop** while speaking) | Preview, Sample, Speak test |
+| Getting or deleting a voice's files (09 S183-S185) [D-VOICE-SETTINGS] | **Download** (shows the size, e.g. "Download (63 MB)"), **Cancel** while it runs, **Remove**; a ready voice says **downloaded** | Install, Fetch, Get add-on, Uninstall |
+| An engine that sends text over the internet (09 S182, S190) [D-VOICE-SETTINGS] | **online** ("online: sends each phrase to Microsoft"); the others are **offline** | cloud, remote, web |
 
 ## Core terms
 
