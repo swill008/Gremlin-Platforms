@@ -985,7 +985,8 @@ impl Engine {
         Arc::clone(&self.xbox)
     }
 
-    /// `output.vjoy_modules()`: the vJoy output modules by vJoy number, read fresh.
+    /// `output.vjoy_modules()` as the modules themselves (the Xbox and Auto Mapping screens), read
+    /// fresh.
     #[cfg_attr(
         not(feature = "qt"),
         allow(
@@ -993,8 +994,8 @@ impl Engine {
             reason = "the screens installed by the Qt program (feature qt)"
         )
     )]
-    pub(crate) fn vjoy_modules(&self) -> Vec<(u32, gremlin_core::modules::Module)> {
-        self.output.vjoy_modules()
+    pub(crate) fn vjoy_module_objects(&self) -> Vec<(u32, gremlin_core::modules::Module)> {
+        self.output.vjoy_module_objects()
     }
 
     /// OSC's port manager (the OSC screens follow it, J3).

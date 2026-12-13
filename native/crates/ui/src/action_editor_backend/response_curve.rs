@@ -13,9 +13,8 @@
 //!   Bezier fit as a new lookup (Python's `is` tests);
 //! - the editors' snapshots live in the calls, by handle, and go with `dispose`.
 //!
-//! Not here: the detached editor (the Sensitivity window's private copy of the data, no
-//! binding; the Rust window uses the curve maths directly) and the input feed itself
-//! (`CurveWorld`).
+//! Not here: the input feed itself (`CurveWorld`). The detached editor (the Sensitivity
+//! window's private copy of the data) is `detached.rs`, over the same `fill` and `curve_state`.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -32,7 +31,8 @@ use gremlin_core::pyfloat::python_float;
 
 use crate::action_editor_host::{Handle, PyError};
 use crate::action_editors::curve::{Curve, Kind, Knot, P};
-use crate::action_editors::{Num, SlotError};
+use crate::action_editors::curve_json::{rc_num, rc_point, rc_point_json};
+use crate::action_editors::SlotError;
 
 use super::fields::set_property;
 use super::rest_world::action_of;
@@ -153,20 +153,8 @@ fn read_data(action: &Element) -> Result<(Curve, [f64; 4]), PyError> {
     Ok((curve, deadzone))
 }
 
-fn num_json(n: Num) -> Value {
-    if n.int {
-        json!(n.v as i64)
-    } else {
-        serde_json::Number::from_f64(n.v).map_or(Value::Null, Value::Number)
-    }
-}
-
-fn point_json(p: &P) -> Value {
-    json!([num_json(p.x), num_json(p.y)])
-}
-
 /// `_curve_state`: the curve as the editor reads it.
-fn curve_state(curve: &Curve, with_lookup: bool) -> Value {
+pub(super) fn curve_state(curve: &Curve, with_lookup: bool) -> Value {
     let mut out = Map::new();
     out.insert("kind".into(), json!(curve.kind.name()));
     out.insert("symmetric".into(), json!(curve.is_symmetric()));
@@ -176,9 +164,9 @@ fn curve_state(curve: &Curve, with_lookup: bool) -> Value {
             .iter()
             .map(|k| {
                 json!([
-                    point_json(&k.center),
-                    k.left.as_ref().map_or(Value::Null, point_json),
-                    k.right.as_ref().map_or(Value::Null, point_json),
+                    rc_point_json(&k.center),
+                    k.left.as_ref().map_or(Value::Null, rc_point_json),
+                    k.right.as_ref().map_or(Value::Null, rc_point_json),
                 ])
             })
             .collect();
@@ -193,41 +181,23 @@ fn curve_state(curve: &Curve, with_lookup: bool) -> Value {
             }
         }
     } else {
-        let points: Vec<Value> = curve.points.iter().map(point_json).collect();
+        let points: Vec<Value> = curve.points.iter().map(rc_point_json).collect();
         out.insert("points".into(), Value::Array(points));
     }
     Value::Object(out)
 }
 
-/// `_num`: a coordinate from the editor (a NaN crosses as null).
-fn num_of(v: &Value) -> Num {
-    match v.as_i64() {
-        Some(i) if !v.is_f64() => Num {
-            v: i as f64,
-            int: true,
-        },
-        _ => Num::f(v.as_f64().unwrap_or(f64::NAN)),
-    }
-}
-
-fn point_of(v: &Value) -> Option<P> {
-    Some(P {
-        x: num_of(v.get(0)?),
-        y: num_of(v.get(1)?),
-    })
-}
-
 /// What `_fill` made: the curve (also when the fit raised), whether the lookup was rebuilt,
 /// and the error.
-struct Filled {
-    curve: Curve,
-    fits: bool,
-    error: Option<PyError>,
+pub(super) struct Filled {
+    pub curve: Curve,
+    pub fits: bool,
+    pub error: Option<PyError>,
 }
 
 /// `_fill`: the editor's points into a curve of `kind`, as Python's own edits of it left it
 /// (the lookup rebuilt only when it can be).
-fn fill(kind: Kind, state: &Value) -> Filled {
+pub(super) fn fill(kind: Kind, state: &Value) -> Filled {
     let symmetric = state
         .get("symmetric")
         .is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)));
@@ -252,9 +222,9 @@ fn fill(kind: Kind, state: &Value) -> Filled {
             .iter()
             .filter_map(|k| {
                 Some(Knot {
-                    center: point_of(k.get(0)?)?,
-                    left: k.get(1).and_then(point_of),
-                    right: k.get(2).and_then(point_of),
+                    center: rc_point(k.get(0)?)?,
+                    left: k.get(1).and_then(rc_point),
+                    right: k.get(2).and_then(rc_point),
                 })
             })
             .collect();
@@ -277,7 +247,7 @@ fn fill(kind: Kind, state: &Value) -> Filled {
                 }
             }
         };
-        let points: Vec<P> = points.iter().filter_map(point_of).collect();
+        let points: Vec<P> = points.iter().filter_map(rc_point).collect();
         let mut curve = Curve::from_parts(kind, symmetric, points, Vec::new());
         let error = curve.fit().err().map(slot);
         Filled {
@@ -420,7 +390,7 @@ impl ResponseCurveCalls {
                     return Err(py_error("IndexError", "list assignment index out of range"));
                 }
                 for (slot, v) in deadzone.iter_mut().zip(list) {
-                    *slot = num_of(v).v;
+                    *slot = rc_num(v).v;
                 }
             }
             // What the deadzone assignments did stays when the curve's step raises.

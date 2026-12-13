@@ -90,12 +90,16 @@ const QT_FILES: &[&str] = &[
     "src/screen_saver_model.rs",
     // J2-W8 (History window: Rust backend)
     "src/history_model.rs",
+    // H23B (Export / Import Device); J3 PACK-SENS: over the Rust backend `backends::device_pack`
+    "src/device_pack_model.rs",
     // QML-PROFILE (the Gremlin.Profile types of gremlin/ui/profile.py)
     "src/profile_qml_model.rs",
     // H24 part b (action editor models; ACT-HOSTS: on qt_base, the backend is Rust's)
     "src/action_editor_models.rs",
     // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties
     "src/window_trace_model.rs",
+    // H21 part b (Sensitivity window); J3 PACK-SENS: over `sensitivity_backend`
+    "src/sensitivity_model.rs",
 ];
 
 /// C++ files of those models.
@@ -150,6 +154,8 @@ const QT_CPP: &[&str] = &[
     "src/device_library_model.cpp",
     // H24 part b / ACT-HOSTS
     "src/action_editors.cpp",
+    // H21 part b; J3 PACK-SENS
+    "src/sensitivity_live.cpp",
     // J3 WIRE-PAGES: the four binding pages' models over the Rust backends
     "src/binding_pages.cpp",
     "src/keyboard_layout_model.cpp",
@@ -166,12 +172,8 @@ const PYEXT_FILES: &[&str] = &[
     // H22 (Home status cards, Configure Module's list)
     // H24 (binding pages)
     // H19 (Xbox page)
-    // H23B (Export / Import Device)
-    "src/device_pack_model.rs",
     // H15 (OSC Monitor, card line, Add window text)
     // H17 (vJoy Viewer)
-    // H21 part b (Sensitivity window)
-    "src/sensitivity_model.rs",
     // H25 (Tools)
     // H26 (window plumbing)
     "src/window_plumbing_python.rs",
@@ -185,8 +187,6 @@ const PYEXT_CPP: &[&str] = &[
     // H24
     // H19
     // H17
-    // H21 part b
-    "src/sensitivity_live.cpp",
     // H25 (WindowPlacement's screens and windows)
     // H26
     "src/window_plumbing.cpp",

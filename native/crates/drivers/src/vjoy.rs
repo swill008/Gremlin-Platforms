@@ -10,6 +10,7 @@
 
 use core::ffi::c_void;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use libloading::Library;
 
@@ -83,10 +84,19 @@ pub fn is_real_vjoy(path: &Path) -> bool {
         .is_some_and(|name| name.eq_ignore_ascii_case(DLL_NAME))
 }
 
-/// True when the real vJoy DLL is refused unless [`REAL_VJOY_ENV`] is "1": real mode is off
-/// (a test, test mode, a library) or this crate's own tests run (`core::real_mode`).
+/// Whether [`mark_test_run`] was called.
+static TEST_RUN: AtomicBool = AtomicBool::new(false);
+
+/// This process is a test run from now on: the real vJoy DLL is refused unless
+/// [`REAL_VJOY_ENV`] is "1". Called by test mode, other crates' tests and the harnesses.
+pub fn mark_test_run() {
+    TEST_RUN.store(true, Ordering::SeqCst);
+}
+
+/// True in a test run ([`mark_test_run`], this crate's tests, or real mode off: a test exe
+/// started directly has no `cfg(test)` here).
 pub fn is_test_run() -> bool {
-    cfg!(test) || gremlin_core::real_mode::refused()
+    TEST_RUN.load(Ordering::SeqCst) || cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 /// True when `path` may be loaded in a test run, given the value of [`REAL_VJOY_ENV`].

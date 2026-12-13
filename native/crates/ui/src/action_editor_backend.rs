@@ -46,6 +46,7 @@ use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod axis_pair;
 pub mod condition;
+pub mod detached;
 pub mod fields;
 pub mod macro_tag;
 pub mod map_to_keyboard;
@@ -197,6 +198,8 @@ pub struct RustEditorBackend {
     /// The properties `_to_xml` leaves out but Python's object kept, per action id
     /// (`fields` module docs).
     hidden: Mutex<HashMap<String, fields::Hidden>>,
+    /// The Sensitivity window's private Response Curve data, by editor handle ([`detached`]).
+    detached: Mutex<HashMap<Handle, detached::Detached>>,
     next: AtomicU64,
 }
 
@@ -370,6 +373,7 @@ impl RustEditorBackend {
             trees: Mutex::new(HashMap::new()),
             tags: Mutex::new(HashMap::new()),
             hidden: Mutex::new(HashMap::new()),
+            detached: Mutex::new(HashMap::new()),
             next: AtomicU64::new(1),
         };
         // The table-driven editors' own calls.
@@ -460,6 +464,7 @@ impl RustEditorBackend {
     /// The editor is gone (Python `_released`), unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
         let Some(record) = self.record(handle) else {
+            lock(&self.detached).remove(&handle);
             return;
         };
         let keep = self
@@ -846,7 +851,15 @@ impl RustEditorBackend {
                 }
                 Ok(Value::Null)
             }
-            // The program's notices.
+            other if NOTICE_CALLS.contains(&other) => self.notice_call(other, args),
+            other => Err(key_error(other)),
+        }
+    }
+
+    /// The calls that tell the program something (Python `_BASE_CALLS`' last block): none
+    /// reads an editor's record, so a detached editor makes them too ([`NOTICE_CALLS`]).
+    fn notice_call(&self, name: &str, args: &[Value]) -> Result<Value, PyError> {
+        match name {
             "actions_changed" => {
                 self.port.send(Notice::Plain(Topic::ActionsChanged));
                 Ok(json!(true))
@@ -882,8 +895,22 @@ impl RustEditorBackend {
     }
 }
 
+/// The names [`RustEditorBackend::notice_call`] answers.
+const NOTICE_CALLS: [&str; 7] = [
+    "actions_changed",
+    "note_edit",
+    "trace",
+    "trace_on",
+    "item_changed",
+    "program",
+    "later",
+];
+
 impl EditorBackend for RustEditorBackend {
     fn call(&self, handle: Handle, name: &str, args: Vec<Value>) -> Result<Value, PyError> {
+        if let Some(answer) = self.detached_call(handle, name, &args) {
+            return answer;
+        }
         let mut record = self
             .record(handle)
             .ok_or_else(|| key_error(&handle.to_string()))?;

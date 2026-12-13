@@ -221,8 +221,8 @@ pub mod trace_model;
 #[cfg(feature = "qt_base")]
 pub mod xbox_device_model;
 
-#[cfg(feature = "pyext")]
-pub mod device_pack_model; // H23B
+#[cfg(feature = "qt_base")]
+pub mod device_pack_model; // H23B; J3 PACK-SENS: no Python adapter inside
 
 // H15 (OSC Monitor, Home OSC card line, Add window text); J2-W2A: no Python adapter inside
 #[cfg(feature = "qt_base")]
@@ -269,8 +269,10 @@ pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
 #[cfg(feature = "qt_base")]
 pub mod osc_layout_model; // OSC page: the page's QObject
 
-// H21 part b (Sensitivity window)
-#[cfg(feature = "pyext")]
+// H21 part b (Sensitivity window); J3 PACK-SENS: the model builds with `qt_base`, over the
+// backend port (`sensitivity_backend`); only its Python adapter stays `pyext`.
+pub mod sensitivity_backend;
+#[cfg(feature = "qt_base")]
 pub mod sensitivity_model;
 #[cfg(feature = "pyext")]
 mod sensitivity_python;

@@ -298,3 +298,63 @@ fn the_icons_are_the_action_types_own() {
         assert_eq!(icon(tag), want.as_str().unwrap(), "{tag}");
     }
 }
+
+/// The detached Response Curve editor (the Sensitivity window's private data): every call
+/// of `testdata/detached.json` answers as today's Python did, and the data after it is the
+/// same (deadzone, curve points or knots, a Bezier curve's lookup).
+#[test]
+fn a_detached_response_curve_editor_answers_as_python() {
+    use crate::action_editors::curve_json::{rc_curve_of, rc_deadzone_of};
+    let expected: Value = serde_json::from_str(include_str!("testdata/detached.json")).unwrap();
+    let port = Arc::new(FakePort::new(None));
+    let world = Arc::new(FakeWorld {
+        port: Arc::clone(&port),
+        facts: expected["world"].clone(),
+        trace_on: Mutex::new(false),
+    });
+    let backend = RustEditorBackend::new(port.clone(), world.clone());
+    let mut calls = 0;
+    for scenario in expected["scenarios"].as_array().unwrap() {
+        let initial = &scenario["initial"];
+        let curve = rc_curve_of(initial).expect("the initial curve");
+        let handle = backend.open_detached(
+            scenario["id"].as_str().unwrap().to_owned(),
+            curve,
+            rc_deadzone_of(&initial["deadzone"]),
+        );
+        for (i, step) in scenario["steps"].as_array().unwrap().iter().enumerate() {
+            let name = step["name"].as_str().unwrap();
+            let what = format!("{} step {i} {name} {}", scenario["name"], step["args"]);
+            if name == "trace_on" {
+                *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
+            }
+            let got = backend.call(handle, name, step["args"].as_array().unwrap().clone());
+            match (&got, step.get("answer"), step.get("error")) {
+                (Ok(v), Some(want), None) => assert_eq!(v, want, "{what}"),
+                (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),
+                _ => panic!("{what}: got {got:?}, Python {step}"),
+            }
+            assert_eq!(json!(port.take()), step["log"], "{what}: log");
+            // The data the call left, as the window's backend reads it back.
+            let (curve, zone) = backend.detached_data(handle).unwrap();
+            let want = &step["data"];
+            assert_eq!(json!(zone), want["deadzone"], "{what}: deadzone");
+            let mut state = crate::action_editors::curve_json::rc_curve_json(&curve);
+            state.as_object_mut().unwrap().remove("fits");
+            if let (Some(lookup), Some(want)) = (curve.lookup(), want.get("lookup")) {
+                let got: Vec<Value> = lookup
+                    .iter()
+                    .map(|s| Value::Array(s.iter().map(|p| json!([p.0, p.1])).collect()))
+                    .collect();
+                assert_eq!(&Value::Array(got), want, "{what}: lookup");
+            }
+            for key in ["kind", "symmetric", "points", "knots"] {
+                assert_eq!(state.get(key), want.get(key), "{what}: {key}");
+            }
+            calls += 1;
+        }
+        backend.close_editor(handle);
+        assert!(backend.detached_data(handle).is_none());
+    }
+    assert!(calls > 80, "only {calls} calls compared");
+}

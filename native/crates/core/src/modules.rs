@@ -1957,9 +1957,9 @@ impl OutputModule {
         self.vjoy_claim(vjoy_id).allows(kind, id)
     }
 
-    /// The vJoy output modules, one per vJoy device, by vJoy number, read fresh
-    /// (`output.vjoy_modules`).
-    pub fn vjoy_modules(&self) -> Vec<(u32, Module)> {
+    /// The vJoy output modules themselves, one per vJoy device, by vJoy number, read fresh
+    /// (`output.vjoy_modules`; [`Self::vjoy_modules`] gives their names and claims).
+    pub fn vjoy_module_objects(&self) -> Vec<(u32, Module)> {
         self.refresh_claims();
         lock(&self.state)
             .vjoy_modules

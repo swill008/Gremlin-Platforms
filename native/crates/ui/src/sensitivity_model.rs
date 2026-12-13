@@ -5,8 +5,8 @@
 //! Moved from `gremlin/ui/sensitivity_window.py`; the rules are in
 //! [`crate::sensitivity_window`]. Every QML-facing name is kept.
 //!
-//! What stays in Python is behind one backend object (`gremlin.ui.rust_install.
-//! _SensitivityBackend`, [`crate::sensitivity_python`]): reading the axis back from the
+//! What the model does not own is behind one backend object ([`crate::sensitivity_backend`]; the
+//! program installs it, the hybrid's Python adapter is `crate::sensitivity_python`): reading the axis back from the
 //! profile, Save and Remove (the page's `applyEdit` step), the page model's slots (the row,
 //! the panes), the precision button's objects, the live input feed, the two timers and the
 //! Advanced curves' data. Python's side calls back into this object through its invokables
@@ -269,7 +269,7 @@ use gremlin_actions::math::{py_max, py_min};
 use serde_json::{json, Value};
 
 use crate::action_editor_models as editors_rs;
-use crate::sensitivity_python as python;
+use crate::sensitivity_backend as backend_port;
 use crate::sensitivity_window::{
     self as win, Advanced, AlsoRow, EditorEvent, Ev, Kind, PyError, Rules, Slot, Works,
 };
@@ -335,7 +335,7 @@ fn text(value: &str) -> QString {
 /// A backend call; a Python raise (or no backend) is logged as `<what> raised: ...` and reads
 /// as `None`.
 fn be(handle: u64, what: &str, name: &str, args: Vec<Value>) -> Option<Value> {
-    let backend = python::backend()?;
+    let backend = backend_port::backend()?;
     match backend.call(handle, name, args) {
         Ok(v) => Some(v),
         Err(e) => {
