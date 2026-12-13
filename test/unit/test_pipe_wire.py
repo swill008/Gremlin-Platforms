@@ -139,6 +139,12 @@ def test_golden_file_matches() -> None:
 # ---------------------------------------------------------------------------
 # Loopback helpers
 
+# Longest wait for a step that should succeed at once. A shared CI runner can
+# stall a thread for seconds (run 49170649859: a 3 s handshake timed out); a
+# generous bound costs nothing when nothing is wrong. Tests that expect a
+# timeout use their own short ones.
+WAIT_S = 20.0
+
 Pipe = tuple[str, Callable[..., w.Listener], list[w.Connection]]
 
 def _name() -> str:
@@ -150,7 +156,7 @@ class _Server:
     """Runs one accept (or raw accept) on a thread and keeps the outcome."""
 
     def __init__(self, listener: w.Listener, *, raw: bool = False,
-                 timeout: float | None = 3.0,
+                 timeout: float | None = WAIT_S,
                  expect_pid: int | None = None) -> None:
         self.stop = threading.Event()
         self.conn: w.Connection | None = None
@@ -169,7 +175,7 @@ class _Server:
         self.thread.start()
 
     def join(self) -> None:
-        self.thread.join(5.0)
+        self.thread.join(WAIT_S + 5.0)
         assert not self.thread.is_alive(), "accept did not return"
 
 
@@ -197,7 +203,7 @@ def _pair(name: str, make: Callable[..., w.Listener],
           ) -> tuple[w.Listener, w.Connection, w.Connection]:
     listener = make()
     server = _Server(listener)
-    client = w.connect(name, KEY, "control", timeout=3.0, expect_pid=expect_pid)
+    client = w.connect(name, KEY, "control", timeout=WAIT_S, expect_pid=expect_pid)
     server.join()
     assert server.error is None, server.error
     assert server.conn is not None
@@ -214,16 +220,16 @@ def test_round_trip(pipe: Pipe) -> None:
     assert srv.peer_pid == os.getpid()
     assert cli.peer_pid == os.getpid()
     cli.send({"cmd": "hello", "x": "é", "n": [1, 2]})
-    assert srv.recv(2.0) == {"cmd": "hello", "x": "é", "n": [1, 2]}
+    assert srv.recv(WAIT_S) == {"cmd": "hello", "x": "é", "n": [1, 2]}
     srv.send({"ok": True})
-    assert cli.recv(2.0) == {"ok": True}
+    assert cli.recv(WAIT_S) == {"ok": True}
 
 
 def test_full_name_accepted(pipe: Pipe) -> None:
     name, make, conns = pipe
     listener = make()
     server = _Server(listener)
-    cli = w.connect(w.PIPE_PREFIX + name, KEY, "control", timeout=3.0)
+    cli = w.connect(w.PIPE_PREFIX + name, KEY, "control", timeout=WAIT_S)
     server.join()
     conns += [cli, server.conn]
     assert server.error is None
@@ -233,7 +239,7 @@ def test_listener_serves_several_clients(pipe: Pipe) -> None:
     name, make, conns = pipe
     listener, _, _ = _pair(name, make, conns)
     server = _Server(listener)
-    cli = w.connect(name, KEY, "control", timeout=3.0)
+    cli = w.connect(name, KEY, "control", timeout=WAIT_S)
     server.join()
     conns += [cli, server.conn]
     assert server.error is None and server.conn is not None
@@ -243,7 +249,7 @@ def test_wrong_key_auth_failed(pipe: Pipe) -> None:
     name, make, conns = pipe
     server = _Server(make())
     with pytest.raises(w.PipeError) as e:
-        w.connect(name, b"x" * 32, "control", timeout=3.0)
+        w.connect(name, b"x" * 32, "control", timeout=WAIT_S)
     assert e.value.code == "auth_failed"
     server.join()
     assert isinstance(server.error, w.PipeError) and server.error.code == "auth_failed"
@@ -253,7 +259,7 @@ def test_wrong_link_auth_failed(pipe: Pipe) -> None:
     name, make, conns = pipe
     server = _Server(make())
     with pytest.raises(w.PipeError) as e:
-        w.connect(name, KEY, "helper", timeout=3.0)
+        w.connect(name, KEY, "helper", timeout=WAIT_S)
     assert e.value.code == "auth_failed"
     server.join()
     assert isinstance(server.error, w.PipeError) and server.error.code == "auth_failed"
@@ -264,10 +270,10 @@ def test_listener_usable_after_failed_handshake(pipe: Pipe) -> None:
     listener = make()
     server = _Server(listener)
     with pytest.raises(w.PipeError):
-        w.connect(name, b"y" * 32, "control", timeout=3.0)
+        w.connect(name, b"y" * 32, "control", timeout=WAIT_S)
     server.join()
     server = _Server(listener)
-    cli = w.connect(name, KEY, "control", timeout=3.0)
+    cli = w.connect(name, KEY, "control", timeout=WAIT_S)
     server.join()
     conns += [cli, server.conn]
     assert server.error is None
@@ -277,12 +283,12 @@ def test_version_mismatch_client_newer(pipe: Pipe) -> None:
     """A client speaking v2: the server answers version_mismatch with its v."""
     name, make, conns = pipe
     server = _Server(make())
-    raw = w._open_client(name, time.monotonic() + 3.0)
+    raw = w._open_client(name, time.monotonic() + WAIT_S)
     conns.append(raw)
-    hello = raw.recv(2.0)
+    hello = raw.recv(WAIT_S)
     assert hello["proto"] == "gremlin-pipe" and hello["v"] == 1
     raw.send({"v": 2, "nonce": CLIENT_NONCE, "mac": "00"})
-    answer = raw.recv(2.0)
+    answer = raw.recv(WAIT_S)
     assert answer == {"ok": False, "code": "version_mismatch",
                       "error": "pipe protocol 1 expected, got 2", "v": 1}
     server.join()
@@ -307,8 +313,8 @@ def test_version_mismatch_server_newer(pipe: Pipe) -> None:
     t = threading.Thread(target=fake_server, daemon=True)
     t.start()
     with pytest.raises(w.PipeError) as e:
-        w.connect(name, KEY, "control", timeout=3.0)
-    t.join(3.0)
+        w.connect(name, KEY, "control", timeout=WAIT_S)
+    t.join(WAIT_S)
     conns.append(holder["conn"])
     assert e.value.code == "version_mismatch"
 
@@ -320,12 +326,12 @@ def test_too_large_within_cap_keeps_connection(pipe: Pipe) -> None:
     sender = threading.Thread(target=cli.send, args=(big,), daemon=True)
     sender.start()
     with pytest.raises(w.PipeError) as e:
-        srv.recv(2.0, max_size=1024 * 1024)
+        srv.recv(WAIT_S, max_size=1024 * 1024)
     assert e.value.code == "too_large"
-    sender.join(3.0)
+    sender.join(WAIT_S)
     assert not sender.is_alive()
     cli.send({"after": 1})
-    assert srv.recv(2.0) == {"after": 1}
+    assert srv.recv(WAIT_S) == {"after": 1}
     assert not srv.closed
 
 
@@ -334,7 +340,7 @@ def test_over_hard_cap_closes(pipe: Pipe) -> None:
     _, srv, cli = _pair(name, make, conns)
     cli._write_raw(struct.pack(">I", w.FRAME_HARD_CAP + 1))
     with pytest.raises(w.PipeError) as e:
-        srv.recv(2.0)
+        srv.recv(WAIT_S)
     assert e.value.code == "too_large"
     assert srv.closed
     with pytest.raises(w.PipeError) as e:
@@ -349,7 +355,7 @@ def test_send_over_hard_cap_refused(pipe: Pipe) -> None:
         cli.send({"blob": "a" * w.FRAME_HARD_CAP})
     assert e.value.code == "too_large"
     cli.send({"still": "open"})
-    assert srv.recv(2.0) == {"still": "open"}
+    assert srv.recv(WAIT_S) == {"still": "open"}
 
 
 @pytest.mark.parametrize("body", [b"not json", b"[1,2]", b"\xff\xfe", b""])
@@ -358,10 +364,10 @@ def test_bad_frame_keeps_connection(pipe: Pipe, body: bytes) -> None:
     _, srv, cli = _pair(name, make, conns)
     cli._write_raw(struct.pack(">I", len(body)) + body)
     with pytest.raises(w.PipeError) as e:
-        srv.recv(2.0)
+        srv.recv(WAIT_S)
     assert e.value.code == "bad_frame"
     cli.send({"next": True})
-    assert srv.recv(2.0) == {"next": True}
+    assert srv.recv(WAIT_S) == {"next": True}
 
 
 def test_recv_timeout_keeps_connection(pipe: Pipe) -> None:
@@ -371,9 +377,9 @@ def test_recv_timeout_keeps_connection(pipe: Pipe) -> None:
     with pytest.raises(w.PipeError) as e:
         srv.recv(0.3)
     assert e.value.code == "timeout"
-    assert 0.25 <= time.monotonic() - t0 < 2.0
+    assert 0.25 <= time.monotonic() - t0 < WAIT_S
     cli.send({"late": 1})
-    assert srv.recv(2.0) == {"late": 1}
+    assert srv.recv(WAIT_S) == {"late": 1}
 
 
 def test_partial_frame_times_out_and_closes(
@@ -384,7 +390,7 @@ def test_partial_frame_times_out_and_closes(
     monkeypatch.setattr(w, "IO_TIMEOUT_S", 0.3)
     cli._write_raw(struct.pack(">I", 100) + b'{"a":')
     with pytest.raises(w.PipeError) as e:
-        srv.recv(2.0)
+        srv.recv(WAIT_S)
     assert e.value.code == "timeout"
     assert srv.closed
 
@@ -404,7 +410,7 @@ def test_close_from_other_thread_wakes_recv(pipe: Pipe) -> None:
     t.start()
     time.sleep(0.2)
     srv.close()
-    t.join(3.0)
+    t.join(WAIT_S)
     assert not t.is_alive()
     assert result.get("code") == "closed"
 
@@ -414,7 +420,7 @@ def test_peer_close_seen_as_closed(pipe: Pipe) -> None:
     _, srv, cli = _pair(name, make, conns)
     cli.close()
     with pytest.raises(w.PipeError) as e:
-        srv.recv(2.0)
+        srv.recv(WAIT_S)
     assert e.value.code == "closed"
 
 
@@ -431,7 +437,7 @@ def test_accept_returns_none_when_stop_set(pipe: Pipe) -> None:
     assert server.error is None and server.conn is None
     # Still usable afterwards.
     server = _Server(listener)
-    cli = w.connect(name, KEY, "control", timeout=3.0)
+    cli = w.connect(name, KEY, "control", timeout=WAIT_S)
     server.join()
     conns += [cli, server.conn]
     assert server.error is None
@@ -477,13 +483,13 @@ def test_accept_expect_pid_mismatch(pipe: Pipe) -> None:
     listener = make()
     server = _Server(listener, expect_pid=os.getpid() + 4)
     with pytest.raises(w.PipeError):
-        w.connect(name, KEY, "control", timeout=3.0)
+        w.connect(name, KEY, "control", timeout=WAIT_S)
     server.join()
     assert isinstance(server.error, w.PipeError)
     assert server.error.code == "wrong_process"
     # The listener still works, and the right pid passes.
     server = _Server(listener, expect_pid=os.getpid())
-    cli = w.connect(name, KEY, "control", timeout=3.0)
+    cli = w.connect(name, KEY, "control", timeout=WAIT_S)
     server.join()
     conns += [cli, server.conn]
     assert server.error is None
@@ -493,7 +499,7 @@ def test_connect_expect_pid_mismatch(pipe: Pipe) -> None:
     name, make, conns = pipe
     server = _Server(make())
     with pytest.raises(w.PipeError) as e:
-        w.connect(name, KEY, "control", timeout=3.0, expect_pid=os.getpid() + 4)
+        w.connect(name, KEY, "control", timeout=WAIT_S, expect_pid=os.getpid() + 4)
     assert e.value.code == "wrong_process"
     server.join()
     if server.conn is not None:
@@ -651,7 +657,7 @@ def test_send_nan_or_infinity_refused_and_connection_stays_usable(
         cli.send({"axis": value})
     assert e.value.code == "bad_frame"
     cli.send({"still": "open"})
-    assert srv.recv(2.0) == {"still": "open"}
+    assert srv.recv(WAIT_S) == {"still": "open"}
 
 
 @pytest.mark.parametrize("text", [b'{"a":NaN}', b'{"a":Infinity}', b'{"a":-Infinity}'])
@@ -662,7 +668,7 @@ def test_received_nan_or_infinity_text_refused_as_bad_frame(
     _, srv, cli = _pair(name, make, conns)
     cli._write_raw(struct.pack(">I", len(text)) + text)
     with pytest.raises(w.PipeError) as e:
-        srv.recv(2.0)
+        srv.recv(WAIT_S)
     assert e.value.code == "bad_frame"
     cli.send({"next": True})
-    assert srv.recv(2.0) == {"next": True}
+    assert srv.recv(WAIT_S) == {"next": True}

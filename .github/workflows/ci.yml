@@ -107,6 +107,19 @@ jobs:
         with:
           workspaces: native
 
+      # Qt 6.11.2 for test/qml/test_qml_pieces.py (it wants C:\Qt\6.11.2\msvc2022_64).
+      # The same cache key as the rust and package jobs, so a hit is quick.
+      - name: Cache Qt
+        id: qt-cache
+        uses: actions/cache@v4
+        with:
+          path: C:/Qt/6.11.2
+          key: qt-6.11.2-msvc2022_64-v3
+
+      - name: Get Qt
+        if: steps.qt-cache.outputs.cache-hit != 'true'
+        run: python tools/qt_fetch.py --version 6.11.2 --out C:/Qt
+
       - name: Install the baseline's pyright and ruff versions
         run: poetry run python -m pip install $(poetry run python tools/pyright_baseline.py --pins)
 
@@ -130,6 +143,11 @@ jobs:
           # "poetry run" made an empty environment and no test ran.
           py="$(poetry env info --executable)"
           "$py" -c "import pytest" || exit 1
+          # rustup keeps the installed toolchain under the user profile
+          # (~/.rustup); with the temp profile below, cargo found "no default"
+          # (run 49170649859, test_native_licences.py). Pin both homes now.
+          export RUSTUP_HOME="${RUSTUP_HOME:-$USERPROFILE\\.rustup}"
+          export CARGO_HOME="${CARGO_HOME:-$USERPROFILE\\.cargo}"
           home="$RUNNER_TEMP/home"
           mkdir -p "$home"
           export USERPROFILE="$(cygpath -w "$home")"
