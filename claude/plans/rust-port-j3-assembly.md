@@ -232,3 +232,18 @@ Same worktree, rules and checks as section 11. New helper scripts in the scratch
 - Merging rust-port: `response_curve.rs` took rust-port's int-zero helpers (`with_kept_ints`) over PACK-SENS' version of the file; `num_of`/`point_of` are gone in favour of `curve_json::rc_num` (same code). The merge of packsens had silently dropped `output_devices::install` from `install_main_window`; restored.
 - Python: no program edits made. Python test files changed: `test/parity_ui/test_screen_saver_window.py` (theirs from ssmlist), `test/unit/test_real_mode_guard.py`.
 - Open TMP rows I touched: closed 401, 450, 500; TMP-319 and TMP-83 stay open (their text is current).
+
+## 13. Handover from J3-OWN2 (Sonnet) (2026-12-12, ~23:40; branch `fu21-j3`)
+
+Same worktree, rules and checks as sections 11 and 12; `j3_checks.sh` plus `cargo clippy -p gremlin_ui --features qt --all-targets --locked -- -D warnings` (the pyext build) is the check round now. Last round: clippy plain, qt and ui qt clean, 440 tests, four guard pytests green (the profile_host golden flake is fixed by fu21-phflake, merged).
+
+### Done
+
+DME-HOST's J3 list (`hardware_world.rs`, `program_screens::install_hardware`, shim `pictures_location` and `clipboard_changed_connect`, Home's cards' photos, TMP-319 part, DMEHOST-LABEL-PROFILE closed). Merged: fu21-sensef (TMP-550 closed; its difference row is D105), fu21-wireact (editors installed in the Library block, `editor_install::close()` first in `close_owners`; TMP-660 closed; the returned port is kept as `_profile_qml_port` for TMP-83), fu21-wirescripts and fu21-scriptsfin (Scripts installed after the layout pages; TMP-670, TMP-671 closed; row D106), fu21-wiretitle (title bars started in `build_app`, TITLE-WIRE closed), fu21-speechavail, fu21-phflake. Fixes: pyext `change_entry`, the duplicate `leave_text_install` symbol (`main_thread_qt::install_leave_text_on`), TMP-651 (two dead-code allows in the pyext bridge). Smoke: starts, exit 0, no ERROR but the TMP-83 TODO lines; no editor or Sensitivity window was opened.
+
+### Not done
+
+1. TMP-316 names (queue item 2): `device_names::program()` into the main window's device facts. `main_window.rs` `NoFacts` (TMP-83) still answers `input_label`, `load_mapping`, `mapped_input_label`, `input_description`, `shown_name`, `osc_label`, `device_info` with "not built"; the Hardware page's names and `binding_summary::InputName` are not passed either. TMP-316 stays open.
+2. Item 7 (key layout in test mode): DECIDED by the user 2026-12-12 (D-J3-TEST-KEY-LAYOUT): keep this PC's layout in test mode for now, re-check at the J3 gate. Nothing was changed.
+3. Title bars off-screen are not smoked (nothing is written off-screen).
+4. The main window's `Gremlin.Profile` port (TMP-83) is not installed.
