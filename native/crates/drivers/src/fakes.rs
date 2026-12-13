@@ -675,7 +675,7 @@ mod tests {
             .iter()
             .filter_map(|e| match e {
                 DriverEvent::Input(d) => Some((d.input_type, d.input_index, d.value)),
-                DriverEvent::DeviceChange(..) => None,
+                DriverEvent::DeviceChange(..) | DriverEvent::Wake => None,
             })
             .collect();
         assert_eq!(

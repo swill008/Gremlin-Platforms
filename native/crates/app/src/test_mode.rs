@@ -31,7 +31,7 @@ use gremlin_core::threads::{self, ThreadHandle};
 use gremlin_core::wiring::{ActionFactory, InputState, InputStateTable, LogicalDevice, Wiring};
 use gremlin_drivers::abi::{DeviceSummary, Guid, JoystickInputData};
 use gremlin_drivers::events::{
-    event_queue, DriverEvent, EventReceiver, INPUT_AXIS, INPUT_BUTTON, INPUT_HAT,
+    event_queue, DriverEvent, EventQueue, EventReceiver, INPUT_AXIS, INPUT_BUTTON, INPUT_HAT,
 };
 use gremlin_drivers::fakes::HATS;
 use gremlin_drivers::hat::HatDirection as DriverHat;
@@ -85,11 +85,13 @@ const MODULES_FOLDER: &str = "modules";
 /// changes the mode again refreshes again).
 const MODE_REFRESH_ROUNDS: usize = 8;
 
-/// The longest the pump thread idles before it looks at the driver queue again (it is
-/// woken at once by each input).
+/// The longest the pump thread waits on the driver queue before a pass with nothing new (its
+/// wait ends at once when the driver queues an event or the engine wakes it, PUMP-WAKE).
 const PUMP_IDLE: Duration = Duration::from_millis(100);
 /// How often a call waiting for the pump looks again, in case a wake-up was missed.
 const PUMP_POLL: Duration = Duration::from_millis(25);
+/// The longest shutdown waits for the pump thread to end.
+const PUMP_STOP_WAIT: Duration = Duration::from_secs(2);
 /// The longest a gap between two presses of a key still counts as the key held down
 /// (Python `event_handler.REPEAT_GAP_S`).
 const REPEAT_GAP: Duration = Duration::from_millis(1200);
@@ -489,7 +491,8 @@ pub struct Engine {
     watch: Arc<gremlin_core::trace_watch::Watch>,
     /// The tracer the input path writes to: the program's own (a test may use its own).
     tracer: Mutex<gremlin_core::trace::Tracer>,
-    receiver: Mutex<EventReceiver>,
+    /// The driver queue's receiving end; the pump thread waits on it (PUMP-WAKE).
+    receiver: Arc<Mutex<EventReceiver>>,
     /// The input modules: claim check and calibration before the wiring.
     modules: InputModules,
     /// What the module layer reads of the devices, the settings and the open profile.
@@ -551,7 +554,9 @@ pub struct Engine {
     /// The pump thread: the inputs queued, and the count it has handed on (13 S36).
     pump_requested: AtomicU64,
     pump_done: AtomicU64,
-    pump_wake: Arc<Signal>,
+    /// The engine's own sending end of the driver queue: wakes the pump thread's wait
+    /// ([`Engine::wake_pump`]) and keeps the queue open after the source stops.
+    pump_wake: EventQueue,
     pump_stop: Arc<AtomicBool>,
     pump_done_signal: Signal,
     pump_thread: Mutex<Option<ThreadHandle>>,
@@ -655,6 +660,7 @@ impl Engine {
         } = drivers;
         let input = InputThread::new(Arc::clone(&clock));
         let (queue, receiver) = event_queue(QUEUE_CAPACITY);
+        let pump_wake = queue.clone();
         source.start(queue).map_err(|e| e.to_string())?;
         let vjoy_out = VJoyOut::new(Arc::clone(&vjoy));
         let modules_folder = user_folder.join(MODULES_FOLDER);
@@ -673,8 +679,8 @@ impl Engine {
         });
         let sources = ModuleSources::new(source.devices(), Arc::clone(&config));
         let told = Arc::new(Told::default());
-        let pump_wake = Arc::new(Signal::new());
-        told.set_turn(Arc::clone(&pump_wake));
+        let turn_wake = pump_wake.clone();
+        told.set_turn(Arc::new(move || turn_wake.wake()));
         output.set_notice_sink(told.sink());
         let modules = InputModules::new();
         let labeler_sources = sources.clone();
@@ -850,7 +856,7 @@ impl Engine {
             source,
             watch,
             tracer: Mutex::new(gremlin_core::trace::global().clone()),
-            receiver: Mutex::new(receiver),
+            receiver: Arc::new(Mutex::new(receiver)),
             modules,
             sources,
             told,
@@ -1109,11 +1115,7 @@ impl Engine {
         self.hook_queue.close();
         self.source.stop();
         self.watch.stop();
-        self.pump_stop.store(true, Ordering::SeqCst);
-        self.pump_wake.set();
-        if let Some(pump) = lock(&self.pump_thread).take() {
-            pump.wait(Duration::from_secs(2));
-        }
+        self.stop_pump();
         let _ = self.input.stop(Duration::from_secs(2));
     }
 
@@ -1799,40 +1801,65 @@ impl Engine {
 
     /// The pump thread (the callback path of `dill`): hands what the driver queued to the
     /// input thread, in order, while the control call that sent it waits (13 S36).
+    ///
+    /// It waits on the driver queue itself, so each event dill queues wakes it at once, as
+    /// Python handles each dill callback when it comes (`event_handler.py`, PUMP-WAKE); dill's
+    /// thread still only enqueues. The engine's own wakes ([`Engine::wake_pump`]) go through
+    /// the same queue. The wait is bounded by [`PUMP_IDLE`].
     fn start_pump(&self) -> Result<(), String> {
         let weak = self.me.clone();
-        let wake = Arc::clone(&self.pump_wake);
-        let (stop_flag, stop_wake) = (Arc::clone(&self.pump_stop), Arc::clone(&self.pump_wake));
+        let receiver = Arc::clone(&self.receiver);
+        let (stop_flag, stop_wake) = (Arc::clone(&self.pump_stop), self.pump_wake.clone());
         let handle = threads::start(
             "test driver pump",
-            move || loop {
-                let Some(engine) = weak.upgrade() else {
-                    return;
-                };
-                engine.pump_wake.clear();
-                // Taken before the queue is read: whatever was queued for these calls
-                // is already in it.
-                let requested = engine.pump_requested.load(Ordering::SeqCst);
-                engine.pump();
-                // The main thread's turn: the can't-send notice for the asks of this pass.
-                engine.told.turn();
-                engine.pump_done.store(requested, Ordering::SeqCst);
-                engine.pump_done_signal.set();
-                let stopping = engine.pump_stop.load(Ordering::SeqCst);
-                drop(engine);
-                if stopping {
-                    return;
+            move || {
+                // The event that ended the last wait: the next pass hands it on first.
+                let mut first = None;
+                loop {
+                    let Some(engine) = weak.upgrade() else {
+                        return;
+                    };
+                    // Taken before the queue is read: whatever was queued for these calls
+                    // is already in it (or is `first`).
+                    let requested = engine.pump_requested.load(Ordering::SeqCst);
+                    engine.pump(first.take());
+                    // The main thread's turn: the can't-send notice for the asks of this pass.
+                    engine.told.turn();
+                    engine.pump_done.store(requested, Ordering::SeqCst);
+                    engine.pump_done_signal.set();
+                    let stopping = engine.pump_stop.load(Ordering::SeqCst);
+                    drop(engine);
+                    if stopping {
+                        return;
+                    }
+                    // The engine is not held while waiting; the engine's own sender keeps the
+                    // queue open while it lives, so this never returns at once in a loop.
+                    first = lock(&receiver).recv_timeout(PUMP_IDLE);
                 }
-                wake.wait_timeout(PUMP_IDLE);
             },
             Some(Box::new(move || {
                 stop_flag.store(true, Ordering::SeqCst);
-                stop_wake.set();
+                stop_wake.wake();
             })),
         )
         .map_err(|e| e.to_string())?;
         *lock(&self.pump_thread) = Some(handle);
         Ok(())
+    }
+
+    /// Wakes the pump thread for a pass now (test-mode input, a device wait, the can't-send
+    /// turn, shutdown). Never blocks: on a full queue the queued events wake it.
+    fn wake_pump(&self) {
+        self.pump_wake.wake();
+    }
+
+    /// Ends the pump thread (bounded); true when it ended within the bound.
+    fn stop_pump(&self) -> bool {
+        self.pump_stop.store(true, Ordering::SeqCst);
+        self.wake_pump();
+        lock(&self.pump_thread)
+            .take()
+            .is_none_or(|pump| pump.wait(PUMP_STOP_WAIT))
     }
 
     /// The Trace tab's RAW line: the value as the driver sent it, before the claim gate; one
@@ -1864,11 +1891,13 @@ impl Engine {
 
     /// Hands what the driver queued to the input thread, keeping the input state current:
     /// calibrated, cached, then only what its input module claims (06 S100).
-    fn pump(&self) {
+    /// `first`: the event that ended the pump thread's wait, handed on before the queue.
+    fn pump(&self, mut first: Option<DriverEvent>) {
         let receiver = lock(&self.receiver);
-        while let Some(item) = receiver.try_recv() {
+        while let Some(item) = first.take().or_else(|| receiver.try_recv()) {
             let data = match item {
                 DriverEvent::Input(data) => data,
+                DriverEvent::Wake => continue,
                 DriverEvent::DeviceChange(device, action) => {
                     self.device_changed(*device, action);
                     continue;
@@ -2046,7 +2075,7 @@ impl Engine {
             fakes.source.deliver(guid, input_type, index, raw);
         }
         let count = self.pump_requested.fetch_add(1, Ordering::SeqCst) + 1;
-        self.pump_wake.set();
+        self.wake_pump();
         let handled =
             self.wait_pump(count, INPUT_WAIT) && self.input.call_wait(|| (), INPUT_WAIT).is_ok();
         self.settle_keys();
@@ -2067,7 +2096,7 @@ impl Engine {
             if left.is_zero() {
                 return false;
             }
-            self.pump_wake.set();
+            self.wake_pump();
             self.pump_done_signal.wait_timeout(step);
             left = left.saturating_sub(step);
         }
@@ -4106,7 +4135,7 @@ mod tests {
                 return true;
             }
             engine.pump_done_signal.clear();
-            engine.pump_wake.set();
+            engine.wake_pump();
             engine
                 .pump_done_signal
                 .wait_timeout(Duration::from_millis(25));
@@ -4363,7 +4392,7 @@ mod tests {
         let pause = gremlin_core::sync::Event::new();
         let mut waited = Duration::ZERO;
         while engine.told.cant_send_changes() == before && waited < Duration::from_secs(3) {
-            engine.pump_wake.set();
+            engine.wake_pump();
             pause.wait_timeout(Duration::from_millis(25));
             waited += Duration::from_millis(25);
         }
@@ -4414,7 +4443,7 @@ mod tests {
         let pause = gremlin_core::sync::Event::new();
         let mut waited = Duration::ZERO;
         while setup.load_links().unwrap().len() == 2 && waited < Duration::from_secs(3) {
-            engine.pump_wake.set();
+            engine.wake_pump();
             engine.main_thread().run_pending();
             pause.wait_timeout(Duration::from_millis(25));
             waited += Duration::from_millis(25);
@@ -4492,11 +4521,138 @@ mod tests {
         }
         assert!(eventually(&engine, || engine.told.cant_send_changes() > before));
         // Let any further turn happen, then count: five asks, one notice.
-        engine.pump_wake.set();
+        engine.wake_pump();
         engine
             .pump_done_signal
             .wait_timeout(Duration::from_millis(200));
         assert_eq!(engine.told.cant_send_changes(), before + 1);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// PUMP-WAKE: the joystick events the program bus heard, and a signal set on each.
+    fn hear_joystick(
+        engine: &Engine,
+    ) -> (Arc<Mutex<Vec<Event>>>, Arc<Signal>, crate::program_bus::Guard) {
+        let (seen, heard) = (Arc::<Mutex<Vec<Event>>>::default(), Arc::new(Signal::new()));
+        let (sink, signal) = (Arc::clone(&seen), Arc::clone(&heard));
+        let guard = engine.listen.connect_kind(
+            crate::program_bus::Kind::Joystick,
+            Arc::new(move |event: &Event| {
+                lock(&sink).push(event.clone());
+                signal.set();
+            }),
+        );
+        (seen, heard, guard)
+    }
+
+    /// PUMP-WAKE: waits (real time, bounded) for the end of the pump's next pass, so the pump
+    /// thread is in its wait when the test sends.
+    fn pump_waiting(engine: &Engine) {
+        engine.pump_done_signal.clear();
+        assert!(
+            engine.pump_done_signal.wait_timeout(Duration::from_secs(2)),
+            "the pump made no pass"
+        );
+    }
+
+    /// PUMP-WAKE (06 S100, Python `event_handler.py` handles each dill callback at once): an
+    /// event the driver queues, with no wake from the engine, reaches the listeners at once,
+    /// not at the pump's next idle pass (up to 100 ms later on the old wait).
+    #[test]
+    fn a_driver_event_reaches_the_listeners_without_waiting_for_the_idle_pass() {
+        let (engine, dir) = engine("pump-wake");
+        let (seen, heard, _guard) = hear_joystick(&engine);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        let mut took = Vec::new();
+        for round in 0..5u8 {
+            pump_waiting(&engine);
+            heard.clear();
+            let sent = std::time::Instant::now();
+            // The source's enqueue, as dill's callback does; no `wake_pump`.
+            assert!(engine
+                .test_fakes()
+                .source
+                .send_button(stick, 1, round % 2 == 0));
+            assert!(heard.wait_timeout(Duration::from_secs(2)), "never heard");
+            took.push(sent.elapsed());
+        }
+        took.sort();
+        assert!(
+            took[2] < Duration::from_millis(50),
+            "the pump waited for its idle pass: {took:?}"
+        );
+        assert_eq!(lock(&seen).len(), 5);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// PUMP-WAKE: a burst the driver queues with no wake is handed on whole, in order, at once.
+    #[test]
+    fn a_burst_of_driver_events_is_handed_on_in_order_at_once() {
+        let (engine, dir) = engine("pump-burst");
+        let (seen, _heard, _guard) = hear_joystick(&engine);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        let values: Vec<i32> = (0..200).map(|i| i * 100 - 10_000).collect();
+        pump_waiting(&engine);
+        let sent = std::time::Instant::now();
+        for &value in &values {
+            assert!(engine
+                .test_fakes()
+                .source
+                .deliver(stick, INPUT_AXIS, 1, value));
+        }
+        let pause = Signal::new();
+        while lock(&seen).len() < values.len() && sent.elapsed() < Duration::from_secs(2) {
+            pause.wait_timeout(Duration::from_millis(1));
+        }
+        let took = sent.elapsed();
+        // The raw values rise, so the calibrated ones never fall when the order is kept.
+        let got: Vec<f64> = lock(&seen)
+            .iter()
+            .map(|event| match event.value {
+                InputValue::Axis(value) => value,
+                ref other => panic!("not an axis value: {other:?}"),
+            })
+            .collect();
+        assert_eq!(got.len(), values.len(), "every event handed on");
+        assert!(got.windows(2).all(|w| w[0] <= w[1]), "out of order: {got:?}");
+        assert!(got[0] < got[got.len() - 1], "the values moved");
+        assert!(
+            took < Duration::from_millis(50),
+            "the burst waited for the pump's idle pass: {took:?}"
+        );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// PUMP-WAKE: shutdown ends the pump thread within its bound from the new wait, also when
+    /// the driver queue is full (the engine's wake is dropped; the queued events wake it).
+    #[test]
+    fn shutdown_ends_the_pump_also_with_a_full_driver_queue() {
+        let (engine, dir) = engine("pump-stop");
+        let stick = gremlin_drivers::fakes::stick_guid();
+        {
+            // The pump can't take events while the queue is held: fill it.
+            let _held = lock(&engine.receiver);
+            let mut queued = 0;
+            while engine
+                .test_fakes()
+                .source
+                .deliver(stick, INPUT_BUTTON, 1, queued % 2)
+            {
+                queued += 1;
+            }
+            // Full now (an earlier wake may hold one place).
+            assert!(queued >= 9_000, "the queue took only {queued}");
+            let started = std::time::Instant::now();
+            engine.pump_stop.store(true, Ordering::SeqCst);
+            engine.wake_pump();
+            assert!(started.elapsed() < Duration::from_millis(50), "the wake blocked");
+        }
+        let started = std::time::Instant::now();
+        assert!(engine.stop_pump(), "the pump did not end within its bound");
+        assert!(started.elapsed() < PUMP_STOP_WAIT);
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
