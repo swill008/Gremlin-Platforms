@@ -421,6 +421,8 @@ fn a_profile_saved_onto_a_module_file_goes_through_the_module_store() {
     profile.save(&plain).unwrap();
     assert!(plain.is_file());
     assert!(!w.dir.join("device.json").exists());
+    // The made-up module folder (an empty profile, no id) would fail the end-of-test rules.
+    std::fs::remove_dir_all(&device).unwrap();
     w.finish();
 }
 
@@ -731,6 +733,9 @@ fn the_search_index_finds_a_device_library_setups_bindings() {
 #[test]
 fn the_profile_env_reads_the_saved_action_defaults() {
     let w = world("env-action-defaults");
+    // The saved defaults are registered options; the test world doesn't register them.
+    let here = w.dir.display().to_string();
+    gremlin_core::settings_registry::register_with(&w.config, &here, &here).unwrap();
     let env = ProgramProfileEnv::new(
         Arc::clone(&w.config),
         w.runtime.devices().cloned(),
