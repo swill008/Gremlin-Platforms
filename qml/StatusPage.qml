@@ -766,6 +766,7 @@ Item {
             card.photo = info.photo || ""
         card.isStub = !!info.isStub
         card.isModule = !!info.isModule
+        card.connected = info.connected !== false
         card.damaged = info.damaged || ""
         // Bindings this device sends that can't be sent (D-05-CANT-SEND).
         card.cantSendCount = info.cantSendCount || 0
@@ -799,7 +800,8 @@ Item {
 
     // Home's controls, shown by Main in the bar under the toolbar (D-01-MODE-BAR).
     // Built in this file, so its bindings still reach _page. Compact view and
-    // Layout together on the left after the divider (01 S58a, D-03-HOME-BAND).
+    // Layout together on the left after the divider (01 S58a, D-03-HOME-BAND);
+    // Show disconnected sits right after Compact view (03 S96).
     property Component pageBar: Component {
         RowLayout {
             Layout.fillWidth: true
@@ -811,6 +813,18 @@ Item {
                 onToggled: {
                     if (_page.model)
                         _page.model.setCompactView(checked)
+                }
+            }
+            // The cards of devices seen before that are not plugged in (03 S96):
+            // on by default, kept across restarts (the model reads and writes
+            // the setting).
+            CheckBox {
+                objectName: "homeShowDisconnected"
+                text: "Show disconnected"
+                checked: !!(_page.model && _page.model.showDisconnected)
+                onToggled: {
+                    if (_page.model)
+                        _page.model.setShowDisconnected(checked)
                 }
             }
             Label {

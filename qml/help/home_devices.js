@@ -16,7 +16,7 @@ function topics() {
             id: "home-devices-home",
             section: "Home",
             title: "Home and its cards",
-            body: "<p><b>Home</b> <a href=\"open:view.home\">Open ›</a> shows one card for each device. Your sticks, the <b>Keyboard</b>, <b>OSC</b>, each vJoy device, the Xbox controller and the <b>Logical Device</b> each have one.</p>"
+            body: "<p><b>Home</b> <a href=\"open:view.home\">Open ›</a> shows one card for each device. Your sticks, the <b>Keyboard</b>, <b>OSC</b>, each vJoy device, the Xbox controller and the <b>Logical Device</b> each have one. A stick you have set up before but that isn't plugged in right now keeps its card too, greyed out (see <a href=\"topic:home-devices-disconnected\">Cards of devices that aren't plugged in</a>).</p>"
                 + "<h4>How to</h4>"
                 + "<ul>"
                 + "<li>To open a device's page, double-click its card, or select it and press <b>Enter</b>. Input devices open <b>Device Bindings</b>; outputs open their <b>Output View</b>.</li>"
@@ -27,13 +27,14 @@ function topics() {
                 + "<h4>What you see</h4>"
                 + "<ul>"
                 + "<li><b>Compact view</b> makes each card a short row. It is also in Options. <a href=\"show:option/Compact view\">Show me ›</a></li>"
+                + "<li><b>Show disconnected</b>, right after <b>Compact view</b>, shows or hides the cards of devices that aren't plugged in. It is on until you turn it off, and Home remembers your choice the next time you start the program. Undo covers it.</li>"
                 + "<li><b>Layout</b> picks <b>Single list</b>, <b>Side by side</b> or <b>Stacked</b>. It is also in <b>View › Home Layout</b>. <a href=\"show:menu/View/Home Layout\">Show me ›</a></li>"
                 + "<li>Right-click empty space for <b>Unhide All Cards</b>, <b>Reset All Card Sizes</b>, <b>Hidden Cards</b> and <b>Layout</b>.</li>"
                 + "<li><b>Undo</b> and <b>Redo</b> also sit beside the title of every right-click menu on Home.</li>"
                 + "</ul>"
                 + "<h4>Good to know</h4>"
                 + "<ul>"
-                + "<li>Undo covers card sizes, order and stacks, <b>Reset Card Layout</b>, card pictures, Compact view, Layout and the line between the lists.</li>"
+                + "<li>Undo covers card sizes, order and stacks, <b>Reset Card Layout</b>, card pictures, Compact view, Show disconnected, Layout and the line between the lists.</li>"
                 + "<li><b>Ctrl+Shift+Z</b> also works as Redo.</li>"
                 + "<li>Home keeps about 50 Undo steps until you close the program. Loading another profile clears them.</li>"
                 + "<li><b>Delete Device</b> can't be undone here; use <b>Tools › History</b> instead.</li>"
@@ -50,7 +51,7 @@ function topics() {
                 + "<ul>"
                 + "<li>A picture and the device name. The picture is the device image you added, or else one made from the device map's background.</li>"
                 + "<li>In <b>Compact view</b> the picture is a small thumbnail on the left. A device with no picture shows its icon there.</li>"
-                + "<li>Its status, for example <b>Connected</b>, <b>Virtual</b> or <b>No module</b>.</li>"
+                + "<li>Its status, for example <b>Connected</b>, <b>Virtual</b> or <b>No module</b>. A device that isn't plugged in has a <b>Not connected</b> tag in the corner of its card, and the whole card is greyed out.</li>"
                 + "<li>The buttons, axes and hats ticked in its module, in words (\"1 hat\", \"2 hats\").</li>"
                 + "<li>On output cards only, <b>Driven by: [device]</b>: the input devices whose actions send to it. With none, it reads <b>Driven by: [nothing]</b>.</li>"
                 + "<li>The <b>last:</b> line: the last control you used. On an output card, it is the last thing sent while the profile runs.</li>"
@@ -102,7 +103,7 @@ function topics() {
                 + "<li>Only cards of the same kind stack: inputs with inputs, outputs with outputs. Click a stacked card to bring it to the top.</li>"
                 + "<li>A card has a smallest and a largest size. Cards in a stack share one size.</li>"
                 + "<li><b>Reset All Card Sizes</b> is also in Options. It changes only sizes: stacks, order and hidden cards stay. <a href=\"show:option/Reset card sizes\">Show me ›</a></li>"
-                + "<li>Unplugged and hidden cards keep their places. If a stick's name changes, its card keeps the same place.</li>"
+                + "<li>The card of a device that isn't plugged in, and a hidden card, keep their places in the order and in their stacks, so they come back to the same spot. If a stick's name changes, its card keeps the same place.</li>"
                 + "<li>When you delete a device, its place goes too.</li>"
                 + "<li><b>Undo</b> (<b>Ctrl+Z</b>) puts back a move, a size, a stack or a layout change.</li>"
                 + "</ul>",
@@ -118,11 +119,12 @@ function topics() {
                 + "<tr><th>Part of the menu</th><th>What it holds</th></tr>"
                 + "<tr><td>Beside the title</td><td><b>Undo</b> and <b>Redo</b>, for changes to the cards.</td></tr>"
                 + "<tr><td>At the top</td><td><b>Open Device Bindings</b> (<b>Output View</b> on an output card), <b>Device Mapping Editor</b> and <b>Hide Card</b>.</td></tr>"
-                + "<tr><td><b>Module</b></td><td><b>Module Setup…</b> (<b>Xbox Setup…</b> on the Xbox card), <b>Auto Mapping Tool</b> and <b>Calibration</b>.</td></tr>"
+                + "<tr><td><b>Module</b></td><td><b>Module Setup…</b> (<b>Xbox Setup…</b> on the Xbox card), <b>Sensitivity…</b>, <b>Auto Mapping Tool</b> and <b>Calibration</b>.</td></tr>"
                 + "<tr><td><b>View</b></td><td><b>vJoy Viewer</b>, <b>Device Information</b> and <b>Search this device</b>.</td></tr>"
                 + "<tr><td><b>Cards</b></td><td>Stacking, hiding and sizes (see <a href=\"topic:home-devices-arrange-cards\">Arrange and resize cards</a>).</td></tr>"
                 + "<tr><td><b>Device</b></td><td>The device's setup, pictures and files (below).</td></tr>"
                 + "</table>"
+                + "<p><b>Sensitivity…</b> opens the Sensitivity window for the whole device, with every axis listed on the left. It is on the card of a device that has at least one axis, plugged in or not, and it is left out while the profile runs. You can still open it for one axis from that axis's row on <b>Device Bindings</b>; both ways change the same settings.</p>"
                 + "<p>The <b>Device</b> part holds:</p>"
                 + "<ul>"
                 + "<li><b>Start Fresh…</b>: sets up a device whose module file is damaged.</li>"
@@ -141,6 +143,7 @@ function topics() {
                 + "<tr><td>Logical Device</td><td>Module Setup, Auto Mapping Tool, Calibration, Device Information, the stick items</td></tr>"
                 + "</table>"
                 + "<p>The stick items are Copy Setup to Another Stick…, Swap with Another Stick… and Change vJoy Output…. Start Fresh shows only for a damaged module file.</p>"
+                + "<p>The card of a device that isn't plugged in has a shorter working menu. See <a href=\"topic:home-devices-disconnected\">Cards of devices that aren't plugged in</a>.</p>"
                 + "<h4>How to</h4>"
                 + "<ol>"
                 + "<li>To give a card a picture, right-click it and choose <b>Add Image…</b> (under <b>Device</b>).</li>"
@@ -155,6 +158,34 @@ function topics() {
                 + "<li>vJoy and Xbox cards can't have a picture.</li>"
                 + "</ul>",
             related: ["home-devices-home", "home-devices-delete-device", "home-devices-input-modules", "getting-started-menus"]
+        },
+        {
+            id: "home-devices-disconnected",
+            section: "Home",
+            title: "Cards of devices that aren't plugged in",
+            body: "<p>Home can keep a card for every device you have set up before, even while it is unplugged. That way you can still open its Sensitivity window, look at its Module Setup or delete it, without plugging it in.</p>"
+                + "<h4>How to</h4>"
+                + "<ul>"
+                + "<li>To show or hide these cards, tick or clear <b>Show disconnected</b> on the Home bar, right after <b>Compact view</b>.</li>"
+                + "<li>To use a device again, plug it in. Its card turns normal at once.</li>"
+                + "</ul>"
+                + "<h4>What you see</h4>"
+                + "<ul>"
+                + "<li>The card is greyed out and has a <b>Not connected</b> tag in its corner.</li>"
+                + "<li>Its right-click menu keeps <b>Sensitivity…</b>, <b>Module Setup…</b>, the picture items (<b>Add Image…</b>, <b>Change Image…</b>, <b>Remove Image</b>) and <b>Delete Device</b>.</li>"
+                + "<li>The items that only arrange cards still work: <b>Hide Card</b>, everything under <b>Cards</b> (stacking, unstacking and sizes) and <b>Reset Card Layout</b>.</li>"
+                + "<li>Every other item is greyed out. Hover one to read why: the device isn't plugged in.</li>"
+                + "<li>Double-clicking the card, or pressing <b>Enter</b> on it, does not open <b>Device Bindings</b>.</li>"
+                + "</ul>"
+                + "<h4>Good to know</h4>"
+                + "<ul>"
+                + "<li>The box is on until you turn it off, and Home remembers your choice the next time you start the program.</li>"
+                + "<li>Module Setup opens for you to look at, but it can't save a change while the device is unplugged. Plug it in first.</li>"
+                + "<li>The card keeps its place in the order and in its stack, whether the box is ticked or not, so it is where you left it when it comes back.</li>"
+                + "<li>Only devices with a module file get a card. The Keyboard, OSC, the Logical Device, vJoy and Xbox are always there, so they never show as not connected.</li>"
+                + "<li>To get all of these cards off Home at once, clear <b>Show disconnected</b>. <b>Undo</b> (<b>Ctrl+Z</b>) takes that back.</li>"
+                + "</ul>",
+            related: ["home-devices-home", "home-devices-card-menu", "home-devices-arrange-cards", "home-devices-delete-device"]
         },
         {
             id: "home-devices-hidden-cards",

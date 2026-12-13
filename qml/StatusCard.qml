@@ -14,6 +14,7 @@ import Gremlin.Style
 import Gremlin.UI
 
 import "control_menu.js" as ControlMenu
+import "sensitivity_open.js" as SensitivityOpen
 
 Rectangle {
     id: _card
@@ -36,6 +37,11 @@ Rectangle {
     // Why the module file can't be read ("" when it is fine).
     property string damaged: ""
     property bool isModule: false
+    // False for the card of a device seen before that is not plugged in
+    // (03 S96): greyed, with a "Not connected" tag, and a shorter menu.
+    property bool connected: true
+    readonly property string notConnectedWhy:
+        "This device isn't plugged in. Plug it in to use this."
     property string tab: "physical"
     property string target: ""
     property string lastLine: ""
@@ -155,13 +161,20 @@ Rectangle {
     // Return must not open windows.
     objectName: "statusCard"
     activeFocusOnTab: true
-    Keys.onReturnPressed: openDeviceBindings()
-    Keys.onEnterPressed: openDeviceBindings()
+    Keys.onReturnPressed: _openBindings()
+    Keys.onEnterPressed: _openBindings()
     Keys.onSpacePressed: cardFocused()
     Keys.onRightPressed: _focusNextCard(true)
     Keys.onDownPressed: _focusNextCard(true)
     Keys.onLeftPressed: _focusNextCard(false)
     Keys.onUpPressed: _focusNextCard(false)
+
+    // Device Bindings is greyed in the menu of an unplugged card, so Enter and
+    // a double-click leave it shut too.
+    function _openBindings() {
+        if (connected)
+            openDeviceBindings()
+    }
 
     function _focusNextCard(forward) {
         var item = _card
@@ -181,6 +194,8 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Style.dp(10)
         spacing: Style.dp(6)
+        // An unplugged device's card is greyed (03 S96).
+        opacity: _card.connected ? 1 : 0.55
 
         Item {
             id: _photoWell
@@ -262,6 +277,8 @@ Rectangle {
                     font.bold: true
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    // Room for the "Not connected" tag in the corner.
+                    Layout.rightMargin: _card.connected ? 0 : _notConnectedTag.width + Style.dp(4)
                     PointerTip {
                         objectName: "cardTitleTip"
                         show: _card._isOsc
@@ -273,6 +290,7 @@ Rectangle {
                     objectName: "cardStatusLine"
                     readonly property bool oscLine: _card._oscStatus !== null
                     text: oscLine ? _card._oscStatus.text
+                        : (!_card.connected && _card.damaged === "") ? bus
                         : (status === "Stub" ? "No module" : status) + " · " + bus
                     color: _card.damaged !== "" ? Style.danger
                         : oscLine && _card._oscStatus.warn ? Style.warn
@@ -448,11 +466,36 @@ Rectangle {
             }
             _card.cardFocused()
             if (button === Qt.LeftButton && isSecondClick(px, py))
-                _card.openDeviceBindings()
+                _card._openBindings()
         }
         onCanceled: function() {
             didDrag = false
             _card.lifting = false
+        }
+    }
+
+    // The tag of an unplugged device's card, kept out of the greyed body so it
+    // reads in full.
+    Rectangle {
+        id: _notConnectedTag
+        objectName: "cardNotConnectedTag"
+        visible: !_card.connected
+        z: 33
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.margins: Style.dp(6)
+        width: _tagText.implicitWidth + Style.dp(12)
+        height: _tagText.implicitHeight + Style.dp(4)
+        radius: Style.dp(3)
+        color: Style.bgWell
+        border.color: Style.line
+        border.width: Style.dp(1)
+        Label {
+            id: _tagText
+            anchors.centerIn: parent
+            text: "Not connected"
+            color: Style.fg
+            font.pixelSize: Style.dp(11)
         }
     }
 
@@ -591,6 +634,31 @@ Rectangle {
     // The card's right-click menu (Gremlin.Menus): the two main ways in and
     // Hide Card (the card has no × of its own), then sections for the
     // module, viewers, card layout and the device.
+    // An item that needs the device itself: on an unplugged device's card it is
+    // greyed and its tooltip says why (03 S88, S96). The items such a card keeps
+    // (Sensitivity…, Module Setup, the image items, Delete Device) and the card
+    // layout items (Hide Card, the Cards section, Reset Card Layout) are made with
+    // MenuModel.action directly.
+    function _needsDevice(text, run, enabled, opts) {
+        if (_card.connected)
+            return MenuModel.action(text, run, enabled, opts)
+        var o = {}
+        for (var k in (opts || {}))
+            o[k] = opts[k]
+        o.tip = _card.notConnectedWhy
+        o.shownOff = true
+        return MenuModel.action(text, run, false, o)
+    }
+
+    // Sensitivity… for the whole device (05 S126, S155): input module cards of a
+    // device with at least one axis, connected or not; not while the profile runs,
+    // as the row menu's (DeviceBindingsPage.sensitivityOffered).
+    function _sensitivityOffered() {
+        if (direction === "dest" || tab !== "physical" || !isModule || axes < 1)
+            return false
+        return !(typeof backend !== "undefined" && backend && backend.gremlinActive)
+    }
+
     function menuModel() {
         var dest = direction === "dest"
         var xbox = bus === "XInput" || tab === "xbox" || slug === "xbox"
@@ -602,9 +670,9 @@ Rectangle {
         // or swap (03 Q7).
         var logical = tab === "logical" || slug === "logical"
         return MenuModel.menu("card", cardName || rawName || "Device", [
-            MenuModel.action(dest ? "Output View" : "Open Device Bindings",
-                             function() { dest ? _card.openOutputView() : _card.openDeviceBindings() }),
-            MenuModel.action("Device Mapping Editor", function() { _card.openDeviceMappingEditor() }),
+            _needsDevice(dest ? "Output View" : "Open Device Bindings",
+                         function() { dest ? _card.openOutputView() : _card.openDeviceBindings() }),
+            _needsDevice("Device Mapping Editor", function() { _card.openDeviceMappingEditor() }),
             MenuModel.action("Hide Card", function() { _card.ignoreDevice() })
         ], [
             MenuModel.section("module", "Module", [
@@ -617,19 +685,24 @@ Rectangle {
                 // configureModule.
                 !xbox ? null : MenuModel.action("Xbox Setup…",
                                  function() { _card.configureModule() }),
+                // Sensitivity for the whole device, from the card (the row menu's
+                // stays): the same window with the device's axes listed.
+                !_card._sensitivityOffered() ? null
+                    : MenuModel.action("Sensitivity…",
+                                       function() { SensitivityOpen.forDevice(_card.guid, _card.cardName || _card.rawName) }),
                 (notStick || xbox || logical) ? null
-                    : MenuModel.action("Auto Mapping Tool", function() { _card.openAutoMappingTool() }),
+                    : _needsDevice("Auto Mapping Tool", function() { _card.openAutoMappingTool() }),
                 (dest || notStick || logical) ? null
-                    : MenuModel.action("Calibration", function() { _card.openCalibration() })
+                    : _needsDevice("Calibration", function() { _card.openCalibration() })
             ]),
             MenuModel.section("view", "View", [
                 // The Xbox pad view is part of the Xbox Output View now.
-                xbox ? null : MenuModel.action("vJoy Viewer", function() { _card.openPairing() }),
+                xbox ? null : _needsDevice("vJoy Viewer", function() { _card.openPairing() }),
                 (notStick || xbox || logical) ? null
-                    : MenuModel.action("Device Information", function() { _card.openDeviceInformation() }),
+                    : _needsDevice("Device Information", function() { _card.openDeviceInformation() }),
                 // Search (D-01-SEARCH-INDEX) on every binding of this device,
                 // in every profile: device:"<name>".
-                MenuModel.action("Search this device", function() { _card.searchDevice() })
+                _needsDevice("Search this device", function() { _card.searchDevice() })
             ]),
             MenuModel.section("cards", "Cards", [
                 MenuModel.action("Stack Selected Cards", function() { _card.stackSelectedCards() }, _card.canStackSelected),
@@ -642,15 +715,15 @@ Rectangle {
             ]),
             MenuModel.section("device", "Device", [
                 _card.damaged === "" ? null
-                    : MenuModel.action("Start Fresh…", function() { _card.startFresh() }),
+                    : _needsDevice("Start Fresh…", function() { _card.startFresh() }),
                 // Not on output (vJoy, Xbox), Keyboard, OSC or Logical Device
                 // cards (03 S88, 09 S31): they open the Device Library.
                 (dest || xbox || notStick || logical) ? null
-                    : MenuModel.action("Copy Setup to Another Stick…", function() { _card.openDeviceLibrary("copy") }),
+                    : _needsDevice("Copy Setup to Another Stick…", function() { _card.openDeviceLibrary("copy") }),
                 (dest || xbox || notStick || logical) ? null
-                    : MenuModel.action("Swap with Another Stick…", function() { _card.openDeviceLibrary("swap") }),
+                    : _needsDevice("Swap with Another Stick…", function() { _card.openDeviceLibrary("swap") }),
                 (dest || xbox || notStick || logical) ? null
-                    : MenuModel.action("Change vJoy Output…", function() { _card.openDeviceLibrary("output") }),
+                    : _needsDevice("Change vJoy Output…", function() { _card.openDeviceLibrary("output") }),
                 // The Logical Device's card picture (03 S88, D-03-LD-IMAGE),
                 // unchanged: its bottom background picture.
                 !logical ? null
@@ -672,8 +745,8 @@ Rectangle {
                 // 08 S111 (D-FIXLIST-B2): open the Export / Import Device
                 // window on that tab with this device (Export only once it
                 // has a module file).
-                MenuModel.action("Export Device…", function() { _card.exportDevice() }, _card.isModule),
-                MenuModel.action("Import Device…", function() { _card.importDevice() }),
+                _needsDevice("Export Device…", function() { _card.exportDevice() }, _card.isModule),
+                _needsDevice("Import Device…", function() { _card.importDevice() }),
                 MenuModel.action("Reset Card Layout", function() { _card.clearSettings() }),
                 // Output module files are never deleted (03 Q18).
                 dest ? null

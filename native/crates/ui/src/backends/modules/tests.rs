@@ -202,11 +202,13 @@ struct World {
     state: Mutex<Value>,
     running: AtomicBool,
     uid: Mutex<Option<String>>,
+    /// The sticks plugged in (none unless a test plugs one in).
+    plugged: Mutex<Vec<PhysicalDevice>>,
 }
 
 impl ModulesWorld for World {
     fn physical_devices(&self) -> Vec<PhysicalDevice> {
-        Vec::new()
+        self.plugged.lock().unwrap().clone()
     }
     fn vjoy_devices(&self) -> Vec<VJoyDevice> {
         Vec::new()
@@ -378,6 +380,7 @@ impl Rig {
             state: Mutex::new(json!({})),
             running: AtomicBool::new(false),
             uid: Mutex::new(None),
+            plugged: Mutex::default(),
         });
         let config = FakeConfig::with(
             &status_options()
@@ -726,7 +729,9 @@ fn the_card_layout_options_read_their_defaults_and_write_through() {
     assert_eq!(Status::value(&bare, "show-stubs"), json!(true));
     Status::write(&bare, "show-stubs", json!(false));
     assert_eq!(Status::value(&bare, "show-stubs"), json!(true));
-    assert_eq!(status_options().len(), 9);
+    assert_eq!(status_options().len(), 10);
+    // Show disconnected is on until the user turns it off (03 S96).
+    assert_eq!(st.value("show-disconnected"), json!(true));
 }
 
 #[test]
@@ -967,6 +972,7 @@ fn the_status_options_register_in_pythons_order() {
             "show-stubs",
             "card-order",
             "compact-view",
+            "show-disconnected",
             "split-mode",
             "split-ratio",
             "card-stacks",
@@ -1281,4 +1287,81 @@ fn a_reader_of_the_card_image_sees_a_whole_state_while_it_is_replaced() {
     stop.store(true, Ordering::SeqCst);
     assert!(reader.join().unwrap() > 0);
     assert_consistent(&rig);
+}
+
+// ---- the devices seen before (03 S96) -------------------------------------------------------
+
+/// A device folder: its id file and a module file naming the device.
+fn seen_before(rig: &Rig, folder: &str, id: &str, device: &str, extra: Value) {
+    rig.write(
+        &format!("{folder}/device.json"),
+        json!({"format": 1, "id": id, "name": device})
+            .to_string()
+            .as_bytes(),
+    );
+    let mut doc =
+        json!({"kind": "control.hardware", "device": device, "boundGuidLocal": id, "nodes": []});
+    if let (Some(doc), Some(extra)) = (doc.as_object_mut(), extra.as_object()) {
+        doc.extend(extra.clone());
+    }
+    rig.write(&format!("{folder}/module.json"), doc.to_string().as_bytes());
+}
+
+/// Fails on the old code: `disconnected_devices` did not exist (an unplugged device's card
+/// went, S96). Lists each input device with a module file that no stick or vJoy is plugged in
+/// as; never the Keyboard, OSC, the Logical Device, an output, a folder with no module file
+/// or one known by name only.
+#[test]
+fn devices_seen_before_are_the_input_modules_no_stick_is_plugged_in_as() {
+    let rig = Rig::new("gone");
+    let a = "{AAAAAAAA-0000-4000-8000-000000000001}";
+    let b = "{BBBBBBBB-0000-4000-8000-000000000002}";
+    seen_before(&rig, "Stick A", a, "Stick A", json!({}));
+    seen_before(&rig, "Beta Pedals", b, "Beta Pedals", json!({}));
+    seen_before(
+        &rig,
+        "Keyboard",
+        "6F1D2B61-D5A0-11CF-BFC7-444553540000",
+        "Keyboard",
+        json!({}),
+    );
+    seen_before(
+        &rig,
+        "vJoy 1",
+        "{CCCCCCCC-0000-4000-8000-000000000003}",
+        "vJoy 1",
+        json!({"direction": "dest"}),
+    );
+    seen_before(&rig, "Named", "name:Named", "Named", json!({}));
+    rig.write(
+        "No File/device.json",
+        br#"{"format": 1, "id": "DDDDDDDD-0000-4000-8000-000000000004", "name": "No File"}"#,
+    );
+
+    let names = |rig: &Rig| -> Vec<String> {
+        let mut found: Vec<String> = rig
+            .backend
+            .disconnected_devices()
+            .into_iter()
+            .map(|d| d.name)
+            .collect();
+        found.sort();
+        found
+    };
+    assert_eq!(names(&rig), ["Beta Pedals", "Stick A"]);
+    let beta = rig
+        .backend
+        .disconnected_devices()
+        .into_iter()
+        .find(|d| d.name == "Beta Pedals")
+        .unwrap();
+    assert_eq!(beta.guid, b);
+
+    // Plugging Stick A in (by its id, in either spelling) takes it off the list.
+    rig.world.plugged.lock().unwrap().push(PhysicalDevice {
+        name: "Stick A".into(),
+        guid: "aaaaaaaa-0000-4000-8000-000000000001".into(),
+        ..PhysicalDevice::default()
+    });
+    assert_eq!(names(&rig), ["Beta Pedals"]);
 }
