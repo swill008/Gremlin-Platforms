@@ -16,7 +16,7 @@ use gremlin_core::modules::{
     guid_key, stored_guid_key, CalibrationFallback, ConnectedDevice, Curve, GateSources, Kind,
     Notice, NoticeSink, UUID_OSC,
 };
-use gremlin_core::sync::{lock, Event as Signal};
+use gremlin_core::sync::lock;
 use gremlin_core::trace::{self, DeviceKey};
 use gremlin_drivers::abi::DeviceSummary;
 use gremlin_drivers::events::{DEVICE_CONNECTED, DEVICE_DISCONNECTED};
@@ -292,12 +292,15 @@ pub struct Told {
     shown: Mutex<Vec<(String, String)>>,
     cant_send: AtomicUsize,
     asked: AtomicBool,
-    wake: Mutex<Option<Arc<Signal>>>,
+    wake: Mutex<Option<TurnWake>>,
 }
 
+/// What makes the next turn happen (the engine wakes its pump thread).
+pub type TurnWake = Arc<dyn Fn() + Send + Sync>;
+
 impl Told {
-    /// The signal that makes the next turn happen.
-    pub fn set_turn(&self, wake: Arc<Signal>) {
+    /// What makes the next turn happen.
+    pub fn set_turn(&self, wake: TurnWake) {
         *lock(&self.wake) = Some(wake);
     }
 
@@ -351,7 +354,7 @@ impl Told {
             Notice::CantSendChanged => {
                 told.asked.store(true, Ordering::SeqCst);
                 match lock(&told.wake).clone() {
-                    Some(wake) => wake.set(),
+                    Some(wake) => wake(),
                     None => told.turn(),
                 }
             }
@@ -542,12 +545,16 @@ mod tests {
         sink(&Notice::CantSendChanged);
         assert_eq!(told.cant_send_changes(), 2);
         // With a turn: the asks only wake it; the turn sends one notice for the burst.
-        let wake = Arc::new(Signal::new());
-        told.set_turn(Arc::clone(&wake));
+        let woken = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&woken);
+        told.set_turn(Arc::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }));
         for _ in 0..5 {
             sink(&Notice::CantSendChanged);
         }
         assert_eq!(told.cant_send_changes(), 2, "nothing sent before the turn");
+        assert_eq!(woken.load(Ordering::SeqCst), 5, "each ask wakes the turn");
         told.turn();
         assert_eq!(told.cant_send_changes(), 3, "one notice for five asks");
         told.turn();

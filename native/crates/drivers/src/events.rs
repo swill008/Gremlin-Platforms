@@ -29,6 +29,9 @@ pub enum DriverEvent {
     /// A device and its action ([`DEVICE_CONNECTED`] or [`DEVICE_DISCONNECTED`]); boxed
     /// so input events, the common case, stay small in the queue.
     DeviceChange(Box<DeviceSummary>, u8),
+    /// No driver event: the receiver's owner wakes its own waiter ([`EventQueue::wake`]);
+    /// dill never sends it.
+    Wake,
 }
 
 /// The sending end: never blocks; a full queue drops the event and counts it.
@@ -51,6 +54,12 @@ impl EventQueue {
     /// Events dropped because the queue was full or closed.
     pub fn dropped(&self) -> u64 {
         self.dropped.load(Ordering::Relaxed)
+    }
+
+    /// Wakes the thread waiting on the receiver without a driver event; never blocks and
+    /// counts no drop (a full queue already wakes it).
+    pub fn wake(&self) {
+        let _ = self.sender.try_send(DriverEvent::Wake);
     }
 }
 
@@ -265,6 +274,23 @@ mod tests {
         let before = unrouted();
         on_input_event(event(0, 1));
         assert_eq!(unrouted(), before + 1);
+    }
+
+    /// PUMP-WAKE: the owner's wake reaches a waiting receiver; on a full queue it is
+    /// dropped without counting (the queued events wake the receiver anyway).
+    #[test]
+    fn wake_reaches_the_receiver_and_counts_no_drop() {
+        let (queue, receiver) = event_queue(1);
+        queue.wake();
+        assert!(matches!(
+            receiver.recv_timeout(Duration::from_secs(1)),
+            Some(DriverEvent::Wake)
+        ));
+        assert!(queue.push(DriverEvent::Input(event(0, 1))));
+        queue.wake();
+        assert_eq!(queue.dropped(), 0, "a wake on a full queue is no drop");
+        assert!(matches!(receiver.try_recv(), Some(DriverEvent::Input(_))));
+        assert!(receiver.try_recv().is_none());
     }
 
     #[test]
