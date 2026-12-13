@@ -327,6 +327,15 @@ pub fn fixture_rows(source: &str, facts: &dyn UsageFacts) -> Vec<SearchRow> {
 
 /// An index with one source, "Test", listing `rows`; built (the wait is bounded).
 pub fn index_over(facts: Arc<QuietFacts>, rows: Vec<SearchRow>) -> Arc<SearchIndex> {
+    index_over_in(facts, rows).0
+}
+
+/// [`index_over`] that also hands back the index's thread registry, so a test can wait
+/// for the index's own threads (the window-open source read) to end.
+pub fn index_over_in(
+    facts: Arc<QuietFacts>,
+    rows: Vec<SearchRow>,
+) -> (Arc<SearchIndex>, &'static Registry) {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let folder = std::env::temp_dir().join(format!(
         "gp-j2-index-{}-{}",
@@ -335,13 +344,14 @@ pub fn index_over(facts: Arc<QuietFacts>, rows: Vec<SearchRow>) -> Arc<SearchInd
     ));
     std::fs::create_dir_all(&folder).expect("temporary profiles folder");
     let mut config = IndexConfig::new(move || folder.clone(), facts);
-    config.registry = Box::leak(Box::new(Registry::new()));
+    let registry: &'static Registry = Box::leak(Box::new(Registry::new()));
+    config.registry = registry;
     let index = SearchIndex::new(config);
     let rows = Arc::new(Mutex::new(rows));
     index.register_source("Test", Arc::new(move || Ok(lock(&rows).clone())));
     index.build_with(None);
     assert!(index.wait(Duration::from_secs(30)), "the index built");
-    index
+    (index, registry)
 }
 
 /// Makes the index read the "Test" source again with `rows` (another snapshot).
