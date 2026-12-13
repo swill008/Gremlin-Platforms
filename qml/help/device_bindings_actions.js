@@ -586,7 +586,7 @@ function topics() {
             body: "<p>Changes how an axis responds, for example to make the center gentler. The actions below it get the changed value.</p>"
                 + _how([
                     "Choose the curve type (see below). Picking a curve type shows the curve you made for that type, or its default S shape if you have not edited it yet. Your edits to each type stay until you Save or <b>Reset to Default</b>.",
-                    "Drag the points, or type <b>X</b> and <b>Y</b>.",
+                    "Drag the points, or type <b>X</b> and <b>Y</b> under <b>Chosen Point</b>, below the grid.",
                     "Set the <b>Deadzone</b>, the part of the travel that is ignored: <b>Lower half</b> and <b>Upper half</b>, each from its outer end to the center."
                 ])
                 + _see([
@@ -642,36 +642,37 @@ function topics() {
             body: "<p>Sets up an axis's sensitivity in one place, with an optional slower <b>Precision mode</b> on a button. It writes the actions for you.</p>"
                 + _how([
                     "Right-click an axis on the Device Bindings page and choose <b>Sensitivity…</b>. To set every axis of a controller in one window, right-click its input module card on Home and choose <b>Sensitivity…</b> there instead.",
-                    "Choose <b>Control style</b>: <b>Center (sticks)</b> or <b>One end (throttles)</b>. Then choose <b>Gentle at</b>: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle.",
-                    "Click a <b>Start from</b> choice, then adjust <b>Curvature</b> and <b>Output range</b> under <b>Fine-tune</b>. <b>Curvature</b> is always available in Basic, even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on). For an Advanced curve these are greyed.",
-                    "For a slower setting on a button, switch on <b>Precision mode</b>. Then <b>Normal/Precision</b> chooses which curve you are changing; you can also click a curve on the chart.",
-                    "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel.",
-                    "Choose <b>Hold</b> or <b>Toggle</b>. Then set the Precision curve the same way.",
+                    "Step <b>1 Control style</b>: choose <b>Center (sticks)</b> or <b>One end (throttles)</b>. Then choose <b>Gentle at</b>: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle.",
+                    "Step <b>2 Curve</b>: click <b>Linear</b>, <b>Gentle</b>, <b>Very gentle</b> or <b>Half speed</b>, then adjust <b>Curvature</b> and <b>Output range</b> under the chart. <b>Curvature</b> works even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on).",
+                    "Step <b>3 Precision mode</b>: for a slower setting on a button, click <b>Off</b> to open it and switch on <b>Use Precision mode</b>.",
+                    "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel. Choose <b>Hold</b> or <b>Toggle</b>.",
+                    "Choose <b>Precision</b> under <b>Curve shown</b> (or click its curve on the chart) and set the Precision curve in step 2 the same way.",
                     "Click <b>Save</b>."
                 ])
                 + _see([
-                    "<b>Start from</b>: <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %). The one that matches the curve is lit.",
-                    "One chart, in the same place for both curves and for both kinds of curve; switching Basic or Advanced never moves anything in the window. It shows the curve you are editing in bold, the other curve faint when Precision is on, and a dashed line for the unchanged axis.",
-                    "A dot shows where the stick is now. The filled dot is on the curve in use; a hollow dot is on the other curve.",
-                    "The <b>Stick</b> and <b>Output</b> bars right next to the chart show where the stick is and what the curve gives.",
-                    "Left of the chart, <b>Chosen Point</b> shows the <b>X</b> and <b>Y</b> of the chosen point (-1 to +1). It works for an Advanced curve and is greyed for a Basic one.",
-                    "Hold the pointer over the <b>Output</b> bar to read the output as a percentage and whether Precision is on. If later actions on the axis change the value again, it names them.",
-                    "Under the chart: the <b>Deadzone</b> rows (greyed for a Basic curve), then, centred on the chart, the <b>Stick at</b> table and, below it, the key (<b>Normal</b>, <b>Precision</b>, <b>Unchanged</b>).",
-                    "The <b>Stick at</b> table gives the output at a quarter, half, three quarters and full stick, for each curve.",
-                    "A part that does not apply is greyed, not hidden, so the window never moves when you switch something. For example, with Precision mode off the Precision button, <b>Normal/Precision</b> and the Precision row of the <b>Stick at</b> table are greyed; in Advanced, <b>Curvature</b> and <b>Output range</b> are greyed.",
-                    "Hold the pointer over a control to read its note. The window has no grey help lines.",
+                    "At the top, the axis's name and a one-line summary, for example <b>Center stick · Basic curve · Precision off</b>.",
+                    "The four curve choices are <b>Linear</b> (0, 100 %), <b>Gentle</b> (40, 100 %), <b>Very gentle</b> (80, 100 %) and <b>Half speed</b> (0, 50 %). The one that matches the curve is lit.",
+                    "The chart shows the curve you are editing in bold, the other curve faint when Precision is on, and a dashed line for the unchanged axis.",
+                    "A gold dot shows where the stick is now. The filled dot is on the curve in use; a hollow dot is on the other curve.",
+                    "The <b>Stick</b> and <b>Output</b> bars right next to the chart show where the stick is and what the curve gives. Hold the pointer over the <b>Output</b> bar to read the output as a percentage and whether Precision is on. If later actions on the axis change the value again, it names them.",
+                    "Beside the chart, <b>Stick Position</b> gives the output at a quarter, half, three quarters and full stick: the <b>Stick</b> row, then <b>Output</b> (or <b>Normal</b> and <b>Precision</b> when Precision mode is on). The key (<b>Normal</b>, <b>Precision</b>, <b>Unchanged</b>) is under it.",
+                    "Only what is in use shows. <b>Advanced curve</b> and <b>Precision mode</b> are folded; click their names to open them. Precision mode opens by itself on an axis where it is on.",
+                    "The chart grows and shrinks with the window, so the steps under it and an open fold fit where they can. When they don't, a scrollbar shows on the right.",
+                    "The window opens at the size you last left it at; the first time, it fits its content.",
+                    "Hold the pointer over a control to read its note: the chart says what the gold dot is, <b>Advanced curve</b> and <b>Precision mode</b> say what they hold, and <b>Save</b> says what it writes (or why it is greyed).",
                     "If Save is greyed, hold the pointer over it to read why. While the profile runs the window can be looked at but not saved."
                 ])
                 + "<h4>Every axis of a controller</h4>"
                 + "<p>When you open the window from an input module card on Home, its title is <b>Sensitivity —</b> followed by the controller's name, and a list of the controller's axes runs down the left side. A dot next to an axis means it already has sensitivity settings. Click an axis to show and change its settings.</p>"
-                + "<p>You can move between axes as often as you like. Each axis keeps the changes you made to it, along with its own Undo steps, until you click Save or Cancel. Save then writes every axis you changed, and each axis written is its own Undo step on the Device Bindings page. Cancel drops the changes on every axis.</p>"
-                + "<p><b>Apply to other axes on</b> the controller works here too: it gives the ticked axes the same settings as the axis you are showing.</p>"
-                + "<p>If the Device Bindings page is showing that controller when you open the window, you can undo a Save there as usual. If it is showing another controller, or is not open, the Save is still written and listed in History, but the page's Undo can't take it back. Open the window again and change the settings, or use <b>Remove</b>.</p>"
-                + "<p>When you open the window from an axis on the Device Bindings page, it shows just that axis, as before.</p>"
+                + "<p>You can move between axes as often as you like. Each axis keeps the changes you made to it, along with its own Undo steps, until you click Save or Cancel. An axis with changes that aren't saved yet shows its name in italics and the word <b>edited</b>. Save then writes every edited axis, and each axis written is its own Undo step on the Device Bindings page. Cancel drops the changes on every axis.</p>"
+                + "<p>If the Device Bindings page is showing that controller when you open the window, you can undo a Save there as usual. If it is showing another controller, or is not open, the Save is still written and listed in History, but the page's Undo can't take it back. Open the window again and change the settings, or use <b>Remove from</b> the axis.</p>"
+                + "<p>When you open the window from an axis on the Device Bindings page, it shows just that axis, without the list.</p>"
+                + "<h4>Copy to other axes</h4>"
+                + "<p><b>Copy to other axes…</b> at the top right lists the controller's other axes. Tick the ones that should get the shown axis's settings and click <b>Copy</b>. An axis that already has its own settings is marked <b>its own settings are replaced</b>; an axis you have already changed is marked <b>edited</b>.</p>"
+                + "<p>Nothing is written yet: the copied axes become edited, and Save writes them with the others. Cancel drops the copies. On an axis that already had changes, its Undo brings them back. The button is greyed, with <b>no other axes</b>, when the controller has only one axis.</p>"
                 + "<h4>Basic or Advanced curve</h4>"
-                + "<p>Each curve (Normal and Precision) has a <b>Curve</b> choice. <b>Basic</b> uses Start from and Fine-tune, and Save puts an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
-                + "<p><b>Advanced (Response Curve)</b> shows the " + _link("response-curve", "Response Curve") + " editor in the chart: your own points. Its curve is drawn in the curve's color (blue for Normal, orange for Precision). Save puts a Response Curve in its place.</p>"
-                + "<p>The curve type is above the chart (greyed for a Basic curve), <b>Chosen Point</b> is on the left and the <b>Deadzone</b> rows are below.</p>"
+                + "<p>Each curve (Normal and Precision) is <b>Basic</b> or <b>Advanced (Response Curve)</b>; the choice is in the <b>Advanced curve</b> fold. <b>Basic</b> uses the curve choices and the sliders, and Save puts an " + _link("axis-sensitivity", "Axis Sensitivity") + ".</p>"
+                + "<p><b>Advanced (Response Curve)</b> puts the " + _link("response-curve", "Response Curve") + " editor's chart in the window's chart: your own points. Its curve is drawn in the curve's color (blue for Normal, orange for Precision). The fold holds the rest of the editor: the curve type, <b>Invert Curve</b>, <b>Symmetric</b>, <b>Chosen Point</b> and the <b>Deadzone</b> rows. Save puts a Response Curve in its place.</p>"
                 + "<p>Switching to Advanced starts from the Basic curve as a smooth curve in the same shape (a Cubic Bezier Spline). Switching between Basic and Advanced keeps both: nothing is lost and nothing asks.</p>"
                 + "<p>Your changes stay in the window, for each curve type and for Basic and Advanced, until you click Save or <b>Reset to Default</b>. Save writes the kind and curve type you have selected. Cancel drops all unsaved changes.</p>"
                 + "<p>Hold the pointer over a point, handle or the chart for a hint.</p>"
@@ -700,8 +701,7 @@ function topics() {
                     "At Run, a change of Precision applies from the next movement of the axis. Pressing the button alone changes nothing until the stick moves.",
                     "<b>Press…</b> only hears buttons and keys ticked in <b>Module Setup…</b>. If a press isn't picked up, tick that button or key there first.",
                     "Open the window again on the same axis to change its settings. It reads back what it wrote.",
-                    "<b>Apply to other axes on</b> the device's name gives those axes the same settings (greyed, with <b>no other axes</b>, when the device has no others). They share the same actions, so a later change reaches all of them.",
-                    "<b>Remove</b> takes the window's actions off the axis and keeps the others. It asks first. It is greyed when the axis has nothing saved.",
+                    "<b>Remove from</b> the axis (bottom left) takes the window's actions off the axis and keeps the others. It asks first. It is greyed when the axis has nothing saved.",
                     "Save and Remove are one <b>Undo</b> step for each axis written."
                 ]),
             related: ["device-bindings-actions-axis-sensitivity", "device-bindings-actions-response-curve", "device-bindings-actions-condition",

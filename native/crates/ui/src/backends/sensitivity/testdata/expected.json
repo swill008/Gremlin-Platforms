@@ -206,18 +206,6 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
@@ -225,8 +213,7 @@
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])"
+      "layoutState([])"
      ],
      "log": [],
      "xml": "﻿<?xml version=\"1.0\" ?>\n<profile version=\"16\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>axis</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <action-configuration>\n                <root-action>00000000-0000-4000-8000-000000000001</root-action>\n                <behavior>axis</behavior>\n            </action-configuration>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Last Active</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <library>\n        <action id=\"00000000-0000-4000-8000-000000000001\" type=\"root\">\n            <actions>\n                <action-id>00000000-0000-4000-8000-000000000002</action-id>\n                <action-id>00000000-0000-4000-8000-000000000003</action-id>\n                <action-id>00000000-0000-4000-8000-000000000004</action-id>\n                <action-id>00000000-0000-4000-8000-000000000005</action-id>\n            </actions>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Root</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"00000000-0000-4000-8000-000000000002\" type=\"description\">\n            <property type=\"string\">\n                <name>description</name>\n                <value/>\n            </property>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Description</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"00000000-0000-4000-8000-000000000003\" type=\"axis-delta\">\n            <property type=\"float\">\n                <name>threshold</name>\n                <value>0.1</value>\n            </property>\n            <positive-actions/>\n            <negative-actions/>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Axis Delta</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n        <action id=\"00000000-0000-4000-8000-000000000005\" type=\"split-axis\">\n            <property type=\"float\">\n                <name>split-value</name>\n                <value>0.0</value>\n            </property>\n            <lower-actions/>\n            <upper-actions/>\n            <property type=\"string\">\n                <name>action-label</name>\n                <value>Split Axis</value>\n            </property>\n            <property type=\"activation-mode\">\n                <name>activation-mode</name>\n                <value>disallowed</value>\n            </property>\n        </action>\n    </library>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <scripts/>\n    <devices/>\n</profile>\n"
@@ -247,27 +234,14 @@
       "precision": null,
       "button": null,
       "works": "held",
-      "left_out": [],
-      "also": [
-       {
-        "key": "parent:axis:1",
-        "name": "X Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
-      ]
+      "left_out": []
      },
      "layout": [
       "itemInfo([\"parent:axis:2\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:2\"])",
       "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])"
+      "layoutState([])"
      ],
      "log": []
     },
@@ -364,31 +338,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -410,27 +365,14 @@
       "precision": null,
       "button": null,
       "works": "held",
-      "left_out": [],
-      "also": [
-       {
-        "key": "parent:axis:1",
-        "name": "X Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
-      ]
+      "left_out": []
      },
      "layout": [
       "itemInfo([\"parent:axis:2\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:2\"])",
       "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])"
+      "layoutState([])"
      ],
      "log": []
     },
@@ -508,31 +450,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": true
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -560,31 +483,12 @@
       "precision": null,
       "button": null,
       "works": "held",
-      "left_out": [],
-      "also": [
-       {
-        "key": "parent:axis:1",
-        "name": "X Axis",
-        "ticked": true
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
-      ]
+      "left_out": []
      },
      "layout": [
       "itemInfo([\"parent:axis:2\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -606,27 +510,14 @@
       "precision": null,
       "button": null,
       "works": "held",
-      "left_out": [],
-      "also": [
-       {
-        "key": "parent:axis:1",
-        "name": "X Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       }
-      ]
+      "left_out": []
      },
      "layout": [
       "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])"
+      "layoutState([])"
      ],
      "log": []
     },
@@ -777,31 +668,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -896,31 +768,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": true
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -960,31 +813,12 @@
        "name": "Unknown Joystick - Button 1"
       },
       "works": "switched",
-      "left_out": [],
-      "also": [
-       {
-        "key": "parent:axis:1",
-        "name": "X Axis",
-        "ticked": true
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
-      ]
+      "left_out": []
      },
      "layout": [
       "itemInfo([\"parent:axis:2\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -1106,31 +940,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -1465,31 +1280,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -1637,31 +1433,12 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])",
-      "itemInfo([\"parent:axis:2\"])",
-      "deviceUuid([])",
-      "layoutState([])",
-      "itemInfo([\"parent:axis:3\"])",
       "deviceUuid([])",
       "layoutState([])"
      ],
@@ -1767,18 +1544,6 @@
       "left_out": [
        "Dual Axis Deadzone",
        "Split Axis"
-      ],
-      "also": [
-       {
-        "key": "parent:axis:2",
-        "name": "Y Axis",
-        "ticked": false
-       },
-       {
-        "key": "parent:axis:3",
-        "name": "Z Axis",
-        "ticked": false
-       }
       ]
      },
      "layout": [
@@ -1786,8 +1551,7 @@
       "deviceUuid([])",
       "itemInfo([\"parent:axis:1\"])",
       "deviceUuid([])",
-      "layoutState([])",
-      "orderedItems([])"
+      "layoutState([])"
      ],
      "log": []
     },

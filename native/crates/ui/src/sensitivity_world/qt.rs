@@ -2,7 +2,7 @@
 
 //! The window's Qt side over the real objects on the off-screen application (the platform is
 //! asserted first): a `SensitivityWindowModel` made by QML calls `created` with its address,
-//! its placeholder editor is a Qt object, the page the QML gives it is followed and asked, a
+//! the page the QML gives it is followed and asked, a
 //! curve editor object is made, wired and coloured, and the record goes when the model is
 //! destroyed. One test, run in its own process: Qt allows one application per process and
 //! every call from the thread that made it.
@@ -157,8 +157,7 @@ import Gremlin.Backend 1.0
 QtObject {
     id: root
     property var window: SensitivityWindowModel { id: win; layout: stand }
-    property string result: "placeholder=" + (win.placeholderEditor !== null)
-        + " running=" + win.running + " layout=" + (win.layout === stand)
+    property string result: "running=" + win.running + " layout=" + (win.layout === stand)
         + " axes=" + win.axes.length + " unsaved=" + win.unsaved
         + " device=" + (typeof win.openDevice === "function" && typeof win.selectAxis === "function")
 }
@@ -248,7 +247,7 @@ fn the_window_s_qt_side_works_on_the_real_objects_off_screen() {
         // The whole-device names (to-do 159): on the old model `axes` was undefined (the
         // binding raised) and `openDevice` / `selectAxis` did not exist.
         result,
-        "placeholder=true running=false layout=true axes=0 unsaved=false device=true",
+        "running=false layout=true axes=0 unsaved=false device=true",
         "{log:?}"
     );
     assert!(log[0].starts_with("created ["), "{log:?}");

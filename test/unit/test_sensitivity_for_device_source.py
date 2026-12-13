@@ -79,4 +79,139 @@ def test_the_axis_list_marks_unsaved_axes() -> None:
     assert "font.italic: !!modelData.edited" in text
     assert "visible: !!modelData.edited" in text
     assert 'text: "edited"' in text
-    assert 'text: "<i>edited</i>: changes not saved yet"' in text
+    # The key under the list (D-SENS-FLOW): "edited  not saved yet".
+    assert 'text: "not saved yet"' in text
+
+
+# D-SENS-FLOW (the mock-ups in claude/plans/sensitivity-window-flow/). Each test below fails
+# on the old code: the window had the "Apply to other axes on <device>" tick row, no header,
+# no numbered steps, no folds, a red "Remove" button and no Copy to other axes….
+
+
+def test_the_header_has_the_axis_name_summary_and_copy_button() -> None:
+    """Header: axis name, a one-line summary, "Copy to other axes… ▾"."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert 'objectName: "sensitivityAxisName"' in text
+    assert 'objectName: "sensitivitySummary"' in text
+    assert '"Center stick"' in text
+    assert '"Basic curve"' in text
+    assert '"Precision off"' in text
+    assert 'text: "Copy to other axes…  ▾"' in text
+    # One axis only: grey, with the reason as its tooltip.
+    assert 'ToolTip.text: "no other axes"' in text
+
+
+def test_copy_to_other_axes_lists_the_other_axes_and_copies_into_kept_edits() -> None:
+    """The tick list, its notes, and the model call (nothing written until Save)."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert '"\'s settings to:"' in text
+    assert 'text: "● its own settings are replaced"' in text
+    assert "visible: !!modelData.has" in text
+    assert 'ToolTip.text: "Copied axes become edited until Save."' in text
+    assert "_model.copyToAxes(keys)" in text
+    model = _read("native/crates/ui/src/sensitivity_model.rs")
+    assert "fn copy_to_axes(self: Pin<&mut SensitivityWindowModel>, keys: &QStringList);" in model
+    rules = _read("native/crates/ui/src/sensitivity_window.rs")
+    assert "pub fn copy_to(&mut self, target: Option<Parked>) -> Parked" in rules
+
+
+def test_the_apply_to_other_axes_row_is_gone() -> None:
+    """Copy to other axes… replaces the Apply to other axes ticks, in QML and in Rust."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert "Apply to other axes" not in text
+    assert "alsoAxes" not in text
+    assert "setAlsoAxis" not in text
+    for path in (
+        "native/crates/ui/src/sensitivity_model.rs",
+        "native/crates/ui/src/sensitivity_window.rs",
+        "native/crates/ui/src/backends/sensitivity/read.rs",
+    ):
+        source = _read(path)
+        assert "also_axes" not in source, path
+        assert "AlsoRow" not in source, path
+
+
+def test_the_steps_are_numbered_and_advanced_and_precision_fold() -> None:
+    """1 Control style, 2 Curve, 3 Precision mode; Advanced curve and Precision mode fold;
+    Precision opens by itself when it is on for the axis."""
+    text = _read("qml/SensitivityWindow.qml")
+    for number in ('number: "1"', 'number: "2"', 'number: "3"'):
+        assert number in text
+    assert 'text: "Control style"' in text
+    assert 'text: "Precision mode"' in text
+    assert 'label: "Advanced curve"' in text
+    assert 'tip: "Response Curve, points and deadzone"' in text
+    assert 'tip: "A button switches to a slower curve while you hold it."' in text
+    assert "visible: _root._advancedOpen" in text
+    assert "visible: _root._precisionOpen" in text
+    assert "_precisionOpen = _model.precisionOn" in text
+    # The table beside the chart, headed "Stick Position" (D-SENS-SPACE: it replaces
+    # "What the stick gives"), its first row "Stick" (was "Stick at"); the colour key
+    # kept under it.
+    assert "What the stick gives" not in text
+    assert 'text: "Stick Position"' in text
+    assert 'Label { text: "Stick"; color: Style.fgMuted }' in text
+    assert '"Stick at"' not in text
+    assert 'objectName: "sensitivityGraphKey"' in text
+    # No grey rows: the Gentle at choices of the other style are hidden, not grey.
+    assert "visible: modelData.style === \"\" || modelData.style === _model.shape" in text
+
+
+def test_the_bottom_bar_texts() -> None:
+    """Save writes every edited axis; Remove from <axis> (neutral, not red); Cancel; Save."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert ': "Save writes every edited axis."' in text
+    assert 'text: "Remove from " + ' in text
+    assert "DangerButton" not in text
+    assert 'text: "Cancel"' in text
+    assert 'text: "Save"' in text
+
+
+def test_the_response_curve_editor_defaults_to_the_full_editor() -> None:
+    """The Sensitivity window splits the editor (grid alone, controls alone); both host
+    options default to the full editor the action pane shows. D-RC-EDITOR-FIT: the chosen
+    point's boxes sit under the grid, the grid at most 360 dp. Fails on the old code: no
+    controlsShown / gridRoomShown, the boxes beside the grid (pointBoxesLeft)."""
+    text = _read("action_plugins/response_curve/ResponseCurveAction.qml")
+    assert "property bool controlsShown: true" in text
+    assert "property bool gridRoomShown: true" in text
+    assert "pointBoxesLeft" not in text
+    assert 'objectName: "responseCurvePointBoxes"' in text
+    assert "Style.dp(360)" in text
+    window = _read("qml/SensitivityWindow.qml")
+    assert 'property: "controlsShown"' in window
+    assert 'property: "gridRoomShown"' in window
+
+
+def test_the_chart_fits_the_height_and_the_steps_scroll_with_a_bar() -> None:
+    """D-SENS-SPACE: the chart shrinks with the window's height (never below 200 dp); a
+    scrollbar always shows while the steps don't fit; the window fits its content only
+    the first time (no saved size) and keeps the size the user leaves it at. Fails on the
+    old code: the chart followed the width only, the bar showed only on hover, and every
+    open fitted the window to its content."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert "_scroll.availableHeight - _aroundChart" in text
+    assert "Math.max(Style.dp(200), Math.min(Style.dp(470)," in text
+    assert "ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight" in text
+    assert "? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff" in text
+    assert "if (_memory.hasSaved())" in text
+    memory = _read("qml/ToolWindowMemory.qml")
+    assert "_place.hasTool(name)" in memory
+    placement = _read("native/crates/ui/src/window_placement.rs")
+    assert "pub fn has_tool(store: &dyn Store, name: &str) -> bool" in placement
+
+
+def test_the_helper_notes_are_tooltips() -> None:
+    """D-SENS-TOOLTIPS: the small grey helper lines are tooltips on what they explain,
+    not lines in the window. Fails on the old code: they were Labels in the layout."""
+    text = _read("qml/SensitivityWindow.qml")
+    assert 'objectName: "sensitivityLiveHint"' not in text
+    assert 'objectName: "sensitivitySaveNote"' not in text
+    assert "note:" not in text
+    # The chart's tooltip says what the dot is.
+    assert 'objectName: "sensitivityChartTip"' in text
+    assert '"Move the stick: the gold dot shows where it is on the curve right now."' in text
+    # Save: why it is off, else what it does.
+    assert "property string tip: _root._saveTip.length ? _root._saveTip" in text
+    # The warning about a choice stays visible.
+    assert 'text: "● its own settings are replaced"' in text

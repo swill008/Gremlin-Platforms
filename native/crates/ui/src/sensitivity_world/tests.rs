@@ -205,8 +205,7 @@ fn created_watches_the_model_follows_the_run_and_says_whether_it_runs() {
     let r = rig();
     *r.world.locked.lock().unwrap() = true;
     let made = r.call(1, "created", vec![json!(MODEL)]);
-    // No Response Curve editor backend is installed here: no placeholder (0).
-    assert_eq!(made, json!({"running": true, "placeholder": 0}));
+    assert_eq!(made, json!({"running": true}));
     assert_eq!(
         r.qt.take(),
         [
@@ -217,7 +216,7 @@ fn created_watches_the_model_follows_the_run_and_says_whether_it_runs() {
     *r.world.locked.lock().unwrap() = false;
     assert_eq!(
         r.call(1, "created", vec![json!(MODEL)]),
-        json!({"running": false, "placeholder": 0})
+        json!({"running": false})
     );
     assert!(r.side.call(1, "read", &[]).is_none(), "not a Qt call");
     assert!(r.side.call(1, "trace", &[]).is_none(), "the backend's own");
