@@ -21,7 +21,8 @@ use pyo3::exceptions::{PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 
 use crate::io::{
-    Control, ControlValue, NoOscInputs, NullIo, NullOsc, OscArg, OscInputs, OscOutput, ScriptIo,
+    Control, ControlValue, LogicalInput, LogicalInputs, NoLogicalInputs, NoOscInputs, NullIo,
+    NullOsc, OscArg, OscInputs, OscOutput, ScriptIo,
 };
 use crate::macros::MacroDescription;
 use crate::variables::ScriptValue;
@@ -89,6 +90,8 @@ pub struct ScriptServices {
     pub osc: Arc<dyn OscOutput>,
     /// OSC's inputs, which an `OscInputVariable` resolves its `uid` against.
     pub osc_inputs: Arc<dyn OscInputs>,
+    /// The Logical Device's controls, which a `LogicalDeviceVariable` looks its control up in.
+    pub logical_inputs: Arc<dyn LogicalInputs>,
     pub app: Arc<dyn ScriptApp>,
     /// Behind `gremlin.keyboard.key_from_code` and `key_from_name`.
     pub key_layout: Arc<dyn KeyLayout + Send + Sync>,
@@ -111,6 +114,7 @@ impl Default for ScriptServices {
             io: Arc::new(NullIo),
             osc: Arc::new(NullOsc),
             osc_inputs: Arc::new(NoOscInputs),
+            logical_inputs: Arc::new(NoLogicalInputs),
             app: Arc::new(NullApp),
             key_layout: Arc::new(NullKeyLayout),
             key_tables: Arc::new(Mutex::new(KeyTables::new())),
@@ -214,6 +218,25 @@ pub fn cycle_modes(names: Vec<String>) -> PyResult<()> {
 /// OSC's inputs of the host running now (none outside a host).
 pub(crate) fn osc_inputs() -> Vec<crate::io::OscInput> {
     current().map_or_else(|_| Vec::new(), |services| services.osc_inputs.rows())
+}
+
+/// The Logical Device's control with the permanent id `uid` (none outside a host).
+pub(crate) fn logical_by_uid(uid: &str) -> Option<LogicalInput> {
+    current().ok()?.logical_inputs.by_uid(uid)
+}
+
+/// The Logical Device's control of this type and number (none outside a host).
+pub(crate) fn logical_by_identifier(input_type: &str, input_id: i64) -> Option<LogicalInput> {
+    current()
+        .ok()?
+        .logical_inputs
+        .by_identifier(input_type, input_id)
+}
+
+/// The first Logical Device control of one of `types`, one made when there is none (none
+/// outside a host).
+pub(crate) fn logical_first_or_create(types: &[String]) -> Option<LogicalInput> {
+    current().ok()?.logical_inputs.first_or_create(types)
 }
 
 /// The saved value of the variable `name` for the load running now, if the profile has one.

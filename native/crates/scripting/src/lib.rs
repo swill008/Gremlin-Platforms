@@ -55,11 +55,12 @@ use pyo3::types::{PyDict, PyList, PyModule};
 const TYPES_SRC: &str = include_str!("stubs/types.py");
 const ERROR_SRC: &str = include_str!("stubs/error.py");
 const OSC_ROWS_SRC: &str = include_str!("stubs/osc_rows.py");
+const LOGICAL_DEVICE_SRC: &str = include_str!("stubs/logical_device.py");
 const DECORATOR_SRC: &str = include_str!("stubs/decorator.py");
 
 pub use io::{
-    Control, ControlValue, NoOscInputs, NullIo, NullOsc, OscArg, OscInput, OscInputs, OscOutput,
-    ScriptIo,
+    Control, ControlValue, LogicalInput, LogicalInputs, LogicalState, NoLogicalInputs, NoOscInputs,
+    NullIo, NullOsc, OscArg, OscInput, OscInputs, OscOutput, ScriptIo,
 };
 pub use macros::{MacroDescription, MacroRepeat, MacroStep, StepValue};
 pub use services::{NullApp, NullKeyLayout, ScriptApp, ScriptServices, TOP_LEVEL_TIME_LIMIT};
@@ -640,6 +641,10 @@ fn start_interpreter(search_path: &[PathBuf]) -> Result<()> {
         let error = stub_module(py, "gremlin.error", ERROR_SRC)?;
         package
             .setattr("error", error)
+            .map_err(|e| py_err("gremlin", e))?;
+        let logical_device = stub_module(py, "gremlin.logical_device", LOGICAL_DEVICE_SRC)?;
+        package
+            .setattr("logical_device", logical_device)
             .map_err(|e| py_err("gremlin", e))?;
         let osc_rows = stub_module(py, "gremlin.osc_rows", OSC_ROWS_SRC)?;
         package

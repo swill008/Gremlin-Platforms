@@ -524,6 +524,12 @@ pub struct Engine {
     /// OSC's targets as the program's file owner reads them (`OscFilesOwner::read_targets`), for
     /// a script's `osc.send`; unset: the module file is read here (an engine without the shell).
     script_targets: OnceLock<Targets>,
+    /// The one owner of each script's load error a Run asks: the engine's own list until the
+    /// program hands over the Scripts page's list (`set_script_errors`).
+    script_errors: Mutex<Arc<dyn scripts::ScriptErrors>>,
+    /// The engine's own list and the profile it follows; dropped when the program's list
+    /// takes over.
+    own_scripts: Mutex<Option<crate::own_scripts::OwnScripts>>,
     me: Weak<Engine>,
 }
 
@@ -715,6 +721,12 @@ impl Engine {
             feeds,
         );
         scripts::register(&mut factory);
+        // The scripts' load errors: the engine's own list until the program hands over its.
+        let own_scripts = crate::own_scripts::OwnScripts::new(
+            user_folder,
+            Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
+        );
+        let own_errors: Arc<dyn scripts::ScriptErrors> = Arc::new(own_scripts.list());
         let engine = Arc::new_cyclic(|me| Self {
             time: clock,
             fakes,
@@ -772,6 +784,8 @@ impl Engine {
             calibration_feed: OnceLock::new(),
             logical_rows: OnceLock::new(),
             script_targets: OnceLock::new(),
+            script_errors: Mutex::new(Arc::clone(&own_errors)),
+            own_scripts: Mutex::new(Some(own_scripts)),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -1299,6 +1313,8 @@ impl Engine {
                     gremlin_core::trace::global().clone(),
                 )),
                 osc_inputs: Arc::new(AppOscInputs(Arc::clone(&self.osc))),
+                logical_inputs: self.logical_inputs(),
+                errors: Arc::clone(&lock(&self.script_errors)),
             },
         );
         scripts::set_active(Some(Arc::clone(&loading.run)));
@@ -1372,13 +1388,11 @@ impl Engine {
         self.stop_here();
         *lock(&self.wiring) = None;
         self.profile_changed(&profile);
-        // The scripts start loading at profile load, without waiting for them.
-        scripts::begin_profile_load(
-            &profile,
-            &self.user_folder,
-            &(Arc::new(gremlin_os_win::key_layout::WinKeyLayout)
-                as Arc<dyn gremlin_core::keys::KeyLayout + Send + Sync>),
-        );
+        // The scripts start loading at profile load, without waiting for them (the engine's
+        // own list; the program's follows its own open profile).
+        if let Some(own) = lock(&self.own_scripts).as_ref() {
+            own.open(text.trim_start_matches('\u{feff}'), path);
+        }
         let mut state = lock(&self.state);
         state.mode = startup_mode(&profile);
         state.paused = false;
@@ -3961,6 +3975,73 @@ mod tests {
         engine.output.run_stopped();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// SCRIPTS-FIN: a Run reads each script's load error from the one owner by the script's
+    /// id (the engine's own list here), retries one that failed (a start, then the Run's own
+    /// load: its top-level code runs twice), and writes a failure of its own back to it. The
+    /// same as `test/behaviour/test_scripts.py` asks of the whole program.
+    #[test]
+    fn a_run_reads_and_writes_a_scripts_load_error_by_id_in_the_one_owner() {
+        const COUNTS_RUNS: &str = include_str!("../../../../test/behaviour/scripts/counts_runs.py");
+        const FIRST: &str = "5d2e3f4a-6b7c-4d8e-9f0a-1b2c3d4e5f60";
+        const SECOND: &str = "7f4a5b6c-8d9e-4fa0-b1c2-3d4e5f607182";
+        let dir =
+            std::env::temp_dir().join(format!("gremlin-app-script-errors-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let (counted, broken) = (dir.join("counted"), dir.join("broken"));
+        for folder in [&counted, &broken] {
+            fs::create_dir_all(folder).unwrap();
+        }
+        let script = counted.join("counts_runs.py");
+        fs::write(&script, COUNTS_RUNS).unwrap();
+        fs::write(counted.join("fail.flag"), "").unwrap();
+        let still_broken = broken.join("broken.py");
+        fs::write(&still_broken, "def (:\n").unwrap();
+        let entry = |id: &str, path: &Path, name: &str| {
+            format!(
+                "<script id=\"{id}\"><property type=\"path\"><name>path</name><value>{}</value>\
+                 </property><property type=\"string\"><name>name</name><value>{name}</value>\
+                 </property></script>",
+                path.display()
+            )
+        };
+        let profile = format!(
+            "<profile version=\"16\"><inputs/><settings><startup-mode>Default</startup-mode>\
+             <macro-default-delay>0.05</macro-default-delay></settings><library/><modes><mode>Default</mode></modes><scripts>{}{}</scripts></profile>",
+            entry(FIRST, &script, "Counted"),
+            entry(SECOND, &still_broken, "Broken"),
+        );
+        let (engine, dir_again) = behaviour_engine("script-errors", &profile);
+        let errors = Arc::clone(&lock(&engine.script_errors));
+        // The profile load started both without anyone waiting; both say why they failed.
+        let first_error = errors.load_error(FIRST);
+        assert!(first_error.contains("RuntimeError"), "{first_error:?}");
+        assert!(!errors.load_error(SECOND).is_empty());
+        assert_eq!(errors.load_error("no-such-id"), "");
+        // The first is fixed before the Run: retried (a run), then loaded (a second).
+        fs::remove_file(counted.join("fail.flag")).unwrap();
+        engine
+            .on_input(Engine::start_here, RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert_eq!(fs::read_to_string(counted.join("runs.txt")).unwrap(), "xx");
+        assert_eq!(errors.load_error(FIRST), "");
+        // The second is still broken at the Run: skipped, the reason kept.
+        assert!(errors.load_error(SECOND).contains("Syntax error"));
+        // A failure of the Run's own load is written to the owner: the first fails at its
+        // second load now.
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
+        fs::write(counted.join("fail.flag"), "").unwrap();
+        engine
+            .on_input(Engine::start_here, RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        assert!(errors.load_error(FIRST).contains("RuntimeError"));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&dir_again);
     }
 
     #[test]

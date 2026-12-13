@@ -13,7 +13,7 @@
 //! a keyboard variable to its key (no key: a no-op), a Logical Device or OSC variable to its
 //! `uid` (the app resolves it; a variable with no `uid` is listed with `uid: None`, unbound).
 
-use pyo3::exceptions::{PyIndexError, PyRuntimeError, PyValueError};
+use pyo3::exceptions::{PyIndexError, PyKeyError, PyRuntimeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::pyclass::PyClass;
 use pyo3::pyclass_init::PyClassInitializer;
@@ -23,9 +23,12 @@ use gremlin_core::event::InputType;
 use gremlin_core::script_list::{Declared, Shape};
 
 use crate::decorators::{self, FixedInput};
-use crate::io::OscInput;
+use crate::io::{LogicalInput, LogicalState, OscInput};
 use crate::key::Key;
-use crate::services::{osc_inputs, saved_value as saved};
+use crate::services::{
+    logical_by_identifier, logical_by_uid, logical_first_or_create, osc_inputs,
+    saved_value as saved,
+};
 
 /// Python's `AbstractVariable`: the fields every variable has.
 #[pyclass(subclass, module = "gremlin.user_script", name = "AbstractVariable")]
@@ -559,12 +562,65 @@ impl KeyboardVariable {
 pub struct LogicalDeviceVariable {
     #[pyo3(get, set)]
     uid: Option<String>,
-    #[pyo3(get, set)]
-    value: Option<Py<PyAny>>,
+    /// `_identifier`: the type (an `InputType` member name) and number last known for the
+    /// control; none when the Logical Device had no control to start from.
+    identifier: Option<(String, i64)>,
     /// The first of `valid_types`: the type the control has until the app resolves `uid`.
     input_type: Py<PyAny>,
     /// Every type it accepts, as `InputType` member names.
     valid_types: Vec<String>,
+}
+
+/// The `Identifier(type=.., id=..)` tuple of `LogicalDevice.Input`.
+fn logical_identifier<'py>(
+    py: Python<'py>,
+    input_type: &str,
+    input_id: i64,
+) -> PyResult<Bound<'py, PyAny>> {
+    py.import("gremlin.logical_device")?
+        .getattr("LogicalRows")?
+        .getattr("Input")?
+        .getattr("Identifier")?
+        .call1((input_type_member(py, input_type)?, input_id))
+}
+
+/// A script's `LogicalDevice.Input` (`Axis`, `Button` or `Hat`) for one control, with its
+/// state as it is now.
+fn logical_object(py: Python<'_>, row: &LogicalInput) -> PyResult<Py<PyAny>> {
+    let rows = py
+        .import("gremlin.logical_device")?
+        .getattr("LogicalRows")?;
+    let (class, state) = match row.state {
+        LogicalState::Axis(value) => ("Axis", value.into_pyobject(py)?.into_any()),
+        LogicalState::Button(value) => ("Button", value.into_pyobject(py)?.to_owned().into_any()),
+        LogicalState::Hat(x, y) => (
+            "Hat",
+            py.import("gremlin.types")?
+                .getattr("HatDirection")?
+                .call1(((i64::from(x), i64::from(y)),))?,
+        ),
+    };
+    let names = PyDict::new(py);
+    names.set_item("user_label", row.user_label.as_str())?;
+    names.set_item("group", row.group.as_str())?;
+    names.set_item("hide_system", row.hide_system)?;
+    Ok(rows
+        .getattr(class)?
+        .call(
+            (row.label.as_str(), row.input_id, row.uid.as_str(), state),
+            Some(&names),
+        )?
+        .unbind())
+}
+
+impl LogicalDeviceVariable {
+    /// `_current()`: the control `uid` names now, else the number last known for it.
+    fn current(&self) -> Option<(String, i64)> {
+        if let Some(row) = self.uid.as_deref().and_then(logical_by_uid) {
+            return Some((row.input_type, row.input_id));
+        }
+        self.identifier.clone()
+    }
 }
 
 #[pymethods]
@@ -578,23 +634,55 @@ impl LogicalDeviceVariable {
         valid_types: &Bound<'_, PyAny>,
     ) -> PyResult<PyClassInitializer<Self>> {
         let valid_types = valid_type_list(valid_types)?;
+        let names = type_names(py, &valid_types)?;
+        // The control it starts from: the Logical Device's first of its types, a new one when
+        // there is none (`inputs[0]`); what the profile saved replaces its uid.
+        let first = logical_first_or_create(&names);
         let uid = match saved(&name) {
             Some(ScriptValue::Uid(uid)) => Some(uid).filter(|u| !u.is_empty()),
-            _ => None,
+            _ => first.as_ref().map(|row| row.uid.clone()),
         };
         Ok(sub(
             Self {
                 uid,
-                value: None,
+                identifier: first.map(|row| (row.input_type, row.input_id)),
                 input_type: valid_types[0].clone_ref(py),
-                valid_types: type_names(py, &valid_types)?,
+                valid_types: names,
             },
             AbstractVariable::make(Some(name), description, is_optional),
         ))
     }
 
+    /// The stored uid names a control the Logical Device doesn't have.
     fn is_missing(&self) -> bool {
-        false
+        self.uid
+            .as_deref()
+            .is_some_and(|uid| logical_by_uid(uid).is_none())
+    }
+
+    /// The named control (`LogicalDevice()[self._current()]`): a `KeyError` when the Logical
+    /// Device has no control with the number last known either.
+    #[getter]
+    fn value(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let Some((input_type, input_id)) = self.current() else {
+            return Err(PyKeyError::new_err(py.None()));
+        };
+        match logical_by_identifier(&input_type, input_id) {
+            Some(row) => logical_object(py, &row),
+            None => Err(PyKeyError::new_err(
+                logical_identifier(py, &input_type, input_id)?.unbind(),
+            )),
+        }
+    }
+
+    /// An `Identifier` (or a control): the variable names that control from now on.
+    #[setter]
+    fn set_value(&mut self, value: &Bound<'_, PyAny>) -> PyResult<()> {
+        let input_type: String = value.getattr("type")?.getattr("name")?.extract()?;
+        let input_id: i64 = value.getattr("id")?.extract()?;
+        self.uid = logical_by_identifier(&input_type, input_id).map(|row| row.uid);
+        self.identifier = Some((input_type, input_id));
+        Ok(())
     }
 
     /// `create_decorator(mode)`: the Logical Device's decorators when a control is named,

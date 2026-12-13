@@ -121,6 +121,26 @@ impl Engine {
         let _ = self.script_targets.set(targets);
     }
 
+    /// Hands the engine the one owner of each script's load error (the Scripts page's list):
+    /// the engine's own list is dropped.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt program's Scripts install calls it (feature qt)")
+    )]
+    pub(crate) fn set_script_errors(&self, errors: Arc<dyn crate::scripts::ScriptErrors>) {
+        *lock(&self.script_errors) = errors;
+        *lock(&self.own_scripts) = None;
+    }
+
+    /// The Logical Device's controls for a script's `LogicalDeviceVariable`: the program's
+    /// rows once its owners stand, none before.
+    pub(crate) fn logical_inputs(&self) -> Arc<dyn gremlin_scripting::LogicalInputs> {
+        match self.logical_rows.get() {
+            Some(rows) => Arc::new(crate::script_logical::AppLogicalInputs(Arc::clone(rows))),
+            None => Arc::new(gremlin_scripting::NoLogicalInputs),
+        }
+    }
+
     /// `LogicalDevice().to_dict()["controls"]`: the controls in memory, unsaved ones included
     /// (none until the program's owners stand).
     pub(crate) fn logical_controls(&self) -> Vec<Doc> {

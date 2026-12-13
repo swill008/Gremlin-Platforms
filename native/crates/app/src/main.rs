@@ -81,6 +81,7 @@ mod osc_host;
 #[cfg(feature = "qt")]
 mod output_devices; // MH-OUTDEV (J3): the vJoy selector's port over the engine
 mod outputs;
+mod own_scripts; // SCRIPTS-FIN: the engine's own scripts list (test mode, before the program's)
 mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
     not(test),
@@ -104,6 +105,7 @@ mod program_screens; // J3: History, Library, Export / Import, What's New, edit 
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
+mod script_logical; // SCRIPTS-FIN: the Logical Device's controls for a script's LogicalDeviceVariable
 mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]
 mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend

@@ -96,6 +96,122 @@
       "name": "empty"
     }
   ],
+  "logical": {
+    "axis": {
+      "is_missing": false,
+      "value": {
+        "choice_label": "Axis 2",
+        "group": "Wing",
+        "hide_system": false,
+        "id": 2,
+        "identifier": [
+          "JoystickAxis",
+          2
+        ],
+        "key": "axis:2",
+        "label": "Axis 2",
+        "row_title": "Axis 2",
+        "second_name": "",
+        "system_name": "Axis 2",
+        "type": "JoystickAxis",
+        "uid": "a2uid",
+        "user_label": ""
+      }
+    },
+    "button": {
+      "is_missing": false,
+      "value": {
+        "choice_label": "Button 3 \u2014 Fire",
+        "group": "",
+        "hide_system": false,
+        "id": 3,
+        "identifier": [
+          "JoystickButton",
+          3
+        ],
+        "key": "button:3",
+        "label": "Button 3",
+        "row_title": "Button 3   Fire",
+        "second_name": "Fire",
+        "system_name": "Button 3",
+        "type": "JoystickButton",
+        "uid": "b3uid",
+        "user_label": "Fire"
+      }
+    },
+    "gone": {
+      "is_missing": true,
+      "value": {
+        "choice_label": "Button 3 \u2014 Fire",
+        "group": "",
+        "hide_system": false,
+        "id": 3,
+        "identifier": [
+          "JoystickButton",
+          3
+        ],
+        "key": "button:3",
+        "label": "Button 3",
+        "row_title": "Button 3   Fire",
+        "second_name": "Fire",
+        "system_name": "Button 3",
+        "type": "JoystickButton",
+        "uid": "b3uid",
+        "user_label": "Fire"
+      }
+    },
+    "hat": {
+      "is_missing": false,
+      "value": {
+        "choice_label": "Hat 1",
+        "group": "",
+        "hide_system": false,
+        "id": 1,
+        "identifier": [
+          "JoystickHat",
+          1
+        ],
+        "key": "hat:1",
+        "label": "Hat 1",
+        "row_title": "Hat 1",
+        "second_name": "",
+        "system_name": "Hat 1",
+        "type": "JoystickHat",
+        "uid": "h1uid",
+        "user_label": ""
+      }
+    },
+    "last_known": {
+      "is_missing": true,
+      "value": {
+        "choice_label": "Button 3 \u2014 Fire",
+        "group": "",
+        "hide_system": false,
+        "id": 3,
+        "identifier": [
+          "JoystickButton",
+          3
+        ],
+        "key": "button:3",
+        "label": "Button 3",
+        "row_title": "Button 3   Fire",
+        "second_name": "Fire",
+        "system_name": "Button 3",
+        "type": "JoystickButton",
+        "uid": "b3uid",
+        "user_label": "Fire"
+      }
+    },
+    "set_value": {
+      "is_missing": false,
+      "uid": "a2uid"
+    },
+    "states": {
+      "axis": 0.25,
+      "button": true,
+      "hat": "Center"
+    }
+  },
   "mouse_action": {
     "default_axis_mode": "Absolute",
     "none": [
