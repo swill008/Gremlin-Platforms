@@ -4447,6 +4447,19 @@ pub(crate) mod tests {
         PathBuf,
         Arc<dyn gremlin_core::notices::NoticeHub>,
     ) {
+        runtime_engine_versioned(tag, "test")
+    }
+
+    /// [`runtime_engine_with_hub`] with the program version given in `Options::version`.
+    fn runtime_engine_versioned(
+        tag: &str,
+        version: &str,
+    ) -> (
+        crate::runtime::Runtime,
+        Arc<Engine>,
+        PathBuf,
+        Arc<dyn gremlin_core::notices::NoticeHub>,
+    ) {
         let dir =
             std::env::temp_dir().join(format!("gremlin-app-runtime-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
@@ -4468,7 +4481,7 @@ pub(crate) mod tests {
             &crate::runtime::Options {
                 user_folder: dir.clone(),
                 folders: None,
-                version: "test".to_owned(),
+                version: version.to_owned(),
             },
         )
         .unwrap();
@@ -4680,17 +4693,14 @@ pub(crate) mod tests {
     /// `version.json`), not the crate's `CARGO_PKG_VERSION` (0.0.0).
     #[test]
     fn state_and_hello_report_the_version_given_at_construction() {
-        let (runtime, engine, dir) = runtime_engine("version");
-        let api = control_api(&engine, "1.2.3");
+        let (runtime, engine, dir, _) = runtime_engine_versioned("version", "1.2.3");
+        assert_ne!(env!("CARGO_PKG_VERSION"), "1.2.3");
+        // The program's own API (built by the runtime from `Options::version`).
+        let api = runtime.control_api().expect("the runtime's control API");
         let state = api.dispatch("state", None);
         assert_eq!(state["result"]["version"], "1.2.3", "{state}");
         let hello = api.dispatch("hello", None);
         assert_eq!(hello["result"]["program_version"], "1.2.3", "{hello}");
-        assert_ne!(env!("CARGO_PKG_VERSION"), "1.2.3");
-        // The program's own API (built by the runtime from `Options::version`).
-        let own = runtime.control_api().expect("the runtime's control API");
-        let hello = own.dispatch("hello", None);
-        assert_eq!(hello["result"]["program_version"], "test", "{hello}");
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
