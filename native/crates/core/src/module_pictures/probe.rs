@@ -104,8 +104,22 @@ pub fn size_of(d: &[u8]) -> Option<(u32, u32)> {
     None
 }
 
-/// `QImageReader(path).text(key)` for a PNG: the `tEXt` or uncompressed `iTXt` chunk text
-/// with this key ("" when there is none).
+/// The longest text chunk the reader inflates (a device picture key is a few dozen bytes).
+const MAX_TEXT: u64 = 8 << 20;
+
+/// Inflate a zlib text body; None when it is not valid zlib.
+fn inflate(data: &[u8]) -> Option<Vec<u8>> {
+    let mut out = Vec::new();
+    flate2::read::ZlibDecoder::new(data)
+        .take(MAX_TEXT)
+        .read_to_end(&mut out)
+        .ok()?;
+    Some(out)
+}
+
+/// `QImageReader(path).text(key)` for a PNG, as Qt's libpng reader gives it: the text of a
+/// `tEXt`, `zTXt` or `iTXt` chunk (compressed or not) with this key ("" when there is none).
+/// `tEXt` and `zTXt` text is Latin-1, `iTXt` text is UTF-8.
 pub fn png_text(data: &[u8], key: &str) -> String {
     if !data.starts_with(&PNG) {
         return String::new();
@@ -119,27 +133,36 @@ pub fn png_text(data: &[u8], key: &str) -> String {
             break;
         }
         let body = &data[at + 8..end];
-        match kind {
-            b"tEXt" => {
-                if let Some(i) = body.iter().position(|b| *b == 0) {
-                    if &body[..i] == key.as_bytes() {
-                        return body[i + 1..].iter().map(|b| char::from(*b)).collect();
+        let name_end = body.iter().position(|b| *b == 0);
+        match (kind, name_end) {
+            (b"tEXt", Some(i)) if &body[..i] == key.as_bytes() => {
+                return body[i + 1..].iter().map(|b| char::from(*b)).collect();
+            }
+            (b"zTXt", Some(i)) if &body[..i] == key.as_bytes() && body.get(i + 1) == Some(&0) => {
+                if let Some(text) = inflate(&body[i + 2..]) {
+                    return text.iter().map(|b| char::from(*b)).collect();
+                }
+            }
+            (b"iTXt", Some(i))
+                if &body[..i] == key.as_bytes() && body.len() > i + 2 && body[i + 2] == 0 =>
+            {
+                // flag, method, language\0, translated keyword\0, text
+                let flag = body[i + 1];
+                let mut parts = body[i + 3..].splitn(3, |b| *b == 0);
+                parts.next();
+                parts.next();
+                if let Some(text) = parts.next() {
+                    let text = match flag {
+                        0 => Some(text.to_vec()),
+                        1 => inflate(text),
+                        _ => None,
+                    };
+                    if let Some(text) = text {
+                        return String::from_utf8_lossy(&text).into_owned();
                     }
                 }
             }
-            b"iTXt" => {
-                if let Some(i) = body.iter().position(|b| *b == 0) {
-                    if &body[..i] == key.as_bytes() && body.len() > i + 2 && body[i + 1] == 0 {
-                        let mut parts = body[i + 3..].splitn(3, |b| *b == 0);
-                        parts.next();
-                        parts.next();
-                        if let Some(text) = parts.next() {
-                            return String::from_utf8_lossy(text).into_owned();
-                        }
-                    }
-                }
-            }
-            b"IEND" => break,
+            (b"IEND", _) => break,
             _ => {}
         }
         at = end + 4;
