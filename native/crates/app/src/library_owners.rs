@@ -46,10 +46,6 @@ pub trait LibraryOs: Send + Sync {
     /// `device_library._move_to(target)`: Move… (S36): the Library goes into a new folder;
     /// `Err((kind, message))` as Python raised it.
     fn move_folder(&self, target: &str) -> Result<(), (String, String)>;
-    /// `library_profiles.responsive()` entered and left (main-thread steps keep the event
-    /// loop going).
-    fn responsive_enter(&self) {}
-    fn responsive_exit(&self) {}
 }
 
 /// The Device Library window's owners over the app's.
@@ -562,12 +558,14 @@ impl LibraryOwners for AppLibraryOwners {
         self.host.profiles().saved_profiles_using(guids, open_path)
     }
 
+    /// `library_profiles.responsive()` entered: the saved profiles' file work runs on a
+    /// program thread while the Qt thread's event loop goes on (10 section 6).
     fn responsive_enter(&self) {
-        self.os.responsive_enter();
+        gremlin_core::library_profiles::responsive_enter();
     }
 
     fn responsive_exit(&self) {
-        self.os.responsive_exit();
+        gremlin_core::library_profiles::responsive_exit();
     }
 
     fn forget(&self, name: &str, guid: &str) {

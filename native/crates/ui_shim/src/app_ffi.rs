@@ -38,6 +38,10 @@ pub mod app_shim {
             font_pixel_size: i32,
             icons_font_path: &str,
         ) -> String;
+        /// One turn of the event loop without user input (`processEvents(
+        /// ExcludeUserInputEvents)`), for the Device Library's background steps (10 section 6:
+        /// the window repaints, user input waits). False: the application is closing.
+        fn app_events_turn() -> bool;
         /// `QApplication::exec()`.
         fn app_exec() -> i32;
         /// A queued `quit`, for a loop that has not started.

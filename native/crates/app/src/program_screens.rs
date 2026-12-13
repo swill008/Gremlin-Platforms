@@ -391,6 +391,11 @@ pub(crate) fn install_library_model(
     library: &ProgramLibrary,
 ) -> bool {
     let owners = Arc::clone(&library.library_owners) as Arc<dyn device_library::LibraryOwners>;
+    // 10 section 6: inside the model's changes (on this, the Qt thread) a saved profile's file
+    // work runs on a program thread while this thread turns the event loop without user input.
+    gremlin_core::library_profiles::set_pump(Some(Arc::new(
+        gremlin_ui_shim::app_ffi::app_shim::app_events_turn,
+    )));
     let model = device_library::new_model(owners);
     notices.subscribe(
         Topic::DeviceNamesChanged,

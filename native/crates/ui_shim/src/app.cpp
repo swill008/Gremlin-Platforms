@@ -5,6 +5,7 @@
 #include <QtCore/QByteArray>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QEvent>
+#include <QtCore/QEventLoop>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QMetaObject>
 #include <QtCore/QObject>
@@ -127,6 +128,16 @@ rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::S
 int app_exec()
 {
     return QApplication::exec();
+}
+
+bool app_events_turn()
+{
+    if (QCoreApplication::instance() == nullptr)
+        return true;
+    if (QCoreApplication::closingDown())
+        return false;
+    QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
+    return true;
 }
 
 void app_quit_later()

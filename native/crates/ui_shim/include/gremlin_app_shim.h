@@ -27,6 +27,10 @@ bool app_clipboard_set_text(rust::Str value);
 rust::String app_setup(rust::Str app_user_model_id, rust::Str icon_path, rust::Str display_name,
                        rust::Str organization, rust::Str domain, rust::Str name,
                        rust::Str font_family, int font_pixel_size, rust::Str icons_font_path);
+// One turn of the event loop without user input (`processEvents(ExcludeUserInputEvents)`):
+// repaints, timers and queued calls run, clicks and keys wait. False when the application is
+// closing (stop waiting); true and nothing done without an application.
+bool app_events_turn();
 // `QApplication::exec()`.
 int app_exec();
 // Asks the event loop to quit once it runs (a queued `quit`).
