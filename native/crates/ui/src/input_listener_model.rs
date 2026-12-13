@@ -71,134 +71,134 @@ pub mod qobject {
     }
 
     impl cxx_qt::Initialize for InputListenerModel {}
+    impl cxx_qt::Threading for InputListenerModel {}
 }
 
 use std::pin::Pin;
-use std::sync::RwLock;
+use std::sync::{Arc, Mutex};
 
-use cxx_qt::CxxQtType;
+use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::{QString, QStringList};
-use pyo3::prelude::*;
 use serde_json::Value;
 
-use crate::control_layout_model::{strings_of, variant_of};
-use crate::input_listener::{Effect, Heard, ListenerRules};
-use crate::python::{is_guard, with_gil};
+use crate::input_listener::relay::{self, Done, InputListener};
+use crate::input_listener::Heard;
+use crate::qjson::variant_of;
 
-// TEMP (TMP-25): removed at J2 screen 25 (Record Inputs backend); the Python relay factory (FACTORY, set_factory, relay)
-static FACTORY: RwLock<Option<Py<PyAny>>> = RwLock::new(None);
-
-/// Installs the factory that makes a model's relay: `factory(address: int) -> relay` (`address`
-/// the new model's `QObject*`). Replaces an earlier one.
-pub fn set_factory(factory: Py<PyAny>) {
-    *FACTORY.write().unwrap_or_else(|e| e.into_inner()) = Some(factory);
+/// What the model needs of its listener: the Rust relay, or (the hybrid) the Python one.
+pub trait Core: Send + Sync {
+    fn event_types(&self) -> Vec<String>;
+    fn set_event_types(&self, names: &[String]) -> Result<bool, String>;
+    fn multiple_inputs(&self) -> bool;
+    fn set_multiple_inputs(&self, value: bool) -> bool;
+    fn enabled(&self) -> bool;
+    fn set_enabled(&self, on: bool) -> bool;
+    fn input_count(&self) -> usize;
+    /// The Python relay's event hand-over (`heard`); the Rust relay has no such caller.
+    fn heard(&self, _kind: &str, _spec: &str) {
+        log::error!(target: "system", "InputListenerModel: heard() has no caller in the Rust program");
+    }
 }
 
-/// A new model, parentless, as a `QObject*` address (the caller owns it).
-pub fn new_address() -> usize {
-    qobject::new_input_listener_model() as usize
+impl Core for InputListener {
+    fn event_types(&self) -> Vec<String> {
+        InputListener::event_types(self)
+    }
+    fn set_event_types(&self, names: &[String]) -> Result<bool, String> {
+        InputListener::set_event_types(self, names)
+    }
+    fn multiple_inputs(&self) -> bool {
+        InputListener::multiple_inputs(self)
+    }
+    fn set_multiple_inputs(&self, value: bool) -> bool {
+        InputListener::set_multiple_inputs(self, value)
+    }
+    fn enabled(&self) -> bool {
+        InputListener::enabled(self)
+    }
+    fn set_enabled(&self, on: bool) -> bool {
+        InputListener::set_enabled(self, on)
+    }
+    fn input_count(&self) -> usize {
+        InputListener::input_count(self)
+    }
 }
 
 /// Rust state behind `InputListenerModel`.
 #[derive(Default)]
 pub struct InputListenerModelRust {
-    rules: ListenerRules,
-    relay: Option<Py<PyAny>>,
+    core: Option<Arc<dyn Core>>,
 }
 
-impl InputListenerModelRust {
-    /// Calls a method of the relay. A raising call is logged as a slot of Python's model
-    /// would have shown it (RUST-H8-SLOT-RAISE) and the rest goes on.
-    fn call(
-        &self,
-        name: &str,
-        run: impl for<'py> FnOnce(&Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>>,
-    ) {
-        let Some(relay) = &self.relay else { return };
-        with_gil(|py| {
-            if let Err(e) = run(relay.bind(py)) {
-                if is_guard(py, &e) {
-                    panic!("{}", e.value(py));
-                }
-                log::error!(
-                    target: "system",
-                    "InputListenerModel: {name} raised: {}: {}",
-                    e.get_type(py).name().map(|n| n.to_string()).unwrap_or_default(),
-                    e.value(py)
-                );
-            }
+/// Makes the listener behind a model whose Qt thread handle is `thread`.
+fn make_core(
+    address: usize,
+    thread: CxxQtThread<qobject::InputListenerModel>,
+) -> Option<Arc<dyn Core>> {
+    // The queue's closure is `Send`: the handle goes behind a lock.
+    let thread = Mutex::new(thread);
+    let done: Done = Arc::new(move |inputs: Vec<Heard>| {
+        // The inputs as plain maps, the form `InputListener.qml`'s `plain` slot made.
+        let maps = Value::Array(inputs.iter().map(Heard::to_json).collect());
+        let queued = gremlin_core::sync::lock(&thread).queue(move |model| {
+            model.listening_terminated(variant_of(&maps));
         });
+        if queued.is_err() {
+            log::debug!(target: "system", "InputListenerModel: the model is gone");
+        }
+    });
+    #[cfg(feature = "pyext")]
+    if let Some(core) = crate::input_listener_python::core(address, &done) {
+        return Some(core);
+    }
+    let _ = address;
+    match relay::make(done) {
+        Some(listener) => Some(listener),
+        None => {
+            log::error!("InputListenerModel: no backend installed");
+            None
+        }
     }
 }
 
 impl cxx_qt::Initialize for qobject::InputListenerModel {
     fn initialize(mut self: Pin<&mut Self>) {
         let address = std::ptr::from_ref::<qobject::InputListenerModel>(&self) as usize;
-        let relay = with_gil(|py| {
-            let factory = FACTORY
-                .read()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_ref()
-                .map(|f| f.clone_ref(py));
-            let Some(factory) = factory else {
-                log::error!("InputListenerModel: no backend installed");
-                return None;
-            };
-            match factory.call1(py, (address,)) {
-                Ok(relay) => Some(relay),
-                Err(e) => {
-                    log::error!("InputListenerModel: backend failed: {}", e.value(py));
-                    None
-                }
-            }
-        });
-        self.as_mut().rust_mut().relay = relay;
+        let core = make_core(address, self.qt_thread());
+        self.as_mut().rust_mut().core = core;
     }
 }
 
+/// A new model, parentless, as a `QObject*` address (the caller owns it).
+// TEMP (TMP-25): removed at J3 (the switch); the hybrid's Python makes models by address
+pub fn new_address() -> usize {
+    qobject::new_input_listener_model() as usize
+}
+
+/// A `QStringList` as text.
+fn strings_of(list: &QStringList) -> Vec<String> {
+    list.iter().map(ToString::to_string).collect()
+}
+
 impl qobject::InputListenerModel {
-    /// Carries out what the rules ask of the program, in order.
-    fn run(mut self: Pin<&mut Self>, effects: Vec<Effect>) {
-        for effect in effects {
-            match effect {
-                Effect::Hold => self.rust().call("hold", |r| r.call_method0("hold")),
-                Effect::Connect => self
-                    .rust()
-                    .call("connect_listeners", |r| r.call_method0("connect_listeners")),
-                Effect::CancelAbort => self
-                    .rust()
-                    .call("cancel_abort", |r| r.call_method0("cancel_abort")),
-                Effect::Disconnect => self.rust().call("disconnect_listeners", |r| {
-                    r.call_method0("disconnect_listeners")
-                }),
-                Effect::Release => self.rust().call("release", |r| r.call_method0("release")),
-                Effect::Terminated(inputs) => {
-                    let maps = Value::Array(inputs.iter().map(Heard::to_json).collect());
-                    self.as_mut().listening_terminated(variant_of(&maps));
-                }
-            }
-        }
+    fn core(&self) -> Option<Arc<dyn Core>> {
+        self.rust().core.clone()
     }
 
     fn get_event_types(&self) -> QStringList {
         let mut list = QStringList::default();
-        for name in self.rust().rules.event_types() {
-            list.append(QString::from(name.as_str()));
+        if let Some(core) = self.core() {
+            for name in core.event_types() {
+                list.append(QString::from(name.as_str()));
+            }
         }
         list
     }
 
-    fn set_event_types(mut self: Pin<&mut Self>, value: &QStringList) {
-        let names = strings_of(value);
-        let result = self.as_mut().rust_mut().rules.set_event_types(&names);
-        match result {
-            Ok(true) => {
-                let kept: Vec<String> = self.rust().rules.event_types().to_vec();
-                self.rust().call("set_event_types", |r| {
-                    r.call_method1("set_event_types", (kept,))
-                });
-                self.event_types_changed();
-            }
+    fn set_event_types(self: Pin<&mut Self>, value: &QStringList) {
+        let Some(core) = self.core() else { return };
+        match core.set_event_types(&strings_of(value)) {
+            Ok(true) => self.event_types_changed(),
             Ok(false) => {}
             Err(text) => {
                 log::error!(
@@ -210,56 +210,37 @@ impl qobject::InputListenerModel {
     }
 
     fn get_multiple_inputs(&self) -> bool {
-        self.rust().rules.multiple_inputs()
+        self.core().is_some_and(|c| c.multiple_inputs())
     }
 
-    fn set_multiple_inputs(mut self: Pin<&mut Self>, value: bool) {
-        if self.as_mut().rust_mut().rules.set_multiple_inputs(value) {
+    fn set_multiple_inputs(self: Pin<&mut Self>, value: bool) {
+        if self.core().is_some_and(|c| c.set_multiple_inputs(value)) {
             self.multiple_inputs_changed(value);
         }
     }
 
     fn get_enabled(&self) -> bool {
-        self.rust().rules.enabled()
+        self.core().is_some_and(|c| c.enabled())
     }
 
-    fn set_enabled(mut self: Pin<&mut Self>, value: bool) {
-        let outcome = self.as_mut().rust_mut().rules.set_enabled(value);
-        if outcome.changed {
-            self.as_mut().run(outcome.effects);
+    fn set_enabled(self: Pin<&mut Self>, value: bool) {
+        if self.core().is_some_and(|c| c.set_enabled(value)) {
             self.enabled_changed(value);
         }
     }
 
     fn get_current_input(&self) -> QString {
         // Python's list of events read in a QML label as one U+FFFF each.
-        let count = self.rust().rules.inputs().len();
+        let count = self.core().map_or(0, |c| c.input_count());
         QString::from("\u{ffff}".repeat(count).as_str())
     }
 
-    fn heard(mut self: Pin<&mut Self>, kind: &QString, spec: &QString) {
-        let kind = kind.to_string();
-        let parsed: Option<Value> = gremlin_core::pyjson::parse(&spec.to_string()).ok();
-        let heard = parsed.as_ref().and_then(Heard::from_json);
-        let pressed = parsed
-            .as_ref()
-            .is_some_and(|v| v["p"].as_bool().unwrap_or(false));
-        let esc = parsed
-            .as_ref()
-            .is_some_and(|v| v["esc"].as_bool().unwrap_or(false));
-        let effects = {
-            let rules = &mut self.as_mut().rust_mut().rules;
-            match (kind.as_str(), heard) {
-                ("button", Some(h)) => rules.button(h, pressed),
-                ("single", Some(h)) => rules.single(h),
-                ("key", Some(h)) => rules.key(h, pressed, esc),
-                ("aborted", _) => rules.aborted(),
-                _ => {
-                    log::error!(target: "system", "InputListenerModel: unreadable event {kind}");
-                    Vec::new()
-                }
-            }
-        };
-        self.run(effects);
+    fn heard(self: Pin<&mut Self>, kind: &QString, spec: &QString) {
+        if let Some(core) = self.core() {
+            core.heard(&kind.to_string(), &spec.to_string());
+        }
     }
 }
+
+#[cfg(test)]
+mod tests;

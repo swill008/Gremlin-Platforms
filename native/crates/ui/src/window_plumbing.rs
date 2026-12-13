@@ -10,6 +10,7 @@ pub mod titles; // gremlin/ui/window_titles.py (01 S57)
 pub mod tools; // the control API's window tools for the screen tests (13 S38-S45)
 pub mod trace; // gremlin/ui/window_trace.py (01 S175-S178)
 pub mod tray; // gremlin/ui/system_tray.py (01 S63, S73, S85, S87, S173-S176, S194)
+pub mod tray_backend; // what the tray asks of the program (LISTEN-TRAY)
 pub mod windows; // gremlin/ui/control_windows.py (13 S18, S25-S29)
 
 #[cfg(test)]

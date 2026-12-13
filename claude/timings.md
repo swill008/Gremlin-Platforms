@@ -2396,3 +2396,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | ACT-INSTALL phase 1: save drops drafts, made/copied behaviour, unnoted edit, PropertyType texts (fu21-actinstall) | agent (Sonnet) fixes | 23-76 min (similar) | see report | 17:57-18:20 |
 | 2026-12-12 | J3-OWN item 0: smoke of Home cards (found Qt DLL search limited to exe folder since 8h: smoke needs Qt DLLs beside a copy of the exe), stale TODO lines removed | lead-side smoke | no data | 8 min | 21:24-21:34 |
 | 2026-12-12 | J3-OWN item 1: merge fu21-optfix (clippy x2, 352 tests, 4 guards green; checks incl. build 5.5 min) | lead-side merge | no data | 15 min | 21:36-21:52 |
+| 2026-12-12 | J3-OWN item 2a: merge fu21-listentray (3 conflicts in main.rs/test_mode/build.rs by hand; one flaky profile_host crash_copy test failed once under load, passed alone) | lead-side merge | no data | 20 min | 21:53-22:15 |

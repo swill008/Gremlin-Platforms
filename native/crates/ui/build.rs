@@ -15,6 +15,10 @@ const QT_FILES: &[&str] = &[
     "src/xbox_device_model.rs",
     // J1-B (the notice hub's way to the Qt main thread)
     "src/main_thread_qt.rs",
+    // H26 / LISTEN-TRAY (the system tray: Rust flow over a TrayBackend)
+    "src/system_tray.rs",
+    // Screen 25 (the input listener: Rust relay)
+    "src/input_listener_model.rs",
     // J2-W1A (Search, Health, Xbox Setup, Auto Mapping Tool lists)
     "src/xbox_setup_model.rs",
     "src/auto_mapping_tool_modules.rs",
@@ -97,6 +101,9 @@ const QT_FILES: &[&str] = &[
 /// C++ files of those models.
 #[cfg(feature = "qt_base")]
 const QT_CPP: &[&str] = &[
+    // Screen 25 (the input listener; its factory is the hybrid's, TMP-25)
+    "src/input_listener_model.cpp",
+    "src/system_tray.cpp",
     "src/xbox_live.cpp",
     // J1-B
     "src/main_thread_qt.cpp",
@@ -168,10 +175,6 @@ const PYEXT_FILES: &[&str] = &[
     // H25 (Tools)
     // H26 (window plumbing)
     "src/window_plumbing_python.rs",
-    // Screen 25 (the input listener)
-    "src/input_listener_model.rs",
-    // H26 (system tray)
-    "src/system_tray_python.rs",
 ];
 
 /// C++ files of those models.
