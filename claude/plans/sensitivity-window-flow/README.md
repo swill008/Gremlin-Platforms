@@ -14,3 +14,5 @@ the key under it; header with the axis name, a one-line summary and "Copy to… 
 2 Curve (presets, chart with the live gold dot, Stick/Output bars, "What the stick gives" table beside it, Curvature and
 Output range under the chart, "Advanced curve" folded), 3 Precision mode (folded); bottom bar Remove from X Axis, Cancel,
 Save.
+
+mockup-2-copy-open.png (user: "there is no copy to other axis"): the header button now reads "Copy to other axes… ▾"; open, it lists the other axes with tick boxes ("Copy X Axis's settings to:"), notes an axis whose own settings would be replaced (●) or that is edited, "Copied axes become edited until Save.", and a Copy button. Same script: `python mockup-1.py <out.png> open`.

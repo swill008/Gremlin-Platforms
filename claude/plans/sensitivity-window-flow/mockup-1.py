@@ -63,8 +63,8 @@ d.line([LX + LW + 20, 60, LX + LW + 20, H - 90], fill=LINE, width=1)
 RX = LX + LW + 46
 d.text((RX, 62), "X Axis", font=font(30, True), fill=FG)
 d.text((RX + 120, 74), "Center stick · Basic curve · Precision off", font=font(17), fill=SOFT)
-d.rounded_rectangle([W - 200, 64, W - 30, 102], 6, fill=CARD, outline=LINE)
-d.text((W - 186, 71), "Copy to…", font=font(18), fill=FG); d.text((W - 92, 70), "▾", font=ImageFont.truetype(SYM, 20), fill=FG)
+d.rounded_rectangle([W - 300, 64, W - 30, 102], 6, fill=CARD, outline=LINE)
+d.text((W - 284, 71), "Copy to other axes…", font=font(18), fill=FG); d.text((W - 60, 70), "▾", font=ImageFont.truetype(SYM, 20), fill=FG)
 d.line([RX, 116, W - 30, 116], fill=LINE)
 
 
@@ -172,6 +172,24 @@ d.rounded_rectangle([W - 156, by, W - 30, by + 44], 6, fill=BLUE)
 d.text((W - 118, by + 8), "Save", font=font(19, True), fill=FG)
 d.text((LX + 6, by + 10), "Save writes every edited axis.", font=font(16), fill=SOFT)
 
+if len(sys.argv) > 2 and sys.argv[2] == "open":
+    px0, py0, px1 = W - 420, 108, W - 30
+    items = [("Y Axis", False, "● its own settings are replaced"), ("Z Axis", True, ""), ("X Rotation", True, ""), ("Y Rotation", False, "edited"), ("Z Rotation", False, "")]
+    ph = 52 + len(items) * 40 + 84
+    d.rounded_rectangle([px0, py0, px1, py0 + ph], 8, fill=(30, 30, 38), outline=BLUE)
+    d.text((px0 + 16, py0 + 12), "Copy X Axis's settings to:", font=font(17, True), fill=FG)
+    for i, (n, on, note) in enumerate(items):
+        y = py0 + 50 + i * 40
+        d.rounded_rectangle([px0 + 16, y + 4, px0 + 38, y + 26], 3, outline=FG, width=2, fill=BLUE if on else None)
+        if on:
+            d.text((px0 + 19, y), "✓", font=ImageFont.truetype(SYM, 18), fill=FG)
+        d.text((px0 + 50, y + 2), n, font=font(18), fill=FG)
+        if note:
+            d.text((px0 + 170, y + 5), note, font=font(14), fill=GOLD if note == "edited" else SOFT)
+    yb = py0 + 50 + len(items) * 40 + 14
+    d.text((px0 + 16, yb - 2), "Copied axes become edited until Save.", font=font(14), fill=SOFT)
+    d.rounded_rectangle([px1 - 110, yb + 22, px1 - 16, yb + 56], 5, fill=BLUE)
+    d.text((px1 - 90, yb + 26), "Copy", font=font(18, True), fill=FG)
 out = sys.argv[1]
 img.save(out)
 print(out)
