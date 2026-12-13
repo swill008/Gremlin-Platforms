@@ -142,6 +142,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | 5 | Options window, Scripts | WIRE-5 (Options window); Scripts to its own agent (WIRE5-SCRIPTS) | Options window installed (merged); Scripts open |
 | 6 | Calibration, OSC Server, OSC Feedback | WIRE-6 (fu21-wire6) | installed (merged) (`app/src/screen_ports.rs`); merge pending (J3-ASM reconciles the `WIRE-6` block in `shell/program.rs`) |
 | 7 | Device Bindings, Keyboard, Logical Device, OSC pages | WIRE-PAGES (fu21-wirepages) | built and tested (`app/src/layout_pages.rs`, `install_program`); the call in `program.rs` is J3-WIRE's (TMP-390) |
+| 8 | Action editors (Condition, Macro, Response Curve, Map to Keyboard, lists, identifiers) | WIRE-ACT (fu21-wireact) | built and tested (`app/src/editor_install.rs` `install_program` + `close`, `app/src/profile_port.rs` the program's `ProfilePort`, also the main window's `Gremlin.Profile` port); the call in `shell/program.rs` is J3's (TMP-660); gaps TMP-661 to 663 |
 | - | Device Map pairing, map store, photo maker | waits for MAIN-HOSTS' model hosts (their installs are still `pyext`) | blocked |
 | - | edit lock | needs one program-wide Run scope and the main window's `Backend` address (MAIN-HOSTS) | blocked |
 | - | Screen Saver Mode (real) | SSM-REAL | installed (merged); left for J3-ASM: RUST-SSM-CONTROLLER-FEED, RUST-SSM-OUTPUT-INFO, RUST-SSM-TRAY |

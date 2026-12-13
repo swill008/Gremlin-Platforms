@@ -114,7 +114,7 @@ impl AppAliasPort {
 
 /// A device id as the device list keys it: `_uid(text)` is a UUID when the text reads as
 /// one (the list's form is upper case with dashes), else the text itself.
-fn list_key(uid: &str) -> String {
+pub(crate) fn list_key(uid: &str) -> String {
     python_uuid(uid).map_or_else(|| uid.to_owned(), |n| uuid_text(n).to_uppercase())
 }
 

@@ -73,7 +73,8 @@ impl OscRecording for Osc {
 struct World {
     kit: Kit,
     world: Arc<AppMacroWorld>,
-    tag: Arc<MacroTag>,
+    /// Keeps the tag alive: the world holds it weakly.
+    _tag: Arc<MacroTag>,
     feed: Arc<EventFeed>,
     hooks: Arc<Hooks>,
     osc: Arc<Osc>,
@@ -104,7 +105,7 @@ fn world(tag: &str) -> World {
     World {
         kit,
         world,
-        tag: macro_tag,
+        _tag: macro_tag,
         feed,
         hooks,
         osc,

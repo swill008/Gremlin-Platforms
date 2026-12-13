@@ -105,10 +105,6 @@ impl AppMacroWorld {
         let _ = self.tag.set(Arc::downgrade(tag));
     }
 
-    fn tag(&self) -> Option<Arc<MacroTag>> {
-        self.tag.get().and_then(Weak::upgrade)
-    }
-
     fn number(&self, name: &str) -> f64 {
         match self.src.config.value("action", "macro", name) {
             Ok(ConfigValue::Float(f)) => f,

@@ -241,7 +241,11 @@ fn the_profile_env_gives_a_new_actions_firsts_from_the_creation_owners() {
     assert_eq!(bare.vjoy_first(), None);
     assert_eq!(bare.logical_first(InputType::JoystickButton), None);
     assert_eq!(bare.osc_first_target(), None);
-    let env = make().with_creation(Arc::new(Firsts));
+    // The slot is filled after the env is made (the owners come later in the start).
+    let slot = crate::editor_worlds::creation::CreationSlot::default();
+    let env = make().with_creation(slot.clone());
+    assert_eq!(env.vjoy_first(), None);
+    assert!(slot.set(Arc::new(Firsts)));
     assert_eq!(env.vjoy_first(), Some((1, Some(3))));
     assert_eq!(
         env.logical_first(InputType::JoystickAxis),
