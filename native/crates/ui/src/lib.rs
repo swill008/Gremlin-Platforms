@@ -306,6 +306,8 @@ pub mod input_tester_link_model;
 #[cfg(feature = "qt_base")]
 pub mod osc_setup_link_model;
 #[cfg(feature = "qt_base")]
+pub mod output_devices_model; // MH-OUTDEV
+#[cfg(feature = "qt_base")]
 pub mod program_types;
 
 #[cfg(feature = "pyext")]

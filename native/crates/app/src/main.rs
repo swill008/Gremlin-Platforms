@@ -20,6 +20,8 @@ mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
 mod osc_feedback;
 mod osc_host;
+#[cfg(feature = "qt")]
+mod output_devices; // MH-OUTDEV (J3): the vJoy selector's port over the engine
 mod outputs;
 mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(

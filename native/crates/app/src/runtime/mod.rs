@@ -491,8 +491,8 @@ impl Runtime {
         self.devices.as_ref()
     }
 
-    /// Test mode's engine.
-    #[cfg(test)]
+    /// Test mode's engine (the Qt shell's ports read it: MH-OUTDEV's vJoy selector).
+    #[cfg(any(test, feature = "qt"))]
     pub(crate) fn engine(&self) -> Option<&Arc<Engine>> {
         self.engine.as_ref()
     }

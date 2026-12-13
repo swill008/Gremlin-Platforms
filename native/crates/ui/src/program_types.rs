@@ -125,6 +125,7 @@ pub fn install(hosts: Hosts) {
     crate::folder_memory_model::register();
     crate::input_tester_link_model::register();
     crate::osc_setup_link_model::register();
+    crate::output_devices_model::register(); // MH-OUTDEV
     // `Gremlin.Profile` (QML-PROFILE): its 12 types; the six the factory makes.
     crate::profile_qml_model::register_types();
     for name in crate::profile_qml_model::FACTORY_MADE {

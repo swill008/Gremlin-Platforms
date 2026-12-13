@@ -57,6 +57,7 @@ const QT_FILES: &[&str] = &[
     "src/folder_memory_model.rs",
     "src/input_tester_link_model.rs",
     "src/osc_setup_link_model.rs",
+    "src/output_devices_model.rs", // MH-OUTDEV
     // J2-W4A (Reset Devices)
     "src/reset_devices_model.rs",
     // J2-W4A (Drivers)
