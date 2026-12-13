@@ -918,6 +918,16 @@ impl Program for AppProgram {
             // CTL-WIN: the Backend's address for `window.open`.
             let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
             window_calls::register(api, &self.program_title(), self.test_mode(), backend);
+            super::ctl_calls::start(
+                api,
+                super::ctl_calls::Parts::new(
+                    Arc::clone(&config) as _,
+                    self.history.clone(),
+                    self.folders.as_ref().map(|f| f.logs_dir()),
+                    self.main_window.as_ref().map_or(0, |w| w.installed.backend),
+                    self.test_mode(),
+                ),
+            ); // CTL-CALLS
         }
         // Step 77: the vJoy notice once the window is up.
         if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {

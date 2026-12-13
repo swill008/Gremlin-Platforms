@@ -743,6 +743,9 @@ fn dispatch(
             .api_command_run(host, args.get(0))
             .map(|ran| json!({ "ran": ran })),
         "run_profile" => rules.run_profile(host, &text(0)).map(Value::Bool),
+        // CTL-CALLS: profile.save (the control API) reads the path and saves by it.
+        "profile_path" => Ok(Value::String(rules.profile_path(host))),
+        "save_profile" => Ok(Value::Bool(rules.save_profile(host, Some(&text(0))))),
         "open_last_profile" => rules.open_last_profile(host, &text(0)).map(|()| Value::Null),
         "load_profile_file" => rules
             .load_profile_file(host, &text(0), args.get(1).and_then(Value::as_bool).unwrap_or(true))

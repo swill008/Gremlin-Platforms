@@ -113,7 +113,7 @@ mod viewer_owners;
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
 )]
-mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
+mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};
