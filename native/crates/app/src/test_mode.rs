@@ -2449,6 +2449,98 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
             ),
         |_, args| set_driver(args),
     );
+    // Screen Saver Mode's Windows side and scans (13 S51, W7).
+    add("test.set_windows", windows_spec(), |e, args| {
+        match e.screen_saver().fakes() {
+            Some(fakes) => fakes.windows.set(args),
+            None => Err(CallError::new(NO_FAKES.to_owned(), Code::Failed)),
+        }
+    });
+    add(
+        "test.set_scans",
+        CallSpec::new(
+            "Test mode: what the Screen Saver Mode window's Refresh buttons find \
+             {devices, requests, set_ignored}.",
+        )
+        .arg(
+            "devices",
+            Arg::new(ArgType::List).help("[{name, rate, virtual?, id?}]: Refresh Devices' rows."),
+        )
+        .arg(
+            "requests",
+            Arg::new(ArgType::List).help(
+                "[{name, kind, display?, system?, detail?, ignored?, path?}]: Windows' power requests.",
+            ),
+        )
+        .arg(
+            "set_ignored",
+            Arg::new(ArgType::Str)
+                .help("Whether Windows lets a program be ignored.")
+                .choices(vec![json!("accepted"), json!("refused")]),
+        ),
+        |e, args| match e.screen_saver().fakes() {
+            Some(fakes) => fakes.scans.set(args),
+            None => Err(CallError::new(NO_FAKES.to_owned(), Code::Failed)),
+        },
+    );
+}
+
+const NO_FAKES: &str = "Screen Saver Mode is not on the test-mode fakes.";
+
+/// `test.set_windows`'s call spec: every reading is optional.
+fn windows_spec() -> CallSpec {
+    let mut spec = CallSpec::new("Test mode: what Windows reports to Screen Saver Mode.");
+    for (name, kind, help) in [
+        (
+            "screen_saver_path",
+            ArgType::Str,
+            "The chosen screen saver file, \"\" for none.",
+        ),
+        (
+            "screen_saver_wait_s",
+            ArgType::Int,
+            "Windows' screen saver wait, 0 = none.",
+        ),
+        (
+            "display_off_wait_s",
+            ArgType::Int,
+            "The power plan's display-off time, 0 = never.",
+        ),
+        (
+            "windows_idle_s",
+            ArgType::Float,
+            "Windows' idle time in seconds.",
+        ),
+        (
+            "display_required",
+            ArgType::Bool,
+            "A program keeps the display on.",
+        ),
+        (
+            "display_request_program",
+            ArgType::Str,
+            "Which program that is.",
+        ),
+        (
+            "screen_saver_running",
+            ArgType::Bool,
+            "The screen saver is showing.",
+        ),
+        (
+            "fullscreen_busy",
+            ArgType::Bool,
+            "A full-screen program is in front.",
+        ),
+        ("locked", ArgType::Bool, "The PC is locked."),
+        (
+            "foreground_program",
+            ArgType::Str,
+            "The program in front, a file name.",
+        ),
+    ] {
+        spec = spec.arg(name, Arg::new(kind).help(help));
+    }
+    spec
 }
 
 /// The control API in test mode: control counted as on, `hello` and the calls above.
@@ -3236,6 +3328,64 @@ mod tests {
             Some(&json!({"driver": "dill", "state": "old"})),
         );
         assert_eq!(wrong["code"], json!("bad_args"));
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// `test.set_windows` / `test.set_scans` (13 S51): what Windows reports and what the window's
+    /// scans find are what a test set, and a bad name or type is `bad_args`.
+    #[test]
+    fn set_windows_and_set_scans_through_the_test_calls() {
+        let (runtime, engine, dir) = runtime_engine("set-windows");
+        let api = control_api(&engine);
+        let windows = engine.screen_saver().windows();
+        assert_eq!(windows.screen_saver_wait_s(), Ok(0));
+        let set = api.dispatch(
+            "test.set_windows",
+            Some(&json!({
+                "screen_saver_path": "C:\\Windows\\System32\\Mystify.scr",
+                "screen_saver_wait_s": 120,
+                "display_off_wait_s": 300,
+                "locked": true,
+            })),
+        );
+        assert_eq!(set["ok"], json!(true), "{set}");
+        assert_eq!(set["result"]["screen_saver_wait_s"], json!(120));
+        assert_eq!(windows.screen_saver_wait_s(), Ok(120));
+        assert_eq!(windows.display_off_wait_s(), Ok(300));
+        assert!(windows.locked());
+        assert_eq!(
+            windows.screen_saver_path(),
+            Ok("C:\\Windows\\System32\\Mystify.scr".to_owned())
+        );
+        // Another call leaves the rest as it was.
+        api.dispatch("test.set_windows", Some(&json!({"locked": false})));
+        assert!(!windows.locked());
+        assert_eq!(windows.screen_saver_wait_s(), Ok(120));
+        let bad = api.dispatch("test.set_windows", Some(&json!({"locked": "yes"})));
+        assert_eq!(bad["code"], json!("bad_args"), "{bad}");
+        let unknown = api.dispatch("test.set_windows", Some(&json!({"nothing": 1})));
+        assert_eq!(unknown["code"], json!("bad_args"), "{unknown}");
+        let scans = api.dispatch(
+            "test.set_scans",
+            Some(&json!({
+                "devices": [{"name": "PD200X", "rate": 18}],
+                "requests": [{"name": "chrome.exe", "kind": "PROCESS", "display": true}],
+                "set_ignored": "accepted",
+            })),
+        );
+        assert_eq!(
+            scans["result"],
+            json!({"devices": 1, "requests": 1, "set_ignored": "accepted"}),
+            "{scans}"
+        );
+        let fakes = engine.screen_saver().fakes().unwrap();
+        assert_eq!(fakes.scans.devices()[0].0, "PD200X");
+        assert!(fakes.scans.set_ignored_accepted());
+        let wrong = api.dispatch("test.set_scans", Some(&json!({"set_ignored": "maybe"})));
+        assert_eq!(wrong["code"], json!("bad_args"), "{wrong}");
+        let rows = api.dispatch("test.set_scans", Some(&json!({"devices": [{"rate": 1}]})));
+        assert_eq!(rows["code"], json!("bad_args"), "{rows}");
         runtime.shutdown(Duration::from_secs(2));
         let _ = fs::remove_dir_all(dir);
     }
