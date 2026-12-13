@@ -167,9 +167,10 @@ generators working).
 
 | Removed at | Open | Removed | Kept |
 |---|---|---|---|
-| J2 screen backends (TMP-25, 26, 39) | 3 | 0 | 0 |
-| J3 (the switch and its assembly, each item at its own trigger) (TMP-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 90, 91, 92, 93, 94, 95, 96, 97, 98, 140, 450, 670, 671, 760, 761) | 72 | 5 | 0 |
+| J2 screen backends (TMP-25, 26, 39) | 2 | 1 | 0 |
+| J3 (the switch and its assembly, each item at its own trigger) (TMP-1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 29, 30, 33, 34, 35, 36, 37, 38, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 80, 81, 82, 90, 91, 92, 93, 94, 95, 96, 97, 98, 140, 450, 670, 671, 760) | 56 | 20 | 0 |
 | stays as a test reference until the user says so (TMP-31, 32) | 0 | 0 | 2 |
+| other removal triggers, each at its own item (TMP-83, 240, 258, 300, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319, 340, 390, 400, 401, 460, 480, 481, 500, 550, 651, 660, 661, 662, 663, 740, 810) | 11 | 19 | 0 |
 
 Items on unmerged branches are added at their merge (the lead lists them in the merge note): see the final
 section of the batch report that created this file; branch rows go here when the branch merges.

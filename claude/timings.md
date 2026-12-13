@@ -1764,7 +1764,6 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-11 | Program build + installer | build | ~3 min | 2 min | 12:44-12:46 |
 | 2026-12-11 | C-SPIKE: stage C PySide6 + cxx-qt one-process spike (36 checks pass) | spike | rough guess 30-60 min | 11 min | 12:40-12:51; first cargo build 63 s, rebuild 6 s |
 | 2026-12-11 | Quick tests (--changed; threads.py change picked ~6,900 tests) | test | ~3 min | 10 min | 12:40-12:50; 5 known rig_editor_golden failures only (to-do 156) |
-| 2026-12-11 | Quick tests (--changed; threads.py change picked ~6,900 tests) | test | ~3 min | 10 min | 12:40-12:50; 5 known rig_editor_golden failures only (to-do 156) |
 | 2026-12-11 | F-STOP: audio player stop under fake clock | agent fix | 3-8 min | 1 min | 12:50-12:51 |
 | 2026-12-11 | B-UNTIMED: 5 untimed behaviour files (19 tests) | agent feature | 3-8 min | 3 min | 12:49-12:52 |
 | 2026-12-11 | B-TIMED: timed behaviour files (18 pass, 27 macro xfail) | agent feature | 3-8 min | 7 min | 12:49-12:56 |
