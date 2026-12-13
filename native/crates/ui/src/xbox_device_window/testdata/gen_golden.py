@@ -42,6 +42,11 @@ for _name in ("xbox_device_model", "xbox_output_list", "xbox_viewer"):
     sys.modules[f"gremlin.ui.{_name}"] = _mod
     _spec.loader.exec_module(_mod)
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import pairing, shared_state, usages  # noqa: E402
 from gremlin.modules import output  # noqa: E402
 from gremlin.types import InputType  # noqa: E402

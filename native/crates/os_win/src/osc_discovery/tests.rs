@@ -24,11 +24,12 @@ fn cases() -> Value {
 
 struct FakeHost {
     locals: Mutex<Vec<String>>,
+    pc: Mutex<String>,
 }
 
 impl HostInfo for FakeHost {
     fn pc_name(&self) -> String {
-        "TESTPC".into()
+        lock(&self.pc).clone()
     }
     fn local_ipv4_addresses(&self) -> Vec<String> {
         lock(&self.locals).clone()
@@ -111,6 +112,7 @@ fn rig() -> Rig {
     let net = Arc::new(FakeNet::default());
     let host = Arc::new(FakeHost {
         locals: Mutex::new(vec!["192.168.1.5".into()]),
+        pc: Mutex::new("TESTPC".into()),
     });
     let settings = Arc::new(Mutex::new(Settings::default()));
     let log = Arc::clone(&net.log);
@@ -350,6 +352,27 @@ fn a_port_that_is_not_a_port_is_an_apply_error_not_a_crash() {
     assert!(r.d.announcement(70_000, "").is_err());
 }
 
+/// python-zeroconf's `ServiceInfo` refuses an instance name over 63 UTF-8 bytes or with an ASCII
+/// control character (`BadTypeInNameException`, an apply error in Python); a dot is fine. The
+/// cases were run through `zeroconf.ServiceInfo` (0.147.0) with the same names.
+#[test]
+fn a_pc_name_zeroconf_refuses_is_an_apply_error() {
+    let r = rig();
+    for (pc, refused) in [
+        ("A".repeat(42), false),
+        ("A".repeat(43), true),
+        ("\u{e9}".repeat(21), false),
+        ("\u{e9}".repeat(22), true),
+        ("AB\u{1f}C".to_owned(), true),
+        ("AB\u{7f}C".to_owned(), true),
+        ("A\tB".to_owned(), true),
+        ("A.B".to_owned(), false),
+    ] {
+        *lock(&r.host.pc) = pc.clone();
+        assert_eq!(r.d.announcement(7000, "").is_err(), refused, "{pc:?}");
+    }
+}
+
 /// Race: switches changed while the worker is applying are all applied (the worker
 /// re-reads what is wanted before it ends), and no call leaves two workers.
 #[test]
@@ -444,6 +467,7 @@ fn a_change_during_browse_is_kept() {
         Arc::new(Eager(FakeNet::default())),
         Arc::new(FakeHost {
             locals: Mutex::new(vec![]),
+            pc: Mutex::new("TESTPC".into()),
         }),
         Arc::new(|| Ok(Settings::default())),
         Arc::new(|| {}),
@@ -485,6 +509,7 @@ fn shutdown_gives_up_after_its_wait_and_logs_once() {
         Arc::new(Stuck(Arc::clone(&release))),
         Arc::new(FakeHost {
             locals: Mutex::new(vec![]),
+            pc: Mutex::new("TESTPC".into()),
         }),
         Arc::new(|| Ok(Settings::default())),
         Arc::new(|| {}),

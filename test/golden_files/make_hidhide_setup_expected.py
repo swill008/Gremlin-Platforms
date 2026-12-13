@@ -31,6 +31,11 @@ os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import hidhide_setup as hs  # noqa: E402
 from gremlin.types import PropertyType  # noqa: E402
 
@@ -367,7 +372,18 @@ urls = []
 for text in ["file:///C:/Users/x/a.png", "file:///C:/Users/x/a%20b%23c.png", "file://server/share/a.png",
              "file:///C:/Users/x/%C3%A4.png", "file:C:/a.png", "file:///C:/a.png?x=1#frag",
              "FILE:///C:/a.png", "http://x/a.png", "C:\\a.png", "file:///", "file:", "file:///C:/a b.png",
-             "file:///c%3A/a.png", "file://localhost/C:/a.png"]:
+             "file:///c%3A/a.png", "file://localhost/C:/a.png",
+             # odd URLs (RM-B, R18): invalid escapes, bad hosts, bytes that are not UTF-8, ports,
+             # user info, empty and relative forms, back slashes, spaces around
+             "file:///C:/a%zz.png", "file:///C:/a%.png", "file:///C:/a%2", "file://host/", "file://server",
+             "file://LOCALHOST/C:/a.png", "file:/C:/a.png", "file:////server/share/a.png",
+             "file:///C:/a%2Fb.png", "file:///C:/a%00b.png", "file://[::1]/a.png", "file://ho st/a.png",
+             "file:///%E4.png", "file://user@host/a.png", "file://host:80/a.png", "file:///C:\\a.png",
+             "file:C%3A/a.png", "file:///C:/\u00e4.png", "file://server/share/%C3%A4.png",
+             " file:///C:/a.png", "file:///C:/a.png ", "file:///C:/a b?q#f", "file:relative/a.png",
+             "file://", "file:///C|/a.png", "file:///1:/a.png", "file://SERVER/Share/A.png",
+             "file:///C:/a%23b%3Fc.png", "file://server./a.png", "file://xn--bcher-kva/a.png",
+             "file://B\u00fccher/a.png"]:
     urls.append([text, QtCore.QUrl(text).toLocalFile()])
 out["to_local_file"] = urls
 

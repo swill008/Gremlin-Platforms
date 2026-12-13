@@ -37,7 +37,11 @@ os.environ["USERPROFILE"] = tempfile.mkdtemp(prefix="main_backend_")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(ROOT))
 
-import joystick_gremlin  # noqa: E402, F401
+import gremlin.windows_event_hook  # noqa: E402
+
+# No keyboard or mouse hook, ever (as test/conftest.py).
+gremlin.windows_event_hook.enabled = False
+
 from gremlin import util  # noqa: E402
 from gremlin.types import HatDirection  # noqa: E402
 from gremlin.ui import backend, backend_host  # noqa: E402

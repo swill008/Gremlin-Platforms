@@ -1,0 +1,402 @@
+{
+ "profiles": [
+  {
+   "name": "crafted",
+   "cases": [
+    {
+     "root": "a0000000-0000-4000-8000-000000000001",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000002",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000003",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000004",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000005",
+     "results": {
+      "JoystickAxis": [
+       [
+        1,
+        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000006",
+     "results": {
+      "JoystickAxis": [
+       [
+        1,
+        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000007",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ],
+       [
+        2,
+        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
+       ],
+       [
+        1,
+        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000008",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000009",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000010",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000011",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000012",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000013",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000014",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000015",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000016",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000017",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000018",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000019",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000020",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000021",
+     "results": {
+      "JoystickAxis": [
+       [
+        1,
+        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000022",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ],
+       [
+        1,
+        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000023",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000024",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to Mouse action will not be affected by actions after it."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000025",
+     "results": {
+      "JoystickAxis": [
+       [
+        2,
+        "Actions are executed sequentially, the Map to vJoy action will not be affected by actions after it."
+       ],
+       [
+        1,
+        "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" actions may lead to unexpected results."
+       ]
+      ],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    }
+   ],
+   "xml": "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>1</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000001</root-action><behavior>axis</behavior></action-configuration><action-name>empty</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>2</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000002</root-action><behavior>axis</behavior></action-configuration><action-name>mouse then curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>3</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000003</root-action><behavior>axis</behavior></action-configuration><action-name>vjoy then dadz</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>4</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000004</root-action><behavior>axis</behavior></action-configuration><action-name>curve then mouse</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>5</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000005</root-action><behavior>axis</behavior></action-configuration><action-name>curve and dadz</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>6</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000006</root-action><behavior>axis</behavior></action-configuration><action-name>dadz and curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>7</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000007</root-action><behavior>axis</behavior></action-configuration><action-name>all four</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>8</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000008</root-action><behavior>axis</behavior></action-configuration><action-name>mouse twice then curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>9</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000009</root-action><behavior>axis</behavior></action-configuration><action-name>vjoy curve vjoy</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>10</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000010</root-action><behavior>axis</behavior></action-configuration><action-name>mouse alone</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>11</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000011</root-action><behavior>axis</behavior></action-configuration><action-name>nothing special</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>12</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000012</root-action><behavior>axis</behavior></action-configuration><action-name>mouse in true, curve after</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>13</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000013</root-action><behavior>axis</behavior></action-configuration><action-name>mouse in false, dadz after</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>14</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000014</root-action><behavior>axis</behavior></action-configuration><action-name>condition then curve only</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>15</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000015</root-action><behavior>axis</behavior></action-configuration><action-name>tempo apart</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>16</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000016</root-action><behavior>axis</behavior></action-configuration><action-name>tempo then dadz</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>17</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000017</root-action><behavior>axis</behavior></action-configuration><action-name>chain apart</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>18</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000018</root-action><behavior>axis</behavior></action-configuration><action-name>chain then curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>19</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000019</root-action><behavior>axis</behavior></action-configuration><action-name>hat buttons</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>20</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000020</root-action><behavior>axis</behavior></action-configuration><action-name>hat buttons then curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>21</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000021</root-action><behavior>axis</behavior></action-configuration><action-name>dadz holds curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>22</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000022</root-action><behavior>axis</behavior></action-configuration><action-name>mouse then dadz holds curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>23</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000023</root-action><behavior>axis</behavior></action-configuration><action-name>unknown holds mouse and curve</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>24</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000024</root-action><behavior>axis</behavior></action-configuration><action-name>same condition twice</action-name></input><input><device-id>11111111-1111-4111-8111-111111111111</device-id><input-type>axis</input-type><mode>Default</mode><input-id>25</input-id><action-configuration><root-action>a0000000-0000-4000-8000-000000000025</root-action><behavior>axis</behavior></action-configuration><action-name>nested</action-name></input></inputs><settings><startup-mode>Default</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><modes><mode>Default</mode></modes><library><action id=\"a0000000-0000-4000-8000-000000000001\" type=\"root\"><actions></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000002\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000001</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000003\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000002</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000004\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000003</action-id><action-id>b0000000-0000-4000-8000-000000000001</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000005\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000003</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000006\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000004</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000007\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000001</action-id><action-id>b0000000-0000-4000-8000-000000000002</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000008\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000001</action-id><action-id>b0000000-0000-4000-8000-000000000001</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000009\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000002</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id><action-id>b0000000-0000-4000-8000-000000000002</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000010\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000001</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000011\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000005</action-id><action-id>b0000000-0000-4000-8000-000000000005</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000901\" type=\"condition\"><true-actions><action-id>b0000000-0000-4000-8000-000000000001</action-id></true-actions><false-actions></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000012\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000901</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000902\" type=\"condition\"><true-actions></true-actions><false-actions><action-id>b0000000-0000-4000-8000-000000000001</action-id></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000013\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000902</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000903\" type=\"condition\"><true-actions></true-actions><false-actions></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000014\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000903</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000904\" type=\"tempo\"><short-actions><action-id>b0000000-0000-4000-8000-000000000003</action-id></short-actions><long-actions><action-id>b0000000-0000-4000-8000-000000000002</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.5</value></property><property type=\"string\"><name>activate-on</name><value>release</value></property><property type=\"string\"><name>action-label</name><value>tempo</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000015\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000904</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000905\" type=\"tempo\"><short-actions><action-id>b0000000-0000-4000-8000-000000000005</action-id></short-actions><long-actions><action-id>b0000000-0000-4000-8000-000000000002</action-id></long-actions><property type=\"float\"><name>threshold</name><value>0.5</value></property><property type=\"string\"><name>activate-on</name><value>release</value></property><property type=\"string\"><name>action-label</name><value>tempo</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000016\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000905</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000906\" type=\"chain\"><chain-0><action-id>b0000000-0000-4000-8000-000000000001</action-id></chain-0><chain-1><action-id>b0000000-0000-4000-8000-000000000004</action-id></chain-1><property type=\"float\"><name>timeout</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value>chain</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000017\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000906</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000907\" type=\"chain\"><chain-0><action-id>b0000000-0000-4000-8000-000000000001</action-id></chain-0><chain-1><action-id>b0000000-0000-4000-8000-000000000005</action-id></chain-1><property type=\"float\"><name>timeout</name><value>0.0</value></property><property type=\"string\"><name>action-label</name><value>chain</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000018\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000907</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000908\" type=\"hat-buttons\"><North><action-id>b0000000-0000-4000-8000-000000000002</action-id></North><East><action-id>b0000000-0000-4000-8000-000000000003</action-id></East><property type=\"int\"><name>button-count</name><value>4</value></property><property type=\"string\"><name>action-label</name><value>hat-buttons</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000019\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000908</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000909\" type=\"hat-buttons\"><North><action-id>b0000000-0000-4000-8000-000000000002</action-id></North><South><action-id>b0000000-0000-4000-8000-000000000005</action-id></South><property type=\"int\"><name>button-count</name><value>4</value></property><property type=\"string\"><name>action-label</name><value>hat-buttons</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000020\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000909</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000910\" type=\"dual-axis-deadzone\"><output1-actions><action-id>b0000000-0000-4000-8000-000000000003</action-id></output1-actions><output2-actions><action-id>b0000000-0000-4000-8000-000000000005</action-id></output2-actions><property type=\"string\"><name>label</name><value>Twist</value></property><property type=\"float\"><name>inner-deadzone</name><value>0.05</value></property><property type=\"float\"><name>outer-deadzone</name><value>0.0</value></property><property type=\"uuid\"><name>axis1-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type=\"int\"><name>axis1-axis</name><value>2</value></property><property type=\"uuid\"><name>axis2-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>action-label</name><value>dual-axis-deadzone</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000021\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000910</action-id><action-id>b0000000-0000-4000-8000-000000000001</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000911\" type=\"dual-axis-deadzone\"><output1-actions><action-id>b0000000-0000-4000-8000-000000000003</action-id></output1-actions><output2-actions></output2-actions><property type=\"string\"><name>label</name><value>Twist</value></property><property type=\"float\"><name>inner-deadzone</name><value>0.05</value></property><property type=\"float\"><name>outer-deadzone</name><value>0.0</value></property><property type=\"uuid\"><name>axis1-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type=\"int\"><name>axis1-axis</name><value>2</value></property><property type=\"uuid\"><name>axis2-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>action-label</name><value>dual-axis-deadzone</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000022\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000001</action-id><action-id>b0000000-0000-4000-8000-000000000911</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000912\" type=\"future-thing\"><inner><action-id>b0000000-0000-4000-8000-000000000001</action-id><action-id>b0000000-0000-4000-8000-000000000003</action-id></inner><property type=\"string\"><name>action-label</name><value>future-thing</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000023\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000912</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000913\" type=\"condition\"><true-actions><action-id>b0000000-0000-4000-8000-000000000001</action-id></true-actions><false-actions></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000914\" type=\"condition\"><true-actions><action-id>b0000000-0000-4000-8000-000000000001</action-id></true-actions><false-actions></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000024\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000913</action-id><action-id>b0000000-0000-4000-8000-000000000914</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000916\" type=\"condition\"><true-actions><action-id>b0000000-0000-4000-8000-000000000002</action-id></true-actions><false-actions></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000915\" type=\"condition\"><true-actions><action-id>b0000000-0000-4000-8000-000000000916</action-id><action-id>b0000000-0000-4000-8000-000000000005</action-id></true-actions><false-actions><action-id>b0000000-0000-4000-8000-000000000003</action-id></false-actions><property type=\"string\"><name>logical-operator</name><value>any</value></property><property type=\"string\"><name>action-label</name><value>condition</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"a0000000-0000-4000-8000-000000000025\" type=\"root\"><actions><action-id>b0000000-0000-4000-8000-000000000915</action-id><action-id>b0000000-0000-4000-8000-000000000004</action-id></actions><property type=\"string\"><name>action-label</name><value>root</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000001\" type=\"map-to-mouse\"><property type=\"string\"><name>mode</name><value>Button</value></property><property type=\"string\"><name>button</name><value>Left</value></property><property type=\"string\"><name>action-label</name><value>map-to-mouse</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000002\" type=\"map-to-vjoy\"><property type=\"int\"><name>vjoy-device-id</name><value>1</value></property><property type=\"int\"><name>vjoy-input-id</name><value>3</value></property><property type=\"input_type\"><name>vjoy-input-type</name><value>axis</value></property><property type=\"axis_mode\"><name>axis-mode</name><value>absolute</value></property><property type=\"float\"><name>axis-scaling</name><value>1.0</value></property><property type=\"string\"><name>action-label</name><value>map-to-vjoy</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000003\" type=\"response-curve\"><deadzone><property type=\"float\"><name>low</name><value>-0.95</value></property><property type=\"float\"><name>center-low</name><value>-0.05</value></property><property type=\"float\"><name>center-high</name><value>0.05</value></property><property type=\"float\"><name>high</name><value>0.95</value></property></deadzone><control-points><property type=\"point2d\"><name>point</name><value>-1.0,-1.0</value></property><property type=\"point2d\"><name>point</name><value>1.0,1.0</value></property></control-points><property type=\"string\"><name>curve-type</name><value>CubicSpline</value></property><property type=\"bool\"><name>symmetric</name><value>True</value></property><property type=\"string\"><name>action-label</name><value>response-curve</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000004\" type=\"dual-axis-deadzone\"><output1-actions/><output2-actions/><property type=\"string\"><name>label</name><value>Twist</value></property><property type=\"float\"><name>inner-deadzone</name><value>0.05</value></property><property type=\"float\"><name>outer-deadzone</name><value>0.0</value></property><property type=\"uuid\"><name>axis1-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type=\"int\"><name>axis1-axis</name><value>2</value></property><property type=\"uuid\"><name>axis2-guid</name><value>11111111-1111-4111-8111-111111111111</value></property><property type=\"int\"><name>axis2-axis</name><value>3</value></property><property type=\"string\"><name>action-label</name><value>dual-axis-deadzone</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000005\" type=\"description\"><property type=\"string\"><name>description</name><value>text</value></property><property type=\"string\"><name>action-label</name><value>description</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action><action id=\"b0000000-0000-4000-8000-000000000006\" type=\"future-thing\"><property type=\"string\"><name>action-label</name><value>future-thing</value></property><property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property></action></library></profile>"
+  },
+  {
+   "name": "fake",
+   "cases": [
+    {
+     "root": "a0000000-0000-4000-8000-000000000001",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "a0000000-0000-4000-8000-000000000002",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    }
+   ],
+   "xml": "<?xml version=\"1.0\" ?>\n<profile version=\"16\">\n    <inputs>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>button</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <action-configuration>\n                <root-action>a0000000-0000-4000-8000-000000000001</root-action>\n                <behavior>button</behavior>\n            </action-configuration>\n        </input>\n        <input>\n            <device-id>11111111-1111-4111-8111-111111111111</device-id>\n            <input-type>hat</input-type>\n            <mode>Default</mode>\n            <input-id>1</input-id>\n            <action-configuration>\n                <root-action>a0000000-0000-4000-8000-000000000002</root-action>\n                <behavior>hat</behavior>\n            </action-configuration>\n        </input>\n    </inputs>\n    <settings>\n        <startup-mode>Default</startup-mode>\n        <macro-default-delay>0.05</macro-default-delay>\n        <macro-delay-source>options</macro-delay-source>\n    </settings>\n    <modes>\n        <mode>Default</mode>\n    </modes>\n    <library>\n        <action id=\"b0000000-0000-4000-8000-000000000001\" type=\"description\">\n            <property type=\"string\"><name>description</name><value>one</value></property>\n            <property type=\"string\"><name>action-label</name><value>One</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"b0000000-0000-4000-8000-000000000002\" type=\"description\">\n            <property type=\"string\"><name>description</name><value>two</value></property>\n            <property type=\"string\"><name>action-label</name><value>Two</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"b0000000-0000-4000-8000-000000000003\" type=\"description\">\n            <property type=\"string\"><name>description</name><value>three</value></property>\n            <property type=\"string\"><name>action-label</name><value>Three</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"b0000000-0000-4000-8000-000000000009\" type=\"description\">\n            <property type=\"string\"><name>description</name><value>spare</value></property>\n            <property type=\"string\"><name>action-label</name><value>Spare</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"c0000000-0000-4000-8000-000000000001\" type=\"chain\">\n            <chain-0>\n                <action-id>b0000000-0000-4000-8000-000000000001</action-id>\n            </chain-0>\n            <chain-3>\n                <action-id>b0000000-0000-4000-8000-000000000002</action-id>\n                <action-id>b0000000-0000-4000-8000-000000000001</action-id>\n            </chain-3>\n            <property type=\"float\"><name>timeout</name><value>0.0</value></property>\n            <property type=\"string\"><name>action-label</name><value>Chain</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"c0000000-0000-4000-8000-000000000002\" type=\"tempo\">\n            <short-actions>\n                <action-id>b0000000-0000-4000-8000-000000000003</action-id>\n            </short-actions>\n            <long-actions>\n                <action-id>b0000000-0000-4000-8000-000000000002</action-id>\n            </long-actions>\n            <property type=\"float\"><name>threshold</name><value>0.5</value></property>\n            <property type=\"string\"><name>activate-on</name><value>release</value></property>\n            <property type=\"string\"><name>action-label</name><value>Tempo</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"c0000000-0000-4000-8000-000000000003\" type=\"future-thing\">\n            <property type=\"string\"><name>knob</name><value>7</value></property>\n            <inner>\n                <action-id>b0000000-0000-4000-8000-000000000003</action-id>\n            </inner>\n            <more>\n                <action-id>b0000000-0000-4000-8000-000000000001</action-id>\n            </more>\n            <property type=\"string\"><name>action-label</name><value>Future</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>both</value></property>\n        </action>\n        <action id=\"c0000000-0000-4000-8000-000000000004\" type=\"hat-buttons\">\n            <property type=\"int\"><name>button-count</name><value>8</value></property>\n            <North>\n                <action-id>b0000000-0000-4000-8000-000000000001</action-id>\n            </North>\n            <South-West>\n                <action-id>b0000000-0000-4000-8000-000000000002</action-id>\n            </South-West>\n            <Center>\n                <action-id>b0000000-0000-4000-8000-000000000003</action-id>\n            </Center>\n            <property type=\"string\"><name>action-label</name><value>Hat</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property>\n        </action>\n        <action id=\"a0000000-0000-4000-8000-000000000001\" type=\"root\">\n            <actions>\n                <action-id>c0000000-0000-4000-8000-000000000001</action-id>\n                <action-id>c0000000-0000-4000-8000-000000000002</action-id>\n                <action-id>c0000000-0000-4000-8000-000000000003</action-id>\n                <action-id>b0000000-0000-4000-8000-000000000003</action-id>\n            </actions>\n            <property type=\"string\"><name>action-label</name><value>Root</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property>\n        </action>\n        <action id=\"a0000000-0000-4000-8000-000000000002\" type=\"root\">\n            <actions>\n                <action-id>c0000000-0000-4000-8000-000000000004</action-id>\n            </actions>\n            <property type=\"string\"><name>action-label</name><value>Root</value></property>\n            <property type=\"activation-mode\"><name>activation-mode</name><value>disallowed</value></property>\n        </action>\n    </library>\n</profile>\n"
+  },
+  {
+   "name": "actions_all",
+   "cases": [
+    {
+     "root": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "95f173a3-cffd-5664-9e84-408fa5254307",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "c1fa5804-999e-551d-9458-99666909908e",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "69a42b5a-c478-5b20-8fdd-0336752fa946",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "4a94f393-8f08-5406-8313-e2162d021c38",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    },
+    {
+     "root": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+     "results": {
+      "JoystickAxis": [],
+      "JoystickButton": [],
+      "JoystickHat": []
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -466,11 +466,30 @@ fn a_hot_plug_scan_during_the_start_up_scan_waits_for_it() {
     }
     let sink = Arc::new(CountingSink::default());
     let hot_plug = HotPlug::with_delay(Arc::clone(&list), sink.clone(), Duration::ZERO);
+    // The update's "before" read happens when its thread runs, not when it is spawned: under
+    // load the thread can start after the gate opens and then read the finished list. So the
+    // test waits until the thread has started (its first act is that read), then gives it a
+    // long moment to reach the scan's wait.
+    let update_started = Arc::new(AtomicBool::new(false));
     let update = {
         let hot_plug = Arc::clone(&hot_plug);
-        std::thread::spawn(move || hot_plug.run_update())
+        let update_started = Arc::clone(&update_started);
+        std::thread::spawn(move || {
+            update_started.store(true, Ordering::SeqCst);
+            hot_plug.run_update();
+        })
     };
-    pause(Duration::from_millis(50));
+    let began = now();
+    while !update_started.load(Ordering::SeqCst)
+        && now().saturating_sub(began) < Duration::from_secs(5)
+    {
+        std::thread::yield_now();
+    }
+    assert!(
+        update_started.load(Ordering::SeqCst),
+        "the update thread started"
+    );
+    pause(Duration::from_millis(300));
     assert_eq!(
         fake.scans.load(Ordering::SeqCst),
         1,

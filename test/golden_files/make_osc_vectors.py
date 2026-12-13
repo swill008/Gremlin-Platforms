@@ -38,6 +38,11 @@ from pythonosc import osc_bundle_builder, osc_message_builder, osc_packet  # noq
 from pythonosc.osc_message import OscMessage  # noqa: E402
 from pythonosc.parsing import ntp  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import osc, osc_pattern  # noqa: E402
 
 NOW = 1_700_000_000.25

@@ -7,7 +7,7 @@
 //! of one device, a module file read while it is saved.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::clock::VirtualClock;
@@ -675,6 +675,10 @@ fn a_photo_regenerated_while_the_map_saves_loses_neither() {
     let folder = rig.abs("Stick A");
     let doc_path = rig.abs("Stick A/module.json");
     let done = AtomicBool::new(false);
+    // Rounds the photo thread and the reader have finished: under load they may not have
+    // started before the 40 saves are done, so the test waits for each one's first round.
+    let made = AtomicU32::new(0);
+    let read = AtomicU32::new(0);
     std::thread::scope(|scope| {
         let maker = scope.spawn(|| {
             let mut round = 0u32;
@@ -693,6 +697,7 @@ fn a_photo_regenerated_while_the_map_saves_loses_neither() {
                     rig.photo.remove_device_photo(&folder).unwrap();
                 }
                 round += 1;
+                made.store(round, Ordering::SeqCst);
             }
             round
         });
@@ -702,6 +707,7 @@ fn a_photo_regenerated_while_the_map_saves_loses_neither() {
                 let doc = rig.map.read_path(&doc_path);
                 assert!(doc.contains_key("device"), "the module file was read whole");
                 seen += 1;
+                read.store(seen, Ordering::SeqCst);
             }
             seen
         });
@@ -719,7 +725,13 @@ fn a_photo_regenerated_while_the_map_saves_loses_neither() {
                 .unwrap();
             assert!(written);
         }
+        // A bounded number of turns (no clock in a test's own spin), then fail loudly.
+        let both_ran = (0..20_000_000).any(|_| {
+            std::thread::yield_now();
+            made.load(Ordering::SeqCst) > 0 && read.load(Ordering::SeqCst) > 0
+        });
         done.store(true, Ordering::SeqCst);
+        assert!(both_ran, "the photo thread and the reader each ran a round");
         assert!(maker.join().unwrap() > 0);
         assert!(reader.join().unwrap() > 0);
     });

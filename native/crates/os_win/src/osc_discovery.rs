@@ -437,9 +437,20 @@ impl Discovery {
     fn announcement(&self, port: i64, host: &str) -> Result<Announcement, String> {
         let port = u16::try_from(port).map_err(|_| format!("port {port} is not a port"))?;
         let pc = self.inner.host.pc_name();
+        // `ServiceInfo(...)` refuses an instance name over 63 UTF-8 bytes or with an ASCII
+        // control character (`BadTypeInNameException`): an apply error there, so here.
+        let instance = self.service_name();
+        if instance.len() > 63 {
+            return Err(format!("Too long: '{instance}'"));
+        }
+        if instance.chars().any(|c| c.is_ascii_control()) {
+            return Err(format!(
+                "Ascii control character 0x00-0x1F and 0x7F illegal in '{instance}'"
+            ));
+        }
         Ok(Announcement {
             service_type: SERVICE_TYPE.to_owned(),
-            name: format!("{}.{SERVICE_TYPE}", self.service_name()),
+            name: format!("{instance}.{SERVICE_TYPE}"),
             addresses: self.addresses(host),
             port,
             server: format!("{pc}.local."),

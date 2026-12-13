@@ -44,6 +44,11 @@ EXPECTED = HERE / "map_store_expected.json"
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from make_module_pictures_expected import (  # noqa: E402
     GUID_A,
     GUID_B,

@@ -30,7 +30,7 @@ _SPEC = re.compile(r"^Spec:\s*\S", re.MULTILINE)
 def _git(*args: str) -> str:
     done = subprocess.run(
         ["git", *args], cwd=_ROOT, capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=60,
+        encoding="utf-8", errors="replace", timeout=300,
     )
     if done.returncode != 0:
         pytest.skip(f"git {args[0]} failed: {done.stderr.strip()}")

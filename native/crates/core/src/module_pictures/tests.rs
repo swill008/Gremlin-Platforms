@@ -623,6 +623,9 @@ fn a_commit_while_a_reader_reads_gives_the_reader_the_old_or_the_new_file_whole(
         .unwrap();
     }
     let done = AtomicBool::new(false);
+    // Reads the reader has finished: under load it may not have started before the commit is
+    // done, so the test waits for its first read (a bounded number of turns).
+    let first_read = AtomicBool::new(false);
     let path = rig.abs("Stick A/module.json");
     let reads = std::thread::scope(|scope| {
         let reader = scope.spawn(|| {
@@ -632,6 +635,7 @@ fn a_commit_while_a_reader_reads_gives_the_reader_the_old_or_the_new_file_whole(
                 let stage = doc.get("stage").and_then(Value::as_str).unwrap();
                 assert!(stage == "old" || stage == "new", "{stage}");
                 seen += 1;
+                first_read.store(true, Ordering::SeqCst);
             }
             seen
         });
@@ -652,7 +656,12 @@ fn a_commit_while_a_reader_reads_gives_the_reader_the_old_or_the_new_file_whole(
             )
             .unwrap();
         assert_eq!(error, "");
+        let read_once = (0..20_000_000).any(|_| {
+            std::thread::yield_now();
+            first_read.load(Ordering::SeqCst)
+        });
         done.store(true, Ordering::SeqCst);
+        assert!(read_once, "the reader read once");
         reader.join().unwrap()
     });
     assert!(reads > 0);

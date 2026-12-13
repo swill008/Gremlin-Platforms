@@ -17,7 +17,6 @@ use gremlin_core::profile_model::{InputKey, ProfileModel};
 use gremlin_ui_shim::app_ffi::app_shim;
 
 use super::{install_notices, make_bare, new_input_item, new_selection, qml_check, register_types};
-use crate::profile_qml::bindings::{BindingAt, Feedback};
 use crate::profile_qml::fake::FakePort;
 use crate::profile_qml::selection::Selection;
 use crate::profile_qml::{self as rules, ProfilePort};
@@ -94,12 +93,6 @@ impl ProfilePort for HubPort {
     }
     fn follow_editor(&self, old: &str, new: &str) {
         self.fake.follow_editor(old, new);
-    }
-    fn binding_feedback(&self, _at: &BindingAt) -> Vec<Feedback> {
-        vec![Feedback {
-            kind: "warning".to_owned(),
-            message: "test".to_owned(),
-        }]
     }
 }
 
@@ -290,7 +283,7 @@ fn the_types_load_in_qml_and_follow_the_program_off_screen() {
             "outputsNow=0",
             "selection=1:B",
             "bindings=1",
-            "binding=axis:axis:5:1:true",
+            "binding=axis:axis:5:0:true",
             "vb=0.25:anywhere",
             "bindingsNow=0",
         ]

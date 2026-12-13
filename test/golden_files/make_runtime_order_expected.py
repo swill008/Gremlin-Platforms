@@ -38,6 +38,11 @@ os.environ["USERPROFILE"] = tempfile.mkdtemp(prefix="runtime_order_")
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import joystick_gremlin as jg  # noqa: E402
 
 OUT = Path(__file__).with_name("runtime_order_expected.json")

@@ -51,6 +51,11 @@ TMP = Path(tempfile.mkdtemp(prefix="http_golden_"))
 os.environ["USERPROFILE"] = str(TMP)
 sys.path.insert(0, str(ROOT))
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.ui import update_model  # noqa: E402
 
 TIMEOUT_MS = 400
