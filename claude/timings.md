@@ -2529,3 +2529,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | B9-CHECK: batch 9 cargo check (no qt + 4 qt), fmt, clippy (two lints off) all pass after 2 fix commits; map_store golden expects removed saved events; fu21-b9 28fe5bb40 | compile check (Sonnet, warm) | no data; guess 5-15 min | 16 min | 09:02-09:18 |
 | 2026-12-13 | WALK-A: behaviour walk pages 01/02/04 (~1/4 of 458 ids driven: 133 PASS, 8 FAIL, 5 UNCLEAR, 187 not testable, 126 not reached) | audit agent (Sonnet) | no data; guess 30-60 min | 27 min | 08:52-09:19 |
 | 2026-12-13 | SAVED-GOLDEN: map_store/modules tests record saved via HostHooks::saved -> refresh_output; goldens unchanged; fu21-savedgolden 870c52ccf | agent write-only | 3-10 min | 1 min | 09:18-09:19 |
+| 2026-12-13 | F-DIALOGS: refused save -> error box (store_env + modules_world), start-up LD/OSC warnings told once; fu21-fdialogs ac92e29cc | agent write-only (Sonnet) | 10-20 min | 2 min | 09:25-09:27 |
