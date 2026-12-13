@@ -304,6 +304,11 @@ def run(m: ModuleType, folder: Path) -> list:
 
 def main() -> None:
     sys.path.insert(0, str(Path.cwd() if "--old" in sys.argv else ROOT))
+
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
     from gremlin import logical_device_file as module
 
     with tempfile.TemporaryDirectory() as folder:

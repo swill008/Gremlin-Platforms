@@ -27,6 +27,11 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix="inputmon-gen-"))
 os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import input_monitor as im  # noqa: E402
 from gremlin import common, device_aliases  # noqa: E402
 from gremlin.types import Event, HatDirection, InputType  # noqa: E402

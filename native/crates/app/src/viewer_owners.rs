@@ -1,0 +1,672 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! LIB-VIEW app side: what the vJoy Viewer's and the Device Mapping Editor's Rust backend
+//! (`gremlin_ui::backends::viewer`, `gremlin_core::module_pairing`, `gremlin_core::pairing`)
+//! reads from the program (permanent adapter; the J3 assembly builds one over the real
+//! owners and calls [`install_program`]).
+//!
+//! [`AppViewerOwners`] implements the four ports the backend takes:
+//! `ViewerOwners` over `ModulePairingPort` over `PairingPort` over `DestFacts`. The answers
+//! come from the Rust owners:
+//!
+//! - the device list ([`DeviceList`]: the physical, joystick and vJoy devices, what each
+//!   reports, whether it is plugged in);
+//! - the module store (`StoreHost` for the module files, the modules folder and the
+//!   [`Devices`] context for which folder a device uses);
+//! - the output module ([`OutputModule`] and the vJoy driver it writes through: claims,
+//!   names, held, the claimed controls' values and hats);
+//! - the open profile (`ProfileHost`, a parameter: never a second one) for the inputs of a
+//!   device, their refs (`gremlin_core::usages::item_usages_alone` over the program's facts)
+//!   and each input's own name.
+//!
+//! What has no Rust owner in the app yet comes through [`ViewerWorld`]: device aliases and
+//! the device list's shown names, OSC's input uids, the device database's input names, the
+//! event listener's Run state and the main-thread check.
+
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+use gremlin_core::dest_text::DestFacts;
+use gremlin_core::error::{GremlinError, Result};
+use gremlin_core::event::{HatDirection, InputType, UUID_KEYBOARD, UUID_LOGICAL_DEVICE};
+use gremlin_core::module_folders;
+use gremlin_core::module_pairing::ModulePairingPort;
+use gremlin_core::modules::{
+    guid_key, read_modules, vjoy_id_from_name, Claim, DeviceContext, Kind, VJoyDevices,
+    MODULE_FILE, UUID_OSC,
+};
+use gremlin_core::owners::ModuleStoreOwner;
+use gremlin_core::pairing::{guid_text, ItemRow, PairingPort, RefRow};
+use gremlin_core::profile_xml::Input;
+use gremlin_core::pyfloat::python_int;
+use gremlin_core::references::{self, IdKey, Target};
+use gremlin_core::store_host::StoreHost;
+use gremlin_core::sync::lock;
+use gremlin_core::usages::{item_usages_alone, Ref, UsageFacts};
+use gremlin_ui::backends::viewer::{install, RustViewerBackend, ViewerOwners};
+use gremlin_ui::input_viewer_window::claimed::DeviceShape;
+use gremlin_ui::input_viewer_window::live_state::{LiveDevice, StateEntry};
+use serde_json::{json, Value as Json};
+
+use crate::profile_host::ProfileHost;
+use crate::runtime::devices::{DeviceInfo, DeviceList, NOTE_OWN_PAD};
+use crate::store_env::Devices;
+
+/// What the Viewer's lists need and the app has no Rust owner for yet: each method names the
+/// Python function it answers and the owner that takes it over (the J3 assembly implements
+/// it over those owners). Nothing here is temporary: a screen's port that the real owner
+/// satisfies later still has this shape.
+pub(crate) trait ViewerWorld: Send + Sync {
+    /// `device_aliases.display_name(key, default)`: the user's name for a Home card.
+    fn display_name(&self, key: &str, default: &str) -> String;
+    /// `device_initialization.shown_name(uid)` (`uid`: the lower-case dashed id).
+    fn shown_name(&self, uid: &str) -> Result<String>;
+    /// `device_initialization.device_name(uid) or ""`.
+    fn init_device_name(&self, uid: &str) -> Result<String>;
+    /// `OscDevice().rows.uid_of(type, number) or ""`: an OSC input's permanent uid.
+    fn osc_uid(&self, kind: &str, number: i64) -> String;
+    /// `DeviceDatabase().get_mapping(device).input_name((type, id))`: the name the device's
+    /// own database gives an input.
+    fn input_name(&self, guid: &str, kind: &str, id: i64) -> Option<String>;
+    /// `event_handler.EventListener().gremlin_active`.
+    fn gremlin_running(&self) -> bool;
+    /// `shared_state.runtime_active()`.
+    fn runtime_active(&self) -> bool;
+    /// `threads.assert_main(what)`: `Some("Type: message")` when it raised.
+    fn assert_main(&self, what: &str) -> Option<String>;
+}
+
+/// The Viewer's and the editor's list owners over the app's.
+pub(crate) struct AppViewerOwners {
+    devices: Arc<DeviceList>,
+    /// The modules folder.
+    modules: PathBuf,
+    /// What the connected devices are now (which folder a device's module file is in).
+    context: Devices,
+    store: Arc<StoreHost>,
+    output: gremlin_core::modules::OutputModule,
+    /// The vJoy driver the output module writes through (what a held device has and holds).
+    vjoy: Arc<dyn VJoyDevices>,
+    profile: Arc<ProfileHost>,
+    /// What the program knows about devices, outputs and inputs (the refs' walk reads it).
+    facts: Arc<dyn UsageFacts + Send + Sync>,
+    world: Arc<dyn ViewerWorld>,
+    /// The inputs the last `items` answered, for `item_refs(index)` (`_Rules._items`).
+    items: Mutex<Vec<Input>>,
+}
+
+impl AppViewerOwners {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new(
+        devices: Arc<DeviceList>,
+        modules: PathBuf,
+        context: Devices,
+        store: Arc<StoreHost>,
+        output: gremlin_core::modules::OutputModule,
+        vjoy: Arc<dyn VJoyDevices>,
+        profile: Arc<ProfileHost>,
+        facts: Arc<dyn UsageFacts + Send + Sync>,
+        world: Arc<dyn ViewerWorld>,
+    ) -> Self {
+        Self {
+            devices,
+            modules,
+            context,
+            store,
+            output,
+            vjoy,
+            profile,
+            facts,
+            world,
+            items: Mutex::new(Vec::new()),
+        }
+    }
+
+    fn ctx(&self) -> DeviceContext {
+        (self.context)()
+    }
+
+    /// `store.module_file(name, guid)`.
+    fn module_file(&self, name: &str, guid: &str) -> PathBuf {
+        module_folders::device_dir(&self.modules, &self.ctx(), name, guid).join(MODULE_FILE)
+    }
+
+    /// Every device the driver lists now, the program's own Xbox pads included
+    /// (`hardware.devices()`).
+    fn driver_devices(&self) -> Vec<DeviceInfo> {
+        self.devices
+            .information_devices()
+            .into_iter()
+            .map(|(device, _note)| device)
+            .collect()
+    }
+
+    /// The listed device with this id (`hardware.device_info`: none when it isn't connected).
+    fn device_by_guid(&self, guid: &str) -> Option<DeviceInfo> {
+        let key = guid_key(guid);
+        if key.is_empty() {
+            return None;
+        }
+        self.driver_devices()
+            .into_iter()
+            .find(|d| guid_key(&d.guid) == key)
+    }
+
+    /// `registry.resolve_vjoy_id`: the bound vJoy device, else the number in the name when
+    /// that vJoy is in the list; 0 when neither.
+    fn registry_resolve(&self, name: &str, guid: &str) -> i64 {
+        if !guid_key(guid).is_empty() {
+            if let Some(id) = self.vjoy.vjoy_of_guid(guid) {
+                return i64::from(id);
+            }
+        }
+        let guess = vjoy_id_from_name(name);
+        if guess != 0 && self.vjoy.in_device_list(guess) {
+            i64::from(guess)
+        } else {
+            0
+        }
+    }
+
+    /// The claimed ids of a held vJoy device that the driver has, as the output module's
+    /// `vjoy_state` reads them: (kind, number) in axes, buttons, hats order.
+    fn state_controls(&self, vjoy_id: i64, with_hats: bool) -> Vec<(Kind, u32)> {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return Vec::new();
+        };
+        if !self.output.vjoy_held(id) {
+            return Vec::new();
+        }
+        let claim = self.output.vjoy_claim(id);
+        let mut found = Vec::new();
+        let mut kinds = vec![(Kind::Axis, &claim.axes), (Kind::Button, &claim.buttons)];
+        if with_hats {
+            kinds.push((Kind::Hat, &claim.hats));
+        }
+        for (kind, numbers) in kinds {
+            for number in numbers {
+                if self.vjoy.has(id, kind, *number) {
+                    found.push((kind, *number));
+                }
+            }
+        }
+        found
+    }
+}
+
+/// `output.vjoy_claim`'s dict (`read_claim`): empty ids stay as empty lists.
+fn claim_json(claim: &Claim) -> Json {
+    let mut doc = json!({
+        "buttons": claim.buttons,
+        "axes": claim.axes,
+        "hats": claim.hats,
+        "keys": claim.keys,
+        "friendly": claim.friendly,
+    });
+    if claim.keys_chosen {
+        doc["keysChosen"] = Json::Bool(true);
+    }
+    doc
+}
+
+fn raised(class: &str, text: &str) -> GremlinError {
+    GremlinError::Gremlin(format!("{class}: {text}"))
+}
+
+/// `_Rules.items`: an input as the port reads it: its `InputType` value and `int(input_id)`
+/// (a keyboard key's id is a tuple in Python, so it has no number).
+fn item_row(item: &Input) -> ItemRow {
+    let input_type = InputType::from_name(&item.input_type).ok();
+    let number = match input_type {
+        Some(InputType::Keyboard) | None => None,
+        Some(_) => python_int(&item.input_id),
+    };
+    ItemRow {
+        input_type: input_type.map(references::type_number),
+        input_id: number.map_or(Json::Null, Json::from),
+    }
+}
+
+/// `_ref_row`: one use as the port reads it. Only the sends of Map actions have their target
+/// read. Differs from Python on one point: an Xbox target is always text here (the walk keeps
+/// it as text), so none counts as already labelled and only a bad text's error log differs.
+fn ref_row(r: &Ref) -> RefRow {
+    const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
+    let usage = &r.usage;
+    let reads_target =
+        usage.role == "sends-output" && usage.own && MAP_TAGS.contains(&usage.action_tag.as_str());
+    let target = if !reads_target {
+        Vec::new()
+    } else {
+        match &r.target {
+            Target::Vjoy(id, kind, control) => {
+                vec![json!("vjoy"), json!(id), json!(kind), json!(control)]
+            }
+            Target::Xbox(pad, control) => vec![json!("xbox"), json!(pad), json!(control)],
+            _ => Vec::new(),
+        }
+    };
+    RefRow {
+        role: usage.role.to_owned(),
+        own: usage.own,
+        action_tag: usage.action_tag.clone(),
+        target,
+        xbox_labelled: false,
+    }
+}
+
+fn input_type_of(kind: &str) -> InputType {
+    match kind {
+        "axis" => InputType::JoystickAxis,
+        "hat" => InputType::JoystickHat,
+        _ => InputType::JoystickButton,
+    }
+}
+
+fn pair(device: &DeviceInfo) -> (String, String) {
+    (device.guid.clone(), device.name.clone())
+}
+
+impl DestFacts for AppViewerOwners {
+    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
+        u32::try_from(vjoy_id)
+            .map(|id| self.output.vjoy_module_name(id))
+            .unwrap_or_default()
+    }
+
+    fn vjoy_claim(&self, vjoy_id: i64) -> Json {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return json!({});
+        };
+        // No output module drives it: Python's `{}`.
+        if self.output.vjoy_module_name(id).is_empty() {
+            return json!({});
+        }
+        claim_json(&self.output.vjoy_claim(id))
+    }
+
+    fn gremlin_error(&self, text: &str) {
+        // `logging.getLogger("system").exception(text)`; no Python traceback (user, 2026-12-12).
+        log::error!(target: "system", "{text}");
+    }
+}
+
+impl PairingPort for AppViewerOwners {
+    fn items(&self, guid: &str) -> Result<Vec<ItemRow>> {
+        let found: Vec<Input> = match guid_text(guid) {
+            None => Vec::new(),
+            Some(uid) => self.profile.with_open(|model| {
+                model
+                    .inputs()
+                    .filter(|i| guid_text(&i.device_id).as_deref() == Some(uid.as_str()))
+                    .cloned()
+                    .collect()
+            }),
+        };
+        let rows = found.iter().map(item_row).collect();
+        *lock(&self.items) = found;
+        Ok(rows)
+    }
+
+    fn item_refs(&self, index: usize) -> Result<Vec<RefRow>> {
+        let item = lock(&self.items)
+            .get(index)
+            .cloned()
+            .ok_or_else(|| raised("IndexError", "list index out of range"))?;
+        let refs = self
+            .profile
+            .with_open(|model| item_usages_alone(model.document(), &*self.facts, &item));
+        Ok(refs.iter().map(ref_row).collect())
+    }
+
+    fn vjoy_guid(&self, vjoy_id: i64) -> String {
+        self.devices
+            .vjoy_devices()
+            .into_iter()
+            .find(|d| i64::from(d.vjoy_id) == vjoy_id)
+            .map(|d| d.guid)
+            .unwrap_or_default()
+    }
+
+    fn init_device_name(&self, uid: &str) -> Result<String> {
+        self.world.init_device_name(uid)
+    }
+
+    fn internal_name(&self, uid: &str) -> Option<String> {
+        let key = guid_key(uid);
+        self.internal_inputs()
+            .into_iter()
+            .find(|(guid, _)| guid_key(guid) == key)
+            .map(|(_, name)| name)
+    }
+
+    fn shown_name(&self, uid: &str) -> Result<String> {
+        self.world.shown_name(uid)
+    }
+}
+
+impl ModulePairingPort for AppViewerOwners {
+    fn physical_devices(&self) -> Vec<(String, String)> {
+        self.devices.physical_devices().iter().map(pair).collect()
+    }
+
+    /// `device_initialization.input_devices`: every listed device but the vJoy ones the open
+    /// profile doesn't read as inputs.
+    fn input_devices(&self) -> Vec<(String, String)> {
+        let as_input = |vjoy_id: i32| {
+            self.profile
+                .with_open(|model| model.settings().is_vjoy_input(i64::from(vjoy_id)))
+        };
+        self.devices
+            .information_devices()
+            .into_iter()
+            .filter(|(_, note)| *note != NOTE_OWN_PAD)
+            .map(|(device, _)| device)
+            .filter(|d| !d.is_virtual() || as_input(d.vjoy_id))
+            .map(|d| pair(&d))
+            .collect()
+    }
+
+    fn joystick_devices(&self) -> Vec<(String, String)> {
+        self.devices.joystick_devices().iter().map(pair).collect()
+    }
+
+    fn profile_devices(&self) -> Option<Vec<String>> {
+        Some(self.profile.with_open(|model| {
+            model
+                .device_order()
+                .into_iter()
+                .map(str::to_owned)
+                .collect()
+        }))
+    }
+
+    fn device_kind(&self, guid: &str, name: &str) -> String {
+        self.ctx().device_kind(guid, name).to_owned()
+    }
+
+    fn home_key(&self, kind: &str) -> String {
+        match kind {
+            "logical_device" => "logical".to_owned(),
+            "keyboard" | "osc" | "xbox" => kind.to_owned(),
+            _ => String::new(),
+        }
+    }
+
+    fn is_internal_kind(&self, kind: &str) -> bool {
+        matches!(kind, "keyboard" | "osc" | "logical_device")
+    }
+
+    fn kind_display_name(&self, kind: &str) -> String {
+        match kind {
+            "keyboard" => "Keyboard",
+            "osc" => "OSC",
+            "logical_device" => "Logical Device",
+            "xbox" => "Xbox 360 Controller",
+            "vjoy" => "vJoy",
+            _ => "",
+        }
+        .to_owned()
+    }
+
+    fn internal_inputs(&self) -> Vec<(String, String)> {
+        [
+            (UUID_KEYBOARD, "Keyboard"),
+            (UUID_OSC, "OSC"),
+            (UUID_LOGICAL_DEVICE, "Logical Device"),
+        ]
+        .into_iter()
+        .map(|(guid, name)| (guid.to_owned(), name.to_owned()))
+        .collect()
+    }
+
+    fn store_exists(&self, name: &str, guid: &str) -> bool {
+        self.module_file(name, guid).is_file()
+    }
+
+    fn store_read(&self, name: &str, guid: &str) -> Option<Json> {
+        let doc = self.store.read_path(&self.module_file(name, guid));
+        (!doc.is_empty()).then_some(Json::Object(doc))
+    }
+
+    /// `registry.output_for_vjoy`: the output module of the first folder that has the name
+    /// the output module resolved for this vJoy; its document (`None` inside when empty).
+    fn output_module(&self, vjoy_id: i64) -> Option<Option<Json>> {
+        let name = DestFacts::vjoy_module_name(self, vjoy_id);
+        if name.is_empty() {
+            return None;
+        }
+        let module = read_modules(&self.modules)
+            .into_iter()
+            .find(|m| m.is_output() && m.name == name)?;
+        let doc = self.store.read_path(&module.dir.join(MODULE_FILE));
+        Some((!doc.is_empty()).then_some(Json::Object(doc)))
+    }
+
+    fn display_name(&self, key: &str, default: &str) -> String {
+        self.world.display_name(key, default)
+    }
+
+    fn builtin_label(&self, kind: &str, input_type: i64, hid: i64) -> String {
+        let axis = input_type == 2;
+        let word = if axis { "Axis" } else { "Button" };
+        match kind {
+            "osc" => format!("OSC {word} {hid}"),
+            "logical_device" => {
+                let kind = if axis {
+                    InputType::JoystickAxis
+                } else {
+                    InputType::JoystickButton
+                };
+                match u32::try_from(hid) {
+                    Ok(id) => self.facts.logical().choice_label(kind, id),
+                    Err(_) => format!("{word} {hid}"),
+                }
+            }
+            _ => String::new(),
+        }
+    }
+
+    fn osc_uid(&self, kind: &str, number: i64) -> String {
+        self.world.osc_uid(kind, number)
+    }
+}
+
+impl ViewerOwners for AppViewerOwners {
+    /// `_vjoy_ids_by_guid`: a dict by the comparison id, so a repeated id keeps its first
+    /// place and its last number.
+    fn vjoy_ids_by_guid(&self) -> Vec<(String, i64)> {
+        let mut found: Vec<(String, i64)> = Vec::new();
+        for device in self.devices.vjoy_devices() {
+            if device.vjoy_id <= 0 || device.guid.is_empty() {
+                continue;
+            }
+            let key = guid_key(&device.guid);
+            let id = i64::from(device.vjoy_id);
+            match found.iter_mut().find(|(k, _)| *k == key) {
+                Some(entry) => entry.1 = id,
+                None => found.push((key, id)),
+            }
+        }
+        found
+    }
+
+    fn gremlin_running(&self) -> bool {
+        self.world.gremlin_running()
+    }
+
+    fn vjoy_state(&self, vjoy_id: i64) -> Vec<(String, i64, f64)> {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return Vec::new();
+        };
+        self.state_controls(vjoy_id, false)
+            .into_iter()
+            .map(|(kind, number)| {
+                let value = match kind {
+                    Kind::Axis => match self.output.vjoy_value(id, InputType::JoystickAxis, number)
+                    {
+                        gremlin_core::event::InputValue::Axis(v) => v,
+                        _ => 0.0,
+                    },
+                    _ => match self
+                        .output
+                        .vjoy_value(id, InputType::JoystickButton, number)
+                    {
+                        gremlin_core::event::InputValue::Button(true) => 1.0,
+                        _ => 0.0,
+                    },
+                };
+                (kind.name().to_owned(), i64::from(number), value)
+            })
+            .collect()
+    }
+
+    fn vjoy_hat_state(&self, vjoy_id: i64) -> Vec<StateEntry> {
+        let Ok(id) = u32::try_from(vjoy_id) else {
+            return Vec::new();
+        };
+        self.state_controls(vjoy_id, true)
+            .into_iter()
+            .map(|(kind, number)| {
+                let mut entry = StateEntry {
+                    kind: kind.name().to_owned(),
+                    id: i64::from(number),
+                    value: 0.0,
+                    hat: (0, 0),
+                    present: true,
+                };
+                match kind {
+                    Kind::Hat => {
+                        let direction =
+                            match self.output.vjoy_value(id, InputType::JoystickHat, number) {
+                                gremlin_core::event::InputValue::Hat(d) => d,
+                                _ => HatDirection::Center,
+                            };
+                        let (x, y) = direction.xy();
+                        entry.hat = (i64::from(x), i64::from(y));
+                    }
+                    Kind::Axis => {
+                        if let gremlin_core::event::InputValue::Axis(v) =
+                            self.output.vjoy_value(id, InputType::JoystickAxis, number)
+                        {
+                            entry.value = v;
+                        }
+                    }
+                    _ => {
+                        if let gremlin_core::event::InputValue::Button(true) = self
+                            .output
+                            .vjoy_value(id, InputType::JoystickButton, number)
+                        {
+                            entry.value = 1.0;
+                        }
+                    }
+                }
+                entry
+            })
+            .collect()
+    }
+
+    fn vjoy_held(&self, vjoy_id: i64) -> bool {
+        u32::try_from(vjoy_id).is_ok_and(|id| self.output.vjoy_held(id))
+    }
+
+    /// `hardware.plugged_in`: a built-in (Keyboard, OSC, the Logical Device, vJoy, the Xbox
+    /// pad) is always there; any other device only while its id is in the driver's list.
+    fn plugged_in(&self, guid: &str, name: &str) -> bool {
+        if !self.ctx().device_kind(guid, name).is_empty() {
+            return true;
+        }
+        self.device_by_guid(guid).is_some()
+    }
+
+    fn device_shape(&self, guid: &str) -> Option<DeviceShape> {
+        let device = self.device_by_guid(guid)?;
+        Some(DeviceShape {
+            axis_ids: device.axes.iter().map(|a| i64::from(*a)).collect(),
+            axis_count: i64::try_from(device.axes.len()).unwrap_or(0),
+            button_count: i64::from(device.button_count),
+            hat_count: i64::from(device.hat_count),
+        })
+    }
+
+    fn input_name(&self, guid: &str, kind: &str, id: i64) -> Option<String> {
+        self.world.input_name(guid, kind, id)
+    }
+
+    /// `common.input_to_ui_string(type, id)`.
+    fn input_ui_string(&self, kind: &str, id: i64) -> String {
+        references::input_to_ui_string(&*self.facts, input_type_of(kind), &IdKey::Num(id))
+            .unwrap_or_default()
+    }
+
+    /// `_description_from_item(profile.get_input_item(device, type, id, mode))`: the input's
+    /// own name, "" for none.
+    fn input_description(&self, guid: &str, kind: &str, id: i64, mode: &str) -> String {
+        let key = gremlin_core::profile_model::InputKey::new(guid, input_type_of(kind), id, mode);
+        self.profile.with_open(|model| {
+            model
+                .input(&key)
+                .map(|input| input.action_name.clone())
+                .unwrap_or_default()
+        })
+    }
+
+    fn live_device(&self, guid: &str, incoming: &str) -> Option<LiveDevice> {
+        let device = self.device_by_guid(guid)?;
+        let uuid = guid_text(incoming)?;
+        let axis_ids: Vec<i64> = device.axes.iter().map(|a| i64::from(*a)).collect();
+        // `axis_lookup`: axis number -> its 1-based place in the list (the device summary
+        // here keeps the axes in list order, so the place is the list index).
+        let lookup = axis_ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| (*id, i64::try_from(i + 1).unwrap_or(0)))
+            .collect();
+        Some(LiveDevice {
+            axis_count: i64::try_from(axis_ids.len()).unwrap_or(0),
+            axis_ids,
+            lookup,
+            button_count: i64::from(device.button_count),
+            hat_count: i64::from(device.hat_count),
+            uuid,
+        })
+    }
+
+    /// `registry.resolve_vjoy_id`, then the name's number when it says vJoy, then the vJoy
+    /// device with this id (`_ViewerBackend.resolve_vjoy`).
+    fn resolve_vjoy(&self, device_name: &str, guid: &str) -> i64 {
+        let found = self.registry_resolve(device_name, guid);
+        if found != 0 {
+            return found;
+        }
+        if device_name.to_lowercase().contains("vjoy") {
+            return i64::from(vjoy_id_from_name(device_name));
+        }
+        let target = guid_key(guid);
+        if target.is_empty() {
+            return 0;
+        }
+        self.devices
+            .vjoy_devices()
+            .into_iter()
+            .find(|d| guid_key(&d.guid) == target)
+            .map_or(0, |d| i64::from(d.vjoy_id))
+    }
+
+    fn runtime_active(&self) -> bool {
+        self.world.runtime_active()
+    }
+
+    fn assert_main(&self, what: &str) -> Option<String> {
+        self.world.assert_main(what)
+    }
+}
+
+/// What J3 calls once at start-up, before any QML loads: the Viewer and the Device Mapping
+/// Editor's lists read the program through `owners`.
+pub(crate) fn install_program(owners: Arc<AppViewerOwners>) -> Arc<RustViewerBackend> {
+    install(owners)
+}
+
+#[cfg(test)]
+mod tests;

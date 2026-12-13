@@ -703,6 +703,70 @@ fn warnings_refresh_for_their_own_input_at_most_every_tenth_of_a_second() {
     assert_eq!(orphan.on_input_item_changed(3, ms(5000)), Vec::new());
 }
 
+/// The crafted profile of the action analysis golden (`make_action_analysis_expected.py`).
+const ANALYSIS: &str = include_str!("../../../core/src/action_analysis/testdata/expected.json");
+
+#[test]
+fn a_binding_shows_the_warnings_of_its_action_sequence() {
+    let expected: Value = serde_json::from_str(ANALYSIS).expect("golden json");
+    let crafted = &expected["profiles"][0];
+    let model = gremlin_core::profile_model::ProfileModel::load(
+        crafted["xml"].as_str().expect("xml"),
+        None,
+        &gremlin_core::profile_model::LoadContext::default(),
+    )
+    .expect("crafted profile loads");
+    let port = FakePort::new(Some(model));
+    // Case 7, "all four" (Map to Mouse, Map to vJoy, Response Curve, Dual Axis Deadzone), on
+    // input 7; case 1 is empty.
+    let at = |n: i64, i: usize| BindingAt {
+        item: ItemRef::Input(InputKey::new(STICK, InputType::JoystickAxis, n, "Default")),
+        root: crafted["cases"][i]["root"]
+            .as_str()
+            .expect("root")
+            .to_owned(),
+    };
+    let all_four = ItemBinding::new(at(7, 6), Some(0)).user_feedback(&port);
+    let seen: Vec<(i64, &str)> = all_four
+        .iter()
+        .map(|f| (f.kind.value(), f.message.as_str()))
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            (
+                1,
+                "Applying deadzones both in \"Response Curve\" and \"Dual Axis Deadzone\" \
+                 actions may lead to unexpected results."
+            ),
+            (
+                2,
+                "Actions are executed sequentially, the Map to Mouse action will not be \
+                 affected by actions after it."
+            ),
+            (
+                2,
+                "Actions are executed sequentially, the Map to vJoy action will not be \
+                 affected by actions after it."
+            ),
+        ]
+    );
+    assert!(ItemBinding::new(at(1, 0), Some(0))
+        .user_feedback(&port)
+        .is_empty());
+    // A binding the profile no longer has, and no open profile: nothing.
+    let gone = BindingAt {
+        item: ItemRef::Input(key(InputType::JoystickAxis, 99)),
+        root: String::new(),
+    };
+    assert!(ItemBinding::new(gone.clone(), None)
+        .user_feedback(&port)
+        .is_empty());
+    assert!(ItemBinding::new(gone, None)
+        .user_feedback(&FakePort::new(None))
+        .is_empty());
+}
+
 #[test]
 fn no_open_profile_answers_empty() {
     let port = FakePort::new(None);

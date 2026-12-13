@@ -48,6 +48,11 @@ pl = _load("pair_live", "frozen_pair_live.py")
 mi = _load("module_inputs", "frozen_module_inputs.py")
 mp = _load("module_pairing", "frozen_module_pairing.py")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import device_initialization, shared_state  # noqa: E402
 from gremlin.modules.claim import empty_claim  # noqa: E402
 from gremlin.modules.ids import guid_key  # noqa: E402

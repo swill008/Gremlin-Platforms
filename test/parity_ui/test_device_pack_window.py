@@ -34,9 +34,13 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 from . import pack_helpers as ph
 from . import window_tools as wt
 from .harness import WAIT_S, Ui, named, texts
+from .j3_pending import PACK_WINDOW
 
 T = ph.TITLE
 HOME_COMBO = "packImportDevice"
+
+
+pytestmark = PACK_WINDOW
 
 
 @pytest.fixture

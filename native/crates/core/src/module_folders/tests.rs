@@ -199,3 +199,96 @@ fn a_store_with_no_hooks_still_writes_the_id_file() {
     assert!(path.join("device.json").is_file());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// R9 (J1-E): a folder that can't be removed gives the text `shutil.rmtree` gives, naming
+/// the inner file that failed, and leaves what Python leaves (a read-only file and a file
+/// held open are refused; the files of folders walked before are gone).
+#[test]
+fn a_failed_folder_delete_names_the_inner_file_as_rmtree_does() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("testdata/rmtree_expected.json")).unwrap();
+    assert_eq!(cases.len(), 5);
+    for case in cases {
+        let name = case["name"].as_str().unwrap();
+        let root = std::env::temp_dir().join(format!("gp-rmtree-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let base = root.join(name);
+        std::fs::create_dir_all(&base).unwrap();
+        for (rel, text) in case["setup"].as_object().unwrap() {
+            let target = base.join(rel);
+            std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+            std::fs::write(&target, text.as_str().unwrap()).unwrap();
+        }
+        for rel in case["readonly"].as_array().unwrap() {
+            let file = base.join(rel.as_str().unwrap());
+            let mut permissions = std::fs::metadata(&file).unwrap().permissions();
+            permissions.set_readonly(true);
+            std::fs::set_permissions(&file, permissions).unwrap();
+        }
+        // Python's `open()` shares read and write, not delete.
+        let held = case["held"].as_str().unwrap();
+        let handle = (!held.is_empty()).then(|| {
+            std::fs::OpenOptions::new()
+                .read(true)
+                .share_mode(3)
+                .open(base.join(held))
+                .unwrap()
+        });
+        let result = py_rmtree(&base.join(case["target"].as_str().unwrap()));
+        drop(handle);
+        let shown = |text: &str| {
+            text.replace("\\\\", "/")
+                .replace('\\', "/")
+                .replace(&root.to_string_lossy().replace('\\', "/"), "<root>")
+        };
+        assert_eq!(
+            shown(&result.err().unwrap_or_default()),
+            case["result"].as_str().unwrap(),
+            "{name}: text"
+        );
+        let mut left: Vec<String> = Vec::new();
+        if base.exists() {
+            fn walk(dir: &Path, base: &Path, out: &mut Vec<String>) {
+                let rel = dir
+                    .strip_prefix(base)
+                    .unwrap()
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                out.push(format!("{}/", if rel.is_empty() { "." } else { &rel }));
+                for entry in std::fs::read_dir(dir).unwrap().flatten() {
+                    let path = entry.path();
+                    if path.is_dir() {
+                        walk(&path, base, out);
+                    } else {
+                        out.push(
+                            path.strip_prefix(base)
+                                .unwrap()
+                                .to_string_lossy()
+                                .replace('\\', "/"),
+                        );
+                    }
+                }
+            }
+            walk(&base, &base, &mut left);
+            left.sort();
+        }
+        let want: Vec<String> = case["tree"]
+            .as_array()
+            .map(|a| a.iter().map(|v| v.as_str().unwrap().to_owned()).collect())
+            .unwrap_or_default();
+        assert_eq!(left, want, "{name}: what is left");
+        // Remove the read-only file again before cleaning up.
+        for rel in case["readonly"].as_array().unwrap() {
+            let file = base.join(rel.as_str().unwrap());
+            if let Ok(meta) = std::fs::metadata(&file) {
+                let mut permissions = meta.permissions();
+                // Windows only: this clears the read-only attribute, as intended.
+                #[allow(clippy::permissions_set_readonly_false)]
+                permissions.set_readonly(false);
+                let _ = std::fs::set_permissions(&file, permissions);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}

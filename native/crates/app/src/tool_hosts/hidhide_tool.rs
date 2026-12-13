@@ -174,5 +174,19 @@ pub(crate) fn build(env: &ToolEnv) -> Arc<RustHidHideBackend> {
         photos: Arc::new(NoPhotos),
         splits: Arc::new(PlacementSplits(placement)),
         shell: Arc::new(AppShell::new(env.test_mode)),
+        local_file: Arc::new(file_url_to_local),
     }))
+}
+
+/// `QUrl(url).toLocalFile()` for the program without Qt in its test builds: "" for anything
+/// but a `file:` URL (the Live Log's and HidHide's file ports share it).
+pub(crate) fn file_url_to_local(url: &str) -> String {
+    if url
+        .get(..5)
+        .is_some_and(|s| s.eq_ignore_ascii_case("file:"))
+    {
+        gremlin_ui::device_library_window::url_to_local_file(url)
+    } else {
+        String::new()
+    }
 }

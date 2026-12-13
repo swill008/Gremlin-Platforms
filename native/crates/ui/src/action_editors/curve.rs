@@ -202,8 +202,7 @@ impl Curve {
         }
     }
 
-    /// A Bezier curve's lookup as it is held now (None for the point curves, and before a
-    /// first fit).
+    /// A Bezier curve's lookup as the last fit built it (None: none, or another curve type).
     pub fn lookup(&self) -> Option<&[Vec<(f64, f64)>]> {
         self.fitted.as_ref().map(CubicBezierSpline::lookup)
     }
@@ -211,30 +210,6 @@ impl Curve {
     /// `curve._is_symmetric = value`: the flag alone, no mirroring and no fit.
     pub fn set_symmetric_flag(&mut self, value: bool) {
         self.symmetric = value;
-    }
-
-    /// `_fill(curve, state)` (`action_plugins/response_curve/model.py`): the editor's
-    /// points into this curve object as its own edits left it: the Symmetric flag set
-    /// directly (no mirroring), the controls put in the given order, then `fit()` when the
-    /// state says the lookup can be built (an error from it leaves what was set, as Python).
-    pub fn fill(
-        &mut self,
-        symmetric: bool,
-        points: Vec<P>,
-        knots: Vec<Knot>,
-        fit: bool,
-    ) -> Result<(), SlotError> {
-        self.symmetric = symmetric;
-        if self.kind == Kind::CubicBezierSpline {
-            self.knots = knots;
-            if fit {
-                self.fit()?;
-            }
-        } else {
-            self.points = points;
-            self.fit()?;
-        }
-        Ok(())
     }
 
     /// Whether `fit()` builds the lookup from the points now (the point curves always do).

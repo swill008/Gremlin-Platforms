@@ -256,17 +256,23 @@ fn input_label(input_type: &str, id: i64) -> String {
     }
 }
 
-/// `output.control_label`: a vJoy control as the Map to vJoy drop-down names it.
-fn control_label(claim: &Claim, kind: Kind, control: i64) -> String {
-    let custom = u32::try_from(control)
-        .map(|id| claim.friendly(kind, id))
+/// The OSC rows' `uid_of(kind, number)` (`claim_friendly`'s OSC names); `|_, _| None` when no
+/// OSC rows are known.
+pub type UidOf<'a> = &'a dyn Fn(Kind, u32) -> Option<String>;
+
+/// `output.control_label`: a vJoy control as the Map to vJoy drop-down names it. `None` is
+/// a kind no claim covers (Python's `""`): the plain "Button N".
+pub fn control_label(claim: &Claim, kind: Option<Kind>, control: i64, uid_of: UidOf<'_>) -> String {
+    let custom = kind
+        .zip(u32::try_from(control).ok())
+        .map(|(kind, id)| claim.friendly_with(kind, id, uid_of))
         .unwrap_or_default();
     if !custom.is_empty() {
         return custom;
     }
     match kind {
-        Kind::Axis => axis_long_name(control),
-        Kind::Hat => format!("Hat {control}"),
+        Some(Kind::Axis) => axis_long_name(control),
+        Some(Kind::Hat) => format!("Hat {control}"),
         _ => format!("Button {control}"),
     }
 }
@@ -288,6 +294,22 @@ pub fn vjoy_cant_send(facts: &dyn Facts, vjoy_id: i64, kind: Kind, control: i64)
         }
         _ => Vec::new(),
     };
+    vjoy_cant_send_words(vjoy_id, Some(kind), control, &claim, &ids, off, &|_, _| {
+        None
+    })
+}
+
+/// `output.cant_send_words`: the can't-be-sent text from what the drop-down lists (`ids`) and
+/// whether the vJoy is turned off; the one wording for it.
+pub fn vjoy_cant_send_words(
+    vjoy_id: i64,
+    kind: Option<Kind>,
+    control: i64,
+    claim: &Claim,
+    ids: &[u32],
+    off: bool,
+    uid_of: UidOf<'_>,
+) -> Option<String> {
     if off {
         return Some(format!("vJoy {vjoy_id} is not Found."));
     }
@@ -295,19 +317,20 @@ pub fn vjoy_cant_send(facts: &dyn Facts, vjoy_id: i64, kind: Kind, control: i64)
         return None;
     }
     let words = match kind {
-        Kind::Axis => "Axes",
-        Kind::Hat => "Hats",
-        Kind::Key => "key",
-        Kind::Button => "Buttons",
+        Some(Kind::Axis) => "Axes",
+        Some(Kind::Hat) => "Hats",
+        Some(Kind::Key) => "key",
+        Some(Kind::Button) => "Buttons",
+        None => "",
     };
     let have = if ids.is_empty() {
         format!("has no {words}")
     } else {
-        format!("has {words} {}", ranges(&ids))
+        format!("has {words} {}", ranges(ids))
     };
     Some(format!(
         "vJoy {vjoy_id}'s {} is not Found (vJoy {vjoy_id} {have}).",
-        control_label(&claim, kind, control)
+        control_label(claim, kind, control, uid_of)
     ))
 }
 

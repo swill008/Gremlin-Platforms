@@ -436,14 +436,22 @@ pub fn reset(
     Ok(results)
 }
 
+/// The clock as one float (a correctly rounded `ns / 1e9`), the form Python's `monotonic()` has.
+fn float_secs(t: Duration) -> f64 {
+    t.as_nanos() as f64 / 1e9
+}
+
 fn wait_back(ids: &[&str], started: Duration, env: &Env<'_>) -> Option<f64> {
-    let deadline = started + Duration::from_secs_f64(BACK_TIMEOUT);
+    // Python's float arithmetic (`started + BACK_TIMEOUT`, `monotonic() - started` on floats): a
+    // clock exactly on the edge can land one rounding step either side of it.
+    let started = float_secs(started);
+    let deadline = started + BACK_TIMEOUT;
     loop {
         if ids.iter().all(|i| (env.present)(i)) {
-            let now = env.clock.monotonic();
-            return Some(now.saturating_sub(started).as_secs_f64());
+            let now = float_secs(env.clock.monotonic());
+            return Some((now - started).max(0.0));
         }
-        if env.clock.monotonic() >= deadline {
+        if float_secs(env.clock.monotonic()) >= deadline {
             return None;
         }
         env.clock.sleep(POLL);

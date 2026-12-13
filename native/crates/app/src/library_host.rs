@@ -26,7 +26,7 @@ use gremlin_core::clock::Clock;
 use gremlin_core::device_zip::GmapEnv;
 use gremlin_core::history::History;
 use gremlin_core::library::{
-    HistoryPort, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
+    HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
 };
 use gremlin_core::library_build::{ExportPort, Exported, LibraryBuild};
 use gremlin_core::library_copy::{Copier, OpResult, PackPort, StickPort};
@@ -122,8 +122,9 @@ pub struct LibraryHost {
 
 impl LibraryHost {
     /// The Library over its folder (`fs`), what the program knows (`env`), the open
-    /// profile, the profile files and History. Clear History empties the Undo and Redo
-    /// steps (`history.add_cleared_listener(_history_cleared)`).
+    /// profile, the profile files and History. Each Library change is a History entry of
+    /// its own (`device_library._finish`) in `history`; Clear History empties the Undo and
+    /// Redo steps (`history.add_cleared_listener(_history_cleared)`).
     #[allow(clippy::too_many_arguments)]
     pub fn new(
         fs: Box<dyn LibraryFs>,
@@ -133,7 +134,7 @@ impl LibraryHost {
         files: Arc<dyn ProfileFiles>,
         record: Arc<dyn ProfileHistory>,
         steps_history: Arc<dyn HistoryPort>,
-        history: Option<&History>,
+        history: Option<&Arc<History>>,
     ) -> Self {
         let open: Arc<dyn OpenProfile> = Arc::clone(&profile) as Arc<dyn OpenProfile>;
         let named = Arc::clone(&profile);
@@ -141,7 +142,9 @@ impl LibraryHost {
             .with_names(move |device| named.connected_name(device));
         profiles.ctx = profile.load_context();
         let steps = Arc::new(Steps::new(steps_history));
+        let mut library = Library::new(fs, env, clock);
         if let Some(history) = history {
+            library = library.with_recorder(Arc::new(HistoryRecorder(Arc::downgrade(history))));
             let weak: Weak<Steps> = Arc::downgrade(&steps);
             history.add_cleared_listener(move || {
                 if let Some(steps) = weak.upgrade() {
@@ -150,7 +153,7 @@ impl LibraryHost {
             });
         }
         Self {
-            library: Library::new(fs, env, clock),
+            library,
             profiles,
             steps,
             profile,

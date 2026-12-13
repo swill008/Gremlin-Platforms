@@ -46,8 +46,6 @@ gremlin.windows_event_hook.enabled = False
 # isort: split
 import shiboken6  # noqa: E402
 
-import joystick_gremlin  # noqa: E402, F401
-
 # isort: split
 from gremlin import (  # noqa: E402
     event_handler,

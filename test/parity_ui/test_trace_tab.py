@@ -34,6 +34,7 @@ from behaviour.harness import (  # pyright: ignore[reportMissingImports]
 
 from . import wtools
 from .harness import Item, Ui, has_text
+from .j3_pending import WINDOW_CALLS
 
 LOG = "Live Log Reader"
 SIZE = (1200, 4000)  # tall: the list draws only the rows in view
@@ -139,6 +140,7 @@ def test_tracing_is_off_at_start(program: Program) -> None:
     assert program.call("state")["tracing"] is False
 
 
+@WINDOW_CALLS
 def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     items = _open_trace(ui)
     device = str(_tick(items, "traceTick_device_")["name"])
@@ -162,6 +164,7 @@ def test_trace_tab_opens_and_a_device_is_ticked_by_a_click(ui: Ui) -> None:
     _click_tick(ui, device)  # leave it unticked
 
 
+@WINDOW_CALLS
 def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
     items = _open_trace(ui)
     assert all(wtools.named_all(items, f"traceRow_osc-area_{n}") for n in OSC_AREAS), (
@@ -194,6 +197,7 @@ def test_osc_row_and_areas_tick_by_click(ui: Ui) -> None:
     wtools.key(ui, LOG, "Esc")
 
 
+@WINDOW_CALLS
 def test_screen_saver_mode_row_ticks_by_click(ui: Ui) -> None:
     items = _open_trace(ui)
     name = str(_tick(items, "traceTick_screen-saver_")["name"])
@@ -204,6 +208,7 @@ def test_screen_saver_mode_row_ticks_by_click(ui: Ui) -> None:
     assert wtools.first(back, name)["color"] == off
 
 
+@WINDOW_CALLS
 def test_switch_turns_on_tracing_red_debug_mode_and_menu_check(
     program: Program, ui: Ui
 ) -> None:
@@ -224,6 +229,7 @@ def test_switch_turns_on_tracing_red_debug_mode_and_menu_check(
     assert str(since).startswith("since "), since
 
 
+@WINDOW_CALLS
 def test_tracing_keeps_running_when_the_window_closes(program: Program, ui: Ui) -> None:
     _open_trace(ui)
     _tracing_on(program, ui)
@@ -233,6 +239,7 @@ def test_tracing_keeps_running_when_the_window_closes(program: Program, ui: Ui) 
     assert _frame_shown(ui, _main(ui))
 
 
+@WINDOW_CALLS
 def test_trace_lines_show_in_the_tab(program: Program, ui: Ui) -> None:
     _open_trace(ui)
     _click_tick(ui, "traceTick_device_")
@@ -247,6 +254,7 @@ def test_trace_lines_show_in_the_tab(program: Program, ui: Ui) -> None:
     _click_tick(ui, "traceTick_device_")
 
 
+@WINDOW_CALLS
 def test_save_diagnostics_has_trace_log(
     program: Program, ui: Ui, tmp_path: pathlib.Path
 ) -> None:
@@ -274,6 +282,7 @@ def test_save_diagnostics_has_trace_log(
     assert "Tracing on" in text
 
 
+@WINDOW_CALLS
 def test_debug_menu_tracing_turns_it_off(program: Program, ui: Ui) -> None:
     _open_trace(ui)
     _tracing_on(program, ui)
@@ -289,6 +298,7 @@ def test_debug_menu_tracing_turns_it_off(program: Program, ui: Ui) -> None:
     assert program.call("state")["tracing"] is False
 
 
+@WINDOW_CALLS
 def test_no_qml_warnings_from_the_trace_tab(program: Program, ui: Ui) -> None:
     _open_trace(ui)
     _tracing_on(program, ui)

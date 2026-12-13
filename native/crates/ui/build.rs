@@ -65,6 +65,9 @@ const QT_FILES: &[&str] = &[
     "src/keyboard_layout_model.rs",
     "src/logical_layout_model.rs",
     "src/osc_setup_link_model.rs",
+    // MAIN-HOSTS (J3): the `signal` context property
+    "src/signal_object.rs",
+    "src/output_devices_model.rs", // MH-OUTDEV
     // J2-W4A (Reset Devices)
     "src/reset_devices_model.rs",
     // J2-W4A (Drivers)
@@ -126,6 +129,8 @@ const QT_CPP: &[&str] = &[
     "src/device_map_live.cpp",
     "src/space_key.cpp",
     "include/gremlin_ui_model_factory.h",
+    "src/signal_object.cpp",
+    "include/gremlin_ui_signal.h",
     // J2-W4A (Update, What's New)
     "src/update_model.cpp",
     "src/whats_new_model.cpp",
@@ -213,6 +218,11 @@ fn main() {
         for file in cpp {
             builder = builder.cpp_file(file);
         }
+        // MAIN-HOSTS (J3): the program's Qt resources (`qrc:///BootstrapIcons`, the icon
+        // font QML loads), the same file Python compiles (`resources.qrc`).
+        builder = builder.qrc("../../../resources.qrc");
+        println!("cargo:rerun-if-changed=../../../resources.qrc");
+        println!("cargo:rerun-if-changed=../../../gfx/bootstrap-icons.otf");
         builder.include_dir("include").build();
     }
 }

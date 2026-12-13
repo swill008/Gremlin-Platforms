@@ -125,7 +125,7 @@ pub(crate) fn install_program(
                 .unwrap_or_default()
         }),
         vjoy_modules: Arc::new(move || {
-            vjoy.upgrade().map(|e| e.vjoy_modules()).unwrap_or_default()
+            vjoy.upgrade().map(|e| e.vjoy_module_objects()).unwrap_or_default()
         }),
         desktop: if test_mode {
             Arc::new(QuietDesktop)

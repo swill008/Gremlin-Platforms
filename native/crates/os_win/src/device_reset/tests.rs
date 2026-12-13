@@ -277,6 +277,30 @@ fn reset_matches_python_over_scripted_presence() {
     }
 }
 
+/// The 10 s edge in Python's float arithmetic. Started at 18_752_192 ns, `started + 10.0` is
+/// 10.018752192000001 as a float while the clock after 100 polls reads 10.018752192: Python
+/// polls once more (10.1 s after the start), a device back at 10.05 s is seen, and its time is the
+/// float difference. Values checked by running `device_reset._wait_back` on a clock with the same
+/// nanosecond values.
+#[test]
+fn wait_back_uses_python_float_arithmetic_at_the_edge() {
+    let started = Duration::from_nanos(18_752_192);
+    for (back_at, want) in [
+        (10_050_000_000u64, Some(10.100000000000001)),
+        (10_150_000_000u64, None),
+    ] {
+        let clock = FakeClock {
+            now: Mutex::new(started),
+        };
+        let present = |_: &str| clock.get() - started >= Duration::from_nanos(back_at);
+        let env = Env {
+            clock: &clock,
+            present: &present,
+        };
+        assert_eq!(wait_back(&["X"], started, &env), want, "back at {back_at}");
+    }
+}
+
 #[test]
 fn batch_text_and_result_parsing_match_python() {
     let g = golden();

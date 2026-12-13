@@ -218,6 +218,24 @@ Left of family C: its second half (21 files, about 60 tests) and the Library fil
 
 Program findings (not fixed, no program code changes): (1) a module file whose Device Image key was removed by hand (while the program runs) is not read again: the card kept offering Change Image… and Remove Image. (2) the picker window "Choose Image" was still listed about 2 s after it was answered.
 
+## 5e. Family F, Screen Saver Mode window (FAM-F, 2026-12-12; `test_screen_saver_window.py` 28 (14 pass, 14 xfail), helpers `ssm_helpers.py`)
+
+First family run against the Rust program only (`gremlin_app --features qt`, test mode, off-screen, `GREMLIN_RESOURCE_DIR` = the repo, Qt `bin` on PATH, `QT_PLUGIN_PATH` and `QML2_IMPORT_PATH` set). In the Rust program `window.open`, `window.close`, `window.press`, `window.type` and `window.screenshot` still answer "not built" (TMP-81), so the tests do what a person does: Tools menu then "Screen Saver Mode..." (`window.click`), buttons and switches by `window.click` on their names, text by `window.click` then `window.key`, Escape to close. One program per test (the tests change saved settings). The mode's `state` is read for what the window cannot show.
+
+Test mode's Windows side is fixed (no screen saver file, Windows waits of "never", a listener that never listens, no Device Helper) and its Refresh Devices / Programs / System buttons would reach the real HID reads and an elevated powercfg (the app's `RealScans`): the tests never press them. The cases that need other readings or scan results are written to their final form on two proposed calls (`test.set_windows`, `test.set_scans`, tool W7) and are `xfail(strict=True)`; they fail at the first call that sets the fake.
+
+| Old | Status |
+|---|---|
+| `test_ssm_ui.py` (64) | 24 window cases + the Tools item case moved (deleted there: `window` fixture, `ssm_ui_smoke.py` deleted too); 39 stay (model, option and History internals with the Python fakes of `ssm_ui_fakes.py`; retire with Python at J3) |
+| `test_ssm_e2e.py` (47) | stays whole (a Python journey over the Python manager with fake Windows; its window-facing cases are the xfail tests above: waits and Windows time, holds, firing order and wake count, restart) |
+| New file | 14 pass: Tools item, opens off, controls write the settings, controller hold rows and clamps, wait boxes typed / cleared / letters refused, status grid rows, Test now countdown, wait-for-devices box, header and tab bar on every tab, Devices tab texts, three sections, three tabs, close with Escape |
+
+xfail with a finding (Rust differs from the Python program; not fixed here): (1) a click on Open Devices does not switch to the Devices tab; (2) `WindowScreenSaverMode.qml:402` logs "QML TabBar: Binding loop detected for property implicitWidth" when the window opens; (3) in test mode the enabled switch and typed wait are back at their defaults after `Program.stop()` and `start()` on the same folder. xfail for a missing tool: Windows' times and labels, the status rows' hold / countdown wording, timers firing, the Devices tab rows and Refresh Devices, Refresh Programs / System and the Ignore switch, the helper message, the Wake PC rows (test keyboards and mice: `test.plug` makes sticks only).
+
+Differences kept: with Windows' waits "never" the placeholders and labels read "(never)"; the Listener row reads "not listening" after the switch is turned on (the real listener is refused in test mode).
+
+Run on Rust 2026-12-12 (FAM-RUN, decision 14, `gremlin_app --features qt` from fu21-j3, off-screen, one file at a time): the program starts and answers the API, but the window calls `window.open` / `close` / `press` / `type` / `screenshot` (TMP-81), `option.get` / `option.set`, `commands` / `command.run`, `test.read_tray`, `test.answer_dialog` are not built, and Home shows no device cards (TMP-83). Every parity_ui test that cannot pass is a strict xfail from `test/parity_ui/j3_pending.py` (it turns into a failure once the call works, so the mark must then go). Passing on Rust: `test_test_tools` 2 (timers, clipboard), `test_one_help_window` 1 (Main F1), `test_trace_tab` 1 (tracing off at start). Environment to run: GREMLIN_RESOURCE_DIR=<repo>, QT_PLUGIN_PATH=<Qt>/plugins, QML_IMPORT_PATH=<Qt>/qml, <Qt>/bin on PATH, QT_QPA_PLATFORM=offscreen; pytest with `--confcutdir=test/parity_ui` and PYTHONPATH=test:. so test/conftest.py (which needs the hybrid's gremlin_ui module) is not loaded.
+
 ## 6. Order for the rest (T, J2 and J3)
 
 Family size, tool cost and what the screen owners need first: E (rest, after W1-W3), H and L (text pages; need W1

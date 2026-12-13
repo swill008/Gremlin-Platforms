@@ -1,0 +1,614 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The Viewer's owners over the app's: the device list over fake drivers, a real module
+//! store on a temporary modules folder, the output module over the fake vJoy driver, and the
+//! open profile owner holding the e2e fixture profile (Left stick's axes and buttons map to
+//! vJoy 1 and 2). The rules of the lists are tested in `gremlin_core::module_pairing`
+//! (golden); here the adapters answer them from the real owners.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
+use std::collections::BTreeSet;
+use std::collections::{BTreeMap, HashMap};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use gremlin_core::clock::{Clock, SystemClock, VirtualClock};
+use gremlin_core::event::{HatDirection, InputType};
+use gremlin_core::health::Facts;
+use gremlin_core::module_pairing::{device_rows, module_pair_rows, viewer_device_rows};
+use gremlin_core::modules::{ConnectedDevice, ConnectedVJoy, OutputModule, UUID_OSC};
+use gremlin_core::notices::hub::Hub;
+use gremlin_core::notices::MainThread;
+use gremlin_core::output::{VJoyWrite, VJoyWriter};
+use gremlin_core::run_scope::RunScope;
+use gremlin_core::store_host::{StoreEnv, StoreHost};
+use gremlin_core::wiring::LogicalDevice;
+use gremlin_drivers::fakes::{FakeVJoy, FakeXbox};
+use gremlin_ui::input_viewer_window::{backend, Kind as ViewKind, ViewerBackend};
+
+use super::*;
+use crate::outputs::{VJoyOut, XboxOut};
+use crate::profile_host::tests::{world, World};
+use crate::runtime::devices::{DeviceDriver, DeviceEnv, VJoySetup};
+
+const LEFT: &str = "97B77B40-07D8-11F0-8028-444553540000";
+const VJOY: &str = "33333333-3333-3333-3333-333333333333";
+const PROFILE: &[u8] = include_bytes!("../library_store/testdata/e2e_in.xml");
+
+/// The fake joystick driver and the program's side of the device scan.
+struct Drivers {
+    devices: Vec<DeviceInfo>,
+}
+
+impl DeviceDriver for Drivers {
+    fn devices(&self) -> Vec<DeviceInfo> {
+        self.devices.clone()
+    }
+}
+
+impl VJoySetup for Drivers {
+    fn ids(&self) -> Vec<u32> {
+        vec![1]
+    }
+    fn layout(&self, _vjoy_id: u32) -> (u32, u32, u32) {
+        (8, 8, 4)
+    }
+    fn hats_continuous(&self, _vjoy_id: u32) -> bool {
+        true
+    }
+    fn reset_vjoy(&self) {}
+}
+
+impl DeviceEnv for Drivers {
+    fn is_own_pad(&self, _device: &DeviceInfo) -> bool {
+        false
+    }
+    fn saved_twins(&self) -> BTreeMap<String, String> {
+        BTreeMap::new()
+    }
+    fn save_twins(&self, _twins: &BTreeMap<String, String>) {}
+    fn file_bound_guid(&self, _name: &str) -> String {
+        String::new()
+    }
+    fn has_module_file(&self, _name: &str, _guid: &str) -> bool {
+        true
+    }
+    fn profile_names(&self) -> BTreeMap<String, String> {
+        BTreeMap::new()
+    }
+    fn forget_aliases(&self, _device_gone: &dyn Fn(&str) -> bool) {}
+    fn forget_hidhide(&self, _label_gone: &dyn Fn(&str) -> bool) {}
+    fn follow_layouts(&self, _devices: &[DeviceInfo]) {}
+    fn sync_dir_name(&self, _name: &str, _guid: &str) {}
+    fn trace_event(&self, _text: &str) {}
+    fn log(&self, _level: log::Level, _text: &str) {}
+}
+
+/// A main thread that is always the caller.
+struct HereMain;
+
+impl MainThread for HereMain {
+    fn is_main(&self) -> bool {
+        true
+    }
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        job();
+    }
+}
+
+fn stick() -> DeviceInfo {
+    DeviceInfo {
+        guid: LEFT.to_owned(),
+        name: "Left stick".to_owned(),
+        vendor_id: 0x7E57,
+        product_id: 1,
+        axes: vec![1, 2, 3],
+        button_count: 5,
+        hat_count: 1,
+        vjoy_id: -1,
+    }
+}
+
+fn vjoy_device() -> DeviceInfo {
+    DeviceInfo {
+        guid: VJOY.to_uppercase(),
+        name: "vJoy Device".to_owned(),
+        vendor_id: 0x1234,
+        product_id: 0xBEAD,
+        axes: (1..=8).collect(),
+        button_count: 8,
+        hat_count: 4,
+        vjoy_id: -1,
+    }
+}
+
+/// The program's facts, quiet: Viewer lists read only the Logical Device and key names.
+struct QuietFacts;
+
+impl Facts for QuietFacts {
+    fn plugged(&self, _guid: &str, _name: &str) -> bool {
+        true
+    }
+    fn device_name(&self, _guid: &str) -> String {
+        String::new()
+    }
+    fn vjoy_off(&self, _vjoy_id: u32) -> bool {
+        false
+    }
+    fn vjoy_claim(&self, _vjoy_id: u32) -> gremlin_core::modules::Claim {
+        gremlin_core::modules::Claim::default()
+    }
+    fn vjoy_driver_ids(&self, _vjoy_id: u32, _kind: gremlin_core::modules::Kind) -> BTreeSet<u32> {
+        BTreeSet::new()
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        1
+    }
+    fn xbox_pad_label(&self, _pad: u32) -> String {
+        String::new()
+    }
+    fn xbox_available(&self) -> bool {
+        true
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        true
+    }
+    fn osc_input(&self, _uid: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _path: &str) -> bool {
+        true
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::default()
+    }
+    fn key_name(&self, _scan_code: u32, _extended: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for QuietFacts {}
+
+/// What the app has no owner for, in memory.
+#[derive(Default)]
+struct World2 {
+    aliases: HashMap<String, String>,
+    running: AtomicBool,
+}
+
+impl ViewerWorld for World2 {
+    fn display_name(&self, key: &str, default: &str) -> String {
+        self.aliases
+            .get(key)
+            .cloned()
+            .unwrap_or_else(|| default.to_owned())
+    }
+    fn shown_name(&self, uid: &str) -> Result<String> {
+        Ok(format!("shown {uid}"))
+    }
+    fn init_device_name(&self, uid: &str) -> Result<String> {
+        Ok(format!("init {uid}"))
+    }
+    fn osc_uid(&self, _kind: &str, _number: i64) -> String {
+        String::new()
+    }
+    fn input_name(&self, _guid: &str, kind: &str, id: i64) -> Option<String> {
+        (kind == "axis" && id == 1).then(|| "Roll".to_owned())
+    }
+    fn gremlin_running(&self) -> bool {
+        self.running.load(Ordering::SeqCst)
+    }
+    fn runtime_active(&self) -> bool {
+        self.running.load(Ordering::SeqCst)
+    }
+    fn assert_main(&self, what: &str) -> Option<String> {
+        Some(format!("MainThreadError: {what}"))
+    }
+}
+
+struct Rig {
+    w: World,
+    modules: PathBuf,
+    owners: Arc<AppViewerOwners>,
+    output: OutputModule,
+    world: Arc<World2>,
+}
+
+struct Env {
+    context: Devices,
+}
+
+impl StoreEnv for Env {
+    fn notify_module_files(&self) {}
+    fn devices(&self) -> DeviceContext {
+        (self.context)()
+    }
+}
+
+struct NoHistory;
+
+impl gremlin_core::module_store::ModuleHistoryPort for NoHistory {
+    fn is_module_file(&self, path: &Path) -> bool {
+        path.file_name().is_some_and(|n| n == "module.json")
+    }
+    fn text_before(&self, path: &Path) -> Option<String> {
+        std::fs::read_to_string(path).ok()
+    }
+    fn before_change(&self, _path: &Path) {}
+    fn note_write(&self, _path: &Path, _text: &str, _old: Option<&str>) {}
+    fn deleting(
+        &self,
+        _path: &Path,
+        _moved_to: Option<&Path>,
+        delete: &mut dyn FnMut() -> std::io::Result<()>,
+    ) -> std::io::Result<()> {
+        delete()
+    }
+}
+
+fn write(modules: &Path, folder: &str, id: Option<&str>, doc: Json) {
+    let dir = modules.join(folder);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("module.json"), doc.to_string()).unwrap();
+    if let Some(id) = id {
+        std::fs::write(dir.join("device.json"), json!({"id": id}).to_string()).unwrap();
+    }
+}
+
+fn rig(tag: &str) -> Rig {
+    let w = world(tag, 0);
+    let modules = w.dir.0.join("modules");
+    write(
+        &modules,
+        "left_stick",
+        Some(&LEFT.to_lowercase()),
+        json!({"device": "Left stick", "boundGuidLocal": LEFT.to_lowercase(),
+               "claim": {"axes": [1, 2, 3], "buttons": [1, 2, 3, 4, 5], "friendly": {"axis:1": "Roll"}}}),
+    );
+    write(
+        &modules,
+        "vJoy 1",
+        None,
+        json!({"device": "vJoy 1", "direction": "dest",
+               "claim": {"axes": [1, 2, 3], "buttons": [1, 2, 3], "hats": [1]}}),
+    );
+    let drivers = Arc::new(Drivers {
+        devices: vec![stick(), vjoy_device()],
+    });
+    let main: Arc<dyn MainThread> = Arc::new(HereMain);
+    let list = DeviceList::new(
+        drivers.clone(),
+        drivers.clone(),
+        drivers,
+        Arc::new(Hub::new(Arc::clone(&main))),
+        main,
+    );
+    list.initialize().unwrap();
+    let context: Devices = Arc::new(|| DeviceContext {
+        sticks: vec![ConnectedDevice {
+            guid: LEFT.to_owned(),
+            name: "Left stick".to_owned(),
+        }],
+        vjoys: vec![ConnectedVJoy {
+            vjoy_id: 1,
+            guid: VJOY.to_owned(),
+            name: "vJoy Device".to_owned(),
+        }],
+        ..DeviceContext::default()
+    });
+    let store = Arc::new(StoreHost::new(
+        modules.clone(),
+        Arc::new(NoHistory),
+        Arc::new(SystemClock),
+        Arc::new(Env {
+            context: Arc::clone(&context),
+        }),
+    ));
+    let fake = Arc::new(FakeVJoy::new(&[1]));
+    let out = VJoyOut::new(fake.clone());
+    let clock: Arc<dyn Clock> = Arc::new(VirtualClock::starting_now());
+    let output = OutputModule::new(
+        Arc::new(out.clone()),
+        Arc::new(XboxOut::new(Arc::new(FakeXbox::new()))),
+        clock,
+        &modules,
+    );
+    let profile_path = w.dir.0.join("p.xml");
+    std::fs::write(&profile_path, PROFILE).unwrap();
+    w.host.load(&profile_path).unwrap();
+    let world2 = Arc::new(World2::default());
+    let owners = Arc::new(AppViewerOwners::new(
+        list,
+        modules.clone(),
+        context,
+        store,
+        output.clone(),
+        Arc::new(out),
+        Arc::clone(&w.host),
+        Arc::new(QuietFacts),
+        world2.clone(),
+    ));
+    Rig {
+        w,
+        modules,
+        owners,
+        output,
+        world: world2,
+    }
+}
+
+#[test]
+fn the_open_profiles_inputs_and_their_refs_reach_the_pairing_port() {
+    let r = rig("viewer-owners-items");
+    let rows = r.owners.items(&LEFT.to_lowercase()).unwrap();
+    assert!(rows.len() > 6, "the fixture holds Left stick's inputs");
+    assert_eq!(rows[0].input_type, Some(2), "axis 1 first");
+    assert_eq!(rows[0].input_id, json!(1));
+    // Any spelling of the id finds them; a name that is no id has none.
+    assert_eq!(r.owners.items(&format!("{{{LEFT}}}")).unwrap(), rows);
+    assert!(r.owners.items("Left stick").unwrap().is_empty());
+    r.owners.items(&LEFT.to_lowercase()).unwrap();
+    let refs = r.owners.item_refs(0).unwrap();
+    let maps: Vec<_> = refs
+        .iter()
+        .filter(|x| x.role == "sends-output" && x.action_tag == "map-to-vjoy")
+        .collect();
+    assert_eq!(maps.len(), 1);
+    assert_eq!(maps[0].target[0], json!("vjoy"));
+    assert_eq!(maps[0].target[1], json!(1));
+    assert!(
+        refs.iter()
+            .filter(|x| x.action_tag != "map-to-vjoy")
+            .all(|x| x.target.is_empty()),
+        "only a Map's target is read"
+    );
+    let error = r.owners.item_refs(9999).unwrap_err().to_string();
+    assert_eq!(error, "IndexError: list index out of range");
+}
+
+#[test]
+fn the_three_lists_come_from_the_device_list_the_store_and_the_output_module() {
+    let r = rig("viewer-owners-lists");
+    let owners = &*r.owners;
+    let sources = device_rows(owners).unwrap();
+    let left = sources
+        .iter()
+        .find(|d| d.device_name == "Left stick")
+        .expect("Left stick has wires to vJoy");
+    assert_eq!(left.guid, LEFT);
+    assert!(left.pair_label.starts_with("vJoy 1"));
+    assert!(!left.dest_empty, "vJoy 1's module claims controls");
+    let axes = module_pair_rows(owners, LEFT, "Left stick", 2).unwrap();
+    assert!(!axes.is_empty());
+    assert_eq!(axes[0].identifier, 1);
+    assert_eq!(
+        axes[0].label, "Roll",
+        "the user's name for the claimed axis"
+    );
+    assert_eq!(axes[0].vjoy_id, 1);
+    assert_eq!(axes[0].vjoy_guid, VJOY.to_uppercase());
+    assert!(axes[0].dest_claimed);
+    let editor = viewer_device_rows(owners).unwrap();
+    // The list keeps the ids as lower-case text; the name is the owner's shown name.
+    let row = editor
+        .iter()
+        .find(|d| d.guid == LEFT.to_lowercase())
+        .expect("Left stick is listed");
+    assert!(row.mapped);
+    assert_eq!(row.pair_label, "vJoy Device 1, vJoy Device 2");
+    assert_eq!(row.name, format!("shown {}", LEFT.to_lowercase()));
+    assert!(editor.iter().any(|d| d.name == "OSC" && !d.mapped));
+    // The backend over it gives the window the same rows.
+    let viewer = install_program(Arc::clone(&r.owners));
+    assert!(backend().is_some());
+    assert_eq!(viewer.device_rows().len(), sources.len());
+    assert_eq!(
+        viewer.mapped_rows(LEFT, "Left stick", ViewKind::Axis).len(),
+        axes.len()
+    );
+    assert_eq!(viewer.watched_vjoy(LEFT), vec![(guid_key(VJOY), 1)]);
+}
+
+#[test]
+fn the_output_modules_document_name_and_claim_are_the_module_files() {
+    let r = rig("viewer-owners-output");
+    let owners = &*r.owners;
+    assert_eq!(owners.vjoy_module_name(1), "vJoy 1");
+    assert_eq!(owners.vjoy_module_name(7), "");
+    assert_eq!(owners.vjoy_module_name(-1), "");
+    assert_eq!(
+        owners.vjoy_claim(1),
+        json!({"buttons": [1, 2, 3], "axes": [1, 2, 3], "hats": [1], "keys": [], "friendly": {}})
+    );
+    assert_eq!(owners.vjoy_claim(7), json!({}), "no module: Python's {{}}");
+    let doc = owners.output_module(1).expect("a module drives vJoy 1");
+    assert_eq!(doc.unwrap()["device"], "vJoy 1");
+    assert!(owners.output_module(2).is_none());
+    assert_eq!(owners.vjoy_guid(1), VJOY.to_uppercase());
+    assert_eq!(owners.vjoy_guid(2), "");
+    // The module store: a file by its device, an unknown device has none.
+    assert!(owners.store_exists("Left stick", LEFT));
+    assert!(!owners.store_exists("Nothing", ""));
+    assert_eq!(
+        owners.store_read("Left stick", LEFT).unwrap()["device"],
+        "Left stick"
+    );
+    assert!(owners.store_read("Nothing", "").is_none());
+    let _ = &r.modules;
+}
+
+#[test]
+fn a_held_devices_claimed_controls_are_read_and_a_free_one_is_not_opened() {
+    let r = rig("viewer-owners-state");
+    let owners = &*r.owners;
+    assert!(!owners.vjoy_held(1));
+    assert!(
+        owners.vjoy_state(1).is_empty(),
+        "a read never opens a device"
+    );
+    assert!(owners.vjoy_hat_state(1).is_empty());
+    assert_eq!(r.output.run_started(RunScope::new()), vec![1]);
+    assert!(owners.vjoy_held(1));
+    let mut writer = r.output.clone();
+    assert!(writer.write_vjoy(1, VJoyWrite::Axis(1, 0.5)));
+    assert!(writer.write_vjoy(1, VJoyWrite::Button(2, true)));
+    assert!(writer.write_vjoy(1, VJoyWrite::Hat(1, HatDirection::NorthEast)));
+    let state = owners.vjoy_state(1);
+    let get = |kind: &str, id: i64| {
+        state
+            .iter()
+            .find(|(k, i, _)| k == kind && *i == id)
+            .map(|(_, _, v)| *v)
+    };
+    assert!((get("axis", 1).unwrap() - 0.5).abs() < 0.01);
+    assert_eq!(get("button", 2), Some(1.0));
+    assert_eq!(get("button", 1), Some(0.0));
+    assert!(
+        state.iter().all(|(k, _, _)| k != "hat"),
+        "no hats without asking"
+    );
+    let hats = owners.vjoy_hat_state(1);
+    let hat = hats.iter().find(|e| e.kind == "hat").unwrap();
+    assert_eq!((hat.id, hat.hat, hat.present), (1, (1, 1), true));
+    let order: Vec<&str> = hats.iter().map(|e| e.kind.as_str()).collect();
+    assert_eq!(order.last(), Some(&"hat"), "axes, buttons, then hats");
+}
+
+#[test]
+fn devices_are_plugged_in_by_their_id_and_report_their_shape() {
+    let r = rig("viewer-owners-devices");
+    let owners = &*r.owners;
+    assert!(owners.plugged_in(LEFT, "Left stick"));
+    assert!(owners.plugged_in(&LEFT.to_lowercase(), ""));
+    assert!(
+        !owners.plugged_in("12345678-1234-1234-1234-1234567890ab", "Left stick"),
+        "never by its name"
+    );
+    assert!(!owners.plugged_in("", "Left stick"));
+    assert!(
+        owners.plugged_in(UUID_OSC, ""),
+        "built-ins are always there"
+    );
+    assert!(owners.plugged_in("", "vJoy 3"));
+    let shape = owners.device_shape(LEFT).unwrap();
+    assert_eq!(
+        (
+            shape.axis_ids.clone(),
+            shape.axis_count,
+            shape.button_count,
+            shape.hat_count
+        ),
+        (vec![1, 2, 3], 3, 5, 1)
+    );
+    assert!(owners
+        .device_shape("12345678-1234-1234-1234-1234567890ab")
+        .is_none());
+    let live = owners
+        .live_device(LEFT, "97B77B40-07D8-11F0-8028-444553540000")
+        .unwrap();
+    assert_eq!(live.uuid, "97b77b40-07d8-11f0-8028-444553540000");
+    assert_eq!(live.lookup, vec![(1, 1), (2, 2), (3, 3)]);
+    assert!(owners.live_device(LEFT, "not an id").is_none());
+    assert_eq!(
+        owners.vjoy_ids_by_guid(),
+        vec![(guid_key(VJOY), 1)],
+        "the vJoy device by its comparison id"
+    );
+}
+
+#[test]
+fn the_vjoy_number_is_found_by_the_driver_the_name_and_the_id() {
+    let r = rig("viewer-owners-resolve");
+    let owners = &*r.owners;
+    assert_eq!(owners.resolve_vjoy("vJoy 1", ""), 1);
+    assert_eq!(owners.resolve_vjoy("Pedals", VJOY), 1, "by its id");
+    // Python's order: a name with "vjoy" in it gives the name's number (none here) before
+    // the id is tried.
+    assert_eq!(owners.resolve_vjoy("vJoy Device", VJOY), 0);
+    assert_eq!(owners.resolve_vjoy("Left stick", LEFT), 0);
+    assert_eq!(
+        owners.resolve_vjoy("vJoy 9", ""),
+        9,
+        "the name's number, listed or not"
+    );
+    assert_eq!(owners.resolve_vjoy("", ""), 0);
+}
+
+#[test]
+fn input_devices_follow_the_profiles_vjoy_inputs() {
+    let r = rig("viewer-owners-inputs");
+    let owners = &*r.owners;
+    let names = |list: Vec<(String, String)>| list.into_iter().map(|d| d.1).collect::<Vec<_>>();
+    assert_eq!(names(owners.physical_devices()), ["Left stick"]);
+    assert_eq!(
+        names(owners.joystick_devices()),
+        ["Left stick", "vJoy Device"]
+    );
+    assert_eq!(names(owners.input_devices()), ["Left stick"]);
+    r.w.host
+        .with_open(|m| m.edit_settings(|s| s.set_vjoy_as_input(1, true)));
+    assert_eq!(
+        names(owners.input_devices()),
+        ["Left stick", "vJoy Device"],
+        "vJoy 1 is read as an input now"
+    );
+    let ids = owners.profile_devices().unwrap();
+    assert!(ids.iter().any(|d| d == &LEFT.to_lowercase()));
+}
+
+#[test]
+fn built_in_names_and_labels_and_the_inputs_own_names() {
+    let r = rig("viewer-owners-builtins");
+    let owners = &*r.owners;
+    assert_eq!(owners.device_kind(LEFT, "Left stick"), "");
+    assert_eq!(owners.device_kind(UUID_OSC, ""), "osc");
+    assert_eq!(owners.device_kind(VJOY, ""), "vjoy");
+    assert_eq!(owners.home_key("logical_device"), "logical");
+    assert_eq!(owners.home_key("osc"), "osc");
+    assert_eq!(owners.home_key("vjoy"), "");
+    assert!(owners.is_internal_kind("keyboard"));
+    assert!(!owners.is_internal_kind("xbox"));
+    assert_eq!(owners.kind_display_name("logical_device"), "Logical Device");
+    assert_eq!(owners.kind_display_name("vjoy"), "vJoy");
+    assert_eq!(owners.internal_inputs().len(), 3);
+    assert_eq!(
+        owners.internal_name("A7C3E91B-4D2F-4E18-9B06-2F8C1D5A6E70"),
+        Some("OSC".to_owned())
+    );
+    assert_eq!(owners.internal_name(LEFT), None);
+    assert_eq!(owners.builtin_label("osc", 2, 3), "OSC Axis 3");
+    assert_eq!(owners.builtin_label("osc", 3, 4), "OSC Button 4");
+    assert_eq!(owners.builtin_label("logical_device", 3, 2), "Button 2");
+    assert_eq!(owners.builtin_label("", 3, 2), "");
+    assert_eq!(owners.input_ui_string("axis", 1), "X Axis");
+    assert_eq!(owners.input_ui_string("button", 3), "Button 3");
+    assert_eq!(owners.input_name(LEFT, "axis", 1), Some("Roll".to_owned()));
+    assert_eq!(owners.input_name(LEFT, "button", 1), None);
+    // The input's own name (Rename on the input lists): none, then the one the profile holds.
+    assert_eq!(owners.input_description(LEFT, "axis", 1, "Default"), "");
+    r.w.host.with_open(|m| {
+        let key =
+            gremlin_core::profile_model::InputKey::new(LEFT, InputType::JoystickAxis, 1, "Default");
+        m.set_action_name(&key, "Pitch").unwrap();
+    });
+    assert_eq!(
+        owners.input_description(LEFT, "axis", 1, "Default"),
+        "Pitch"
+    );
+    assert_eq!(owners.input_description(LEFT, "axis", 1, "Other mode"), "");
+    // What the world answers.
+    assert_eq!(owners.display_name("osc", "OSC"), "OSC");
+    assert_eq!(owners.shown_name("x").unwrap(), "shown x");
+    assert_eq!(owners.init_device_name("x").unwrap(), "init x");
+    assert!(!owners.gremlin_running());
+    r.world.running.store(true, Ordering::SeqCst);
+    assert!(owners.gremlin_running() && owners.runtime_active());
+    assert_eq!(
+        owners.assert_main("viewer").as_deref(),
+        Some("MainThreadError: viewer")
+    );
+}

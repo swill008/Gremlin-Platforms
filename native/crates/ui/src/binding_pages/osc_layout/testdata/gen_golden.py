@@ -33,6 +33,11 @@ import frozen_osc_layout as ol  # noqa: E402
 import gen_golden as base  # noqa: E402
 from PySide6 import QtCore  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import osc_device_file as real_odf  # noqa: E402
 from gremlin.modules import store as real_store  # noqa: E402
 from gremlin.types import InputType  # noqa: E402

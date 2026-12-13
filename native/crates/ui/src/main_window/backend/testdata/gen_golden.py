@@ -42,6 +42,11 @@ class _NoRust(types.ModuleType):
 
 sys.modules["gremlin.ui.rust_install"] = _NoRust("gremlin.ui.rust_install")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.ui.backend as backend  # noqa: E402
 from gremlin import (  # noqa: E402
     binding_edit,  # noqa: E402

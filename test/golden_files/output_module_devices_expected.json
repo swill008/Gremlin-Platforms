@@ -1,0 +1,2705 @@
+{
+ "osc_uids": {
+  "button:2": "abc"
+ },
+ "worlds": [
+  {
+   "name": "no vJoy",
+   "modules": [],
+   "steps": [
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "button"
+      ]
+     ],
+     "signals": [
+      [
+       "validTypesChanged",
+       []
+      ],
+      [
+       "choicesChanged",
+       []
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [],
+      "inputChoices": [],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": false,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "button",
+      3
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1 (no output module)",
+        "\u26a0 Button 3"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1 (no output module)"
+      ],
+      "inputChoices": [
+       "\u26a0 Button 3"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": false,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 1's Button 3 is not Found (vJoy 1 has no Buttons)."
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 1 (no output module)",
+      "\u26a0 Button 3"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1 (no output module)",
+        "\u26a0 Button 3"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1 (no output module)"
+      ],
+      "inputChoices": [
+       "\u26a0 Button 3"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": false,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 1's Button 3 is not Found (vJoy 1 has no Buttons)."
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 7",
+      "Button 1"
+     ],
+     "signals": [],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1 (no output module)"
+      ],
+      "inputChoices": [
+       "\u26a0 Button 3"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": false,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 1's Button 3 is not Found (vJoy 1 has no Buttons)."
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      0,
+      "button",
+      0
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 0",
+        ""
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [],
+      "inputChoices": [],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": false,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "vJoy 1 and 2 with claims",
+   "modules": [
+    {
+     "vjoy_id": 1,
+     "name": "vJoy 1",
+     "claim": {
+      "axes": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "buttons": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8
+      ],
+      "hats": [
+       1
+      ],
+      "friendly": {
+       "button:2": "Fire",
+       "axis:1": "Roll"
+      }
+     },
+     "driver": {
+      "axes": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "buttons": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       32
+      ],
+      "hats": [
+       1
+      ]
+     }
+    },
+    {
+     "vjoy_id": 2,
+     "name": "Rudder pedals",
+     "claim": {
+      "axes": [
+       1,
+       2
+      ],
+      "buttons": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       32,
+       33,
+       34,
+       35,
+       36,
+       37,
+       38,
+       39,
+       40
+      ],
+      "hats": []
+     },
+     "driver": {
+      "axes": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8
+      ],
+      "buttons": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "hats": []
+     }
+    }
+   ],
+   "steps": [
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "button",
+       "axis"
+      ]
+     ],
+     "signals": [
+      [
+       "validTypesChanged",
+       []
+      ],
+      [
+       "choicesChanged",
+       []
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "button",
+       "axis"
+      ]
+     ],
+     "signals": [],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "button",
+      2
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Fire"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        2
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8",
+       "Roll",
+       "Y Axis",
+       "Z Axis",
+       "X Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 1",
+      "Button 3"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8",
+       "Roll",
+       "Y Axis",
+       "Z Axis",
+       "X Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "Rudder pedals",
+      "Button 3"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Rudder pedals",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        2,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 1",
+      "Button 3"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8",
+       "Roll",
+       "Y Axis",
+       "Z Axis",
+       "X Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 1",
+      "Fire"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Fire"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        2
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8",
+       "Roll",
+       "Y Axis",
+       "Z Axis",
+       "X Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "axis",
+      1
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Roll"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "axis",
+        1
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8",
+       "Roll",
+       "Y Axis",
+       "Z Axis",
+       "X Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "Rudder pedals",
+      "Roll"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Rudder pedals",
+        "X Axis"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        2,
+        "axis",
+        1
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "Nothing",
+      "Nothing"
+     ],
+     "signals": [],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      2,
+      "button",
+      40
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Rudder pedals",
+        "\u26a0 Button 40"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis",
+       "\u26a0 Button 40"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 2's Button 40 is not Found (vJoy 2 has Buttons 1\u20134)."
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      2,
+      "axis",
+      5
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Rudder pedals",
+        "\u26a0 Y Rotation"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis",
+       "\u26a0 Y Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 2's Y Rotation is not Found (vJoy 2 has Axes 1\u20132)."
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "Rudder pedals",
+      "\u26a0 Z Axis"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Rudder pedals",
+        "X Axis"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        2,
+        "axis",
+        1
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "Rudder pedals",
+      "Y Axis"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Rudder pedals",
+        "Y Axis"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        2,
+        "axis",
+        2
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Button 4",
+       "X Axis",
+       "Y Axis"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "hat",
+      1
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Button 1"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        1
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8",
+       "Roll",
+       "Y Axis",
+       "Z Axis",
+       "X Rotation"
+      ],
+      "validTypes": [
+       "button",
+       "axis"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "hat",
+       "button"
+      ]
+     ],
+     "signals": [
+      [
+       "validTypesChanged",
+       []
+      ],
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Button 1"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        1
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Hat 1",
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8"
+      ],
+      "validTypes": [
+       "hat",
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "hat",
+      1
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1",
+        "Hat 1"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "hat",
+        1
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [
+       "Hat 1",
+       "Button 1",
+       "Fire",
+       "Button 3",
+       "Button 4",
+       "Button 5",
+       "Button 6",
+       "Button 7",
+       "Button 8"
+      ],
+      "validTypes": [
+       "hat",
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      3,
+      "button",
+      1
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3 (no output module)",
+        "\u26a0 Button 1"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals",
+       "vJoy 3 (no output module)"
+      ],
+      "inputChoices": [
+       "\u26a0 Button 1"
+      ],
+      "validTypes": [
+       "hat",
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3's Button 1 is not Found (vJoy 3 has no Buttons)."
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "bogus",
+      1
+     ],
+     "signals": [],
+     "error": "'Invalid type in lookup'",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [],
+      "validTypes": [
+       "hat",
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3's Button 1 is not Found (vJoy 3 has no Buttons)."
+     }
+    },
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "bogus"
+      ]
+     ],
+     "signals": [],
+     "error": "Invalid type in lookup",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [],
+      "validTypes": [
+       "hat",
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3's Button 1 is not Found (vJoy 3 has no Buttons)."
+     }
+    },
+    {
+     "call": "validTypes",
+     "args": [
+      []
+     ],
+     "signals": [
+      [
+       "validTypesChanged",
+       []
+      ],
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        ""
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [],
+      "validTypes": [],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "button",
+      1
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 0",
+        ""
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1",
+       "Rudder pedals"
+      ],
+      "inputChoices": [],
+      "validTypes": [],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "a vJoy turned off, then on",
+   "modules": [
+    {
+     "vjoy_id": 3,
+     "name": "vJoy 3",
+     "claim": {
+      "axes": [
+       1,
+       2
+      ],
+      "buttons": [
+       1,
+       2,
+       3,
+       40
+      ],
+      "hats": []
+     },
+     "driver": null
+    },
+    {
+     "vjoy_id": 4,
+     "name": "vJoy 4",
+     "claim": {
+      "axes": [
+       1
+      ],
+      "buttons": [
+       1,
+       2
+      ],
+      "hats": []
+     },
+     "driver": {
+      "axes": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8
+      ],
+      "buttons": [
+       1,
+       2
+      ],
+      "hats": []
+     }
+    }
+   ],
+   "steps": [
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "button"
+      ]
+     ],
+     "signals": [
+      [
+       "validTypesChanged",
+       []
+      ],
+      [
+       "choicesChanged",
+       []
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      3,
+      "button",
+      2
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 2"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 3",
+       "Button 40",
+       "\u26a0 Button 2"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3 is not Found."
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 4",
+      "Button 2"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 4",
+        "Button 2"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        4,
+        "button",
+        2
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "vJoy 3",
+      "Button 2"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 2"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        3,
+        "button",
+        2
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 3",
+       "Button 40",
+       "\u26a0 Button 2"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3 is not Found."
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      3,
+      "button",
+      40
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 40"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "\u26a0 Button 40"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3 is not Found."
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 3,
+       "name": "vJoy 3",
+       "claim": {
+        "axes": [
+         1,
+         2
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         40
+        ],
+        "hats": []
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": []
+       }
+      },
+      {
+       "vjoy_id": 4,
+       "name": "vJoy 4",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": []
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": []
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 40"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "\u26a0 Button 40"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3's Button 40 is not Found (vJoy 3 has Buttons 1\u20133)."
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      3,
+      "button",
+      40
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 40"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "\u26a0 Button 40"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3's Button 40 is not Found (vJoy 3 has Buttons 1\u20133)."
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 3,
+       "name": "vJoy 3",
+       "claim": {
+        "axes": [
+         1,
+         2
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         40
+        ],
+        "hats": []
+       },
+       "driver": null
+      },
+      {
+       "vjoy_id": 4,
+       "name": "vJoy 4",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": []
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": []
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 40"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "\u26a0 Button 40"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3 is not Found."
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 3,
+       "name": "vJoy 3",
+       "claim": {
+        "axes": [
+         1,
+         2
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         40
+        ],
+        "hats": []
+       },
+       "driver": null
+      },
+      {
+       "vjoy_id": 4,
+       "name": "vJoy 4",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": []
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": []
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 3",
+        "\u26a0 Button 40"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 3",
+       "vJoy 4"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "\u26a0 Button 40"
+      ],
+      "validTypes": [
+       "button"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 3 is not Found."
+     }
+    }
+   ]
+  },
+  {
+   "name": "a module change notice",
+   "modules": [
+    {
+     "vjoy_id": 1,
+     "name": "Stick base",
+     "claim": {
+      "axes": [
+       1,
+       2
+      ],
+      "buttons": [
+       1,
+       2,
+       3
+      ],
+      "hats": [
+       1
+      ]
+     },
+     "driver": {
+      "axes": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8
+      ],
+      "buttons": [
+       1,
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26,
+       27,
+       28,
+       29,
+       30,
+       31,
+       32
+      ],
+      "hats": [
+       1
+      ]
+     }
+    }
+   ],
+   "steps": [
+    {
+     "call": "validTypes",
+     "args": [
+      [
+       "button",
+       "hat"
+      ]
+     ],
+     "signals": [
+      [
+       "validTypesChanged",
+       []
+      ],
+      [
+       "choicesChanged",
+       []
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Stick base"
+      ],
+      "inputChoices": [],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setInitialState",
+     "args": [
+      1,
+      "button",
+      3
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Stick base",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Stick base"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Hat 1"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 1,
+       "name": "Stick base 2",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         2,
+         3
+        ],
+        "hats": [
+         1
+        ]
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": [
+         1
+        ]
+       }
+      },
+      {
+       "vjoy_id": 2,
+       "name": "vJoy 2",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         1
+        ],
+        "hats": []
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": [
+         1
+        ]
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Stick base 2",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Stick base 2",
+       "vJoy 2"
+      ],
+      "inputChoices": [
+       "Button 2",
+       "Button 3",
+       "Hat 1"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "setState",
+     "args": [
+      "Stick base 2",
+      "Button 3"
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Stick base 2",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Stick base 2",
+       "vJoy 2"
+      ],
+      "inputChoices": [
+       "Button 2",
+       "Button 3",
+       "Hat 1"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 1,
+       "name": "Stick base 2",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         2,
+         3
+        ],
+        "hats": [
+         1
+        ]
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": [
+         1
+        ]
+       }
+      },
+      {
+       "vjoy_id": 2,
+       "name": "vJoy 2",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         1
+        ],
+        "hats": []
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": [
+         1
+        ]
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Stick base 2",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Stick base 2",
+       "vJoy 2"
+      ],
+      "inputChoices": [
+       "Button 2",
+       "Button 3",
+       "Hat 1"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "world",
+     "modules": [],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "vJoy 1 (no output module)",
+        "\u26a0 Button 3"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "vJoy 1 (no output module)"
+      ],
+      "inputChoices": [
+       "\u26a0 Button 3"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": false,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 1's Button 3 is not Found (vJoy 1 has no Buttons)."
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 1,
+       "name": "Stick base",
+       "claim": {
+        "axes": [
+         1,
+         2
+        ],
+        "buttons": [
+         1,
+         2,
+         3
+        ],
+        "hats": [
+         1
+        ]
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": [
+         1
+        ]
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Stick base",
+        "Button 3"
+       ]
+      ],
+      [
+       "currentSelectionChanged",
+       [
+        1,
+        "button",
+        3
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Stick base"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Button 2",
+       "Button 3",
+       "Hat 1"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": false,
+      "currentReason": ""
+     }
+    },
+    {
+     "call": "world",
+     "modules": [
+      {
+       "vjoy_id": 1,
+       "name": "Osc named",
+       "claim": {
+        "axes": [
+         1
+        ],
+        "buttons": [
+         1,
+         2
+        ],
+        "hats": [],
+        "friendly": {
+         "osc:abc": "Named by uid",
+         "button:1": "Ignored"
+        }
+       },
+       "driver": {
+        "axes": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8
+        ],
+        "buttons": [
+         1,
+         2,
+         3,
+         4,
+         5,
+         6,
+         7,
+         8,
+         9,
+         10,
+         11,
+         12,
+         13,
+         14,
+         15,
+         16,
+         17,
+         18,
+         19,
+         20,
+         21,
+         22,
+         23,
+         24,
+         25,
+         26,
+         27,
+         28,
+         29,
+         30,
+         31,
+         32
+        ],
+        "hats": [
+         1
+        ]
+       }
+      }
+     ],
+     "signals": [
+      [
+       "choicesChanged",
+       []
+      ],
+      [
+       "currentValuesChanged",
+       [
+        "Osc named",
+        "\u26a0 Button 3"
+       ]
+      ]
+     ],
+     "error": "",
+     "props": {
+      "vjoyDevices": [
+       "Osc named"
+      ],
+      "inputChoices": [
+       "Button 1",
+       "Named by uid",
+       "\u26a0 Button 3"
+      ],
+      "validTypes": [
+       "button",
+       "hat"
+      ],
+      "hasValidVJoyDevices": true,
+      "currentUnclaimed": true,
+      "currentReason": "vJoy 1's Button 3 is not Found (vJoy 1 has Buttons 1\u20132)."
+     }
+    }
+   ]
+  }
+ ]
+}

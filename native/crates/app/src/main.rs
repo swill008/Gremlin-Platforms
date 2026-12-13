@@ -12,12 +12,20 @@ mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
+mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
+// TEMP (TMP-258): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -49,6 +57,8 @@ mod options_host; // J3 WIRE-5: what the Options window asks of the program
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
+#[cfg(feature = "qt")]
+mod output_devices; // MH-OUTDEV (J3): the vJoy selector's port over the engine
 mod outputs;
 mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
@@ -62,6 +72,8 @@ mod program_screens; // J3: History, Library, Export / Import, What's New, edit 
 mod runtime; // J1 group C
 #[cfg(feature = "qt")]
 mod screen_ports; // J3 group 6: Calibration, OSC Server and Feedback over the program
+#[cfg(test)]
+mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side
@@ -87,6 +99,12 @@ mod trace_targets; // J3: what the Trace tab reads from the program
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
 )]
 mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
+// TEMP (TMP-240): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
+)]
+mod viewer_owners; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};
@@ -287,6 +305,8 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
 }
 
 fn main() -> ExitCode {
+    // First thing: run-time library loads search only this folder and System32 (packaging P4).
+    let _ = gremlin_os_win::dll_search::restrict_to_application_and_system();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let env = std::env::var(test_mode::ENV).ok();
     run(&args, env.as_deref())

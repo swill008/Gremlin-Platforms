@@ -20,6 +20,11 @@ sys.path.insert(0, sys.argv[1])
 from PySide6 import QtGui  # noqa: E402
 
 app = QtGui.QGuiApplication(["x", "-platform", "offscreen"])
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.modules.store as real  # noqa: E402
 from gremlin.ui import device_photo  # noqa: E402
 

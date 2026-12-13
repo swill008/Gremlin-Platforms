@@ -605,6 +605,21 @@ impl gremlin_ui::program_types::TesterLink for AppTester {
     }
 }
 
+/// The `whatsNew` context property: the "Updated" banner and What's New window's model
+/// (`rust_install.new_whats_new_model`), over the settings, the running version and the
+/// `release-notes` folder; made before the Update model records the running version (01 S121).
+/// The `QObject*` address (parentless, the program's for its life).
+pub(crate) fn whats_new_model(config: &Arc<Config>, version: &str, root: &Path) -> usize {
+    use gremlin_ui::backends::whats_new::{RustWhatsNewBackend, SystemLogLines};
+    RustWhatsNewBackend::new(
+        Arc::clone(config) as Arc<dyn ConfigOwner>,
+        version,
+        root.join("release-notes"),
+        Arc::new(SystemLogLines),
+    )
+    .new_model_address()
+}
+
 /// Registers the program's QML types and their hosts (before `Main.qml` loads).
 pub(crate) fn install_program_types(
     config: &Arc<Config>,

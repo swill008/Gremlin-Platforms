@@ -31,6 +31,10 @@ ROOT = pathlib.Path(sys.argv[1])
 OUT = pathlib.Path(sys.argv[2])
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
+import gremlin.windows_event_hook  # noqa: E402
+
+# No keyboard or mouse hook, ever (as test/conftest.py).
+gremlin.windows_event_hook.enabled = False
 tmp = pathlib.Path(tempfile.mkdtemp(prefix="libbe-gen-"))
 os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")

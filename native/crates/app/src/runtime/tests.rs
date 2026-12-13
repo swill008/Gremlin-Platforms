@@ -8,7 +8,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -466,11 +466,30 @@ fn a_hot_plug_scan_during_the_start_up_scan_waits_for_it() {
     }
     let sink = Arc::new(CountingSink::default());
     let hot_plug = HotPlug::with_delay(Arc::clone(&list), sink.clone(), Duration::ZERO);
+    // The update's "before" read happens when its thread runs, not when it is spawned: under
+    // load the thread can start after the gate opens and then read the finished list. So the
+    // test waits until the thread has started (its first act is that read), then gives it a
+    // long moment to reach the scan's wait.
+    let update_started = Arc::new(AtomicBool::new(false));
     let update = {
         let hot_plug = Arc::clone(&hot_plug);
-        std::thread::spawn(move || hot_plug.run_update())
+        let update_started = Arc::clone(&update_started);
+        std::thread::spawn(move || {
+            update_started.store(true, Ordering::SeqCst);
+            hot_plug.run_update();
+        })
     };
-    pause(Duration::from_millis(50));
+    let began = now();
+    while !update_started.load(Ordering::SeqCst)
+        && now().saturating_sub(began) < Duration::from_secs(5)
+    {
+        std::thread::yield_now();
+    }
+    assert!(
+        update_started.load(Ordering::SeqCst),
+        "the update thread started"
+    );
+    pause(Duration::from_millis(300));
     assert_eq!(
         fake.scans.load(Ordering::SeqCst),
         1,
@@ -1229,4 +1248,27 @@ fn shutdown_while_a_run_is_starting_ends_within_its_limits() {
         now().saturating_sub(began)
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// `device_initialization.device_name` / `shown_name` / `_joystick_devices.get` (DEV-DB: what
+/// the device aliases ask the list).
+#[test]
+fn a_devices_names_come_from_the_list_with_the_vjoy_number() {
+    let case = &golden("device_init_expected.json")["start_one_stick_and_vjoy"]["case"];
+    let fake = Fake::new(case);
+    fake.set_scan(&case["steps"][0]);
+    let list = list_over(&fake, Arc::new(SentNotices::default()), Arc::new(HereMain));
+    list.initialize().unwrap();
+    let stick = "00000001-0000-0000-0000-000000000001";
+    let vjoy = "00000002-0000-0000-0000-000000000002";
+    assert_eq!(list.device_name(stick), "Stick");
+    assert_eq!(list.shown_name(stick), "Stick");
+    assert_eq!(list.device_name(vjoy), "vJoy Device");
+    assert_eq!(list.shown_name(vjoy), "vJoy Device 1");
+    assert!(list.device_by_guid(vjoy).is_some_and(|d| d.is_virtual()));
+    // Not in the list: the driver's name (none from this fake), else the open profile's.
+    let gone = "00000003-0000-0000-0000-000000000003";
+    assert!(list.device_by_guid(gone).is_none());
+    assert_eq!(list.device_name(gone), "");
+    assert_eq!(list.shown_name(gone), "");
 }

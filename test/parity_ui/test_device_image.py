@@ -34,6 +34,7 @@ from . import card_helpers as ch
 from . import pack_helpers as ph
 from . import wtools
 from .harness import POLL_S, WAIT_S, Ui, named
+from .j3_pending import HOME_CARDS
 
 SETUP = "Input Module Setup"
 PICKER = "Choose Image"
@@ -47,6 +48,9 @@ BG = {
     "locked": False, "pinned": False, "sockets": [],
 }  # fmt: skip
 CHIP = {"kind": "btn", "id": "b1", "label": "Button 1", "chipFx": 0.8, "chipFy": 0.2}
+
+
+pytestmark = HOME_CARDS
 
 
 class Stick:

@@ -629,11 +629,8 @@ fn applying_the_saved_setup_matches_python() {
 }
 
 #[test]
-fn url_reading_matches_qt_and_python() {
+fn as_uri_matches_python() {
     let g = golden();
-    for row in g["to_local_file"].as_array().expect("rows") {
-        assert_eq!(to_local_file(&s(&row[0])), s(&row[1]), "{row}");
-    }
     for row in g["as_uri"].as_array().expect("rows") {
         assert_eq!(as_uri(&s(&row[0])), s(&row[1]), "{row}");
     }
@@ -646,16 +643,7 @@ fn card_photo_reads_file_urls_and_checks_the_file() {
     std::fs::create_dir_all(&dir).expect("dir");
     let file = dir.join("photo one.png");
     std::fs::write(&file, b"png").expect("file");
-    assert_eq!(card_photo(""), None);
-    assert_eq!(
-        card_photo(&dir.join("gone.png").display().to_string()),
-        Some(String::new())
-    );
-    let plain = card_photo(&file.display().to_string()).expect("plain");
-    assert!(
-        plain.starts_with("file:///") && plain.ends_with("/photo%20one.png"),
-        "{plain}"
-    );
+    // The port is Qt's `toLocalFile` in the program; here it maps the one URL this test makes.
     let url = format!(
         "file:///{}",
         file.display()
@@ -663,7 +651,22 @@ fn card_photo_reads_file_urls_and_checks_the_file() {
             .replace('\\', "/")
             .replace(' ', "%20")
     );
-    assert_eq!(card_photo(&url), Some(plain));
+    let shown = file.display().to_string();
+    let local_file = |text: &str| {
+        assert_eq!(text, url, "only a `file:` text goes to the port");
+        shown.clone()
+    };
+    assert_eq!(card_photo("", &local_file), None);
+    assert_eq!(
+        card_photo(&dir.join("gone.png").display().to_string(), &local_file),
+        Some(String::new())
+    );
+    let plain = card_photo(&shown, &local_file).expect("plain");
+    assert!(
+        plain.starts_with("file:///") && plain.ends_with("/photo%20one.png"),
+        "{plain}"
+    );
+    assert_eq!(card_photo(&url, &local_file), Some(plain));
     assert_eq!(file_url(&dir.join("gone.png")), "");
     let _ = std::fs::remove_dir_all(&dir);
 }

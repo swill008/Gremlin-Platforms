@@ -1,0 +1,78 @@
+[
+ {
+  "name": "clean",
+  "setup": {
+   "a.txt": "a",
+   "sub/b.txt": "b",
+   "sub/deeper/c.txt": "c"
+  },
+  "readonly": [],
+  "held": "",
+  "target": "",
+  "result": "",
+  "tree": null
+ },
+ {
+  "name": "readonly_inner",
+  "setup": {
+   "a.txt": "a",
+   "pics/ro.png": "x",
+   "z.txt": "z"
+  },
+  "readonly": [
+   "pics/ro.png"
+  ],
+  "held": "",
+  "target": "",
+  "result": "[WinError 5] Access is denied: '<root>/readonly_inner/pics/ro.png'",
+  "tree": [
+   "./",
+   "a.txt",
+   "pics/",
+   "pics/ro.png",
+   "z.txt"
+  ]
+ },
+ {
+  "name": "locked_inner",
+  "setup": {
+   "a.txt": "a",
+   "lock.txt": "l",
+   "z.txt": "z"
+  },
+  "readonly": [],
+  "held": "lock.txt",
+  "target": "",
+  "result": "[WinError 32] The process cannot access the file because it is being used by another process: '<root>/locked_inner/lock.txt'",
+  "tree": [
+   "./",
+   "lock.txt",
+   "z.txt"
+  ]
+ },
+ {
+  "name": "missing",
+  "setup": {},
+  "readonly": [],
+  "held": "",
+  "target": "nope",
+  "result": "[WinError 2] The system cannot find the file specified: '<root>/missing/nope'",
+  "tree": [
+   "./"
+  ]
+ },
+ {
+  "name": "a_file",
+  "setup": {
+   "f.txt": "f"
+  },
+  "readonly": [],
+  "held": "",
+  "target": "f.txt",
+  "result": "[WinError 267] The directory name is invalid: '<root>/a_file/f.txt'",
+  "tree": [
+   "./",
+   "f.txt"
+  ]
+ }
+]

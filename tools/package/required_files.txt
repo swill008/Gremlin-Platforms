@@ -9,7 +9,6 @@ exe gremlin_platforms.exe
 exe Gremlin Device Helper.exe
 exe gremlin-ctl.exe
 exe Gremlin Input Tester.exe
-dll gremlin_ui.pyd
 
 # Embedded Python: isolated by python313._pth (I-SPIKE.md), whose two lines are:
 dll python313.dll
@@ -25,6 +24,11 @@ dir qt
 dir qt/plugins
 dir qt/qml
 dll qt/plugins/platforms/qoffscreen.dll
+dll Qt6Core.dll
+dll Qt6Gui.dll
+dll Qt6Widgets.dll  # the tray icon and QApplication (ui_shim)
+dll Qt6Qml.dll
+dll Qt6Quick.dll
 dll Qt6Charts.dll  # gremlin_ui links Qt Charts (main-window charts; qml QtCharts is kept in qt_keep.txt)
 
 # Data folders and files

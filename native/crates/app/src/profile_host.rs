@@ -900,6 +900,14 @@ impl OpenProfile for ProfileHost {
     }
 }
 
+/// The Scripts page's owner (`core::script_list`) reaches the one open profile here
+/// (WIRE5-SCRIPTS): the same profile every other owner edits, never a second.
+impl gremlin_core::script_list::ScriptProfile for ProfileHost {
+    fn with_profile(&self, f: &mut dyn FnMut(Option<&mut ProfileModel>)) {
+        f(Some(&mut lock(&self.slots).open));
+    }
+}
+
 /// The binding fixes' (`core::binding_edit`) and Search's view of the program, over the
 /// owner's env and the program's facts.
 pub struct HostEditEnv {

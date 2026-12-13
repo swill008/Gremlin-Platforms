@@ -45,8 +45,21 @@ use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
 pub mod detached;
+pub mod axis_pair;
+pub mod condition;
 pub mod fields;
+pub mod macro_tag;
+pub mod map_to_keyboard;
+pub mod map_to_logical_device;
+pub mod map_to_xbox;
+pub mod merge_axis;
+pub mod reference;
+pub mod response_curve;
+pub mod rest_world;
+pub mod send_osc;
 
+#[cfg(test)]
+mod rest_tests;
 #[cfg(test)]
 mod tests;
 
@@ -67,7 +80,10 @@ pub trait EditorWorld: Send + Sync {
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
-    /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries.
+    /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries. The
+    /// owner is `gremlin_actions::action_feedback::feedback_json(model, action, facts)`; the
+    /// world supplies the `FeedbackFacts` (a file is readable, ViGEm, Windows speech, the
+    /// keyboard layout).
     fn action_feedback(&self, model: &ProfileModel, action: &Element) -> Vec<Value>;
     /// `trace.window(control, text)`.
     fn trace(&self, control: &str, text: &str);
@@ -156,6 +172,19 @@ impl CallCx<'_> {
 /// for a name it doesn't have (the shared call then runs).
 pub trait TagCalls: Send + Sync {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>>;
+
+    /// An editor of this action type was opened (what Python's `model.__call__` did after
+    /// the record was made: Macro keeps its record settings and recorder). No backend lock
+    /// is held.
+    fn opened(&self, _cx: &CallCx<'_>) {}
+
+    /// The editor was closed (Python `_released`; Condition lets its per-editor state go here, which
+    /// Python kept in the record's `extra`). True keeps its record, as Macro's
+    /// `_keep_orphan` did for an editor deleted while recording (its listeners still reach
+    /// the record).
+    fn closed(&self, _record: &Record) -> bool {
+        false
+    }
 }
 
 /// The editors' backend over the open profile.
@@ -410,27 +439,39 @@ impl RustEditorBackend {
         .flatten()
         .unwrap_or_default();
         let handle = self.next.fetch_add(1, Ordering::Relaxed);
-        lock(&self.records).insert(
+        let record = Record {
             handle,
-            Record {
-                handle,
-                tag,
-                at: at.clone(),
-                node,
-                parent: n.parent,
-                action: n.action,
-                enumeration_index,
-                pending: None,
-                released: Vec::new(),
-            },
-        );
+            tag,
+            at: at.clone(),
+            node,
+            parent: n.parent,
+            action: n.action,
+            enumeration_index,
+            pending: None,
+            released: Vec::new(),
+        };
+        lock(&self.records).insert(handle, record.clone());
+        if let Some(calls) = self.tag_calls(&record.tag) {
+            calls.opened(&CallCx {
+                backend: self,
+                record,
+            });
+        }
         Some(handle)
     }
 
-    /// The editor is gone (Python `_released`).
+    /// The editor is gone (Python `_released`), unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
-        lock(&self.records).remove(&handle);
-        lock(&self.detached).remove(&handle);
+        let Some(record) = self.record(handle) else {
+            lock(&self.detached).remove(&handle);
+            return;
+        };
+        let keep = self
+            .tag_calls(&record.tag)
+            .is_some_and(|calls| calls.closed(&record));
+        if !keep {
+            lock(&self.records).remove(&handle);
+        }
     }
 
     pub fn record(&self, handle: Handle) -> Option<Record> {

@@ -36,6 +36,11 @@ _saved_argv = sys.argv
 exec(compile(_source, str(USAGES), "exec"), _ns)  # noqa: S102 - our own generator
 sys.argv = _saved_argv
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.profile  # noqa: E402
 from gremlin import device_library, search_index, shared_state  # noqa: E402
 

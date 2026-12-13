@@ -1928,6 +1928,21 @@ impl OutputModule {
             .unwrap_or_default()
     }
 
+    /// The vJoy output modules, one per vJoy device, by vJoy number, read fresh: (vJoy
+    /// number, module name, claim) (`output.vjoy_modules`).
+    pub fn vjoy_modules(&self) -> Vec<(u32, String, Claim)> {
+        self.refresh_claims();
+        let state = lock(&self.state);
+        state
+            .vjoy_claims
+            .iter()
+            .map(|(id, claim)| {
+                let name = state.vjoy_names.get(id).cloned().unwrap_or_default();
+                (*id, name, claim.clone())
+            })
+            .collect()
+    }
+
     /// Name of the output module that drives this vJoy ("" when none).
     pub fn vjoy_module_name(&self, vjoy_id: u32) -> String {
         self.refresh_if_old();
@@ -1942,9 +1957,9 @@ impl OutputModule {
         self.vjoy_claim(vjoy_id).allows(kind, id)
     }
 
-    /// The vJoy output modules, one per vJoy device, by vJoy number, read fresh
-    /// (`output.vjoy_modules`).
-    pub fn vjoy_modules(&self) -> Vec<(u32, Module)> {
+    /// The vJoy output modules themselves, one per vJoy device, by vJoy number, read fresh
+    /// (`output.vjoy_modules`; [`Self::vjoy_modules`] gives their names and claims).
+    pub fn vjoy_module_objects(&self) -> Vec<(u32, Module)> {
         self.refresh_claims();
         lock(&self.state)
             .vjoy_modules

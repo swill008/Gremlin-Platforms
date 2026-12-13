@@ -405,6 +405,7 @@ fn rig(setting: Setting) -> Rig {
         photos: Arc::new(Photos),
         splits: Arc::new(PlacementSplits(store.clone())),
         shell: browser.clone(),
+        local_file: Arc::new(|_| String::new()),
     });
     Rig {
         backend,
@@ -917,6 +918,7 @@ fn the_settings_error_is_kept_between_calls() {
         photos: Arc::new(Photos),
         splits: Arc::new(PlacementSplits(Arc::new(Store::default()))),
         shell: Arc::new(Browser::default()),
+        local_file: Arc::new(|_| String::new()),
     });
     assert_eq!(backend.settings_error(), "");
     backend.save_cloak(true);
@@ -1044,4 +1046,59 @@ fn threads_calling_together_do_not_lose_the_settings_error_or_a_write() {
     assert!(rig.backend.saved_cloak().is_some());
     assert_eq!(rig.backend.settings_error(), "");
     assert_eq!(rig.backend.split_share(), 0.4);
+}
+
+/// The program's reading of a `file:` URL is Qt's own `QUrl(url).toLocalFile()`: every URL of the
+/// golden file (made by PySide6's `QUrl`, odd forms included) reads the same through Qt here.
+#[cfg(feature = "qt_base")]
+#[test]
+fn file_urls_read_as_qt_reads_them() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../test/golden_files/hidhide_setup_expected.json"
+    );
+    let g: Json = serde_json::from_str(&std::fs::read_to_string(path).expect("golden")).unwrap();
+    let rows = g["to_local_file"].as_array().expect("rows");
+    assert!(rows.len() > 40, "the odd URLs are in the golden file");
+    for row in rows {
+        let url = row[0].as_str().unwrap();
+        assert_eq!(qt_local_file(url), row[1].as_str().unwrap(), "{row}");
+    }
+}
+
+/// `card_photo` hands a `file:` text to the Qt reading and a plain path to nothing.
+#[test]
+fn card_photo_asks_the_port_for_file_text_only() {
+    let dir = std::env::temp_dir().join(format!("gremlin_hh_card_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("p.png");
+    std::fs::write(&file, b"png").unwrap();
+    let asked = Arc::new(Mutex::new(Vec::<String>::new()));
+    let (seen, local) = (Arc::clone(&asked), file.display().to_string());
+    let backend = RustHidHideBackend::new(HidHideParts {
+        settings: Arc::new(MemSettings::default()),
+        driver: Arc::new(FakeHidHide::new()),
+        env: Arc::new(Env::default()),
+        system: Arc::new(Sys {
+            parents: HashMap::new(),
+            descriptions: HashMap::new(),
+        }),
+        processes: Arc::new(Procs(Vec::new())),
+        tester: Arc::new(Link::default()),
+        devices: Arc::new(NoDevices),
+        photos: Arc::new(Photos),
+        splits: Arc::new(PlacementSplits(Arc::new(Store::default()))),
+        shell: Arc::new(Browser::default()),
+        local_file: Arc::new(move |url| {
+            seen.lock().unwrap().push(url.to_owned());
+            local.clone()
+        }),
+    });
+    let plain = backend.card_photo(&file.display().to_string()).unwrap();
+    assert!(asked.lock().unwrap().is_empty());
+    assert_eq!(backend.card_photo("file:///anything").unwrap(), plain);
+    assert_eq!(*asked.lock().unwrap(), vec!["file:///anything".to_owned()]);
+    assert_eq!(backend.card_photo(""), None);
+    let _ = std::fs::remove_dir_all(&dir);
 }

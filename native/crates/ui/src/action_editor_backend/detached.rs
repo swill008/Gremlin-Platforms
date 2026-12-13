@@ -14,11 +14,11 @@ use serde_json::{json, Value};
 
 use gremlin_core::event::InputType;
 
+use super::response_curve::{curve_state, fill};
 use super::{key_error, lock, py_error, RustEditorBackend, NOTICE_CALLS};
 use crate::action_editor_host::{Handle, PyError};
-use crate::action_editors::curve::{default_curve, Curve, Kind};
-use crate::action_editors::curve_json::{rc_curve_json, rc_curve_of, rc_deadzone_of};
-use crate::action_editors::SlotError;
+use crate::action_editors::curve::{Curve, Kind};
+use crate::action_editors::curve_json::rc_num;
 
 /// `ActionActivationMode`'s names.
 const ACTIVATION_NAMES: [&str; 5] = ["Both", "Press", "Release", "Deactivated", "Disallowed"];
@@ -49,33 +49,6 @@ pub struct Detached {
     activation: &'static str,
     generation: u64,
     snap: Option<Snap>,
-}
-
-/// A curve as `rc_state` sends it: `rc_curve_json` without its `fits`, with a Bezier
-/// curve's lookup when asked.
-fn curve_state(curve: &Curve, with_lookup: bool) -> Value {
-    let mut state = rc_curve_json(curve);
-    if let Some(map) = state.as_object_mut() {
-        map.remove("fits");
-        if with_lookup && curve.kind == Kind::CubicBezierSpline {
-            let lookup: Vec<Value> = curve
-                .lookup()
-                .unwrap_or_default()
-                .iter()
-                .map(|segment| Value::Array(segment.iter().map(|p| json!([p.0, p.1])).collect()))
-                .collect();
-            map.insert("lookup".into(), Value::Array(lookup));
-        }
-    }
-    state
-}
-
-/// A Python exception from the curve rules; a `GremlinError` logs its message when made.
-fn slot_error(e: SlotError) -> PyError {
-    if let Some(message) = &e.logged {
-        log::error!(target: "system", "{message}");
-    }
-    PyError::from(e)
 }
 
 impl Detached {
@@ -110,38 +83,51 @@ impl Detached {
     /// object (`replace`) or the same object changed; an error from the fit leaves what was
     /// set (and the editor's last read as it was).
     fn rc_write(&mut self, state: &Value, replace: bool) -> Result<(), PyError> {
-        let given = state.get("deadzone").ok_or_else(|| key_error("deadzone"))?;
-        let zone = rc_deadzone_of(given);
-        for (i, value) in zone.iter().enumerate() {
-            if self.deadzone[i] != *value {
-                self.deadzone[i] = *value;
+        let zone = state.get("deadzone").ok_or_else(|| key_error("deadzone"))?;
+        if let Some(list) = zone.as_array() {
+            if list.len() > 4 {
+                return Err(py_error("IndexError", "list assignment index out of range"));
+            }
+            for (slot, v) in self.deadzone.iter_mut().zip(list) {
+                let value = rc_num(v).v;
+                if *slot != value {
+                    *slot = value;
+                }
             }
         }
-        let curve = state.get("curve").ok_or_else(|| key_error("curve"))?;
-        let parsed = rc_curve_of(curve).ok_or_else(|| key_error("kind"))?;
-        let fits = curve.get("fits").and_then(Value::as_bool).unwrap_or(true);
-        if replace {
-            let mut fresh = default_curve(parsed.kind).map_err(slot_error)?;
-            fresh
-                .fill(parsed.is_symmetric(), parsed.points, parsed.knots, fits)
-                .map_err(slot_error)?;
-            self.curve = fresh;
-            self.generation += 1;
+        let wanted = state.get("curve").ok_or_else(|| key_error("curve"))?;
+        let kind = if replace {
+            let name = wanted.get("kind").and_then(Value::as_str).unwrap_or_default();
+            Kind::from_name(name).ok_or_else(|| key_error(name))?
         } else {
             // `_fill` reads the points its own curve class keeps: a state of another curve
             // type has none (Python's `KeyError` after the Symmetric flag was set).
-            let wanted = if self.curve.kind == Kind::CubicBezierSpline {
+            let key = if self.curve.kind == Kind::CubicBezierSpline {
                 "knots"
             } else {
                 "points"
             };
-            if curve.get(wanted).is_none() {
-                self.curve.set_symmetric_flag(parsed.is_symmetric());
-                return Err(key_error(wanted));
+            if wanted.get(key).is_none() {
+                let symmetric = wanted
+                    .get("symmetric")
+                    .is_some_and(|v| !matches!(v, Value::Null | Value::Bool(false)));
+                self.curve.set_symmetric_flag(symmetric);
+                return Err(key_error(key));
             }
-            self.curve
-                .fill(parsed.is_symmetric(), parsed.points, parsed.knots, fits)
-                .map_err(slot_error)?;
+            self.curve.kind
+        };
+        let filled = fill(kind, wanted);
+        if let Some(error) = filled.error {
+            // A raise in `fit` leaves the points as given in the curve that is in place; a
+            // new curve object is not put in.
+            if !replace {
+                self.curve = filled.curve;
+            }
+            return Err(error);
+        }
+        self.curve = filled.curve;
+        if replace {
+            self.generation += 1;
         }
         self.snap = Some(self.snapshot());
         Ok(())

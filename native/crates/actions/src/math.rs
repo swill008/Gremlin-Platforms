@@ -341,7 +341,8 @@ impl CubicBezierSpline {
         Ok(spline)
     }
 
-    /// The lookup now held (each segment's `(x, y)` points), for a state that sends it.
+    /// The lookup now held: per segment, its 101 `(x, y)` points (Python `_lookup` without
+    /// the `t`).
     pub fn lookup(&self) -> &[Vec<(f64, f64)>] {
         &self.lookup
     }

@@ -30,3 +30,7 @@ class MouseError(GremlinError):
 
 class MissingImplementationError(GremlinError):
     """Raised when a method is not implemented."""
+
+
+class PluginError(GremlinError):
+    """Raised when a script variable is declared wrongly."""

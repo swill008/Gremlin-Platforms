@@ -67,6 +67,11 @@ source = source.replace(
 shared: dict = {"__name__": "usages_gen"}
 exec(compile(source, str(USAGES), "exec"), shared)  # noqa: S102
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.profile  # noqa: E402
 from gremlin import shared_state  # noqa: E402
 from gremlin.ui import rust_install  # noqa: E402

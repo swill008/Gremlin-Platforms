@@ -24,6 +24,8 @@ from __future__ import annotations
 import functools
 import os
 import re
+import shutil
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -89,11 +91,51 @@ def _scan_files() -> Iterator[Path]:
                     yield path
 
 
+def _markers_by_git() -> tuple[tuple[Path, int, str], ...] | None:
+    """The same markers from one `git grep` (tracked files and new ones, not
+    ignored). None when git can't answer, and the files are read instead.
+
+    Why (2026-12-12): reading 36 MB of source file by file kept the main thread
+    in `open()` on the same line, which the stall watch reads as "not moving"; on
+    a cold file cache under load that stalled the test after 10 s, and the
+    second run (warm cache) passed. A wait on a subprocess is not a stall."""
+    if shutil.which("git") is None or not (_ROOT / ".git").exists():
+        return None
+    try:
+        done = subprocess.run(
+            ["git", "grep", "-F", "-I", "-n", "--untracked", "-e", "TEMP (TMP-",
+             "--", *_SCAN],
+            cwd=_ROOT, capture_output=True, timeout=300, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if done.returncode not in (0, 1):
+        return None
+    found = []
+    for raw in done.stdout.decode("utf-8", errors="replace").splitlines():
+        name, _, rest = raw.partition(":")
+        number, _, line = rest.partition(":")
+        path = _ROOT / name
+        parts = set(name.split("/"))
+        if (
+            path.suffix in _SUFFIXES
+            and not parts & _SKIP_DIRS
+            and path.resolve() != _THIS
+            and number.isdigit()
+            and _ANY.search(line)
+        ):
+            found.append((path, int(number), line.rstrip("\r")))
+    return tuple(found)
+
+
 @functools.cache
 def _markers() -> tuple[tuple[Path, int, str], ...]:
     """Every TEMP marker line. Cached: the three tests share one scan of about
-    36 MB of source; it is read as bytes and decoded only where a marker is,
-    which keeps it from outrunning the test runner's stall watch under load."""
+    36 MB of source (git's, or the files read as bytes and decoded only where a
+    marker is)."""
+    by_git = _markers_by_git()
+    if by_git is not None:
+        return by_git
     found = []
     for path in _scan_files():
         try:

@@ -255,6 +255,11 @@ def run() -> list[dict[str, Any]]:
 
 def main() -> None:
     sys.path.insert(0, str(Path.cwd() if "--old" in sys.argv else ROOT))
+
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
     cases = run()
     text = json.dumps(cases, indent=1, ensure_ascii=False) + "\n"
     if "--check" in sys.argv:

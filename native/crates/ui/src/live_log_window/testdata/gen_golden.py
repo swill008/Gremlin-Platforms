@@ -32,6 +32,11 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6 import QtGui  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import gremlin.activity_log  # noqa: E402,F401
 import gremlin.config  # noqa: E402
 import gremlin.input_monitor as im  # noqa: E402

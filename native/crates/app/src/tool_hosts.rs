@@ -17,7 +17,7 @@
 )]
 
 mod drivers_tool;
-mod hidhide_tool;
+pub(crate) mod hidhide_tool;
 mod placement;
 mod reset;
 mod update_tool;
