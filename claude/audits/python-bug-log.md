@@ -92,6 +92,15 @@ Not every hunk applies without a hand edit: line numbers drift, and files that t
 - **Fix:** use `e.value` for the log line, the notification and the return value. Test: delete a mode, add one of the same name, call `undoDelete()`, assert the result does not start with a quote.
 - **Spec:** none (not traced to a spec statement)
 
+## PY-ERROR-TEXT-QUOTES: every on-screen error text built with `str(GremlinError)` is wrapped in quote marks
+
+- **Status:** logged only (lead, 2026-12-13, from PARITY's error.py parity test); not fixed in Python. User decision 2026-12-13 (option a): Rust shows the plain text on purpose. Widens PY-UNDO-MODE-QUOTES to every caller.
+- **Affects:** main Python repo: `GremlinError.__str__` at `gremlin/error.py` line 39-40 returns `repr(self.value)`. Callers that show it: `gremlin/ui/control_layout.py` line 1105 (Rename Group notification), `gremlin/ui/profile.py` line 1083 (Undo Delete Mode), `gremlin/ui/osc_device_model.py` lines 322, 390 and 481 (OSC add and TouchOSC refused texts); log lines built with f"{e}" too.
+- **Symptom / how to trigger:** rename a control group to a name already used: the notification reads 'A group ...' with quote marks.
+- **Cause:** `__str__` uses `repr`.
+- **Fix:** `__str__` returns `self.value` (one change at the owner, covers every caller). Test: `str(GremlinError("plain")) == "plain"`.
+- **Spec:** none (not traced to a spec statement)
+
 ## HISTORY-HOST-LIBRARY-TEXT-CRASH: A damaged saved list makes the History window fail in `history_text`
 
 - **Status:** logged only (found by the History host agent, 2026-12-12; fu21-histhost); not fixed in Python (decision 13). Text from the lead's report; Rust differs on purpose
