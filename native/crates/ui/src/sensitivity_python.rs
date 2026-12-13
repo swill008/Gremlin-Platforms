@@ -6,7 +6,7 @@
 //! from `python.rs`, which holds the other screens' blocks. The model's own calls into
 //! Python hold no Rust borrow (the backend is cloned out of its lock first).
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use pyo3::prelude::*;
 use pyo3::IntoPyObjectExt;
@@ -14,24 +14,7 @@ use serde_json::Value;
 
 use crate::action_editor_host::PyError;
 use crate::python::{json_of_py, py_of_json, with_gil};
-
-/// The Python side of the window: one function by name for a model's `handle`; JSON-like
-/// values in and out (NaN and infinities as the texts "nan", "inf", "-inf").
-pub trait SensitivityBackend: Send + Sync {
-    fn call(&self, handle: u64, name: &str, args: Vec<Value>) -> Result<Value, PyError>;
-}
-
-static BACKEND: Mutex<Option<Arc<dyn SensitivityBackend>>> = Mutex::new(None);
-
-/// Installs the backend (replaces an earlier one).
-pub fn install(backend: Arc<dyn SensitivityBackend>) {
-    *BACKEND.lock().unwrap_or_else(|e| e.into_inner()) = Some(backend);
-}
-
-/// The installed backend; the lock is released before the caller uses it.
-pub fn backend() -> Option<Arc<dyn SensitivityBackend>> {
-    BACKEND.lock().unwrap_or_else(|e| e.into_inner()).clone()
-}
+use crate::sensitivity_backend::{install, SensitivityBackend};
 
 struct PySensitivityBackend {
     backend: Py<PyAny>,
