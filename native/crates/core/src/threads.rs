@@ -360,6 +360,9 @@ pub fn shutdown(timeout: Duration) -> Vec<String> {
 }
 
 #[cfg(test)]
+mod parity_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::path::Path;

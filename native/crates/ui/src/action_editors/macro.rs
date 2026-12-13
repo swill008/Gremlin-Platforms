@@ -1990,4 +1990,7 @@ fn osc_type(s: &Step, rows: &[OscRow]) -> It {
 }
 
 #[cfg(test)]
+mod parity_tests;
+
+#[cfg(test)]
 mod tests;

@@ -371,4 +371,7 @@ pub(crate) fn backend(
 }
 
 #[cfg(test)]
+mod parity_tests;
+
+#[cfg(test)]
 mod tests;
