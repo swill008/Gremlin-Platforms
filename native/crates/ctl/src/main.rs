@@ -22,7 +22,13 @@ fn main() {
     let stderr = std::io::stderr();
     let mut out = stdout.lock();
     let mut err = stderr.lock();
-    let code = main_with_interrupt(&argv, &mut out, &mut err, &default_opener, ctrl_c_pressed);
+    let code = main_with_interrupt(
+        &argv,
+        &mut out,
+        &mut err,
+        &|| default_opener(ctrl_c_pressed),
+        ctrl_c_pressed,
+    );
     let _ = out.flush();
     let _ = err.flush();
     std::process::exit(code);
