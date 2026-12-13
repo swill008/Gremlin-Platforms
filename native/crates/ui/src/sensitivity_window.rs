@@ -90,9 +90,64 @@ pub const NORMAL_COLOR: &str = "#3e65ff";
 pub const PRECISION_COLOR: &str = "#ff7f0e";
 
 pub const RUNNING: &str = "Profile running: stop it to edit";
-pub const NO_BUTTON: &str = "Press\u{2026} to set the precision button.";
-pub const PANE_OPEN: &str = "Close the action editor on this axis first.";
-pub const NO_AXIS: &str = "This axis is not found.";
+/// The three reasons below name an axis: the window puts "<axis name>: " in front
+/// (`axis_problem`; 05 S155, D-SENS-CLEANUP 2a). `RUNNING` is about the profile, not an axis.
+pub const NO_BUTTON: &str = "bind a precision button to save.";
+pub const PANE_OPEN: &str = "close its action editor first.";
+pub const NO_AXIS: &str = "not found.";
+
+/// The whole sentence for the user: "<axis name>: <reason>"; `RUNNING` and "" stay as they are.
+pub fn axis_problem(name: &str, reason: &str) -> String {
+    if reason.is_empty() || reason == RUNNING {
+        reason.to_owned()
+    } else {
+        format!("{name}: {reason}")
+    }
+}
+
+/// An axis's name from the axis list's rows (`{key, name, has}`); its key when the list does
+/// not hold it.
+pub fn axis_name(axes: &[serde_json::Value], key: &str) -> String {
+    let field = |row: &serde_json::Value, f: &str| {
+        row.get(f)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    axes.iter()
+        .find(|row| field(row, "key") == key)
+        .map(|row| field(row, "name"))
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| key.to_owned())
+}
+
+/// Why Save is off for the whole window, as the sentence ("" when it can run): the shown axis's
+/// reason (`shown_reason`, from `Rules::problem_live`) comes first, then the kept axes
+/// (`kept`) in the axis list's order that have Precision on and no button (05 S155, S156;
+/// D-SENS-CLEANUP 2a). A Run going is about the profile, so it has no axis name.
+pub fn save_problem_text(
+    axes: &[serde_json::Value],
+    shown: &str,
+    shown_reason: &str,
+    kept: &std::collections::BTreeMap<String, Parked>,
+) -> String {
+    if shown_reason == RUNNING {
+        return RUNNING.to_owned();
+    }
+    if !shown_reason.is_empty() {
+        return axis_problem(&axis_name(axes, shown), shown_reason);
+    }
+    let listed = axes
+        .iter()
+        .filter_map(|row| row.get("key").and_then(serde_json::Value::as_str));
+    let rest = kept.keys().map(String::as_str);
+    for key in listed.chain(rest) {
+        if kept.get(key).is_some_and(Parked::lacks_button) {
+            return axis_problem(&axis_name(axes, key), NO_BUTTON);
+        }
+    }
+    String::new()
+}
 
 /// Normal or Precision.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -377,6 +432,14 @@ pub struct Parked {
     undo: Vec<Snapshot>,
     redo: Vec<Snapshot>,
     base: Option<Snapshot>,
+}
+
+impl Parked {
+    /// This kept axis would not save: Precision is on and no button is set (the check
+    /// `Rules::problem` makes on the shown axis, run on the kept edits).
+    pub fn lacks_button(&self) -> bool {
+        self.now.precision_on && self.now.button.is_none()
+    }
 }
 
 /// The axis list's rows (`{key, name, has}`) with `edited` added: true on the shown axis

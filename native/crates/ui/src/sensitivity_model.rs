@@ -775,6 +775,13 @@ impl qobject::SensitivityWindowModel {
         )
     }
 
+    /// Why Save is off, as the whole sentence ("" when it can run): covers every edited axis
+    /// (D-SENS-CLEANUP 2a; `win::save_problem_text`).
+    fn problem_text(&self) -> String {
+        let state = self.rust();
+        win::save_problem_text(&state.axes, &state.key, self.problem(), &state.parked)
+    }
+
     fn end_capture(mut self: Pin<&mut Self>, taken: bool) {
         if !self.rust().capturing {
             return;
@@ -1190,11 +1197,11 @@ impl qobject::SensitivityWindowModel {
     }
 
     fn get_can_save(&self) -> bool {
-        self.problem().is_empty()
+        self.problem_text().is_empty()
     }
 
     fn get_save_problem(&self) -> QString {
-        text(self.problem())
+        text(&self.problem_text())
     }
 
     fn get_capturing(&self) -> bool {
@@ -1452,11 +1459,23 @@ impl qobject::SensitivityWindowModel {
 
     /// Writes every axis with unsaved edits, one Undo step each (S156; D-05-KEPT-EDITS, 3a):
     /// the kept axes in the list's order, each shown and written as it was left, then the
-    /// shown one. An axis that can't be written stays shown with its edits, and the axes
-    /// not reached yet keep theirs.
+    /// shown one. Every edited axis is checked first (`problem_text`): with a problem on any,
+    /// nothing is written. An axis whose write then fails stays shown with its edits, and the
+    /// axes not reached yet keep theirs.
     fn save(mut self: Pin<&mut Self>) -> bool {
         if self.rust().parked.is_empty() {
             return self.save_shown(true);
+        }
+        // Every edited axis is checked before any is written: one with a problem, nothing is.
+        self.as_mut().do_refresh();
+        if self.rust().layout == 0 {
+            return false;
+        }
+        let problem = self.problem_text();
+        if !problem.is_empty() {
+            log::info!("Sensitivity: not saved: {problem}");
+            self.saved(false);
+            return false;
         }
         let shown = self.rust().key.clone();
         self.as_mut().park_shown();
@@ -1493,7 +1512,7 @@ impl qobject::SensitivityWindowModel {
         if self.rust().layout == 0 {
             return false;
         }
-        let problem = self.problem();
+        let problem = self.problem_text();
         if !problem.is_empty() {
             log::info!("Sensitivity: not saved: {problem}");
             self.saved(false);
