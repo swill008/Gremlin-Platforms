@@ -23,7 +23,7 @@ use gremlin_ui::update::UpdateBackend;
 use gremlin_ui::window_placement::PlacementBackend;
 
 use super::drivers_tool::{NoLaunch, NoRestart};
-use super::hidhide_tool::{AppDillDevices, AppShell, AppTesterPort, NoPhotos};
+use super::hidhide_tool::{AppDillDevices, AppModulePhotos, AppShell, AppTesterPort};
 use super::placement::AppPlacement;
 use super::reset::{AppProfileDevices, RefusedRunner};
 use super::update_tool::{no_feed, NoNetUpdate};
@@ -80,6 +80,7 @@ fn env_in(dir: &Path, test_mode: bool, sticks: Vec<DeviceInfo>) -> ToolEnv {
         version: "1.2.3".to_owned(),
         exe_dir: dir.to_path_buf(),
         tester,
+        hardware: None,
     }
 }
 
@@ -273,7 +274,7 @@ fn the_shell_in_test_mode_only_notes_what_it_was_asked() {
 }
 
 #[test]
-fn the_tester_port_is_the_shared_link_and_there_is_no_module_photo() {
+fn the_tester_port_is_the_shared_link() {
     let dir = Folder::new("tester-port");
     let env = env_in(&dir.0, true, Vec::new());
     let port = AppTesterPort(env.tester.link.clone());
@@ -283,8 +284,26 @@ fn the_tester_port_is_the_shared_link_and_there_is_no_module_photo() {
     assert_eq!(port.last_hidhide_change(), Ok(None));
     env.tester.link.hidhide_changed("test");
     assert!(port.last_hidhide_change().unwrap().is_some());
-    NoPhotos.begin();
-    assert_eq!(NoPhotos.photo("Stick"), "");
+}
+
+/// `rust_install._module_photo`: the host's picture for the name; a "vJoy N" module without one
+/// takes the generic "vJoy" picture; an empty name or no host is "". The old stand-in answered ""
+/// for every module.
+#[test]
+fn module_photos_follow_the_host_and_fall_back_to_the_vjoy_picture() {
+    let photos = AppModulePhotos::over(Arc::new(|name: &str| match name {
+        "Stick" => "file:///modules/Stick/device-photo.png?t=1".to_owned(),
+        "vJoy" => "file:///modules/vJoy/device-photo.png?t=2".to_owned(),
+        _ => String::new(),
+    }));
+    photos.begin();
+    assert_eq!(photos.photo("Stick"), "file:///modules/Stick/device-photo.png?t=1");
+    assert_eq!(photos.photo("vJoy 3"), "file:///modules/vJoy/device-photo.png?t=2");
+    assert_eq!(photos.photo("VJOY 1"), "file:///modules/vJoy/device-photo.png?t=2");
+    assert_eq!(photos.photo("Other"), "");
+    assert_eq!(photos.photo(""), "");
+    // No host: nothing, as `hardware_profile()` failing.
+    assert_eq!(AppModulePhotos::new(None).photo("Stick"), "");
 }
 
 /// Test mode: the window's backend answers over the fake driver and the real settings; the

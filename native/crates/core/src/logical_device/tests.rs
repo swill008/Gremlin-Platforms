@@ -576,6 +576,23 @@ fn the_contract_calls_name_controls_by_label() {
     take_logs();
 }
 
+/// R20: `LogicalDevice.changed()` calls `note_edit()`, Python's one global edit count, so a
+/// Logical Device edit moves the open profile's count (the title's "*" and the recovery tick);
+/// an edit that changes no row does not.
+#[test]
+fn a_logical_device_edit_moves_the_open_profiles_edit_count() {
+    use crate::profile_model::OutsideEdits;
+    let fx = Fixture::new();
+    let before = OutsideEdits::program().count();
+    fx.owner.edit(|rows| {
+        rows.create(InputType::JoystickButton, None, None, "", "", None)
+            .unwrap();
+    });
+    // Other tests share the program's count: at least this edit's one.
+    assert!(OutsideEdits::program().count() > before);
+    take_logs();
+}
+
 // -- races ---------------------------------------------------------------------------------
 
 /// The Run's threads write values and read the device while the page edits the rows: every

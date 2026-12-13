@@ -195,7 +195,7 @@ is "wire the real owner" (see `rust-port-j3-assembly.md`), not "delete a file".
 | TMP-83 | `app/src/main_window.rs` | The main window's ports that answer loudly (`NoRun`, ...). |
 | TMP-90, 92 | `app/src/search_health.rs` | The minimal open profile and `NoListen`. **FLAG 3.** |
 | TMP-93 | `app/src/diag_source.rs` | `no_window_state`. |
-| TMP-94, 95 | `app/src/tool_hosts/hidhide_tool.rs`, `tool_hosts/reset.rs` | `NoTesterLink`, `NoPhotos`, the tester's `expected.json` answers. |
+| TMP-94, 95 | `app/src/tool_hosts/hidhide_tool.rs`, `tool_hosts/reset.rs` | `NoTesterLink`, the tester's (`NoPhotos` was removed 2026-12-13, TMP-95), `expected.json` answers. |
 | TMP-140 | `app/src/test_mode/screens.rs` | `Engine::logical_controls` reads the file. |
 | TMP-310, 311, 312, 314 | `app/src/library_wiring.rs` | `ProgramWorld` / `ProgramWires` Logical Device and OSC halves, `set_alias`, `forget`, `split_ratio`, `move_folder`, `autosave`, the `library_owners` allow. |
 

@@ -298,6 +298,15 @@ impl DeviceDriver for EngineDevices {
             .map(|engine| engine.sources.devices().iter().map(device_info).collect())
             .unwrap_or_default()
     }
+
+    /// `dill.DILL.get_device_name(guid)`: the joystick driver answers, so a device that is not
+    /// plugged in is named too (R19; "" when the driver can't tell).
+    fn device_name(&self, guid: &str) -> String {
+        self.0
+            .upgrade()
+            .map(|engine| engine.source.device_name(guid))
+            .unwrap_or_default()
+    }
 }
 
 /// vJoy's set-up for the vJoy checks: the driver's ids, layouts and hat check (the fakes:

@@ -17,6 +17,7 @@ use gremlin_ui::backends::hidhide::{
     DillDevices, HidHideParts, ModulePhotos, PlacementSplits, RustHidHideBackend, Shell,
     TesterFile, TesterLink,
 };
+use gremlin_ui::backends::hardware_host::RustHardwareHost;
 use gremlin_ui::hidhide_window::DillDevice;
 use gremlin_ui::window_placement::BackendStore;
 
@@ -69,13 +70,49 @@ fn result_hook() -> &'static Arc<dyn Fn() + Send + Sync> {
     HOOK.get_or_init(|| Arc::new(gremlin_ui::hidhide_model::result_changed))
 }
 
-/// No module picture: the module store's photo owner is not in the program yet.
-// TEMP (TMP-95): removed at MAIN-HOSTS (the module store's map owner: HardwareRules over RustMapStore)
-pub(crate) struct NoPhotos;
+/// The HidHide rows' module pictures (`rust_install._module_photo`): the picture the Device
+/// Mapping Editor's host gives the module's name, and for a "vJoy N" module without its own the
+/// generic "vJoy" one. "" when the program has no host.
+pub(crate) struct AppModulePhotos {
+    /// `HardwareProfile.profilePhotoUrl(name)`; `None` while the program has no host
+    /// (`hardware_profile()` failing).
+    url: Option<Arc<dyn Fn(&str) -> String + Send + Sync>>,
+}
 
-impl ModulePhotos for NoPhotos {
+impl AppModulePhotos {
+    pub(crate) fn new(hardware: Option<Arc<RustHardwareHost>>) -> Self {
+        Self {
+            url: hardware.map(|host| {
+                Arc::new(move |name: &str| crate::modules_world::device_photo(&host, name, ""))
+                    as Arc<dyn Fn(&str) -> String + Send + Sync>
+            }),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn over(url: Arc<dyn Fn(&str) -> String + Send + Sync>) -> Self {
+        Self { url: Some(url) }
+    }
+}
+
+impl ModulePhotos for AppModulePhotos {
+    /// The host is the program's one; nothing is fetched per pass.
     fn begin(&self) {}
-    fn photo(&self, _module: &str) -> String {
+
+    fn photo(&self, module: &str) -> String {
+        let Some(url) = &self.url else {
+            return String::new();
+        };
+        if module.is_empty() {
+            return String::new();
+        }
+        let own = url(module);
+        if !own.is_empty() {
+            return own;
+        }
+        if module.to_lowercase().starts_with("vjoy") {
+            return url("vJoy");
+        }
         String::new()
     }
 }
@@ -183,7 +220,7 @@ pub(crate) fn build(env: &ToolEnv) -> Arc<RustHidHideBackend> {
         devices: Arc::new(AppDillDevices {
             joysticks: Arc::clone(&env.joysticks),
         }),
-        photos: Arc::new(NoPhotos),
+        photos: Arc::new(AppModulePhotos::new(env.hardware.clone())),
         splits: Arc::new(PlacementSplits(placement)),
         shell: Arc::new(AppShell::new(env.test_mode)),
         local_file: Arc::new(gremlin_ui::backends::hidhide::qt_local_file),

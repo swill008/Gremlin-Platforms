@@ -241,6 +241,28 @@ pub(crate) fn dll_path(exe_dir: &Path, root: &Path, folder: &str, name: &str) ->
 mod tests {
     use super::*;
 
+    /// R19: the program's device list asks the joystick driver for a device's own name
+    /// (`DILL.get_device_name`); the engine's adapter used to answer "" for every guid, so a
+    /// device missing from the list was named only from the open profile.
+    #[test]
+    fn the_engines_device_driver_names_a_device_as_the_joystick_driver_does() {
+        let dir = std::env::temp_dir().join(format!("j3-devname-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let engine = crate::test_mode::Engine::new(&dir).unwrap();
+        let driver = engine.device_driver();
+        let listed = driver.devices();
+        let stick = listed
+            .iter()
+            .find(|d| !d.is_virtual() && !d.name.is_empty())
+            .expect("the fake driver lists a stick");
+        assert_eq!(driver.device_name(&stick.guid), stick.name);
+        // Any spelling of the id, as `DILL.get_device_name` reads it.
+        assert_eq!(driver.device_name(&stick.guid.to_lowercase()), stick.name);
+        assert_eq!(driver.device_name("not an id"), "");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn the_fakes_never_go_live() {
         // No SendInput, no hook, no real host or OSC port: only `Drivers::real` sets `live`.

@@ -489,6 +489,8 @@ impl AppProgram {
         )> = None;
         // The Sensitivity window's names of a stick's inputs (TMP-550).
         let mut sensitivity_names: Option<Arc<crate::device_names::AppInputNames>> = None;
+        // The Device Mapping Editor's host, for the HidHide rows' module pictures too.
+        let mut hardware_host: Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>> = None;
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
         if let (Some(profile), Some(folders), Some(history)) =
@@ -559,6 +561,7 @@ impl AppProgram {
                 );
                 match hardware {
                     Some(hardware) => {
+                        hardware_host = Some(Arc::clone(&hardware));
                         if !crate::program_screens::install_modules(
                             runtime,
                             config,
@@ -616,7 +619,7 @@ impl AppProgram {
         }
         // WIRE-4: Reset Devices + Drivers + HidHide + Update
         if let Some(tester) = tester {
-            self.install_device_tools(runtime, config, profile.clone(), tester);
+            self.install_device_tools(runtime, config, profile.clone(), tester, hardware_host);
         }
         // The Update window's model, after What's New (it records the running version).
         if !crate::program_screens::install_updater_model(engine_address) {
@@ -759,6 +762,7 @@ impl AppProgram {
         config: &Arc<Config>,
         profile: Option<Arc<crate::profile_host::ProfileHost>>,
         tester: crate::tester_wiring::TesterWiring,
+        hardware: Option<Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>>,
     ) {
         let devices = runtime.devices().cloned();
         let env = crate::tool_hosts::ToolEnv {
@@ -778,6 +782,7 @@ impl AppProgram {
             version: self.version.clone(),
             exe_dir: self.exe.parent().map(Path::to_path_buf).unwrap_or_default(),
             tester,
+            hardware,
         };
         let profile = profile.map(|p| p as Arc<dyn crate::tool_hosts::OpenProfile>);
         match crate::tool_hosts::ToolBackends::build(&env, profile) {
