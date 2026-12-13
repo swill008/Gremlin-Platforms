@@ -285,3 +285,86 @@ impl crate::listener_host::Program for NoProgram {
         false
     }
 }
+
+// RUST-LISTEN-MOUSE end to end: a mouse click the hook queues travels through the host's
+// drain, the program bus and `ProgramSource` to a real input listener, as Python's
+// `_mouse_event_cb` feeds `InputListenerModel`: a button press or a wheel step is heard when
+// the listener wants "mouse"; a listener that does not want it hears nothing and never takes
+// the hook; an unknown button is dropped.
+fn listener_over_the_bus(
+    types: &[&str],
+) -> (
+    Arc<gremlin_ui::input_listener::relay::InputListener>,
+    Arc<HookHost>,
+    FakeHooks,
+    Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>>,
+) {
+    use gremlin_core::clock::VirtualClock;
+    let bus = crate::program_bus::ProgramBus::new();
+    let fake = FakeHooks::default();
+    let host = HookHost::new(
+        Box::new(fake.clone()),
+        Arc::clone(&bus) as Arc<dyn MouseFeed>,
+        false,
+        Arc::new(|| {}),
+    );
+    let source = crate::listener_host::ProgramSource::new(
+        bus,
+        Arc::new(NoHighlight),
+        Arc::new(NoProgram),
+    )
+    .with_hooks(Arc::clone(&host));
+    let done: Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>> = Arc::default();
+    let sink = Arc::clone(&done);
+    let clock = VirtualClock::new(
+        std::time::SystemTime::UNIX_EPOCH,
+        std::time::Duration::from_secs(10),
+    );
+    let listener = gremlin_ui::input_listener::relay::InputListener::new(
+        Arc::new(source),
+        Arc::new(clock),
+        Arc::new(move |inputs| lock(&sink).push(inputs)),
+    );
+    let names: Vec<String> = types.iter().map(|t| (*t).to_owned()).collect();
+    listener.set_event_types(&names).expect("types");
+    listener.set_multiple_inputs(false);
+    (listener, host, fake, done)
+}
+
+#[test]
+fn a_mouse_button_reaches_a_listener_that_wants_the_mouse() {
+    let (listener, host, fake, done) = listener_over_the_bus(&["mouse"]);
+    listener.set_enabled(true);
+    assert_eq!(fake.calls(), ["mouse_acquire"], "the listener takes the hook");
+    assert!(fake.click(click(None, true)));
+    assert!(fake.click(click(Some(MouseButton::Middle), true)));
+    assert_eq!(host.drain_mouse(), 1, "the unknown button is dropped");
+    let done = lock(&done).clone();
+    assert_eq!(done.len(), 1, "one input ends a single-input listen");
+    assert_eq!(done[0][0].event_type, "mouse");
+    assert_eq!(done[0][0].identifier, vec![3]);
+    assert!(!host.mouse_running(), "listening ended: the hook is given back");
+}
+
+#[test]
+fn a_mouse_wheel_step_reaches_a_listener_that_wants_the_mouse() {
+    let (listener, host, fake, done) = listener_over_the_bus(&["mouse"]);
+    listener.set_enabled(true);
+    assert!(fake.click(click(Some(MouseButton::WheelUp), false)));
+    assert_eq!(host.drain_mouse(), 1);
+    let done = lock(&done).clone();
+    assert_eq!(done.len(), 1, "a wheel step is a single input");
+    assert_eq!(done[0][0].identifier, vec![MouseButton::WheelUp as i64]);
+}
+
+// Search's Listen listens to axis, button, hat and key only (Python `listen_start`): it never
+// takes the mouse hook and a click is not heard.
+#[test]
+fn a_listener_that_does_not_want_the_mouse_never_hears_it_nor_takes_the_hook() {
+    let (listener, host, fake, done) = listener_over_the_bus(&["axis", "button", "hat", "key"]);
+    listener.set_enabled(true);
+    assert!(fake.calls().is_empty(), "no mouse hook taken");
+    assert!(!host.mouse_running());
+    assert_eq!(host.drain_mouse(), 0);
+    assert!(lock(&done).is_empty());
+}
