@@ -71,6 +71,11 @@ rust::String desktop_location();
 // `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
 rust::String pictures_location();
 
+// Red debug mode (gremlin/ui/debug_mode.py install): DebugFrame.qml (`qml_file`) is added to
+// every QQuickWindow now, when a window gets focus and every 1500 ms. False without a GUI
+// application or when it is installed already.
+bool debug_frame_install(rust::Str qml_file);
+
 // `QGuiApplication::clipboard().dataChanged` calls `sink` (a `void (*)()`, given as `usize`),
 // on the Qt thread; false without a GUI application. Connects each time it is called: call it
 // once.

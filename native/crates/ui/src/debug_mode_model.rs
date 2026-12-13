@@ -11,9 +11,9 @@
 //! (`src/live_log.cpp`), so a notice on the Qt thread reaches them at once and one from
 //! another thread is queued to it, as Python's `_Signals` connections did.
 //!
-//! Stays Python's: adding `DebugFrame.qml` to every window (`debug_mode._Installer`, its
-//! 1500 ms scan and `hidden_frames`): it makes a QML component per engine and parents it to
-//! each window's content item.
+//! Not here: adding `DebugFrame.qml` to every window (`debug_mode._Installer`, its 1500 ms scan)
+//! and `hidden_frames` are `ui_shim/src/debug_frame.cpp` and `include/gremlin_debug_frame.h`
+//! (installed by `app/src/shell/program.rs`).
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.

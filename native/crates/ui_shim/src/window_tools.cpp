@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The control API's window tools, Qt half (see include/gremlin_window_tools_shim.h).
 #include "gremlin_window_tools_shim.h"
+#include "gremlin_debug_frame.h"
 #include "gremlin_ui_shim/src/window_tools_ffi.cxx.h"
 
 #include <QtCore/QCoreApplication>
@@ -693,7 +694,12 @@ rust::String grab_window(std::size_t window, rust::Str path)
     QQuickWindow* w = window_of(window);
     if (w == nullptr)
         return rust::String("null");
-    const QImage image = w->grabWindow();
+    QImage image;
+    {
+        // debug_mode.hidden_frames: the red frame is not in a screenshot.
+        gremlin_debug_frame::HiddenFrames hidden(w);
+        image = w->grabWindow();
+    }
     if (image.isNull())
         return rust::String("null");
     if (!image.save(qtext(path)))

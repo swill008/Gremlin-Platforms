@@ -45,6 +45,7 @@ use crate::runtime::{self, Runtime, Step, TestInputs};
 const MAIN_QML: &str = "qml/Main.qml";
 const FAILURE_QML: &str = "qml/MainFailure.qml";
 const STYLE_QML: &str = "qml/Style.qml";
+const DEBUG_FRAME_QML: &str = "qml/DebugFrame.qml";
 /// The test guards' session limit in seconds (test/hang_trace): the program quits by then.
 const HANG_LIMIT_ENV: &str = "GREMLIN_TEST_HANG_LIMIT";
 /// Lets the assembly keep running when Main.qml cannot load, so the control API can be
@@ -1013,6 +1014,9 @@ impl Program for AppProgram {
             if window != 0 {
                 gremlin_ui::window_trace_model::window_trace_attach(window as u64, engine as u64);
             }
+            // Red debug mode (01 S110, S125, S147): a frame on every window while debugging
+            // (`debug_mode.install`).
+            app_shim::debug_frame_install(&self.root.join(DEBUG_FRAME_QML).display().to_string());
             // The system tray for the main window (a native icon only in normal mode).
             if let (Some(live), Some(notices)) = (runtime.engine(), self.notices.as_ref()) {
                 crate::tray_wiring::make(&crate::tray_wiring::Parts {
