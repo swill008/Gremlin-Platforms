@@ -359,6 +359,8 @@ pub type TitleFn = Arc<dyn Fn(&str, &str) -> String + Send + Sync>;
 pub type WriteFn = Arc<dyn Fn(&Path, &str) -> std::io::Result<()> + Send + Sync>;
 /// Called after a change was made (see [`Config::use_on_change`]).
 pub type ChangeFn = Arc<dyn Fn() + Send + Sync>;
+/// Tells the user a notice at once (see [`Config::use_on_notice`]).
+pub type NoticeFn = Arc<dyn Fn(Notice) + Send + Sync>;
 /// Records one History entry for the settings a save changed: `(title, subject, before,
 /// after)` (see [`Config::use_recorder`]).
 pub type RecordFn = Arc<dyn Fn(&str, Json, Json, Json) + Send + Sync>;
@@ -374,6 +376,8 @@ struct Inner {
     damaged_copy: String,
     write_failure_told: bool,
     notices: Vec<Notice>,
+    /// Where a notice raised after the start goes (Python's `signal.showNotification.emit`).
+    on_notice: Option<NoticeFn>,
     trace: Option<TraceFn>,
     title: Option<TitleFn>,
     history: Option<Arc<History>>,
@@ -785,6 +789,14 @@ impl Config {
     /// settings). It runs on the changing thread with no lock held.
     pub fn use_on_change(&self, hook: Option<ChangeFn>) {
         lock(&self.inner).on_change = hook;
+    }
+
+    /// Delivers the failed-write notice at the moment it is raised (Python's
+    /// `_tell_write_failure` emitted `showNotification` there and then). Without a sink the
+    /// notice waits for [`Config::take_notices`]; the program sets the sink once the start
+    /// notices are told. It runs on the saving thread with no lock held.
+    pub fn use_on_notice(&self, sink: Option<NoticeFn>) {
+        lock(&self.inner).on_notice = sink;
     }
 
     /// Writes the file through `writer` instead of the built-in safe write.
@@ -1208,12 +1220,21 @@ fn save_file(path: &Path, shared: &Mutex<Inner>) -> Result<()> {
             tell("failed");
             log::error!(target: "system", "Settings could not be saved: {reason}");
             let mut inner = lock(shared);
+            let mut deliver = None;
             if !inner.write_failure_told {
                 inner.write_failure_told = true;
-                inner.notices.push(Notice {
+                let notice = Notice {
                     title: "Settings Not Saved".to_owned(),
                     message: format!("Settings could not be saved: {reason}"),
-                });
+                };
+                match inner.on_notice.clone() {
+                    Some(sink) => deliver = Some((sink, notice)),
+                    None => inner.notices.push(notice),
+                }
+            }
+            drop(inner);
+            if let Some((sink, notice)) = deliver {
+                sink(notice);
             }
             Err(GremlinError::Io {
                 context: format!("writing {}", path.display()),
@@ -2147,6 +2168,24 @@ mod tests {
         let notices = cfg.take_notices();
         assert_eq!(notices.len(), 1);
         assert_eq!(notices[0].title, "Settings Not Saved");
+    }
+
+    #[test]
+    fn a_failed_save_after_the_start_is_delivered_at_once_and_only_once() {
+        let dir = Dir::new();
+        let blocked = dir.0.join("blocker");
+        std::fs::write(&blocked, "x").unwrap_or_default();
+        let cfg = Config::open(blocked.join("configuration.json"), Arc::new(SystemClock));
+        let seen: Arc<Mutex<Vec<Notice>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        cfg.use_on_notice(Some(Arc::new(move |n| lock(&sink).push(n))));
+        assert!(cfg.save_now().is_err());
+        assert!(cfg.save_now().is_err());
+        let got = lock(&seen).clone();
+        assert_eq!(got.len(), 1);
+        assert_eq!(got[0].title, "Settings Not Saved");
+        // Delivered, so nothing is left waiting for the start's hand-over.
+        assert!(cfg.take_notices().is_empty());
     }
 
     #[test]

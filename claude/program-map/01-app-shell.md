@@ -815,6 +815,7 @@ Obvious untested paths
 - J2W5-FEED-OWNER (2026-12-12): `rs:core::log_feed::tests::*` 7 and `rs:core::input_monitor::tests::*` 4 (golden replays of `test_log_feed.py`'s and `test_input_monitor.py`'s modules over fakes, plus races; details on page 14) and `rs:ui::backends::live_log::tests::the_real_feed_and_monitor_owners_serve_the_backend`.
 - J2-W5 (2026-12-12): `rs:ui::backends::{diagnostics,live_log,trace,debug_mode}::tests::*` (21 tests; page 14 lists what each replays from `diagnostics_backend_expected.json`, `live_log_backend_expected.json`, `trace_backend_expected.json`, `debug_mode_expected.json`).
 - Search and Health Rust backends (J2-W1A, 2026-12-12): Rust `backends::search::tests` (13) and `backends::health::tests` (19); `test_health.py` +1 (`test_a_reset_while_the_rules_run_is_not_kept`).
+- Rust start steps (START-WIRE, 2026-12-13, HYBRID-AUDIT G2-G6; S7-S11, S26, S85, S126, S186, S194): `rs:gremlin_app::shell::start_steps::tests::*` (10; page 14): the command line (`--profile`, `--enable`, `--start-minimized`), the last profile opened at start, "Profile not found.", the Settings Reset and Folder Not Found notices, Keep tracing on after a restart, the HidHide start, and a guard that the Rust start calls each step in Python's order (the update check is the Update model's `startup`, called in `AppProgram::after_main_loaded`).
 
 ## 12. Review (user, 2026-10-06)
 
