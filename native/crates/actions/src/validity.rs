@@ -12,7 +12,7 @@
 use gremlin_core::event::InputType;
 use gremlin_core::osc;
 use gremlin_core::profile_model::{actions::property, ActionRules, CreateCtx};
-use gremlin_core::profile_xml::{parse_py_float, Element, Node};
+use gremlin_core::profile_xml::{parse_py_float, py_float, Element, Node};
 
 /// A property's value text; None when the property or its value is missing.
 pub(crate) fn value(action: &Element, name: &str) -> Option<String> {
@@ -168,8 +168,10 @@ fn list(action: &mut Element, tag: &str) {
 }
 
 fn axis_delta(ctx: &mut CreateCtx<'_>) -> Option<Element> {
-    made(ctx, "axis-delta", None, "disallowed", |a, _| {
-        add(a, "float", "threshold", "0.1");
+    made(ctx, "axis-delta", None, "disallowed", |a, c| {
+        // `Configuration().value("action", "axis-delta", "threshold")`.
+        let threshold = c.env.defaults.axis_delta_threshold.unwrap_or(0.1);
+        add(a, "float", "threshold", &py_float(threshold));
         list(a, "positive-actions");
         list(a, "negative-actions");
     })
@@ -217,10 +219,12 @@ fn description(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 }
 
 fn double_tap(ctx: &mut CreateCtx<'_>) -> Option<Element> {
-    made(ctx, "double-tap", None, "disallowed", |a, _| {
+    made(ctx, "double-tap", None, "disallowed", |a, c| {
         list(a, "single-actions");
         list(a, "double-actions");
-        add(a, "float", "threshold", "0.5");
+        // `Configuration().value("action", "double-tap", "duration")`.
+        let duration = c.env.defaults.double_tap_duration.unwrap_or(0.5);
+        add(a, "float", "threshold", &py_float(duration));
         add(a, "string", "activate-on", "exclusive");
     })
 }
@@ -455,9 +459,11 @@ fn send_osc_new(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 }
 
 fn smart_toggle(ctx: &mut CreateCtx<'_>) -> Option<Element> {
-    made(ctx, "smart-toggle", None, "disallowed", |a, _| {
+    made(ctx, "smart-toggle", None, "disallowed", |a, c| {
         list(a, "actions");
-        add(a, "float", "delay", "0.5");
+        // `Configuration().value("action", "smart-toggle", "duration")`.
+        let delay = c.env.defaults.smart_toggle_duration.unwrap_or(0.5);
+        add(a, "float", "delay", &py_float(delay));
     })
 }
 
@@ -470,10 +476,12 @@ fn split_axis(ctx: &mut CreateCtx<'_>) -> Option<Element> {
 }
 
 fn tempo(ctx: &mut CreateCtx<'_>) -> Option<Element> {
-    made(ctx, "tempo", None, "disallowed", |a, _| {
+    made(ctx, "tempo", None, "disallowed", |a, c| {
         list(a, "short-actions");
         list(a, "long-actions");
-        add(a, "float", "threshold", "0.5");
+        // `Configuration().value("action", "tempo", "duration")`.
+        let duration = c.env.defaults.tempo_duration.unwrap_or(0.5);
+        add(a, "float", "threshold", &py_float(duration));
         add(a, "string", "activate-on", "release");
     })
 }
@@ -1141,5 +1149,39 @@ mod tests {
             gremlin_core::profile_model::actions::et_tostring(model.action(&change).unwrap())
                 .contains("<value>Default</value>")
         );
+    }
+
+    /// 05 (Options > Action defaults): a new Axis Delta, Double Tap, Tempo and Smart Toggle start
+    /// from the saved defaults (Python `Configuration().value("action", <tag>, ..)`), not from
+    /// fixed numbers. The old templates ignored them.
+    #[test]
+    fn new_timed_actions_start_from_the_options_defaults() {
+        use gremlin_core::event::InputType;
+        use gremlin_core::profile_model::{ActionDefaults, CreateEnv};
+        let env = CreateEnv {
+            defaults: ActionDefaults {
+                axis_delta_threshold: Some(0.25),
+                double_tap_duration: Some(0.75),
+                tempo_duration: Some(1.5),
+                smart_toggle_duration: Some(2.0),
+            },
+            ..CreateEnv::default()
+        };
+        let rules = rules();
+        let mut n = 0u64;
+        let mut ids = move || {
+            n += 1;
+            format!("00000000-0000-4000-8000-{n:012}")
+        };
+        let mut shown = |tag: &str, kind: InputType, name: &str| {
+            let made = rules
+                .create(tag, kind, "Default", &env, &mut ids)
+                .unwrap_or_else(|| panic!("{tag} can be created"));
+            value(&made, name).unwrap_or_default()
+        };
+        assert_eq!(shown("axis-delta", InputType::JoystickAxis, "threshold"), "0.25");
+        assert_eq!(shown("double-tap", InputType::JoystickButton, "threshold"), "0.75");
+        assert_eq!(shown("tempo", InputType::JoystickButton, "threshold"), "1.5");
+        assert_eq!(shown("smart-toggle", InputType::JoystickButton, "delay"), "2.0");
     }
 }

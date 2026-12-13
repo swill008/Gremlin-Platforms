@@ -34,7 +34,7 @@ use gremlin_core::library_profiles::ProfileHistory;
 use gremlin_core::modules::{self, UUID_OSC};
 use gremlin_core::notices::{Delivery, Handler, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::owners::ConfigOwner;
-use gremlin_core::profile_model::{normalize_uuid, OscLookup, ProfileModel};
+use gremlin_core::profile_model::{normalize_uuid, ActionDefaults, OscLookup, ProfileModel};
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{ProfileRecovery, StdFs};
 use gremlin_core::search_index::{
@@ -483,8 +483,25 @@ impl ProfileEnv for ProgramProfileEnv {
         self.creation.get()?.logical_first(kind)
     }
 
+    fn ensure_logical(&self, kind: InputType) -> Option<(i64, String)> {
+        self.creation.get()?.ensure_logical(kind)
+    }
+
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
         self.creation.get()?.vjoy_first()
+    }
+
+    fn action_defaults(&self) -> ActionDefaults {
+        let float = |group: &str, name: &str| match self.config.value("action", group, name) {
+            Ok(gremlin_core::config::Value::Float(v)) => Some(v),
+            _ => None,
+        };
+        ActionDefaults {
+            axis_delta_threshold: float("axis-delta", "threshold"),
+            double_tap_duration: float("double-tap", "duration"),
+            tempo_duration: float("tempo", "duration"),
+            smart_toggle_duration: float("smart-toggle", "duration"),
+        }
     }
 }
 

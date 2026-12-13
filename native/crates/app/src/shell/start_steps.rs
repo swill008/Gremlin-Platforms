@@ -434,7 +434,39 @@ pub(crate) fn tidy_settings(
     // Python let an error here end the start (it raised inside the app's construction).
     config
         .purge_unused(version)
-        .map_err(|error| StartupError::new("The settings could not be tidied.", error.to_string()))
+        .map_err(|error| StartupError::new("The settings could not be tidied.", error.to_string()))?;
+    update_action_priorities(config);
+    Ok(())
+}
+
+/// The Add Action menu's list after a start (`update_action_priorities`, 05 S7): every action
+/// type the program has is on it (a new one shown, at the end), and a name no action type has
+/// any more is gone; the order and choice of the rest are kept. A stored list that is not a
+/// list is left alone.
+pub(crate) fn update_action_priorities(config: &Config) {
+    let key = ("action", "general", "action-priorities");
+    let stored = match config.value(key.0, key.1, key.2) {
+        Ok(Value::Json(serde_json::Value::Array(rows))) => rows,
+        Ok(_) | Err(_) => return,
+    };
+    let names = gremlin_actions::plugin_table::plugin_names();
+    let name_of = |row: &serde_json::Value| -> Option<String> {
+        row.as_array()?.first()?.as_str().map(str::to_owned)
+    };
+    let mut rows: Vec<serde_json::Value> = stored
+        .iter()
+        .filter(|row| name_of(row).is_some_and(|n| names.contains(&n)))
+        .cloned()
+        .collect();
+    for name in &names {
+        if !stored.iter().any(|row| name_of(row).as_deref() == Some(name)) {
+            rows.push(serde_json::json!([name, true]));
+        }
+    }
+    if let Err(error) = config.set(key.0, key.1, key.2, Value::Json(serde_json::Value::Array(rows)))
+    {
+        error!(target: "system", "The Add Action list could not be saved: {error}");
+    }
 }
 
 /// `trace_model.start()` (S186): with Keep tracing on, tracing and its rows come back.

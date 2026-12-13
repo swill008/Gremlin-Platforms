@@ -193,9 +193,41 @@ pub fn actions_for(behavior: InputType, vjoy_output: bool) -> Vec<(String, Strin
         .collect()
 }
 
+/// The names the Add Action menu's order starts with (`update_action_priorities`).
+pub const OFFERED_FIRST: [&str; 3] = ["Map to vJoy", "Macro", "Response Curve"];
+
+/// Every action type's shown name in the order a new install offers them
+/// (`update_action_priorities`: Map to vJoy, Macro and Response Curve first, the rest by name).
+pub fn plugin_names() -> Vec<String> {
+    let all: Vec<&str> = PLUGINS.iter().map(|(_, name, _)| *name).collect();
+    let mut rest: Vec<&str> = all
+        .iter()
+        .copied()
+        .filter(|n| !OFFERED_FIRST.contains(n))
+        .collect();
+    rest.sort_unstable();
+    OFFERED_FIRST
+        .iter()
+        .copied()
+        .filter(|n| all.contains(n))
+        .chain(rest)
+        .map(str::to_owned)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plugin_names_put_the_first_three_first_then_the_rest_by_name() {
+        let names = plugin_names();
+        assert_eq!(names.len(), PLUGINS.len());
+        assert_eq!(names[..3], OFFERED_FIRST);
+        let rest = &names[3..];
+        assert!(rest.windows(2).all(|w| w[0] <= w[1]));
+        assert_eq!(rest[0], "Axis Delta");
+    }
 
     /// `InputType.<member>.name`.
     fn member(kind: InputType) -> &'static str {

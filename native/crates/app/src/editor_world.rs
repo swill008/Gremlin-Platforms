@@ -186,6 +186,10 @@ impl EditorWorld for AppEditorWorld {
         self.src.host.create_env(behavior)
     }
 
+    fn create_env_for(&self, tag: &str, behavior: InputType) -> CreateEnv {
+        self.src.host.create_env_for(tag, behavior)
+    }
+
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef) {
         match tag {
             "merge-axis" | "dual-axis-deadzone" => start_axis_pair(model, tag, action),

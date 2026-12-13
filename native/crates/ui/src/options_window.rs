@@ -363,22 +363,11 @@ pub fn moved_among(
 }
 
 /// The order and choice a new install starts with: Map to vJoy, Macro and Response Curve
-/// first, the rest by name, every one offered.
-pub fn default_order(rows: &[(String, bool)]) -> Vec<(String, bool)> {
-    const FIRST: [&str; 3] = ["Map to vJoy", "Macro", "Response Curve"];
-    let names: Vec<&str> = rows.iter().map(|(n, _)| n.as_str()).collect();
-    let mut rest: Vec<&str> = names
-        .iter()
-        .copied()
-        .filter(|n| !FIRST.contains(n))
-        .collect();
-    rest.sort_unstable();
-    FIRST
-        .iter()
-        .copied()
-        .filter(|n| names.contains(n))
-        .chain(rest)
-        .map(|n| (n.to_string(), true))
+/// first, the rest by name, every one offered (the list `update_action_priorities` makes).
+pub fn default_order() -> Vec<(String, bool)> {
+    gremlin_actions::plugin_table::plugin_names()
+        .into_iter()
+        .map(|n| (n, true))
         .collect()
 }
 
@@ -465,24 +454,17 @@ mod tests {
         assert!(moved_among(&rows, &[0, 2], 2, -1).is_none(), "already last");
     }
 
+    /// Reset to Default is the program's own plugin list, whatever the stored list was
+    /// (even a stored empty one): the first three, then the rest by name, all offered.
     #[test]
-    fn defaults_put_three_first_and_offer_every_action() {
-        let rows = pairs(&[
-            ("Zeta", false),
-            ("Macro", false),
-            ("Alpha", true),
-            ("Response Curve", true),
-            ("Map to vJoy", false),
-        ]);
-        let out = default_order(&rows);
+    fn defaults_are_every_plugin_with_three_first_and_all_offered() {
+        let out = default_order();
         assert_eq!(
-            names(&out),
-            ["Map to vJoy", "Macro", "Response Curve", "Alpha", "Zeta"]
+            names(&out)[..4],
+            ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]
         );
+        assert_eq!(out.len(), gremlin_actions::plugin_table::PLUGINS.len());
         assert!(out.iter().all(|(_, shown)| *shown));
-        // A first-three name that is not installed is not invented.
-        let out = default_order(&pairs(&[("Beta", true), ("Macro", true)]));
-        assert_eq!(names(&out), ["Macro", "Beta"]);
     }
 
     #[test]

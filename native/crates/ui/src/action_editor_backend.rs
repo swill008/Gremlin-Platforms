@@ -84,6 +84,11 @@ pub trait EditorWorld: Send + Sync {
     fn qml_file(&self, relative: &str) -> String;
     /// What a new action of this input type reads from the program (`Library.create`).
     fn create_env(&self, behavior: InputType) -> CreateEnv;
+    /// [`EditorWorld::create_env`] for a new action of type `tag`: a Map to Logical Device
+    /// first makes the Logical Device's control of its type when it has none.
+    fn create_env_for(&self, _tag: &str, behavior: InputType) -> CreateEnv {
+        self.create_env(behavior)
+    }
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
@@ -682,7 +687,7 @@ impl RustEditorBackend {
         let behavior = self.behavior_of(r)?;
         let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
         let tag = tag_of_name(name).ok_or_else(|| key_error(name))?;
-        let env = self.world.create_env(kind);
+        let env = self.world.create_env_for(tag, kind);
         let made =
             self.with_profile(|m| Ok(m.create_action(tag, kind, Some(&r.at.item), true, &env)))?;
         r.pending = made.clone();
