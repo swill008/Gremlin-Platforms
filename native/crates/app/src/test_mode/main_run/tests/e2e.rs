@@ -96,6 +96,7 @@ impl Rig {
             waits: Arc::clone(&waits),
             clock: Arc::new(clock),
             notices,
+            significance: Arc::default(),
         });
         Self {
             engine,
