@@ -115,7 +115,7 @@ function topics() {
                 + "<li>It also counts Map to vJoy actions inside other actions, such as Condition, Chain and Tempo.</li>"
                 + "<li>A vJoy device read back as an input (set in Options) can't be sent to. The result says \"vJoy <i>N</i> is used as an input\".</li>"
                 + "<li>An input module left without an output is named in the result. Tick more outputs, or turn on <b>Combine onto selected outputs</b>.</li>"
-                + "<li>While the profile runs, the changes take effect the next time it starts.</li>"
+                + "<li>While the profile runs, you can't create actions with it. Stop the profile first.</li>"
                 + "<li><b>Esc</b> doesn't close the window, so a stick that sends Esc can't close it by accident.</li>"
                 + "</ul>",
             related: ["getting-started-first-setup", "home-devices-vjoy-output", "modes-mode-box"]
@@ -559,7 +559,7 @@ function topics() {
                 + "</ul></li>"
                 + "<li>The whole profile is kept for the newest 20 saves of each profile.</li>"
                 + "<li>A damaged line in a history file is skipped. Every other change still shows.</li>"
-                + "<li>While the profile runs, a restore takes effect the next time it starts.</li>"
+                + "<li>While the profile runs, a restore that would change the profile does nothing. Stop the profile first.</li>"
                 + "</ul>",
             related: ["tools-history-compare", "tools-history-restore", "tools-history-clear", "getting-started-saved-where"]
         },
