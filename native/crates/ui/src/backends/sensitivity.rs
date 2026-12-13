@@ -403,6 +403,7 @@ impl SensitivityRust {
                 Ok(Value::Null)
             }
             "read" => self.read(handle, arg_str(args, 0)?),
+            "axes" => self.axes(handle),
             "data_state" => self.data_state(handle, arg_str(args, 0)?),
             "editor_new" => self.editor_new(
                 handle,

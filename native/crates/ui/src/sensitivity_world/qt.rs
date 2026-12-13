@@ -159,6 +159,8 @@ QtObject {
     property var window: SensitivityWindowModel { id: win; layout: stand }
     property string result: "placeholder=" + (win.placeholderEditor !== null)
         + " running=" + win.running + " layout=" + (win.layout === stand)
+        + " axes=" + win.axes.length + " unsaved=" + win.unsaved
+        + " device=" + (typeof win.openDevice === "function" && typeof win.selectAxis === "function")
 }
 "#;
 
@@ -243,7 +245,10 @@ fn the_window_s_qt_side_works_on_the_real_objects_off_screen() {
     let result = qml_check(QML, &[("stand", stand)]);
     let log = router.log.lock().unwrap().clone();
     assert_eq!(
-        result, "placeholder=true running=false layout=true",
+        // The whole-device names (to-do 159): on the old model `axes` was undefined (the
+        // binding raised) and `openDevice` / `selectAxis` did not exist.
+        result,
+        "placeholder=true running=false layout=true axes=0 unsaved=false device=true",
         "{log:?}"
     );
     assert!(log[0].starts_with("created ["), "{log:?}");

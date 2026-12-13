@@ -378,6 +378,17 @@ struct Snapshot {
     same: Same,
 }
 
+/// One axis's unsaved edits, kept while the window shows another axis of the device
+/// (05 S155, D-05-KEPT-EDITS; to-do 159 answer 3a): its settings (with the Advanced curves
+/// and their kept curves per Curve type) and its own Undo/Redo, until Save or Cancel.
+#[derive(Debug, Clone)]
+pub struct Parked {
+    now: Snapshot,
+    undo: Vec<Snapshot>,
+    redo: Vec<Snapshot>,
+    base: Option<Snapshot>,
+}
+
 /// The Sensitivity window's state and rules.
 pub struct Rules {
     shape: SensitivityShape,
@@ -1446,6 +1457,31 @@ impl Rules {
         }
         self.base = Some(next.clone());
         self.restore(&next);
+        self.emit_history();
+    }
+
+    /// The shown axis's edits taken out to keep while another axis is shown (the device's
+    /// axis list); `None` when it has no unsaved edits (it is read again from the profile).
+    pub fn park(&mut self) -> Option<Parked> {
+        self.commit_step();
+        if !self.dirty {
+            return None;
+        }
+        Some(Parked {
+            now: self.snapshot(),
+            undo: self.undo.clone(),
+            redo: self.redo.clone(),
+            base: self.base.clone(),
+        })
+    }
+
+    /// A kept axis shown again, over its fresh read-back: its edits and its Undo/Redo come
+    /// back as they were left.
+    pub fn unpark(&mut self, parked: Parked) {
+        self.restore(&parked.now);
+        self.undo = parked.undo;
+        self.redo = parked.redo;
+        self.base = parked.base;
         self.emit_history();
     }
 

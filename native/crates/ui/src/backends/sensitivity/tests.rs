@@ -644,3 +644,47 @@ fn an_infinite_coordinate_stays_in_an_advanced_curve() {
         assert_eq!(read::adv_of_curve(&curve, &deadzone), adv);
     }
 }
+
+/// The window opened for a whole device (05 S155, to-do 159 answer 2a): `axes` lists every
+/// axis of the page in its order with a dot (`has`) on the ones holding the window's pieces;
+/// buttons are left out. Fails on the old code: there was no `axes` call (it raised
+/// `AttributeError`).
+#[test]
+fn axes_lists_the_device_s_axes_with_the_dot_on_saved_ones() {
+    let golden = golden();
+    let rig = rig(&golden, &start_xml(&golden));
+    let before = rig.backend.call(1, "axes", vec![]).expect("axes");
+    assert_eq!(
+        before,
+        json!([
+            {"key": "parent:axis:1", "name": "X Axis", "has": false},
+            {"key": "parent:axis:2", "name": "Y Axis", "has": false},
+            {"key": "parent:axis:3", "name": "Z Axis", "has": false},
+        ])
+    );
+    // Step 16 of the golden: the window writes a Basic Axis Sensitivity on X.
+    let write = &golden["scenarios"][0]["steps"][16];
+    assert_eq!(write["name"], "save_write");
+    let args = write["args"].as_array().cloned().expect("args");
+    let written: Vec<String> = args[0]
+        .as_array()
+        .expect("keys")
+        .iter()
+        .filter_map(|k| k.as_str().map(str::to_owned))
+        .collect();
+    assert_eq!(rig.backend.call(1, "save_write", args), Ok(json!(true)));
+    let after = rig.backend.call(1, "axes", vec![]).expect("axes");
+    let rows = after.as_array().expect("rows");
+    assert_eq!(rows.len(), 3);
+    for row in rows {
+        let key = row["key"].as_str().expect("key");
+        assert_eq!(
+            row["has"],
+            json!(written.iter().any(|k| k == key)),
+            "{key}: {after}"
+        );
+    }
+    // No page: no axes.
+    rig.backend.set_page(1, None);
+    assert_eq!(rig.backend.call(1, "axes", vec![]), Ok(json!([])));
+}

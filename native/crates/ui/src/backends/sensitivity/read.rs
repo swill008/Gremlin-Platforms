@@ -453,6 +453,23 @@ impl SensitivityRust {
         Ok(rows)
     }
 
+    /// The device's axis list (05 S155, the window opened for a whole device): every axis of
+    /// the page in its order, each with its key, its shown name and whether it has the
+    /// window's pieces (`has`: the dot). Reads only; the feed's axis is unchanged.
+    pub(super) fn axes(&self, handle: u64) -> Result<Value, PyError> {
+        let mut rows = Vec::new();
+        for item in self.ordered_items(handle)? {
+            if item.kind != InputType::JoystickAxis {
+                continue;
+            }
+            let key = item.key();
+            let input = self.input_key(handle, &key)?;
+            let has = self.analyse(input.as_ref())?.has;
+            rows.push(json!({"key": key, "name": item.choice_label, "has": has}));
+        }
+        Ok(Value::Array(rows))
+    }
+
     /// The id of the Normal action of the window's pieces on an input.
     fn normal_id_of(&self, key: &InputKey) -> Option<String> {
         let facts = self.world.facts();
