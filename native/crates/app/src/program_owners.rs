@@ -11,8 +11,8 @@
 //!   `osc_device_file`), over the one OSC file owner the runtime made (`OscFiles`), which now
 //!   also holds the rows for `save_if_dirty`,
 //! - the one program key table and key layout (Python's `keyboard.key_from_code` tables and
-//!   the Windows layout): `os_win`'s `WinKeyLayout` in normal mode, a layout with no keys
-//!   beyond the built-in table in test mode (a fake; no real keyboard is asked).
+//!   the Windows layout): `os_win`'s `WinKeyLayout` in every mode (D-J3-TEST-KEY-LAYOUT; reading
+//!   the layout asks no key press), through `program_key_layout::key_layout`, which the engine and History read too.
 //!
 //! The Logical Device and OSC read their file again when the module store replaced it as a
 //! whole (`store._reload_internal`: Restore, Import, Undo, History Restore); the Logical
@@ -42,10 +42,10 @@ use gremlin_core::owners::{ModuleStoreOwner, OscFilesOwner};
 use gremlin_core::trace;
 use gremlin_os_win::osc_discovery::HostInfo;
 use gremlin_os_win::osc_traffic::OscTraffic;
-use gremlin_scripting::NullKeyLayout;
 
 use crate::osc_files_env::uuid4_hex;
 use crate::profile_host::ProfileHost;
+use crate::program_key_layout::key_layout;
 use crate::runtime::Runtime;
 use crate::test_mode::Engine;
 
@@ -172,16 +172,6 @@ fn uid_source() -> IdSource {
     Arc::new(|| uuid4_hex().unwrap_or_default())
 }
 
-/// The program's keyboard layout: the Windows one in normal mode; in test mode a fake that
-/// knows no key beyond the built-in table (never a real keyboard).
-fn layout_for(test_mode: bool) -> Arc<dyn KeyLayout + Send + Sync> {
-    if test_mode {
-        Arc::new(NullKeyLayout)
-    } else {
-        Arc::new(gremlin_os_win::key_layout::WinKeyLayout)
-    }
-}
-
 /// Makes the program's owners over the runtime, on the main thread (the Logical page's first
 /// notice goes out here). `None` when the runtime has no engine, module store or OSC file
 /// owner (the start has failed). Reads both files once.
@@ -253,7 +243,7 @@ pub(crate) fn build(runtime: &Runtime, inputs: OwnerInputs) -> Option<ProgramOwn
         logical,
         osc,
         keys: Arc::new(Mutex::new(KeyTables::new())),
-        key_layout: layout_for(engine.test_mode()),
+        key_layout: key_layout(),
     })
 }
 

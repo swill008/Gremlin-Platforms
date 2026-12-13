@@ -193,10 +193,10 @@ fn key_names_come_from_the_programs_one_key_table() {
         ask(&env, "key_name", &[json!(known.1), json!(known.2)]),
         json!(known.0)
     );
-    let error = env
-        .ask("key_name", &[json!(0x7F0), json!(false)])
-        .unwrap_err();
-    assert_eq!(error.class, "KeyboardError");
+    // Test mode keeps this PC's layout (D-J3-TEST-KEY-LAYOUT): key 30 (A) is not in the table.
+    assert!(env.ask("key_name", &[json!(30), json!(false)]).is_ok());
+    // (A scan code Windows has no key for reads as 0 on a real layout, not 0xFF, as in Python:
+    // the KeyboardError text is core's own tests'.)
     kit.finish();
 }
 

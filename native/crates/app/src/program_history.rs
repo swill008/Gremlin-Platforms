@@ -48,7 +48,11 @@ pub(crate) fn key_label(ident: &str) -> String {
     let scan = u32::try_from(id & 0xFFFF).unwrap_or(0);
     let extended = id & 0x1_0000 != 0;
     KeyTables::new()
-        .key_from_code(&gremlin_os_win::key_layout::WinKeyLayout, scan, extended)
+        .key_from_code(
+            crate::program_key_layout::key_layout().as_ref(),
+            scan,
+            extended,
+        )
         .map_or_else(|_| format!("Key {scan}"), |key| key.name().to_owned())
 }
 
