@@ -884,7 +884,7 @@ fn remove_nth(action: &mut Element, n: usize) {
 
 /// A new condition goes after the last one (as `to_xml` orders them: the operator, the
 /// conditions, then the true and false lists).
-fn insert_condition(action: &mut Element, el: Element) {
+pub(crate) fn insert_condition(action: &mut Element, el: Element) {
     let after_last = action
         .children
         .iter()
@@ -945,7 +945,7 @@ fn comparator_element(c: &Value) -> Result<Element, PyError> {
 
 /// One condition as `to_xml` writes it (a condition with no comparator is a draft: its
 /// `<comparator>` is left out; saving drops it as `is_valid` does).
-fn cond_element(cond: &Value) -> Result<Element, PyError> {
+pub(crate) fn cond_element(cond: &Value) -> Result<Element, PyError> {
     let kind = cond["kind"].as_str().unwrap_or_default();
     let mut node = Element::new("condition");
     node.children.push(Node::Element(property_node(

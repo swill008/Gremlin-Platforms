@@ -889,6 +889,18 @@ pub fn follow_activity(follower: ActivityFollower) {
     lock_followers().push(follower);
 }
 
+/// A `Backend` with no link, only its signals (tests of what follows them).
+#[cfg(test)]
+pub(crate) fn bare_address() -> usize {
+    qobject::new_backend(0) as usize
+}
+
+/// Sends a signal of a [`bare_address`] Backend.
+#[cfg(test)]
+pub(crate) fn emit_bare(address: usize, name: &str, args: &[String]) {
+    emit_signal(address, name, args);
+}
+
 /// `Backend.call(name, args)` on the `Backend` at `address`, made on this thread (the program's connected slots:
 /// a run started or stopped, a mode or device change, the program in front, an input to
 /// highlight; the control API's command calls): the JSON answer `call` gives.

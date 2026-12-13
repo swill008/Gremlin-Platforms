@@ -2,7 +2,7 @@
 
 //! A Response Curve's state as JSON, as `rc_state` and `rc_write` of the editors' backend
 //! carry it (`action_plugins/response_curve/model.py` `_curve_state`, `_fill`): numbers keep
-//! being ints or floats, a NaN coordinate crosses as `null`. Qt-free; the editor model
+//! being ints or floats, a NaN coordinate crosses as `null` and an infinite one as `"inf"` / `"-inf"`. Qt-free; the editor model
 //! (`action_editor_models.rs`) and the backend's detached record share it.
 
 use serde_json::{json, Map, Value};
@@ -11,6 +11,13 @@ use super::curve::{Curve, Kind, Knot, P};
 use super::Num;
 
 pub fn rc_num(v: &Value) -> Num {
+    // An infinite coordinate crosses as the text "inf" / "-inf" (a JSON number cannot hold
+    // it; the Sensitivity window's Advanced curves may carry one, as Python's did).
+    match v.as_str() {
+        Some("inf") => return Num::f(f64::INFINITY),
+        Some("-inf") => return Num::f(f64::NEG_INFINITY),
+        _ => {}
+    }
     match v.as_i64() {
         Some(i) if !v.is_f64() => Num {
             v: i as f64,

@@ -95,3 +95,98 @@ The model's own callbacks Python made through `rust_action_editors.invoke(model,
 Rules for every piece: no Python in the Rust program; tests Rust-only, replaying `expected.json`; a TMP row for any
 temporary code (numbers from 410 up; next free); page 05 section 2 and page 14 updated in the commit; commit with a
 `Spec:` line; run tests only through `cargo test`.
+
+## Pieces B and D: done (fu21-sensbd, 2026-12-12) and the extension points
+
+`backends/sensitivity.rs` holds `SensitivityRust::new(world: Arc<dyn SensitivityWorld>, editors: Arc<dyn DetachedEditors>)`
+(`impl SensitivityBackend`). Calls answered: `running`, `item_present`, `pane_holds`, `pane_block`, `trace`,
+`trace_opened`, `read`, `data_state`, `editor_new`, `editor_drop`, `make_button`, `button_name`, `button_test`
+(`running`, `trace` and `trace_opened` are one line each over the world, so the golden replays whole; piece E need not
+write them). Test: `backends::sensitivity::tests` replays the golden's 49 steps; the 10 steps of `save_write` and
+`remove_write` are not called, the profile is set to the XML the golden recorded after them (Python's unfinished Dual
+Axis Deadzone was left out of that XML, so the test puts it back).
+
+- Piece C (write.rs): add `mod write;` and the arms `"save_write"` and `"remove_write"` in `SensitivityRust::dispatch`
+  (the marked comment). Helpers on `SensitivityRust` for a write: `page(handle)`, `item(handle, key)`,
+  `device_guid(handle)`, `mode(handle)`, `ordered_items(handle)`, `input_key(handle, key)` (the profile's `InputKey` of
+  a page key, asking the page in Python's order), `button(handle, ident)`, `set_held(handle, Option<Held>)` (Python's
+  `rec.held`: the page's facts while the edit runs; `item`, `device_guid` and `mode` answer from it), `with_profile`
+  (never call it inside another `with_profile` or a world call that locks the profile), `self.world` and
+  `self.editors`. The slot's private data: `record(handle, |rec| rec.editors[slot])` is the editor handle,
+  `editors.data(handle)` the curve and deadzone, `read::curve_of_adv` / `adv_of_curve` the JSON forms (both
+  `pub(crate)` in `read.rs`). The Condition's test element for the Precision button: `Button::condition_element(works)`.
+  `SensitivityPage::apply_edit(key, label)` is the `applyEdit` ask; the pending-edit accessor on the page model is
+  yours (add a method to the trait if the page needs to be handed the edit).
+- Piece E: implements `SensitivityPage` (over the page model's invokables), `EditorViews` (`new_editor`,
+  `setCurveColor`, `setShowUnchanged(true)`, `dispose`) and wraps `SensitivityRust` in its own `SensitivityBackend` that
+  answers `created`, `set_layout` (calls `set_page(handle, ..)`), `connect_feed`, `cached_live`, `timer` and hands every
+  other name to the inner backend; `set_views(handle, ..)`, `forget(handle)` and `axis_of(handle)` (the axis and device
+  `read` last saw, for the feed) are on `SensitivityRust`.
+- Piece F: implements `SensitivityWorld` (`LayoutWorld` plus `shown_name` = `device_aliases.shown_name`, `key_name`,
+  `button_state`, `key_state`, `log_info` as a `log::info!(target: "system", ..)`, `window_trace`).
+
+## Pieces E and F: done (SENS-EF, 2026-12-12)
+
+- `ui/src/sensitivity_world.rs` + `sensitivity_world/`: `SensitivityQt` (the Qt side: `created`, `set_layout`,
+  `connect_feed`, `cached_live`, `timer`, the curve editors' Qt objects, the page by slot name, `note_read`) over
+  `QtOps` (`RealQt` over `sensitivity_live.cpp`) and `WindowWorld`; `SensitivityWindow::new(inner: Arc<SensitivityRust>,
+  qt: Arc<SensitivityQt>)` is the `SensitivityBackend` the program installs (`created` gives the inner backend its
+  `EditorViews`, `set_layout` its `SensitivityPage`; `read` tells the feed which axis is shown; a destroyed model calls
+  `SensitivityRust::forget`; everything else is the inner backend's).
+- `app/src/sensitivity_wiring.rs`: `install_program(SensitivityParts { engine, profile, devices, keys, key_layout,
+  input_names, clock }) -> bool`. J3-WIRE's one line (after the action editors' backend and the key tables exist):
+  `crate::sensitivity_wiring::install_program(SensitivityParts { engine: engine.clone(), profile: profile.clone(),
+  devices: devices.clone(), keys: keys.clone(), key_layout: key_layout.clone(), input_names: input_names.clone(),
+  clock: clock.clone() });` (TMP-550).
+- Piece C (merge): add `mod write;` and the arms `"save_write"` / `"remove_write"` in `SensitivityRust::dispatch`
+  (`SensitivityWindow` hands them on), and `impl WritePage for QtPage`: `item_info` (parse `PageItem::from_json` of
+  `QtPage::item_info`), `device_uuid`, `mode` (`layoutState`'s `mode`), `ordered_items`, `apply_edit` over `QtPage`'s
+  asks, `set_pending_edit(edit)` = `hardware_layout::set_page_pending_edit(self.address(), edit)`.
+- Differences: the editor objects are keyed by their detached record's handle (the backend's `EditorViews::open(handle, color)`), not by slot. (The Run's start and stop difference was removed by SENS-JOIN, below.)
+
+
+## Piece C, done (SENS-WC, 2026-12-12): how to plug `save_write` and `remove_write` in
+
+`ui/src/backends/sensitivity/write.rs` has free functions, no backend struct needed:
+
+- `save_write(&WriteEnv, keys: &[String], state: &Value) -> Result<bool, PyError>` and
+  `remove_write(&WriteEnv, key: &str, label: Option<&str>) -> Result<bool, PyError>`; the `call` dispatch passes the
+  args as given in the table (`state` is the JSON object).
+- `WriteEnv { world: Arc<dyn LayoutWorld>, page: &dyn WritePage, data: &dyn Fn(slot) -> Option<CurveData>, button:
+  &dyn Fn(ident) -> Option<ButtonInput> }`. `data` is the record's private Advanced curve of the slot (`(Curve, [f64; 4])`,
+  from `detached_data` of the slot's editor handle); `button` answers for an ident the record made
+  (`ButtonInput::of_ident(ident)` builds it from the ident's JSON text, so piece D only has to say whether the ident is known).
+- `WritePage` is what the write asks the page, in the golden's order: `item_info(key)`, `device_uuid()`, `mode()`
+  (`layoutState`), `ordered_items()`, `set_pending_edit(Option<PendingEdit>)` and `apply_edit(key, label)`. Piece E
+  implements it over the page model: the first four are the model's invokables, `set_pending_edit` calls
+  `backends::hardware_layout::set_page_pending_edit(address, edit)` (address = the page model's `QObject*` the window
+  got in `set_layout`; the registry is filled by `HardwareLayoutModel::initialize`), `apply_edit` is the `applyEdit` invokable.
+  Piece B's `SensitivityPage` trait can extend or replace it: the four asks are the same.
+- The edit asks the page nothing while it runs (the page's step holds it); the write reads the page first.
+- `backends/sensitivity.rs` here only has `pub mod write;`: B/D add their modules and the struct when they merge.
+- Tests: `write/tests.rs` replays the golden's 10 write steps (answer, page asks, profile text with ids compared by order of
+  first appearance).
+
+## SENS-JOIN (2026-12-12, fu21-sensef): the pieces joined, differences removed
+
+- Piece C is wired: `mod write;` and the arms `save_write` / `remove_write` in `SensitivityRust::dispatch`
+  (`SensitivityWindow` hands them on). `WritePage` is implemented once, over the window's page: `PageForWrite`
+  (private to `sensitivity.rs`) parses `item_info`, `layout_state`'s mode and `ordered_items`, and calls the page's new
+  `SensitivityPage::set_pending_edit`; `QtPage` implements it as `hardware_layout::set_page_pending_edit(self.address(), edit)`.
+  (Not `impl WritePage for QtPage` as planned: the backend holds the page as `dyn SensitivityPage`, so one more ask on
+  that trait was the smaller change.) `write.rs` uses piece B's `PageItem` (its own copy removed).
+- The golden replays all 59 steps through the backend, writes included (profile compared by order of first appearance
+  of the ids; the replay profile's ids start at 100 so new ids do not meet the loaded ones).
+- The golden's generator now uses the words of the real lists ("center", "one-end", "start"); it used "curve",
+  "linear" and "centre", which Python only returned because it read the in-memory object back.
+- Differences removed, each with a test that failed on the old code: the Axis Sensitivity's shape, gentle end,
+  curvature and output range as Python's `_from_xml` loads them; an infinite coordinate kept in an Advanced curve
+  (Python probed: Piecewise Linear, Cubic Spline and Bezier all keep it; `rc_num` reads "inf" / "-inf"); the Run's
+  start and stop refresh the model (`runStartHandled`, `runStopHandled` beside `activityChanged`).
+- Left, not accepted: D105 SENS-SYMMETRIC-READ. Python's window read the in-memory curve (the Symmetric flag set without
+  mirroring, by `_fill`); a reload mirrors. Rust keeps only the stored text, so it cannot be both; reading it as
+  Python's reload (`read_data`) fails golden step 45, which pins the in-memory read. No state the window can make
+  differs (its Symmetric curves are mirrored).
+- J3 install line (TMP-550, still open): `crate::sensitivity_wiring::install_program(SensitivityParts { engine: engine.clone(),
+  profile: profile.clone(), devices: devices.clone(), keys: keys.clone(), key_layout: key_layout.clone(),
+  input_names: input_names.clone(), clock: clock.clone() });`

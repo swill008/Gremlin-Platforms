@@ -98,6 +98,8 @@ mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scr
 mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side
+#[cfg(feature = "qt")]
+mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
 #[cfg(feature = "qt")]
 mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program

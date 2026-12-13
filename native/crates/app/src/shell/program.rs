@@ -485,6 +485,8 @@ impl AppProgram {
             Arc<crate::program_owners::ProgramOwners>,
             Option<crate::layout_pages::InputNamesPort>,
         )> = None;
+        // The Sensitivity window's names of a stick's inputs (TMP-550).
+        let mut sensitivity_names: Option<Arc<crate::device_names::AppInputNames>> = None;
         // History, the Device Library's owners and Export / Import Device, over the program's
         // one History, module store and open profile.
         if let (Some(profile), Some(folders), Some(history)) =
@@ -496,6 +498,7 @@ impl AppProgram {
             );
             // The Logical Device's and OSC's rows and the key tables, one for the program.
             let owners = crate::program_screens::install_owners(runtime, notices, profile);
+            sensitivity_names = names.as_ref().map(|names| Arc::clone(&names.inputs));
             if let Some(owners) = &owners {
                 page_inputs = Some((
                     Arc::clone(owners),
@@ -643,6 +646,25 @@ impl AppProgram {
         crate::screen_ports::install(runtime, config, notices, self.test_mode());
         // The four binding pages (Keyboard, Logical Device, Device Bindings, OSC).
         if let (Some(profile), Some((owners, input_names))) = (profile.as_ref(), page_inputs) {
+            // The Sensitivity window (TMP-550): live once the action editors' backend is installed
+            // (WIRE-ACT's install; it logs and returns false until then).
+            if let (Some(engine), Some(devices), Some(names)) = (
+                runtime.engine(),
+                runtime.devices(),
+                sensitivity_names.take(),
+            ) {
+                crate::sensitivity_wiring::install_program(
+                    crate::sensitivity_wiring::SensitivityParts {
+                        engine: Arc::clone(engine),
+                        profile: Arc::clone(profile),
+                        devices: Arc::clone(devices),
+                        keys: Arc::clone(&owners.keys),
+                        key_layout: Arc::clone(&owners.key_layout),
+                        input_names: names,
+                        clock: Arc::clone(&self.clock),
+                    },
+                );
+            }
             crate::layout_pages::install_program(crate::layout_pages::LayoutPagesParts {
                 runtime,
                 profile: Arc::clone(profile),

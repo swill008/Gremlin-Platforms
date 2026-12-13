@@ -93,6 +93,45 @@ impl FollowsDevice for super::layout_profile::RustLayoutProfile {
 /// profile); a raise is the edit's.
 pub type PendingEdit = Rc<dyn Fn() -> Res<()>>;
 
+/// Sets the pending edit of one page's backend.
+type PendingSetter = Box<dyn Fn(Option<PendingEdit>)>;
+
+thread_local! {
+    /// The Device Bindings page models of this thread by their `QObject*` address, each with
+    /// the way to set its backend's pending edit. The Sensitivity window's backend only holds
+    /// the page's address (`set_layout`), and the backend is inside the model's driver, so it
+    /// reaches it here. Main thread only.
+    static PAGE_EDITS: RefCell<std::collections::HashMap<usize, PendingSetter>> =
+        RefCell::new(std::collections::HashMap::new());
+}
+
+/// The page model at `address` is made: `setter` sets its backend's pending edit.
+pub fn register_page_edit(address: usize, setter: PendingSetter) {
+    PAGE_EDITS.with(|pages| {
+        pages.borrow_mut().insert(address, setter);
+    });
+}
+
+/// The page model at `address` is gone.
+pub fn forget_page_edit(address: usize) {
+    // The thread's storage can already be gone when the program ends.
+    let _ = PAGE_EDITS.try_with(|pages| {
+        pages.borrow_mut().remove(&address);
+    });
+}
+
+/// Python's `backend.pending_edit = edit` for the page model at `address` (`_hardware_backend_of`
+/// of the layout the window holds). False: no such page model.
+pub fn set_page_pending_edit(address: usize, edit: Option<PendingEdit>) -> bool {
+    PAGE_EDITS.with(|pages| match pages.borrow().get(&address) {
+        Some(setter) => {
+            setter(edit);
+            true
+        }
+        None => false,
+    })
+}
+
 /// The page's backend.
 pub struct RustHardwareBackend<P: ProfileAccess + FollowsDevice> {
     held: Arc<HeldLayouts>,

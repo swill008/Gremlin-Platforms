@@ -368,6 +368,7 @@ impl HotPlugSink for EngineHotPlug {
 }
 
 mod screens;
+mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
 #[cfg(test)]
 mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
 

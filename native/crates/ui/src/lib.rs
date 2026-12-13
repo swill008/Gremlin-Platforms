@@ -277,8 +277,11 @@ pub mod osc_layout_model; // OSC page: the page's QObject
 pub mod sensitivity_backend;
 #[cfg(feature = "qt_base")]
 pub mod sensitivity_model;
+// J3 PACK-SENS piece E: the window's Qt side (the page, the timers, the feed, the editors' objects).
 #[cfg(feature = "pyext")]
 mod sensitivity_python;
+#[cfg(feature = "qt_base")]
+pub mod sensitivity_world;
 
 // H25 (Tools)
 // MAIN-HOSTS (J3): no Python inside (the backend is a trait).
