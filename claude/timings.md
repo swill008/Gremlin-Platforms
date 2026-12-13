@@ -2530,3 +2530,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | WALK-A: behaviour walk pages 01/02/04 (~1/4 of 458 ids driven: 133 PASS, 8 FAIL, 5 UNCLEAR, 187 not testable, 126 not reached) | audit agent (Sonnet) | no data; guess 30-60 min | 27 min | 08:52-09:19 |
 | 2026-12-13 | SAVED-GOLDEN: map_store/modules tests record saved via HostHooks::saved -> refresh_output; goldens unchanged; fu21-savedgolden 870c52ccf | agent write-only | 3-10 min | 1 min | 09:18-09:19 |
 | 2026-12-13 | F-DIALOGS: refused save -> error box (store_env + modules_world), start-up LD/OSC warnings told once; fu21-fdialogs ac92e29cc | agent write-only (Sonnet) | 10-20 min | 2 min | 09:25-09:27 |
+| 2026-12-13 | F-CRASH: crash.log panic hook + crash dump installed after logs open; tray state reader set; fu21-fcrash eec863f97 | agent write-only (Sonnet) | 10-15 min | 2 min | 09:25-09:27 |
