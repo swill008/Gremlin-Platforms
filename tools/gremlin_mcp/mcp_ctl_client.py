@@ -2,7 +2,11 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""Client for the Gremlin-Platforms control pipe (claude/plans/control-api-contract.md).
+"""Client for the Gremlin-Platforms control pipe, for the MCP server
+(claude/plans/control-api-contract.md).
+
+A copy of test/ctl_client.py (tools never import test code). Keep the two
+the same.
 
 While "Allow control from other programs" is on, the program writes
 %USERPROFILE%/Gremlin Platforms/api/endpoint.json with the pipe address and

@@ -34,4 +34,4 @@ jobs:
         # The Python that stays after the J3 gate: the tests, the tools, the
         # control API client and the golden generators. The program itself is
         # Rust (native/); reference/python/ is a frozen copy and is not checked.
-        pylint --init-hook="import sys; sys.path[:0] = ['reference/python', 'test']" $(git ls-files 'test/*.py' 'tools/*.py' 'gremlin_ctl/*.py') --exit-zero
+        pylint --init-hook="import sys; sys.path[:0] = ['reference/python', 'test']" $(git ls-files 'test/*.py' 'tools/*.py') --exit-zero

@@ -56,7 +56,7 @@ indent-style = "space"
 extend-select = ["ANN", "I", "E501"]
 
 [tool.pyright]
-include = ["gremlin_ctl"]
+include = ["tools/gremlin_mcp"]
 exclude = ["**/__pycache__", "**/.git", "**/.venv", "**/venv"]
 reportMissingImports = true
 reportMissingTypeStubs = false

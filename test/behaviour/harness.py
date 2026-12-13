@@ -7,7 +7,7 @@ process, driven only through the control API (spec 13 S32-S37).
 
 Nothing here imports the program's code: the program is a command line
 (BEHAVIOUR_PROGRAM, default today's Python program) and every check goes
-through gremlin_ctl.client over the pipe, so the same tests can later run
+through test/ctl_client.py over the pipe, so the same tests can later run
 against another build of the program (the Rust port) unchanged.
 """
 
@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ElementTree
 from collections.abc import Mapping
 from typing import Any
 
-from gremlin_ctl import client as ctl
+import ctl_client as ctl  # pyright: ignore[reportMissingImports]  (test/)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROFILES = pathlib.Path(__file__).resolve().parent / "profiles"

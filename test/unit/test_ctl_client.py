@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-only
 
-"""gremlin_ctl.client errors against a small fake pipe (S11, S25,
+"""test/ctl_client.py errors against a small fake pipe (S11, S25,
 D-13-RESEARCH): a program that stops answering or closes during a call, the
 answer's error code, alive checked before version, next-step texts."""
 
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from gremlin import pipe_wire
-from gremlin_ctl import client
+import ctl_client as client  # pyright: ignore[reportMissingImports]  (test/)
 
 pytestmark = pytest.mark.skipif(os.name != "nt", reason="AF_PIPE is Windows only")
 
