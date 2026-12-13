@@ -43,7 +43,8 @@ pub mod gmap_write;
 pub use gmap_write::py_sort::py_sort;
 pub mod action_feedback;
 pub(crate) mod log_once;
-pub(crate) mod props;
+pub mod plugin_table;
+pub mod props;
 #[cfg(test)]
 mod testkit;
 pub mod validity;

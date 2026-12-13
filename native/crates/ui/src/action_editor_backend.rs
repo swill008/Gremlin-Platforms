@@ -54,6 +54,7 @@ pub mod map_to_logical_device;
 pub mod map_to_xbox;
 pub mod merge_axis;
 pub mod reference;
+pub mod registry;
 pub mod response_curve;
 pub mod rest_world;
 pub mod send_osc;
@@ -75,8 +76,8 @@ pub trait EditorWorld: Send + Sync {
     fn actions_for(&self, behavior: InputType) -> Vec<(String, String)>;
     /// `QtCore.QFile("core_plugins:" + relative).fileName()`.
     fn plugin_file(&self, relative: &str) -> String;
-    /// What a new action's defaults read from the program (`Library.create`).
-    fn create_env(&self) -> CreateEnv;
+    /// What a new action of this input type reads from the program (`Library.create`).
+    fn create_env(&self, behavior: InputType) -> CreateEnv;
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
@@ -659,7 +660,7 @@ impl RustEditorBackend {
         let behavior = self.behavior_of(r)?;
         let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
         let tag = tag_of_name(name).ok_or_else(|| key_error(name))?;
-        let env = self.world.create_env();
+        let env = self.world.create_env(kind);
         let made =
             self.with_profile(|m| Ok(m.create_action(tag, kind, Some(&r.at.item), true, &env)))?;
         r.pending = made.clone();

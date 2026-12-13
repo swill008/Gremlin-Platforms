@@ -169,7 +169,7 @@ extern "system" {
 
 /// Sends the records; returns how many Windows took. The one place `SendInput` is called.
 pub fn send_input(inputs: &[Input]) -> u32 {
-    if inputs.is_empty() {
+    if inputs.is_empty() || gremlin_core::real_mode::refused() {
         return 0;
     }
     let count = u32::try_from(inputs.len()).unwrap_or(u32::MAX);

@@ -37,9 +37,6 @@ struct Flow {
 pub struct ReferenceCalls {
     lists: Arc<dyn SelectionLists>,
     flows: Mutex<HashMap<Handle, Flow>>,
-    /// The behavior of each copy a Duplicate made (Python's copy kept the original's
-    /// `behavior_type`; the profile model knows only the actions under a binding).
-    copies: Mutex<HashMap<String, InputType>>,
 }
 
 /// Registers Reference's calls (`register_tag`).
@@ -49,7 +46,6 @@ pub fn register(backend: &RustEditorBackend, lists: Arc<dyn SelectionLists>) {
         Arc::new(ReferenceCalls {
             lists,
             flows: Mutex::new(HashMap::new()),
-            copies: Mutex::new(HashMap::new()),
         }),
     );
 }
@@ -60,19 +56,12 @@ fn key_of(text: &str) -> Result<String, PyError> {
 }
 
 /// `_act`: an action as the rules read it.
-fn act(
-    m: &ProfileModel,
-    id: &str,
-    copies: &HashMap<String, InputType>,
-    editor: InputType,
-) -> Result<Value, PyError> {
+fn act(m: &ProfileModel, id: &str, editor: InputType) -> Result<Value, PyError> {
     let a = action_of(m, id)?;
     let tag = a.attribute("type").unwrap_or_default();
-    // An action under no binding yet was made for this editor's input.
-    let behavior = m
-        .behavior_of(id)
-        .or_else(|| copies.get(id).copied())
-        .unwrap_or(editor);
+    // An action under no binding yet was made for this editor's input; one made or copied
+    // here has its own type in the model (Python `behavior_type`).
+    let behavior = m.behavior_of(id).unwrap_or(editor);
     Ok(json!({
         "id": id,
         "tag": tag,
@@ -103,11 +92,6 @@ impl ReferenceCalls {
     fn state(&self, cx: &CallCx<'_>) -> Result<Value, PyError> {
         let behavior = cx.behavior()?;
         let editor = InputType::from_name(&behavior).unwrap_or(InputType::JoystickButton);
-        let copies = self
-            .copies
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
         let selected = self.lists.selection(cx.record.handle, "actions");
         let item = cx.record.at.item.clone();
         cx.with_action(|m, own| {
@@ -115,7 +99,7 @@ impl ReferenceCalls {
                 .library()
                 .iter()
                 .filter_map(|a| a.attribute("id").map(str::to_owned))
-                .map(|id| act(m, &id, &copies, editor))
+                .map(|id| act(m, &id, editor))
                 .collect::<Result<Vec<_>, _>>()?;
             let item_input = match &item {
                 ItemRef::Input(key) => m.input(key),
@@ -172,11 +156,6 @@ impl TagCalls for ReferenceCalls {
                     .ok()
                     .and_then(|b| InputType::from_name(&b).ok())
                     .unwrap_or(InputType::JoystickButton);
-                let copies = self
-                    .copies
-                    .lock()
-                    .unwrap_or_else(|e| e.into_inner())
-                    .clone();
                 cx.with_action(|m, own| {
                     let picked = m.pick_list(
                         |a| {
@@ -188,7 +167,7 @@ impl TagCalls for ReferenceCalls {
                     );
                     picked
                         .iter()
-                        .map(|id| act(m, id, &copies, editor))
+                        .map(|id| act(m, id, editor))
                         .collect::<Result<Vec<_>, _>>()
                         .map(Value::Array)
                 })
@@ -233,15 +212,8 @@ impl TagCalls for ReferenceCalls {
                             &format!("Invalid key for library action: {key}"),
                         ));
                     }
-                    let behavior = m.behavior_of(&key);
-                    let copy = m.duplicate(&key);
-                    if let (Some(copy), Some(behavior)) = (&copy, behavior) {
-                        self.copies
-                            .lock()
-                            .unwrap_or_else(|e| e.into_inner())
-                            .insert(copy.clone(), behavior);
-                    }
-                    Ok(copy)
+                    // The copy takes the original's input type in the model itself.
+                    Ok(m.duplicate(&key))
                 })?;
                 self.flow(handle, |f| f.made = Some(copy.clone()));
                 Ok(json!(copy))

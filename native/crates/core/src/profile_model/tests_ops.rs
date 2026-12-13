@@ -1082,3 +1082,22 @@ fn a_draft_tells_its_fingerprint_and_follows_a_renamed_mode() {
     assert!(model.draft_fingerprint(d).is_none());
     model.draft_set_mode(d, "Other");
 }
+
+#[test]
+fn a_copy_takes_its_originals_input_type_and_an_unnoted_edit_notes_nothing() {
+    // Python `type(action)(action.behavior_type)` / `ReferenceData(self.behavior_type)`.
+    let _one_at_a_time = GLOBAL_COUNT.lock().unwrap_or_else(|e| e.into_inner());
+    let mut model = ops();
+    let root = model.add_binding(&button(1));
+    model.bind_behavior(&root, InputType::JoystickButton, "test");
+    let dup = model.duplicate(&root).unwrap();
+    assert_eq!(model.behavior_of(&dup), Some(InputType::JoystickButton));
+    let again = model.duplicate(&dup).unwrap();
+    assert_eq!(model.behavior_of(&again), Some(InputType::JoystickButton));
+    // Macro's step lists: Python changed the list and noted no edit.
+    let before = model.edit_count();
+    assert!(model.edit_action_unnoted(&dup, |_| ()).is_some());
+    assert_eq!(model.edit_count(), before);
+    assert!(model.edit_action(&dup, |_| ()).is_some());
+    assert_eq!(model.edit_count(), before + 1);
+}

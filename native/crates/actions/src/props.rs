@@ -8,7 +8,7 @@ use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{HatDirection, InputValue};
 use gremlin_core::profile_xml::{parse_py_float, Element};
 
-fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
+pub fn find<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
     element
         .elements()
         .filter(|e| e.tag == "property")
@@ -25,29 +25,64 @@ fn value_of(element: &Element, name: &str, types: &[&str]) -> Result<Option<Stri
     let kind = property.attribute("type").ok_or_else(|| {
         GremlinError::Profile("Property element is missing the 'type' attribute.".to_owned())
     })?;
-    if !types.contains(&kind) {
+    // `PropertyType.to_enum(text)` lower-cases it and raises for a type it doesn't know.
+    let found = type_repr(&kind.to_lowercase())
+        .ok_or_else(|| GremlinError::Gremlin("Invalid PropertyType in lookup".to_owned()))?;
+    if !types.iter().any(|t| type_repr(t) == Some(found)) {
+        let expected: Vec<&str> = types.iter().filter_map(|t| type_repr(t)).collect();
         return Err(GremlinError::Profile(format!(
-            "Property type mismatch, got '{kind}' expected one of: [{}]",
-            types.join(", ")
+            "Property type mismatch, got '{found}' expected one of: [{}]",
+            expected.join(", ")
         )));
     }
     Ok(value.text().filter(|t| !t.is_empty()))
 }
 
-fn failed(text: &Option<String>, kind: &str) -> GremlinError {
+/// What Python's `str(PropertyType.X)` shows for the `type` attribute text of a property
+/// (`gremlin/types.py` `_PropertyType_to_enum_lookup`); None: not a property type.
+pub(crate) fn type_repr(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "string" => "PropertyType.String",
+        "int" => "PropertyType.Int",
+        "float" => "PropertyType.Float",
+        "bool" => "PropertyType.Bool",
+        "axis_value" => "PropertyType.AxisValue",
+        "int_range" => "PropertyType.IntRange",
+        "float_range" => "PropertyType.FloatRange",
+        "axis_range" => "PropertyType.AxisRange",
+        "input_type" => "PropertyType.InputType",
+        "keyboard_key" => "PropertyType.KeyboardKey",
+        "mouse_input" => "PropertyType.MouseInput",
+        "uuid" => "PropertyType.UUID",
+        "axis_mode" => "PropertyType.AxisMode",
+        "hat_direction" => "PropertyType.HatDirection",
+        "list" => "PropertyType.List",
+        "selection" => "PropertyType.Selection",
+        "activation-mode" => "PropertyType.ActionActivationMode",
+        "point2d" => "PropertyType.Point2D",
+        "plugin_variable_type" => "PropertyType.ScriptVariableType",
+        "path" => "PropertyType.Path",
+        "dict" => "PropertyType.Dict",
+        _ => return None,
+    })
+}
+
+/// Python's text for a value that does not parse (the closing quote is missing there too).
+pub(crate) fn failed(text: &Option<String>, kind: &str) -> GremlinError {
     GremlinError::Profile(format!(
-        "Failed parsing property value '{}' which should be of type '{kind}",
-        text.as_deref().unwrap_or("None")
+        "Failed parsing property value '{}' which should be of type '{}",
+        text.as_deref().unwrap_or("None"),
+        type_repr(kind).unwrap_or(kind)
     ))
 }
 
 /// `PropertyType.String`: an empty value is "".
-pub(crate) fn read_string(element: &Element, name: &str) -> Result<String> {
+pub fn read_string(element: &Element, name: &str) -> Result<String> {
     Ok(value_of(element, name, &["string"])?.unwrap_or_default())
 }
 
 /// `PropertyType.Int` (`int(text)`).
-pub(crate) fn read_int(element: &Element, name: &str) -> Result<i64> {
+pub fn read_int(element: &Element, name: &str) -> Result<i64> {
     let text = value_of(element, name, &["int"])?;
     text.as_deref()
         .and_then(|t| t.trim().parse().ok())
@@ -55,7 +90,7 @@ pub(crate) fn read_int(element: &Element, name: &str) -> Result<i64> {
 }
 
 /// `PropertyType.Float` (`float(text)`).
-pub(crate) fn read_float(element: &Element, name: &str) -> Result<f64> {
+pub fn read_float(element: &Element, name: &str) -> Result<f64> {
     let text = value_of(element, name, &["float"])?;
     text.as_deref()
         .and_then(parse_py_float)
@@ -63,7 +98,7 @@ pub(crate) fn read_float(element: &Element, name: &str) -> Result<f64> {
 }
 
 /// `PropertyType.Bool` (`util.parse_bool(text, False)`): an empty value is False.
-pub(crate) fn read_bool(element: &Element, name: &str) -> Result<bool> {
+pub fn read_bool(element: &Element, name: &str) -> Result<bool> {
     let text = value_of(element, name, &["bool"])?;
     let Some(t) = text.as_deref() else {
         return Ok(false);
@@ -83,7 +118,7 @@ pub(crate) fn read_bool(element: &Element, name: &str) -> Result<bool> {
 }
 
 /// A property of one of the given types as text (`input_type`, `axis_mode`, ...).
-pub(crate) fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
+pub fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
     let text = value_of(element, name, &[kind])?;
     text.ok_or_else(|| failed(&None, kind))
 }
@@ -447,5 +482,62 @@ mod tests {
             .map(|(_, press, dar)| (*press, *dar))
             .collect();
         assert_eq!(seen, [(true, false), (false, false)]);
+    }
+}
+
+#[cfg(test)]
+mod type_text_tests {
+    use super::*;
+    use gremlin_core::profile_xml::parse_element;
+
+    fn err(xml: &str, call: fn(&Element, &str) -> Result<String>) -> String {
+        call(&parse_element(xml).unwrap(), "p")
+            .unwrap_err()
+            .to_string()
+    }
+
+    fn int_as_text(e: &Element, n: &str) -> Result<String> {
+        read_int(e, n).map(|v| v.to_string())
+    }
+
+    fn bool_as_text(e: &Element, n: &str) -> Result<String> {
+        read_bool(e, n).map(|v| v.to_string())
+    }
+
+    fn named_as_text(e: &Element, n: &str) -> Result<String> {
+        read_named(e, n, "input_type")
+    }
+
+    // Python `util._process_property` (gremlin/util.py:551-587) prints `str(PropertyType.X)`.
+    #[test]
+    fn property_errors_name_the_enum_members_as_python_does() {
+        let p = |t: &str, v: &str| {
+            format!("<a><property type=\"{t}\"><name>p</name><value>{v}</value></property></a>")
+        };
+        assert_eq!(
+            err(&p("bool", "Maybe"), bool_as_text),
+            "Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool"
+        );
+        assert_eq!(
+            err(&p("int", "x"), int_as_text),
+            "Failed parsing property value 'x' which should be of type 'PropertyType.Int"
+        );
+        assert_eq!(
+            err(&p("float", "1"), int_as_text),
+            "Property type mismatch, got 'PropertyType.Float' expected one of: [PropertyType.Int]"
+        );
+        // The type text is lower-cased first; an unknown one is a GremlinError.
+        assert_eq!(
+            err(&p("INT", "x"), int_as_text),
+            "Failed parsing property value 'x' which should be of type 'PropertyType.Int"
+        );
+        assert_eq!(
+            err(&p("nonsense", "1"), named_as_text),
+            "Invalid PropertyType in lookup"
+        );
+        assert_eq!(
+            err(&p("string", ""), named_as_text),
+            "Property type mismatch, got 'PropertyType.String' expected one of: [PropertyType.InputType]"
+        );
     }
 }

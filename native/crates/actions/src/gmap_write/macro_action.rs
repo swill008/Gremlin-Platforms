@@ -275,6 +275,11 @@ pub(super) fn write(action: &Element, ctx: &WriteCtx<'_>) -> Option<Element> {
     let mut found = Vec::new();
     entries(action, &mut found);
     for entry in found {
+        // A step added but never filled in (`_never_filled_in`, 05 S117): the editor marks
+        // it `unfinished="true"`; a save leaves it out.
+        if entry.attribute("unfinished") == Some("true") {
+            continue;
+        }
         let tag = entry.attribute("type").unwrap_or("");
         let known = [
             "joystick",

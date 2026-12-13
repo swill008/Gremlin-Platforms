@@ -106,6 +106,9 @@ impl DllXbox {
 
     /// Allocates and connects a bus, or `None` (Python `_probe`).
     fn probe(&self) -> bool {
+        if gremlin_core::real_mode::refused() {
+            return false;
+        }
         let f = self.vigem.functions();
         // SAFETY: functions of the loaded `self.vigem`; the client is freed before return.
         unsafe {
@@ -123,6 +126,11 @@ impl DllXbox {
     fn ensure_bus(&self, state: &mut XboxState) -> Result<Handle> {
         if let Some(bus) = state.bus {
             return Ok(bus);
+        }
+        if gremlin_core::real_mode::refused() {
+            return Err(GremlinError::Gremlin(
+                gremlin_core::real_mode::REFUSED_TEXT.into(),
+            ));
         }
         let f = self.vigem.functions();
         // SAFETY: functions of the loaded `self.vigem`; a client that fails to connect

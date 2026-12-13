@@ -33,3 +33,5 @@ pub use dll::DllError;
 
 #[cfg(test)]
 mod golden_tests;
+#[cfg(test)]
+mod real_mode_tests; // GUARD-FIX: the real driver ports refuse while real mode is off

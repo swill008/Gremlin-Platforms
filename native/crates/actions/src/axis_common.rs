@@ -61,7 +61,8 @@ pub fn bool_property(element: &Element, name: &str, default: bool) -> Result<boo
 
 fn failed(text: &str, kind: &str) -> GremlinError {
     GremlinError::Profile(format!(
-        "Failed parsing property value '{text}' which should be of type '{kind}"
+        "Failed parsing property value '{text}' which should be of type '{}",
+        crate::props::type_repr(kind).unwrap_or(kind)
     ))
 }
 

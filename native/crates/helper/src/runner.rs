@@ -88,11 +88,11 @@ fn scratch_file(tag: &str) -> std::io::Result<(File, PathBuf)> {
     Ok((file, path))
 }
 
-/// True in the unit tests (`cfg(test)`) and in the `tests/` integration tests, which build
-/// the library without `cfg(test)`. Cargo sets `CARGO_MANIFEST_DIR` in the environment of
-/// every test binary it runs; the helper Gremlin starts has none (Python `_under_test`).
+/// True unless the real program enabled real mode (`gremlin_core::real_mode`, off in every
+/// test, test mode and library), and under any test (`cfg(test)`, cargo's
+/// `CARGO_MANIFEST_DIR`). Python `_under_test`.
 pub fn under_test() -> bool {
-    cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+    cfg!(test) || gremlin_core::real_mode::refused()
 }
 
 impl CommandRunner for RealCommands {

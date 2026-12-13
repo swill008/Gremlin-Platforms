@@ -316,7 +316,7 @@ fn make_filter(device_id: &str) -> CM_NOTIFY_FILTER {
 
 impl WatchApi for RealWatchApi {
     fn register(&self, device_id: &str, callback: EventFn) -> Result<WatchToken, String> {
-        if cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some() {
+        if cfg!(test) || gremlin_core::real_mode::refused() {
             return Err("device_watch notification called from a test".to_string());
         }
         let filter = make_filter(device_id);
@@ -351,7 +351,7 @@ impl WatchApi for RealWatchApi {
     }
 
     fn unregister(&self, token: WatchToken) -> Result<(), String> {
-        if cfg!(test) || std::env::var_os("CARGO_MANIFEST_DIR").is_some() {
+        if cfg!(test) || gremlin_core::real_mode::refused() {
             return Err("device_watch notification called from a test".to_string());
         }
         let Some(live) = lock(&self.live).remove(&token.0) else {
