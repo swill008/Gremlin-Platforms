@@ -2571,3 +2571,5 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | FX-SENS: no math changed b8->b9; best guess cubic() t.powi(3) -> powf(3.0) (Python pow); unverified; fu21-fxsens 86f7a8b1f | agent fix write-only (Sonnet) | 3-10 min | ~1 min | 10:29-10:30 |
 | 2026-12-13 | FX-HEALTH: count 4 vs 3 was a test race (late refresh_sources notices); test waits for the index threads; fu21-fxhealth 07992e241 | agent fix write-only (Sonnet) | 3-10 min | 1 min | 10:28-10:29 |
 | 2026-12-13 | FX-LAYOUTQML: cause not found by reading; test now reports the QML error/exception instead of an empty parse, finds the note by objectName; fu21-fxlayoutqml 430387244 | agent fix write-only (Sonnet) | 3-10 min | 3 min | 10:29-10:32 |
+| 2026-12-13 | FX2-OWNERS: 2 tests: device.json added; deliberate damage marked rules_off; fu21-fx2owners b2aba2d83 | agent fix write-only (Sonnet) | 3-10 min | 1 min | 10:42-10:43 |
+| 2026-12-13 | FX2-WIRES: test loaded the profile without action rules so the write hooks never ran; now loads with rules; fu21-fx2wires 5a620ce3d | agent fix write-only (Sonnet) | 3-10 min | 1 min | 10:42-10:43 |
