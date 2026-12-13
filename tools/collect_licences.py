@@ -15,6 +15,10 @@ every licence it names already has a standard text in native/licenses/ (found
 by a known phrase), that text is reused and the expression is written at the
 top. Otherwise the crate is listed as missing.
 
+A crate whose Cargo.toml says `MPL-2.0` and that has no licence file gets a
+header (crate name, version, the licence) and the official text copied from
+native/licenses/_texts/MPL-2.0.txt (fetched once from mozilla.org).
+
 Crate folders are untrusted: only text files are read, and nothing in them is
 run. Run with `python -I`.
 
@@ -32,6 +36,7 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parents[1]
 _LOCK = _ROOT / "native" / "Cargo.lock"
 _OUT = _ROOT / "native" / "licenses"
+_MPL_TEXT = _OUT / "_texts" / "MPL-2.0.txt"
 _DEFAULT_CACHE = Path.home() / ".cargo" / "registry" / "src" / "index.crates.io-1949cf8c6b5b557f"
 _LICENCE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|UNLICEN[CS]E|NOTICE)", re.IGNORECASE)
 _MAX_BYTES = 2_000_000
@@ -97,7 +102,22 @@ def _expression_ids(expression: str) -> list[str]:
     return [t for t in tokens if t and t not in _EXPRESSION_WORDS]
 
 
-def _reuse(name: str, folder: Path, standard: dict[str, str]) -> str | None:
+def _write_mpl(name: str, version: str) -> str | None:
+    """Write an MPL-2.0 crate's text: a header, then the official MPL-2.0 text."""
+    if not _MPL_TEXT.is_file():
+        return f"MPL-2.0 text missing ({_MPL_TEXT.relative_to(_ROOT).as_posix()})"
+    header = (
+        f"Crate: {name} {version}\n"
+        "Licence: MPL-2.0 (from Cargo.toml); text from mozilla.org\n\n"
+    )
+    text = header + _read(_MPL_TEXT)
+    (_OUT / f"{name}.txt").write_text(text, encoding="utf-8", newline="\n")
+    return None
+
+
+def _reuse(
+    name: str, version: str, folder: Path, standard: dict[str, str]
+) -> str | None:
     """Write a text from the standard licence copies, if they cover the crate."""
     manifest = folder / "Cargo.toml"
     if not manifest.is_file():
@@ -105,6 +125,8 @@ def _reuse(name: str, folder: Path, standard: dict[str, str]) -> str | None:
     expression = tomllib.loads(_read(manifest)).get("package", {}).get("license")
     if not expression:
         return "no licence file and no license field in Cargo.toml"
+    if expression == "MPL-2.0":
+        return _write_mpl(name, version)
     ids = _expression_ids(expression)
     absent = [i for i in ids if i not in standard]
     if not ids or absent:
@@ -142,7 +164,7 @@ def main() -> int:
         if done:
             continue
         folder = args.cache / f"{name}-{versions[-1]}"
-        reason = _reuse(name, folder, standard)
+        reason = _reuse(name, versions[-1], folder, standard)
         if reason is None:
             print(f"reused standard text for {name} {versions[-1]}")
             reused += 1
