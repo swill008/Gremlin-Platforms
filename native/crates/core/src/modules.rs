@@ -358,11 +358,11 @@ pub type CalibrationFallback = Arc<dyn Fn(&str, u32) -> Option<Curve> + Send + S
 #[derive(Clone, Default)]
 pub struct Calibrations {
     curves: HashMap<String, BTreeMap<u32, Curve>>,
+    fallback: Option<CalibrationFallback>,
+    /// The older data's curve of each (device, axis) asked so far: read once, then kept
+    /// (Python `calibration.py` caches its curves); a reload builds a new, empty one.
+    resolved: Arc<Mutex<HashMap<(String, u32), Curve>>>,
 }
-
-/// Axes of a stick whose fallback curve is resolved when the curves are built (dill reads
-/// 8 axes, as vJoy has).
-const FALLBACK_AXES: u32 = 8;
 
 impl Calibrations {
     /// Each connected stick's curves from its input module (`calibration._source_modules`,
@@ -389,43 +389,47 @@ impl Calibrations {
         ctx: &DeviceContext,
         fallback: Option<CalibrationFallback>,
     ) -> Self {
-        // The older data's curve is read here once per stick axis (Python
-        // `calibration.py` caches its curves), so `curve` never calls the fallback and an
-        // input event or a watch poll makes no Config call.
         let mut curves = HashMap::new();
         for stick in &ctx.sticks {
-            let mut own = match for_device_in(modules, folders, ctx, &stick.name, &stick.guid) {
-                Some(module) if !module.is_output() && !is_internal_input_name(&module.slug) => {
-                    module.calibration.clone()
-                }
-                _ => BTreeMap::new(),
+            let Some(module) = for_device_in(modules, folders, ctx, &stick.name, &stick.guid)
+            else {
+                continue;
             };
-            if let Some(older) = &fallback {
-                for axis in 1..=FALLBACK_AXES {
-                    if own.contains_key(&axis) {
-                        continue;
-                    }
-                    if let Some(curve) = older(&stick.guid, axis).filter(|c| c.problem().is_none())
-                    {
-                        own.insert(axis, curve);
-                    }
-                }
+            if module.is_output() || is_internal_input_name(&module.slug) {
+                continue;
             }
-            if !own.is_empty() {
-                curves.insert(guid_key(&stick.guid), own);
-            }
+            curves.insert(guid_key(&stick.guid), module.calibration.clone());
         }
-        Self { curves }
+        Self {
+            curves,
+            fallback,
+            resolved: Arc::default(),
+        }
     }
 
-    /// The curve of one axis: the module file's, else the older data's (resolved at build),
-    /// else the default.
+    /// The curve of one axis: the module file's, else the older data's (read once per
+    /// device and axis, then kept), else the default.
     pub fn curve(&self, device_guid: &str, axis: u32) -> Curve {
-        self.curves
+        if let Some(curve) = self
+            .curves
             .get(&guid_key(device_guid))
             .and_then(|c| c.get(&axis))
-            .copied()
-            .unwrap_or_default()
+        {
+            return *curve;
+        }
+        let Some(older) = &self.fallback else {
+            return Curve::default();
+        };
+        let key = (guid_key(device_guid), axis);
+        if let Some(curve) = lock(&self.resolved).get(&key) {
+            return *curve;
+        }
+        // Asked outside the lock: the fallback reads the Config.
+        let curve = older(device_guid, axis)
+            .filter(|c| c.problem().is_none())
+            .unwrap_or_default();
+        lock(&self.resolved).insert(key, curve);
+        curve
     }
 
     /// A raw axis value of the device as -1..1 (`_apply_calibration`).
@@ -3764,11 +3768,11 @@ mod tests {
 
     // calibration._as_tuple / values_for_device: the module's curve, else the older data's,
     // else the default; a curve is looked up as str(int(axis)).
-    // HANG-FIX: the older data's curves are read when the curves are built, not per event
-    // or per watch poll (Python `calibration.py` caches them).
+    // HANG-FIX: the older data's curve is read once per (device, axis), not per event or per
+    // watch poll (Python `calibration.py` caches them; its reach is any device and axis).
     // Fails on the old code: `curve` called the fallback on every call (one Config read each).
     #[test]
-    fn the_older_data_is_read_once_when_the_curves_are_built() {
+    fn the_older_data_is_read_once_per_device_and_axis() {
         use std::sync::atomic::{AtomicUsize, Ordering};
         let calls = Arc::new(AtomicUsize::new(0));
         let counted = Arc::clone(&calls);
@@ -3792,13 +3796,16 @@ mod tests {
             },
             Some(older),
         );
-        let built = calls.load(Ordering::SeqCst);
+        let other = "7e570001-0001-7e57-7e57-0000000000ff";
+        assert_eq!(calls.load(Ordering::SeqCst), 0, "nothing is read at build");
         for _ in 0..50 {
             assert_eq!(inputs.calibrate(STICK, 1, 50), 0.0);
             assert_eq!(inputs.calibrated(STICK, 1, 100), 1.0);
             assert_eq!(inputs.calibrated(STICK, 2, 32767), 1.0);
+            // A device that is not a connected stick has the fallback too (Python's reach).
+            assert_eq!(inputs.calibrated(other, 1, 100), 1.0);
         }
-        assert_eq!(calls.load(Ordering::SeqCst), built, "no fallback call after build");
+        assert_eq!(calls.load(Ordering::SeqCst), 3, "one call per (device, axis)");
         let _ = fs::remove_dir_all(&base);
     }
 
