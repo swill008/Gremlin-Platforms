@@ -64,6 +64,7 @@ Part of `claude/plans/rust-port-full-audit.md` step 1. Early-look findings: `cla
 - Side panels drawn ajar from a NaN width: **not reproduced** (no NaN in any read; Chips x=0 w=260, Layers x=478 w=300, folded Layers strip x=771 w=7, body x=771 w=300 as a slide-out). Hidden windows do report negative widths (-16, -24, -43), which a guard must ignore.
 - Row fill / slider: one lead only (Home cards stop at x=588 in an 800 window). I did not find a slider fault; the Layers panel opacity slider draws.
 - Red frame: see the DebugFrame row above (unresolved).
+- Command Palette cannot be closed (K4): **closed 2026-12-13 (K4-PALETTE, fu21-k4 8461fb4fa), not a program fault.** Live run of b9: the palette's search box has the focus, so the first Esc is the leave-text filter's (01 S134: it leaves the box and stops the Esc) and the second Esc closes the palette; a click outside closes it, Enter on a command runs and closes it, and `file.exit` with it open ends the program. This run pressed one Esc, then Enter in a palette whose box had been left. The guard (`window_audit.rs`) now closes it with Esc twice; its `KNOWN` list (TMP-995) is gone. Open question for the user: after the first Esc, Up/Down/Enter do nothing until the palette is closed (S68 vs S134).
 
 ## Windows and dialogs not reached
 
