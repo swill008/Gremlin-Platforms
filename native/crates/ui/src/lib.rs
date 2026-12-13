@@ -307,6 +307,9 @@ pub mod input_tester_link_model;
 pub mod osc_setup_link_model;
 #[cfg(feature = "qt_base")]
 pub mod program_types;
+// MAIN-HOSTS (J3): the `signal` context property over the notice hub.
+#[cfg(feature = "qt_base")]
+pub mod signal_object;
 
 #[cfg(feature = "pyext")]
 mod python;
