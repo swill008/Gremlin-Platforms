@@ -252,6 +252,76 @@ pub fn sync_dir_name(
     }
 }
 
+/// `os.unlink` / `os.rmdir`: the Windows call (`DeleteFileW`, `RemoveDirectoryW`) refuses a
+/// read-only entry with "Access is denied" (5); the standard library's own delete would take it
+/// away.
+fn unlink_like_windows(path: &Path, dir: bool) -> std::io::Result<()> {
+    if let Ok(meta) = std::fs::symlink_metadata(path) {
+        if meta.permissions().readonly() {
+            return Err(std::io::Error::from_raw_os_error(5));
+        }
+    }
+    if dir {
+        std::fs::remove_dir(path)
+    } else {
+        std::fs::remove_file(path)
+    }
+}
+
+/// `shutil.rmtree(path)` of Python 3.13 on Windows (`_rmtree_unsafe`), and its first error as
+/// `str(exc)`: the folder is walked bottom up (`os.walk(topdown=False)`, a symlink counts as a
+/// file); in each folder the sub-folders go first (`os.rmdir`), then its files (`os.unlink`),
+/// last the folder itself. A name already gone is skipped. The first other failure ends it, so
+/// the text names the inner file or folder that failed and what came before it is gone, as
+/// Python leaves it. (The standard library's `remove_dir_all` would also take a read-only
+/// file away, which `os.unlink` refuses.)
+pub(crate) fn py_rmtree(path: &Path) -> Result<(), String> {
+    let text = |p: &Path, e: &std::io::Error| {
+        os_error_text(e, &module_file_io::py_path_text(p), OsStyle::WinError)
+    };
+    let meta = std::fs::symlink_metadata(path).map_err(|e| text(path, &e))?;
+    if meta.file_type().is_symlink() {
+        return Err("Cannot call rmtree on a symbolic link".to_owned());
+    }
+    fn walk(dir: &Path, text: &dyn Fn(&Path, &std::io::Error) -> String) -> Result<(), String> {
+        let entries = match std::fs::read_dir(dir) {
+            Ok(entries) => entries,
+            // `os.walk`'s onerror ignores a folder that is gone; the final rmdir then skips it.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(text(dir, &e)),
+        };
+        let (mut dirs, mut files) = (Vec::new(), Vec::new());
+        for entry in entries.flatten() {
+            let path = dir.join(entry.file_name());
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => dirs.push(path),
+                _ => files.push(path),
+            }
+        }
+        for sub in &dirs {
+            walk(sub, text)?;
+        }
+        for sub in &dirs {
+            match unlink_like_windows(sub, true) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(text(sub, &e)),
+                _ => {}
+            }
+        }
+        for file in &files {
+            match unlink_like_windows(file, false) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(text(file, &e)),
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+    walk(path, &text)?;
+    match unlink_like_windows(path, true) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(text(path, &e)),
+        _ => Ok(()),
+    }
+}
+
 /// `store.delete(name, guid, pictures=, who=)`: deletes the device's module file (Delete File
 /// keeps the rest of its folder, 03 Q14). `pictures`: the whole folder goes (Delete Device,
 /// Remove from Library), `module.json` first so History keeps it, and its edit folders. The
@@ -284,14 +354,10 @@ pub fn delete(
     }
     let result = (|| -> Result<(), String> {
         for temp in edit_dirs(folder, ctx, name, guid) {
-            std::fs::remove_dir_all(&temp).map_err(|e| {
-                os_error_text(&e, &module_file_io::py_path_text(&temp), OsStyle::WinError)
-            })?;
+            py_rmtree(&temp)?;
         }
         if base.is_dir() {
-            std::fs::remove_dir_all(&base).map_err(|e| {
-                os_error_text(&e, &module_file_io::py_path_text(&base), OsStyle::WinError)
-            })?;
+            py_rmtree(&base)?;
             store.hooks().trace("SAVE", who, "delete", &base, "removed");
         }
         Ok(())

@@ -255,7 +255,7 @@ impl AxisPairCalls {
 
     /// `ap_new_instance`: always a new one, numbered after the action's name.
     fn new_instance(&self, cx: &CallCx<'_>) -> Result<Value, PyError> {
-        let env = cx.world().create_env();
+        let env = cx.world().create_env(InputType::JoystickAxis);
         let at = cx.record.at.clone();
         let tag = self.tag;
         cx.with_action(|m, _| {

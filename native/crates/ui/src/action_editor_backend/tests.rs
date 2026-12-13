@@ -116,7 +116,7 @@ impl EditorWorld for FakeWorld {
         format!("core_plugins:{relative}")
     }
 
-    fn create_env(&self) -> CreateEnv {
+    fn create_env(&self, _behavior: InputType) -> CreateEnv {
         CreateEnv::default()
     }
 
@@ -179,6 +179,17 @@ fn props(model: &ProfileModel, id: &str) -> Value {
 
 /// Replays a family's golden file; the number of calls compared.
 pub(crate) fn replay(golden: &str, setup: impl Fn(&RustEditorBackend)) -> usize {
+    replay_with(golden, setup, |_, _| {})
+}
+
+/// [`replay`] with a hook run before each call (a family's `pre` entries: what its
+/// generator did to the world or the editor's record before the call). A step with `edits`
+/// also compares how many edits the call noted.
+pub(crate) fn replay_with(
+    golden: &str,
+    setup: impl Fn(&RustEditorBackend),
+    before: impl Fn(Handle, &Value),
+) -> usize {
     let expected: Value = serde_json::from_str(golden).unwrap();
     let mut model = fake::load("actions_all.xml");
     model.set_rules(Some(Arc::new(gremlin_actions::validity::rules())));
@@ -226,7 +237,13 @@ pub(crate) fn replay(golden: &str, setup: impl Fn(&RustEditorBackend)) -> usize 
                 *world.trace_on.lock().unwrap() = step["answer"] == Value::Bool(true);
             }
             let args = step["args"].as_array().unwrap().clone();
+            before(handle, step);
+            let edits_before = with_open(&*port, |m| m.edit_count()).unwrap();
             let got = backend.call(handle, name, args);
+            if let Some(want) = step.get("edits").and_then(Value::as_u64) {
+                let now = with_open(&*port, |m| m.edit_count()).unwrap();
+                assert_eq!(now - edits_before, want, "{what}: edits");
+            }
             match (&got, step.get("answer"), step.get("error")) {
                 (Ok(v), Some(want), None) => assert_eq!(v, want, "{what}"),
                 (Err(e), None, Some(want)) => assert_eq!(&e.to_string(), want, "{what}"),

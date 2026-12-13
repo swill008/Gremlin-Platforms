@@ -40,6 +40,9 @@ class Pin:
     sha256: str  # "" = not known yet
 
 
+# The Visual C++ runtime's version (the pin below; the installer's RuntimeBundled).
+VCREDIST_VERSION = "14.52.37025"
+
 PINS: tuple[Pin, ...] = (
     Pin(
         "vjoy",
@@ -67,15 +70,18 @@ PINS: tuple[Pin, ...] = (
     ),
     # Not a driver: the Visual C++ runtime the program needs on a fresh Windows
     # (01 S193). Fetched here with the drivers; setup copies it to {tmp} only.
+    # 14.52.37025.0 (aka.ms/vs/18/release, 2026-12-12; the Authenticode signature is
+    # Microsoft Corporation's, thumbprint AB172913A2960A224809EE8A0C371CD47A079B72):
+    # covers dill.dll, linked by toolset 14.50.
     Pin(
         "vcredist",
         "VC_redist.x64.exe",
         "https://download.visualstudio.microsoft.com/download/pr/"
-        "e9604e21-4b79-4096-a4b3-1b63d4b55b4d/"
-        "CC0FF0EB1DC3F5188AE6300FAEF32BF5BEEBA4BDD6E8E445A9184072096B713B/"
+        "abe25094-a33b-4d5d-8ada-f9e2e1bdd7a0/"
+        "7ACA0477C32519E54D888102ECF02495C8C05F83D61858A73BF75958DDC29835/"
         "VC_redist.x64.exe",
-        25_635_768,
-        "cc0ff0eb1dc3f5188ae6300faef32bf5beeba4bdd6e8e445a9184072096b713b",
+        18_863_152,
+        "7aca0477c32519e54d888102ecf02495c8c05f83d61858a73bf75958ddc29835",
     ),
 )
 
@@ -99,7 +105,7 @@ def sha256_of(path: Path) -> str:
 
 
 def check_file(path: Path, pin: Pin) -> str:
-    """"" when the file has the pinned size and SHA-256, else why not."""
+    """ "" when the file has the pinned size and SHA-256, else why not."""
     if not pin.sha256:
         return f"{pin.file}: no SHA-256 is pinned for {pin.key} yet; refusing it"
     size = path.stat().st_size

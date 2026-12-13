@@ -17,6 +17,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 
+use crate::props::{
+    find as find_property, read_bool, read_float, read_int, read_named, read_string,
+};
 use gremlin_core::error::{GremlinError, Result};
 use gremlin_core::event::{
     normalize_guid, Event, HatDirection, InputId, InputType, InputValue, Value, UUID_LOGICAL_DEVICE,
@@ -211,7 +214,11 @@ fn read_step(entry: &Element, keys: &KeyService) -> std::result::Result<Step, St
         }
     };
     step.map_err(|err| {
-        format!("This {kind} step can't be read ({err}): kept as it was, does nothing.")
+        // `{err}` is Python's `str(GremlinError)`: the message's `repr`.
+        format!(
+            "This {kind} step can't be read ({}): kept as it was, does nothing.",
+            gremlin_core::py_repr::str_repr(&err.to_string())
+        )
     })
 }
 
@@ -348,52 +355,6 @@ fn read_input_type(e: &Element) -> Result<InputType> {
 // `util.read_property` for the types the macro uses (gremlin/util.py:502-587): a missing
 // property, a missing value, a wrong `type` and an unparsable value are errors.
 
-fn find_property<'a>(element: &'a Element, name: &str) -> Option<&'a Element> {
-    element
-        .elements()
-        .filter(|e| e.tag == "property")
-        .find(|p| p.child("name").and_then(Element::text).as_deref() == Some(name))
-}
-
-fn value_of(element: &Element, name: &str, kind: &str) -> Result<Option<String>> {
-    let property = find_property(element, name)
-        .ok_or_else(|| GremlinError::Profile(format!("A property named '{name}' is missing.")))?;
-    let value = property.child("value").ok_or_else(|| {
-        GremlinError::Profile(format!("Value element of property '{name}' is missing"))
-    })?;
-    let found = property.attribute("type").ok_or_else(|| {
-        GremlinError::Profile("Property element is missing the 'type' attribute.".to_owned())
-    })?;
-    if found != kind {
-        return Err(GremlinError::Profile(format!(
-            "Property type mismatch, got '{found}' expected one of: [{kind}]"
-        )));
-    }
-    Ok(value.text().filter(|t| !t.is_empty()))
-}
-
-fn failed(text: Option<&str>, kind: &str) -> GremlinError {
-    GremlinError::Profile(format!(
-        "Failed parsing property value '{}' which should be of type '{kind}",
-        text.unwrap_or("None")
-    ))
-}
-
-fn read_string(element: &Element, name: &str) -> Result<String> {
-    Ok(value_of(element, name, "string")?.unwrap_or_default())
-}
-
-fn read_named(element: &Element, name: &str, kind: &str) -> Result<String> {
-    value_of(element, name, kind)?.ok_or_else(|| failed(None, kind))
-}
-
-fn read_int(element: &Element, name: &str) -> Result<i64> {
-    let text = value_of(element, name, "int")?;
-    text.as_deref()
-        .and_then(|t| t.trim().parse().ok())
-        .ok_or_else(|| failed(text.as_deref(), "int"))
-}
-
 fn read_u32(element: &Element, name: &str) -> Result<u32> {
     u32::try_from(read_int(element, name)?)
         .map_err(|_| GremlinError::Profile(format!("'{name}' is out of range")))
@@ -402,33 +363,6 @@ fn read_u32(element: &Element, name: &str) -> Result<u32> {
 fn read_i32(element: &Element, name: &str) -> Result<i32> {
     i32::try_from(read_int(element, name)?)
         .map_err(|_| GremlinError::Profile(format!("'{name}' is out of range")))
-}
-
-fn read_float(element: &Element, name: &str) -> Result<f64> {
-    let text = value_of(element, name, "float")?;
-    text.as_deref()
-        .and_then(parse_py_float)
-        .ok_or_else(|| failed(text.as_deref(), "float"))
-}
-
-/// `PropertyType.Bool` (`util.parse_bool(text, False)`): an empty value is False.
-fn read_bool(element: &Element, name: &str) -> Result<bool> {
-    let text = value_of(element, name, "bool")?;
-    let Some(t) = text.as_deref() else {
-        return Ok(false);
-    };
-    if t.chars().all(char::is_numeric) {
-        return match t {
-            "0" => Ok(false),
-            "1" => Ok(true),
-            _ => Err(failed(text.as_deref(), "bool")),
-        };
-    }
-    match t.to_lowercase().as_str() {
-        "true" => Ok(true),
-        "false" => Ok(false),
-        _ => Err(failed(text.as_deref(), "bool")),
-    }
 }
 
 /// The profile's macro delay, or the Options default when it has none or says to use
@@ -2296,7 +2230,7 @@ mod tests {
         assert_eq!(data.steps.len(), 1);
         assert_eq!(
             data.problems,
-            ["This key step can't be read (Invalid scan code specified: (127, False)): kept as it was, does nothing."]
+            ["This key step can't be read ('Invalid scan code specified: (127, False)'): kept as it was, does nothing."]
         );
         // The built-in keys need no layout at all.
         let none = KeyService::new(Arc::new(crate::testkit::FakeKeyLayout));

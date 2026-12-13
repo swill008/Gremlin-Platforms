@@ -40,7 +40,8 @@ use gremlin_core::profile_xml::{py_bool, py_float, Element, Node};
 use crate::action_editor_host::{Handle, PyError};
 
 use super::{
-    arg_i64, arg_str, gremlin_py_error, key_error, py_error, CallCx, RustEditorBackend, TagCalls,
+    arg_i64, arg_str, gremlin_py_error, key_error, py_error, CallCx, Record, RustEditorBackend,
+    TagCalls,
 };
 
 #[cfg(test)]
@@ -1107,7 +1108,8 @@ impl TagCalls for ConditionCalls {
         })
     }
 
-    fn closed(&self, handle: Handle) {
-        lock(&self.state).remove(&handle);
+    fn closed(&self, record: &Record) -> bool {
+        lock(&self.state).remove(&record.handle);
+        false
     }
 }

@@ -44,7 +44,7 @@ impl EditorWorld for World {
     fn plugin_file(&self, relative: &str) -> String {
         format!("core_plugins:{relative}")
     }
-    fn create_env(&self) -> CreateEnv {
+    fn create_env(&self, _behavior: InputType) -> CreateEnv {
         CreateEnv::default()
     }
     fn start_new(&self, _m: &mut ProfileModel, _tag: &str, _action: &str, _item: &ItemRef) {}

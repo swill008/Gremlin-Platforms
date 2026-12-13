@@ -276,6 +276,9 @@ fn next_hook(n_code: i32, w_param: WPARAM, l_param: LPARAM) -> LRESULT {
 }
 
 fn install(id: WINDOWS_HOOK_ID, proc: HOOKPROC) -> Option<HHOOK> {
+    if gremlin_core::real_mode::refused() {
+        return None;
+    }
     // SAFETY: `proc` is an `extern "system"` function that lives for the whole program;
     // module handle none and thread id 0 make it a global low-level hook.
     unsafe { SetWindowsHookExW(id, proc, None::<HINSTANCE>, 0) }.ok()

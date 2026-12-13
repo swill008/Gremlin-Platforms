@@ -264,6 +264,52 @@ fn required<'a>(node: &'a Element, tag: &str) -> std::result::Result<&'a Element
     })
 }
 
+/// `Library.from_xml`'s checks over its `./library/action` entries, in its order: an entry
+/// without an id or a type, then an id read twice (as UUIDs), the entries whose children
+/// come later taken pass after pass. The `ProfileError` text it raises.
+fn library_check(entries: &[&Element]) -> std::result::Result<(), String> {
+    let mut parsed: HashSet<String> = HashSet::new();
+    let parse = |entry: &Element, parsed: &mut HashSet<String>| {
+        let id = normalize_uuid(entry.attribute("id").unwrap_or_default());
+        if parsed.insert(id.clone()) {
+            Ok(())
+        } else {
+            Err(format!("Duplicate library action entry with id '{id}'"))
+        }
+    };
+    let ready = |entry: &Element, parsed: &HashSet<String>| {
+        actions::child_ids(entry)
+            .iter()
+            .all(|c| parsed.contains(&normalize_uuid(c)))
+    };
+    let mut later = Vec::new();
+    for entry in entries {
+        if entry.attribute("id").is_none() || entry.attribute("type").is_none() {
+            return Err("Incomplete library action specification".to_owned());
+        }
+        if ready(entry, &parsed) {
+            parse(entry, &mut parsed)?;
+        } else {
+            later.push(*entry);
+        }
+    }
+    while !later.is_empty() {
+        let mut waiting = Vec::new();
+        for entry in &later {
+            if ready(entry, &parsed) {
+                parse(entry, &mut parsed)?;
+            } else {
+                waiting.push(*entry);
+            }
+        }
+        if waiting.len() == later.len() {
+            break;
+        }
+        later = waiting;
+    }
+    Ok(())
+}
+
 /// Python `from_xml`'s checks, in its order, before the model reads the file: the version
 /// as `int()`, then `Settings.from_xml` (each required element, each value as `float()` /
 /// `int()`), then `Library.from_xml`'s first pass and passes (an incomplete entry, an id
@@ -295,49 +341,7 @@ fn python_checks(root: &Element) -> std::result::Result<(), PyFailure> {
         .filter(|e| e.tag == "library")
         .flat_map(|l| l.elements().filter(|a| a.tag == "action"))
         .collect();
-    let mut parsed: HashSet<String> = HashSet::new();
-    let parse = |entry: &Element, parsed: &mut HashSet<String>| {
-        let id = normalize_uuid(entry.attribute("id").unwrap_or_default());
-        if parsed.insert(id.clone()) {
-            Ok(())
-        } else {
-            Err(profile_failure(format!(
-                "Duplicate library action entry with id '{id}'"
-            )))
-        }
-    };
-    let ready = |entry: &Element, parsed: &HashSet<String>| {
-        actions::child_ids(entry)
-            .iter()
-            .all(|c| parsed.contains(&normalize_uuid(c)))
-    };
-    let mut later = Vec::new();
-    for entry in &entries {
-        if entry.attribute("id").is_none() || entry.attribute("type").is_none() {
-            return Err(profile_failure(
-                "Incomplete library action specification".to_owned(),
-            ));
-        }
-        if ready(entry, &parsed) {
-            parse(entry, &mut parsed)?;
-        } else {
-            later.push(*entry);
-        }
-    }
-    while !later.is_empty() {
-        let mut waiting = Vec::new();
-        for entry in &later {
-            if ready(entry, &parsed) {
-                parse(entry, &mut parsed)?;
-            } else {
-                waiting.push(*entry);
-            }
-        }
-        if waiting.len() == later.len() {
-            break;
-        }
-        later = waiting;
-    }
+    library_check(&entries).map_err(profile_failure)?;
     Ok(())
 }
 
@@ -392,6 +396,9 @@ pub struct ProfileModel {
     load_warnings: Vec<String>,
     unknown_types: Vec<String>,
     bound_types: HashMap<String, InputType>,
+    /// The input type an action was made with (`Library.create`) or a copy took from its
+    /// original (`clone_action`); a binding read from a file sets `bound_types` over it.
+    made_types: HashMap<String, InputType>,
     clash_logged: HashSet<String>,
     new_id: IdSource,
     other_unsaved: Option<DirtyCheck>,
@@ -703,6 +710,7 @@ impl ProfileModel {
             load_warnings: Vec::new(),
             unknown_types: Vec::new(),
             bound_types: HashMap::new(),
+            made_types: HashMap::new(),
             clash_logged: HashSet::new(),
             new_id: Box::new(random_uuid),
             other_unsaved: None,
@@ -1598,14 +1606,25 @@ impl ProfileModel {
         id: &str,
         change: impl FnOnce(&mut Element) -> T,
     ) -> Option<T> {
+        let out = self.edit_action_unnoted(id, change)?;
+        self.note_edit();
+        Some(out)
+    }
+
+    /// Changes one action in place and notes no edit: Python's list changes of a Macro's
+    /// steps (`macro_insert` / `macro_remove` / `macro_move`) noted none; the editor's own
+    /// `note_edit` follows.
+    pub fn edit_action_unnoted<T>(
+        &mut self,
+        id: &str,
+        change: impl FnOnce(&mut Element) -> T,
+    ) -> Option<T> {
         let action = self
             .doc
             .library
             .iter_mut()
             .find(|a| a.attribute("id") == Some(id))?;
-        let out = change(action);
-        self.note_edit();
-        Some(out)
+        Some(change(action))
     }
 
     /// [`edit_action`](Self::edit_action) noting `edits` edits instead of one (the
@@ -1811,9 +1830,14 @@ impl ProfileModel {
         }
     }
 
-    /// The input type a loaded action works as (None: not under a binding read so far).
+    /// The input type an action works as (Python `behavior_type`): the binding it was read
+    /// under, else the type it was made with or a copy took from its original (None: loaded
+    /// and not under a binding read so far).
     pub fn behavior_of(&self, id: &str) -> Option<InputType> {
-        self.bound_types.get(id).copied()
+        self.bound_types
+            .get(id)
+            .or_else(|| self.made_types.get(id))
+            .copied()
     }
 
     // ---- snapshots, Device Pack and History --------------------------------------
@@ -2030,22 +2054,23 @@ fn check_snapshot(snapshot: &InputSnapshot) -> Result<(Vec<Element>, Input)> {
         GremlinError::Profile(_) => e,
         other => profile_error(format!("The kept copy of the input can't be read: {other}")),
     };
-    let mut library: Vec<Element> = Vec::new();
+    // `ElementTree.fromstring`'s own words for XML that is not well formed.
+    let unreadable = |text: &str, e: &GremlinError| {
+        let why =
+            crate::device_pack::xml_error::parse_error_text(text).unwrap_or_else(|| e.to_string());
+        profile_error(format!("The kept copy of the input can't be read: {why}"))
+    };
+    // Every block is parsed first (a bad one is named before `Library.from_xml` looks at
+    // any); that reads the `<action>` entries of `./library/action`, a block of another
+    // name is skipped.
+    let mut blocks: Vec<Element> = Vec::new();
     for block in &snapshot.actions {
-        let action = parse_element(block)
-            .map_err(|e| profile_error(format!("The kept copy of the input can't be read: {e}")))?;
-        let Some(id) = action.attribute("id") else {
-            return Err(profile_error("Incomplete library action specification"));
-        };
-        if library.iter().any(|a| a.attribute("id") == Some(id)) {
-            return Err(profile_error(format!(
-                "Duplicate library action entry with id '{id}'"
-            )));
-        }
-        library.push(action);
+        blocks.push(parse_element(block).map_err(|e| unreadable(block, &e))?);
     }
-    let node = parse_element(&snapshot.input)
-        .map_err(|e| profile_error(format!("The kept copy of the input can't be read: {e}")))?;
+    let library: Vec<Element> = blocks.into_iter().filter(|b| b.tag == "action").collect();
+    let entries: Vec<&Element> = library.iter().collect();
+    library_check(&entries).map_err(profile_error)?;
+    let node = parse_element(&snapshot.input).map_err(|e| unreadable(&snapshot.input, &e))?;
     let input = parse_input(&node, |id| {
         library.iter().any(|a| a.attribute("id") == Some(id))
     })

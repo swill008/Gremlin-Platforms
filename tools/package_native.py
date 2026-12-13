@@ -7,11 +7,13 @@
     python tools/package_native.py --out build/package --skip-cargo --skip-qt
 
 Steps (claude/plans/rust-port-packaging.md section 2, decisions 1a, 4a, 5a):
-1. `cargo build --release --locked --workspace` in native/, then the Qt-side
-   packages (`-p gremlin_ui` and `-p gremlin_input_tester`, `--features qt`,
-   QMAKE from --qt-dir).
-2. Copy the exes under their installed names (flat layout, decision 1a) and the
-   Rust UI extension (cargo's gremlin_ui.dll) as gremlin_ui.pyd.
+1. One `cargo build --release --locked` in native/ of the four programs
+   (gremlin_app and gremlin_input_tester with `--features qt`, QMAKE from
+   --qt-dir; gremlin_helper; gremlin_ctl). The program is the Rust exe itself: no
+   Python extension module, no PyInstaller folder.
+2. Copy the exes under their installed names (flat layout, decision 1a), keep
+   the .pdb files beside the cargo output (--pdb-dir copies them out; they are
+   never installed).
 3. Deploy Qt with windeployqt from --qt-dir (Qt DLLs beside the exes,
    plugins in qt/plugins, QML modules in qt/qml, a qt.conf naming both), then
    trim to tools/package/qt_keep.txt. tools/qt_fetch.py installs that Qt when
@@ -24,7 +26,9 @@ Steps (claude/plans/rust-port-packaging.md section 2, decisions 1a, 4a, 5a):
    (the lines named in required_files.txt).
 6. Write program-files.txt (every top-level name the program owns) and check
    the folder (check_folder): tools/package/required_files.txt, the ._pth, the
-   Python and Qt allow-lists, and no second Qt (RP-SPIKE). The same check runs
+   Python and Qt allow-lists, no second Qt (RP-SPIKE), the PE facts of the exes
+   (windowed subsystem, resources, toolset not newer than the bundled runtime). The
+   same check runs
    on a built folder from test/unit/test_package_manifest.py.
 
 Facts behind the Python layout: claude/audits/2026-12-11-rust-port-study/I-SPIKE.md.
@@ -60,8 +64,9 @@ class PythonPin:
 
 
 # python.org's published hash (api/v2/downloads/release_file, release 1117), checked
-# against the download on 2026-12-11. Must match the Python PyO3 builds against
-# (PYO3_PYTHON): the exe links python313.dll by name.
+# against the download on 2026-12-11 and again on 2026-12-12 (size 11,009,825).
+# Must match the Python PyO3 builds against (PYO3_PYTHON): the exe links
+# python313.dll by name.
 PYTHON = PythonPin(
     "3.13.15",
     "https://www.python.org/ftp/python/3.13.15/python-3.13.15-embed-amd64.zip",
@@ -77,14 +82,21 @@ BINARIES: dict[str, str] = {
     "gremlin-ctl.exe": "gremlin-ctl.exe",
     "gremlin_input_tester.exe": "Gremlin Input Tester.exe",
 }
-# cargo's cdylib -> the Python extension module name (PyInit_gremlin_ui).
-UI_EXTENSION = ("gremlin_ui.dll", "gremlin_ui.pyd")
-# Linked against Qt (cargo `qt` feature); windeployqt reads their imports. The
-# extension is deployed from cargo's DLL name (windeployqt takes DLLs and exes,
-# not .pyd), the tester from its installed name.
-QT_TARGETS = ("gremlin_ui.dll", "Gremlin Input Tester.exe")
-# Packages built a second time with `--features qt`.
-QT_PACKAGES = ("gremlin_ui", "gremlin_input_tester")
+# Linked against Qt (cargo `qt` feature); windeployqt reads their imports from the
+# installed copies.
+QT_TARGETS = ("gremlin_platforms.exe", "Gremlin Input Tester.exe")
+# Packages built with `--features <package>/qt`.
+QT_PACKAGES = ("gremlin_app", "gremlin_input_tester")
+# Every package whose exe is shipped (BINARIES), by cargo package name.
+PACKAGES = ("gremlin_app", "gremlin_input_tester", "gremlin_helper", "gremlin_ctl")
+# The two programs with windows (no console); gremlin-ctl and the helper stay console
+# or elevated-console programs. PE subsystem values: 2 = GUI, 3 = console.
+GUI_EXES = ("gremlin_platforms.exe", "Gremlin Input Tester.exe")
+SUBSYSTEM_GUI, SUBSYSTEM_CONSOLE = 2, 3
+# The Visual C++ runtime setup installs (installer/gremlin_platforms.iss
+# RuntimeBundled 14.52.37025): its toolset minor. No file of ours may be linked by a
+# newer toolset (MinorLinkerVersion in the PE header is the toolset's minor).
+REDIST_TOOLSET = (14, 52)
 
 DATA_DIRS = ("gfx", "qml", "theme", "licenses", "release-notes")
 DATA_FILES = ("device_db.json", "version.json")
@@ -235,30 +247,48 @@ def unpack_python(embed_zip: Path, out: Path, full_stdlib: bool = False) -> None
     (out / f"{PY_TAG}._pth").write_text("\n".join(pth_lines()) + "\n", encoding="ascii")
 
 
+def cargo_command() -> list[str]:
+    """The one build of the four shipped programs (Qt side on where they have it)."""
+    packages = [arg for p in PACKAGES for arg in ("-p", p)]
+    features = ",".join(f"{p}/qt" for p in QT_PACKAGES)
+    return [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        *packages,
+        "--features",
+        features,
+    ]
+
+
 def cargo_build(qt_dir: Path) -> Path:
     env = dict(os.environ)
     env.setdefault("PYO3_PYTHON", sys.executable)
     env["QMAKE"] = str(qt_dir / "bin" / "qmake.exe")
     target = Path(env.get("CARGO_TARGET_DIR") or NATIVE / "target")
-    run(["cargo", "build", "--release", "--locked", "--workspace"], NATIVE, env)
-    for package in QT_PACKAGES:
-        run(
-            ["cargo", "build", "--release", "--locked", "-p", package]
-            + ["--features", "qt"],
-            NATIVE,
-            env,
-        )
+    run(cargo_command(), NATIVE, env)
     return target / "release"
 
 
 def copy_binaries(release: Path, out: Path) -> None:
     for built, installed in BINARIES.items():
         shutil.copy2(release / built, out / installed)
-    built, installed = UI_EXTENSION
-    shutil.copy2(release / built, out / installed)
 
 
-def deploy_qt(qt_dir: Path, release: Path, out: Path, fetch: bool) -> None:
+def copy_pdb(release: Path, pdb_dir: Path) -> list[str]:
+    """The exes' .pdb files, kept apart from the folder (never installed)."""
+    pdb_dir.mkdir(parents=True, exist_ok=True)
+    kept = []
+    for built in BINARIES:
+        pdb = release / (built.removesuffix(".exe").replace("-", "_") + ".pdb")
+        if pdb.is_file():
+            shutil.copy2(pdb, pdb_dir / pdb.name)
+            kept.append(pdb.name)
+    return kept
+
+
+def deploy_qt(qt_dir: Path, out: Path, fetch: bool) -> None:
     windeployqt = qt_dir / "bin" / "windeployqt.exe"
     if not windeployqt.is_file():
         if not fetch:
@@ -277,7 +307,7 @@ def deploy_qt(qt_dir: Path, release: Path, out: Path, fetch: bool) -> None:
             ROOT,
         )
     for name in QT_TARGETS:
-        target = release / name if name.endswith(".dll") else out / name
+        target = out / name
         run(
             [
                 str(windeployqt),
@@ -372,6 +402,71 @@ def qt_names(out: Path, kind: str) -> set[str]:
     return {".".join(q.parent.relative_to(base).parts) for q in base.rglob("qmldir")}
 
 
+@dataclass(frozen=True)
+class PeInfo:
+    """The few PE header facts the folder check reads."""
+
+    subsystem: int
+    linker: tuple[int, int]
+    sections: tuple[str, ...]
+
+
+def read_pe(path: Path) -> PeInfo | None:
+    """Subsystem, linker (toolset) version and section names of a PE file; None when
+    the file is not a PE image (the tests' stand-in files)."""
+    with path.open("rb") as f:
+        head = f.read(64)
+        if len(head) < 64 or head[:2] != b"MZ":
+            return None
+        f.seek(int.from_bytes(head[60:64], "little"))
+        sig = f.read(24)
+        if len(sig) < 24 or sig[:4] != b"PE\0\0":
+            return None
+        count = int.from_bytes(sig[6:8], "little")
+        opt_size = int.from_bytes(sig[20:22], "little")
+        opt = f.read(opt_size)
+        table = f.read(40 * count)
+    if len(opt) < 70 or len(table) < 40 * count:
+        return None
+    names = tuple(
+        table[i * 40 : i * 40 + 8].rstrip(b"\0").decode("ascii", "replace")
+        for i in range(count)
+    )
+    # Optional header: MajorLinkerVersion/MinorLinkerVersion at 2/3, Subsystem at 68.
+    return PeInfo(int.from_bytes(opt[68:70], "little"), (opt[2], opt[3]), names)
+
+
+def pe_problems(out: Path) -> list[str]:
+    """Problems found in the executables and DLLs that are real PE files: the subsystem
+    of each exe (windows for the programs, console for gremlin-ctl), an icon and version
+    resource (.rsrc section), and no file linked by a newer Visual C++ toolset than the
+    runtime setup installs."""
+    problems: list[str] = []
+    for installed in BINARIES.values():
+        path = out / installed
+        info = read_pe(path) if path.is_file() else None
+        if info is None:
+            continue
+        want = SUBSYSTEM_GUI if installed in GUI_EXES else SUBSYSTEM_CONSOLE
+        if installed != "Gremlin Device Helper.exe" and info.subsystem != want:
+            problems.append(f"{installed}: subsystem {info.subsystem}, want {want}")
+        if ".rsrc" not in info.sections:
+            problems.append(f"{installed}: no resource section (icon, version)")
+    for path in sorted(out.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in (".exe", ".dll"):
+            continue
+        info = read_pe(path)
+        if info is not None and info.linker[0] == REDIST_TOOLSET[0]:
+            if info.linker > REDIST_TOOLSET:
+                rel = path.relative_to(out).as_posix()
+                problems.append(
+                    f"{rel}: linked by toolset {info.linker[0]}.{info.linker[1]}, "
+                    f"newer than the bundled runtime "
+                    f"{REDIST_TOOLSET[0]}.{REDIST_TOOLSET[1]}"
+                )
+    return problems
+
+
 def check_folder(
     out: Path, *, skip_qt: bool = False, full_stdlib: bool = False
 ) -> list[str]:
@@ -428,6 +523,7 @@ def check_folder(
             problems.append(f"{rel.as_posix()}: PySide6 file")
         elif name.startswith("qt6") and len(rel.parts) > 1:
             problems.append(f"{rel.as_posix()}: a second Qt DLL")
+    problems += pe_problems(out)
     listed = out / "program-files.txt"
     if listed.is_file():
         names = sorted(p.name for p in out.iterdir() if p.name != listed.name)
@@ -456,6 +552,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--release-dir", type=Path, help="cargo's release folder (with --skip-cargo)"
     )
+    parser.add_argument(
+        "--pdb-dir",
+        type=Path,
+        help="copy the .pdb files of the exes here (never installed)",
+    )
     parser.add_argument("--skip-cargo", action="store_true")
     parser.add_argument("--skip-qt", action="store_true")
     parser.add_argument(
@@ -473,8 +574,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         release = cargo_build(args.qt_dir)
     copy_binaries(release, out)
+    if args.pdb_dir:
+        log(f"{len(copy_pdb(release, args.pdb_dir))} .pdb files kept in {args.pdb_dir}")
     if not args.skip_qt:
-        deploy_qt(args.qt_dir, release, out, args.fetch_qt)
+        deploy_qt(args.qt_dir, out, args.fetch_qt)
     copy_data(out)
 
     embed = args.python_zip or fetch_python(args.python_cache)

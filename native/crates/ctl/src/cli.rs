@@ -720,9 +720,10 @@ fn error_json(fail: &Fail) -> String {
 /// Opens the connection for a command (tests pass their own).
 pub type Opener<'a> = &'a dyn Fn() -> Result<Client, ClientError>;
 
-/// The program's own opener: the default endpoint, 5 s.
-pub fn default_opener() -> Result<Client, ClientError> {
-    client::connect(client::CONNECT_TIMEOUT_S, None)
+/// The program's own opener: the default endpoint, 5 s, ended at once when `interrupted` turns
+/// true.
+pub fn default_opener(interrupted: fn() -> bool) -> Result<Client, ClientError> {
+    client::connect_interruptible(client::CONNECT_TIMEOUT_S, None, interrupted)
 }
 
 /// Runs one command; the exit code (0-4 only, S11).

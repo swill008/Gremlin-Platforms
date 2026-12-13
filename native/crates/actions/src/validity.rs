@@ -1126,6 +1126,12 @@ mod tests {
             model.draft(draft).unwrap().original_of(&copy),
             Some(merge.as_str())
         );
+        // An action no binding holds yet works as the type it was made with, and a
+        // Duplicate's copy as its original's (Python `behavior_type`).
+        assert_eq!(model.behavior_of(&play), Some(InputType::JoystickButton));
+        let dup = model.duplicate(&play).unwrap();
+        assert_eq!(model.behavior_of(&dup), Some(InputType::JoystickButton));
+        assert_eq!(model.behavior_of(&other), Some(InputType::JoystickAxis));
         // A new Change Mode starts on the profile's first mode.
         let change = model
             .create_action("change-mode", InputType::JoystickButton, None, true, &env)

@@ -198,8 +198,9 @@ fn open_pipe(
     key: &[u8],
     timeout: Duration,
     expect_pid: Option<u32>,
+    interrupted: fn() -> bool,
 ) -> Result<Connection, ClientError> {
-    match pipe::connect(address, key, LINK, timeout, expect_pid) {
+    match pipe::connect_interruptible(address, key, LINK, timeout, expect_pid, &interrupted) {
         Ok(conn) => Ok(conn),
         Err(error) => Err(match error.code {
             PipeErrorCode::AuthFailed => ClientError::NotRunning(OUT_OF_DATE_TEXT.into()),
@@ -337,6 +338,17 @@ impl Drop for Client {
 /// endpoint file), `NotRunning` (pipe gone, silent, or the file left over or
 /// out of date) or `VersionMismatch`.
 pub fn connect(timeout_s: f64, endpoint: Option<&Path>) -> Result<Client, ClientError> {
+    connect_interruptible(timeout_s, endpoint, || false)
+}
+
+/// [`connect`] that asks `interrupted` between short waits while connecting and during the
+/// handshake call (Python's `KeyboardInterrupt` ends a connect at once); a true answer gives
+/// `Interrupted`.
+pub fn connect_interruptible(
+    timeout_s: f64,
+    endpoint: Option<&Path>,
+    interrupted: fn() -> bool,
+) -> Result<Client, ClientError> {
     let path = endpoint.map_or_else(endpoint_path, Path::to_path_buf);
     let info = read_endpoint(&path)?;
     // Alive first: a file left over by any version means not running.
@@ -360,11 +372,19 @@ pub fn connect(timeout_s: f64, endpoint: Option<&Path>) -> Result<Client, Client
     // The pipe must belong to the program that wrote the file (S12).
     let expect_pid = pid.and_then(|p| u32::try_from(p).ok()).filter(|p| *p > 0);
     let address = py_str(info.get("address"));
-    let conn = open_pipe(&address, &key, seconds(timeout_s), expect_pid)?;
+    let conn = match open_pipe(&address, &key, seconds(timeout_s), expect_pid, interrupted) {
+        Err(_) if interrupted() => return Err(ClientError::Interrupted),
+        other => other?,
+    };
     let mut client = Client::new(conn);
+    client.interrupted = Some(interrupted);
     let hello = match client.call("hello", Map::new()) {
         Ok(h) => h,
         // Reached the pipe but no handshake: couldn't be reached at the start.
+        Err(ClientError::Interrupted) => {
+            client.close();
+            return Err(ClientError::Interrupted);
+        }
         Err(ClientError::StoppedAnswering(_)) => {
             client.close();
             return Err(ClientError::NotRunning(not_running_text(

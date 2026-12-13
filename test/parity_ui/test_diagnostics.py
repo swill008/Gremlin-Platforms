@@ -32,6 +32,9 @@ LOG = "Live Log Reader"
 SAVED = "Diagnostics saved to "
 
 
+pytestmark = COMMAND_CALLS
+
+
 def _commands(program: Program) -> list[dict[str, object]]:
     answer = program.call("commands")
     return list(answer if isinstance(answer, list) else answer["commands"])

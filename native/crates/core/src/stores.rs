@@ -1039,11 +1039,21 @@ impl PackMembers {
         Ok(PackMembers { members })
     }
 
-    /// The zip bytes, every member deflated (as `zipfile.ZIP_DEFLATED`).
+    /// The zip bytes, every member deflated (as `zipfile.ZIP_DEFLATED`) and stamped with
+    /// the call's local time, as `ZipFile.writestr` does (`time.localtime(time.time())`).
     pub fn write(&self) -> Result<Vec<u8>> {
+        use crate::clock::Clock;
+        self.write_at(local_zip_stamp(crate::clock::SystemClock.now()))
+    }
+
+    /// [`PackMembers::write`] with the stamp given: what `writestr` writes for a name
+    /// (`ZipInfo` date and time, `external_attr` `0o600 << 16`, no extra field).
+    pub fn write_at(&self, stamp: zip::DateTime) -> Result<Vec<u8>> {
         use std::io::Write;
         let options = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated);
+            .compression_method(zip::CompressionMethod::Deflated)
+            .last_modified_time(stamp)
+            .external_attributes(0o600 << 16);
         let mut out = std::io::Cursor::new(Vec::new());
         let mut zip = zip::ZipWriter::new(&mut out);
         for (name, data) in &self.members {
@@ -1078,6 +1088,27 @@ impl PackMembers {
     }
 }
 
+/// A zip entry's stamp for `at`, in local time (UTC when the offset can't be read).
+pub fn local_zip_stamp(at: std::time::SystemTime) -> zip::DateTime {
+    use time::{OffsetDateTime, UtcOffset};
+    let utc = OffsetDateTime::from(at);
+    let local = UtcOffset::local_offset_at(utc).map_or(utc, |offset| utc.to_offset(offset));
+    u16::try_from(local.year())
+        .ok()
+        .and_then(|year| {
+            zip::DateTime::from_date_and_time(
+                year,
+                u8::from(local.month()),
+                local.day(),
+                local.hour(),
+                local.minute(),
+                local.second(),
+            )
+            .ok()
+        })
+        .unwrap_or_default()
+}
+
 /// A pictures/ member's plain file name; "" for anything else (folders,
 /// "..", deeper paths): `device_zip._safe_member`.
 pub fn pack_safe_member(name: &str) -> &str {
@@ -1110,6 +1141,18 @@ impl DevicePack {
     /// Reads a .gmap with `device_zip.read_gmap`'s checks; the error text is
     /// the reason Python shows.
     pub fn read(bytes: &[u8]) -> Result<DevicePack> {
+        Self::read_with(bytes, false)
+    }
+
+    /// `device_library._read_pack` (+ `_too_new`) as the Library reads a pack: the same
+    /// pack, but a gmap.json with no `format` and a missing module.json are accepted
+    /// (Python reads the module as `{}`); the reasons it can't be read come from
+    /// [`read_pack_problem`], which the caller asks first.
+    pub fn read_lenient(bytes: &[u8]) -> Result<DevicePack> {
+        Self::read_with(bytes, true)
+    }
+
+    fn read_with(bytes: &[u8], lenient: bool) -> Result<DevicePack> {
         let pack = PackMembers::read(bytes).map_err(|e| match e {
             GremlinError::Gremlin(m) => {
                 GremlinError::Gremlin(m.strip_prefix("pack: ").unwrap_or(&m).to_string())
@@ -1124,13 +1167,17 @@ impl DevicePack {
             ));
         }
         let gmap = pack.json(GMAP_JSON).map_err(|e| cant(&strip_pack(e)))?;
-        if gmap.get("format").and_then(Value::as_str) != Some(GMAP_FORMAT) {
+        if !lenient && gmap.get("format").and_then(Value::as_str) != Some(GMAP_FORMAT) {
             return Err(GremlinError::Gremlin(
                 "This is not a device folder file: its gmap.json is not one.".into(),
             ));
         }
+        // `_too_new`: `int(head.get("version") or 1)`, 1 when it is no number.
         let version = match gmap.get("version") {
-            Some(Value::Number(n)) => n.as_i64().unwrap_or(1),
+            Some(Value::Number(n)) => n
+                .as_i64()
+                .or_else(|| n.as_f64().map(|f| f.trunc() as i64))
+                .unwrap_or(1),
             Some(Value::String(t)) => t.trim().parse().unwrap_or(1),
             _ => 1,
         };
@@ -1146,10 +1193,11 @@ impl DevicePack {
                 "This file was made by a newer Gremlin-Platforms{by}. Update the program to import it."
             )));
         }
-        let has_folder = match gmap.get("parts") {
-            Some(Value::Array(parts)) => parts.iter().any(|p| p == "folder"),
-            _ => true,
-        };
+        let has_folder = lenient
+            || match gmap.get("parts") {
+                Some(Value::Array(parts)) => parts.iter().any(|p| p == "folder"),
+                _ => true,
+            };
         let damaged = gmap.get("damaged").is_some_and(|d| match d {
             Value::Null | Value::Bool(false) => false,
             Value::String(t) => !t.is_empty(),
@@ -1163,7 +1211,10 @@ impl DevicePack {
         if !has_folder {
             module = Some(Value::Object(Map::new()));
         } else if !names.contains(&MODULE_JSON) {
-            return Err(cant("It has no module.json."));
+            if !lenient {
+                return Err(cant("It has no module.json."));
+            }
+            module = Some(Value::Object(Map::new()));
         } else {
             module_bytes = pack.get(MODULE_JSON).unwrap_or_default().to_vec();
             if !damaged {
@@ -1225,6 +1276,157 @@ impl DevicePack {
             bytes: bytes.len(),
         })
     }
+}
+
+/// Python's `UnicodeDecodeError` text for `data` as UTF-8, the way `bytes.decode` words it.
+fn py_utf8_error(data: &[u8], error: &std::str::Utf8Error) -> String {
+    let start = error.valid_up_to();
+    let first = data[start];
+    match error.error_len() {
+        Some(_) => {
+            let why = if matches!(first, 0x80..=0xC1 | 0xF5..=0xFF) {
+                "invalid start byte"
+            } else {
+                "invalid continuation byte"
+            };
+            format!("'utf-8' codec can't decode byte 0x{first:02x} in position {start}: {why}")
+        }
+        None => {
+            let rest = &data[start..];
+            if rest.len() == 1 {
+                format!(
+                    "'utf-8' codec can't decode byte 0x{first:02x} in position {start}: unexpected end of data"
+                )
+            } else {
+                let bytes: Vec<String> = rest.iter().map(|b| format!("0x{b:02x}")).collect();
+                format!(
+                    "'utf-8' codec can't decode bytes {} in position {start}-{}: unexpected end of data",
+                    bytes.join(" "),
+                    data.len() - 1
+                )
+            }
+        }
+    }
+}
+
+/// Why `device_library._read_pack` can't read `bytes` as a device file, in its own words
+/// (`None`: it can). Python's order: the zip opens, the size, `gmap.json`, then each part
+/// it reads (module, wires, outputs), and last `testzip` for a member nothing read.
+pub fn read_pack_problem(bytes: &[u8]) -> Option<String> {
+    use std::io::Read;
+    let could_not = |why: &str| Some(format!("It could not be read ({why})."));
+    // `zipfile._EndRecData`: the end record is looked for in the last 64 KB.
+    let tail = &bytes[bytes.len().saturating_sub(65_535 + 22)..];
+    if !tail.windows(4).any(|w| w == b"PK\x05\x06") {
+        return could_not("File is not a zip file");
+    }
+    let mut zip = match zip::ZipArchive::new(std::io::Cursor::new(bytes)) {
+        Ok(zip) => zip,
+        Err(error) => return could_not(&error.to_string()),
+    };
+    let mut names: Vec<String> = Vec::new();
+    let mut total: u64 = 0;
+    for i in 0..zip.len() {
+        let Ok(file) = zip.by_index_raw(i) else {
+            return could_not("Bad magic number for central directory");
+        };
+        total = total.saturating_add(file.size());
+        names.push(match file.name() {
+            Ok(name) => name.into_owned(),
+            Err(_) => file.name_raw().iter().map(|&b| b as char).collect(),
+        });
+    }
+    if total > PACK_MAX_UNPACKED {
+        let mb = 1024 * 1024;
+        return Some(format!(
+            "This file is too big to read: it unpacks to {} MB and the most is {} MB.",
+            total / mb,
+            PACK_MAX_UNPACKED / mb
+        ));
+    }
+    if !names.iter().any(|n| n == GMAP_JSON) {
+        return Some("It has no gmap.json.".to_owned());
+    }
+    // A member's bytes, or the answer for why not (`zf.read`: a bad CRC is a
+    // `BadZipFile`, a corrupt deflate stream a `zlib.error`).
+    let mut read = |name: &str| -> std::result::Result<Vec<u8>, String> {
+        let mut file = zip
+            .by_name(name)
+            .map_err(|e| format!("It could not be read ({e})."))?;
+        let mut data = Vec::new();
+        match file.read_to_end(&mut data) {
+            Ok(_) => Ok(data),
+            Err(e) if e.to_string().to_lowercase().contains("checksum") => Err(format!(
+                "It could not be read (Bad CRC-32 for file '{name}')."
+            )),
+            Err(_) => Err("It is damaged.".to_owned()),
+        }
+    };
+    // `_json_part`: the document, or the text of what went wrong with it.
+    let mut json = |name: &str| -> std::result::Result<Value, String> {
+        let data = read(name)?;
+        let text = std::str::from_utf8(&data).map_err(|e| {
+            format!(
+                "It could not be read (its {name}: {}).",
+                py_utf8_error(&data, &e)
+            )
+        })?;
+        crate::pyjson::parse(text)
+            .map_err(|why| format!("It could not be read (its {name}: {why})."))
+    };
+    let head = match json(GMAP_JSON) {
+        Ok(head) => head,
+        Err(text) => return Some(text),
+    };
+    let Some(head) = head.as_object() else {
+        return Some("Its gmap.json is not a document.".to_owned());
+    };
+    let damaged = match head.get("damaged") {
+        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
+        Some(Value::String(t)) => !t.is_empty(),
+        Some(Value::Number(n)) => n.as_f64() != Some(0.0),
+        Some(Value::Array(a)) => !a.is_empty(),
+        Some(Value::Object(o)) => !o.is_empty(),
+        Some(Value::Bool(true)) => true,
+    };
+    if names.iter().any(|n| n == MODULE_JSON) && !damaged {
+        match json(MODULE_JSON) {
+            Ok(doc) if doc.is_object() => {}
+            Ok(_) => return Some("Its module.json is not a document.".to_owned()),
+            Err(text) => return Some(text),
+        }
+    }
+    if names.iter().any(|n| n == PACK_WIRES) {
+        match json(PACK_WIRES) {
+            Ok(wires) => {
+                let problem = crate::device_pack::wires_problem(&wires);
+                if !problem.is_empty() {
+                    return Some(problem);
+                }
+            }
+            Err(text) => return Some(text),
+        }
+    }
+    for name in &names {
+        if name.starts_with(PACK_OUTPUTS) && name.to_lowercase().ends_with(".json") {
+            match json(name) {
+                Ok(doc) if doc.is_object() => {}
+                Ok(_) => return Some(format!("Its {name} is not a JSON object.")),
+                Err(text) => return Some(text),
+            }
+        }
+    }
+    // `zf.testzip()`: a member nothing read above is read now.
+    for name in names.clone() {
+        if let Err(text) = read(&name) {
+            return Some(if text == "It is damaged." || text.contains("Bad CRC-32") {
+                "It is damaged.".to_owned()
+            } else {
+                text
+            });
+        }
+    }
+    None
 }
 
 fn strip_pack(e: GremlinError) -> String {
@@ -1903,5 +2105,54 @@ mod json_reader_tests {
         let lines = format!("{}\n", r#"{"id": "x", "v": NaN}"#);
         let _ = history_parse(&lines);
         assert!(crate::pyjson::parse(r#"{"v": NaN}"#).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod pack_bytes_tests {
+    use super::*;
+
+    const PACKS: &str = include_str!("../../../../test/golden_files/pack_backend_expected.json");
+
+    fn unhex(text: &str) -> Vec<u8> {
+        (0..text.len() / 2)
+            .map(|i| u8::from_str_radix(&text[2 * i..2 * i + 2], 16).unwrap())
+            .collect()
+    }
+
+    /// The date and time of a pack's first entry, as the zip header holds them.
+    fn first_stamp(pack: &[u8]) -> zip::DateTime {
+        let time = u16::from_le_bytes([pack[10], pack[11]]);
+        let date = u16::from_le_bytes([pack[12], pack[13]]);
+        zip::DateTime::try_from_msdos(date, time).unwrap()
+    }
+
+    /// J2W8-PACK-SIZE and RUST-GTEMPLATE-WIRE: writing the members of the packs Python's
+    /// `ZipFile.writestr` made, with the stamp Python wrote, gives Python's bytes (the
+    /// C zlib deflate, header fields, `external_attr`, central directory).
+    #[test]
+    fn writing_a_pythons_pack_again_gives_its_bytes() {
+        let golden: Value = serde_json::from_str(PACKS).unwrap();
+        let packs = golden["packs"].as_object().unwrap();
+        assert!(packs.len() >= 3);
+        for (name, hex) in packs {
+            let pack = unhex(hex.as_str().unwrap());
+            let members = PackMembers::read(&pack).unwrap();
+            let again = members.write_at(first_stamp(&pack)).unwrap();
+            assert_eq!(again, pack, "pack {name}");
+        }
+    }
+
+    /// `write` stamps the call time (the local time of now), not 1980.
+    #[test]
+    fn write_stamps_the_call_time() {
+        let members = PackMembers {
+            members: vec![("a.json".to_owned(), b"{}".to_vec())],
+        };
+        let now = zip::DateTime::default();
+        let bytes = members.write().unwrap();
+        let stamp = first_stamp(&bytes);
+        assert_ne!(stamp, now);
+        assert!(stamp.year() >= 2026);
     }
 }

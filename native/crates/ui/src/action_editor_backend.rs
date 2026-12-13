@@ -47,11 +47,13 @@ use crate::profile_qml::{with_open, ProfilePort};
 pub mod axis_pair;
 pub mod condition;
 pub mod fields;
+pub mod macro_tag;
 pub mod map_to_keyboard;
 pub mod map_to_logical_device;
 pub mod map_to_xbox;
 pub mod merge_axis;
 pub mod reference;
+pub mod registry;
 pub mod response_curve;
 pub mod rest_world;
 pub mod send_osc;
@@ -73,8 +75,8 @@ pub trait EditorWorld: Send + Sync {
     fn actions_for(&self, behavior: InputType) -> Vec<(String, String)>;
     /// `QtCore.QFile("core_plugins:" + relative).fileName()`.
     fn plugin_file(&self, relative: &str) -> String;
-    /// What a new action's defaults read from the program (`Library.create`).
-    fn create_env(&self) -> CreateEnv;
+    /// What a new action of this input type reads from the program (`Library.create`).
+    fn create_env(&self, behavior: InputType) -> CreateEnv;
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
@@ -171,10 +173,18 @@ impl CallCx<'_> {
 pub trait TagCalls: Send + Sync {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>>;
 
-    /// The editor `handle` of this tag is gone (Python kept per-editor state in the
-    /// record's `extra`, which went with the record): a tag that keeps state per editor
-    /// lets it go here.
-    fn closed(&self, _handle: Handle) {}
+    /// An editor of this action type was opened (what Python's `model.__call__` did after
+    /// the record was made: Macro keeps its record settings and recorder). No backend lock
+    /// is held.
+    fn opened(&self, _cx: &CallCx<'_>) {}
+
+    /// The editor was closed (Python `_released`; Condition lets its per-editor state go here, which
+    /// Python kept in the record's `extra`). True keeps its record, as Macro's
+    /// `_keep_orphan` did for an editor deleted while recording (its listeners still reach
+    /// the record).
+    fn closed(&self, _record: &Record) -> bool {
+        false
+    }
 }
 
 /// The editors' backend over the open profile.
@@ -426,28 +436,37 @@ impl RustEditorBackend {
         .flatten()
         .unwrap_or_default();
         let handle = self.next.fetch_add(1, Ordering::Relaxed);
-        lock(&self.records).insert(
+        let record = Record {
             handle,
-            Record {
-                handle,
-                tag,
-                at: at.clone(),
-                node,
-                parent: n.parent,
-                action: n.action,
-                enumeration_index,
-                pending: None,
-                released: Vec::new(),
-            },
-        );
+            tag,
+            at: at.clone(),
+            node,
+            parent: n.parent,
+            action: n.action,
+            enumeration_index,
+            pending: None,
+            released: Vec::new(),
+        };
+        lock(&self.records).insert(handle, record.clone());
+        if let Some(calls) = self.tag_calls(&record.tag) {
+            calls.opened(&CallCx {
+                backend: self,
+                record,
+            });
+        }
         Some(handle)
     }
 
-    /// The editor is gone (Python `_released`).
+    /// The editor is gone (Python `_released`), unless its action type keeps the record.
     pub fn close_editor(&self, handle: Handle) {
-        let gone = lock(&self.records).remove(&handle);
-        if let Some(calls) = gone.and_then(|r| self.tag_calls(&r.tag)) {
-            calls.closed(handle);
+        let Some(record) = self.record(handle) else {
+            return;
+        };
+        let keep = self
+            .tag_calls(&record.tag)
+            .is_some_and(|calls| calls.closed(&record));
+        if !keep {
+            lock(&self.records).remove(&handle);
         }
     }
 
@@ -636,7 +655,7 @@ impl RustEditorBackend {
         let behavior = self.behavior_of(r)?;
         let kind = InputType::from_name(&behavior).map_err(|e| gremlin_err(&e))?;
         let tag = tag_of_name(name).ok_or_else(|| key_error(name))?;
-        let env = self.world.create_env();
+        let env = self.world.create_env(kind);
         let made =
             self.with_profile(|m| Ok(m.create_action(tag, kind, Some(&r.at.item), true, &env)))?;
         r.pending = made.clone();

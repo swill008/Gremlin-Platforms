@@ -792,17 +792,46 @@ fn client_handshake(
     key: &[u8],
     link: &str,
     deadline: Deadline,
+    interrupted: &dyn Fn() -> bool,
 ) -> Result<(), PipeError> {
     let left = || deadline.left().min(IO_TIMEOUT);
-    let hello = conn.recv_inner(Some(left()), HANDSHAKE_FRAME_MAX, false)?;
+    let hello = recv_sliced(conn, &left, interrupted)?;
     let server_nonce = check_server_hello(&hello)?;
     let client_nonce = new_nonce()?;
     conn.send(
         &client_answer(key, link, &server_nonce, &client_nonce),
         left().max(Duration::from_millis(1)),
     )?;
-    let answer = conn.recv_inner(Some(left()), HANDSHAKE_FRAME_MAX, false)?;
+    let answer = recv_sliced(conn, &left, interrupted)?;
     check_server_answer(key, link, &server_nonce, &client_nonce, &answer)
+}
+
+/// One handshake frame, waited for in short slices so `interrupted` is asked between them (a
+/// slice that times out read nothing, so the next one loses no bytes).
+fn recv_sliced(
+    conn: &Connection,
+    left: &dyn Fn() -> Duration,
+    interrupted: &dyn Fn() -> bool,
+) -> Result<Frame, PipeError> {
+    loop {
+        let remaining = left();
+        let slice = remaining.min(Duration::from_millis(WAIT_SLICE_MS));
+        match conn.recv_inner(Some(slice), HANDSHAKE_FRAME_MAX, false) {
+            Err(e) if e.code == PipeErrorCode::Timeout => {
+                if interrupted() {
+                    return Err(interrupted_error());
+                }
+                if remaining <= slice {
+                    return Err(e);
+                }
+            }
+            other => return other,
+        }
+    }
+}
+
+fn interrupted_error() -> PipeError {
+    PipeError::new(PipeErrorCode::Closed, "interrupted")
 }
 
 // ---------------------------------------------------------------------------
@@ -1126,7 +1155,11 @@ impl Drop for Listener {
 // ---------------------------------------------------------------------------
 // Client
 
-fn open_client(name: &str, deadline: Deadline) -> Result<Connection, PipeError> {
+fn open_client(
+    name: &str,
+    deadline: Deadline,
+    interrupted: &dyn Fn() -> bool,
+) -> Result<Connection, PipeError> {
     let path = wire::pipe_path(name);
     let wpath = HSTRING::from(path.as_str());
     let h = loop {
@@ -1151,6 +1184,9 @@ fn open_client(name: &str, deadline: Deadline) -> Result<Connection, PipeError> 
                 return Err(PipeError::os(format!("no pipe named {path}"), code));
             }
             return Err(os_error(&format!("CreateFileW({path})"), code));
+        }
+        if interrupted() {
+            return Err(interrupted_error());
         }
         let Some(ms) = deadline.slice_ms() else {
             return Err(PipeError::new(
@@ -1185,8 +1221,21 @@ pub fn connect(
     timeout: Duration,
     expect_pid: Option<u32>,
 ) -> Result<Connection, PipeError> {
+    connect_interruptible(name, key, link, timeout, expect_pid, &|| false)
+}
+
+/// [`connect`] that asks `interrupted` between short waits (a busy pipe, a silent server) and
+/// gives up with a `Closed` error ("interrupted") when it answers true.
+pub fn connect_interruptible(
+    name: &str,
+    key: &[u8],
+    link: &str,
+    timeout: Duration,
+    expect_pid: Option<u32>,
+    interrupted: &dyn Fn() -> bool,
+) -> Result<Connection, PipeError> {
     let deadline = Deadline::after(Some(timeout));
-    let conn = open_client(name, deadline)?;
+    let conn = open_client(name, deadline, interrupted)?;
     if let Some(want) = expect_pid {
         if conn.peer_pid != want {
             conn.close();
@@ -1196,7 +1245,7 @@ pub fn connect(
             ));
         }
     }
-    if let Err(e) = client_handshake(&conn, key, link, deadline) {
+    if let Err(e) = client_handshake(&conn, key, link, deadline, interrupted) {
         conn.close();
         return Err(e);
     }

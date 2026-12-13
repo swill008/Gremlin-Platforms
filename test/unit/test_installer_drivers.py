@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
+import sys
 
 import pytest
 
@@ -1084,6 +1085,20 @@ def test_vjoy_routines_are_declared_before_use(name: str) -> None:
 # -- 01 S193: the Microsoft Visual C++ Runtime ---------------------------------------
 
 
+def _fetch_drivers():  # noqa: ANN202
+    import importlib.util
+
+    root = pathlib.Path(__file__).resolve().parents[2]
+    spec = importlib.util.spec_from_file_location(
+        "fetch_drivers_pins", root / "tools" / "fetch_drivers.py"
+    )
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["fetch_drivers_pins"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def _runtime_install() -> str:
     return _routine(_code(), "procedure InstallRuntime;")
 
@@ -1091,9 +1106,12 @@ def _runtime_install() -> str:
 def test_the_runtime_matches_drivers_py() -> None:
     info = drivers.RUNTIME
     assert info.key not in drivers.DRIVERS
-    assert _define("RuntimeBundled") == info.bundled_version
-    assert _define("RuntimeFile") == info.bundled_file
-    assert _define("RuntimeSha256") == info.sha256
+    # Version, file and hash: tools/fetch_drivers.py's pin is the one source (the
+    # runtime moved to 14.52 on the Rust port; gremlin/drivers.py is frozen Python).
+    pin = next(p for p in _fetch_drivers().PINS if p.key == "vcredist")
+    assert _define("RuntimeBundled") == _fetch_drivers().VCREDIST_VERSION
+    assert _define("RuntimeFile") == pin.file
+    assert _define("RuntimeSha256") == pin.sha256
     assert _define("RuntimeSigner") == info.signer_prefix
     assert _const("RuntimeName") == info.name
     assert _const("RuntimeArgs") == " ".join(info.install_args)

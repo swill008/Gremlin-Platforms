@@ -158,9 +158,9 @@ def test_installer_never_deletes_the_old_program_up_front() -> None:
     iss = (root / "installer" / "gremlin_platforms.iss").read_text(encoding="utf-8")
     assert "[InstallDelete]" not in iss
     assert "function PrepareToInstall" in iss
-    assert "MoveAside('_internal')" in iss
-    assert "procedure DeinitializeSetup" in iss and "PutBack('_internal')" in iss
-    assert "ssPostInstall" in iss and "RemovePath(AppFile('_internal.old'))" in iss
+    assert "MoveAside(AsideNames[I])" in iss
+    assert "procedure DeinitializeSetup" in iss and "PutBackAll(AsideNames)" in iss
+    assert "ssPostInstall" in iss and "RemoveBackups(AsideNames)" in iss
 
 
 def test_the_start_menu_shortcut_goes_in_a_folder_of_the_programs_name() -> None:

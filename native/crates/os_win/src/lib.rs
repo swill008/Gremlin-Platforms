@@ -8,6 +8,7 @@ pub mod crash_dump;
 pub mod device_reset;
 pub mod device_watch_win;
 pub mod diagnostics;
+pub mod dll_search;
 pub mod event_hook;
 pub mod file_identity;
 pub mod hid_report_scan;
@@ -31,3 +32,6 @@ pub mod sound;
 pub mod speech;
 pub mod startup_entry;
 pub mod stderr_pipe;
+
+#[cfg(test)]
+mod real_mode_tests; // GUARD-FIX: the real ports refuse while real mode is off

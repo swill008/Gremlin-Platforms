@@ -54,6 +54,7 @@ pub mod module_pictures; // J1-E: the pictures and staged edits of the module st
 pub mod module_store;
 pub mod modules;
 pub mod notices; // J0: the notice hub contract (replaces gremlin.signal)
+pub mod os_errors; // D78: Python's OSError words for every Windows error code
 pub mod osc;
 pub mod osc_companion_check;
 pub mod osc_device;
@@ -71,6 +72,7 @@ pub mod pyfloat; // Python float() rules (H13)
 pub mod pyjson;
 pub mod pytext;
 pub mod pytime; // Python datetime.fromisoformat (H13)
+pub mod real_mode; // GUARD-FIX: real ports refuse unless the real program enabled real mode
 pub mod recovery;
 pub mod references;
 pub mod run_scope;

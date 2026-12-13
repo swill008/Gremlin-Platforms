@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use gremlin_core::clock::SystemClock;
+use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi};
 use gremlin_core::threads;
 use gremlin_core::wire::{Frame, PipeErrorCode, FRAME_HARD_CAP, IO_TIMEOUT};
@@ -433,4 +433,61 @@ fn ctrl_c_during_a_call_stops_it_with_the_python_text_and_exit_1() {
         "{\"ok\": false, \"code\": \"stopped_answering\", \"error\": \"Stopped. The call may have run.\", \"exit\": 1}\n"
     );
     PRESS.store(false, Ordering::SeqCst);
+}
+
+static CONNECT_INTERRUPT: AtomicBool = AtomicBool::new(false);
+
+fn connect_interrupt_pressed() -> bool {
+    CONNECT_INTERRUPT.load(Ordering::SeqCst)
+}
+
+/// Python's `KeyboardInterrupt` ends a connect at once; the Rust client noticed Ctrl-C only after
+/// the connect returned (up to 5 s). The server here accepts the pipe but never says hello, so
+/// the client sits in the handshake; the interrupt flag (the seam Ctrl-C sets) turns true after
+/// 300 ms and the connect must end within a second, as `Interrupted`.
+#[test]
+fn ctrl_c_while_connecting_ends_the_connect_at_once() {
+    let name = format!("gremlin-ctl-rs-test-{}", &new_nonce().unwrap()[..16]);
+    let dir = std::env::temp_dir().join(format!("gremlin-ctl-rs-{}", &new_nonce().unwrap()[..12]));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = json!({"address": name, "key": hex_of(&KEY), "pid": std::process::id()});
+    let path = dir.join("endpoint.json");
+    std::fs::write(&path, file.to_string()).unwrap();
+    let listener = Arc::new(Listener::new(&name, &KEY, "control", false).unwrap());
+    let stop = Arc::new(AtomicBool::new(false));
+    let (l, s) = (Arc::clone(&listener), Arc::clone(&stop));
+    threads::start(
+        "ctl test silent server",
+        move || {
+            // Accepts without the handshake and holds the pipe, silent, until the test ends.
+            let held = l.accept_raw(&s, Some(Duration::from_secs(5)), None);
+            let mut waited = 0;
+            while waited < 100 && !s.load(Ordering::SeqCst) {
+                std::thread::park_timeout(SLICE);
+                waited += 1;
+            }
+            drop(held);
+        },
+        None,
+    )
+    .unwrap();
+    CONNECT_INTERRUPT.store(false, Ordering::SeqCst);
+    threads::start(
+        "ctl test interrupt",
+        || {
+            std::thread::park_timeout(Duration::from_millis(300));
+            CONNECT_INTERRUPT.store(true, Ordering::SeqCst);
+        },
+        None,
+    )
+    .unwrap();
+    let clock = SystemClock;
+    let started = clock.monotonic();
+    let result = client::connect_interruptible(5.0, Some(&path), connect_interrupt_pressed);
+    let took = clock.monotonic() - started;
+    stop.store(true, Ordering::SeqCst);
+    listener.close();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(matches!(result, Err(ClientError::Interrupted)));
+    assert!(took < Duration::from_secs(2), "took {took:?}");
 }

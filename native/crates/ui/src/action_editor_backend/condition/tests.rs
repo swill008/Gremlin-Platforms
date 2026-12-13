@@ -158,8 +158,8 @@ impl TagCalls for Recording {
         out
     }
 
-    fn closed(&self, handle: Handle) {
-        self.inner.closed(handle);
+    fn closed(&self, record: &Record) -> bool {
+        self.inner.closed(record)
     }
 }
 

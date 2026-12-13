@@ -25,7 +25,9 @@ WINDOW_CALLS = _pending(
 OPTION_CALLS = _pending(
     "option.get / option.set and window.open are not built (TMP-81)"
 )
-COMMAND_CALLS = _pending("window.open is not built (TMP-81)")
+COMMAND_CALLS = _pending(
+    "window.open and the 'commands' / 'command.run' calls are not built (TMP-81)"
+)
 # main_window.rs: Home's status cards need `ModulesBackend` (TMP-83).
 HOME_CARDS = _pending(
     "Home's status cards are not filled (ModulesBackend, TMP-83): the Home "
@@ -36,6 +38,5 @@ PACK_WINDOW = _pending(
     "built (TMP-81, TMP-83)"
 )
 TEST_TOOLS = _pending(
-    "the tray icon is not built (test.read_tray answers no tray, TMP-450) and "
-    "`state` is the engine's: it does not follow the main window's profile"
+    "test.read_tray, command.run and test.answer_dialog are not built"
 )
