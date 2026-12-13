@@ -142,8 +142,9 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
     // open, so nothing to follow) and a different topic does not.
     let subscribed = hub.subscribers.lock().unwrap().len();
     assert_eq!(
-        subscribed, 3,
-        "device names, the Logical Device's controls, can't send"
+        subscribed, 6,
+        "device names, the Logical Device's controls, can't send (pickers), OSC settings, \
+         can't send (Send OSC and Map to Xbox), Xbox pads"
     );
     hub.send(Notice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
     assert!(kit.objects.invoked().is_empty(), "no editor is open");
@@ -155,7 +156,7 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
     assert_eq!(kit.objects.picker_refreshes(), 2);
     // The program's end: the notices stop.
     installed.close();
-    assert_eq!(*hub.removed.lock().unwrap(), [1, 2, 3]);
+    assert_eq!(*hub.removed.lock().unwrap(), [1, 2, 3, 4, 5, 6]);
     assert!(hub.subscribers.lock().unwrap().is_empty());
     // Python's rule is kept on the same world: nothing claimed outside the output module.
     let claims = AppOutputClaims::new(Arc::new(EngineClaims::new(engine)));
@@ -167,6 +168,44 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
     )
     .is_some());
     kit.finish();
+}
+
+// Send OSC and Map to Xbox follow the program's notices while open (Python's `init` of the
+// two models: D-05-CANT-SEND-LIVE, D-09-SENDOSC-TARGET-NAME, D-XBOX-PADS). The old code had
+// no subscription for them, so a notice reached no editor.
+#[test]
+fn the_send_osc_and_xbox_editors_follow_the_oscs_cant_send_and_pad_notices() {
+    let hub = Arc::new(Hub::default());
+    let notices: Arc<dyn NoticeHub> = Arc::clone(&hub) as _;
+    let objects = Arc::new(super::objects::FakeObjects::default());
+    // Handle 1: an open Send OSC editor; 2: an open Map to Xbox editor; 3: a Send OSC editor
+    // whose object is gone; 4: another action type.
+    objects.add_editor(1, 100);
+    objects.add_editor(2, 200);
+    objects.add_editor(4, 400);
+    let open: OpenOfTag = Arc::new(|tag: &str| match tag {
+        SEND_OSC => vec![1, 3],
+        MAP_TO_XBOX => vec![2],
+        _ => vec![4],
+    });
+    let as_objects: Arc<dyn EditorObjects> = Arc::clone(&objects) as _;
+    let ids = follow_open_editors(&notices, open, &as_objects);
+    assert_eq!(ids.len(), 3);
+    // A target renamed in OSC Setup: Send OSC's `_targets_changed`, nothing for Map to Xbox.
+    hub.send(Notice::Plain(Topic::OscServerSettingsChanged), Origin::Rust);
+    let invoked = objects.invoked();
+    assert_eq!(invoked.len(), 1, "{invoked:?}");
+    assert_eq!((invoked[0].0, invoked[0].1.as_str()), (100, "_targets_changed"));
+    // What can't be sent changed: both warnings are read again.
+    hub.send(Notice::Plain(Topic::CantSendChanged), Origin::Rust);
+    assert_eq!(
+        objects.emitted(),
+        [(100, "cantSendTextChanged".to_owned()), (200, "cantSendTextChanged".to_owned())]
+    );
+    // The Xbox pad count changed: the pad list and warning of Map to Xbox only.
+    hub.send(Notice::Plain(Topic::XboxPadsChanged), Origin::Rust);
+    assert_eq!(objects.emitted().len(), 3);
+    assert_eq!(objects.emitted()[2], (200, "cantSendTextChanged".to_owned()));
 }
 
 // The keyboard layout of Map to Keyboard is the program's one layout.

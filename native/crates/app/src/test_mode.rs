@@ -4154,11 +4154,27 @@ pub(crate) mod tests {
 
     /// The program's test mode, built as `main` builds it (through the runtime).
     fn runtime_engine(tag: &str) -> (crate::runtime::Runtime, Arc<Engine>, PathBuf) {
+        let (runtime, engine, dir, _) = runtime_engine_with_hub(tag);
+        (runtime, engine, dir)
+    }
+
+    /// [`runtime_engine`] and the notice hub the program was built over.
+    fn runtime_engine_with_hub(
+        tag: &str,
+    ) -> (
+        crate::runtime::Runtime,
+        Arc<Engine>,
+        PathBuf,
+        Arc<dyn gremlin_core::notices::NoticeHub>,
+    ) {
         let dir =
             std::env::temp_dir().join(format!("gremlin-app-runtime-{tag}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         let main = Arc::new(MainJobs::default());
+        let hub: Arc<dyn gremlin_core::notices::NoticeHub> = Arc::new(
+            gremlin_core::notices::hub::Hub::new(Arc::clone(&main) as Arc<dyn MainThread>),
+        );
         let runtime = crate::runtime::Runtime::build_test_mode(
             crate::runtime::TestInputs {
                 clock: Arc::new(SystemClock),
@@ -4166,9 +4182,7 @@ pub(crate) mod tests {
                     dir.join(CONFIG_FILE),
                     Arc::new(SystemClock) as Arc<dyn Clock>,
                 )),
-                notices: Arc::new(gremlin_core::notices::hub::Hub::new(
-                    Arc::clone(&main) as Arc<dyn MainThread>
-                )),
+                notices: Arc::clone(&hub),
                 main,
             },
             &crate::runtime::Options {
@@ -4178,7 +4192,70 @@ pub(crate) mod tests {
         )
         .unwrap();
         let engine = Arc::clone(runtime.engine().unwrap());
-        (runtime, engine, dir)
+        (runtime, engine, dir, hub)
+    }
+
+    /// `_CantSendNotice.listen` and `display_error`: in the program the module layer's
+    /// notices go through the hub. A setting, the profile, OSC's settings or devices and the
+    /// Logical Device asking send `cantSendChanged` (once per burst); a vJoy another program
+    /// holds is the error box; the Logical Device Loop notice is a notification. On the old
+    /// code nothing was sent to the hub: the sinks only logged.
+    #[test]
+    fn the_module_layers_notices_and_the_programs_triggers_go_through_the_hub() {
+        use gremlin_core::notices::{Delivery, Notice as HubNotice, NoticeHub, Origin, Topic};
+        let (runtime, engine, dir, hub) = runtime_engine_with_hub("hub-notices");
+        let seen: Arc<Mutex<Vec<String>>> = Arc::default();
+        for topic in [
+            Topic::CantSendChanged,
+            Topic::ShowError,
+            Topic::ShowNotification,
+        ] {
+            let seen = Arc::clone(&seen);
+            hub.subscribe(
+                topic,
+                Delivery::Direct,
+                Arc::new(move |n: &HubNotice| lock(&seen).push(format!("{n:?}"))),
+            );
+        }
+        let sent = |what: &str| {
+            lock(&seen)
+                .iter()
+                .filter(|n| n.contains(what))
+                .count()
+        };
+        for topic in [
+            Topic::ConfigChanged,
+            Topic::ProfileChanged,
+            Topic::OscServerSettingsChanged,
+            Topic::OscDeviceReloaded,
+            Topic::LogicalDeviceModified,
+            Topic::LogicalDeviceReloaded,
+        ] {
+            let before = sent("CantSendChanged");
+            hub.send(HubNotice::Plain(topic), Origin::Rust);
+            assert!(
+                eventually(&engine, || sent("CantSendChanged") > before),
+                "{topic:?} sends the can't-send notice"
+            );
+        }
+        // A topic that decides nothing sends none.
+        let before = sent("CantSendChanged");
+        hub.send(HubNotice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
+        engine.wake_pump();
+        engine
+            .pump_done_signal
+            .wait_timeout(Duration::from_millis(200));
+        assert_eq!(sent("CantSendChanged"), before);
+        // The module layer's error box and the wiring's notification.
+        (engine.told.sink())(&gremlin_core::modules::Notice::Error {
+            title: "vJoy 1 is in use by another program.".into(),
+            detail: "Its outputs won't move until that program lets it go.".into(),
+        });
+        assert_eq!(sent("vJoy 1 is in use by another program."), 1);
+        (engine.told.wiring_sink())("Logical Device Loop", "A loop.");
+        assert_eq!(sent("Logical Device Loop"), 1);
+        runtime.shutdown(Duration::from_secs(2));
+        let _ = fs::remove_dir_all(dir);
     }
 
     /// `test.plug` / `test.unplug` (13 S47): a new stick is listed and takes input; unplugged,

@@ -46,6 +46,9 @@ pub(crate) trait EditorObjects: Send + Sync {
     /// Calls the slot `name` of the object at `address` with `args`; false when there is no
     /// such method.
     fn invoke(&self, address: u64, name: &str, args: Vec<Value>) -> bool;
+    /// Emits the signal `name` of the object at `address` (`invoke` skips signals); false
+    /// when there is no such object.
+    fn emit(&self, address: u64, name: &str) -> bool;
     /// The Macro model's recorder for an editor deleted while recording
     /// (`macro_orphan_record`).
     fn orphan_record(&self, handle: Handle, kind: &str, args: &Value);
@@ -178,6 +181,14 @@ mod qt {
             usize::try_from(address).is_ok_and(|a| models::invoke_json(a, name, &args))
         }
 
+        fn emit(&self, address: u64, name: &str) -> bool {
+            let Ok(address) = usize::try_from(address) else {
+                return false;
+            };
+            models::emit_signal(address, name);
+            true
+        }
+
         fn orphan_record(&self, handle: Handle, kind: &str, args: &Value) {
             if let Some(text) = models::macro_orphan_record(handle, kind, args) {
                 ::log::error!(target: "system", "{text}");
@@ -208,6 +219,7 @@ mod fake {
         deleted: Vec<u64>,
         posted: Vec<Box<dyn FnOnce() + Send>>,
         invoked: Vec<(u64, String, Vec<Value>)>,
+        emitted: Vec<(u64, String)>,
         editors: HashMap<Handle, u64>,
         gone: Vec<Handle>,
         orphans: Vec<(Handle, String, Value)>,
@@ -262,6 +274,11 @@ mod fake {
 
         pub(crate) fn invoked(&self) -> Vec<(u64, String, Vec<Value>)> {
             self.st().invoked.clone()
+        }
+
+        /// The signals emitted on editor objects: (address, name).
+        pub(crate) fn emitted(&self) -> Vec<(u64, String)> {
+            self.st().emitted.clone()
         }
 
         pub(crate) fn deleted(&self) -> Vec<u64> {
@@ -382,6 +399,13 @@ mod fake {
             let mut st = self.st();
             let known = st.editors.values().any(|a| *a == address);
             st.invoked.push((address, name.to_owned(), args));
+            known
+        }
+
+        fn emit(&self, address: u64, name: &str) -> bool {
+            let mut st = self.st();
+            let known = st.editors.values().any(|a| *a == address);
+            st.emitted.push((address, name.to_owned()));
             known
         }
 

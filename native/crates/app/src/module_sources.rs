@@ -4,17 +4,22 @@
 //! the connected devices with their twin names, aliases and vJoy names as Python's store
 //! knows them (`store._twin_names`, `device_aliases`), the older calibration data, the
 //! trace's control names (`trace.control_label`), the OSC rows' input uids and the notices
-//! the layer sends (`signal.display_error`, `signal.cantSendChanged`).
+//! the layer sends (`signal.display_error`, `signal.cantSendChanged`). In the program the
+//! notices go through the notice hub ([`Told::set_hub`]); without one (the engine's own tests)
+//! they are only kept.
 
 use std::collections::{BTreeSet, HashMap};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use gremlin_core::config::{Config, Value as ConfigValue};
 use gremlin_core::event::{InputType, UUID_KEYBOARD, UUID_VIRTUAL};
 use gremlin_core::modules::{
     guid_key, stored_guid_key, CalibrationFallback, ConnectedDevice, Curve, GateSources, Kind,
     Notice, NoticeSink, UUID_OSC,
+};
+use gremlin_core::notices::{
+    Delivery, Notice as HubNotice, NoticeHub, Origin, SubscriptionId, Topic,
 };
 use gremlin_core::sync::lock;
 use gremlin_core::trace::{self, DeviceKey};
@@ -296,6 +301,36 @@ pub struct Told {
     cant_send: AtomicUsize,
     asked: AtomicBool,
     wake: Mutex<Option<TurnWake>>,
+    /// The program's notice hub: what the layer tells is sent on through it (`showError`,
+    /// `showNotification`, `cantSendChanged`). None in the engine's own tests.
+    hub: OnceLock<Arc<dyn NoticeHub>>,
+}
+
+/// The topics `_CantSendNotice.listen` follows for what decides "can't be sent" (the device
+/// change is the hot-plug's own call).
+const CANT_SEND_TRIGGERS: [Topic; 6] = [
+    Topic::ConfigChanged,
+    Topic::ProfileChanged,
+    Topic::OscServerSettingsChanged,
+    Topic::OscDeviceReloaded,
+    Topic::LogicalDeviceModified,
+    Topic::LogicalDeviceReloaded,
+];
+
+/// `_CantSendNotice.listen`: each of the program's own notices that decides what can't be
+/// sent calls `ask` (the output module's `notify_cant_send`, which sends one
+/// `cantSendChanged` per burst on the next turn).
+pub fn follow_cant_send_triggers(
+    hub: &Arc<dyn NoticeHub>,
+    ask: Arc<dyn Fn() + Send + Sync>,
+) -> Vec<SubscriptionId> {
+    CANT_SEND_TRIGGERS
+        .into_iter()
+        .map(|topic| {
+            let ask = Arc::clone(&ask);
+            hub.subscribe(topic, Delivery::Auto, Arc::new(move |_| ask()))
+        })
+        .collect()
 }
 
 /// What makes the next turn happen (the engine wakes its pump thread).
@@ -307,10 +342,27 @@ impl Told {
         *lock(&self.wake) = Some(wake);
     }
 
+    /// The program's notice hub: the layer's errors, notifications and the can't-send notice
+    /// go through it from now on (`signal.display_error`, `showNotification`,
+    /// `cantSendChanged`).
+    pub fn set_hub(&self, hub: Arc<dyn NoticeHub>) {
+        if self.hub.set(hub).is_err() {
+            log::warn!(target: "system", "The notice hub was handed over twice; the first stays.");
+        }
+    }
+
+    /// Sends `notice` through the hub, when there is one.
+    fn send(&self, notice: HubNotice) {
+        if let Some(hub) = self.hub.get() {
+            hub.send(notice, Origin::Rust);
+        }
+    }
+
     /// One turn of the main thread: the can't-send notice for the asks since the last one.
     pub fn turn(&self) {
         if self.asked.swap(false, Ordering::SeqCst) {
             self.cant_send.fetch_add(1, Ordering::SeqCst);
+            self.send(HubNotice::Plain(Topic::CantSendChanged));
         }
     }
 
@@ -326,14 +378,18 @@ impl Told {
         lock(&self.shown).clone()
     }
 
-    /// The sink for `Wiring::set_notice_sink`. Python's test mode records no notifications
-    /// (no Qt application), so, as for the other notices here, the Rust app logs it as the
-    /// program shows it and keeps it for the tests.
+    /// The sink for `Wiring::set_notice_sink` (the Logical Device Loop notice): shown as the
+    /// program's notification (`showNotification` through the hub), logged and kept for the
+    /// tests.
     pub fn wiring_sink(self: &Arc<Self>) -> gremlin_core::wiring::NoticeFn {
         let told = Arc::clone(self);
         Arc::new(move |title: &str, text: &str| {
             log::info!(target: "system", "Notice shown: {title} {text}");
             lock(&told.shown).push((title.to_owned(), text.to_owned()));
+            told.send(HubNotice::ShowNotification {
+                title: title.to_owned(),
+                text: text.to_owned(),
+            });
         })
     }
 
@@ -343,8 +399,9 @@ impl Told {
         self.cant_send.load(Ordering::SeqCst)
     }
 
-    /// The sink for `OutputModule::set_notice_sink`: an error is logged as the program
-    /// shows it (`signal.display_error`), the can't-send notice is asked for (sent at the
+    /// The sink for `OutputModule::set_notice_sink`: an error is shown as the program's
+    /// error box (`signal.display_error`: `showError` through the hub) and logged, the
+    /// can't-send notice is asked for (sent at the
     /// next turn; with no turn set it is sent at once, as Python does without a Qt
     /// application).
     pub fn sink(self: &Arc<Self>) -> NoticeSink {
@@ -353,6 +410,10 @@ impl Told {
             Notice::Error { title, detail } => {
                 log::info!(target: "system", "Error shown: {title} {detail}");
                 lock(&told.errors).push((title.clone(), detail.clone()));
+                told.send(HubNotice::ShowError {
+                    message: title.clone(),
+                    details: detail.clone(),
+                });
             }
             Notice::CantSendChanged => {
                 told.asked.store(true, Ordering::SeqCst);
@@ -563,6 +624,80 @@ mod tests {
         assert_eq!(told.cant_send_changes(), 3, "one notice for five asks");
         told.turn();
         assert_eq!(told.cant_send_changes(), 3, "no ask, no notice");
+    }
+
+    #[test]
+    fn the_notice_sinks_send_the_error_and_the_notification_through_the_hub() {
+        let hub: Arc<dyn NoticeHub> = Arc::new(gremlin_core::notices::hub::Hub::new(Arc::new(
+            crate::runtime::main_jobs::MainJobs::default(),
+        )));
+        let seen: Arc<Mutex<Vec<HubNotice>>> = Arc::default();
+        for topic in [
+            Topic::ShowError,
+            Topic::ShowNotification,
+            Topic::CantSendChanged,
+        ] {
+            let seen = Arc::clone(&seen);
+            hub.subscribe(
+                topic,
+                Delivery::Direct,
+                Arc::new(move |n: &HubNotice| lock(&seen).push(n.clone())),
+            );
+        }
+        let told = Arc::new(Told::default());
+        told.set_hub(Arc::clone(&hub));
+        (told.sink())(&Notice::Error {
+            title: "vJoy 1 is in use by another program.".into(),
+            detail: "Its outputs won't move until that program lets it go.".into(),
+        });
+        (told.wiring_sink())("Logical Device Loop", "A loop.");
+        (told.sink())(&Notice::CantSendChanged);
+        assert_eq!(
+            *lock(&seen),
+            [
+                HubNotice::ShowError {
+                    message: "vJoy 1 is in use by another program.".into(),
+                    details: "Its outputs won't move until that program lets it go.".into(),
+                },
+                HubNotice::ShowNotification {
+                    title: "Logical Device Loop".into(),
+                    text: "A loop.".into(),
+                },
+                HubNotice::Plain(Topic::CantSendChanged),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_programs_own_notices_that_decide_what_cant_be_sent_ask_for_the_notice() {
+        let hub: Arc<dyn NoticeHub> = Arc::new(gremlin_core::notices::hub::Hub::new(Arc::new(
+            crate::runtime::main_jobs::MainJobs::default(),
+        )));
+        let asked = Arc::new(AtomicUsize::new(0));
+        let counter = Arc::clone(&asked);
+        let ids = follow_cant_send_triggers(
+            &hub,
+            Arc::new(move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+            }),
+        );
+        assert_eq!(ids.len(), 6);
+        for (i, topic) in [
+            Topic::ConfigChanged,
+            Topic::ProfileChanged,
+            Topic::OscServerSettingsChanged,
+            Topic::OscDeviceReloaded,
+            Topic::LogicalDeviceModified,
+            Topic::LogicalDeviceReloaded,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            hub.send(HubNotice::Plain(topic), Origin::Rust);
+            assert_eq!(asked.load(Ordering::SeqCst), i + 1, "{topic:?}");
+        }
+        hub.send(HubNotice::Plain(Topic::DeviceNamesChanged), Origin::Rust);
+        assert_eq!(asked.load(Ordering::SeqCst), 6, "a topic that decides nothing");
     }
 
     #[test]

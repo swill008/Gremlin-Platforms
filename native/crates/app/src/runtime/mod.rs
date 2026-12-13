@@ -385,6 +385,9 @@ impl Runtime {
             options.folders.clone(),
         )
         .map_err(engine_failed)?;
+        // What the module layer tells (errors, notifications, what can't be sent) goes through
+        // the program's hub.
+        engine.set_notice_hub(&inputs.notices);
         // The program's one activity log (`logs.txt`): the stores and the Live Log share it.
         let activity = Arc::new(ActivityLog::new());
         // The program's one History: its folder and the profiles folder follow the settings.

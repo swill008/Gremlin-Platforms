@@ -20,6 +20,7 @@ use gremlin_core::notices::{Delivery, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::osc_device::OscDevice;
 use gremlin_ui::action_editor_backend::condition::ConditionCalls;
 use gremlin_ui::action_editor_backend::RustEditorBackend;
+use gremlin_ui::action_editor_host::Handle;
 use gremlin_ui::profile_qml::ProfilePort;
 
 use crate::editor_world::{install, EditorSources, SwitchWorlds};
@@ -191,10 +192,86 @@ pub(crate) fn install_editors(
             Arc::new(move |_| objects.pickers_changed()),
         ));
     }
+    let open_of = Arc::clone(&backend);
+    subscriptions.extend(follow_open_editors(
+        notices,
+        Arc::new(move |tag: &str| open_of.open_handles(tag)),
+        &objects,
+    ));
     InstalledEditors {
         subscriptions,
         hub: Arc::clone(notices),
     }
+}
+
+/// Send OSC's action type tag (`action_plugins/send_osc/model.py`).
+const SEND_OSC: &str = "send-osc";
+/// Map to Xbox's action type tag (`action_plugins/map_to_xbox/model.py`).
+const MAP_TO_XBOX: &str = "map-to-xbox";
+/// The signal both editors' red warning (and Map to Xbox's pad list) is read again by.
+const CANT_SEND_TEXT: &str = "cantSendTextChanged";
+
+/// The handles of the open editors of an action type (`RustEditorBackend::open_handles`).
+type OpenOfTag = Arc<dyn Fn(&str) -> Vec<Handle> + Send + Sync>;
+
+/// The notices the open Send OSC and Map to Xbox editors follow (Python's `init` of the two
+/// models, `D-05-CANT-SEND-LIVE`, `D-09-SENDOSC-TARGET-NAME`): a target renamed in OSC Setup
+/// (`oscServerSettingsChanged`, Send OSC: `_targets_changed`), what can't be sent
+/// (`cantSendChanged`, both: the warning is read again) and the Xbox pad count
+/// (`xboxPadsChanged`, Map to Xbox: the pad list and the warning). One program subscription
+/// each, walking the editors open at that moment; an editor closed since has no object.
+fn follow_open_editors(
+    notices: &Arc<dyn NoticeHub>,
+    open: OpenOfTag,
+    objects: &Arc<dyn EditorObjects>,
+) -> Vec<SubscriptionId> {
+    // (the topic, the editors that follow it: their tag and what is done to their object)
+    type Follow = (&'static str, fn(&dyn EditorObjects, u64));
+    let table: [(Topic, Vec<Follow>); 3] = [
+        (
+            Topic::OscServerSettingsChanged,
+            vec![(SEND_OSC, targets_changed as _)],
+        ),
+        (
+            Topic::CantSendChanged,
+            vec![
+                (SEND_OSC, emit_cant_send_text as _),
+                (MAP_TO_XBOX, emit_cant_send_text as _),
+            ],
+        ),
+        (
+            Topic::XboxPadsChanged,
+            vec![(MAP_TO_XBOX, emit_cant_send_text as _)],
+        ),
+    ];
+    table
+        .into_iter()
+        .map(|(topic, follows)| {
+            let (open, objects) = (Arc::clone(&open), Arc::clone(objects));
+            notices.subscribe(
+                topic,
+                Delivery::Auto,
+                Arc::new(move |_| {
+                    for (tag, act) in &follows {
+                        for handle in open(tag) {
+                            if let Some(address) = objects.editor(handle) {
+                                act(&*objects, address);
+                            }
+                        }
+                    }
+                }),
+            )
+        })
+        .collect()
+}
+
+/// Send OSC's `_targets_changed` slot.
+fn targets_changed(objects: &dyn EditorObjects, address: u64) {
+    objects.invoke(address, "_targets_changed", Vec::new());
+}
+
+fn emit_cant_send_text(objects: &dyn EditorObjects, address: u64) {
+    objects.emit(address, CANT_SEND_TEXT);
 }
 
 #[cfg(test)]
