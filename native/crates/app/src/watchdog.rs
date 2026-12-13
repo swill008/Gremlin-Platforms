@@ -1,0 +1,414 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Log When Not Responding: where the program is stuck when it freezes (Python
+//! `gremlin/watchdog.py`; 01 S112, S113).
+//!
+//! The main loop beats every [`BEAT`] ([`Watchdog::beat`], from a timer on the window thread).
+//! A watchdog thread checks once a second ([`CHECK`]): when the main loop has not beaten for
+//! [`THRESHOLD`], it writes "Not responding for N s." and where every thread is to system.log,
+//! once per freeze, and "Responding again after N s" when the beats come back. While the input
+//! thread runs, the same thread also reads its heartbeat: past the same limit it writes "Input
+//! thread not responding for N s." with the stacks and the recent events, and "Input thread
+//! responding again after N s", once per stall. Both stalls also go to the Window events
+//! (areas "Main window" and "Input thread") and, while Timing is on, to trace.log.
+//!
+//! The option (Options > General > Diagnostics, off by default) takes effect at once:
+//! [`Watchdog::apply`] starts or stops the thread. The thread waits on the program's
+//! [`Clock`] in bounded steps and only writes; a freeze report is written once the stuck
+//! thread lets other threads run (it cannot be stopped by it).
+//!
+//! What the report reads is behind [`Reporter`], so a test drives the real loop on a
+//! `VirtualClock` with a fake; [`ProgramReporter`] is the program's: system.log, the Window
+//! events, the tracer, and the Windows blocks of `gremlin_os_win::stall_report`.
+//!
+//! Differences from Python, all because the program is Rust: every thread's stack is one native
+//! sample per thread (Python's were Python frames from `faulthandler`), and the low-level
+//! hooks line says they run on their own threads (they always do here).
+
+// TEMP (TMP-970): removed at J3 (the switch): the dead_code allow below, when the shell installs
+// the watchdog (`watchdog::install` from `shell/program.rs`).
+#![allow(dead_code, reason = "installed by the shell at J3")]
+
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use gremlin_core::clock::Clock;
+use gremlin_core::config::{Config, Value as Setting};
+use gremlin_core::input_thread::InputThread;
+use gremlin_core::sync::{lock, Event};
+use gremlin_core::threads::{self, ThreadHandle};
+use gremlin_core::trace;
+use gremlin_os_win::stall_report;
+use gremlin_ui::window_plumbing::state as window_state;
+use gremlin_ui::window_plumbing::trace::RememberValue;
+
+/// The option's key (`log-when-not-responding`).
+pub const OPTION: (&str, &str, &str) = ("global", "general", "log-when-not-responding");
+/// How long without a beat counts as a freeze.
+pub const THRESHOLD: Duration = Duration::from_secs(5);
+/// How often the window thread beats.
+pub const BEAT: Duration = Duration::from_millis(250);
+/// The thread's name after `threads::PREFIX`.
+pub const NAME: &str = "not-responding watchdog";
+/// The longest [`Watchdog::stop`] waits for the thread.
+pub const STOP_LIMIT: Duration = Duration::from_secs(2);
+/// The window events' area for the window thread.
+const AREA_MAIN: &str = "Main window";
+/// The window events' area for the input thread.
+const AREA_INPUT: &str = "Input thread";
+
+/// The input thread's heartbeat (Python `input_thread.is_running`, `silent_for`, `last_beat`).
+pub trait Heartbeat: Send + Sync {
+    fn is_running(&self) -> bool;
+    /// Time since the latest beat (zero when not running).
+    fn silent_for(&self) -> Duration;
+    /// The clock's monotonic time of the latest beat.
+    fn last_beat(&self) -> Option<Duration>;
+}
+
+impl<E: Send + 'static> Heartbeat for InputThread<E> {
+    fn is_running(&self) -> bool {
+        InputThread::is_running(self)
+    }
+    fn silent_for(&self) -> Duration {
+        InputThread::silent_for(self)
+    }
+    fn last_beat(&self) -> Option<Duration> {
+        InputThread::last_beat(self)
+    }
+}
+
+/// Everything a report writes and reads. Called on the watchdog thread only.
+pub trait Reporter: Send + Sync {
+    /// A system.log warning.
+    fn warn(&self, text: &str);
+    /// A Window event line (`window_trace.note(area, text)`).
+    fn note(&self, area: &str, text: &str);
+    /// A trace.log line while Timing is on.
+    fn event(&self, text: &str);
+    /// "Threads: ..." and every thread's stack.
+    fn thread_stacks(&self) -> String;
+    /// The window thread's blocks in report order (wait chain, native stack, CPU time, windows,
+    /// hooks); an empty block is left out.
+    fn main_thread_blocks(&self) -> Vec<String>;
+    /// The recent events and the last known window state.
+    fn recent_block(&self) -> String;
+}
+
+/// `{x:.0f}` of Python: half to even.
+fn secs(d: Duration) -> String {
+    format!("{}", d.as_secs_f64().round_ties_even())
+}
+
+struct Shared {
+    clock: Arc<dyn Clock>,
+    reporter: Arc<dyn Reporter>,
+    threshold: Duration,
+    /// The clock's monotonic time of the latest beat, in nanoseconds.
+    last_beat: AtomicU64,
+    stop: Arc<Event>,
+    input: Mutex<Option<Arc<dyn Heartbeat>>>,
+}
+
+impl Shared {
+    fn now(&self) -> Duration {
+        self.clock.monotonic()
+    }
+
+    fn beat(&self) {
+        let nanos = u64::try_from(self.now().as_nanos()).unwrap_or(u64::MAX);
+        self.last_beat.store(nanos, Ordering::SeqCst);
+    }
+
+    fn last(&self) -> Duration {
+        Duration::from_nanos(self.last_beat.load(Ordering::SeqCst))
+    }
+
+    /// One check of the input thread's heartbeat; returns the new stalled-since beat time
+    /// (`None` when it is responding).
+    fn check_input(&self, stalled_since: Option<Duration>) -> Option<Duration> {
+        let input = lock(&self.input).clone()?;
+        if !input.is_running() {
+            return None; // not running (or stopped meanwhile): nothing to watch
+        }
+        let silent = input.silent_for();
+        if stalled_since.is_none() && silent >= self.threshold {
+            let text = format!("Input thread not responding for {} s.", secs(silent));
+            self.reporter.note(
+                AREA_INPUT,
+                &format!("stall began: no heartbeat for {} s", secs(silent)),
+            );
+            self.reporter.event(&text);
+            self.reporter.warn(&format!(
+                "{text} Where every thread is:\n{}\n{}",
+                self.reporter.thread_stacks(),
+                self.reporter.recent_block()
+            ));
+            return Some(self.now().saturating_sub(silent));
+        }
+        if let Some(since) = stalled_since {
+            if silent < self.threshold {
+                let beat = input.last_beat().unwrap_or_else(|| self.now());
+                let took = beat.saturating_sub(since);
+                let text = format!("Input thread responding again after {} s", secs(took));
+                self.reporter
+                    .note(AREA_INPUT, &format!("stall ended after {} s", secs(took)));
+                self.reporter.event(&text);
+                self.reporter.warn(&text);
+                return None;
+            }
+        }
+        stalled_since
+    }
+
+    fn check_main(&self, frozen_since: Option<Duration>) -> Option<Duration> {
+        let last = self.last();
+        let silent = self.now().saturating_sub(last);
+        if frozen_since.is_none() && silent >= self.threshold {
+            let text = format!("Not responding for {} s.", secs(silent));
+            self.reporter.note(
+                AREA_MAIN,
+                &format!("stall began: no main-loop tick for {} s", secs(silent)),
+            );
+            self.reporter.event(&text);
+            let mut report = format!(
+                "{text} Where every thread is:\n{}",
+                self.reporter.thread_stacks()
+            );
+            for block in self.reporter.main_thread_blocks() {
+                if !block.is_empty() {
+                    report.push('\n');
+                    report.push_str(&block);
+                }
+            }
+            report.push('\n');
+            report.push_str(&self.reporter.recent_block());
+            self.reporter.warn(&report);
+            return Some(last);
+        }
+        if let Some(since) = frozen_since {
+            if silent < self.threshold {
+                let took = last.saturating_sub(since);
+                let text = format!("Responding again after {} s", secs(took));
+                self.reporter
+                    .note(AREA_MAIN, &format!("stall ended after {} s", secs(took)));
+                self.reporter.event(&text);
+                self.reporter.warn(&text);
+                return None;
+            }
+        }
+        frozen_since
+    }
+
+    /// The thread's loop: a check every [`CHECK`] (half the threshold when that is shorter).
+    fn watch(&self) {
+        let mut frozen_since = None;
+        let mut input_stalled_since = None;
+        let step = CHECK.min(self.threshold / 2);
+        while !self.clock.wait_timeout(&self.stop, step) {
+            input_stalled_since = self.check_input(input_stalled_since);
+            frozen_since = self.check_main(frozen_since);
+        }
+    }
+}
+
+/// How often the thread checks.
+pub const CHECK: Duration = Duration::from_secs(1);
+
+/// The watchdog: made and applied on the window thread; its thread only reads and writes.
+pub struct Watchdog {
+    shared: Arc<Shared>,
+    thread: Mutex<Option<ThreadHandle>>,
+}
+
+impl Watchdog {
+    pub fn new(clock: Arc<dyn Clock>, reporter: Arc<dyn Reporter>) -> Self {
+        Self::with_threshold(clock, reporter, THRESHOLD)
+    }
+
+    pub fn with_threshold(
+        clock: Arc<dyn Clock>,
+        reporter: Arc<dyn Reporter>,
+        threshold: Duration,
+    ) -> Self {
+        let shared = Arc::new(Shared {
+            clock,
+            reporter,
+            threshold,
+            last_beat: AtomicU64::new(0),
+            stop: Arc::new(Event::new()),
+            input: Mutex::new(None),
+        });
+        shared.beat();
+        Self {
+            shared,
+            thread: Mutex::new(None),
+        }
+    }
+
+    /// The input thread to watch while it runs.
+    pub fn watch_input(&self, input: Arc<dyn Heartbeat>) {
+        *lock(&self.shared.input) = Some(input);
+    }
+
+    /// The main loop is alive: called every [`BEAT`] from a timer on the window thread.
+    pub fn beat(&self) {
+        self.shared.beat();
+    }
+
+    pub fn running(&self) -> bool {
+        lock(&self.thread)
+            .as_ref()
+            .is_some_and(ThreadHandle::is_alive)
+    }
+
+    /// Starts the thread (nothing when it already runs). Run on the window thread.
+    pub fn start(&self) {
+        if self.running() {
+            return;
+        }
+        self.shared.beat();
+        self.shared.stop.clear();
+        let shared = Arc::clone(&self.shared);
+        match threads::start(
+            NAME,
+            move || shared.watch(),
+            Some(threads::stop_on(&self.shared.stop)),
+        ) {
+            Ok(handle) => *lock(&self.thread) = Some(handle),
+            Err(error) => ::log::error!(target: "system", "{error}"),
+        }
+    }
+
+    /// Stops the thread, waiting at most [`STOP_LIMIT`].
+    pub fn stop(&self) {
+        self.shared.stop.set();
+        if let Some(handle) = lock(&self.thread).take() {
+            handle.wait(STOP_LIMIT);
+        }
+    }
+
+    /// Starts or stops the watchdog to match the option; run on the window thread at start-up
+    /// and on every settings change.
+    pub fn apply(&self, config: &Config) {
+        self.apply_wanted(wanted(config));
+    }
+
+    pub fn apply_wanted(&self, wanted: bool) {
+        if wanted {
+            self.start();
+        } else {
+            self.stop();
+        }
+    }
+}
+
+/// Whether Log When Not Responding is on (`bool(Configuration().value(*OPTION))`; off by
+/// default and when unreadable).
+pub fn wanted(config: &Config) -> bool {
+    match config.value(OPTION.0, OPTION.1, OPTION.2) {
+        Ok(Setting::Bool(on)) => on,
+        Ok(Setting::Text(text)) => text.trim().eq_ignore_ascii_case("true"),
+        _ => false,
+    }
+}
+
+/// The program's reporter: system.log, the Window events, the tracer and Windows.
+pub struct ProgramReporter {
+    /// The window thread's id (`GetCurrentThreadId` on it), where the Windows blocks look.
+    main_thread: u32,
+    clock: Arc<dyn Clock>,
+}
+
+impl ProgramReporter {
+    /// Made on the window thread.
+    pub fn new(clock: Arc<dyn Clock>) -> Self {
+        Self {
+            main_thread: stall_report::current_thread_id(),
+            clock,
+        }
+    }
+}
+
+/// `Last known window state:` lines, Python's `f"  {k}: {v}"` with its `str` of the value.
+fn known_text(known: &std::collections::BTreeMap<String, RememberValue>) -> String {
+    known
+        .iter()
+        .map(|(key, value)| {
+            let shown = match value {
+                RememberValue::Bool(Some(true)) => "True".to_owned(),
+                RememberValue::Bool(Some(false)) => "False".to_owned(),
+                RememberValue::Bool(None) => "None".to_owned(),
+                RememberValue::Text(text) => text.clone(),
+            };
+            format!("  {key}: {shown}")
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The recent events and the last known window state, as plain text.
+pub fn recent_text(lines: &[String], known: &str) -> String {
+    let events = if lines.is_empty() {
+        "(none)".to_owned()
+    } else {
+        lines.join("\n")
+    };
+    format!("Recent events:\n{events}\nLast known window state:\n{known}")
+}
+
+impl Reporter for ProgramReporter {
+    fn warn(&self, text: &str) {
+        ::log::warn!(target: "system", "{text}");
+    }
+
+    fn note(&self, area: &str, text: &str) {
+        window_state::global().note(area, text, true);
+    }
+
+    fn event(&self, text: &str) {
+        let tracer = trace::global();
+        if tracer.timing_on() {
+            tracer.event(text);
+        }
+    }
+
+    fn thread_stacks(&self) -> String {
+        stall_report::thread_stacks_block()
+    }
+
+    fn main_thread_blocks(&self) -> Vec<String> {
+        let names = HashMap::from([(self.main_thread, "window thread".to_owned())]);
+        vec![
+            stall_report::wait_chain_block(self.main_thread, &names),
+            stall_report::native_stack_block(self.main_thread, 2),
+            stall_report::cpu_block(self.main_thread, &*self.clock),
+            stall_report::windows_block(self.main_thread),
+            "Low-level hooks on the main thread: no (the keyboard and mouse hooks run on their own threads)"
+                .to_owned(),
+        ]
+    }
+
+    fn recent_block(&self) -> String {
+        recent_text(
+            &trace::global().recent_lines(),
+            &known_text(&window_state::global().last_known()),
+        )
+    }
+}
+
+/// The J3 install line's one call (`shell/program.rs`, on the window thread, after the program
+/// clock and the settings exist): makes the watchdog over the program's reporter and applies the
+/// option. The caller then (1) keeps the returned watchdog, (2) calls `beat()` from a repeating
+/// window-thread timer every [`BEAT`], (3) calls `apply(&config)` on every settings change and
+/// `stop()` at quit, and (4) hands the input thread over with `watch_input` once it exists.
+pub fn install(clock: Arc<dyn Clock>, config: &Config) -> Watchdog {
+    let watchdog = Watchdog::new(Arc::clone(&clock), Arc::new(ProgramReporter::new(clock)));
+    watchdog.apply(config);
+    watchdog
+}
+
+#[cfg(test)]
+mod tests;

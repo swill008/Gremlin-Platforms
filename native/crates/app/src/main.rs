@@ -139,7 +139,8 @@ mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
 #[cfg(feature = "qt")]
 mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
-                  // TEMP (TMP-52): removed at J3 (main wires the shell)
+mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py); the shell installs it at J3
+              // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(
     dead_code,
     reason = "called by the switch (J3); main's normal mode is off until then"
