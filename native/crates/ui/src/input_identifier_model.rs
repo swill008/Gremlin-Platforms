@@ -41,6 +41,12 @@ pub mod qobject {
         /// `deleteLater` on the QObject at `address` (`input_identifier.cpp`).
         #[cxx_name = "gremlin_ui_delete_later"]
         fn delete_later(address: usize);
+        /// Writes the `fields` property of the identifier at `address`.
+        #[cxx_name = "gremlin_ui_identifier_set_fields"]
+        fn identifier_set_fields(address: usize, fields: &QStringList);
+        /// Reads the `fields` property of the identifier at `address`.
+        #[cxx_name = "gremlin_ui_identifier_get_fields"]
+        fn identifier_get_fields(address: usize) -> QStringList;
         /// Sends `changed` to every listed identifier now.
         #[cxx_name = "gremlin_ui_identifiers_names_changed"]
         fn identifiers_names_changed();
@@ -208,4 +214,49 @@ pub fn names_changed() {
 /// `deleteLater` on the QObject at `address` (the object must still exist).
 pub fn delete_object_later(address: usize) {
     qobject::delete_later(address);
+}
+
+/// The identifier objects the Scripts page's Logical Device model hands to QML
+/// (`rust_install._ScriptsBackend.identifier_object` / `identifier_fields`): a new
+/// `InputIdentifier` of the Logical Device's control, owned by the QObject at `parent`, and
+/// the type and number of one. Main thread only.
+pub struct QtIdentifiers;
+
+impl crate::backends::scripts::IdentifierObjects for QtIdentifiers {
+    fn create(
+        &self,
+        parent: usize,
+        input_type: InputType,
+        input_id: i64,
+    ) -> crate::scripts_window::Res<usize> {
+        let address = new_address(parent);
+        let rules = Rules::new(
+            Some(gremlin_core::event::UUID_LOGICAL_DEVICE),
+            Some(input_type),
+            Some(IdKey::Num(input_id)),
+        );
+        let mut parts = QStringList::default();
+        for part in encode_fields(&rules) {
+            parts.append(QString::from(part.as_str()));
+        }
+        qobject::identifier_set_fields(address, &parts);
+        Ok(address)
+    }
+
+    fn fields(&self, address: usize) -> crate::scripts_window::Res<(InputType, i64)> {
+        let parts: Vec<String> = qobject::identifier_get_fields(address)
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let rules = decode_fields(&parts).ok_or_else(|| {
+            crate::scripts_window::PyError::new("ValueError", "not an input identifier")
+        })?;
+        match (rules.input_type(), rules.input_id()) {
+            (Some(kind), Some(IdKey::Num(id))) => Ok((kind, *id)),
+            _ => Err(crate::scripts_window::PyError::new(
+                "TypeError",
+                "the identifier has no type or number",
+            )),
+        }
+    }
 }

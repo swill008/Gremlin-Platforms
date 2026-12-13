@@ -71,6 +71,7 @@ pub mod recovery;
 pub mod references;
 pub mod run_scope;
 pub mod screen_saver;
+pub mod script_list; // WIRE5-SCRIPTS: the open profile's scripts and their variables (ScriptManager, Script)
 pub mod search_index;
 pub mod search_query;
 pub mod store_host;
