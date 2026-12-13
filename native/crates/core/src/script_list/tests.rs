@@ -446,30 +446,31 @@ const FIRST_ID: &str = "00000000-0000-4000-8000-000000000001";
 fn the_load_error_by_id_waits_for_a_start_and_is_none_for_a_script_not_in_the_profile() {
     let rig = rig(&[("bad.py", "Broken", ""), ("a.py", "Fine", "")], false);
     rig.list.reload();
-    let fake = Arc::clone(&rig.fake);
-    let opener = std::thread::spawn(move || {
-        // Both starts are inside the gate before it opens.
-        for _ in 0..5_000_000 {
-            if fake.starts.load(Ordering::SeqCst) >= 2 {
-                break;
+    let fake = &rig.fake;
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            // Both starts are inside the gate before it opens.
+            for _ in 0..5_000_000 {
+                if fake.starts.load(Ordering::SeqCst) >= 2 {
+                    break;
+                }
+                std::thread::yield_now();
             }
-            std::thread::yield_now();
-        }
-        fake.set(true);
+            fake.set(true);
+        });
+        // `Script.load_error` waits for the start still going.
+        assert_eq!(
+            rig.list.load_error(FIRST_ID, WAIT).as_deref(),
+            Some("ValueError: it fails")
+        );
+        assert_eq!(
+            rig.list
+                .load_error("00000000-0000-4000-8000-000000000002", WAIT)
+                .as_deref(),
+            Some("")
+        );
+        assert_eq!(rig.list.load_error("no-such-id", WAIT), None);
     });
-    // `Script.load_error` waits for the start still going.
-    assert_eq!(
-        rig.list.load_error(FIRST_ID, WAIT).as_deref(),
-        Some("ValueError: it fails")
-    );
-    assert_eq!(
-        rig.list
-            .load_error("00000000-0000-4000-8000-000000000002", WAIT)
-            .as_deref(),
-        Some("")
-    );
-    assert_eq!(rig.list.load_error("no-such-id", WAIT), None);
-    opener.join().unwrap();
     let _ = std::fs::remove_dir_all(&rig.folder);
 }
 
