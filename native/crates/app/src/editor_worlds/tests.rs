@@ -183,13 +183,11 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
 fn the_keyboard_editor_reads_the_programs_one_layout() {
     let kit = kit("layout", |_| {});
     let layout = ProgramKeyLayout(Arc::clone(&kit.owners.key_layout));
-    // The test-mode layout has no key beyond the built-in table.
-    assert_eq!(layout.scan_to_virtual(0x1E), 0xFF);
-    assert_eq!(layout.vk_key_scan('a'), -1);
+    // Test mode keeps this PC's layout (D-J3-TEST-KEY-LAYOUT): scan code 30 is the A key.
+    assert_ne!(layout.scan_to_virtual(0x1E), 0xFF);
     assert_eq!(
         layout.virtual_to_scan(0x41),
         kit.owners.key_layout.virtual_to_scan(0x41)
     );
-    assert_eq!(layout.to_unicode(0x41), None);
     kit.finish();
 }

@@ -155,20 +155,28 @@ fn make_address(world: &World, address: &str) {
 }
 
 #[test]
-fn the_key_layout_is_the_fake_in_test_mode_and_the_table_is_one() {
+fn test_mode_keeps_this_pcs_key_layout_and_the_table_is_one() {
+    // D-J3-TEST-KEY-LAYOUT. Scan code 30 (A) is not in the built-in table: only this PC's
+    // layout knows it. A Map to Keyboard action (the wiring's key service), a Macro key step
+    // and a keyboard condition all read the owner's layout, so all three resolve it.
     let world = world("keys", |_| {});
-    // A layout with no keys beyond the built-in table: no scan code maps to a key.
-    assert_eq!(world.owners.key_layout.scan_to_virtual(0x1E), 0xFF);
-    assert_eq!(world.owners.key_layout.vk_key_scan('a'), -1);
-    // So a scan code the built-in table has not got is refused, never asked of a keyboard.
     let key = gremlin_core::sync::lock(&world.owners.keys).key_from_code(
         world.owners.key_layout.as_ref(),
-        0x1E,
+        30,
         false,
     );
-    assert!(key.is_err());
-    // The windows layout is the normal mode's.
-    let _: Arc<dyn KeyLayout + Send + Sync> = layout_for(false);
+    assert!(key.is_ok(), "{key:?}");
+    assert!(key.unwrap().name().eq_ignore_ascii_case("a"));
+    let service = gremlin_core::wiring::KeyService::new(Arc::clone(&world.owners.key_layout));
+    let action_key = service
+        .key_from_code(30, false)
+        .expect("a Map to Keyboard key");
+    assert_ne!(action_key.virtual_code, 0);
+    // The one owner: the engine's and History's layouts are the same Windows layout.
+    assert_eq!(
+        key_layout().scan_to_virtual(30),
+        world.owners.key_layout.scan_to_virtual(30)
+    );
     world.finish();
 }
 

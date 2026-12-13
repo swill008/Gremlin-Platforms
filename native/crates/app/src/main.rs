@@ -106,6 +106,7 @@ mod profile_host; // J1-D2: the open profile's owner
 )]
 mod profile_port; // WIRE-ACT: `gremlin_ui::profile_qml::ProfilePort` over the open profile
 mod program_history; // J3: the program's one History and its host
+mod program_key_layout; // FIX-KEYS: the program's one keyboard layout (every mode)
 #[cfg(any(test, feature = "qt"))]
 #[cfg_attr(
     not(feature = "qt"),

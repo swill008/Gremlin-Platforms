@@ -398,7 +398,7 @@ impl MonitorNames for EngineNames {
         let mut tables = lock(&self.1);
         let key = tables
             .key_from_code(
-                &gremlin_os_win::key_layout::WinKeyLayout,
+                crate::program_key_layout::key_layout().as_ref(),
                 scan_code,
                 extended,
             )
@@ -705,7 +705,7 @@ impl Engine {
         let mut factory = ActionFactory::new();
         // Python's test mode fakes only keybd_event: key lookups (`key_from_code`) still
         // ask this PC's keyboard layout, so the keys of a profile resolve the same way.
-        factory.set_key_layout(Arc::new(gremlin_os_win::key_layout::WinKeyLayout));
+        factory.set_key_layout(crate::program_key_layout::key_layout());
         gremlin_actions::register_all(&mut factory);
         factory.set_vjoy_reader(Arc::new(ModuleReader(output.clone())));
         factory.set_osc_runtime(osc.clone());
@@ -738,7 +738,7 @@ impl Engine {
         // The scripts' load errors: the engine's own list until the program hands over its.
         let own_scripts = crate::own_scripts::OwnScripts::new(
             user_folder,
-            Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
+            crate::program_key_layout::key_layout(),
         );
         let own_errors: Arc<dyn scripts::ScriptErrors> = Arc::new(own_scripts.list());
         let engine = Arc::new_cyclic(|me| Self {
@@ -1333,7 +1333,7 @@ impl Engine {
                 user_folder: self.user_folder.clone(),
                 clock: Arc::clone(&self.time),
                 logical: self.logical.clone(),
-                layout: Arc::new(gremlin_os_win::key_layout::WinKeyLayout),
+                layout: crate::program_key_layout::key_layout(),
                 inputs: self.app_inputs(),
                 output: self.output.clone(),
                 osc_output: Arc::new(AppScriptOsc::new(
@@ -2338,7 +2338,7 @@ impl Facts for TestFacts<'_> {
     fn key_name(&self, scan_code: u32, extended: bool) -> String {
         gremlin_core::keys::KeyTables::new()
             .key_from_code(
-                &gremlin_os_win::key_layout::WinKeyLayout,
+                crate::program_key_layout::key_layout().as_ref(),
                 scan_code,
                 extended,
             )
