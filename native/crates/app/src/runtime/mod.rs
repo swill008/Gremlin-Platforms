@@ -280,6 +280,8 @@ pub(crate) struct Runtime {
     history: Option<ProgramHistory>,
     /// The module store as itself (History's restores write module files through it).
     store_host: Option<Arc<StoreHost>>,
+    /// The Device Bindings page's unsaved layouts (set when the binding pages are installed).
+    held: crate::layout_pages::HeldSlot,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -294,6 +296,7 @@ fn program_store(
     notices: &Arc<dyn NoticeHub>,
     history: &Arc<History>,
     options: &Options,
+    held: &crate::layout_pages::HeldSlot,
 ) -> Arc<StoreHost> {
     let weak = Arc::downgrade(engine);
     let devices: Devices = {
@@ -317,7 +320,8 @@ fn program_store(
         Arc::clone(notices),
         engine.main_thread(),
         refresh,
-    );
+    )
+    .with_held(held.clone());
     let modules = options.user_folder.join("modules");
     // The module files' History (08 S12): every write and delete of a module file is kept.
     let module_history = ModuleHistory::new(Arc::new(AppModuleHistoryEnv::new(
@@ -402,6 +406,7 @@ impl Runtime {
             activity: Arc::clone(&activity),
             clock: Arc::clone(&inputs.clock),
         });
+        let held = crate::layout_pages::HeldSlot::default();
         let store = program_store(
             &engine,
             &activity,
@@ -409,6 +414,7 @@ impl Runtime {
             &inputs.notices,
             &history.history,
             options,
+            &held,
         );
         let mut runtime = Self::build_over(
             engine,
@@ -421,6 +427,7 @@ impl Runtime {
         runtime.activity = Some(activity);
         runtime.history = Some(history);
         runtime.store_host = Some(store);
+        runtime.held = held;
         Ok(runtime)
     }
 
@@ -569,6 +576,7 @@ impl Runtime {
             store: Some(program_store),
             history: None,
             store_host: None,
+            held: crate::layout_pages::HeldSlot::default(),
             log: Arc::default(),
         })
     }
@@ -588,6 +596,7 @@ impl Runtime {
             store: None,
             history: None,
             store_host: None,
+            held: crate::layout_pages::HeldSlot::default(),
             log: Arc::default(),
         }
     }
@@ -664,6 +673,16 @@ impl Runtime {
     )]
     pub(crate) fn store_host(&self) -> Option<&Arc<StoreHost>> {
         self.store_host.as_ref()
+    }
+
+    /// The unsaved Device Bindings layouts' slot: the module store's env, the profile's env
+    /// and Discard read it; the binding pages' install fills it.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the binding pages (feature qt)")
+    )]
+    pub(crate) fn held(&self) -> &crate::layout_pages::HeldSlot {
+        &self.held
     }
 
     /// Test mode's engine.

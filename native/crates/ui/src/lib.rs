@@ -251,15 +251,18 @@ mod module_python;
 // H24 (binding pages); MAIN-HOSTS (J3): `EditLock` has no Python adapter (J2-W6 backend).
 #[cfg(feature = "qt_base")]
 pub mod binding_catalog;
-#[cfg(feature = "pyext")]
+// J3 WIRE-PAGES: the four pages' models make their backends through `layout_pages` (no Python).
+#[cfg(feature = "qt_base")]
 pub mod control_layout_model; // H24 part A: the binding pages' base QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod hardware_layout_model; // H24 part D: the Device Bindings page's QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod keyboard_layout_model; // H24 part C: the Keyboard page's QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
+pub mod layout_pages; // J3 WIRE-PAGES: what the program makes for a new page model
+#[cfg(feature = "qt_base")]
 pub mod logical_layout_model; // H24 part b: the Logical Device page's QObject
-#[cfg(feature = "pyext")]
+#[cfg(feature = "qt_base")]
 pub mod osc_layout_model; // OSC page: the page's QObject
 
 // H21 part b (Sensitivity window); J3 PACK-SENS: the model builds with `qt_base`, over the

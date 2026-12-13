@@ -29,6 +29,12 @@ mod library_host; // J1-D2: the Device Library's owner
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
+                  // TEMP (TMP-390): removed at J3 (J3-WIRE calls `layout_pages::install_program`; then this allow goes)
+#[allow(
+    dead_code,
+    reason = "the binding pages' install is called by J3-WIRE (TMP-390)"
+)]
+mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
 mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]

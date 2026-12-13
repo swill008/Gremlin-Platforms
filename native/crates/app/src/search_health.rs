@@ -45,7 +45,9 @@ use gremlin_ui::backends::search::{ListenPort, PluggedDevices, RustSearchBackend
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
-use crate::profile_host::{AppProfileFiles, HistoryRecorder, HostEditEnv, ProfileEnv, ProfileHost};
+use crate::profile_host::{
+    AppProfileFiles, HistoryRecorder, HostEditEnv, OtherFile, ProfileEnv, ProfileHost, StepFailure,
+};
 use crate::runtime::devices::DeviceList;
 use crate::runtime::Runtime;
 use crate::test_mode::{Engine, EngineFacts};
@@ -199,6 +201,8 @@ pub(crate) struct ProgramProfileEnv {
     devices: Option<Arc<DeviceList>>,
     engine: Weak<Engine>,
     facts: Arc<EngineFacts>,
+    /// The Device Bindings page's unsaved layouts (unsaved check, Save).
+    held: crate::layout_pages::HeldSlot,
 }
 
 impl ProgramProfileEnv {
@@ -213,7 +217,14 @@ impl ProgramProfileEnv {
             devices,
             engine,
             facts,
+            held: crate::layout_pages::HeldSlot::default(),
         }
+    }
+
+    /// The slot the binding pages' `HeldLayouts` is set in.
+    pub(crate) fn with_held(mut self, held: crate::layout_pages::HeldSlot) -> Self {
+        self.held = held;
+        self
     }
 
     /// The connected device's name; None when it isn't connected.
@@ -239,6 +250,27 @@ impl ProfileEnv for ProgramProfileEnv {
 
     fn editing_locked(&self) -> bool {
         self.engine.upgrade().is_some_and(|e| e.run_active())
+    }
+
+    /// `_logical_unsaved`'s Device Bindings part (`module_store.has_pending()`).
+    fn other_unsaved(&self) -> bool {
+        self.held.has_pending()
+    }
+
+    /// `module_store.save_pending` (File > Save Profile's third step).
+    fn save_other(&self, file: OtherFile) -> Result<(), StepFailure> {
+        if file != OtherFile::Layouts {
+            return Ok(());
+        }
+        self.held
+            .save_pending()
+            .map(|_| ())
+            .map_err(|error| StepFailure {
+                filename: None,
+                strerror: None,
+                text: error.to_string(),
+                class: "OSError".to_owned(),
+            })
     }
 
     fn facts(&self) -> Option<Arc<dyn UsageFacts + Send + Sync>> {
@@ -454,12 +486,15 @@ pub(crate) fn install_program(
         return None;
     };
     let facts = engine.program_facts();
-    let env = Arc::new(ProgramProfileEnv::new(
-        Arc::clone(config),
-        runtime.devices().cloned(),
-        Arc::downgrade(engine),
-        Arc::clone(&facts),
-    ));
+    let env = Arc::new(
+        ProgramProfileEnv::new(
+            Arc::clone(config),
+            runtime.devices().cloned(),
+            Arc::downgrade(engine),
+            Arc::clone(&facts),
+        )
+        .with_held(runtime.held().clone()),
+    );
     let profile = program_profile(
         env,
         program_recorder(&history.history),
