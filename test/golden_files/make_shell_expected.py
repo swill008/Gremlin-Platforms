@@ -20,6 +20,9 @@ Writes, from joystick_gremlin.py, gremlin/qt_log.py and PySide6's QLockFile:
  * `about_to_quit`: which aboutToQuit slots are connected, in order (S1, S2, then S3-S13);
  * `qt_log`: the qt.log file for scripted Qt messages (stamp, cap, rotation);
  * `lock`: what `QLockFile` writes and when it takes a left-over lock file."""
+# NOTE (J3 gate): this generator needs the removed joystick_gremlin.py (it calls its start-up functions), which is gone with the Python
+# program (reference/python/ has no shell). It cannot run any more; the golden it
+# wrote stays a fixed file.
 
 import ast
 import json

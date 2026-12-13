@@ -22,6 +22,9 @@ the file holds on every PC; the Rust test fills them in.
 `core::settings_registry` (Rust test `table_equals_python_golden`). Never run with
 the real data folder: it exits on a USERPROFILE that is not temporary.
 """
+# NOTE (J3 gate): this generator needs the removed joystick_gremlin.py (its register_config_options is read with ast) and gremlin/ui/shell_option.py, which is gone with the Python
+# program (reference/python/ has no shell). It cannot run any more; the golden it
+# wrote stays a fixed file.
 
 from __future__ import annotations
 

@@ -56,7 +56,8 @@ def main() -> None:
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.install(vjoy_ids=(1,))
-    import joystick_gremlin  # noqa: F401  # isort: skip (side effects; first)
+    sys.path.insert(0, str(ROOT / "test" / "golden_files"))
+    import golden_boot  # noqa: F401  # isort: skip (side effects; first)
     import gremlin.profile
 
     source = HERE / "sections_in.xml"

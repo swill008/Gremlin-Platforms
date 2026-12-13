@@ -32,7 +32,8 @@ import gremlin.windows_event_hook as _hooks  # noqa: E402
 _hooks.enabled = False
 
 # isort: split
-import joystick_gremlin  # noqa: E402, F401
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import golden_boot  # noqa: E402, F401  # the start-up the removed joystick_gremlin.py did
 
 # isort: split
 from gremlin import plugin_manager, shared_state  # noqa: E402

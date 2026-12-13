@@ -168,6 +168,7 @@ gremlin/plugin_manager.py
 gremlin/power_requests.py
 gremlin/process_monitor.py
 gremlin/process_paths.py
+gremlin/profile_switch.py
 gremlin/profile.py
 gremlin/profile_recovery.py
 gremlin/qt_log.py

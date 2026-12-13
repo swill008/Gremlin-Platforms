@@ -19,6 +19,9 @@ Update the file ONLY when the behaviour changes on purpose (spec change):
 Run it with a temporary USERPROFILE (it sets one itself). Nothing starts: no
 window, driver, pipe, thread or network.
 """
+# NOTE (J3 gate): this generator needs the removed joystick_gremlin.py (it runs its main() with every piece faked), which is gone with the Python
+# program (reference/python/ has no shell). It cannot run any more; the golden it
+# wrote stays a fixed file.
 
 from __future__ import annotations
 

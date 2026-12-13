@@ -33,7 +33,8 @@ import gremlin.windows_event_hook as _hooks  # noqa: E402
 # No keyboard or mouse hook on this PC, whatever the modules start on import.
 _hooks.enabled = False
 
-import joystick_gremlin  # noqa: E402
+sys.path.insert(0, str(ROOT / "test" / "golden_files"))
+import golden_boot  # noqa: E402
 from gremlin import config, settings_layout, startup_entry  # noqa: E402
 from gremlin.types import HatDirection, PropertyType  # noqa: E402
 from gremlin.ui import option  # noqa: E402
@@ -88,7 +89,7 @@ def main() -> None:
     # blocked (as under the tests), so it shows the stored value on every PC.
     startup_entry.is_enabled = _blocked  # type: ignore[assignment]
     startup_entry.state = _blocked  # type: ignore[assignment]
-    joystick_gremlin.register_config_options()
+    golden_boot.register_config_options()
     cfg = config.Configuration()
     backend = option.OptionsWindowBackend()
     meta = option.MetaConfigOption()
