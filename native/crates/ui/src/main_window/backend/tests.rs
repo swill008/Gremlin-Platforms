@@ -827,3 +827,20 @@ fn the_window_follows_the_editor_mode() {
     rules.follow_editor(&mut host, "Cruise", "Default");
     assert_eq!(rules.ui().current_mode(), "Default");
 }
+
+/// 01 S63 (F-UI17): `Backend.currentMode`, which the control API's `state.mode` reads, is the
+/// Mode box's own mode (the UIState's), after a mode pick, a renamed mode and a deleted mode.
+/// On the old code it was the Run port's copy, which kept the old mode ("Default") after a
+/// profile load or a deleted mode while the box showed the new one.
+#[test]
+fn the_window_mode_is_the_mode_box() {
+    let rules = BackendRules::new();
+    let mut host = plain_host();
+    rules.ui().set_current_mode("alpha");
+    rules.flush_ui(&mut host);
+    assert_eq!(rules.window_mode(), "alpha");
+    rules.follow_editor(&mut host, "alpha", "Independant");
+    assert_eq!(rules.window_mode(), "Independant");
+    rules.on_mode_changed(&mut host, Some("beta"));
+    assert_eq!(rules.window_mode(), "beta");
+}

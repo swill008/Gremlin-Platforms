@@ -500,6 +500,8 @@ An Xbox pad can change layout under the same Device ID: when its Xbox connection
 
 ## 10. Known gaps
 
+- **S38-INFO** (2026-12-13, walk A F3, F-UI17): opening Tools > Calibration no longer logs "No parameter with key" errors (fixed, `older_data_curve` asks `exists` first). Open: the Info line "No calibration data for <device> - Axis <n>", once per axis, when the run path uses the default centred curve (Python `event_handler._apply_calibration` with `log_once`) is not written; the owner is `core/src/modules.rs` `Calibrations::curve`.
+
 - INPUT-FIELDS-CORE (fixed 2026-12-12, MAIN-HEALTH): `AxisRef.of` (core, `action_plugins/axis_pair.py`) imported `gremlin.ui.input_identifier` since H25 part b, which the core/UI guard forbids. The reader of an identifier's three parts is now `gremlin/input_fields.py` (core); `gremlin.ui.input_identifier` re-exports it. [test: none (Python test removed at the J3 gate; Rust tests cover it)]
 
 - **DL1** (fixed 2026-10-10, user-approved): every test process loaded the real `dill.dll` at import (and some test child processes never installed the fake). `dill/__init__.py` now loads the library on first use only (setting `DILL._dll` to a fake means it never loads); `test/conftest.py` and `test/hang_trace/sitecustomize.py` (children) refuse the real library. Test: `test_dill_safety.py` (4). Full run 2026-10-10: no test reaches it.

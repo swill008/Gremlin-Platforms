@@ -459,7 +459,8 @@ impl qobject::Backend {
     }
 
     fn get_current_mode(&self) -> QString {
-        QString::from(self.read("currentMode", |l| l.current_mode()).as_str())
+        let mode = self.with(|rules, _| rules.window_mode()).unwrap_or_default();
+        QString::from(mode.as_str())
     }
 
     fn get_window_title(&self) -> QString {
@@ -677,7 +678,7 @@ fn call_inner(inner: Option<&Inner>, name: &str, args: &Value) -> Value {
                     }
                     "gremlin_paused" => return inner.link.gremlin_paused().map(Value::Bool),
                     "gremlin_active" => return inner.link.gremlin_active().map(Value::Bool),
-                    "current_mode" => return inner.link.current_mode().map(Value::String),
+                    "current_mode" => return Ok(Value::String(inner.rules.window_mode())),
                     _ => {}
                 }
                 let mut host = inner.link.host(inner);
@@ -729,6 +730,11 @@ fn dispatch(
         }
         "on_run_stopped" => {
             rules.on_run_stopped(host);
+            Ok(Value::Null)
+        }
+        "activity_changed" => {
+            // The Run was paused or resumed (`EventHandler.is_active`).
+            host.emit("activityChanged", &[]);
             Ok(Value::Null)
         }
         "device_change" => rules.device_change(host).map(|()| Value::Null),

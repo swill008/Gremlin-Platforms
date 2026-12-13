@@ -293,7 +293,7 @@ fn every_role_of_every_setting_is_what_python_answered() {
             "{key:?}"
         );
         assert_eq!(
-            json!(layout::entry_title(&key.2, "")),
+            json!(layout::row_name(&key)),
             case["title"],
             "{key:?}"
         );

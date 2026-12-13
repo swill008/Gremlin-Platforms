@@ -55,8 +55,9 @@ ColumnLayout {
         // A page with one group may leave it untitled.
         visible: groupName.length > 0
         Layout.topMargin: Style.dp(14)
-        // Display groups are already titled; stored ones ("labels") are not.
-        text: /^[a-z]/.test(groupName) ? Helpers.capitalize(groupName) : groupName
+        // Display groups are already titled ("vJoy" keeps its capital J); stored
+        // ones, all lower case ("labels"), are not.
+        text: /^[a-z]/.test(groupName) && groupName === groupName.toLowerCase() ? Helpers.capitalize(groupName) : groupName
         color: Style.fgMuted
         font.pixelSize: Style.dp(12)
     }

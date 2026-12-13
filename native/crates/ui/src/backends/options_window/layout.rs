@@ -402,6 +402,17 @@ fn spaced(text: &str) -> String {
     out
 }
 
+/// The name on a row of the Options page (01 S45): the real name where `KEY_TITLES` has one
+/// ("Keep vJoy devices awake"), else `entry_title(name, "")`. A repeated name gets no group
+/// prefix here: the group heading above the row says it.
+pub fn row_name(key: &Key) -> String {
+    let full = format!("{}/{}/{}", key.0, key.1, key.2);
+    match KEY_TITLES.iter().find(|(k, _)| *k == full) {
+        Some((_, title)) => (*title).to_owned(),
+        None => entry_title(&key.2, ""),
+    }
+}
+
 /// `entry_title(name, key)`: an option's name as Options shows it; `key` ("section/group/name",
 /// for History) puts a repeated name's group first ("Tempo duration").
 pub fn entry_title(name: &str, key: &str) -> String {

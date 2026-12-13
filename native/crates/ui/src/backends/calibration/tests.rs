@@ -136,7 +136,12 @@ impl ModuleStoreOwner for Store {
 }
 
 #[derive(Default)]
-struct Settings(Mutex<HashMap<(String, String, String), ConfigValue>>);
+struct Settings {
+    data: Mutex<HashMap<(String, String, String), ConfigValue>>,
+    /// The keys `value` was asked for that do not exist (each is an ERROR line in the real
+    /// Config: "No parameter with key ... exists.").
+    missing_reads: Mutex<Vec<String>>,
+}
 
 impl FileOwner for Settings {
     fn owner_name(&self) -> &'static str {
@@ -150,18 +155,21 @@ impl FileOwner for Settings {
 
 impl ConfigOwner for Settings {
     fn value(&self, section: &str, group: &str, name: &str) -> Result<ConfigValue> {
-        lock(&self.0)
+        let found = lock(&self.data)
             .get(&(section.into(), group.into(), name.into()))
-            .cloned()
-            // UNLOGGED: a missing entry is a KeyError in Python's config, not a GremlinError.
-            .ok_or_else(|| GremlinError::Gremlin(ErrorText::unlogged("no such entry")))
+            .cloned();
+        if found.is_none() {
+            lock(&self.missing_reads).push(format!("{section}/{group}/{name}"));
+        }
+        // UNLOGGED: a missing entry is a KeyError in Python's config, not a GremlinError.
+        found.ok_or_else(|| GremlinError::Gremlin(ErrorText::unlogged("no such entry")))
     }
     fn set(&self, section: &str, group: &str, name: &str, value: ConfigValue) -> Result<()> {
-        lock(&self.0).insert((section.into(), group.into(), name.into()), value);
+        lock(&self.data).insert((section.into(), group.into(), name.into()), value);
         Ok(())
     }
     fn exists(&self, section: &str, group: &str, name: &str) -> bool {
-        self.value(section, group, name).is_ok()
+        lock(&self.data).contains_key(&(section.into(), group.into(), name.into()))
     }
     fn sections(&self) -> Vec<String> {
         Vec::new()
@@ -444,6 +452,14 @@ fn a_saved_curve_comes_from_the_module_then_the_older_data_then_the_default() {
         "no curve in the module: older data"
     );
     assert_eq!(saved(5), Curve::default(), "nothing stored");
+    // 02 S38 (F-UI17): an axis with no older data is asked about first (`exists`), never read
+    // as a missing key: the real Config logged six "No parameter with key" ERROR lines for
+    // each open of Calibration. On the old code axes 5 and the unknown stick's were read.
+    assert_eq!(
+        *lock(&f.settings.missing_reads),
+        Vec::<String>::new(),
+        "no read of a key that does not exist"
+    );
     assert_eq!(
         f.backend.saved_curve("nothing", "not a guid", 1),
         Curve::default(),

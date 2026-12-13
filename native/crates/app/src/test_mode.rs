@@ -1396,9 +1396,15 @@ impl Engine {
         let mode_changes = wiring.drain_mode_changes();
         let mut state = lock(&self.state);
         state.mode = wiring.current_mode().to_owned();
-        state.paused = !wiring.is_active();
+        let was_paused = std::mem::replace(&mut state.paused, !wiring.is_active());
         let running = state.running;
+        let pause_changed = running && state.paused != was_paused;
         drop(state);
+        if pause_changed {
+            // `EventHandler.is_active` -> `Backend.activityChanged`: the footer reads
+            // "(Paused)" again.
+            self.tell(|events| events.on_activity_changed());
+        }
         if running && !mode_changes.is_empty() {
             let last = wiring
                 .modes()
