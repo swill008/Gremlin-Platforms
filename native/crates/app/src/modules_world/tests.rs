@@ -199,6 +199,14 @@ fn homed(tag: &str) -> (Parts, ProgramLibrary, ProgramModulesWorld, String, Stri
         Arc::clone(&history.history),
     ));
     let (name, guid) = library.store.live_names().remove(0);
+    // The stick's folder holds its id, as the store writes it (rules check MODULES-NO-ID).
+    let id_file = module_path(&library, &name, &guid).with_file_name("device.json");
+    std::fs::create_dir_all(id_file.parent().unwrap()).unwrap();
+    std::fs::write(
+        &id_file,
+        json!({ "id": gremlin_core::modules::stored_guid_key(&guid) }).to_string(),
+    )
+    .unwrap();
     (p, library, world, name, guid)
 }
 
@@ -209,6 +217,12 @@ fn module_path(library: &ProgramLibrary, name: &str, guid: &str) -> PathBuf {
 fn put_module(path: &std::path::Path, doc: &Value) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, doc.to_string()).unwrap();
+    // A device folder holds its id too (rules check MODULES-NO-ID): the folder's own name.
+    let id_file = path.with_file_name("device.json");
+    if !id_file.exists() {
+        let id = path.parent().unwrap().file_name().unwrap().to_string_lossy();
+        std::fs::write(id_file, json!({ "id": id }).to_string()).unwrap();
+    }
 }
 
 fn text(value: Value) -> String {
