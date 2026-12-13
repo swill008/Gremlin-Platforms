@@ -13,6 +13,8 @@
 //! `gremlin_core::osc_device_model::tests`, `gremlin_core::osc_bulk::tests` and
 //! `os_win::osc_manager`'s Listen tests; here are the objects' QML surface and the names.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
+
 use std::sync::{Arc, Mutex};
 
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};

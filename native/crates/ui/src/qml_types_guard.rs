@@ -104,13 +104,20 @@ fn every_model_factory_type_the_qml_makes_is_made_and_registered() {
     files(&root.join("qml"), "qml", &mut qml);
     files(&root.join("native/crates/ui/src"), "rs", &mut rust);
     files(&root.join("native/crates/ui/src"), "cpp", &mut cpp);
-    assert!(!qml.is_empty(), "no QML files found under {}", root.display());
+    assert!(
+        !qml.is_empty(),
+        "no QML files found under {}",
+        root.display()
+    );
     // `FACTORY_MADE`: the names `profile_qml_model` puts in the factory's list in a loop.
     let profile = fs::read_to_string(root.join("native/crates/ui/src/profile_qml_model.rs"))
         .unwrap_or_default();
     let (rust, cpp) = (text_of(&rust), text_of(&cpp));
     let names = factory_names(&qml);
-    assert!(names.contains("DeviceNames"), "the scan finds no ModelFactory names");
+    assert!(
+        names.contains("DeviceNames"),
+        "the scan finds no ModelFactory names"
+    );
     let mut problems = Vec::new();
     for name in &names {
         let made = rust.contains(&format!("factory_register(\"{name}\""))
@@ -141,8 +148,8 @@ fn every_type_a_qml_property_names_exists() {
         .collect();
     let mut missing = Vec::new();
     for kind in property_types(&qml) {
-        let declared = sources.contains(&format!("type {kind} = "))
-            || sources.contains(&format!("<{kind}>"));
+        let declared =
+            sources.contains(&format!("type {kind} = ")) || sources.contains(&format!("<{kind}>"));
         if !declared && !stems.contains(&kind) && !BUILT_IN.contains(&kind.as_str()) {
             missing.push(kind);
         }

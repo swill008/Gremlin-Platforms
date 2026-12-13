@@ -2112,7 +2112,11 @@ impl ScreenSaverMode {
                 ),
                 Ev::Failed(n, text) => {
                     log::warn!(target: "system", "Screen Saver Mode: keep off power off #{n} failed ({text})");
-                    self.line(&format!("keep off: power off #{n} failed ({text})"), true, Some(at));
+                    self.line(
+                        &format!("keep off: power off #{n} failed ({text})"),
+                        true,
+                        Some(at),
+                    );
                 }
             }
         }
