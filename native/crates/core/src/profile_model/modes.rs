@@ -163,7 +163,10 @@ impl ProfileModel {
     /// and the control API). Switching modes is not an edit and is not asked here.
     fn refuse_while_running(&self) -> Result<()> {
         if self.refuse_edit() {
-            return Err(error(EDIT_REFUSED_TEXT));
+            // UNLOGGED: a refused edit is silent apart from the INFO "Edit refused" line.
+            return Err(GremlinError::Gremlin(crate::error::ErrorText::unlogged(
+                EDIT_REFUSED_TEXT,
+            )));
         }
         Ok(())
     }
