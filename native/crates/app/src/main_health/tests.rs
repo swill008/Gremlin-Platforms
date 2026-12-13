@@ -1,0 +1,331 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The main window's Health count and the can't-send list, over a real search index and the
+//! real rules, with fake program facts (vJoy turned off or on) and a main thread the test
+//! drains itself.
+
+use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::Duration;
+
+use gremlin_core::event::InputType;
+use gremlin_core::health::{broken_count, Facts};
+use gremlin_core::modules::{Claim, Kind};
+use gremlin_core::search_index::{profile_rows, IndexConfig, IndexFacts};
+use gremlin_core::threads::Registry;
+use gremlin_core::wiring::LogicalDevice;
+use gremlin_ui::backends::health::HealthFacts;
+
+use super::*;
+
+const REALISTIC: &str = include_str!("../../../../../test/unit/xml/profile_realistic.xml");
+
+/// The program's facts: every vJoy is turned off (or none is).
+struct FakeFacts {
+    vjoy_off: AtomicBool,
+}
+
+impl FakeFacts {
+    fn new(vjoy_off: bool) -> Arc<Self> {
+        Arc::new(Self {
+            vjoy_off: AtomicBool::new(vjoy_off),
+        })
+    }
+}
+
+impl Facts for FakeFacts {
+    fn plugged(&self, _guid: &str, _name: &str) -> bool {
+        true
+    }
+    fn device_name(&self, _guid: &str) -> String {
+        "Test Stick".to_owned()
+    }
+    fn vjoy_off(&self, _vjoy_id: u32) -> bool {
+        self.vjoy_off.load(Ordering::SeqCst)
+    }
+    fn vjoy_claim(&self, _vjoy_id: u32) -> Claim {
+        // The output module passes on the controls the driver has.
+        Claim {
+            buttons: (1..=8).collect(),
+            axes: (1..=8).collect(),
+            hats: (1..=8).collect(),
+            ..Claim::default()
+        }
+    }
+    fn vjoy_driver_ids(&self, _vjoy_id: u32, _kind: Kind) -> BTreeSet<u32> {
+        (1..=8).collect()
+    }
+    fn xbox_pad_count(&self) -> u32 {
+        1
+    }
+    fn xbox_pad_label(&self, _pad: u32) -> String {
+        "Xbox 360 Controller".to_owned()
+    }
+    fn xbox_available(&self) -> bool {
+        true
+    }
+    fn osc_target_ids(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn osc_output_enabled(&self) -> bool {
+        true
+    }
+    fn osc_input(&self, _uid: &str) -> Option<(InputType, i64)> {
+        None
+    }
+    fn file_accessible(&self, _path: &str) -> bool {
+        true
+    }
+    fn logical(&self) -> LogicalDevice {
+        LogicalDevice::default()
+    }
+    fn key_name(&self, _scan_code: u32, _extended: bool) -> String {
+        String::new()
+    }
+}
+
+impl UsageFacts for FakeFacts {}
+
+/// A main thread that runs what was posted when the test says so.
+#[derive(Default)]
+struct Queue {
+    jobs: Mutex<Vec<Box<dyn FnOnce() + Send>>>,
+}
+
+impl Queue {
+    fn drain(&self) {
+        let jobs: Vec<_> = lock(&self.jobs).drain(..).collect();
+        for job in jobs {
+            job();
+        }
+    }
+}
+
+impl MainThread for Queue {
+    fn is_main(&self) -> bool {
+        false
+    }
+    fn post(&self, job: Box<dyn FnOnce() + Send>) {
+        lock(&self.jobs).push(job);
+    }
+}
+
+fn profile() -> Profile {
+    gremlin_core::profile_xml::read(REALISTIC).expect("the realistic profile")
+}
+
+/// The open profile's rows and a library copy of them (never counted).
+fn rows(facts: &dyn UsageFacts, source: &str) -> Vec<SearchRow> {
+    profile_rows(&profile(), facts, source, "Realistic", "realistic.xml", "")
+}
+
+struct Made {
+    index: Arc<SearchIndex>,
+    results: Arc<HealthResults>,
+    facts: Arc<FakeFacts>,
+    count: Arc<HealthCount>,
+}
+
+fn index_over(facts: &Arc<FakeFacts>, open: Vec<SearchRow>, library: Vec<SearchRow>) -> Made {
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    let folder = std::env::temp_dir().join(format!(
+        "gp-main-health-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::SeqCst)
+    ));
+    std::fs::create_dir_all(&folder).expect("a temporary profiles folder");
+    let mut config = IndexConfig::new(
+        move || folder.clone(),
+        Arc::clone(facts) as Arc<dyn IndexFacts>,
+    );
+    config.registry = Box::leak(Box::new(Registry::new()));
+    let index = SearchIndex::new(config);
+    let open = Arc::new(Mutex::new(open));
+    let library = Arc::new(Mutex::new(library));
+    index.register_source("Open", Arc::new(move || Ok(lock(&open).clone())));
+    index.register_source("Library", Arc::new(move || Ok(lock(&library).clone())));
+    index.build_with(None);
+    assert!(index.wait(Duration::from_secs(30)), "the index built");
+    let results = HealthResults::new(
+        Arc::clone(&index),
+        Arc::clone(facts) as Arc<dyn HealthFacts>,
+    );
+    let count = HealthCount::new(Arc::clone(&index), Arc::clone(&results));
+    Made {
+        index,
+        results,
+        facts: Arc::clone(facts),
+        count,
+    }
+}
+
+fn replace_open(made: &Made, open: Vec<SearchRow>) {
+    let open = Arc::new(Mutex::new(open));
+    made.index
+        .register_source("Open", Arc::new(move || Ok(lock(&open).clone())));
+    made.index.build_with(None);
+    assert!(made.index.wait(Duration::from_secs(30)), "built again");
+}
+
+/// Python's count over the same rows: the open rows with a reference missing.
+fn expected_not_found(rows: &[SearchRow]) -> usize {
+    rows.iter()
+        .filter(|r| r.source == "open" && r.references.iter().any(|x| x.missing()))
+        .count()
+}
+
+#[test]
+fn the_count_is_the_open_rows_not_found_as_python_counted() {
+    let facts = FakeFacts::new(true);
+    let open = rows(facts.as_ref(), "open");
+    let library = rows(facts.as_ref(), "library");
+    let want = expected_not_found(&open);
+    assert!(want > 0, "the fixture has bindings to a vJoy that is off");
+    let made = index_over(&facts, open.clone(), library);
+    assert_eq!(made.count.count(), i32::try_from(want).unwrap());
+    // The same number the control API's `state.health` reads (core's broken_count).
+    let core_rows: Vec<gremlin_core::health::Row> = open
+        .iter()
+        .map(gremlin_ui::backends::health::health_row)
+        .collect();
+    assert_eq!(made.count.count() as usize, broken_count(&core_rows));
+}
+
+#[test]
+fn bindings_that_are_fine_count_nothing_and_the_library_never_counts() {
+    let facts = FakeFacts::new(false);
+    let open = rows(facts.as_ref(), "open");
+    assert_eq!(expected_not_found(&open), 0);
+    // Library rows that are broken (the facts said so while the rows were made) don't count.
+    let broken = FakeFacts::new(true);
+    let library = rows(broken.as_ref(), "library");
+    assert!(library
+        .iter()
+        .any(|r| r.references.iter().any(|x| x.missing())));
+    let made = index_over(&facts, open, library);
+    assert_eq!(made.count.count(), 0);
+}
+
+#[test]
+fn the_count_follows_the_rows_and_the_facts() {
+    let facts = FakeFacts::new(false);
+    let made = index_over(&facts, rows(facts.as_ref(), "open"), Vec::new());
+    assert_eq!(made.count.count(), 0);
+    let broken = FakeFacts::new(true);
+    let open = rows(broken.as_ref(), "open");
+    let want = i32::try_from(expected_not_found(&open)).unwrap();
+    replace_open(&made, open);
+    assert_eq!(made.count.count(), want);
+    replace_open(&made, Vec::new());
+    assert_eq!(made.count.count(), 0);
+    assert!(!made.facts.vjoy_off.load(Ordering::SeqCst));
+}
+
+#[test]
+fn a_change_is_told_once_on_the_main_thread_and_following_again_replaces() {
+    let facts = FakeFacts::new(true);
+    let made = index_over(&facts, rows(facts.as_ref(), "open"), Vec::new());
+    let main = Arc::new(Queue::default());
+    let told = Arc::new(AtomicUsize::new(0));
+    let emit = |told: &Arc<AtomicUsize>| -> Callback {
+        let told = Arc::clone(told);
+        Arc::new(move || {
+            told.fetch_add(1, Ordering::SeqCst);
+        })
+    };
+    // The results' own change notices, counted on the changing thread: one rebuild of the
+    // index is two of them (it starts, then it is ready), as Python's `health.on_changed`.
+    let direct = Arc::new(AtomicUsize::new(0));
+    made.results.on_changed(&emit(&direct));
+    made.count
+        .follow(Arc::clone(&main) as Arc<dyn MainThread>, emit(&told));
+    assert_eq!(told.load(Ordering::SeqCst), 0, "nothing before a change");
+    replace_open(&made, Vec::new());
+    let changes = direct.load(Ordering::SeqCst);
+    assert!(changes >= 1);
+    assert_eq!(
+        told.load(Ordering::SeqCst),
+        0,
+        "queued, not run on the changing thread"
+    );
+    main.drain();
+    assert_eq!(
+        told.load(Ordering::SeqCst),
+        changes,
+        "one notice per change"
+    );
+    // Following again (a second install) does not double the notices.
+    made.count
+        .follow(Arc::clone(&main) as Arc<dyn MainThread>, emit(&told));
+    replace_open(&made, rows(facts.as_ref(), "open"));
+    main.drain();
+    assert_eq!(
+        told.load(Ordering::SeqCst) - changes,
+        direct.load(Ordering::SeqCst) - changes
+    );
+    // No change, no notice.
+    let after = told.load(Ordering::SeqCst);
+    main.drain();
+    assert_eq!(told.load(Ordering::SeqCst), after);
+}
+
+#[test]
+fn cant_send_lists_the_outputs_with_a_reason_and_none_when_they_can_be_sent() {
+    let off = FakeFacts::new(true);
+    let found = cant_send_bindings(&profile(), off.as_ref());
+    assert!(
+        !found.is_empty(),
+        "vJoy is off: the Map to vJoy bindings can't send"
+    );
+    for item in &found {
+        assert!(!item.text.is_empty());
+        assert_eq!(item.device_name, "Test Stick");
+        assert!(["axis", "button", "hat", "key", "mouse"].contains(&item.input_type.as_str()));
+        let value = item.to_value();
+        for key in [
+            "device_guid",
+            "device_name",
+            "input_type",
+            "input_id",
+            "input_label",
+            "mode",
+            "text",
+        ] {
+            assert!(value.get(key).is_some(), "{key}");
+        }
+        let card = item.to_card();
+        assert_eq!(
+            (card.device_guid, card.input_label, card.mode, card.text),
+            (
+                item.device_guid.clone(),
+                item.input_label.clone(),
+                item.mode.clone(),
+                item.text.clone()
+            )
+        );
+    }
+    let on = FakeFacts::new(false);
+    assert!(cant_send_bindings(&profile(), on.as_ref()).is_empty());
+}
+
+#[test]
+fn cant_send_is_the_uses_with_a_reason_a_subset_of_what_health_counts() {
+    // Not one rule: Health counts rows with any missing reference (flagged or with a reason);
+    // the list is the uses that send an output and say why not.
+    let off = FakeFacts::new(true);
+    let open = rows(off.as_ref(), "open");
+    let listed = cant_send_bindings(&profile(), off.as_ref()).len();
+    assert!(listed > 0);
+    assert!(listed <= open.iter().map(|r| r.references.len()).sum::<usize>());
+    let with_reason = open
+        .iter()
+        .flat_map(|r| r.references.iter())
+        .filter(|x| x.role == "sends-output" && !x.why.is_empty())
+        .count();
+    assert_eq!(listed, with_reason);
+}
+
+#[test]
+fn the_program_keeps_none_until_installed() {
+    assert!(program_health().is_none());
+}

@@ -497,6 +497,11 @@ pub(crate) fn install(parts: Parts<'_>) {
         Arc::clone(&index),
         Arc::clone(&parts.facts) as Arc<dyn HealthFacts>,
     );
+    // The main window's Health number follows the same results (MAIN-HEALTH).
+    crate::main_health::set_program_health(crate::main_health::HealthCount::new(
+        Arc::clone(&index),
+        Arc::clone(&results),
+    ));
     let backend = RustHealthBackend::new(
         index,
         results,
