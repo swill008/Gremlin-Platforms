@@ -395,6 +395,8 @@ Window tests on the Rust program (2026-12-12, family F): `test/parity_ui/test_sc
 - J2-W5 (2026-12-12): `rs:ui::backends::screen_saver::tests::*` 3 (107 calls replayed from `ssm_backend_expected.json` over the real settings owner and fakes; the state snapshot; six threads asking for the helper). No test touches a display, a power setting, the lock screen or a device.
 - SSM-REAL (2026-12-12): `rs:ui::backends::screen_saver::program::tests::*` 4 (30 program calls replayed from `ssm_start_expected.json`; three races), `rs:app::ssm::tests::*` 5 (the fakes are what tests get), SSM-GAPS (2026-12-12): `rs:app::ssm::tests::*` +8 (controller feed: a press holds until Hold for has passed, nothing fed while the mode or the hold is off, own vJoy and own Xbox pads never hold, a pad Gremlin just plugged in is its own, Devices-tab controllers never hold, axis movement threshold, hats and releases, race of events against settings changes) and `rs:app::test_mode::ssm_feeds_tests::*` 4 (the same on the real driver queue and pump: a stick press holds and ends after Hold for, vJoy events never hold, an input no module forwards still holds, own vJoy and Xbox output reach held ids, plugged pads and last write age), `rs:core::screen_saver::disabler::tests::*` +2 (quit while the helper starts).
 
+- SSM-DEADLOCK (2026-12-13; see 14 section 10): `rs:core::screen_saver::tests::test_hold_change_with_tracing_on_does_not_deadlock`: a hold change on the timer tick with tracing on and the snapshot provider reading `hold_now` ends within 5 s (the old code deadlocked: the tick called the tracer under the mode's lock). The mode's trace calls are now sent after its lock is let go.
+
 ## 12. Review
 
 | Decision | Summary |

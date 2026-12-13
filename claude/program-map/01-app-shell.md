@@ -817,6 +817,8 @@ Obvious untested paths
 - Search and Health Rust backends (J2-W1A, 2026-12-12): Rust `backends::search::tests` (13) and `backends::health::tests` (19); `test_health.py` +1 (`test_a_reset_while_the_rules_run_is_not_kept`).
 - Rust start steps (START-WIRE, 2026-12-13, HYBRID-AUDIT G2-G6; S7-S11, S26, S85, S126, S186, S194): `rs:gremlin_app::shell::start_steps::tests::*` (10; page 14): the command line (`--profile`, `--enable`, `--start-minimized`), the last profile opened at start, "Profile not found.", the Settings Reset and Folder Not Found notices, Keep tracing on after a restart, the HidHide start, and a guard that the Rust start calls each step in Python's order (the update check is the Update model's `startup`, called in `AppProgram::after_main_loaded`).
 
+- SSM-DEADLOCK (2026-12-13; see 14 section 10): the trace snapshot providers (S146-S150) and the control-column labels run with the tracer's lock free: `rs:core::trace::tests::snapshot_providers_run_with_the_tracer_lock_free` (a provider calling the tracer back; also checks Python's order, `State (<reason>)` then the section's lines) and `rs:core::trace::tests::labels_run_with_the_tracer_lock_free`; both hung on the old code.
+
 ## 12. Review (user, 2026-10-06)
 
 Approved by the user as recommended (2026-10-06, blanket approval of the remaining pages): every [code only] statement in section 8 is confirmed, except where a question's recommendation changes it; every question in section 9 is decided as its **Recommend** says. Where a recommendation and a section 8 statement disagree, the recommendation wins.

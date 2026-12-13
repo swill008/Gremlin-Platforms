@@ -231,6 +231,11 @@ struct Env {
 
 impl Env {
     fn new() -> Self {
+        Self::with_trace(None)
+    }
+
+    /// `trace`: where the mode's trace calls go (none: the `lines` sink).
+    fn with_trace(trace: Option<SsmTrace>) -> Self {
         // The process log must be installed before the mode logs (tests read it).
         crate::log::tests::test_log();
         let clock = VirtualClock::new(
@@ -244,10 +249,10 @@ impl Env {
         let tracker = Arc::new(FakeTracker::default());
         let lines: Lines = Arc::default();
         let sink = lines.clone();
-        let trace = SsmTrace {
+        let trace = trace.unwrap_or_else(|| SsmTrace {
             line: Box::new(move |text, _ring, t| lock(&sink).push((text.to_owned(), t))),
             snapshot_changed: Box::new(|| {}),
-        };
+        });
         let mode = ScreenSaverMode::new(
             shared,
             api.clone(),
@@ -3284,4 +3289,61 @@ fn test_s38_a_raising_record_is_logged() {
     assert_eq!(device_counts(&e), (0, 0));
     assert!(logged("Screen Saver Mode: device wait probe failed"));
     assert!(logged("Screen Saver Mode: device counts could not be read"));
+}
+
+/// SSM-DEADLOCK (2026-12-13 freeze, verified from the dump): tracing on with Screen Saver Mode
+/// ticked, a timer tick whose hold changes tells the tracer, and the tracer's Screen Saver Mode
+/// snapshot provider reads the mode's hold (`hold_now`, as the UI backend's provider does).
+/// The old tick called the tracer while it held the mode's lock: the provider waited on that
+/// lock on the same thread, the thread never ended and the 5 s wait failed. Now the mode sends
+/// its trace calls after letting go, so the snapshot reads the new hold, after its line.
+#[test]
+fn test_hold_change_with_tracing_on_does_not_deadlock() {
+    let tracer = Tracer::new(
+        Arc::new(VirtualClock::new(
+            UNIX_EPOCH + Duration::from_secs(5000),
+            Duration::from_secs(1000),
+        )),
+        None,
+    );
+    let (to_line, to_snapshot) = (tracer.clone(), tracer.clone());
+    let e = Arc::new(Env::with_trace(Some(SsmTrace {
+        line: Box::new(move |text, ring, t| to_line.screen_saver(text, ring, t)),
+        snapshot_changed: Box::new(move || to_snapshot.snapshot_changed(SNAPSHOT_SECTION)),
+    })));
+    let weak = Arc::downgrade(&e);
+    tracer.register_snapshot(SNAPSHOT_SECTION, move || {
+        let Some(e) = weak.upgrade() else {
+            return Vec::new();
+        };
+        let (hold, _by) = e.mode.hold_now();
+        vec![format!("SSM hold: {hold}")]
+    });
+    tracer.set_screen_saver(true);
+    tracer.set_enabled(true);
+    e.mode.apply(&both());
+    let worker = Arc::clone(&e);
+    let handle = crate::threads::start(
+        "ssm-deadlock-test",
+        move || {
+            worker.api.s().locked = true;
+            worker.adv(1.0);
+            worker.mode.on_timer();
+        },
+        None,
+    )
+    .expect("the test thread starts");
+    assert!(
+        handle.wait(Duration::from_secs(5)),
+        "the tick called the tracer under the mode's lock (deadlock)"
+    );
+    let details: Vec<String> = tracer.lines().iter().map(|l| l.detail.clone()).collect();
+    let at = |text: &str| details.iter().position(|d| d == text);
+    let began = at("hold began: locked").expect("the hold line");
+    let changed = at("State (Screen Saver Mode changed)").expect("the snapshot");
+    assert!(began < changed);
+    assert_eq!(
+        details.get(changed + 1).map(String::as_str),
+        Some("SSM hold: locked")
+    );
 }

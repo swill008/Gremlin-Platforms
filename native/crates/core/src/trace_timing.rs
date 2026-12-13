@@ -461,8 +461,13 @@ impl Tracer {
         self.timing(text, warning);
     }
 
-    fn timing_cpu_text(&self, data: &mut Data) -> String {
-        let reading = data.cpu.as_ref().and_then(|read| read());
+    /// The CPU reading, the reader called with the timing lock free (it is outside code).
+    fn timing_cpu_read(&self) -> Option<CpuReading> {
+        let reader = self.timing_data().cpu.clone();
+        reader.and_then(|read| read())
+    }
+
+    fn timing_cpu_text(data: &mut Data, reading: Option<CpuReading>) -> String {
         let now_ns = counter();
         let mark = data.mark;
         if let Some(r) = reading {
@@ -482,6 +487,11 @@ impl Tracer {
 
     /// The summary line text for the samples so far (then cleared), or none.
     pub fn timing_summary(&self) -> Option<String> {
+        // Read only when a line will be written (as before the reader left the lock).
+        let counted = self.timing_data().events > 0;
+        let reading = if counted { self.timing_cpu_read() } else { None };
+        // The tracer's state lock is never taken under the timing lock.
+        let date = self.day_text();
         let (stall, line) = {
             let mut data = self.timing_data();
             let stall = data.stall.take();
@@ -494,8 +504,7 @@ impl Tracer {
                 let (n, d) = (data.events, data.devices.len());
                 data.clear_samples();
                 data.events = 0;
-                let cpu = self.timing_cpu_text(&mut data);
-                let date = self.day_text();
+                let cpu = Self::timing_cpu_text(&mut data, reading);
                 let mut text = format!(
                     "{date} {} s: {} events ({d} devices)",
                     INTERVAL.as_secs(),
@@ -525,17 +534,13 @@ impl Tracer {
     /// Starts the interval timer on the tracer's clock; one for the whole life, never a new
     /// thread per call. Tracing owns it (it flushes at Tracing off).
     fn timing_arm(&self) {
-        {
-            let mut data = self.timing_data();
-            if data.timer.is_some() {
-                return;
-            }
-            data.mark = data
-                .cpu
-                .as_ref()
-                .and_then(|read| read())
-                .map(|r| (counter(), r.thread_s, r.process_s));
+        if self.timing_data().timer.is_some() {
+            return;
         }
+        let mark = self
+            .timing_cpu_read()
+            .map(|r| (counter(), r.thread_s, r.process_s));
+        self.timing_data().mark = mark;
         let weak = Arc::downgrade(&self.inner);
         let timer = self.clock().call_every(
             "trace-timing",
