@@ -51,7 +51,8 @@ struct FakePort {
 }
 
 fn hook(text: &str) -> GremlinError {
-    GremlinError::gremlin(text.to_owned())
+    // UNLOGGED: a fake hook raising whatever exception Python's hook raised.
+    GremlinError::Gremlin(crate::error::ErrorText::unlogged(text))
 }
 
 impl FakePort {

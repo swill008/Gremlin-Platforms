@@ -26,7 +26,7 @@ use time::macros::format_description;
 use time::{OffsetDateTime, UtcOffset};
 
 use crate::clock::Clock;
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 use crate::fingerprint::windows_lower;
 use crate::history::History;
 use crate::profile_xml::{parse_py_float, py_bool, py_float};
@@ -476,6 +476,13 @@ const VERSION_KEY: (&str, &str, &str) = ("global", "internal", "settings-version
 
 fn err(message: impl Into<String>) -> GremlinError {
     GremlinError::gremlin(message)
+}
+
+/// A refusal Python has no `GremlinError` for (it indexes the value and gets a `TypeError` /
+/// `IndexError`): the text is Rust-only, so nothing is logged when it is made.
+fn plumbing(message: &str) -> GremlinError {
+    // UNLOGGED: no Python GremlinError here; Python's list indexing raises TypeError / IndexError.
+    GremlinError::Gremlin(ErrorText::unlogged(message))
 }
 
 /// Python's `str(key)` for the key tuple: `('a', 'b', 'c')`.
@@ -1670,14 +1677,14 @@ fn auto_loading_rows(config: &Config) -> Result<Vec<(String, String, bool)>> {
     let Value::Json(Json::Array(rows)) =
         config.value(AUTO_LOADING.0, AUTO_LOADING.1, AUTO_LOADING.2)?
     else {
-        return Err(err("entries-auto-loading is not a list"));
+        return Err(plumbing("entries-auto-loading is not a list"));
     };
     rows.iter()
         .map(|row| match row.as_array().map(Vec::as_slice) {
             Some([profile, program, ticked, ..]) => {
                 Ok((json_text(profile), json_text(program), truthy(ticked)))
             }
-            _ => Err(err(
+            _ => Err(plumbing(
                 "an entry of entries-auto-loading has fewer than three items",
             )),
         })

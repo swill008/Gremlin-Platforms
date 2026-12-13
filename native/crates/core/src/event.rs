@@ -5,7 +5,7 @@
 
 use std::fmt;
 
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 
 /// The device id of buttons made from an axis range or hat directions (`dill.UUID_Virtual`).
 pub const UUID_VIRTUAL: &str = "89d5e905-1e26-4c52-ad46-7bcc06df4c20";
@@ -170,8 +170,10 @@ impl InputId {
         let number: u32 = text
             .trim()
             .parse()
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G2): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-            .map_err(|_| GremlinError::profile(format!("Invalid input id '{text}'")))?;
+            .map_err(|_| {
+                // UNLOGGED: Python's int parser raises ValueError here (util.py read_subelement), not a GremlinError.
+                GremlinError::Profile(ErrorText::unlogged(format!("Invalid input id '{text}'")))
+            })?;
         Ok(if input_type == InputType::Keyboard {
             Self::Key {
                 scan_code: number & 0xFF,

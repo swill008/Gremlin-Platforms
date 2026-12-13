@@ -58,7 +58,10 @@ impl ModuleStoreOwner for FakeStore {
             return Ok(false);
         }
         if *self.fail.lock().unwrap() {
-            return Err(crate::error::GremlinError::gremlin("write failed"));
+            return Err(crate::error::GremlinError::Gremlin(
+                // UNLOGGED: a fake store failing as Python's OSError does.
+                crate::error::ErrorText::unlogged("write failed"),
+            ));
         }
         let mut doc = self.doc.lock().unwrap().clone().unwrap_or_default();
         if !change(&mut doc) {
@@ -400,7 +403,10 @@ fn a_failed_write_gives_the_store_s_python_text_and_nothing_after_it() {
     assert_ne!(io.to_string(), python);
     assert_eq!(store_failure_text(&io), python);
     assert_eq!(
-        store_failure_text(&GremlinError::gremlin("write failed")),
+        store_failure_text(&GremlinError::Gremlin(
+            // UNLOGGED: a test text, not a made error.
+            crate::error::ErrorText::unlogged("write failed")
+        )),
         "write failed"
     );
 }

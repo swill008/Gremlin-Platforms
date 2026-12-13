@@ -113,7 +113,7 @@ pub(crate) fn dest_label(facts: &dyn DestFacts, tag: &str, action: &Element) -> 
                 "a".to_owned()
             };
             let pad = prop_int(action, "xbox-device-id").unwrap_or(1).clamp(1, 4);
-            dest_text::xbox_dest_short(facts, pad, &target)
+            dest_text::xbox_dest_short(pad, &target)
         }
         _ => String::new(),
     }
@@ -384,7 +384,6 @@ mod tests {
         fn vjoy_claim(&self, _vjoy_id: i64) -> Value {
             Value::Object(serde_json::Map::new())
         }
-        fn gremlin_error(&self, _text: &str) {}
     }
 
     fn property(kind: &str, name: &str, value: &str) -> String {

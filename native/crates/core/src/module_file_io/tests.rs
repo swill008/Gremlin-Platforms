@@ -342,10 +342,8 @@ fn refusal_texts_are_pythons() {
     let doc = expected();
     let mut wrong = Vec::new();
     for case in doc["refused"].as_array().unwrap() {
-        let error = ModuleFileDamaged {
-            path: PathBuf::from(text(&case["path"])),
-            reason: text(&case["reason"]).to_owned(),
-        };
+        let error =
+            ModuleFileDamaged::new(&PathBuf::from(text(&case["path"])), text(&case["reason"]));
         let (message, detail) = refused_report(&error);
         let report = &case["report"];
         for (what, got, want) in [
@@ -510,4 +508,25 @@ fn write_bytes_with_a_real_clock_makes_a_unique_temporary_name() {
     assert_eq!(names, ["module.json"]);
     assert_eq!(unique_suffix(clock.as_ref()).len(), 8);
     assert_ne!(unique_suffix(clock.as_ref()), unique_suffix(clock.as_ref()));
+}
+
+/// D-14-ERRORS-LOG-WHEN-MADE: a damaged module file logs once, with Python's text
+/// (`<path>: <reason>`), through `ErrorText::made`. On the step-0 code the line came from a
+/// hand-written `log::error!` that `crate::error::LOGGED` doesn't see, so the capture was empty.
+#[test]
+fn a_damaged_module_file_logs_one_error_line_with_pythons_text() {
+    let temp = Temp::new("damaged-logs-once");
+    let path = temp.0.join("module.json");
+    fs::write(&path, "[1, 2]").unwrap();
+    crate::error::LOGGED.with(|l| l.borrow_mut().clear());
+    let error = load_for_update(&path).unwrap_err();
+    let lines = crate::error::LOGGED.with(|l| l.borrow().clone());
+    assert_eq!(
+        lines,
+        vec![format!(
+            "ERROR: {}: it is not a module file",
+            py_path_text(&path)
+        )]
+    );
+    assert_eq!(error.value(), lines[0].trim_start_matches("ERROR: "));
 }

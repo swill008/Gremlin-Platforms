@@ -83,9 +83,6 @@ impl DestFacts for Facts<'_> {
     fn vjoy_claim(&self, vjoy_id: i64) -> Value {
         self.0.vjoy_claim(vjoy_id)
     }
-    fn gremlin_error(&self, text: &str) {
-        self.0.gremlin_error(text);
-    }
 }
 
 const MAP_TAGS: [&str; 2] = ["map-to-vjoy", "map-to-xbox"];
@@ -140,7 +137,7 @@ pub fn labels_of(refs: &[Ref], p: &dyn Pairing) -> Vec<String> {
                 }
                 dest_text::vjoy_dest_short(&Facts(p), *id, *kind, *control)
             }
-            Target::Xbox(pad, target) => Ok(dest_text::xbox_dest_short(&Facts(p), *pad, target)),
+            Target::Xbox(pad, target) => Ok(dest_text::xbox_dest_short(*pad, target)),
             _ => continue,
         };
         if let Ok(text) = text {

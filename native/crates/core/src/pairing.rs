@@ -19,7 +19,7 @@ use std::sync::{Arc, Weak};
 use serde_json::Value as Json;
 
 use crate::burst::{Burst, Turns};
-use crate::dest_text::{axis_short, int_of, vjoy_dest_short, xbox_dest_short, DestFacts, PyRaise};
+use crate::dest_text::{axis_short, int_of, vjoy_dest_short, xbox_dest_labelled, xbox_dest_short, DestFacts, PyRaise};
 use crate::device_aliases::{id_upper, python_uuid};
 use crate::error::Result;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
@@ -172,15 +172,16 @@ pub fn labels_of(port: &dyn PairingPort, refs: &[RefRow]) -> Result<Vec<String>>
                 Some(other) => crate::py_repr::value_str(other),
             };
             if row.xbox_labelled {
-                xbox_dest_short(&NoLog(facts), pad, &value)
+                xbox_dest_labelled(pad, &value)
             } else {
-                xbox_dest_short(facts, pad, &value)
+                xbox_dest_short(pad, &value)
             }
         };
         // A fact that raised stops the steps after it, as the exception did.
         if port.failed() {
-            return Err(crate::error::GremlinError::gremlin(
-                "a hook raised".to_owned(),
+            return Err(crate::error::GremlinError::Gremlin(
+                // UNLOGGED: Rust-only: Python lets the hook's own exception propagate.
+                crate::error::ErrorText::unlogged("a hook raised"),
             ));
         }
         if !text.is_empty() {
@@ -188,19 +189,6 @@ pub fn labels_of(port: &dyn PairingPort, refs: &[RefRow]) -> Result<Vec<String>>
         }
     }
     Ok(labels)
-}
-
-/// The facts without the "unknown Xbox target" log (the target had a label already).
-struct NoLog<'a>(&'a dyn DestFacts);
-
-impl DestFacts for NoLog<'_> {
-    fn vjoy_module_name(&self, vjoy_id: i64) -> String {
-        self.0.vjoy_module_name(vjoy_id)
-    }
-    fn vjoy_claim(&self, vjoy_id: i64) -> Json {
-        self.0.vjoy_claim(vjoy_id)
-    }
-    fn gremlin_error(&self, _text: &str) {}
 }
 
 /// `_guid(value)`: a device id as the lower-case dashed text, `None` when it is not one.
@@ -330,10 +318,10 @@ pub fn mapped_rows(port: &dyn PairingPort, guid: &str, input_type: i64) -> Resul
         let vjoy_maps: Vec<Mapping> = match maps_of(&refs) {
             Ok(maps) => maps.into_iter().filter(|m| m.1.is_some()).collect(),
             Err(raise) => {
-                return Err(crate::error::GremlinError::gremlin(format!(
-                    "{}: {}",
-                    raise.class, raise.text
-                )))
+                return Err(crate::error::GremlinError::Gremlin(
+                    // UNLOGGED: `raise.class` is a Python builtin exception, not a GremlinError.
+                    crate::error::ErrorText::unlogged(format!("{}: {}", raise.class, raise.text)),
+                ));
             }
         };
         if dests.is_empty() && vjoy_maps.is_empty() {

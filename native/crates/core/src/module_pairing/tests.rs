@@ -82,7 +82,6 @@ impl DestFacts for World {
             claim.clone()
         }
     }
-    fn gremlin_error(&self, _text: &str) {}
 }
 
 impl PairingPort for World {
