@@ -44,8 +44,6 @@ pub mod qobject {
         fn device_deliver(kind: i32, index: i32);
         #[cxx_name = "gremlin_ui_new_identifier_for"]
         fn new_identifier_for(parent: &Device, fields: &QStringList) -> QVariant;
-        #[cxx_name = "gremlin_ui_device_identifier"]
-        fn device_identifier(address: usize, index: i32) -> usize;
         #[cxx_name = "gremlin_ui_keep_object"]
         fn dev_keep_object(address: usize) -> u64;
         #[cxx_name = "gremlin_ui_kept_variant"]
@@ -363,12 +361,6 @@ pub fn new_address(parent: usize) -> usize {
 /// Python's signal `kind` (0 device change event, 1 profile changed, 2 input item changed).
 pub fn deliver(kind: i32, index: i32) {
     qobject::device_deliver(kind, index);
-}
-
-// TEMP (TMP-27): removed at J3 (the switch); only the Python entry points call it
-/// `inputIdentifier(index)` of the model at `address`: the identifier's address (0 for none).
-pub fn identifier_address(address: usize, index: i32) -> usize {
-    qobject::device_identifier(address, index)
 }
 
 #[cfg(test)]

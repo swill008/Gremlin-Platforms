@@ -22,6 +22,3 @@ void gremlin_ui_device_deliver(int kind, int index);
 
 // A new InputIdentifier owned by `parent`, its `fields` set (silently: nobody listens yet).
 QVariant gremlin_ui_new_identifier_for(const Device& parent, const QStringList& fields);
-
-// `inputIdentifier(index)` of the Device at `address`: the identifier's address (0 when it raised).
-std::size_t gremlin_ui_device_identifier(std::size_t address, int index);

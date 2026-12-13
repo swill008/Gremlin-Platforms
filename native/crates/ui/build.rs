@@ -3,12 +3,9 @@
 //! Builds the QML module `Gremlin.Backend` against the Qt that `QMAKE` names (feature
 //! `qt_base`). The URI must match `QML_URI` in `src/lib.rs`.
 //!
-//! Stage J0 split (claude/plans/rust-port-j0-contract.md section 5): `QT_FILES` /
-//! `QT_CPP` build with `qt_base`, `PYEXT_FILES` / `PYEXT_CPP` only with `pyext` too (their
-//! Rust modules still hold a Python adapter). With `qt` (today's build) both lists build,
-//! in the order they had before the split.
+//! `QT_FILES` (the Rust bridge files) and `QT_CPP` (the C++ files) build with `qt_base`.
 
-/// Bridge files of Qt models with no Python adapter (built with `qt_base`).
+/// Bridge files of the Qt models (built with `qt_base`).
 #[cfg(feature = "qt_base")]
 const QT_FILES: &[&str] = &[
     // H19 (Xbox page): J3 WIRE-3, the Rust backend `backends::xbox_page` replaces the adapter
@@ -109,13 +106,13 @@ const QT_FILES: &[&str] = &[
 /// C++ files of those models.
 #[cfg(feature = "qt_base")]
 const QT_CPP: &[&str] = &[
-    // Screen 25 (the input listener; its factory is the hybrid's, TMP-25)
+    // Screen 25 (the input listener)
     "src/input_listener_model.cpp",
     "src/system_tray.cpp",
     "src/xbox_live.cpp",
     // J1-B
     "src/main_thread_qt.cpp",
-    // Leaving a text box (01 S134): the Rust program installs it too (not only pyext)
+    // Leaving a text box (01 S134): the Rust program installs it
     "src/leave_text.cpp",
     // J2-W1B
     "src/options_window.cpp",
@@ -171,49 +168,11 @@ const QT_CPP: &[&str] = &[
     "src/title_bars.cpp",
 ];
 
-/// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).
-#[cfg(feature = "pyext")]
-// TEMP (TMP-27): removed at J3 (the switch); the pyext file lists
-const PYEXT_FILES: &[&str] = &[
-    // H23 (Device Mapping Editor)
-    // H22 (Home status cards, Configure Module's list)
-    // H24 (binding pages)
-    // H19 (Xbox page)
-    // H15 (OSC Monitor, card line, Add window text)
-    // H17 (vJoy Viewer)
-    // H25 (Tools)
-    // H26 (window plumbing)
-    "src/window_plumbing_python.rs",
-];
-
-/// C++ files of those models.
-#[cfg(feature = "pyext")]
-const PYEXT_CPP: &[&str] = &[
-    // H23
-    // H22
-    // H24
-    // H19
-    // H17
-    // H25 (WindowPlacement's screens and windows)
-    // H26
-    "src/window_plumbing.cpp",
-];
-
-/// The `pyext` lists, or none without `pyext`.
-#[cfg(feature = "qt_base")]
-fn pyext_lists() -> (&'static [&'static str], &'static [&'static str]) {
-    #[cfg(feature = "pyext")]
-    return (PYEXT_FILES, PYEXT_CPP);
-    #[cfg(not(feature = "pyext"))]
-    return (&[], &[]);
-}
-
 fn main() {
     #[cfg(feature = "qt_base")]
     {
-        let (pyext_files, pyext_cpp) = pyext_lists();
-        let files: Vec<&str> = QT_FILES.iter().chain(pyext_files).copied().collect();
-        let cpp: Vec<&str> = QT_CPP.iter().chain(pyext_cpp).copied().collect();
+        let files: Vec<&str> = QT_FILES.to_vec();
+        let cpp: Vec<&str> = QT_CPP.to_vec();
         if files.is_empty() {
             // No QML type to build yet (`qt_base` alone before J2's first model).
             return;

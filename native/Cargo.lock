@@ -756,7 +756,6 @@ dependencies = [
  "gremlin_ui_shim",
  "hex",
  "log",
- "pyo3",
  "serde_json",
  "sha1",
  "sha2",

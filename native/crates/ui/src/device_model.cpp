@@ -72,14 +72,3 @@ QVariant gremlin_ui_new_identifier_for(const Device& parent, const QStringList& 
     return QVariant::fromValue(static_cast<QObject*>(identifier));
 }
 
-std::size_t gremlin_ui_device_identifier(std::size_t address, int index)
-{
-    auto* object = reinterpret_cast<QObject*>(address);
-    QVariant out;
-    if (object == nullptr
-        || !QMetaObject::invokeMethod(object, "inputIdentifier", Qt::DirectConnection,
-                                      Q_RETURN_ARG(QVariant, out), Q_ARG(int, index))) {
-        return 0;
-    }
-    return reinterpret_cast<std::size_t>(out.value<QObject*>());
-}

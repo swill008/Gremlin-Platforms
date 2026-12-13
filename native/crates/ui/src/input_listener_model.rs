@@ -147,10 +147,6 @@ fn make_core(
             log::debug!(target: "system", "InputListenerModel: the model is gone");
         }
     });
-    #[cfg(feature = "pyext")]
-    if let Some(core) = crate::input_listener_python::core(address, &done) {
-        return Some(core);
-    }
     let _ = address;
     match relay::make(done) {
         Some(listener) => Some(listener),
@@ -167,12 +163,6 @@ impl cxx_qt::Initialize for qobject::InputListenerModel {
         let core = make_core(address, self.qt_thread());
         self.as_mut().rust_mut().core = core;
     }
-}
-
-/// A new model, parentless, as a `QObject*` address (the caller owns it).
-// TEMP (TMP-25): removed at J3 (the switch); the hybrid's Python makes models by address
-pub fn new_address() -> usize {
-    qobject::new_input_listener_model() as usize
 }
 
 /// A `QStringList` as text.

@@ -77,13 +77,6 @@ void gremlin_ui_identifier_raise(const InputIdentifier& identifier, const QStrin
     }
 }
 
-void gremlin_ui_delete_later(std::size_t address)
-{
-    if (auto* object = reinterpret_cast<QObject*>(address)) {
-        object->deleteLater();
-    }
-}
-
 void gremlin_ui_identifier_set_fields(std::size_t address, const QStringList& fields)
 {
     if (auto* object = reinterpret_cast<QObject*>(address)) {

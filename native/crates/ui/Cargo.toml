@@ -1,25 +1,18 @@
 [package]
 name = "gremlin_ui"
-description = "cxx-qt backend objects for the QML UI (Qt parts behind feature `qt`)."
+description = "cxx-qt backend objects for the QML UI (Qt parts behind feature `qt_base`)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
-[lib]
-# cdylib: with feature `qt` this is the `gremlin_ui` Python extension module (copied to
-# gremlin_ui.pyd) that the PySide6 process imports.
-crate-type = ["rlib", "cdylib"]
-
 [lints]
 workspace = true
 
 [features]
-# Stage J0 split (claude/plans/rust-port-j0-contract.md section 5). All off by default:
-# without them the crate builds no C++ and needs no Qt (CI has none yet).
-# `qt_base`: the Qt code (cxx-qt and the C++ shim), no Python. The app links this after the
-# switch. Today it holds no QML type: every model still holds a Python adapter, so every
-# model is behind `pyext` until its J2 Rust backend replaces the adapter.
+# Off by default: without it the crate builds no C++ and needs no Qt.
+# `qt_base`: the Qt code (cxx-qt and the C++ shim), no Python. The Rust program (`app`,
+# feature `qt`) links this.
 qt_base = [
     "dep:cxx",
     "dep:cxx-qt",
@@ -28,13 +21,6 @@ qt_base = [
     "dep:gremlin_ui_shim",
     "gremlin_ui_shim/qt",
 ]
-# TEMP (TMP-27): removed at J3 (the switch); the pyext feature and its gates
-# `pyext`: the `gremlin_ui` Python extension module and every Python adapter; lives only
-# while the hybrid does (D-RUST-J-HANDOVER) and is deleted at the switch (J3).
-pyext = ["qt_base", "dep:pyo3"]
-# `qt`: today's build, unchanged (tools/build_ui.py, tools/package_native.py, CI,
-# `cargo test -p gremlin_ui --features qt`): the Qt code plus the Python extension.
-qt = ["qt_base", "pyext"]
 
 [dependencies]
 gremlin_ui_shim = { path = "../ui_shim", optional = true }
@@ -59,7 +45,6 @@ log.workspace = true
 cxx = { workspace = true, optional = true }
 cxx-qt = { workspace = true, optional = true }
 cxx-qt-lib = { workspace = true, optional = true }
-pyo3 = { workspace = true, optional = true }
 
 [build-dependencies]
 cxx-qt-build = { workspace = true, optional = true }
