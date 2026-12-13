@@ -621,6 +621,8 @@ pub(crate) fn install_program_types(
     // `ModulesBackend` yet; the models show nothing until it is built.
     todo("Home status cards' backend (module_model::ModulesBackend)");
     let _ = gremlin_ui::profile_qml_model::install_notices(&notices);
+    // A text box is left by Esc or a click outside it (01 S134); the application owns the filter.
+    gremlin_ui::main_thread_qt::install_leave_text();
     gremlin_ui::tools_window::set_backend(Arc::new(AppTools {
         config: Arc::clone(config),
         notices: Arc::clone(&notices),
