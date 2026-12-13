@@ -247,3 +247,32 @@ DME-HOST's J3 list (`hardware_world.rs`, `program_screens::install_hardware`, sh
 2. Item 7 (key layout in test mode): DECIDED by the user 2026-12-12 (D-J3-TEST-KEY-LAYOUT): keep this PC's layout in test mode for now, re-check at the J3 gate. Nothing was changed.
 3. Title bars off-screen are not smoked (nothing is written off-screen).
 4. The main window's `Gremlin.Profile` port (TMP-83) is not installed.
+
+## 14. State at 2026-12-13 03:05 (DOCS-CATCHUP; branch `fu21-j3`, tip dc359ea99)
+
+Written from the lead's handover (claude/plans/rust-port-handover-2026-12-12-b.md, lines since 21:20 on 2026-12-12) and the smoke results. The J3 owner's own handovers are sections 11 to 13; this section only records what happened after section 13 and where the work stands.
+
+### Merged since section 13
+
+- J3-OWN3 (6d236abcb, 00:24-01:46): fu21-createdeco (`LogicalDeviceVariable.create_decorator`, D106), fu21-ctrlpicker (the control picker, TMP-480 class), fu21-mainfacts (`NoFacts` gone; `main_facts::set_aliases`, TMP-740), fu21-modelreset (Device model `beginResetModel` nesting), fu21-mainrun (contains enginerun, mainfacts, mainhealth, runerrmsg: the real Run, `profile.load` once, Health, failed-start message; TMP-83 narrowed), fu21-dialogfix (`test.answer_dialog` and the QML Add Script dialog), and the `profile_qml::install` line (the `Gremlin.Profile` models' port).
+- J3-OWN4 (70b8534ab, 01:55-02:05): fu21-fixkeys (finding A: the test-mode key layout, program_owners.rs), fu21-fixhl (finding D: not a bug, the Run holds highlighting off, 05 S131), fu21-cardphoto (finding E: offscreen font artefact, not a program bug), fu21-checkbc (findings B and C match Python).
+- J3-OWN5 (dc359ea99, 02:36-02:44): fu21-flakecond (contains fu21-logerrs: the Button 1 and Button 2 pane log errors) and the other finished branches: fu21-uicontract, fu21-audiorefresh, fu21-rune2e. All finished branches are merged.
+- Never on fu21-j3 yet (not built): the hook feeds, the mode lock, Load Profile through the window, the mapper.
+
+### Smoke results
+
+- claude/audits/2026-12-12-j3-smoke-results.md (J3-SMOKE, tip a942874a8): 2 of 6 pass (Home, title bars); the editors, Sensitivity, Scripts and Text to Speech were blocked because `profile.load` failed (the Run was not built, TMP-83).
+- claude/audits/2026-12-13-j3-smoke2-results.md (J3-SMOKE2, tip 6d236abcb): 6 of 6 pass. Findings: A key layout (fixed), B and C (match Python), D (not a bug), E (offscreen fonts; `QT_QPA_FONTDIR=C:/Windows/Fonts` added to the smoke scripts).
+- J3-SMOKE3 (02:50): the pane-opening fix is live; the Map to Xbox pane's disabled-looking fields are Qt's ComboBox text field, the same reader as Python (XBOX-DISABLED, 02:57). Smoke tip: press "Open Profile" OK after `profile.load` before clicking; use the J3-SMOKE2 route (window resize 1700x3000, double-click the action row).
+
+### Open temporary-code rows that touch J3
+
+TMP-83 (the main window's remaining stand-ins: the mapper, and the audio refresh is wired; user 2026-12-13: the mapper is ported later as its own batch), TMP-661 (the mode manager's stopped-state part and `follow_editor`; the running-mode rename and drop go, user 2026-12-13), TMP-760 (Load Profile through the window, to build), TMP-662 (`NoRecorderHooks`, closes with the hook feeds), TMP-400, TMP-651, TMP-316, TMP-318, TMP-319, TMP-37 (the hooks half closes with the hook feeds), and the family of J3-gate rows in claude/plans/rust-port-temporary-code.md (the file is the source; the guard test fails at the J3 gate on any open item).
+
+### Next queue
+
+1. Hook feeds (decisions 1-6, claude/plans/rust-port-hook-feeds.md section 7): HOOK-A (`ProgramBus`), HOOK-B (`HookHost`), HOOK-C (OSC incoming, recorder hooks); the J3 install lines are listed in that study, section 3 ("J3-OWN files").
+2. MODE-LOCK (04 S49 rewritten 2026-12-13): the program-wide refusal of mode edits while a Run is going, plus the `follow_editor` wiring; the refusal message's exact words are open for the user.
+3. Load Profile through the main window (TMP-760), then the mapper batch.
+4. The J3 gate steps: parity check and families rerun, hybrid delete (4 user questions), packaging check, spec rewording drafts, the differences list with the user, the key layout re-check.
+5. End of the port: build, hand uninstall of the old Python install, silent install, live test, one push, one CI run.

@@ -59,7 +59,7 @@ function topics() {
                 + _good([
                     "Its unsaved changes count toward the <b>*</b> in the title and the save question. <b>Discard</b> there throws them away too.",
                     "Each control keeps its own identity for good. Actions that send to a control follow it, even after a rename or a new number.",
-                    "An action that names a missing control is flagged, with an offer to add the control. It is never removed or moved to another control.",
+                    "An action that names a missing control is flagged as not found. It is never removed or moved to another control.",
                     "A macro step that names a missing Logical Device control is kept when you save.",
                     "If one control can't be read, it is skipped and kept in the file unchanged. A <b>Logical Device</b> notice names it.",
                     "If the whole file can't be read, a notice says so. The file is never saved over.",

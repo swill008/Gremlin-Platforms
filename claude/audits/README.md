@@ -28,3 +28,6 @@ Standing rule (user, 2026-10-12): every audit, plan, scout finding and crash pos
 - [2026-12-12-rust-crates-network/](2026-12-12-rust-crates-network/) — crates for the Stage J network and OS-media jobs (updater HTTPS, OSC discovery, Play Sound, text to speech): what Python does, candidates, licences, recommendation; README.md
 - [python-bug-log.md](python-bug-log.md) — every Python bug the Rust port found (stage-j decision 13, D-RUST-J-PY-BUG-LOG): cause, fix diff, test and spec per entry, to apply in the main Python repository; 29 entries (24 main repo, 5 hybrid-only)
 - [rust-port-differences.md](rust-port-differences.md) — one list of every difference between the Rust and Python programs for the J3 gate: accepted by the user, to review, removable, and Python bugs fixed on purpose (2026-12-12, DIFF-LIST)
+- [2026-12-12-j3-smoke-results.md](2026-12-12-j3-smoke-results.md) — J3-SMOKE on fu21-j3: 2 of 6 checks pass, the rest blocked by TMP-83 (profile.load failed, Run not built)
+- [2026-12-13-j3-smoke2-results.md](2026-12-13-j3-smoke2-results.md) — J3-SMOKE2 on fu21-j3: 6 of 6 pass; findings A-E (A fixed, B/C/D match Python, E offscreen fonts)
+- [2026-12-13-open-gaps-recount.md](2026-12-13-open-gaps-recount.md) — the map README Gaps column recounted under the new rule (open gaps only, one per named gap ID): 134, the IDs per page
