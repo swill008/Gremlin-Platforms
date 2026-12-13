@@ -16,10 +16,54 @@ use gremlin_core::sync::lock;
 use gremlin_drivers::fakes::{stick_guid, STICK_NAME};
 use serde_json::json;
 
+use gremlin_core::binding_edit::device_name;
+use gremlin_core::burst::{Job, Turns};
+use gremlin_core::modules::stored_guid_key;
+use gremlin_os_win::osc_discovery::HostInfo;
+
 use super::*;
+use crate::profile_host::SaveIssue;
+use crate::program_owners::{build, OscProfile, OwnerInputs};
 use crate::runtime::main_jobs::MainJobs;
 use crate::runtime::{Options, TestInputs};
 use crate::test_mode::guid_text;
+
+/// No application: a burst notice goes out at once.
+struct NoApp;
+
+impl Turns for NoApp {
+    fn has_app(&self) -> bool {
+        false
+    }
+    fn is_main(&self) -> bool {
+        true
+    }
+    fn next_turn(&self, job: Job) {
+        job();
+    }
+    fn to_main(&self, job: Job) {
+        job();
+    }
+}
+
+struct NoActions;
+
+impl OscProfile for NoActions {
+    fn has_osc_actions(&self, _: InputType, _: i64) -> bool {
+        false
+    }
+}
+
+struct NoHost;
+
+impl HostInfo for NoHost {
+    fn pc_name(&self) -> String {
+        "test pc".to_owned()
+    }
+    fn local_ipv4_addresses(&self) -> Vec<String> {
+        Vec::new()
+    }
+}
 
 struct World {
     dir: PathBuf,
@@ -90,6 +134,48 @@ impl World {
             &self.notices,
             &self.folders,
             &self.clock,
+        )
+    }
+
+    /// The open profile over the env the program makes (`install_program`): the module store,
+    /// the activity log and the given slot; no Search or Health installed.
+    fn profile_over(&self, owners: &ProfileOwnersSlot) -> Arc<ProfileHost> {
+        let mut env = ProgramProfileEnv::new(
+            Arc::clone(&self.config),
+            self.runtime.devices().cloned(),
+            Arc::downgrade(self.engine()),
+            self.engine().program_facts(),
+        )
+        .with_owners(owners.clone());
+        let store = self.runtime.store_host().expect("the module store");
+        env = env.with_store(Arc::clone(store), self.engine().modules_dir());
+        env = env.with_activity(Arc::clone(
+            self.runtime.activity().expect("the activity log"),
+        ));
+        let history = &self.runtime.history().expect("History").history;
+        program_profile(
+            Arc::new(env),
+            program_recorder(history),
+            &self.config,
+            &self.notices,
+            &self.folders,
+            &self.clock,
+        )
+    }
+
+    /// The Logical Device's and OSC's owners, built as the program builds them.
+    fn owners(&self) -> Arc<crate::program_owners::ProgramOwners> {
+        Arc::new(
+            build(
+                &self.runtime,
+                OwnerInputs {
+                    notices: Arc::clone(&self.notices),
+                    turns: Arc::new(NoApp),
+                    profile: Arc::new(NoActions),
+                    host: Arc::new(NoHost),
+                },
+            )
+            .expect("the owners"),
         )
     }
 
@@ -266,6 +352,7 @@ fn both_backends_are_installed_and_search_reads_the_open_profile() {
         &w.notices,
         Some(&w.folders),
         &w.clock,
+        &ProfileOwnersSlot::default(),
     );
     let search = gremlin_ui::search_window::backend().expect("Search has its backend");
     let health = gremlin_ui::health_window::backend().expect("Health has its backend");
@@ -280,5 +367,210 @@ fn both_backends_are_installed_and_search_reads_the_open_profile() {
     w.notices
         .send(Notice::Plain(Topic::ProfileChanged), Origin::Rust);
     stop();
+    w.finish();
+}
+
+/// 04 S-profile-save (`profile.py` `trace("READ"/"SAVE", "Profile", ...)`): a read and a save
+/// are lines in the activity log. Fails on the old env: `trace` was the trait's empty default.
+#[test]
+fn the_profiles_read_and_save_are_traced_in_the_activity_log() {
+    let w = world("trace");
+    let profile = w.profile_over(&ProfileOwnersSlot::default());
+    let path = w.dir.join("traced.xml");
+    profile.save(&path).unwrap();
+    profile.load(&path).unwrap();
+    let dest = w.dir.join("logs.txt");
+    w.runtime.activity().unwrap().write_to(&dest).unwrap();
+    let text = std::fs::read_to_string(&dest)
+        .unwrap()
+        .replace("\r\n", "\n");
+    let shown = activity_log::shown_path(&path);
+    assert!(
+        text.contains(&format!("SAVE | Profile | to_xml | {shown} | ok\n")),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!("READ | Profile | from_xml | {shown} | ok\n")),
+        "{text}"
+    );
+    w.finish();
+}
+
+/// `module_file.write_text`: a profile written onto a module file goes through the module
+/// store (History keeps it, `device.json` follows). Fails on the old env: the file was written
+/// as a plain profile file, so no `device.json` was made.
+#[test]
+fn a_profile_saved_onto_a_module_file_goes_through_the_module_store() {
+    let w = world("modfile");
+    let profile = w.profile_over(&ProfileOwnersSlot::default());
+    let device = w.engine().modules_dir().join("Test Stick");
+    std::fs::create_dir_all(&device).unwrap();
+    profile.save(&device.join("module.json")).unwrap();
+    assert!(device.join("module.json").is_file());
+    assert!(
+        device.join("device.json").is_file(),
+        "the store wrote it: its id file follows"
+    );
+    // A path that is not a module file is written as a profile file.
+    let plain = w.dir.join("plain.xml");
+    profile.save(&plain).unwrap();
+    assert!(plain.is_file());
+    assert!(!w.dir.join("device.json").exists());
+    w.finish();
+}
+
+/// `osc_persist.resolve_osc_reference`: a loaded OSC input takes its uid's current number from
+/// OSC's rows. Fails on the old env: no lookup, so the input stayed on its saved number.
+#[test]
+fn a_loaded_osc_input_follows_its_uid_in_oscs_rows() {
+    let w = world("osc");
+    let slot = ProfileOwnersSlot::default();
+    // The profile (and its first model) is made before the owners, as in the program.
+    let profile = w.profile_over(&slot);
+    let owners = w.owners();
+    assert!(slot.set_owners(Arc::clone(&owners)));
+    let row = owners
+        .osc
+        .with_rows(|rows| {
+            rows.create(
+                InputType::JoystickButton,
+                "/fire",
+                None,
+                None,
+                &serde_json::Map::new(),
+            )
+        })
+        .unwrap();
+    let uid = row.uid_text().expect("a uid").to_owned();
+    let saved_number = row.input_id + 8;
+    let action = "11111111-1111-1111-1111-111111111111";
+    let xml = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{UUID_OSC}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{saved_number}</input-id><osc-uid>{uid}</osc-uid><action-configuration><root-action>{action}</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"{action}\" type=\"root\"><actions/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>"
+    );
+    let path = w.dir.join("osc.xml");
+    std::fs::write(&path, xml).unwrap();
+    profile.load(&path).unwrap();
+    let key = |number: i64| {
+        gremlin_core::profile_model::InputKey::new(
+            UUID_OSC,
+            InputType::JoystickButton,
+            number,
+            "Default",
+        )
+    };
+    profile.with_open(|model| {
+        assert!(
+            model.input(&key(row.input_id)).is_some(),
+            "on its row's number"
+        );
+        assert!(model.input(&key(saved_number)).is_none());
+    });
+    owners.close();
+    w.finish();
+}
+
+/// `binding_edit._alias`: a device's name is the user's alias for it. Fails on the old env:
+/// `alias_name` was "", so the name fell through to the id.
+#[test]
+fn a_devices_name_in_the_profile_is_the_users_alias() {
+    let w = world("alias");
+    let slot = ProfileOwnersSlot::default();
+    let profile = w.profile_over(&slot);
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let names = crate::program_screens::install_device_names(
+        &w.runtime, &w.config, &w.notices, &profile, &root,
+    )
+    .expect("the device names");
+    assert!(slot.set_aliases(Arc::clone(&names.aliases)));
+    let uid = "00000000-0000-0000-0000-0000000000a1";
+    assert_eq!(names.aliases.set_alias(uid, "My stick").unwrap(), "");
+    let host = AppEditHost::new(Arc::clone(&profile));
+    let mut shown = String::new();
+    host.with_profile(&mut |model, env| {
+        shown = device_name(uid, model.as_deref(), env);
+    });
+    assert_eq!(shown, "My stick");
+    w.finish();
+}
+
+/// `binding_edit._module_name`: an unplugged device with a Device Library module is named by
+/// its module folder's `device.json` name. Fails on the old env: `module_name` was "".
+#[test]
+fn a_devices_name_in_the_profile_falls_back_to_its_module_folders_name() {
+    let w = world("modname");
+    let profile = w.profile_over(&ProfileOwnersSlot::default());
+    let uid = "00000000-0000-0000-0000-0000000000b2";
+    let folder = w.engine().modules_dir().join("Some Folder");
+    std::fs::create_dir_all(&folder).unwrap();
+    let id = json!({"format": 1, "id": stored_guid_key(uid), "name": "Library Name"});
+    std::fs::write(folder.join("device.json"), id.to_string()).unwrap();
+    let host = AppEditHost::new(Arc::clone(&profile));
+    let mut shown = String::new();
+    host.with_profile(&mut |model, env| {
+        shown = device_name(uid, model.as_deref(), env);
+        // An id with no folder has no module name.
+        assert_eq!(env.module_name("00000000-0000-0000-0000-0000000000c3"), "");
+    });
+    assert_eq!(shown, "Library Name");
+    // device.json without a name: the folder's own name (04 S32a).
+    let bare = w.engine().modules_dir().join("Bare Folder");
+    std::fs::create_dir_all(&bare).unwrap();
+    let other = "00000000-0000-0000-0000-0000000000d4";
+    std::fs::write(
+        bare.join("device.json"),
+        json!({"format": 1, "id": stored_guid_key(other)}).to_string(),
+    )
+    .unwrap();
+    host.with_profile(&mut |_, env| {
+        assert_eq!(env.module_name(other), "Bare Folder");
+    });
+    w.finish();
+}
+
+/// `profile._failed_file(label, where, error)`: a Save that couldn't write the Logical
+/// Device's or OSC's file names its file. Fails on the old env: `other_path` was None, so the
+/// message had no "(module.json)".
+#[test]
+fn a_failed_logical_or_osc_file_save_names_its_file() {
+    let w = world("otherpath");
+    let slot = ProfileOwnersSlot::default();
+    let profile = w.profile_over(&slot);
+    let owners = w.owners();
+    assert!(slot.set_owners(Arc::clone(&owners)));
+    let logical = owners.logical.file_path().unwrap();
+    let osc = owners.osc.file_path().expect("OSC's file");
+    // A folder where each file belongs: neither can be written.
+    std::fs::create_dir_all(&logical).unwrap();
+    std::fs::create_dir_all(&osc).unwrap();
+    owners
+        .logical
+        .edit(|rows| rows.create(InputType::JoystickButton, None, None, "", "", None))
+        .unwrap();
+    owners
+        .osc
+        .with_rows(|rows| {
+            rows.create(
+                InputType::JoystickButton,
+                "/fire",
+                None,
+                None,
+                &serde_json::Map::new(),
+            )
+        })
+        .unwrap();
+    let issue = profile.save(&w.dir.join("p.xml")).unwrap_err();
+    let SaveIssue::Incomplete { failed, .. } = issue else {
+        panic!("the profile was written, its other files were not: {issue:?}");
+    };
+    assert_eq!(failed.len(), 2, "{failed:?}");
+    assert!(
+        failed[0].starts_with("the Logical Device's file (module.json): "),
+        "{failed:?}"
+    );
+    assert!(
+        failed[1].starts_with("OSC's file (module.json): "),
+        "{failed:?}"
+    );
+    owners.close();
     w.finish();
 }

@@ -185,7 +185,7 @@ fn io_of(error: module_file_io::WriteError) -> io::Error {
 
 /// A path's module-file test (`history_modules.is_module_file`): `<modules>/<folder>/
 /// module.json`, the folder not a reserved one.
-fn is_module_file_in(folder: &Path, path: &Path) -> bool {
+pub(crate) fn is_module_file_in(folder: &Path, path: &Path) -> bool {
     if path
         .file_name()
         .is_none_or(|n| n.to_string_lossy() != MODULE_FILE)
