@@ -569,3 +569,37 @@ SINCE 14:20 (all on fu21-j3, decisions in claude/decisions.md): disconnected car
 RUNNING: SENS-BUILD (Sonnet, id aec6adf98a55158e6) building d71daf8a0: tests -> fmt/clippy -> guards -> release build E:/RustBuild/batch-sens-release -> deploy SP/sens_app + sens_res -> window guard (it does NOT start a program). USER TEST COPY RUNNING: SP/sens_user, pid 8328, early_profile (started by the lead 15:50 from the 15:40 build of d71daf8a0). Monitor b768ci3qh on its log.
 INSTALLED 16:00: this build (version still 2.0.1) silently installed on the user's PC (user asked). BUILD RESULT: SENS-BUILD green 15:58 (all crates, lint, 269 guards, window guard 5/5), fu21-sensmap merged into fu21-j3. NEXT (user, after the break: "I will then do the remaining after I come back"): read SENS-BUILD's report; merge fu21-sensmap (bc8f61cfe, map lines) into fu21-j3; the user tries the test copy (Copy to other axes, reopen keeps dragged size, disconnected cards, card Sensitivity…); then close gaps SENSITIVITY-WINDOW-LIVE and SENSITIVITY-FROM-CARD-UNBUILT (05) and DISCONNECTED-CARDS-UNBUILT (03) with the date; version + notes for this batch (ask: 2.0.2?), installer, install, push only when the user says.
 MEMORY ADDED TODAY: device-restart-can-reboot; speak-plainly (natural sentences, names/commits at the end; headings are short names); main-monitor-oled (5.1 format incident).
+
+## FULL HANDOVER 2026-12-13 16:05 (supersedes every earlier snapshot; read this first)
+
+### Where everything is
+- Main checkout E:/Users/Stacie/Documents/GitHub/Gremlin-Platforms, branch rust-port = RECORDS ONLY (decisions, timings, todo, audits, plans, this file). origin/rust-port is 655+ commits behind. NOTHING PUSHED TODAY.
+- ALL PROGRAM CODE: branch fu21-j3, worktree C:/Users/Stacie/AppData/Local/Temp/claude/906eff5ad66bc77c/92da7f9b-4d46-40ac-95ec-690942d95479/scratchpad/wt/j3 (SP = C:/Users/Stacie/AppData/Local/Temp/claude/906eff5ad66bc77c/92da7f9b-4d46-40ac-95ec-690942d95479/scratchpad). HEAD after NOTES-GAPS commits (was 47b5fac6d). Tags: v2.0.0-snapshot (3d6983d40, the first installed 2.0.0). 2.0.1 = cdc9b979a (installed and live-tested 14:06, "worked as advertised").
+- Note: rust-port's claude/ files (decisions.md, todo.md, timings.md) and fu21-j3's claude/ files have diverged (records on rust-port, map/spec on fu21-j3). At the push, fu21-j3 is brought into rust-port and claude/decisions.md, todo.md, timings.md are taken from rust-port (they are newer there); map pages from fu21-j3.
+- Build folder E:/RustBuild/j3 (warm). Release builds: batch-2.0.1-release, batch-nf2-release, batch-sens-release (latest). Qt: C:/Qt/6.11.2/msvc2022_64 (QMAKE + bin on PATH for every qt build/test). Python for guards: Poetry venv C:/Users/Stacie/AppData/Local/pypoetry/Cache/virtualenvs/joystickgremlin-4UY8FelE-py3.13/Scripts/python.exe. cargo from <worktree>/native; gremlin_app has no lib target (--bins); never override USERPROFILE for cargo (LNK1104).
+- Installer: C:/Users/Stacie/AppData/Local/Temp/claude/906eff5ad66bc77c/92da7f9b-4d46-40ac-95ec-690942d95479/scratchpad/wt/j3/dist/Gremlin-Platforms-R2-2.0.1-Setup.exe = the CURRENT build (Sensitivity rework etc.) but still numbered 2.0.1. INSTALLED on the user's PC at 16:00 (silent, exit 0, vJoy same). The user tried it: "the gaps are closed".
+- Test folders in SP: sens_app/sens_res (builder's), sens_user/sens_user_res (user's copy, closed), early_profile (copy of the user's settings, Kokoro downloaded). Nothing of ours is running.
+
+### What the current code holds (beyond 2.0.0)
+1. Voice Settings (Windows/Piper 16/Kokoro 28/Microsoft online; sherpa-onnx v1.13.8; downloads on click; fallback; Test voice) [2.0.1].
+2. Press to find pool filter + sub-options [2.0.1]. 3. What's New full changelog + "Show What's New after an update" [2.0.1]. 4. Pitch note, one-Esc Command Palette [2.0.1].
+5. NEW since 2.0.1 (not yet numbered): disconnected cards on Home (Show disconnected tick box after Compact view, Not connected cards, menu keeps Sensitivity/Module Setup/Image/Delete Device + layout items, Undo step); Sensitivity for a whole controller from the card menu; the REDESIGNED Sensitivity window (user's mock-ups claude/plans/sensitivity-window-flow/: axis list with dot/edited, header summary, Copy to other axes…, steps 1-3, Advanced curve and Precision mode folds, Stick Position table (rows Stick/Output or Normal/Precision), chart fits width and height, scrollbar while overflowing, remembers its size, helper notes as tooltips, Remove from <axis>); Response Curve action editor fit (chart max 360, Chosen Point under it).
+- Builds: NF-BUILD, WN-BUILD, NF2-BUILD, SENS-BUILD all green. Known flake: to-do 193 LOOK-CACHE-FLAKE (hardware_host look cache test under load).
+
+### Decisions today (claude/decisions.md on rust-port, newest last)
+D-VOICE-* (Q1-Q2, Q3, GO, RUNTIME v1.13.8, MS-TERMS), D-NF-MERGE, D-REL-RECOMP-STYLE (notes/style only), D-REL-NO-CHECK (no Release check; releases manual), D-WN-CHANGELOG, D-WN-BUILD-GO, D-END-Q-2-0-0, D-VERSION-2-0-1, D-RELNOTES-2-0-1, D-PUSH-HOLD, D-NF2-BUILD, D-NF2-UNDO, D-NF2-UNSAVED-MARK, D-NF2-DC-DETAILS, D-SENS-FLOW, D-SENS-FLOW-DETAILS (lead), D-SENS-SPACE (incl. Stick Position heading, rows Stick/Output), D-SENS-TOOLTIPS, D-RC-EDITOR-FIT.
+
+### Running at handover
+NOTES-GAPS (Sonnet, id af86d8b3aebdf0c90): writes release-notes/DRAFT-next.md for the new batch (restyled form, version not decided) and closes gaps SENSITIVITY-WINDOW-LIVE, SENSITIVITY-FROM-CARD-UNBUILT (05), DISCONNECTED-CARDS-UNBUILT (03), to-dos 159/160 DONE, README counts; commits on fu21-j3. Check its report.
+
+### Next, in order (ask the user where marked)
+1. Read NOTES-GAPS' report; show the user the draft notes; ASK the version (2.0.2 recommended) and approval of the notes.
+2. Then: version.json + pyproject.toml to the number; DRAFT-next.md -> <version>.md (first line "## What's new in <version>", no Released line until released); fresh DRAFT-next.md; tests (test_release_notes etc.); release build in E:/RustBuild/j3 (warm ~2-3 min); package_native --skip-cargo; build_installer.ps1; close Gremlin (gremlin-ctl run-command file.exit; if ctl fails ask the user to quit from the tray); silent install; user's look.
+3. PUSH ONLY WHEN THE USER SAYS (D-PUSH-HOLD): bring fu21-j3 into rust-port (records from rust-port), one push, one CI run; stop and ask before publishing a release (RELEASING.md steps; releases manual).
+4. Open items: to-do 193 (flake), the stale card-menu test harness lesson (DC added a guard), map full check before the release (RELEASING.md step 3).
+
+### Incidents today (claude/audits/2026-12-13-monitor-audio-5-1/)
+Monitor sound stopped (Windows default format 5.1; user set stereo; cause unknown, Gremlin ruled out). PC restarted 13:39 after the lead's pnputil device restart left a reboot pending (memory device-restart-can-reboot). Installed 2.0.0 once failed to load dill.dll at the sign-in start (one-off, closed).
+
+### User rules reinforced today (memory)
+Plain natural sentences; agent names/commits at the end; headings are short names (not phrases like "What the stick gives"); user-facing text in full friendly sentences; copy RecompLauncher's notes and style only; warn before any device restart; show the user screenshots before committing UI work ("check it graphically as its being built").
