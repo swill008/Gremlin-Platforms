@@ -414,21 +414,37 @@ impl AppProgram {
         if let (Some(profile), Some(folders), Some(history)) =
             (profile.as_ref(), self.folders.as_deref(), runtime.history())
         {
-            let library = crate::program_screens::install_history_library(
-                crate::program_screens::HistoryLibraryParts {
-                    runtime,
-                    config,
-                    notices,
-                    folders,
-                    clock: &self.clock,
-                    profile: Arc::clone(profile),
-                    record: crate::search_health::program_recorder(&history.history),
-                    install_root: &self.root,
-                    version: &self.version,
-                    modules: self.user_folder.join("modules"),
-                    test_mode: self.test_mode(),
-                },
+            // The device database, the device names' owner and the input names.
+            let names = crate::program_screens::install_device_names(
+                runtime, config, notices, profile, &self.root,
             );
+            let library = names.as_ref().and_then(|names| {
+                crate::program_screens::install_history_library(
+                    crate::program_screens::HistoryLibraryParts {
+                        runtime,
+                        config,
+                        notices,
+                        folders,
+                        clock: &self.clock,
+                        profile: Arc::clone(profile),
+                        record: crate::search_health::program_recorder(&history.history),
+                        aliases: Arc::clone(&names.aliases),
+                        install_root: &self.root,
+                        version: &self.version,
+                        modules: self.user_folder.join("modules"),
+                        test_mode: self.test_mode(),
+                    },
+                )
+            });
+            // The vJoy Viewer (and the editor's device list).
+            if let Some(names) = names.as_ref() {
+                crate::program_screens::install_viewer(
+                    runtime,
+                    profile,
+                    names,
+                    &self.user_folder.join("modules"),
+                );
+            }
             if let Some(library) = library {
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
                 if !crate::program_screens::install_library_model(
@@ -582,7 +598,6 @@ impl backends::option::LogLevelApplier for LogLevels {
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
 const NOT_INSTALLED: &[&str] = &[
     "Scripts",
-    "vJoy Viewer",
     "Keyboard page",
     "Logical Device page",
     "Device Bindings page",

@@ -80,6 +80,14 @@ impl World {
         )
         .expect("the open profile");
         let history = self.runtime.history().expect("History");
+        let names = install_device_names(
+            &self.runtime,
+            &self.config,
+            &self.notices,
+            &profile,
+            &self.dir,
+        )
+        .expect("the device names");
         install_history_library(HistoryLibraryParts {
             runtime: &self.runtime,
             config: &self.config,
@@ -88,6 +96,7 @@ impl World {
             clock: &self.clock,
             profile,
             record: search_health::program_recorder(&history.history),
+            aliases: names.aliases,
             install_root: &self.dir,
             version: "1.2.3",
             modules: self.dir.join("modules"),
@@ -168,5 +177,34 @@ fn the_edit_lock_follows_the_run() {
     set_backend_owner(7);
     assert_eq!(backend.owner(), 7);
     set_backend_owner(0);
+    w.finish();
+}
+
+#[test]
+fn the_device_names_and_the_viewer_are_installed_over_the_programs_owners() {
+    let w = world("names");
+    let profile = search_health::install_program(
+        &w.runtime,
+        &w.config,
+        &w.notices,
+        Some(&w.folders),
+        &w.clock,
+    )
+    .expect("the open profile");
+    // The shipped database is read from the program's folder (the repository root here).
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..");
+    let names = install_device_names(&w.runtime, &w.config, &w.notices, &profile, &root)
+        .expect("the device names");
+    assert!(device_names::program().is_some());
+    // No alias: the shown name is the default; one set through the owner is read back.
+    let key = "00000000-0000-0000-0000-0000000000a1";
+    assert_eq!(names.aliases.display_name(key, "Stick").unwrap(), "Stick");
+    assert_eq!(names.aliases.set_alias(key, "My stick").unwrap(), "");
+    assert_eq!(
+        names.aliases.display_name(key, "Stick").unwrap(),
+        "My stick"
+    );
+    // The vJoy Viewer's lists read the same owners.
+    assert!(install_viewer(&w.runtime, &profile, &names, &w.dir.join("modules")).is_some());
     w.finish();
 }

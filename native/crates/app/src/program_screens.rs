@@ -9,22 +9,106 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 
+use gremlin_core::burst::{Job, Turns};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
+use gremlin_core::device_aliases::DeviceAliases;
+use gremlin_core::device_database::DeviceDatabase;
 use gremlin_core::library_profiles::ProfileHistory;
+use gremlin_core::notices::MainThread;
 use gremlin_core::notices::{Delivery, NoticeHub, Topic};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_ui::backends::edit_lock::{self, EditLockBackend};
 use gremlin_ui::backends::whats_new::{RustWhatsNewBackend, SystemLogLines};
 use gremlin_ui::backends::{device_library, device_map_pairing, device_pack, history};
+use gremlin_ui::main_thread_qt::{self, QtMainThread};
 
+use crate::alias_port::AppAliasPort;
+use crate::device_names::{self, AppInputNames};
 use crate::library_wiring::{self, LibraryParts, ProgramLibrary};
 use crate::profile_host::ProfileHost;
 use crate::program_history;
 use crate::runtime::Runtime;
 use crate::test_mode::Engine;
+use crate::viewer_owners::{self, AppViewerOwners};
+use crate::viewer_world::ProgramViewerWorld;
 use crate::xbox_wiring::{Desktop, QuietDesktop, RealDesktop};
+
+/// The burst notice's event loop over Qt (`main_thread_qt`): the device names' owner sends its
+/// notice on the main thread at the loop's next turn.
+struct QtTurns;
+
+impl Turns for QtTurns {
+    fn has_app(&self) -> bool {
+        !gremlin_ui_shim::app_ffi::app_shim::app_platform_name().is_empty()
+    }
+
+    fn is_main(&self) -> bool {
+        QtMainThread.is_main()
+    }
+
+    fn next_turn(&self, job: Job) {
+        main_thread_qt::next_turn(job);
+    }
+
+    fn to_main(&self, job: Job) {
+        QtMainThread.post(job);
+    }
+}
+
+/// What the program's device names are made of.
+pub(crate) struct DeviceNames {
+    /// The user's names for devices (`device_aliases`).
+    pub(crate) aliases: Arc<DeviceAliases>,
+    /// The names a known stick gives its inputs.
+    pub(crate) inputs: Arc<AppInputNames>,
+}
+
+/// The device database (`device_db.json` beside the program, read once), the device names'
+/// owner over the settings, the device list and the module store, and the input names the
+/// screens show. The device list's forget step and the open profile's names are given to the
+/// list's env; every device scan and the start-up scan go to `DeviceAliases::scanned`.
+pub(crate) fn install_device_names(
+    runtime: &Runtime,
+    config: &Arc<Config>,
+    notices: &Arc<dyn NoticeHub>,
+    profile: &Arc<ProfileHost>,
+    root: &Path,
+) -> Option<DeviceNames> {
+    let (engine, devices, store, env) = (
+        runtime.engine()?,
+        runtime.devices()?,
+        runtime.store_host()?,
+        runtime.device_env()?,
+    );
+    let database = Arc::new(DeviceDatabase::load_file(&root.join("device_db.json")));
+    let inputs = AppInputNames::new(database, Arc::clone(devices) as _, Arc::clone(config));
+    device_names::set_program(Arc::clone(&inputs));
+    let port = AppAliasPort::new(
+        Arc::clone(config),
+        Arc::clone(devices) as _,
+        Arc::clone(store) as _,
+    );
+    let aliases = DeviceAliases::new(port, Arc::clone(notices), Arc::new(QtTurns));
+    ProfileHost::set_device_hooks(env, Arc::downgrade(profile), Some(Arc::downgrade(&aliases)));
+    // The notice starts here (main thread): it follows the settings from now on.
+    if let Err(error) = aliases.watch() {
+        ::log::error!(target: "system", "Device names: the notice did not start: {error}");
+    }
+    // `_scanned` after the start-up scan (already done) and after every later one.
+    let scanned = Arc::downgrade(&aliases);
+    let scan = move || {
+        if let Some(aliases) = scanned.upgrade() {
+            if let Err(error) = aliases.scanned() {
+                ::log::error!(target: "system", "Device names: a scan raised: {error}");
+            }
+        }
+    };
+    scan();
+    engine.follow_device_changes(Arc::new(scan));
+    Some(DeviceNames { aliases, inputs })
+}
 
 /// What the History, Library and Export / Import Device installs are given.
 pub(crate) struct HistoryLibraryParts<'a> {
@@ -37,6 +121,8 @@ pub(crate) struct HistoryLibraryParts<'a> {
     pub(crate) profile: Arc<ProfileHost>,
     /// How the open profile's saves are recorded (the same one the profile has).
     pub(crate) record: Arc<dyn ProfileHistory>,
+    /// The device names' owner.
+    pub(crate) aliases: Arc<DeviceAliases>,
     /// The program's own folder (pictures it ships).
     pub(crate) install_root: &'a Path,
     pub(crate) version: &'a str,
@@ -74,6 +160,7 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
         record: parts.record,
         desktop,
         clock: Arc::clone(parts.clock),
+        aliases: parts.aliases,
         config: parts.config,
         folders: parts.folders,
         install_root: parts.install_root.to_path_buf(),
@@ -126,6 +213,41 @@ pub(crate) fn install_library_model(
 pub(crate) fn install_updater_model(engine_address: usize) -> bool {
     let model = gremlin_ui::update_model::new_address();
     gremlin_ui_shim::set_context_property(engine_address, "updater", model)
+}
+
+/// The vJoy Viewer's and the Device Mapping Editor's lists: `AppViewerOwners` over the
+/// program's owners, installed as the Viewer's backend (TMP-240 closed).
+pub(crate) fn install_viewer(
+    runtime: &Runtime,
+    profile: &Arc<ProfileHost>,
+    names: &DeviceNames,
+    modules: &Path,
+) -> Option<Arc<gremlin_ui::backends::viewer::RustViewerBackend>> {
+    let (engine, devices, store) = (runtime.engine()?, runtime.devices()?, runtime.store_host()?);
+    let weak = Arc::downgrade(engine);
+    let context: crate::store_env::Devices = Arc::new(move || {
+        weak.upgrade()
+            .map(|e| e.device_context())
+            .unwrap_or_default()
+    });
+    let world = Arc::new(ProgramViewerWorld::new(
+        Arc::clone(&names.aliases),
+        Arc::clone(devices),
+        Arc::clone(&names.inputs),
+        engine,
+    ));
+    let owners = AppViewerOwners::new(
+        Arc::clone(devices),
+        modules.to_path_buf(),
+        context,
+        Arc::clone(store),
+        engine.output_module(),
+        engine.vjoy_devices(),
+        Arc::clone(profile),
+        engine.program_facts(),
+        world,
+    );
+    Some(viewer_owners::install_program(Arc::new(owners)))
 }
 
 /// The Device Mapping Editor's pairing (the open profile's inputs of a device and their

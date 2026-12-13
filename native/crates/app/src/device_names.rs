@@ -10,10 +10,9 @@
 //! [`AppInputNames::input_name`]; the ones that also need other owners are listed on page 14
 //! (DEV-DB) for the switch (J3).
 
-// TEMP (TMP-300): removed at J3 (the switch; nothing builds it before it)
 #![cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built at the switch (J3), TMP-300")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 
 use std::sync::Arc;
@@ -37,6 +36,27 @@ impl DeviceIds for DeviceList {
         self.device_by_guid(guid)
             .map(|d| (i64::from(d.vendor_id), i64::from(d.product_id)))
     }
+}
+
+/// The program's input names, made once at start-up (`program_screens::install_device_names`).
+static PROGRAM: std::sync::OnceLock<Arc<AppInputNames>> = std::sync::OnceLock::new();
+
+/// Keeps the program's input names (once).
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "the Qt program builds it (feature qt)")
+)]
+pub(crate) fn set_program(names: Arc<AppInputNames>) {
+    let _ = PROGRAM.set(names);
+}
+
+/// The program's input names (None before start-up built them): the layout pages, the
+/// Viewer, the main window and the binding summaries read through it.
+// TEMP (TMP-316): removed at J3 (the layout pages' install, the main window's facts and the
+// binding summaries call it)
+#[allow(dead_code, reason = "the other screens' installs call it (TMP-316)")]
+pub(crate) fn program() -> Option<Arc<AppInputNames>> {
+    PROGRAM.get().cloned()
 }
 
 pub(crate) struct AppInputNames {

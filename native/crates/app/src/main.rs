@@ -8,12 +8,12 @@
 
 #[cfg(feature = "qt")]
 mod activity; // J3: when the activity log's lines reach logs.txt
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store
 mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
+mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
-mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
-mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -70,7 +70,9 @@ mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side
 mod server;
-// TEMP (TMP-52): removed at J3 (main wires the shell)
+#[cfg(feature = "qt")]
+mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
+                  // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(
     dead_code,
     reason = "called by the switch (J3); main's normal mode is off until then"
@@ -87,16 +89,15 @@ mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 #[cfg(feature = "qt")]
 mod trace_targets; // J3: what the Trace tab reads from the program
 #[cfg_attr(
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
+)]
+mod viewer_owners;
+#[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
 )]
-mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
-// TEMP (TMP-240): removed at J3 (the switch): the attribute below
-#[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
-)]
-mod viewer_owners; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
+mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};

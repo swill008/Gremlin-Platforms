@@ -220,6 +220,10 @@ impl DeviceDriver for SourceDevices {
     fn devices(&self) -> Vec<DeviceInfo> {
         self.0.devices().iter().map(device_info).collect()
     }
+
+    fn device_name(&self, guid: &str) -> String {
+        self.0.device_name(guid)
+    }
 }
 
 /// Where a driver DLL is: beside the program, else in its folder below `root`.

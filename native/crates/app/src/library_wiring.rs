@@ -14,12 +14,13 @@ use std::sync::{Arc, Mutex, Weak};
 use gremlin_core::activity_log::{self, ActivityLog};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
+use gremlin_core::device_aliases::DeviceAliases;
 use gremlin_core::device_pack::{LiveDevice, NoWorld, OscIdent, PackWorld};
 use gremlin_core::device_zip::{OscResolved, WireEnv};
 use gremlin_core::event::InputType;
 use gremlin_core::library::DiskFs;
 use gremlin_core::library_profiles::ProfileHistory;
-use gremlin_core::modules::{guid_key, DeviceContext, Kind};
+use gremlin_core::modules::{DeviceContext, Kind};
 use gremlin_core::notices::{Notice, NoticeHub, Origin, Topic};
 use gremlin_core::owners::Doc;
 use gremlin_core::store_host::StoreHost;
@@ -174,6 +175,7 @@ pub(crate) struct ProgramOutside {
     profile: Arc<ProfileHost>,
     version: String,
     clock: Arc<dyn Clock>,
+    aliases: Arc<DeviceAliases>,
     world: ProgramWorld,
     wires: ProgramWires,
 }
@@ -185,6 +187,7 @@ impl ProgramOutside {
         profile: Arc<ProfileHost>,
         version: String,
         clock: Arc<dyn Clock>,
+        aliases: Arc<DeviceAliases>,
     ) -> Self {
         Self {
             engine: Arc::downgrade(engine),
@@ -192,6 +195,7 @@ impl ProgramOutside {
             profile,
             version,
             clock,
+            aliases,
             world: ProgramWorld::new(engine, engine.xbox_bus()),
             wires: ProgramWires {
                 engine: Arc::downgrade(engine),
@@ -250,20 +254,16 @@ impl Outside for ProgramOutside {
         if guid.trim().is_empty() {
             return default.to_owned();
         }
-        let key = guid_key(guid);
-        self.devices_context()
-            .aliases
-            .iter()
-            .find(|(k, _)| guid_key(k) == key)
-            .map(|(_, alias)| alias.trim().to_owned())
-            .filter(|alias| !alias.is_empty())
-            .unwrap_or_else(|| default.to_owned())
+        self.aliases
+            .display_name(guid, default)
+            .unwrap_or_else(|_| default.to_owned())
     }
 
-    // TEMP (TMP-311): removed at J3 (the device names' owner, `DeviceAliases` over an
-    // `AliasPort`, is built in the program)
-    fn set_alias(&self, _guid: &str, _name: &str) -> String {
-        "A device's name cannot be changed here yet.".to_owned()
+    /// `device_aliases.set_alias(guid, name)`: "" when done, else why it was refused.
+    fn set_alias(&self, guid: &str, name: &str) -> String {
+        self.aliases
+            .set_alias(guid, name)
+            .unwrap_or_else(|error| error.to_string())
     }
 
     /// `output.vjoy_allows`.
@@ -314,12 +314,6 @@ impl Outside for ProgramOutside {
             minute: u32::try_from(secs % 3600 / 60).unwrap_or(0),
             second: u32::try_from(secs % 60).unwrap_or(0),
         }
-    }
-}
-
-impl ProgramOutside {
-    fn devices_context(&self) -> DeviceContext {
-        Outside::devices(self)
     }
 }
 
@@ -461,6 +455,8 @@ pub(crate) struct LibraryParts<'a> {
     pub(crate) record: Arc<dyn ProfileHistory>,
     pub(crate) desktop: Arc<dyn Desktop>,
     pub(crate) clock: Arc<dyn Clock>,
+    /// The device names' owner.
+    pub(crate) aliases: Arc<DeviceAliases>,
     pub(crate) config: &'a Arc<Config>,
     pub(crate) folders: &'a gremlin_core::data_folder::DataFolders,
     /// The program's own folder (pictures it ships).
@@ -478,6 +474,7 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
         Arc::clone(&parts.profile),
         parts.version,
         Arc::clone(&parts.clock),
+        parts.aliases,
     ));
     let store = Arc::new(LibraryStore::new(
         parts.modules.clone(),

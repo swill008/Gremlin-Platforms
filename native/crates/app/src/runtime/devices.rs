@@ -284,7 +284,6 @@ impl DeviceList {
 
     /// `_joystick_devices.get(uuid)`: a device of the list by its id, a vJoy device left
     /// out too (`guid`: upper case with dashes).
-    // TEMP (TMP-300): removed at J3 (the switch; the aliases' port reads it from then on)
     pub(crate) fn device_by_guid(&self, guid: &str) -> Option<DeviceInfo> {
         lock(&self.state)
             .devices

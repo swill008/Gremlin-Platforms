@@ -13,10 +13,9 @@
 //! settings' change notice calls `settings_changed()` (Python's `Configuration` change
 //! signal reached `_settings_changed`); see page 14 DEV-DB.
 
-// TEMP (TMP-300): removed at J3 (the switch; nothing builds the port before it)
 #![cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built at the switch (J3), TMP-300")
+    not(any(test, feature = "qt")),
+    allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -105,8 +104,9 @@ impl AppAliasPort {
         })
     }
 
-    /// Whether the owner asked to hear the device scans (J3 then calls `scanned()` after
-    /// each).
+    /// Whether the owner asked to hear the device scans (the program calls `scanned()` after
+    /// each scan whether or not it did).
+    #[cfg(test)]
     pub(crate) fn listens_to_scans(&self) -> bool {
         self.listening.load(Ordering::SeqCst)
     }

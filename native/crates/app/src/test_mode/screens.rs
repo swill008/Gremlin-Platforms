@@ -85,6 +85,17 @@ impl Engine {
         }
     }
 
+    /// The vJoy driver as the output module's `VJoyDevices` (what a held device has).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the vJoy Viewer (feature qt)")
+    )]
+    pub(crate) fn vjoy_devices(&self) -> std::sync::Arc<dyn gremlin_core::modules::VJoyDevices> {
+        std::sync::Arc::new(crate::outputs::VJoyOut::new(std::sync::Arc::clone(
+            &self.vjoy,
+        )))
+    }
+
     /// `output.vjoy_ids()`: the vJoy devices set up in the driver.
     pub(crate) fn vjoy_device_ids(&self) -> Vec<i64> {
         self.vjoy.ids().into_iter().map(i64::from).collect()

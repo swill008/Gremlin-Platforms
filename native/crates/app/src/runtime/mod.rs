@@ -276,6 +276,9 @@ pub(crate) struct Runtime {
     activity: Option<Arc<ActivityLog>>,
     /// The module files' owner (the screens that make and delete modules read it).
     store: Option<Arc<dyn ModuleStoreOwner>>,
+    /// The device list's other owners' steps (the device names' forget, the open profile's
+    /// names): each owner sets its own when it is built.
+    device_env: Option<Arc<device_env::AppDeviceEnv>>,
     /// The program's one History and its app host (bound to the owners by the shell's install).
     history: Option<ProgramHistory>,
     /// The module store as itself (History's restores write module files through it).
@@ -490,7 +493,7 @@ impl Runtime {
         let devices = DeviceList::new(
             engine.device_driver(),
             engine.vjoy_setup(),
-            env,
+            Arc::clone(&env) as Arc<dyn devices::DeviceEnv>,
             Arc::clone(&notices),
             engine.main_thread(),
         );
@@ -561,6 +564,7 @@ impl Runtime {
             parts: Mutex::new(parts),
             devices: Some(devices),
             device_error,
+            device_env: Some(env),
             engine: Some(engine),
             api: Some(api),
             osc_files: Some(osc_files),
@@ -580,6 +584,7 @@ impl Runtime {
             parts: Mutex::new(parts),
             devices: None,
             device_error: None,
+            device_env: None,
             engine: None,
             api: None,
             osc_files: None,
@@ -646,6 +651,15 @@ impl Runtime {
     )]
     pub(crate) fn store(&self) -> Option<&Arc<dyn ModuleStoreOwner>> {
         self.store.as_ref()
+    }
+
+    /// The device list's env, for the owners that set its steps.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens (feature qt)")
+    )]
+    pub(crate) fn device_env(&self) -> Option<&Arc<device_env::AppDeviceEnv>> {
+        self.device_env.as_ref()
     }
 
     /// The program's one History and its host.
