@@ -83,3 +83,16 @@ void gremlin_ui_delete_later(std::size_t address)
         object->deleteLater();
     }
 }
+
+void gremlin_ui_identifier_set_fields(std::size_t address, const QStringList& fields)
+{
+    if (auto* object = reinterpret_cast<QObject*>(address)) {
+        object->setProperty("fields", fields);
+    }
+}
+
+QStringList gremlin_ui_identifier_get_fields(std::size_t address)
+{
+    auto* object = reinterpret_cast<QObject*>(address);
+    return object != nullptr ? object->property("fields").toStringList() : QStringList();
+}
