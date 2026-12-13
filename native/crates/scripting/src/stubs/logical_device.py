@@ -3,9 +3,12 @@
 `LogicalDeviceVariable.value` gives.
 
 The class of gremlin/logical_device.py without the rows' owner: `LogicalRows.Input` and its
-`Axis`, `Button` and `Hat` with the fields and names of the control as it was when the
-variable was asked (the host fills them from the Logical Device). Changing a control is
-done on the Logical Device page, not from a script."""
+`Axis`, `Button` and `Hat`. The object is live as Python's is: each attribute that can change
+(`label`, `user_label`, `group`, `hide_system` and the value) asks the host's Logical Device
+when it is read (`_host_row`), so a rename or a new value shows at once, and a control the
+Logical Device no longer has keeps what it held when it was last read (Python's object stays
+in memory, no longer fed). One uid has one object, so `var.value is var.value`. Changing a
+control is done on the Logical Device page, not from a script."""
 
 import collections
 
@@ -24,6 +27,7 @@ class LogicalRows:
         Identifier = collections.namedtuple("Identifier", ["type", "id"])
 
         def __init__(self, label, id, uid, user_label="", group="", hide_system=False):
+            self._value = None
             self._label = label
             self._id = id
             self._uid = uid
@@ -31,24 +35,39 @@ class LogicalRows:
             self._group = group
             self._hide_system = hide_system
 
+        def _sync(self):
+            row = _host_row(self._uid)  # noqa: F821 - put there by the host
+            if row is not None:
+                (
+                    self._label,
+                    self._user_label,
+                    self._group,
+                    self._hide_system,
+                    self._value,
+                ) = row
+
         @property
         def uid(self):
             return self._uid
 
         @property
         def user_label(self):
+            self._sync()
             return self._user_label
 
         @property
         def group(self):
+            self._sync()
             return self._group
 
         @property
         def hide_system(self):
+            self._sync()
             return self._hide_system
 
         @property
         def label(self):
+            self._sync()
             return self._label
 
         @property
@@ -106,6 +125,7 @@ class LogicalRows:
 
         @property
         def value(self):
+            self._sync()
             return self._value
 
     class Button(Input):
@@ -118,6 +138,7 @@ class LogicalRows:
 
         @property
         def is_pressed(self):
+            self._sync()
             return self._value
 
     class Hat(Input):
@@ -130,7 +151,28 @@ class LogicalRows:
 
         @property
         def direction(self):
+            self._sync()
             return self._value
 
 
 LogicalDevice = LogicalRows
+
+_objects = {}
+
+
+def _live(kind, label, id, uid, value, user_label, group, hide_system):
+    """The one object of the control `uid` (made the first time it is asked for)."""
+    made = getattr(LogicalRows, kind)
+    entry = _objects.get(uid)
+    if entry is None or type(entry) is not made:
+        entry = made(
+            label,
+            id,
+            uid,
+            value,
+            user_label=user_label,
+            group=group,
+            hide_system=hide_system,
+        )
+        _objects[uid] = entry
+    return entry

@@ -355,7 +355,14 @@ fn saved_values_reach_the_variables_and_the_bindings() {
                 input_id: 9,
             },
         ),
-        ("Logical".to_string(), ScriptValue::Uid("u-1".into())),
+        (
+            "Logical".to_string(),
+            ScriptValue::Logical {
+                uid: "u-1".into(),
+                input_type: "JoystickAxis".into(),
+                input_id: 2,
+            },
+        ),
         // A variable the script no longer has is skipped.
         ("Gone".to_string(), ScriptValue::Bool(true)),
     ]);

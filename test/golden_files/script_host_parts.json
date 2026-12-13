@@ -202,6 +202,254 @@
         "user_label": "Fire"
       }
     },
+    "live": {
+      "before": {
+        "axis": 0.25,
+        "button": true,
+        "hat": "Center",
+        "same_object": {
+          "axis": true,
+          "button": true,
+          "hat": true
+        }
+      },
+      "deleted": {
+        "axis": -0.5,
+        "button": false,
+        "button_shown": {
+          "choice_label": "Pull",
+          "group": "Left",
+          "hide_system": true,
+          "id": 3,
+          "identifier": [
+            "JoystickButton",
+            3
+          ],
+          "key": "button:3",
+          "label": "Trigger",
+          "row_title": "Pull",
+          "second_name": "Pull",
+          "system_name": "Button 3",
+          "type": "JoystickButton",
+          "uid": "b3uid",
+          "user_label": "Pull"
+        },
+        "hat": "North",
+        "is_missing": true,
+        "is_valid": false,
+        "same_object": {
+          "axis": true,
+          "button": null,
+          "hat": true
+        },
+        "value": [
+          "KeyError",
+          "Identifier(type=<InputType.JoystickButton: 3>, id=3)"
+        ]
+      },
+      "renamed": {
+        "axis": -0.5,
+        "button": false,
+        "button_shown": {
+          "choice_label": "Pull",
+          "group": "Left",
+          "hide_system": true,
+          "id": 3,
+          "identifier": [
+            "JoystickButton",
+            3
+          ],
+          "key": "button:3",
+          "label": "Trigger",
+          "row_title": "Pull",
+          "second_name": "Pull",
+          "system_name": "Button 3",
+          "type": "JoystickButton",
+          "uid": "b3uid",
+          "user_label": "Pull"
+        },
+        "hat": "North",
+        "same_object": {
+          "axis": true,
+          "button": true,
+          "hat": true
+        }
+      },
+      "value_changed": {
+        "axis": -0.5,
+        "button": false,
+        "hat": "North",
+        "same_object": {
+          "axis": true,
+          "button": true,
+          "hat": true
+        }
+      }
+    },
+    "saved": {
+      "found": {
+        "decorator": [
+          "Logical Device",
+          "Default",
+          "f0af472f-8e17-493b-a1eb-7333ee8543f2"
+        ],
+        "is_missing": false,
+        "is_valid": true,
+        "resolved": [
+          "a2uid",
+          "JoystickAxis",
+          2
+        ],
+        "saved": [
+          "a2uid",
+          "JoystickAxis",
+          2
+        ],
+        "uid": "a2uid",
+        "value": {
+          "choice_label": "Axis 2",
+          "group": "Wing",
+          "hide_system": false,
+          "id": 2,
+          "identifier": [
+            "JoystickAxis",
+            2
+          ],
+          "key": "axis:2",
+          "label": "Axis 2",
+          "row_title": "Axis 2",
+          "second_name": "",
+          "system_name": "Axis 2",
+          "type": "JoystickAxis",
+          "uid": "a2uid",
+          "user_label": ""
+        }
+      },
+      "missing_number_nowhere": {
+        "decorator": [
+          "",
+          "",
+          "00000000-0000-0000-0000-000000000000"
+        ],
+        "is_missing": true,
+        "is_valid": false,
+        "resolved": [
+          "gone",
+          "JoystickButton",
+          9
+        ],
+        "saved": [
+          "gone",
+          "JoystickButton",
+          9
+        ],
+        "uid": "gone",
+        "value": [
+          "KeyError",
+          "Identifier(type=<InputType.JoystickButton: 3>, id=9)"
+        ]
+      },
+      "missing_number_there": {
+        "decorator": [
+          "",
+          "",
+          "00000000-0000-0000-0000-000000000000"
+        ],
+        "is_missing": true,
+        "is_valid": false,
+        "resolved": [
+          "gone",
+          "JoystickButton",
+          3
+        ],
+        "saved": [
+          "gone",
+          "JoystickButton",
+          3
+        ],
+        "uid": "gone",
+        "value": {
+          "choice_label": "Button 3 \u2014 Fire",
+          "group": "",
+          "hide_system": false,
+          "id": 3,
+          "identifier": [
+            "JoystickButton",
+            3
+          ],
+          "key": "button:3",
+          "label": "Button 3",
+          "row_title": "Button 3   Fire",
+          "second_name": "Fire",
+          "system_name": "Button 3",
+          "type": "JoystickButton",
+          "uid": "b3uid",
+          "user_label": "Fire"
+        }
+      },
+      "no_uid_nowhere": {
+        "decorator": [
+          "",
+          "",
+          "00000000-0000-0000-0000-000000000000"
+        ],
+        "is_missing": false,
+        "is_valid": false,
+        "resolved": [
+          "",
+          "JoystickButton",
+          9
+        ],
+        "saved": [
+          "",
+          "JoystickButton",
+          9
+        ],
+        "uid": null,
+        "value": [
+          "KeyError",
+          "Identifier(type=<InputType.JoystickButton: 3>, id=9)"
+        ]
+      },
+      "no_uid_number_there": {
+        "decorator": [
+          "Logical Device",
+          "Default",
+          "f0af472f-8e17-493b-a1eb-7333ee8543f2"
+        ],
+        "is_missing": false,
+        "is_valid": true,
+        "resolved": [
+          "h1uid",
+          "JoystickHat",
+          1
+        ],
+        "saved": [
+          "",
+          "JoystickHat",
+          1
+        ],
+        "uid": "h1uid",
+        "value": {
+          "choice_label": "Hat 1",
+          "group": "",
+          "hide_system": false,
+          "id": 1,
+          "identifier": [
+            "JoystickHat",
+            1
+          ],
+          "key": "hat:1",
+          "label": "Hat 1",
+          "row_title": "Hat 1",
+          "second_name": "",
+          "system_name": "Hat 1",
+          "type": "JoystickHat",
+          "uid": "h1uid",
+          "user_label": ""
+        }
+      }
+    },
     "set_value": {
       "is_missing": false,
       "uid": "a2uid"

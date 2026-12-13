@@ -584,33 +584,53 @@ fn logical_identifier<'py>(
         .call1((input_type_member(py, input_type)?, input_id))
 }
 
-/// A script's `LogicalDevice.Input` (`Axis`, `Button` or `Hat`) for one control, with its
-/// state as it is now.
+/// A control's state as the script's object holds it: a float, a bool or a `HatDirection`.
+fn state_object<'py>(py: Python<'py>, state: &LogicalState) -> PyResult<Bound<'py, PyAny>> {
+    Ok(match *state {
+        LogicalState::Axis(value) => value.into_pyobject(py)?.into_any(),
+        LogicalState::Button(value) => value.into_pyobject(py)?.to_owned().into_any(),
+        LogicalState::Hat(x, y) => py
+            .import("gremlin.types")?
+            .getattr("HatDirection")?
+            .call1(((i64::from(x), i64::from(y)),))?,
+    })
+}
+
+/// A script's `LogicalDevice.Input` (`Axis`, `Button` or `Hat`) for one control. The stub's
+/// `_live` gives the one object a uid has, so the object stays the same one, and its attributes
+/// ask `_host_row` each time they are read.
 fn logical_object(py: Python<'_>, row: &LogicalInput) -> PyResult<Py<PyAny>> {
-    let rows = py
-        .import("gremlin.logical_device")?
-        .getattr("LogicalRows")?;
-    let (class, state) = match row.state {
-        LogicalState::Axis(value) => ("Axis", value.into_pyobject(py)?.into_any()),
-        LogicalState::Button(value) => ("Button", value.into_pyobject(py)?.to_owned().into_any()),
-        LogicalState::Hat(x, y) => (
-            "Hat",
-            py.import("gremlin.types")?
-                .getattr("HatDirection")?
-                .call1(((i64::from(x), i64::from(y)),))?,
-        ),
+    let class = match row.state {
+        LogicalState::Axis(_) => "Axis",
+        LogicalState::Button(_) => "Button",
+        LogicalState::Hat(..) => "Hat",
     };
-    let names = PyDict::new(py);
-    names.set_item("user_label", row.user_label.as_str())?;
-    names.set_item("group", row.group.as_str())?;
-    names.set_item("hide_system", row.hide_system)?;
-    Ok(rows
-        .getattr(class)?
-        .call(
-            (row.label.as_str(), row.input_id, row.uid.as_str(), state),
-            Some(&names),
-        )?
+    Ok(py
+        .import("gremlin.logical_device")?
+        .getattr("_live")?
+        .call1((
+            class,
+            row.label.as_str(),
+            row.input_id,
+            row.uid.as_str(),
+            state_object(py, &row.state)?,
+            row.user_label.as_str(),
+            row.group.as_str(),
+            row.hide_system,
+        ))?
         .unbind())
+}
+
+/// What the Logical Device holds now for the control `uid`, for a script's object to read
+/// (`label`, `user_label`, `group`, `hide_system`, the value); none when the control is gone.
+#[pyfunction]
+pub(crate) fn _host_row(py: Python<'_>, uid: &str) -> PyResult<Option<Py<PyAny>>> {
+    let Some(row) = logical_by_uid(uid) else {
+        return Ok(None);
+    };
+    let state = state_object(py, &row.state)?;
+    let tuple = (row.label, row.user_label, row.group, row.hide_system, state).into_pyobject(py)?;
+    Ok(Some(tuple.into_any().unbind()))
 }
 
 impl LogicalDeviceVariable {
@@ -636,16 +656,27 @@ impl LogicalDeviceVariable {
         let valid_types = valid_type_list(valid_types)?;
         let names = type_names(py, &valid_types)?;
         // The control it starts from: the Logical Device's first of its types, a new one when
-        // there is none (`inputs[0]`); what the profile saved replaces its uid.
+        // there is none (`inputs[0]`).
         let first = logical_first_or_create(&names);
-        let uid = match saved(&name) {
-            Some(ScriptValue::Uid(uid)) => Some(uid).filter(|u| !u.is_empty()),
-            _ => first.as_ref().map(|row| row.uid.clone()),
+        // What the profile saved replaces both (`_initialize_from_registry`).
+        let (uid, identifier) = match saved(&name) {
+            Some(ScriptValue::Logical {
+                uid,
+                input_type,
+                input_id,
+            }) => (
+                Some(uid).filter(|u| !u.is_empty()),
+                Some((input_type, input_id)),
+            ),
+            _ => (
+                first.as_ref().map(|row| row.uid.clone()),
+                first.map(|row| (row.input_type, row.input_id)),
+            ),
         };
         Ok(sub(
             Self {
                 uid,
-                identifier: first.map(|row| (row.input_type, row.input_id)),
+                identifier,
                 input_type: valid_types[0].clone_ref(py),
                 valid_types: names,
             },
@@ -658,6 +689,14 @@ impl LogicalDeviceVariable {
         self.uid
             .as_deref()
             .is_some_and(|uid| logical_by_uid(uid).is_none())
+    }
+
+    /// The control exists: not missing, and the Logical Device has the number `_current()` names.
+    fn is_valid(&self) -> bool {
+        !self.is_missing()
+            && self
+                .current()
+                .is_some_and(|(kind, id)| logical_by_identifier(&kind, id).is_some())
     }
 
     /// The named control (`LogicalDevice()[self._current()]`): a `KeyError` when the Logical
@@ -685,10 +724,10 @@ impl LogicalDeviceVariable {
         Ok(())
     }
 
-    /// `create_decorator(mode)`: the Logical Device's decorators when a control is named,
-    /// the invalid ones when none is.
+    /// `create_decorator(mode)`: the Logical Device's decorators when the control exists
+    /// (`is_valid()`), the invalid ones otherwise, a missing control included.
     fn create_decorator<'py>(&self, py: Python<'py>, mode: &str) -> PyResult<Bound<'py, PyAny>> {
-        if self.uid.is_some() {
+        if self.is_valid() {
             decorators::joystick_decorator(
                 py,
                 "Logical Device",
@@ -1125,8 +1164,16 @@ pub enum ScriptValue {
         input_type: String,
         input_id: i64,
     },
-    /// `LogicalDeviceVariable` or `OscInputVariable`: the saved input's uid.
+    /// `OscInputVariable`: the saved input's uid.
     Uid(String),
+    /// `LogicalDeviceVariable`: the saved uid (empty: none) and the type (an `InputType` member
+    /// name) and number it names now, or the saved ones when the Logical Device has no such
+    /// control (`_from_xml`'s `_identifier`).
+    Logical {
+        uid: String,
+        input_type: String,
+        input_id: i64,
+    },
     /// `KeyboardVariable`: the saved key (the app looks it up from the saved scan code).
     Keyboard {
         name: String,
@@ -1147,7 +1194,8 @@ impl ScriptValue {
             Self::Mode(_) => "mode",
             Self::Physical { .. } => "physical-input",
             Self::VJoy { .. } => "vjoy",
-            Self::Uid(_) => "logical-device or osc-input",
+            Self::Uid(_) => "osc-input",
+            Self::Logical { .. } => "logical-device",
             Self::Keyboard { .. } => "keyboard",
         }
     }
@@ -1412,14 +1460,21 @@ pub fn apply(var: &Bound<'_, PyAny>, value: &ScriptValue) -> PyResult<()> {
             let keyboard = var.cast::<KeyboardVariable>().map_err(|_| mismatch())?;
             keyboard.borrow_mut().value = key_object(py, value);
         }
+        ScriptValue::Logical {
+            uid,
+            input_type,
+            input_id,
+        } => {
+            let logical = var
+                .cast::<LogicalDeviceVariable>()
+                .map_err(|_| mismatch())?;
+            let mut logical = logical.borrow_mut();
+            logical.uid = Some(uid.clone()).filter(|u| !u.is_empty());
+            logical.identifier = Some((input_type.clone(), *input_id));
+        }
         ScriptValue::Uid(uid) => {
-            if let Ok(logical) = var.cast::<LogicalDeviceVariable>() {
-                logical.borrow_mut().uid = Some(uid.clone());
-            } else if let Ok(osc) = var.cast::<OscInputVariable>() {
-                osc.borrow_mut().uid = Some(uid.clone());
-            } else {
-                return Err(mismatch());
-            }
+            let osc = var.cast::<OscInputVariable>().map_err(|_| mismatch())?;
+            osc.borrow_mut().uid = Some(uid.clone());
         }
     }
     Ok(())
