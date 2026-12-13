@@ -77,6 +77,8 @@ const QT_FILES: &[&str] = &[
     "src/history_model.rs",
     // QML-PROFILE (the Gremlin.Profile types of gremlin/ui/profile.py)
     "src/profile_qml_model.rs",
+    // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties
+    "src/window_trace_model.rs",
 ];
 
 /// C++ files of those models.
@@ -121,6 +123,8 @@ const QT_CPP: &[&str] = &[
     "src/screen_saver_live.cpp",
     // QML-PROFILE
     "src/profile_qml.cpp",
+    // MH-WIN (J3)
+    "src/window_trace.cpp",
 ];
 
 /// Bridge files of Qt models that still hold a Python adapter (built with `pyext`).

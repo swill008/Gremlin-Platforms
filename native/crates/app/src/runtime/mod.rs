@@ -35,10 +35,11 @@ use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::error::GremlinError;
+use gremlin_core::module_pictures::ModulePicturesOwner;
 use gremlin_core::module_store::NoModuleHistory;
 use gremlin_core::notices::NoticeHub;
 use gremlin_core::owners::{ConfigOwner, ModuleStoreOwner};
-use gremlin_core::store_host::StoreHost;
+use gremlin_core::store_host::{StoreEnv, StoreHost};
 use gremlin_core::sync::lock;
 use gremlin_core::Result;
 
@@ -255,6 +256,9 @@ pub(crate) struct Runtime {
     engine: Option<Arc<Engine>>,
     /// The control API's calls (the shell adds the window calls, J3).
     api: Option<Arc<ControlApi>>,
+    /// The module files' owner and its environment, for what works on the pictures (the device
+    /// photo maker's store); none until test mode builds them.
+    pictures: Option<(Arc<dyn ModulePicturesOwner>, Arc<dyn StoreEnv>)>,
     /// Steps run so far, in order (what the order tests read).
     log: Arc<Mutex<Vec<String>>>,
 }
@@ -267,7 +271,7 @@ fn test_mode_store(
     clock: &Arc<dyn Clock>,
     notices: &Arc<dyn NoticeHub>,
     options: &Options,
-) -> Arc<dyn ModuleStoreOwner> {
+) -> (Arc<StoreHost>, Arc<dyn StoreEnv>) {
     let weak = Arc::downgrade(engine);
     let devices: Devices = {
         let weak = weak.clone();
@@ -290,12 +294,14 @@ fn test_mode_store(
         engine.main_thread(),
         refresh,
     );
-    Arc::new(StoreHost::new(
+    let env: Arc<dyn StoreEnv> = Arc::new(env);
+    let store = Arc::new(StoreHost::new(
         options.user_folder.join("modules"),
         Arc::new(NoModuleHistory),
         Arc::clone(clock),
-        Arc::new(env),
-    ))
+        Arc::clone(&env),
+    ));
+    (store, env)
 }
 
 impl Runtime {
@@ -335,15 +341,17 @@ impl Runtime {
             Some(Arc::clone(&inputs.config)),
         )
         .map_err(GremlinError::Gremlin)?;
-        let store = test_mode_store(&engine, &inputs.clock, &inputs.notices, options);
-        Self::build_over(
+        let (store, env) = test_mode_store(&engine, &inputs.clock, &inputs.notices, options);
+        let mut runtime = Self::build_over(
             engine,
             inputs.clock,
             inputs.config as Arc<dyn ConfigOwner>,
             inputs.notices,
-            store,
+            Arc::clone(&store) as Arc<dyn ModuleStoreOwner>,
             options,
-        )
+        )?;
+        runtime.pictures = Some((store, env));
+        Ok(runtime)
     }
 
     fn build_over(
@@ -454,6 +462,7 @@ impl Runtime {
             device_error,
             engine: Some(engine),
             api: Some(api),
+            pictures: None,
             log: Arc::default(),
         })
     }
@@ -467,6 +476,7 @@ impl Runtime {
             device_error: None,
             engine: None,
             api: None,
+            pictures: None,
             log: Arc::default(),
         }
     }
@@ -495,6 +505,16 @@ impl Runtime {
     #[cfg(test)]
     pub(crate) fn engine(&self) -> Option<&Arc<Engine>> {
         self.engine.as_ref()
+    }
+
+    /// The module files' owner and its environment (the device photo maker's store works over
+    /// them).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt shell's device photo maker")
+    )]
+    pub(crate) fn pictures(&self) -> Option<(Arc<dyn ModulePicturesOwner>, Arc<dyn StoreEnv>)> {
+        self.pictures.clone()
     }
 
     /// The control API's calls (the shell adds the window calls before the pipe opens).

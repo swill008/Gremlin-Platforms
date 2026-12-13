@@ -271,6 +271,29 @@ void gremlin_ui_photo_register(const DevicePhotoMaker& model, uint64_t id)
     photo_live().push_back({QPointer<QObject>(const_cast<DevicePhotoMaker*>(&model)), id});
 }
 
+void gremlin_ui_photo_follow(uint64_t maker, uint64_t parent, uint64_t signal)
+{
+    auto* made = reinterpret_cast<QObject*>(static_cast<uintptr_t>(maker));
+    auto* owner = reinterpret_cast<QObject*>(static_cast<uintptr_t>(parent));
+    auto* sender = reinterpret_cast<QObject*>(static_cast<uintptr_t>(signal));
+    if (made == nullptr) {
+        return;
+    }
+    if (owner != nullptr) {
+        made->setParent(owner);
+    }
+    if (sender == nullptr) {
+        return;
+    }
+    const QMetaObject* sent = sender->metaObject();
+    const QMetaObject* wanted = made->metaObject();
+    const int signal_index = sent->indexOfSignal("moduleFilesChanged()");
+    const int method_index = wanted->indexOfMethod("check_all()");
+    if (signal_index >= 0 && method_index >= 0) {
+        QObject::connect(sender, sent->method(signal_index), made, wanted->method(method_index));
+    }
+}
+
 void gremlin_ui_photo_unregister(uint64_t id)
 {
     std::lock_guard<std::mutex> hold(g_lock);

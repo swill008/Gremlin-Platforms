@@ -5,6 +5,7 @@
 //! the Qt parts (event filters, the native message filter, item walking, `grabWindow`) are in
 //! `src/window_plumbing.cpp`, reached from Python through `src/window_plumbing_python.rs`.
 
+pub mod state; // gremlin/window_state.py (01 S175-S178)
 pub mod titles; // gremlin/ui/window_titles.py (01 S57)
 pub mod tools; // the control API's window tools for the screen tests (13 S38-S45)
 pub mod trace; // gremlin/ui/window_trace.py (01 S175-S178)

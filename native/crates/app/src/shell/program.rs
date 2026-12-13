@@ -251,6 +251,17 @@ impl AppProgram {
             "whatsNew",
             crate::main_window::whats_new_model(config, &self.version, &self.root),
         );
+        // MH-WIN: `windowTrace` and `memoryRelease` before Main.qml loads (its first page loads
+        // are seen); no Screen Saver Mode text reader yet (the block says "off").
+        let (release, trace) = crate::main_window::window_trace_objects(engine, None);
+        // MH-WIN: the three context properties of the window trace, the memory release and the
+        // device photo maker (the maker works over the module files' owner).
+        app_shim::engine_set_context_object(engine, "windowTrace", trace);
+        app_shim::engine_set_context_object(engine, "memoryRelease", release);
+        if let Some((owner, env)) = runtime.pictures() {
+            let maker = crate::main_window::device_photo_maker(owner, env, engine);
+            app_shim::engine_set_context_object(engine, "devicePhotoMaker", maker);
+        }
         window
             .installed
             .call("profile_changed", &serde_json::json!([]));
