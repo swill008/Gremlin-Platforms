@@ -1992,3 +1992,10 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 - Section 5 (talks to): Response Curve's live dot now hears the engine's input module feed (claimed inputs only, after the gate; Python `model.py` `_connect_feed`), no longer the program bus's raw joystick stream.
 - Section 10 (gaps): audit B D5 (the dot moved for unclaimed axes) closed.
 - Section 11 (tests): `app::editor_worlds::curve_world::tests::an_axis_no_input_module_claims_does_not_move_the_dot` (new: fails on the old code, which posted the value of any hardware axis); the other four now drive the real path (driver queue, pump, claim gate). Written without cargo; the batch build must run them.
+
+### OSC-TM (batch 9, D-OSC-TEST-LOOPBACK)
+
+- Section 2 (files): `native/crates/os_win/src/osc_manager.rs` (`OscManager::open_loopback` / `close_loopback`: a `loopback` flag in the state; `needs_port` counts it, and `bind` in test mode binds 127.0.0.1 port 0 with every sender allowed when it is set, the saved OSC settings ignored); `native/crates/app/src/test_mode.rs` (`test.osc_loopback {on}` registered with the other test calls, `Engine::osc_loopback`); `app/src/runtime/tests.rs` (normal mode answers `unknown_call`).
+- Section 4 (entry points): the control API call `test.osc_loopback` (13 S55), test mode only.
+- Section 5 (talks to): `Engine::osc_loopback` -> `OscManager` -> the real `OscListener` and the manager's pump (Monitor, trace, bound inputs, Feedback as in normal mode).
+- Section 11 (tests): `app::test_mode::tests::osc_loopback_call_opens_and_closes_the_real_port` and `os_win::osc_manager::tests::loopback_*` (2). Written without cargo. They fail on the old code because the call and `open_loopback` do not exist (the test-mode manager never bound).

@@ -171,6 +171,9 @@ enum Note {
 struct State {
     bound: Option<Bound>,
     always: bool,
+    /// Test mode's loopback OSC (13 S55): 127.0.0.1 on an OS-picked port, whatever OSC's
+    /// settings say.
+    loopback: bool,
     running: bool,
     uses_osc: bool,
     learn: bool,
@@ -310,7 +313,7 @@ impl OscManager {
 
     /// `_needs_port`: with `always`, `bind` itself closes the port when OSC is Off.
     fn needs_port(s: &State) -> bool {
-        s.always || s.learn || !s.holders.is_empty() || (s.running && s.uses_osc)
+        s.always || s.loopback || s.learn || !s.holders.is_empty() || (s.running && s.uses_osc)
     }
 
     /// `_who`: who needs the port now.
@@ -404,6 +407,36 @@ impl OscManager {
             }
             s.always = false;
             self.close_if_idle(&mut s);
+        }
+        self.flush();
+    }
+
+    /// Test mode's loopback OSC (13 S55, `test.osc_loopback`): the real listener opens on
+    /// 127.0.0.1 with an OS-picked port, whatever OSC's settings say. The bound port; none
+    /// outside test mode or when the bind failed.
+    pub fn open_loopback(&self) -> Option<u16> {
+        if !self.inner.test_mode {
+            return None;
+        }
+        let port = {
+            let mut s = lock(&self.inner.state);
+            s.loopback = true;
+            self.bind(&mut s, false);
+            s.bound.as_ref().map(|b| b.listener.local_addr().port())
+        };
+        self.flush();
+        port
+    }
+
+    /// Ends [`open_loopback`](Self::open_loopback): the port closes (test mode keeps OSC off).
+    pub fn close_loopback(&self) {
+        {
+            let mut s = lock(&self.inner.state);
+            if !s.loopback {
+                return;
+            }
+            s.loopback = false;
+            self.bind(&mut s, false);
         }
         self.flush();
     }
@@ -552,7 +585,7 @@ impl OscManager {
     /// `_bind`: opens the port with the current settings (rebinds when they differ). A failure
     /// is logged and returned as (title, detail), and shown only with `report`.
     fn bind(&self, s: &mut State, report: bool) -> Option<(String, String)> {
-        if self.inner.test_mode {
+        if self.inner.test_mode && !s.loopback {
             s.bind_failure = None;
             self.unbind(s, true);
             self.port_changed(s);
@@ -560,7 +593,17 @@ impl OscManager {
                 "OSC listener off in test mode (nothing listens on the network)");
             return None;
         }
-        let settings = self.inner.host.settings();
+        let mut settings = self.inner.host.settings();
+        if self.inner.test_mode {
+            // Loopback OSC (13 S55): the saved settings don't apply.
+            settings = OscServerSettings {
+                host: "127.0.0.1".to_owned(),
+                port: 0,
+                enabled: true,
+                allow_senders: Vec::new(),
+                ..settings
+            };
+        }
         s.settings = settings.clone();
         let host = bind_address(&settings.host);
         let port = settings.port;
@@ -1431,6 +1474,40 @@ mod tests {
         let host: Arc<dyn OscHost> = fake.clone();
         let m = OscManager::new(host, tr, true);
         m.open_always();
+        assert!(!m.is_open());
+    }
+
+    /// 13 S55: loopback OSC binds 127.0.0.1 on an OS-picked port in test mode whatever the
+    /// saved settings say, a real packet reaches the receive path, and closing frees the port.
+    #[test]
+    fn loopback_opens_a_real_port_in_test_mode_and_closes_it() {
+        let fake = Arc::new(Fake::default());
+        *lock(&fake.settings) = OscServerSettings {
+            host: "8.8.8.8".to_owned(),
+            port: 9,
+            enabled: false,
+            ..OscServerSettings::default()
+        };
+        let host: Arc<dyn OscHost> = fake.clone();
+        let m = OscManager::new(host, tracer("loopback"), true);
+        let port = m.open_loopback().expect("bound");
+        assert_ne!(port, 0);
+        assert_eq!(m.bound_addr().unwrap().ip().to_string(), "127.0.0.1");
+        send(
+            std::net::SocketAddr::from(([127, 0, 0, 1], port)),
+            "/loop/test",
+            vec![],
+        );
+        assert!(wait_until(|| !m.shared().traffic().recent().is_empty()));
+        m.close_loopback();
+        assert!(!m.is_open());
+    }
+
+    #[test]
+    fn loopback_is_refused_outside_test_mode() {
+        let fake = fake_with_port0();
+        let (m, _) = manager("loopback-normal", &fake);
+        assert_eq!(m.open_loopback(), None);
         assert!(!m.is_open());
     }
 
