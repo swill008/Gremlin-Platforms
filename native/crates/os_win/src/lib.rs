@@ -4,6 +4,7 @@
 
 pub mod codepage;
 pub mod console;
+pub mod cpu_times;
 pub mod crash_dump;
 pub mod device_reset;
 pub mod device_watch_win;

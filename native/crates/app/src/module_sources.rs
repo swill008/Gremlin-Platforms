@@ -111,6 +111,14 @@ impl ModuleSources {
             .collect()
     }
 
+    /// The driver's summary of the connected device with this trace key (stick or vJoy).
+    pub fn summary_of(&self, device: DeviceKey) -> Option<DeviceSummary> {
+        lock(&self.devices)
+            .iter()
+            .find(|s| trace::parse_uuid(&guid_text(&s.device_guid)) == Some(device))
+            .copied()
+    }
+
     /// The connected devices for the input modules: the sticks, and the vJoy devices dill
     /// lists (`device_initialization.physical_devices` / `vjoy_devices`), with their twin
     /// names, aliases and the driver's names for the vJoys.
