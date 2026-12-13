@@ -55,7 +55,8 @@
 use std::ffi::{c_char, c_void, CStr, CString};
 use std::panic::{self, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::Duration;
 
 use gremlin_core::sync::lock;
 use gremlin_core::threads;
@@ -77,6 +78,16 @@ pub const ONNX_THREADS: i32 = 1;
 
 /// The error text of a phrase that was stopped or replaced while it was being made.
 pub const CANCELLED: &str = "cancelled";
+
+/// How long a new phrase waits for the phrase before it to let go of the model (S191: bounded
+/// waits). The older phrase was cancelled when the new one began and stops at its next chunk;
+/// what cannot be cut short is a model load (Kokoro's 132 MB archive, first phrase). 12 s is the
+/// time S191 gives a Microsoft phrase before it gives up, so every engine gives up on a stuck
+/// phrase at the same point; past it the phrase goes to `on_failed` (a Windows voice speaks it).
+pub const MODEL_WAIT: Duration = Duration::from_secs(12);
+
+/// The error text of a phrase that waited [`MODEL_WAIT`] for the model in vain.
+pub const MODEL_BUSY: &str = "an earlier phrase is still being made";
 
 // ---- The C structs (v1.13.8) --------------------------------------------------------------------
 
@@ -589,7 +600,8 @@ impl EngineFactory for NeuralFactory {
                 voices: Arc::clone(&self.voices),
                 files: Arc::clone(&self.files),
                 generation: Generation::default(),
-                loaded: Mutex::new(None),
+                slot: ModelSlot::default(),
+                model_wait: MODEL_WAIT,
             }),
             voice,
             hooks,
@@ -603,14 +615,63 @@ struct Loaded {
     model: NeuralModel,
 }
 
+/// One model per engine, held by one phrase at a time, with a bounded wait to get it.
+#[derive(Default)]
+struct ModelSlot {
+    state: Mutex<SlotState>,
+    free: Condvar,
+}
+
+#[derive(Default)]
+struct SlotState {
+    busy: bool,
+    loaded: Option<Loaded>,
+}
+
+/// The model, taken out of the slot; dropping it puts it back and wakes a waiter (also on an
+/// early return or a panic).
+struct SlotGuard<'a> {
+    slot: &'a ModelSlot,
+    loaded: Option<Loaded>,
+}
+
+impl ModelSlot {
+    /// Takes the model, waiting up to `limit` (real time) for the phrase holding it; None
+    /// when it is still held then.
+    fn take(&self, limit: Duration) -> Option<SlotGuard<'_>> {
+        let state = lock(&self.state);
+        let (mut state, _) = self
+            .free
+            .wait_timeout_while(state, limit, |s| s.busy)
+            .unwrap_or_else(PoisonError::into_inner);
+        if state.busy {
+            return None;
+        }
+        state.busy = true;
+        let loaded = state.loaded.take();
+        Some(SlotGuard { slot: self, loaded })
+    }
+}
+
+impl Drop for SlotGuard<'_> {
+    fn drop(&mut self) {
+        let mut state = lock(&self.slot.state);
+        state.loaded = self.loaded.take();
+        state.busy = false;
+        drop(state);
+        self.slot.free.notify_all();
+    }
+}
+
 struct Shared {
     voices: Arc<dyn NeuralVoices>,
     files: Arc<VoiceDownloads>,
     generation: Generation,
     /// One model per engine; a phrase holds it while it is being made, so a newer phrase
     /// waits for the older one, which `begin()` has already cancelled (the progress
-    /// callback stops it at the next chunk).
-    loaded: Mutex<Option<Loaded>>,
+    /// callback stops it at the next chunk), for at most `model_wait`.
+    slot: ModelSlot,
+    model_wait: Duration,
 }
 
 impl Shared {
@@ -627,16 +688,27 @@ impl Shared {
         let current = || self.generation.is_current(id);
         let (config, speaker) = self.voices.model(voice, &self.files)?;
         let runtime = self.runtime()?;
-        let mut slot = lock(&self.loaded);
+        let Some(mut slot) = self.slot.take(self.model_wait) else {
+            if !current() {
+                return Ok(false);
+            }
+            log::debug!(
+                target: "system",
+                "{:?} speech: waited {:?} for the model; {MODEL_BUSY}",
+                self.voices.engine(),
+                self.model_wait
+            );
+            return Err(MODEL_BUSY.to_string());
+        };
         if !current() {
             return Ok(false);
         }
-        if slot.as_ref().is_none_or(|l| l.config != config) {
-            *slot = None;
+        if slot.loaded.as_ref().is_none_or(|l| l.config != config) {
+            slot.loaded = None;
             let model = NeuralModel::new(&runtime, &config, ONNX_THREADS)?;
-            *slot = Some(Loaded { config, model });
+            slot.loaded = Some(Loaded { config, model });
         }
-        let Some(loaded) = slot.as_ref() else {
+        let Some(loaded) = slot.loaded.as_ref() else {
             return Err("no voice model".to_string());
         };
         let speed = utterance.prosody.neural_speed() as f32;
@@ -796,6 +868,24 @@ mod tests {
         assert_eq!(offset_of!(GenerationConfig, num_steps), 40);
         assert_eq!(offset_of!(GenerationConfig, extra), 48);
         assert_eq!(size_of::<GenerationConfig>(), 56);
+    }
+
+    /// S191: a phrase never waits for the model past its limit. On the old code the new
+    /// phrase took a plain lock, so a held model blocked it with no end.
+    #[test]
+    fn a_held_model_does_not_block_the_next_phrase_past_the_limit() {
+        let slot = ModelSlot::default();
+        let held = slot.take(Duration::ZERO);
+        assert!(held.is_some(), "a free slot is taken at once");
+        assert!(
+            slot.take(Duration::from_millis(20)).is_none(),
+            "still held: the wait ends at the limit"
+        );
+        drop(held);
+        assert!(
+            slot.take(Duration::ZERO).is_some(),
+            "free again once given back"
+        );
     }
 
     #[test]
