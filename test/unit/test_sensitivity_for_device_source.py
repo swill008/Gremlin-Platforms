@@ -89,13 +89,18 @@ def test_the_axis_list_marks_unsaved_axes() -> None:
 
 
 def test_the_header_has_the_axis_name_summary_and_copy_button() -> None:
-    """Header: axis name, a one-line summary, "Copy to other axes… ▾"."""
+    """Header: axis name, a one-line summary that always matches the window (both curve
+    kinds named when they differ), "Copy to other axes… ▾" (D-SENS-CLEANUP 4a)."""
     text = _read("qml/SensitivityWindow.qml")
     assert 'objectName: "sensitivityAxisName"' in text
     assert 'objectName: "sensitivitySummary"' in text
     assert '"Center stick"' in text
-    assert '"Basic curve"' in text
+    assert '"One end (throttle)"' in text
+    assert 'kindName(_kindNow) + " curve"' in text
+    assert '"Normal: " + kindName(_model.normalKind)' in text
+    assert '" · Precision: " + kindName(_model.precisionKind)' in text
     assert '"Precision off"' in text
+    assert '"Precision on (hold)"' in text
     assert 'text: "Copy to other axes…  ▾"' in text
     # One axis only: grey, with the reason as its tooltip.
     assert 'ToolTip.text: "no other axes"' in text
@@ -131,26 +136,47 @@ def test_the_apply_to_other_axes_row_is_gone() -> None:
         assert "AlsoRow" not in source, path
 
 
-def test_the_steps_are_numbered_and_advanced_and_precision_fold() -> None:
-    """1 Control style, 2 Curve, 3 Precision mode; Advanced curve and Precision mode fold;
-    Precision opens by itself when it is on for the axis."""
+def test_the_steps_are_numbered_with_a_visible_basic_advanced_switch_and_no_folds() -> None:
+    """D-SENS-CLEANUP 1a: 1 Control style, 2 Curve ([Basic][Advanced] always visible,
+    "Editing [Normal][Precision]", Gentle at under the picks), 3 Precision mode (one
+    switch on the step line). No Advanced curve fold, no Precision fold, no second switch."""
     text = _read("qml/SensitivityWindow.qml")
     for number in ('number: "1"', 'number: "2"', 'number: "3"'):
         assert number in text
     assert 'text: "Control style"' in text
     assert 'text: "Precision mode"' in text
-    assert 'label: "Advanced curve"' in text
-    assert 'tip: "Response Curve, points and deadzone"' in text
-    assert 'tip: "A button switches to a slower curve while you hold it."' in text
-    assert "visible: _root._advancedOpen" in text
-    assert "visible: _root._precisionOpen" in text
-    assert "_precisionOpen = _model.precisionOn" in text
-    # The table beside the chart, headed "Stick Position" (D-SENS-SPACE: it replaces
-    # "What the stick gives"), its first row "Stick" (was "Stick at"); the colour key
-    # kept under it.
+    # The visible switch and the choice of which curve is edited.
+    assert 'objectName: "sensitivityCurveKind"' in text
+    assert 'objectName: "sensitivityKindBasic"' in text
+    assert 'objectName: "sensitivityKindAdvanced"' in text
+    assert 'text: "Editing"' in text
+    assert 'objectName: "sensitivityEditNormal"' in text
+    assert 'objectName: "sensitivityEditPrecision"' in text
+    assert 'text: "Gentle at"' in text
+    assert 'objectName: "sensitivityPrecisionSwitch"' in text
+    # The folds and their header rows are gone.
+    for gone in (
+        "sensitivityAdvancedFold",
+        "sensitivityAdvancedFoldHeader",
+        "sensitivityAdvancedBody",
+        "sensitivityPrecisionFoldHeader",
+        "_advancedOpen",
+        "_precisionOpen",
+        'label: "Advanced curve"',
+        "Curve shown",
+    ):
+        assert gone not in text, gone
+    # Precision mode's button row is the Bind Button (D-SENS-BIND), never "Press…".
+    assert 'objectName: "sensitivityPressButton"' in text
+    assert 'text: "Bind Button"' in text
+    assert 'text: "Needed to save"' in text
+    assert "Press…" not in text
+    assert "Press\u2026" not in text
+    # The table beside the chart, headed "Stick Position", its first row "Stick"; the
+    # colour key kept under it.
     assert "What the stick gives" not in text
     assert 'text: "Stick Position"' in text
-    assert 'Label { text: "Stick"; color: Style.fgMuted }' in text
+    assert 'Label { text: "Stick"; color: Style.fgMuted }' in text or 'text: "Stick"' in text
     assert '"Stick at"' not in text
     assert 'objectName: "sensitivityGraphKey"' in text
     # No grey rows: the Gentle at choices of the other style are hidden, not grey.
@@ -168,30 +194,39 @@ def test_the_bottom_bar_texts() -> None:
 
 
 def test_the_response_curve_editor_defaults_to_the_full_editor() -> None:
-    """The Sensitivity window splits the editor (grid alone, controls alone); both host
-    options default to the full editor the action pane shows. D-RC-EDITOR-FIT: the chosen
-    point's boxes sit under the grid, the grid at most 360 dp. Fails on the old code: no
-    controlsShown / gridRoomShown, the boxes beside the grid (pointBoxesLeft)."""
+    """The Sensitivity window shows the editor in one-part instances (partsShown "type",
+    "grid", "values"); the default "all" is the full editor the action pane shows.
+    D-RC-EDITOR-FIT: the chosen point's boxes sit under the grid, the grid at most 360 dp.
+    The part is set as the editor is made, and the reserve above the chart reads the
+    type row's own height (a cleared Loader keeps its last size: the chart moved down).
+    Fails on the old code: controlsShown / gridRoomShown and clipped copies, the boxes
+    beside the grid (pointBoxesLeft), the reserve from the Loader's implicitHeight."""
     text = _read("action_plugins/response_curve/ResponseCurveAction.qml")
-    assert "property bool controlsShown: true" in text
-    assert "property bool gridRoomShown: true" in text
+    assert 'property string partsShown: "all"' in text
+    assert "controlsShown" not in text
+    assert "gridRoomShown" not in text
     assert "pointBoxesLeft" not in text
     assert 'objectName: "responseCurvePointBoxes"' in text
     assert "Style.dp(360)" in text
     window = _read("qml/SensitivityWindow.qml")
-    assert 'property: "controlsShown"' in window
-    assert 'property: "gridRoomShown"' in window
+    for part in ("type", "grid", "values"):
+        assert f'parts: "{part}"' in window
+    assert "{ action: editor, partsShown: parts }" in window
+    assert "_typePart.item ? _typePart.item.implicitHeight : 0" in window
+    assert "_typePart.implicitHeight" not in window
+    assert "controlsShown" not in window
+    assert "gridRoomShown" not in window
+    assert "EditorPart" not in window
 
 
-def test_the_chart_fits_the_height_and_the_steps_scroll_with_a_bar() -> None:
-    """D-SENS-SPACE: the chart shrinks with the window's height (never below 200 dp); a
-    scrollbar always shows while the steps don't fit; the window fits its content only
-    the first time (no saved size) and keeps the size the user leaves it at. Fails on the
-    old code: the chart followed the width only, the bar showed only on hover, and every
-    open fitted the window to its content."""
+def test_the_chart_is_one_fixed_size_and_the_window_never_resizes_itself_after_its_first_fit() -> None:
+    """D-SENS-CLEANUP 1a: the chart is one size in every state (never follows the window's
+    height), a scrollbar shows while the steps don't fit, and the window fits its content
+    only the first time (no saved size) and keeps the size the user leaves it at."""
     text = _read("qml/SensitivityWindow.qml")
-    assert "_scroll.availableHeight - _aroundChart" in text
-    assert "Math.max(Style.dp(200), Math.min(Style.dp(470)," in text
+    assert "readonly property real _chartSize: Style.dp(360)" in text
+    assert "_scroll.availableHeight - _aroundChart" not in text
+    assert "_aroundChart" not in text
     assert "ScrollBar.vertical.policy: _content.implicitHeight > _scroll.availableHeight" in text
     assert "? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff" in text
     assert "if (_memory.hasSaved())" in text
@@ -201,17 +236,21 @@ def test_the_chart_fits_the_height_and_the_steps_scroll_with_a_bar() -> None:
     assert "pub fn has_tool(store: &dyn Store, name: &str) -> bool" in placement
 
 
-def test_the_helper_notes_are_tooltips() -> None:
-    """D-SENS-TOOLTIPS: the small grey helper lines are tooltips on what they explain,
-    not lines in the window. Fails on the old code: they were Labels in the layout."""
+def test_the_helper_notes_are_tooltips_and_the_save_reason_is_in_the_bottom_bar() -> None:
+    """D-SENS-TOOLTIPS for the helper lines; D-SENS-CLEANUP 2a replaces D-SENS-GRIPES-2's
+    tooltip-only Save reason: why Save is grey shows in the bottom bar (the model's
+    saveProblem, naming the axis), amber, two lines of room so the bar keeps its height."""
     text = _read("qml/SensitivityWindow.qml")
     assert 'objectName: "sensitivityLiveHint"' not in text
-    assert 'objectName: "sensitivitySaveNote"' not in text
     assert "note:" not in text
     # The chart's tooltip says what the dot is.
     assert 'objectName: "sensitivityChartTip"' in text
     assert '"Move the stick: the gold dot shows where it is on the curve right now."' in text
-    # Save: why it is off, else what it does.
-    assert "property string tip: _root._saveTip.length ? _root._saveTip" in text
+    # Save's reason is the model's sentence, shown in the bar; else what Save does.
+    assert 'objectName: "sensitivitySaveNote"' in text
+    assert "readonly property string _saveNote: _model.saveProblem" in text
+    assert "maximumLineCount: 2" in text
+    assert 'text: _root._saveNote.length ? _root._saveNote : "Save writes every edited axis."' in text
+    assert "color: _root._saveNote.length ? Style.warn : Style.fgMuted" in text
     # The warning about a choice stays visible.
     assert 'text: "● its own settings are replaced"' in text

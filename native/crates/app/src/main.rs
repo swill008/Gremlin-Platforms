@@ -361,6 +361,8 @@ fn run_test_mode(folder: &Path) -> std::result::Result<(), String> {
         &runtime::Options {
             user_folder: folder.to_path_buf(),
             folders: None,
+            // No version.json is read on this headless path (the shell is Qt-only).
+            version: "0.0.0".to_owned(),
         },
     )
     .map_err(|e| e.to_string())?;

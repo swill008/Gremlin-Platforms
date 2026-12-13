@@ -643,3 +643,157 @@ fn copy_to_an_axis_with_kept_edits_is_one_undo_step_there() {
     assert_eq!(h.rules.normal_curvature(), 0);
     assert!(!h.rules.can_undo());
 }
+
+fn three_axes() -> Vec<Value> {
+    vec![
+        serde_json::json!({"key": "parent:axis:1", "name": "X Axis", "has": true}),
+        serde_json::json!({"key": "parent:axis:2", "name": "Y Axis", "has": false}),
+        serde_json::json!({"key": "parent:axis:3", "name": "Z Axis", "has": false}),
+    ]
+}
+
+/// An axis left with Precision on and no button, as its kept edits.
+fn kept_without_button(h: &mut Harness) -> Parked {
+    read_fresh(h);
+    h.rules.set_normal_curvature(20);
+    h.rules.commit_step();
+    h.rules.set_precision_on(true);
+    h.rules.commit_step();
+    let kept = h.rules.park().expect("edited");
+    read_fresh(h);
+    kept
+}
+
+/// D-SENS-CLEANUP 2a (05 S155, S156): Save is off while ANY edited axis is unfinished, and
+/// the reason names that axis. Two axes edited: Y kept with Precision on and no button, X
+/// shown and fine. Fails on the old code: `save_problem_text` / `Parked::lacks_button` did
+/// not exist; the window only looked at the shown axis, so canSave was true and a Save wrote
+/// X, then stopped at Y (a partial save).
+#[test]
+fn save_is_off_for_a_kept_axis_with_precision_on_and_no_button() {
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    let mut kept = std::collections::BTreeMap::new();
+    kept.insert("parent:axis:2".to_owned(), kept_without_button(&mut h));
+    // X is shown, edited and finished.
+    h.rules.set_normal_curvature(40);
+    h.rules.commit_step();
+    assert_eq!(h.rules.problem(), "");
+    assert!(h.rules.can_save(), "the shown axis alone is fine");
+    let axes = three_axes();
+    let text = save_problem_text(&axes, "parent:axis:1", h.rules.problem(), &kept);
+    assert_eq!(text, "Y Axis: bind a precision button to save.");
+    // With nothing kept, nothing is wrong.
+    let none = std::collections::BTreeMap::new();
+    assert_eq!(
+        save_problem_text(&axes, "parent:axis:1", h.rules.problem(), &none),
+        ""
+    );
+}
+
+/// The Save gate (`save()` writes nothing when the text is not empty, before any axis is shown
+/// or written): the shown axis's own problem is named, comes first, and the kept axes follow
+/// in the axis list's order. Fails on the old code: the reason had no axis name ("Press\u{2026}
+/// to set the precision button.") and the kept axes were not looked at.
+#[test]
+fn the_reason_names_the_first_unfinished_axis_shown_one_first() {
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    let mut kept = std::collections::BTreeMap::new();
+    // Z is kept first, Y second: the list's order (Y before Z) decides, not the keeping order.
+    kept.insert("parent:axis:3".to_owned(), kept_without_button(&mut h));
+    kept.insert("parent:axis:2".to_owned(), kept_without_button(&mut h));
+    let axes = three_axes();
+    assert_eq!(
+        save_problem_text(&axes, "parent:axis:1", h.rules.problem(), &kept),
+        "Y Axis: bind a precision button to save."
+    );
+    // X shown with Precision on and no button too: the shown axis is named first.
+    h.rules.set_precision_on(true);
+    h.rules.commit_step();
+    assert_eq!(h.rules.problem(), NO_BUTTON);
+    assert_eq!(
+        save_problem_text(&axes, "parent:axis:1", h.rules.problem(), &kept),
+        "X Axis: bind a precision button to save."
+    );
+    // An axis the list does not hold is named by its key.
+    assert_eq!(
+        save_problem_text(&[], "parent:axis:1", h.rules.problem(), &kept),
+        "parent:axis:1: bind a precision button to save."
+    );
+    // The other reasons carry the name the same way.
+    assert_eq!(
+        axis_problem("X Axis", PANE_OPEN),
+        "X Axis: close its action editor first."
+    );
+    assert_eq!(axis_problem("X Axis", NO_AXIS), "X Axis: not found.");
+}
+
+/// A Run going is about the profile, not an axis: its text has no axis name, kept axes or not.
+/// Fails on the old code: `save_problem_text` did not exist (and the old reason for a kept
+/// axis was never reached).
+#[test]
+fn running_has_no_axis_name() {
+    let mut h = Harness::new();
+    h.rules.finish_read();
+    h.rules.clear_history();
+    let mut kept = std::collections::BTreeMap::new();
+    kept.insert("parent:axis:2".to_owned(), kept_without_button(&mut h));
+    let _ = h.rules.refresh(true, None);
+    assert_eq!(h.rules.problem(), RUNNING);
+    let axes = three_axes();
+    assert_eq!(
+        save_problem_text(&axes, "parent:axis:1", h.rules.problem(), &kept),
+        "Profile running: stop it to edit"
+    );
+    assert_eq!(axis_problem("X Axis", RUNNING), RUNNING);
+}
+
+/// D-SENS-CLEANUP 2a: before Save writes anything, every axis it would write is asked for its
+/// axis row and an open action editor with changes; the first with a problem is named. Fails
+/// on the old code: `kept_write_problem` did not exist, and `save()` found a kept axis's open
+/// editor only after it had written the axes before it (a partial save).
+#[test]
+fn a_kept_axis_with_its_editor_open_or_its_row_gone_stops_save_by_name() {
+    let axes = three_axes();
+    let keys: Vec<String> = ["parent:axis:1", "parent:axis:2", "parent:axis:3"]
+        .iter()
+        .map(|k| (*k).to_owned())
+        .collect();
+    let mut asked = Vec::new();
+    // Y's action editor is open with changes.
+    let got = kept_write_problem(&axes, &keys, &mut |_| true, &mut |k| {
+        asked.push(k.to_owned());
+        k == "parent:axis:2"
+    });
+    assert_eq!(got, "Y Axis: close its action editor first.");
+    assert_eq!(
+        asked,
+        vec!["parent:axis:1", "parent:axis:2"],
+        "stops at the first"
+    );
+    // Z's row is gone.
+    let got = kept_write_problem(&axes, &keys, &mut |k| k != "parent:axis:3", &mut |_| false);
+    assert_eq!(got, "Z Axis: not found.");
+    // Nothing wrong.
+    assert_eq!(
+        kept_write_problem(&axes, &keys, &mut |_| true, &mut |_| false),
+        ""
+    );
+}
+
+/// The bottom bar keeps why Save wrote nothing: the live reason wins, else the refused one.
+/// Fails on the old code: `shown_save_problem` did not exist (the bar went blank when Save
+/// stopped on a kept axis's open editor).
+#[test]
+fn the_bar_keeps_the_reason_save_stopped_on() {
+    let refused = "Y Axis: close its action editor first.";
+    assert_eq!(shown_save_problem(String::new(), refused), refused);
+    assert_eq!(shown_save_problem(String::new(), ""), "");
+    assert_eq!(
+        shown_save_problem("Profile running: stop it to edit".to_owned(), refused),
+        "Profile running: stop it to edit"
+    );
+}

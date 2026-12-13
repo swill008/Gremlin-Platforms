@@ -38,12 +38,17 @@ Item {
     // False keeps the grid square's room but draws nothing there (no grid,
     // curve, points or live dot, no mouse): the host draws its own chart.
     property bool showGrid: true
-    // The Sensitivity window splits the editor in two over one model (the
-    // chosen point is the model's): the grid alone on its chart
-    // (controlsShown false), and the curve-type row, the X / Y boxes and the
-    // Deadzone rows alone in its Advanced curve fold (gridRoomShown false).
-    property bool controlsShown: true
-    property bool gridRoomShown: true
+    // Which parts of the editor show. The Sensitivity window splits it over
+    // one model (the chosen point is the model's), one instance per part:
+    // "type" the curve-type row alone, "grid" the grid alone on its chart,
+    // "values" the Chosen Point and Deadzone rows alone; "all" is the whole
+    // action editor.
+    property string partsShown: "all"
+    readonly property bool _typeShown: partsShown === "all" || partsShown === "type"
+    readonly property bool _gridShown: partsShown === "all" || partsShown === "grid"
+    readonly property bool _valuesShown: partsShown === "all" || partsShown === "values"
+    // False hides the live dot (the Sensitivity window draws its own two).
+    property bool liveDotShown: true
     // The grid square in the editor's own coordinates.
     readonly property rect gridRect: Qt.rect(
         _content.x + _visRow.x + _vis.x + _vis.border,
@@ -453,7 +458,7 @@ Item {
         // Various controls to configure curve editing
         RowLayout {
             objectName: "responseCurveTypeRow"
-            visible: _root.controlsShown
+            visible: _root._typeShown
             Layout.fillWidth: true
 
             ComboBox {
@@ -494,7 +499,7 @@ Item {
         // Response curve widget
         RowLayout {
             id: _visRow
-            visible: _root.gridRoomShown
+            visible: _root._gridShown
             Layout.preferredWidth: _vis.size + Style.dp(25)
 
             Item {
@@ -655,7 +660,7 @@ Item {
                 // is in use, a hollow grey ring when it is not.
                 Rectangle {
                     objectName: "responseCurveLiveDot"
-                    visible: _root.showGrid && !isNaN(_root._liveValue)
+                    visible: _root.showGrid && _root.liveDotShown && !isNaN(_root._liveValue)
                         && !isNaN(_root._liveOutput)
                     z: 1
                     // Hover hint (contract Round 5).
@@ -716,20 +721,20 @@ Item {
         // beside it they ran off a narrow pane), then Deadzone.
         Loader {
             objectName: "responseCurvePointBoxes"
-            active: _root.controlsShown
+            active: _root._valuesShown
             visible: active
             sourceComponent: _pointBoxesComp
         }
 
         Label {
             objectName: "responseCurveDeadzoneLabel"
-            visible: _root.controlsShown
+            visible: _root._valuesShown
             text: "Deadzone"
         }
 
         // One row per half: [box] slider [box].
         GridLayout {
-            visible: _root.controlsShown
+            visible: _root._valuesShown
             columns: 2
             columnSpacing: Style.dp(10)
 

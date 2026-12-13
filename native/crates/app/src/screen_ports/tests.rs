@@ -208,6 +208,7 @@ fn runtime_in(
         &Options {
             user_folder: dir.to_path_buf(),
             folders: None,
+            version: "test".to_owned(),
         },
     )
     .unwrap();

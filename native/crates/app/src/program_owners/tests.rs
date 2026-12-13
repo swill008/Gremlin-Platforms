@@ -114,6 +114,7 @@ fn world(tag: &str, before: impl FnOnce(&Path)) -> World {
         &Options {
             user_folder: dir.clone(),
             folders: None,
+            version: "test".to_owned(),
         },
     )
     .unwrap();

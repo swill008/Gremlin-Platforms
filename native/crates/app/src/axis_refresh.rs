@@ -101,7 +101,7 @@ mod tests {
             }
         }
         let engine = Engine::new(&dir).unwrap();
-        let api = control_api(&engine);
+        let api = control_api(&engine, "test");
         let path = dir.join("profile.xml");
         fs::write(&path, profile).unwrap();
         call(

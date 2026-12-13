@@ -96,6 +96,7 @@ fn world(tag: &str) -> World {
         &Options {
             user_folder: dir.clone(),
             folders: None,
+            version: "test".to_owned(),
         },
     )
     .unwrap();

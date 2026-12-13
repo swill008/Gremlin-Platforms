@@ -214,6 +214,7 @@ impl AppProgram {
         let options = runtime::Options {
             user_folder: self.user_folder.clone(),
             folders: self.folders.clone(),
+            version: self.version.clone(),
         };
         match self.mode {
             Mode::Test => {
