@@ -59,6 +59,7 @@ const QT_FILES: &[&str] = &[
     "src/osc_setup_link_model.rs",
     // MAIN-HOSTS (J3): the `signal` context property
     "src/signal_object.rs",
+    "src/output_devices_model.rs", // MH-OUTDEV
     // J2-W4A (Reset Devices)
     "src/reset_devices_model.rs",
     // J2-W4A (Drivers)

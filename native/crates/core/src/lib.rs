@@ -60,6 +60,7 @@ pub mod osc_device_model;
 pub mod osc_files; // J1-E: OSC file owner (RUST-OSC-FILE-WRITERS)
 pub mod osc_rows;
 pub mod output;
+pub mod output_devices; // MH-OUTDEV: gremlin/ui/output_modules.py (the Map to vJoy selector's rules)
 pub mod owners; // J0: the file owner traits (one writer per file)
 pub mod pairing; // J1-D1: what drives what, the bindings-changed notice
 pub mod profile_model;

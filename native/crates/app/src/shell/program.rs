@@ -232,6 +232,10 @@ impl AppProgram {
             &self.exe,
             &self.root,
         );
+        // MH-OUTDEV: the vJoy selector's port over the engine's output module.
+        if let Some(engine) = runtime.engine() {
+            crate::output_devices::install(engine);
+        }
         let window = crate::main_window::build(crate::main_window::Inputs {
             config,
             folders,
