@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 54 entries: 29 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 55 entries: 30 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -18,6 +18,16 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 Not every hunk applies without a hand edit: line numbers drift, and files that the port split (the condition editor) or rewrote (`gremlin/history.py`) are described in the entry.
 
+
+## PY-XBOX-TARGET-DEFAULT-DEAD: Map to Xbox's per-input-type default target is never used when a profile is read
+
+- **Status:** logged only, found by XBOX-DEFAULT (fu21-xboxdefault, 2026-12-12); not fixed (decision 13); no effect a user can see
+- **Affects:** main Python repo (`action_plugins/map_to_xbox/__init__.py` `MapToXboxData._from_xml` picks `_default_target(self.behavior_type)` for a missing, empty or unknown `xbox-target`; `gremlin/profile.py` `Library._parse_xml_action` builds the action as a button action first and `Library.bind_behavior` gives it the binding's type afterwards, through `load_behavior_type`, which does not pick a target again)
+- **Symptom / how to trigger:** a saved Map to Xbox action on an axis or hat binding whose `xbox-target` is missing, empty or unknown reads as A, not as Left Stick X (axis) or DPad (hat), the defaults `_default_target` has for those types. Python's own editor always writes the target, so only a hand-edited file shows it.
+- **Cause:** same order of events as PY-LOADED-ACTION-TYPE: `_from_xml` runs before the binding's type is known.
+- **Fix:** not needed for the port: the Rust walk (`usages::actions::xbox_target_of`) gives A for every binding type, as Python's loaded action does. Whoever fixes it in Python later must change the Rust owner and its golden (`usages_xbox_default.xml`) with it.
+- **Test:** `rs:core::usages::tests::rows_and_finds_match_python` (fixture `usages_xbox_default.xml`, 4 binding types x 5 targets) and `xbox_target_defaults_to_a_and_normalises_a_good_one`.
+- **Spec:** 14 S10 (VIEWERAPP-XBOX-LABEL, closed; D-RUST-XBOX-TARGET-DEFAULT)
 
 ## PYBUG-SSM-STOP-WHILE-STARTING: quitting while the elevated Device Helper is starting leaves a helper running
 

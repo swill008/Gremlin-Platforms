@@ -58513,6 +58513,4784 @@
    ]
   },
   {
+   "profile": "native/crates/core/src/usages/testdata/usages_xbox_default.xml",
+   "scenario": "partly",
+   "refs": [
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 1,
+      "input_label": "X Axis",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 1,
+      "input_label": "X Axis",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      2,
+      1
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 1,
+      "input_label": "X Axis",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 1,
+      "input_label": "X Axis",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 2,
+      "input_label": "Y Axis",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 2,
+      "input_label": "Y Axis",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      2,
+      2
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 2,
+      "input_label": "Y Axis",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 2,
+      "input_label": "Y Axis",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 3,
+      "input_label": "Z Axis",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 3,
+      "input_label": "Z Axis",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      2,
+      3
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 3,
+      "input_label": "Z Axis",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 3,
+      "input_label": "Z Axis",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "left_stick_x"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 4,
+      "input_label": "X Rotation",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 4,
+      "input_label": "X Rotation",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      2,
+      4
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 4,
+      "input_label": "X Rotation",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 4,
+      "input_label": "X Rotation",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "dpad_up"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 5,
+      "input_label": "Y Rotation",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 5,
+      "input_label": "Y Rotation",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      2,
+      5
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 5,
+      "input_label": "Y Rotation",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 2,
+      "input_id": 5,
+      "input_label": "Y Rotation",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 6,
+      "input_label": "Hat 6",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 6,
+      "input_label": "Hat 6",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      4,
+      6
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 6,
+      "input_label": "Hat 6",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 6,
+      "input_label": "Hat 6",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 7,
+      "input_label": "Hat 7",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 7,
+      "input_label": "Hat 7",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      4,
+      7
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 7,
+      "input_label": "Hat 7",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 7,
+      "input_label": "Hat 7",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 8,
+      "input_label": "Hat 8",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 8,
+      "input_label": "Hat 8",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      4,
+      8
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 8,
+      "input_label": "Hat 8",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 8,
+      "input_label": "Hat 8",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "left_stick_x"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 9,
+      "input_label": "Hat 9",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 9,
+      "input_label": "Hat 9",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      4,
+      9
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 9,
+      "input_label": "Hat 9",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 9,
+      "input_label": "Hat 9",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "dpad_up"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 10,
+      "input_label": "Hat 10",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 10,
+      "input_label": "Hat 10",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      4,
+      10
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 10,
+      "input_label": "Hat 10",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 4,
+      "input_id": 10,
+      "input_label": "Hat 10",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 11,
+      "input_label": "Button 11",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 11,
+      "input_label": "Button 11",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      11
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 11,
+      "input_label": "Button 11",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 11,
+      "input_label": "Button 11",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 12,
+      "input_label": "Button 12",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 12,
+      "input_label": "Button 12",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      12
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 12,
+      "input_label": "Button 12",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 12,
+      "input_label": "Button 12",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 13,
+      "input_label": "Button 13",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 13,
+      "input_label": "Button 13",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      13
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 13,
+      "input_label": "Button 13",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 13,
+      "input_label": "Button 13",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "left_stick_x"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 14,
+      "input_label": "Button 14",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 14,
+      "input_label": "Button 14",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      14
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 14,
+      "input_label": "Button 14",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 14,
+      "input_label": "Button 14",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "dpad_up"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 15,
+      "input_label": "Button 15",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 15,
+      "input_label": "Button 15",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      15
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 15,
+      "input_label": "Button 15",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 15,
+      "input_label": "Button 15",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 16,
+      "input_label": "Button 16",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 16,
+      "input_label": "Button 16",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      16
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 16,
+      "input_label": "Button 16",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 16,
+      "input_label": "Button 16",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 17,
+      "input_label": "Button 17",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 17,
+      "input_label": "Button 17",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      17
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 17,
+      "input_label": "Button 17",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 17,
+      "input_label": "Button 17",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "a"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 18,
+      "input_label": "Button 18",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 18,
+      "input_label": "Button 18",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      18
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 18,
+      "input_label": "Button 18",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 18,
+      "input_label": "Button 18",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · A",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "left_stick_x"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 19,
+      "input_label": "Button 19",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 19,
+      "input_label": "Button 19",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      19
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 19,
+      "input_label": "Button 19",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 19,
+      "input_label": "Button 19",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "xbox",
+      1,
+      "dpad_up"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 20,
+      "input_label": "Button 20",
+      "binding_index": 0,
+      "role": "sends-output",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "action",
+      "map-to-xbox"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 20,
+      "input_label": "Button 20",
+      "binding_index": 0,
+      "role": "uses-action",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [
+       "Map to Xbox"
+      ],
+      "not_found": false,
+      "why": "",
+      "action_tag": "map-to-xbox",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "input",
+      "11111111111141118111111111111111",
+      3,
+      20
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 20,
+      "input_label": "Button 20",
+      "binding_index": 0,
+      "role": "reads-input",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    },
+    {
+     "target": [
+      "mode",
+      "Default"
+     ],
+     "usage": {
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "device_name": "11111111-1111-4111-8111-111111111111",
+      "mode": "Default",
+      "input_type": 3,
+      "input_id": 20,
+      "input_label": "Button 20",
+      "binding_index": 0,
+      "role": "runs-in-mode",
+      "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+      "path": [],
+      "not_found": false,
+      "why": "",
+      "action_tag": "",
+      "own": true,
+      "texts": []
+     }
+    }
+   ],
+   "finds": [
+    {
+     "query": {
+      "kind": "output",
+      "output": "xbox",
+      "output_id": 1
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "output",
+      "output": "xbox",
+      "output_id": 1,
+      "input_id": "a"
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "action",
+      "action_tag": "map-to-xbox"
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "uses-action",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111"
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 2
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 2,
+      "input_id": 1
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "mode",
+      "mode": "Default"
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 1,
+       "input_label": "X Axis",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "runs-in-mode",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 2,
+      "input_id": 2
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 2,
+       "input_label": "Y Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 2,
+      "input_id": 3
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 3,
+       "input_label": "Z Axis",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "output",
+      "output": "xbox",
+      "output_id": 1,
+      "input_id": "left_stick_x"
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 2,
+      "input_id": 4
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 4,
+       "input_label": "X Rotation",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "output",
+      "output": "xbox",
+      "output_id": 1,
+      "input_id": "dpad_up"
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "sends-output",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [
+        "Map to Xbox"
+       ],
+       "not_found": false,
+       "why": "",
+       "action_tag": "map-to-xbox",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 2,
+      "input_id": 5
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 2,
+       "input_id": 5,
+       "input_label": "Y Rotation",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 4
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 4,
+      "input_id": 6
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 6,
+       "input_label": "Hat 6",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 4,
+      "input_id": 7
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 7,
+       "input_label": "Hat 7",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 4,
+      "input_id": 8
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 8,
+       "input_label": "Hat 8",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 4,
+      "input_id": 9
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 9,
+       "input_label": "Hat 9",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 4,
+      "input_id": 10
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 4,
+       "input_id": 10,
+       "input_label": "Hat 10",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      },
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 11
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 11,
+       "input_label": "Button 11",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 12
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 12,
+       "input_label": "Button 12",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 13
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 13,
+       "input_label": "Button 13",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 14
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 14,
+       "input_label": "Button 14",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 15
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 15,
+       "input_label": "Button 15",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 16
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 16,
+       "input_label": "Button 16",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 17
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 17,
+       "input_label": "Button 17",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 18
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 18,
+       "input_label": "Button 18",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · A",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 19
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 19,
+       "input_label": "Button 19",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · Left Stick X",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    },
+    {
+     "query": {
+      "kind": "input",
+      "device_guid": "11111111-1111-4111-8111-111111111111",
+      "input_type": 3,
+      "input_id": 20
+     },
+     "usages": [
+      {
+       "device_guid": "11111111-1111-4111-8111-111111111111",
+       "device_name": "11111111-1111-4111-8111-111111111111",
+       "mode": "Default",
+       "input_type": 3,
+       "input_id": 20,
+       "input_label": "Button 20",
+       "binding_index": 0,
+       "role": "reads-input",
+       "text": "Map to Xbox: Xbox 360 Controller · DPad Up",
+       "path": [],
+       "not_found": false,
+       "why": "",
+       "action_tag": "",
+       "own": true,
+       "texts": []
+      }
+     ]
+    }
+   ]
+  },
+  {
    "profile": "test/unit/xml/profile_realistic.xml",
    "scenario": "partly",
    "refs": [
