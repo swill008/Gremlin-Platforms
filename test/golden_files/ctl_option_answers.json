@@ -97,6 +97,206 @@
     }
   ],
   "switch_refused": "Only the user can change this setting, in Options › General.",
+  "devices": [
+    {
+      "plugged": [],
+      "known": [],
+      "answer": {
+        "ok": []
+      }
+    },
+    {
+      "plugged": [
+        {
+          "name": "Stick A",
+          "guid": "{6D30B8B5-1111-2222-3333-444455556666}",
+          "virtual": false,
+          "vjoy_id": null,
+          "axes": 6,
+          "buttons": 32,
+          "hats": 1
+        },
+        {
+          "name": "Stick B",
+          "guid": "11111111-2222-3333-4444-555555555555",
+          "virtual": false,
+          "vjoy_id": null,
+          "axes": 2,
+          "buttons": 8,
+          "hats": 0
+        },
+        {
+          "name": "vJoy Device",
+          "guid": "{AAAA0000-1111-2222-3333-444455556666}",
+          "virtual": true,
+          "vjoy_id": 1,
+          "axes": 8,
+          "buttons": 128,
+          "hats": 4
+        }
+      ],
+      "known": [
+        {
+          "name": "Stick A",
+          "guid": "{6D30B8B5-1111-2222-3333-444455556666}",
+          "connected": false
+        },
+        {
+          "name": "Stick B again",
+          "guid": "{11111111-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Plugged",
+          "guid": "{22222222-2222-3333-4444-555555555555}",
+          "connected": true
+        },
+        {
+          "name": "Old Stick",
+          "guid": "{33333333-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Old Stick Twin",
+          "guid": "33333333222233334444555555555555",
+          "connected": false
+        },
+        {
+          "name": "Pedals",
+          "guid": "{44444444-2222-3333-4444-555555555555}",
+          "connected": false,
+          "label": "Rudder pedals"
+        },
+        {
+          "name": "No Id",
+          "guid": "",
+          "connected": false
+        },
+        {
+          "name": "Keyboard",
+          "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+          "connected": false
+        },
+        {
+          "name": "vJoy Device 1",
+          "guid": "{55555555-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Gremlin vJoy",
+          "guid": "{AAAA0000-1111-2222-3333-444455556666}",
+          "connected": false
+        },
+        {
+          "name": "Odd",
+          "guid": "not-a-guid",
+          "connected": false
+        },
+        {
+          "name": "",
+          "guid": "{66666666-2222-3333-4444-555555555555}",
+          "connected": false
+        },
+        {
+          "name": "Urn",
+          "guid": "urn:uuid:77777777-2222-3333-4444-555555555555",
+          "connected": false
+        }
+      ],
+      "answer": {
+        "ok": [
+          {
+            "name": "Stick A",
+            "label": "Stick A",
+            "guid": "6d30b8b5-1111-2222-3333-444455556666",
+            "virtual": false,
+            "vjoy_id": null,
+            "axes": 6,
+            "buttons": 32,
+            "hats": 1,
+            "plugged_in": true
+          },
+          {
+            "name": "Stick B",
+            "label": "Stick B",
+            "guid": "11111111-2222-3333-4444-555555555555",
+            "virtual": false,
+            "vjoy_id": null,
+            "axes": 2,
+            "buttons": 8,
+            "hats": 0,
+            "plugged_in": true
+          },
+          {
+            "name": "vJoy Device",
+            "label": "vJoy Device",
+            "guid": "aaaa0000-1111-2222-3333-444455556666",
+            "virtual": true,
+            "vjoy_id": 1,
+            "axes": 8,
+            "buttons": 128,
+            "hats": 4,
+            "plugged_in": true
+          },
+          {
+            "name": "Old Stick",
+            "label": "Old Stick",
+            "guid": "33333333-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "Pedals",
+            "label": "Rudder pedals",
+            "guid": "44444444-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "Odd",
+            "label": "Odd",
+            "guid": "not-a-guid",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "",
+            "label": "",
+            "guid": "66666666-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          },
+          {
+            "name": "Urn",
+            "label": "Urn",
+            "guid": "77777777-2222-3333-4444-555555555555",
+            "virtual": null,
+            "vjoy_id": null,
+            "axes": null,
+            "buttons": null,
+            "hats": null,
+            "plugged_in": false
+          }
+        ]
+      }
+    }
+  ],
   "cases": [
     {
       "call": "options.list",

@@ -159,6 +159,14 @@ pub trait OptionsBackend: Send + Sync {
     fn search_text(&self, text: &str) -> String;
     /// Changes a setting; `None` when Python refused (not a stored setting).
     fn set_entry(&self, key: &Key, value: Value) -> Option<bool>;
+    /// `settings_layout.change_setting` as the control API calls it: the owner's error is
+    /// returned, not logged and swallowed as `set_entry` does. `Ok(false)`: not changed
+    /// (a live writer refused).
+    fn change_entry(
+        &self,
+        key: &Key,
+        value: Value,
+    ) -> Result<bool, gremlin_core::error::GremlinError>;
     /// `key` has a rule (`ENABLED_WHEN`) that names `changed` as the setting it depends on.
     fn depends_on(&self, key: &Key, changed: &Key) -> bool;
     /// The Add Action menu's actions in order, with whether each is offered.
@@ -572,6 +580,13 @@ mod tests {
         }
         fn set_entry(&self, _key: &Key, _value: Value) -> Option<bool> {
             Some(true)
+        }
+        fn change_entry(
+            &self,
+            _key: &Key,
+            _value: Value,
+        ) -> Result<bool, gremlin_core::error::GremlinError> {
+            Ok(true)
         }
         fn depends_on(&self, _key: &Key, _changed: &Key) -> bool {
             false

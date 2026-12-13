@@ -150,6 +150,8 @@ pub(crate) struct AppProgram {
     restart_on_exit: Arc<std::sync::atomic::AtomicBool>,
     /// The main window's address once `Main.qml` is up (Python's `app.main_window`).
     main_window_address: Arc<std::sync::atomic::AtomicUsize>,
+    /// The module store (the control API's `devices` call reads it), set by `install_screens`.
+    library_store: std::sync::OnceLock<Arc<crate::library_store::LibraryStore>>,
 }
 
 impl AppProgram {
@@ -183,6 +185,7 @@ impl AppProgram {
             main_window: None,
             restart_on_exit: Arc::default(),
             main_window_address: Arc::default(),
+            library_store: std::sync::OnceLock::new(),
         }
     }
 
@@ -558,6 +561,7 @@ impl AppProgram {
                 }
             }
             if let Some(library) = library {
+                let _ = self.library_store.set(Arc::clone(&library.store));
                 crate::program_screens::install_device_map_pairing(runtime, profile, &library);
                 if !crate::program_screens::install_library_model(
                     engine_address,
@@ -952,17 +956,19 @@ impl Program for AppProgram {
             // CTL-WIN: the Backend's address for `window.open`.
             let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
             window_calls::register(api, &self.program_title(), self.test_mode(), backend);
-            super::ctl_calls::start(
-                api,
-                super::ctl_calls::Parts::new(
-                    Arc::clone(&config) as _,
-                    self.history.clone(),
-                    self.folders.as_ref().map(|f| f.logs_dir()),
-                    self.main_window.as_ref().map_or(0, |w| w.installed.backend),
-                    self.test_mode(),
-                ),
-            ); // CTL-CALLS
-               // `state` and `profile.load` answer from the main window's one profile (13 S20).
+            let mut parts = super::ctl_calls::Parts::new(
+                Arc::clone(&config) as _,
+                self.history.clone(),
+                self.folders.as_ref().map(|f| f.logs_dir()),
+                self.main_window.as_ref().map_or(0, |w| w.installed.backend),
+                self.test_mode(),
+            );
+            // The `devices` call reads the module store's lists.
+            if let Some(store) = self.library_store.get() {
+                parts = parts.with_devices(Arc::clone(store) as _);
+            }
+            super::ctl_calls::start(api, parts); // CTL-CALLS
+                                                 // `state` and `profile.load` answer from the main window's one profile (13 S20).
             if let Some(engine) = runtime.engine() {
                 super::profile_calls::register(api, Arc::clone(engine), backend);
             }

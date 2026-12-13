@@ -2399,3 +2399,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | J3-OWN item 2a: merge fu21-listentray (3 conflicts in main.rs/test_mode/build.rs by hand; one flaky profile_host crash_copy test failed once under load, passed alone) | lead-side merge | no data | 20 min | 21:53-22:15 |
 | 2026-12-12 | J3-OWN item 2b: listener + tray installed (listener_host::install, tray_wiring, follow_activity, save_window_at; test.read_tray real; TMP-450/401 closed; smoked in test mode) | lead-side wiring | no data | 25 min | 21:57-22:25 |
 | 2026-12-12 | J3-OWN item 2c: merge fu21-ssmlist (test file taken from theirs; build.rs duplicate Screen 25 cpp entries removed) | lead-side merge | no data | 14 min | 22:13-22:30 |
+| 2026-12-12 | J3-OWN item 2d: merge fu21-ctldev, wire TMP-500 (Parts::with_devices; smoked: devices lists 3) | lead-side merge+wire | no data | 15 min | 22:31-22:46 |

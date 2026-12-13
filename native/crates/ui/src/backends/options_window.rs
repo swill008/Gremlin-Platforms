@@ -487,24 +487,23 @@ impl OptionsBackend for RustOptionsWindowBackend {
     }
 
     fn set_entry(&self, key: &Key, value: Value) -> Option<bool> {
-        if !self.exists(key) {
-            log_failed(
-                "set_entry",
-                "GremlinError",
-                &format!(
-                    "Cannot set data for non-config entry {}.{}.{}",
-                    key.0, key.1, key.2
-                ),
-            );
-            return None;
-        }
-        match self.change(key, &value) {
+        match self.change_entry(key, value) {
             Ok(changed) => Some(changed),
             Err(error) => {
                 log_raised("set_entry", &error);
                 None
             }
         }
+    }
+
+    fn change_entry(&self, key: &Key, value: Value) -> Result<bool, GremlinError> {
+        if !self.exists(key) {
+            return Err(GremlinError::Gremlin(format!(
+                "Cannot set data for non-config entry {}.{}.{}",
+                key.0, key.1, key.2
+            )));
+        }
+        self.change(key, &value)
     }
 
     fn depends_on(&self, key: &Key, changed: &Key) -> bool {
