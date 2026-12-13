@@ -61,6 +61,9 @@ pub(crate) struct ProgramModulesWorld {
     seams: Seams,
     /// The program bus connections of the live presses (`modules_feed::follow`).
     feed: Mutex<Vec<Guard>>,
+    /// What the store slots (Import from, Delete Device, Start Fresh) run over; none when the
+    /// start could not install the Device Library.
+    store: Option<store_calls::StoreParts>,
 }
 
 impl ProgramModulesWorld {
@@ -89,7 +92,15 @@ impl ProgramModulesWorld {
             user_folder,
             seams,
             feed: Mutex::default(),
+            store: None,
         }
+    }
+
+    /// The module store, the Device Library's automatic copy and History the store slots run
+    /// over.
+    pub(crate) fn with_store(mut self, parts: store_calls::StoreParts) -> Self {
+        self.store = Some(parts);
+        self
     }
 
     /// Keeps the live-press connections for as long as the program.
@@ -443,15 +454,14 @@ impl ModulesWorld for ProgramModulesWorld {
 
     /// The store's import and undo half (`module_file_names`, `import_module_file`,
     /// `import_can_undo`, `drop_import_undo`, `undo_last_import`, `delete_preview`,
-    /// `delete_device`, `start_fresh`, `delete_module_file`): core has no import or undo of a
-    /// module file or `move_aside` yet (J2W9A-IMPORT-STORE), and Delete needs the automatic
-    /// copy (TMP-312), so each answers `null` (as an unknown slot).
-    // TEMP (TMP-319): removed at J3 (J2W9A-IMPORT-STORE: the module store's import and undo
-    // half, then the Delete Device env over TMP-312's automatic copy)
-    fn store_call(&self, _name: &str, _args: &[&str]) -> Value {
-        Value::Null
+    /// `delete_device`, `start_fresh`, `delete_module_file`): `core::module_import` and the
+    /// deletes over the program's owners (`store_calls`).
+    fn store_call(&self, name: &str, args: &[&str]) -> Value {
+        self.home_store_call(name, args)
     }
 }
+
+pub(crate) mod store_calls;
 
 #[cfg(test)]
 mod tests;

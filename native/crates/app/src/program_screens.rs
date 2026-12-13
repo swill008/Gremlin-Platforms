@@ -226,6 +226,7 @@ pub(crate) fn install_modules(
     hardware: Arc<gremlin_ui::backends::hardware_host::RustHardwareHost>,
     clock: &Arc<dyn Clock>,
     user_folder: &Path,
+    library: Option<&ProgramLibrary>,
 ) -> bool {
     use gremlin_ui::backends::modules::{self, ModulesSink, RustModulesBackend};
     let (Some(engine), Some(devices), Some(store), Some(activity)) = (
@@ -260,6 +261,18 @@ pub(crate) fn install_modules(
             typing: Arc::new(gremlin_ui::module_model::typing_in_a_text_box),
         },
     );
+    // Import from, Undo import, Delete Device, Delete File and Start Fresh (GAP-IMPORT): the
+    // module store, the Device Library's automatic copy and History.
+    let world = match (library, runtime.history()) {
+        (Some(library), Some(history)) => world.with_store(
+            crate::modules_world::store_calls::StoreParts::new(
+                Arc::clone(&library.store),
+                Arc::clone(&library.host),
+                Arc::clone(&history.history),
+            ),
+        ),
+        _ => world,
+    };
     // Live presses (03 S41): Home from the module feed, Configure Module's list from the
     // program bus's raw streams, each queued to the models' thread (`_ModulesFeed`).
     let deliver: crate::modules_feed::Deliver = Arc::new(|class, kind, a, b, n| {

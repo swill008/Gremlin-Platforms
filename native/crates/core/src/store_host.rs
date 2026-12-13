@@ -277,6 +277,13 @@ impl StoreHost {
         module_folders::sync_dir_name(&self.store, &self.folder, &self.env.devices(), name, guid);
     }
 
+    /// `store.move_aside_path(path)`: Start Fresh's move of a damaged module file to
+    /// `<name>.bad-<stamp>`, kept by History; one writer at a time.
+    pub fn move_aside_path(&self, path: &Path, stamp: &str) -> std::io::Result<PathBuf> {
+        let _one_at_a_time = self.edits.enter();
+        self.store.move_aside_path(path, stamp)
+    }
+
     /// `store.write_file(path, data)`: any file, atomically; History keeps a module file.
     pub fn write_file(
         &self,

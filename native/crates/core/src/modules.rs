@@ -776,7 +776,7 @@ impl DeviceContext {
 
     /// `registry._guid_for_name`: the id of the connected device with this name ("" when
     /// none); a vJoy is also found by "vJoy <n>", the name its module file has.
-    fn guid_for_name(&self, name: &str) -> String {
+    pub fn guid_for_name(&self, name: &str) -> String {
         let wanted = name.trim().to_lowercase();
         if wanted.is_empty() {
             return String::new();
