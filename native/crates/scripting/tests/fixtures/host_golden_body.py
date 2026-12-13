@@ -1,0 +1,99 @@
+# -*- coding: utf-8; -*-
+
+# SPDX-License-Identifier: GPL-3.0-only
+
+# The body of the golden check (host_golden.rs puts `GOLDEN = <json text>` before it): the
+# same questions test/golden_files/make_script_host_parts.py asks Python, asked of the host.
+# Only plain objects are built; nothing is sent and no device is touched.
+
+import json
+
+from gremlin import macro, user_script
+from gremlin.types import AxisMode, InputType, MouseButton
+
+GOLDEN = json.loads(GOLDEN_TEXT)  # noqa: F821 - put there by the test
+
+
+def failure(call):
+    try:
+        call()
+    except Exception as error:
+        return [type(error).__name__, str(error)]
+    return ["", ""]
+
+
+def enum_answers(enum, texts, error_calls):
+    return {
+        "values": {m.name: m.value for m in enum},
+        "to_string": {m.name: enum.to_string(m) for m in enum},
+        "to_enum": {text: enum.to_enum(text).name for text in texts},
+        "errors": {key: failure(call) for key, call in error_calls.items()},
+    }
+
+
+mouse = enum_answers(
+    MouseButton,
+    ("Left", "Right", "Middle", "Forward", "Back", "Wheel Up", "Wheel Down"),
+    {
+        "to_string('Left')": lambda: MouseButton.to_string("Left"),
+        "to_enum('Nope')": lambda: MouseButton.to_enum("Nope"),
+        "to_enum('WheelUp')": lambda: MouseButton.to_enum("WheelUp"),
+    },
+)
+axis = enum_answers(
+    AxisMode,
+    ("absolute", "Relative", "ABSOLUTE"),
+    {
+        "to_string(1)": lambda: AxisMode.to_string(1),
+        "to_enum('sideways')": lambda: AxisMode.to_enum("sideways"),
+    },
+)
+computed = {
+    "mouse_button": mouse,
+    "axis_mode": axis,
+    "mouse_action": {
+        "text": failure(lambda: macro.MouseButtonAction("Left", True)),
+        "none": failure(lambda: macro.MouseButtonAction(None, True)),
+        "ok": macro.MouseButtonAction(MouseButton.WheelUp, False).button.name,
+        "default_axis_mode": macro.VJoyAction(
+            1, InputType.JoystickAxis, 1, 0.5
+        ).axis_mode.name,
+    },
+}
+
+rows = []
+for case in GOLDEN["osc_rows"]:
+    args = dict(case["args"])
+    args["input_type"] = InputType[args["input_type"]]
+    args["deadzone"] = tuple(args["deadzone"])
+    row = user_script.OscRow(**args)
+    rows.append(
+        {
+            "args": case["args"],
+            "identifier": [row.identifier.type.name, row.identifier.id],
+            "address": row.address,
+            "is_pattern": row.is_pattern,
+            "match_key": json.loads(json.dumps(row.match_key())),
+        }
+    )
+computed["osc_rows"] = rows
+
+decorators = []
+for case in GOLDEN["decorators"]:
+    decorator = user_script.JoystickDecorator(case["name"], case["guid"], case["mode"])
+    decorators.append(
+        {
+            "name": case["name"],
+            "guid": case["guid"],
+            "mode": case["mode"],
+            "device_guid": str(decorator.device_guid),
+            "fields": sorted(vars(decorator)),
+        }
+    )
+computed["decorators"] = decorators
+
+differences = sorted(
+    key
+    for key in set(GOLDEN) | set(computed)
+    if GOLDEN.get(key) != computed.get(key)
+)

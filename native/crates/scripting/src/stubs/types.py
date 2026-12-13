@@ -55,3 +55,84 @@ class Event:
         self.synthetic = synthetic
         self.osc_address = osc_address
         self.ld_chain = ld_chain
+
+
+def _lookup_error(text: str) -> Exception:
+    import gremlin.error
+
+    return gremlin.error.GremlinError(text)
+
+
+class MouseButton(_enum.Enum):
+    """Enumeration of all possible mouse buttons."""
+
+    Left = 1
+    Right = 2
+    Middle = 3
+    Forward = 4
+    Back = 5
+    WheelUp = 10
+    WheelDown = 11
+
+    @staticmethod
+    def to_string(value: "MouseButton") -> str:
+        try:
+            return _MouseButton_to_string_lookup[value]
+        except KeyError:
+            raise _lookup_error("Invalid type in lookup")
+
+    @staticmethod
+    def to_enum(value: str) -> "MouseButton":
+        try:
+            return _MouseButton_to_enum_lookup[value]
+        except KeyError:
+            raise _lookup_error("Invalid type in lookup")
+
+
+_MouseButton_to_string_lookup = {
+    MouseButton.Left: "Left",
+    MouseButton.Right: "Right",
+    MouseButton.Middle: "Middle",
+    MouseButton.Forward: "Forward",
+    MouseButton.Back: "Back",
+    MouseButton.WheelUp: "Wheel Up",
+    MouseButton.WheelDown: "Wheel Down",
+}
+_MouseButton_to_enum_lookup = {
+    "Left": MouseButton.Left,
+    "Right": MouseButton.Right,
+    "Middle": MouseButton.Middle,
+    "Forward": MouseButton.Forward,
+    "Back": MouseButton.Back,
+    "Wheel Up": MouseButton.WheelUp,
+    "Wheel Down": MouseButton.WheelDown,
+}
+
+
+class AxisMode(_enum.Enum):
+    Absolute = 1
+    Relative = 2
+
+    @staticmethod
+    def to_string(value: "AxisMode") -> str:
+        try:
+            return _AxisMode_to_string_lookup[value]
+        except KeyError:
+            raise _lookup_error("Invalid AxisMode in lookup")
+
+    @staticmethod
+    def to_enum(value: str) -> "AxisMode":
+        try:
+            return _AxisMode_to_enum_lookup[value.lower()]
+        except KeyError:
+            raise _lookup_error("Invalid AxisMode in lookup")
+
+
+_AxisMode_to_string_lookup = {
+    AxisMode.Absolute: "absolute",
+    AxisMode.Relative: "relative",
+}
+_AxisMode_to_enum_lookup = {
+    "absolute": AxisMode.Absolute,
+    "relative": AxisMode.Relative,
+}

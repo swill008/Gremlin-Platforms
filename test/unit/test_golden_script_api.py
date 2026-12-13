@@ -51,7 +51,7 @@ SCRIPTS = Path(__file__).resolve().parent.parent / "fixtures" / "scripts"
 # Modules whose listed names (or all public names when None) a script can use.
 MODULES: dict[str, list[str] | None] = {
     "gremlin.user_script": None,
-    "gremlin.types": ["Event", "InputType", "HatDirection"],
+    "gremlin.types": ["Event", "InputType", "HatDirection", "MouseButton", "AxisMode"],
     "gremlin.macro": [
         "Macro",
         "MacroManager",

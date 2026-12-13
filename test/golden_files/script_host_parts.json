@@ -1,0 +1,297 @@
+{
+  "axis_mode": {
+    "errors": {
+      "to_enum('sideways')": [
+        "GremlinError",
+        "'Invalid AxisMode in lookup'"
+      ],
+      "to_string(1)": [
+        "GremlinError",
+        "'Invalid AxisMode in lookup'"
+      ]
+    },
+    "to_enum": {
+      "ABSOLUTE": "Absolute",
+      "Relative": "Relative",
+      "absolute": "Absolute"
+    },
+    "to_string": {
+      "Absolute": "absolute",
+      "Relative": "relative"
+    },
+    "values": {
+      "Absolute": 1,
+      "Relative": 2
+    }
+  },
+  "decorators": [
+    {
+      "device_guid": "7e570001-0001-7e57-7e57-000000000001",
+      "fields": [
+        "axis",
+        "button",
+        "device_guid",
+        "hat",
+        "mode",
+        "name"
+      ],
+      "guid": "7e570001-0001-7e57-7e57-000000000001",
+      "mode": "Combat",
+      "name": "Stick"
+    },
+    {
+      "device_guid": "7e570001-0001-7e57-7e57-000000000001",
+      "fields": [
+        "axis",
+        "button",
+        "device_guid",
+        "hat",
+        "mode",
+        "name"
+      ],
+      "guid": "7E570001-0001-7E57-7E57-000000000001",
+      "mode": "Default",
+      "name": "Upper"
+    },
+    {
+      "device_guid": "7e570001-0001-7e57-7e57-000000000001",
+      "fields": [
+        "axis",
+        "button",
+        "device_guid",
+        "hat",
+        "mode",
+        "name"
+      ],
+      "guid": "{7e570001-0001-7e57-7e57-000000000001}",
+      "mode": "Default",
+      "name": "braces"
+    },
+    {
+      "device_guid": "00000000-0000-0000-0000-000000000000",
+      "fields": [
+        "axis",
+        "button",
+        "device_guid",
+        "hat",
+        "mode",
+        "name"
+      ],
+      "guid": "not a guid",
+      "mode": "Default",
+      "name": "bad"
+    },
+    {
+      "device_guid": "00000000-0000-0000-0000-000000000000",
+      "fields": [
+        "axis",
+        "button",
+        "device_guid",
+        "hat",
+        "mode",
+        "name"
+      ],
+      "guid": "",
+      "mode": "",
+      "name": "empty"
+    }
+  ],
+  "mouse_action": {
+    "default_axis_mode": "Absolute",
+    "none": [
+      "MouseError",
+      "'Invalid mouse button provided'"
+    ],
+    "ok": "WheelUp",
+    "text": [
+      "MouseError",
+      "'Invalid mouse button provided'"
+    ]
+  },
+  "mouse_button": {
+    "errors": {
+      "to_enum('Nope')": [
+        "GremlinError",
+        "'Invalid type in lookup'"
+      ],
+      "to_enum('WheelUp')": [
+        "GremlinError",
+        "'Invalid type in lookup'"
+      ],
+      "to_string('Left')": [
+        "GremlinError",
+        "'Invalid type in lookup'"
+      ]
+    },
+    "to_enum": {
+      "Back": "Back",
+      "Forward": "Forward",
+      "Left": "Left",
+      "Middle": "Middle",
+      "Right": "Right",
+      "Wheel Down": "WheelDown",
+      "Wheel Up": "WheelUp"
+    },
+    "to_string": {
+      "Back": "Back",
+      "Forward": "Forward",
+      "Left": "Left",
+      "Middle": "Middle",
+      "Right": "Right",
+      "WheelDown": "Wheel Down",
+      "WheelUp": "Wheel Up"
+    },
+    "values": {
+      "Back": 5,
+      "Forward": 4,
+      "Left": 1,
+      "Middle": 3,
+      "Right": 2,
+      "WheelDown": 11,
+      "WheelUp": 10
+    }
+  },
+  "osc_rows": [
+    {
+      "address": "/Fire",
+      "args": {
+        "deadzone": [
+          0.0,
+          0.0
+        ],
+        "input_id": 1,
+        "input_type": "JoystickButton",
+        "label": "/Fire",
+        "uid": "u1"
+      },
+      "identifier": [
+        "JoystickButton",
+        1
+      ],
+      "is_pattern": false,
+      "match_key": [
+        "/fire",
+        "message",
+        [],
+        0
+      ]
+    },
+    {
+      "address": "/ctl/*",
+      "args": {
+        "cmd_mode": "data",
+        "data": [
+          "1",
+          "1.0",
+          "x",
+          "True"
+        ],
+        "deadzone": [
+          0.0,
+          0.0
+        ],
+        "input_id": 2,
+        "input_type": "JoystickAxis",
+        "label": "/ctl/*",
+        "source": 3,
+        "uid": "u2"
+      },
+      "identifier": [
+        "JoystickAxis",
+        2
+      ],
+      "is_pattern": true,
+      "match_key": [
+        "/ctl/*",
+        "data",
+        [
+          [
+            0,
+            1.0
+          ],
+          [
+            0,
+            1.0
+          ],
+          [
+            1,
+            "x"
+          ],
+          [
+            1,
+            "True"
+          ]
+        ],
+        3
+      ]
+    },
+    {
+      "address": "/A/{b,c}/[d-f]/?",
+      "args": {
+        "cmd_mode": "data",
+        "data": [
+          "on",
+          "2",
+          "2.5"
+        ],
+        "deadzone": [
+          0.0,
+          0.0
+        ],
+        "input_id": 4,
+        "input_type": "JoystickButton",
+        "label": "/A/{b,c}/[d-f]/?",
+        "uid": "u3"
+      },
+      "identifier": [
+        "JoystickButton",
+        4
+      ],
+      "is_pattern": true,
+      "match_key": [
+        "/a/{b,c}/[d-f]/?",
+        "data",
+        [
+          [
+            1,
+            "on"
+          ],
+          [
+            0,
+            2.0
+          ],
+          [
+            0,
+            2.5
+          ]
+        ],
+        0
+      ]
+    },
+    {
+      "address": "/MIXED/Case",
+      "args": {
+        "deadzone": [
+          0.1,
+          0.2
+        ],
+        "input_id": 5,
+        "input_type": "JoystickAxis",
+        "label": "/MIXED/Case",
+        "mode": "encoder",
+        "uid": "u4"
+      },
+      "identifier": [
+        "JoystickAxis",
+        5
+      ],
+      "is_pattern": false,
+      "match_key": [
+        "/mixed/case",
+        "message",
+        [],
+        0
+      ]
+    }
+  ]
+}

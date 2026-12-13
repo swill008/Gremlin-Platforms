@@ -53,6 +53,7 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
 )]
 mod profile_host; // J1-D2: the open profile's owner
 mod runtime; // J1 group C
+mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]
 mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 mod scripts;

@@ -1061,6 +1061,17 @@ impl MacroHandle {
     pub fn stop_all(&self) {
         self.0.reset();
     }
+
+    /// `MacroManager.playing_threads`: the ids of the runs being played, that is running
+    /// and not held behind a preemptive macro, of every macro of the wiring.
+    pub fn playing(&self) -> Vec<u64> {
+        lock(&self.0.state)
+            .running
+            .iter()
+            .filter(|e| !matches!(e.phase, Phase::Held))
+            .map(|e| e.id)
+            .collect()
+    }
 }
 
 // ---- The action (`MacroFunctor`) --------------------------------------------------------
@@ -2593,5 +2604,44 @@ mod tests {
         assert!(Arc::ptr_eq(&handles[0].0, &handles[1].0));
         assert!(Arc::ptr_eq(&handles[2].0, &handles[3].0));
         assert!(!Arc::ptr_eq(&handles[0].0, &handles[2].0));
+    }
+
+    /// `MacroManager.playing_threads`: the runs being played, not the ones held behind a
+    /// preemptive macro, and none once the Run's bookkeeping is cleared.
+    #[test]
+    fn playing_lists_the_runs_that_are_not_held() {
+        let manager = Arc::new(Manager::default());
+        let def = |id| {
+            ScriptMacro::new(
+                id,
+                Vec::new(),
+                RepeatMode::Single,
+                0,
+                0.0,
+                false,
+                false,
+                LogicalDevice::default(),
+            )
+            .0
+        };
+        let handle = MacroHandle(Arc::clone(&manager));
+        assert_eq!(handle.playing(), Vec::<u64>::new());
+        let started = {
+            let mut state = lock(&manager.state);
+            state.enqueue(&def(1));
+            state.enqueue(&def(2));
+            state.enqueue(&def(3));
+            let started = state.dispatch_waiting();
+            // The second one waits behind a preemptive macro (`execution.held`).
+            let held = state.running[1].id;
+            state.running[1].phase = Phase::Held;
+            (started, held)
+        };
+        assert_eq!(started.0.len(), 3);
+        let mut expected = started.0.clone();
+        expected.retain(|id| *id != started.1);
+        assert_eq!(handle.playing(), expected);
+        handle.stop_all();
+        assert_eq!(handle.playing(), Vec::<u64>::new());
     }
 }

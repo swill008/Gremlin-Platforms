@@ -115,3 +115,44 @@ impl OscOutput for NullOsc {
         false
     }
 }
+
+/// One of OSC's inputs as a script's `OscRow` shows it (`gremlin.osc_rows.OscRow`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct OscInput {
+    pub uid: String,
+    /// `gremlin.types.InputType` member name (`JoystickAxis` or `JoystickButton`).
+    pub input_type: String,
+    pub input_id: i64,
+    /// The address.
+    pub label: String,
+    pub mode: String,
+    pub cmd_mode: String,
+    pub data: Vec<String>,
+    pub source: i64,
+    pub range_min: f64,
+    pub range_max: f64,
+    pub trigger: Option<bool>,
+    pub delay_ms: Option<i64>,
+    pub enc_format: String,
+    pub enc_step: f64,
+    pub enc_output: String,
+    pub invert: bool,
+    pub deadzone: (f64, f64),
+    pub enc_accel: String,
+}
+
+/// OSC's inputs, which an `OscInputVariable` reads by its `uid` (`OscDevice().rows`). Calls
+/// come from the script's thread with the GIL held: keep them short.
+pub trait OscInputs: Send + Sync {
+    /// Every input, in OSC's order.
+    fn rows(&self) -> Vec<OscInput>;
+}
+
+/// The default `OscInputs`: OSC has no inputs.
+pub struct NoOscInputs;
+
+impl OscInputs for NoOscInputs {
+    fn rows(&self) -> Vec<OscInput> {
+        Vec::new()
+    }
+}
