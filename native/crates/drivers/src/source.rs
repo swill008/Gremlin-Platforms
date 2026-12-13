@@ -18,6 +18,11 @@ pub trait JoystickSource: Send + Sync {
     fn start(&self, queue: EventQueue) -> Result<()>;
     /// Stops delivery; events that still arrive are dropped and counted. Returns at once.
     fn stop(&self);
+    /// `DILL.get_axis(guid, index)`: the device's axis now, raw (signed 16-bit range); none
+    /// when the source can't read one (the out-of-step watch's poll, 01 S150).
+    fn axis_raw(&self, _guid: &Guid, _index: u32) -> Option<i32> {
+        None
+    }
     /// `DILL.get_device_name(guid)`: the driver's own name of a device, also one that is not
     /// listed; "" when it can't tell. `guid`: any spelling of the id (dashes, braces, case).
     fn device_name(&self, guid: &str) -> String {
@@ -118,6 +123,15 @@ impl JoystickSource for DillSource {
             (functions.set_input_event_callback)(Some(events::on_input_event));
         }
         Ok(())
+    }
+
+    fn axis_raw(&self, guid: &Guid, index: u32) -> Option<i32> {
+        if !self.initialised.load(Ordering::SeqCst) {
+            return None;
+        }
+        // SAFETY: the function belongs to the loaded `self.dill`, takes a GUID by value and
+        // an index, and returns a plain value (Python `DILL.get_axis`).
+        Some(unsafe { (self.dill.functions().get_axis)(*guid, index) })
     }
 
     fn device_name(&self, guid: &str) -> String {

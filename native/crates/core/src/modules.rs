@@ -1629,6 +1629,12 @@ impl InputModules {
         self.snapshot().1.apply(device_guid, axis, raw)
     }
 
+    /// A raw axis value as -1..1 with the device's curve, for a reader that is not an input
+    /// event: the axis does not count as seen (the out-of-step watch's poll, 01 S150).
+    pub fn calibrated(&self, device_guid: &str, axis: u32, raw: i64) -> f64 {
+        self.snapshot().1.apply(device_guid, axis, raw)
+    }
+
     /// `EventListener.axis_value`'s first read: an axis that has not moved since the
     /// program started is read from the driver once (a throttle resting at 80% is not
     /// centre, D-02-Q7). `Some(calibrated value)` the first time, for the caller to keep

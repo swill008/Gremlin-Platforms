@@ -5,7 +5,7 @@
 //! No DLL, no thread.
 
 use core::ffi::c_char;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use gremlin_core::sync::lock;
@@ -134,6 +134,8 @@ pub struct FakeJoystickSource {
     /// The driver's list; `plug` / `unplug` change it (13 S47).
     devices: Mutex<Vec<DeviceSummary>>,
     queue: Mutex<Option<EventQueue>>,
+    /// What `axis_raw` reads: (device, axis) to raw value (`set_axis_raw`).
+    axes: Mutex<HashMap<(Guid, u32), i32>>,
 }
 
 impl Default for FakeJoystickSource {
@@ -167,7 +169,13 @@ impl FakeJoystickSource {
         Self {
             devices: Mutex::new(devices),
             queue: Mutex::new(None),
+            axes: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// What the driver now reads for the axis (a poll; no input event is sent).
+    pub fn set_axis_raw(&self, guid: Guid, axis: u32, raw: i32) {
+        lock(&self.axes).insert((guid, axis), raw);
     }
 
     /// `test.plug` (13 S47): a stick of `axes` (DirectInput axes 1..=axes), `buttons` and
@@ -270,6 +278,10 @@ impl JoystickSource for FakeJoystickSource {
 
     fn stop(&self) {
         *lock(&self.queue) = None;
+    }
+
+    fn axis_raw(&self, guid: &Guid, index: u32) -> Option<i32> {
+        lock(&self.axes).get(&(*guid, index)).copied()
     }
 }
 

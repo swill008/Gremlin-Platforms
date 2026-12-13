@@ -476,6 +476,10 @@ pub struct Engine {
     factory: Mutex<ActionFactory>,
     logical: LogicalDevice,
     source: Arc<dyn JoystickSource>,
+    /// The out-of-step watch of the Trace tab (01 S150); stopped at shutdown.
+    watch: Arc<gremlin_core::trace_watch::Watch>,
+    /// The tracer the input path writes to: the program's own (a test may use its own).
+    tracer: Mutex<gremlin_core::trace::Tracer>,
     receiver: Mutex<EventReceiver>,
     /// The input modules: claim check and calibration before the wiring.
     modules: InputModules,
@@ -795,6 +799,17 @@ impl Engine {
             crate::program_key_layout::key_layout(),
         );
         let own_errors: Arc<dyn scripts::ScriptErrors> = Arc::new(own_scripts.list());
+        // The out-of-step watch (`trace_watch.install`, 01 S150): it follows Tracing on/off;
+        // the engine keeps it alive and stops it at shutdown.
+        let watch = gremlin_core::trace_watch::Watch::install(
+            gremlin_core::trace::global(),
+            Arc::new(crate::trace_watch_env::AppWatchEnv {
+                source: Arc::clone(&source),
+                sources: sources.clone(),
+                modules: modules.clone(),
+                output: output.clone(),
+            }),
+        );
         let engine = Arc::new_cyclic(|me| Self {
             time: clock,
             fakes,
@@ -810,6 +825,8 @@ impl Engine {
             factory: Mutex::new(factory),
             logical,
             source,
+            watch,
+            tracer: Mutex::new(gremlin_core::trace::global().clone()),
             receiver: Mutex::new(receiver),
             modules,
             sources,
@@ -873,6 +890,7 @@ impl Engine {
             let _ = now.deliver_now(event);
         }));
         engine.input.start().map_err(|e| e.to_string())?;
+        engine.install_timing_cpu();
         engine.start_pump()?;
         Ok(engine)
     }
@@ -1067,12 +1085,44 @@ impl Engine {
         self.keys.0.stop();
         self.hook_queue.close();
         self.source.stop();
+        self.watch.stop();
         self.pump_stop.store(true, Ordering::SeqCst);
         self.pump_wake.set();
         if let Some(pump) = lock(&self.pump_thread).take() {
             pump.wait(Duration::from_secs(2));
         }
         let _ = self.input.stop(Duration::from_secs(2));
+    }
+
+    /// The Timing summary's CPU figure: the input thread's CPU seconds (its handle is taken
+    /// on that thread) and the program's (`trace_timing._cpu`, 01 S179).
+    fn tracer(&self) -> gremlin_core::trace::Tracer {
+        lock(&self.tracer).clone()
+    }
+
+    /// A test's own tracer for the input path (RAW, Timing, the module taps).
+    #[cfg(test)]
+    fn use_tracer(&self, tracer: &gremlin_core::trace::Tracer) {
+        *lock(&self.tracer) = tracer.clone();
+        self.modules.trace_tap().set_tracer(tracer.clone());
+        self.output.trace_tap().set_tracer(tracer.clone());
+    }
+
+    fn install_timing_cpu(&self) {
+        let cell: Arc<OnceLock<gremlin_os_win::cpu_times::ThreadCpu>> = Arc::default();
+        let taken = Arc::clone(&cell);
+        let _ = self.input.call(move || {
+            if let Some(cpu) = gremlin_os_win::cpu_times::ThreadCpu::of_current_thread() {
+                let _ = taken.set(cpu);
+            }
+        });
+        gremlin_core::trace::global().set_timing_cpu(Some(Arc::new(move || {
+            Some(gremlin_core::trace_timing::CpuReading {
+                which: "input",
+                thread_s: cell.get()?.seconds()?,
+                process_s: gremlin_os_win::cpu_times::process_seconds()?,
+            })
+        })));
     }
 
     fn outputs(&self) -> Outputs {
@@ -1418,6 +1468,13 @@ impl Engine {
     }
 
     fn stop_here(&self) {
+        let tracer = self.tracer();
+        tracer.timing_phase_begin("Run stop");
+        self.stop_run();
+        tracer.timing_phase_end();
+    }
+
+    fn stop_run(&self) {
         self.input.set_handler(None);
         let mut slot = lock(&self.wiring);
         let running = lock(&self.state).running;
@@ -1460,6 +1517,15 @@ impl Engine {
     /// Runs the open profile in `mode` (the toolbar mode, `RunControl.start`), or, without
     /// one, its start-up mode (the headless test mode's `run.start` and Load Profile).
     fn start_here(&self, mode: Option<&str>) -> Result<(), String> {
+        // Timing probes (01 S179): names the stall line's "waited for" (`RunControl.start`).
+        let tracer = self.tracer();
+        tracer.timing_phase_begin("Run start");
+        let result = self.start_run(mode);
+        tracer.timing_phase_end();
+        result
+    }
+
+    fn start_run(&self, mode: Option<&str>) -> Result<(), String> {
         let (mut profile, mode) = {
             let state = lock(&self.state);
             if state.running {
@@ -1744,6 +1810,34 @@ impl Engine {
         Ok(())
     }
 
+    /// The Trace tab's RAW line: the value as the driver sent it, before the claim gate; one
+    /// check while Tracing is off (`EventListener._trace_raw`, D-01-TRACE). It is also what
+    /// the out-of-step watch compares the stick's poll with.
+    fn trace_raw(&self, event: &Event, raw: i32) {
+        use gremlin_core::trace::{Kind, Value as TraceValue};
+        let tracer = self.tracer();
+        if !tracer.enabled() {
+            return;
+        }
+        let (Some(device), InputId::Index(index)) = (
+            gremlin_core::trace::parse_uuid(&event.device_guid),
+            &event.identifier,
+        ) else {
+            return;
+        };
+        let (kind, value, raw_text) = match &event.value {
+            InputValue::Axis(v) => (Kind::Axis, TraceValue::Axis(*v), Some(raw.to_string())),
+            InputValue::Button(on) => (Kind::Button, TraceValue::Button(*on), None),
+            InputValue::Hat(direction) => {
+                (Kind::Hat, TraceValue::Text(format!("{direction:?}")), None)
+            }
+            _ => return,
+        };
+        tracer.raw(device, kind, *index, &value, raw_text.as_deref(), || {
+            self.sources.control_label(device, kind, *index)
+        });
+    }
+
     /// Hands what the driver queued to the input thread, keeping the input state current:
     /// calibrated, cached, then only what its input module claims (06 S100).
     fn pump(&self) {
@@ -1756,10 +1850,14 @@ impl Engine {
                     continue;
                 }
             };
+            // Timing probes (01 S179): the driver's call is t0, the emitted event t1.
+            let t0 = gremlin_core::trace_timing::counter();
             self.feed_calibration(&data);
-            let Some(event) = to_event(&data, &self.modules) else {
+            let Some(mut event) = to_event(&data, &self.modules) else {
                 continue;
             };
+            self.tracer().timing_stamp(&mut event, t0);
+            self.trace_raw(&event, data.value);
             self.table.set(&event);
             // `joystick_event.emit` reaches Screen Saver Mode's controller tracker (DirectConnection)
             // before any input module's gate.
@@ -4442,6 +4540,170 @@ mod tests {
                 "not claimed, dropped".to_owned()
             )]
         );
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// The engine's own tracer on the test clock, with the stick's axis 1 ticked.
+    fn traced(engine: &Engine) -> (gremlin_core::trace::Tracer, gremlin_core::trace::DeviceKey) {
+        let tracer =
+            gremlin_core::trace::Tracer::new(Arc::new(engine.test_fakes().clock.clone()), None);
+        engine.use_tracer(&tracer);
+        let stick =
+            gremlin_core::trace::parse_uuid(&guid_text(&gremlin_drivers::fakes::stick_guid()))
+                .unwrap();
+        tracer.set_tick(stick, gremlin_core::trace::Kind::Axis, 1, true);
+        (tracer, stick)
+    }
+
+    /// TRACE-WIRE (01 S179): an event the pump makes from a driver item carries the driver's
+    /// call time and the emit time while Timing is on, and none while it is off.
+    #[test]
+    fn the_pump_stamps_a_driver_event_only_while_timing_is_on() {
+        let (engine, dir) = engine("timing-stamp");
+        let (tracer, _) = traced(&engine);
+        let seen: Arc<Mutex<Vec<Event>>> = Arc::default();
+        let sink = Arc::clone(&seen);
+        let _guard = engine.listen.connect_kind(
+            crate::program_bus::Kind::Joystick,
+            Arc::new(move |event: &Event| lock(&sink).push(event.clone())),
+        );
+        let stick = gremlin_drivers::fakes::stick_guid();
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, 1000));
+        tracer.set_timing(true);
+        tracer.set_enabled(true);
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, 2000));
+        let events = lock(&seen).clone();
+        assert_eq!(events.len(), 2);
+        assert!(events[0].t_rx.is_none(), "Timing was off");
+        let Some(gremlin_core::trace_timing::RxStamp(t0, t1)) = events[1].t_rx else {
+            panic!("the pump gave the event no stamp");
+        };
+        assert!(t1 >= t0, "emit after the driver's call");
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TRACE-WIRE (D-01-TRACE): a ticked axis is traced RAW, the value as the driver sent it
+    /// with its calibrated value, before the claim gate (the watch compares with it).
+    #[test]
+    fn a_ticked_axis_is_traced_raw_with_its_driver_value() {
+        let (engine, dir) = engine("trace-raw");
+        let (tracer, _) = traced(&engine);
+        tracer.set_enabled(true);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, 16000));
+        assert!(engine.deliver(stick, INPUT_AXIS, 2, 16000), "axis 2 is not ticked");
+        let lines: Vec<(String, String)> = tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == gremlin_core::trace::RAW)
+            .map(|l| (l.control, l.detail))
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert_eq!(lines[0].0, "Test Stick Axis 1");
+        assert!(lines[0].1.starts_with("raw 16000  calibrated +0."), "{}", lines[0].1);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TRACE-WIRE (01 S150): the watch over the program's own devices, driver and input
+    /// module warns when the driver's poll and the last RAW value are apart for over a second.
+    #[test]
+    fn the_watch_over_the_program_warns_when_the_driver_and_the_events_are_apart() {
+        let (engine, dir) = engine("trace-watch");
+        let (tracer, stick_key) = traced(&engine);
+        tracer.set_enabled(true);
+        tracer.set_oos(stick_key, true);
+        let stick = gremlin_drivers::fakes::stick_guid();
+        let at_rest = gremlin_drivers::fakes::stick_axis_raw(0.1);
+        assert!(engine.deliver(stick, INPUT_AXIS, 1, at_rest));
+        let watch = gremlin_core::trace_watch::Watch::new(
+            tracer.clone(),
+            Arc::new(crate::trace_watch_env::AppWatchEnv {
+                source: Arc::clone(&engine.source),
+                sources: engine.sources.clone(),
+                modules: engine.modules.clone(),
+                output: engine.output.clone(),
+            }),
+        );
+        let warnings = || -> Vec<(String, String)> {
+            tracer
+                .lines()
+                .into_iter()
+                .filter(|l| l.point == gremlin_core::trace::OUT_OF_STEP)
+                .map(|l| (l.control, l.detail))
+                .collect()
+        };
+        // The stick in step: the driver reads what the event said.
+        engine
+            .test_fakes()
+            .source
+            .set_axis_raw(stick, 1, gremlin_drivers::fakes::stick_axis_raw(0.1));
+        watch.check(Some(0.0));
+        watch.check(Some(3.0));
+        assert!(warnings().is_empty(), "{:?}", warnings());
+        // The driver now reads another value than the program was told.
+        engine
+            .test_fakes()
+            .source
+            .set_axis_raw(stick, 1, gremlin_drivers::fakes::stick_axis_raw(0.8));
+        watch.check(Some(4.0));
+        watch.check(Some(5.5));
+        let got = warnings();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].0, "Test Stick Axis 1");
+        assert!(got[0].1.starts_with("stick reads 0.8"), "{}", got[0].1);
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TRACE-WIRE (01 S179): a Run start is a named phase on the tracer, so a stall that
+    /// ends the same way says what the input thread waited for.
+    #[test]
+    fn a_run_start_names_the_stall_it_caused() {
+        use gremlin_core::trace_timing::{counter, RxStamp};
+        let (engine, dir) = behaviour_engine("timing-phase", KEY_LOOPBACK);
+        let (tracer, stick_key) = traced(&engine);
+        tracer.set_timing(true);
+        tracer.set_enabled(true);
+        let before = counter();
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(80));
+        let device = guid_text(&gremlin_drivers::fakes::stick_guid());
+        let mut event = Event::new(
+            InputType::JoystickButton,
+            InputId::Index(1),
+            &device,
+            InputValue::Button(true),
+        );
+        // Queued before the Run start, dispatched after it: the wait covers the phase.
+        event.t_rx = Some(RxStamp(before, before + 1_000));
+        tracer.timing_dispatch(&event);
+        tracer.timing_begin(&event);
+        tracer.timing_end();
+        // A prompt event ends the stall episode, which writes its line.
+        let mut next = event.clone();
+        let now = counter();
+        next.t_rx = Some(RxStamp(now, now));
+        tracer.timing_dispatch(&next);
+        tracer.timing_begin(&next);
+        tracer.timing_end();
+        let _ = stick_key;
+        let lines: Vec<String> = tracer
+            .lines()
+            .into_iter()
+            .filter(|l| l.point == gremlin_core::trace::TIMING && l.warning)
+            .map(|l| l.detail)
+            .collect();
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].ends_with("; waited for Run start)"), "{}", lines[0]);
+        engine
+            .on_input(Engine::stop_here, RUN_WAIT)
+            .unwrap();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
