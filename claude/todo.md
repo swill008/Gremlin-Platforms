@@ -7,11 +7,11 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 | Status | Items |
 |---|---|
 | OPEN | 10 |
-| PARTLY | 4 |
+| PARTLY | 5 |
 | HANDS-ON | 1 |
-| PLANNED | 9 |
+| PLANNED | 11 |
 | PARKED | 10 |
-| Total | 34 |
+| Total | 37 |
 
 ## Open concerns
 
@@ -136,6 +136,10 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     (Numbered 0f before 2026-12-11.)
     The program has no force feedback today (the only mention is vJoyConfig's report format, gremlin/driver_jobs.py:493). vJoy 2.2 supports several effects at once (100 slots).
     Kept: the user's choice (2026-11-22: 16c, to-do only).
+191. PLANNED (checked 2026-12-13) **MODE-VIEW** Showing what a mode or modifier button does (discussion 2026-12-13, future feature). Today a modifier is Change Mode › Temporary (or a Condition); while a Run is on, the Mode box, Device Bindings and the Device Mapping Editor's labels (Follow the Program) follow the running mode (04 S51, 07 S71). Ideas: (1) preview another mode's labels on the stick picture without running (hold a preview key or hover the modifier's binding); (2) show the shifted action as a small second line under each label, like a keyboard's shifted legend; (3) a live "now active" strip or Home card with the current mode and the held modifier; (4) a behaviour test that holds a Temporary Change Mode during a Run and checks the views swap (not yet checked live in the Rust program).
+    Kept: the user's choice (2026-12-13: "lets put it on a todo list"; record only, no spec or code until the user starts it).
+192. PLANNED (checked 2026-12-13) **VOICE-FROM-SC-TOOLBOX** Bring the voice setup and settings from the user's SC Toolbox overlay into Gremlin-Platforms. Source: E:\Users\Stacie\Documents\GitHub\SC-Toolbox (github.com/swill008/SC-Toolbox), voice code in tools/Mining_Signals/voice/ (cabal_tts.py, tester.py) and tools/Mining_Signals/ui/voice_tutorial.py; its install bundles Qt TextToSpeech (SAPI and WinRT voices) and a Whisper speech model (onnxruntime). Not studied yet: what of it to bring (voice choice, rate, volume, a voice tutorial or test, speech input?) and how it fits Gremlin-Platforms' Text to Speech action and Play Sound.
+    Kept: the user's choice (2026-12-13: "lets put it on a todo list"; record only, study first when the user starts it).
 
 ## Parked (the user's choice)
 - **Python program's own known gaps, after the Rust port** (user, 2026-12-11: "we will do it after the port is complete"): the open items in section 10 of program-map pages 01-13 (about 100 by a rough keyword count on 2026-12-11) are not worked during the port; Python stays the reference and the Rust port copies its behaviour. When the port is complete, triage them (page, effect, effort from timings.md) and fix the chosen ones in Rust.
@@ -191,4 +195,5 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Sixteen axes on one vJoy device don't reach games (DirectInput has 8 places), no other remapper offers them, and driver 2.1.9 can't make them. The program's axis table (gremlin/axis_names.py, used by gremlin/drivers.py VJOY_AXES) has the 8 original axes only.
     Study: claude/audits/2026-11-22-vjoy-new-axes/ (README.md first) and claude/audits/2026-11-21-vjoy-22-compat/.
     Kept: the user's choice (2026-11-22: 1a, parked after study).
-190. STARTED 08:48 2026-12-13 (user: "do the behaviour audit and code audit") **RUST-FULL-AUDIT** The recommended full window audit, behaviour walk and real-mode soak, saved for later at the user's word ("save this method as recommended for when we let this run later on ... we will circle back to it"). Plan: claude/plans/rust-port-full-audit.md.
+190. PARTLY (checked 2026-12-13) **RUST-FULL-AUDIT** Code audit (3 parts), window audit and behaviour walk (3 parts) done 2026-12-13 (user: "do the behaviour audit and code audit"); the real-mode soak is the user's own (D-AUDIT-NO-SOAK). Every finding was fixed in batch 9 (fu21-b9); closes when batch 9 is green and merged. Plan: claude/plans/rust-port-full-audit.md.
+    Proof: claude/audits/2026-12-13-code-audit-A.md, -B.md, -C.md, 2026-12-13-window-audit.md, 2026-12-13-behaviour-walk-A.md, -B.md, -C.md; fixes on page 14 (F-*, W-*, OSC-*, FX*).
