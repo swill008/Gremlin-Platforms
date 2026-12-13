@@ -480,7 +480,7 @@ None.
 
 ## 8. Behaviour spec
 
-- **S1** **One workspace.** All Rust code is one Cargo workspace in `native/` with the crates `core`, `os_win`, `drivers`, `actions`, `scripting`, `ui`, `ui_shim` and `app` under `native/crates/`; the repository root has no Cargo files. A new crate is added to the workspace `members` and named on this page.
+- **S1** **One workspace.** All Rust code is one Cargo workspace in `native/` with the eleven crates `core`, `os_win`, `drivers`, `actions`, `scripting`, `ui`, `ui_shim`, `app`, `ctl`, `helper` and `input_tester` under `native/crates/`; the repository root has no Cargo files. A new crate is added to the workspace `members` and named on this page. [changed 2026-12-13, user: D-END-Q-2-0-0 3a; factual correction, no behaviour change]
 - **S2** **Layering by crate.** `core` depends on no other crate and knows no Qt, driver or Windows calls; `unsafe` code is allowed only in `os_win` and `drivers` (the workspace sets `unsafe_code = "deny"`, those two crates allow it).
 - **S3** **Format and lint.** `cargo fmt --check` and `cargo clippy --workspace --all-targets --locked -- -D warnings` pass with no baseline file. The workspace lint table sets `clippy::all` deny and `unwrap_used`, `expect_used`, `print_stdout`, `print_stderr`, `disallowed_methods` warn (errors under `-D warnings`); tests may unwrap. `Instant::now`, `SystemTime::now` and `thread::sleep` are banned by `clippy.toml` outside the future clock module. A lint that cannot be met gets a local `#[allow(...)]` with a reason.
 - **S4** **Pinned toolchain.** `native/rust-toolchain.toml` pins the Rust version (1.100.1, msvc target, with rustfmt and clippy); CI uses the same.
