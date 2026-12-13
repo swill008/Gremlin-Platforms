@@ -11,19 +11,6 @@
 
 #include "gremlin_ui_window_trace.h"
 
-// ---- Title bars (01 S57; was gremlin/ui/window_titles.py TitleBars) ----------------------
-
-// A new TitleBars owned by the application `app` (a QObject child, as Python's was). With
-// `watch_shown` it is the application's event filter: every QWindow shown is watched. With
-// `native` the bar's text is written with SetWindowTextW (Windows only); without, it is only
-// kept (title_bars_last), which is what tests use. Returns its QObject address.
-uint64_t gremlin_ui_title_bars_new(uint64_t app, const QString& program, bool native,
-                                   bool watch_shown);
-// Watches `window` (a QWindow address) and writes its bar now.
-void gremlin_ui_title_bars_watch(uint64_t bars, uint64_t window);
-// The last text written ("" before any).
-QString gremlin_ui_title_bars_last(uint64_t bars);
-
 // ---- Memory while hidden to the tray (01 S87, S199; was gremlin/ui/tray_memory.py) -------
 
 // The window was hidden to the tray: calls its `enterTray` (its pages unload), then
