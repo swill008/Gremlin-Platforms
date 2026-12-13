@@ -307,6 +307,45 @@ fn delete_preview_tells_what_delete_device_will_do() {
     p.w.finish();
 }
 
+/// Whether the Library holds an automatic copy.
+fn autosave_kept(library: &ProgramLibrary) -> bool {
+    library
+        .host
+        .library()
+        .devices()
+        .iter()
+        .flat_map(|row| row.setups.iter())
+        .any(|setup| setup.origin == "autosave")
+}
+
+/// Fails on old code: Delete File and Delete Device answered null, so nothing said why the
+/// automatic copy failed. A damaged Library list refuses both (Python `_autosave`), and
+/// nothing is deleted.
+#[test]
+fn a_damaged_library_list_refuses_both_deletes_and_deletes_nothing() {
+    let (p, library, world, name, guid) = homed("delete-refused");
+    let path = module_path(&library, &name, &guid);
+    put_module(&path, &json!({"kind": "control.hardware", "device": name}));
+    std::fs::write(p.w.folders.library_dir().join("library.json"), "{ broken").unwrap();
+    let said = text(world.store_call("delete_module_file", &[&name, &guid]));
+    assert!(
+        said.starts_with("The module file was not deleted. The autosave could not be kept"),
+        "{said}"
+    );
+    let answer: Value =
+        serde_json::from_str(&text(world.store_call("delete_device", &[&name, &guid]))).unwrap();
+    assert_eq!(answer["ok"], json!(false));
+    assert!(
+        answer["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("The device was not deleted. The autosave could not be kept"),
+        "{answer}"
+    );
+    assert!(path.is_file(), "nothing is deleted when the copy can't be kept");
+    p.w.finish();
+}
+
 /// Fails on old code: Delete File answered null (no message, and nothing was kept or deleted).
 /// The automatic copy comes first: the file goes only when the copy was kept.
 #[test]
@@ -316,25 +355,11 @@ fn delete_file_keeps_an_automatic_copy_first_and_leaves_the_pictures() {
     put_module(&path, &json!({"kind": "control.hardware", "device": name}));
     let picture = path.parent().unwrap().join("pictures").join("keep.png");
     put_module(&picture, &json!({}));
-    let said = text(world.store_call("delete_module_file", &[&name, &guid]));
-    if said.is_empty() {
-        assert!(!path.exists(), "the module file is deleted");
-        assert!(picture.is_file(), "the pictures stay (03 Q14)");
-        let kept = library
-            .host
-            .library()
-            .devices()
-            .iter()
-            .flat_map(|row| row.setups.iter())
-            .any(|setup| setup.origin == "autosave");
-        assert!(kept, "an autosave is in the Library");
-    } else {
-        assert!(
-            said.starts_with("The module file was not deleted. The autosave could not be kept"),
-            "{said}"
-        );
-        assert!(path.is_file(), "nothing is deleted when the copy can't be kept");
-    }
+    // The stick has a module file, so the automatic copy is made over it and is kept.
+    assert_eq!(text(world.store_call("delete_module_file", &[&name, &guid])), "");
+    assert!(!path.exists(), "the module file is deleted");
+    assert!(picture.is_file(), "the pictures stay (03 Q14)");
+    assert!(autosave_kept(&library), "an autosave is in the Library");
     p.w.finish();
 }
 
@@ -348,20 +373,13 @@ fn delete_device_removes_the_folder_after_the_automatic_copy() {
     let folder = path.parent().unwrap().to_path_buf();
     let answer: Value =
         serde_json::from_str(&text(world.store_call("delete_device", &[&name, &guid]))).unwrap();
-    if answer["ok"] == json!(true) {
-        assert!(!folder.exists(), "the device's whole folder goes");
-        assert_eq!(answer["autosaved"], json!(true));
-        assert_eq!(answer["listed"], json!(true));
-        assert_eq!(answer["stub"], json!(true), "a plugged-in stick keeps a card");
-        assert_eq!(answer["profileSaved"], json!(true));
-    } else {
-        let error = answer["error"].as_str().unwrap();
-        assert!(
-            error.starts_with("The device was not deleted. The autosave could not be kept"),
-            "{error}"
-        );
-        assert!(folder.is_dir(), "nothing is deleted when the copy can't be kept");
-    }
+    assert_eq!(answer["ok"], json!(true), "{answer}");
+    assert!(!folder.exists(), "the device's whole folder goes");
+    assert!(autosave_kept(&library), "an autosave is in the Library");
+    assert_eq!(answer["autosaved"], json!(true));
+    assert_eq!(answer["listed"], json!(true));
+    assert_eq!(answer["stub"], json!(true), "a plugged-in stick keeps a card");
+    assert_eq!(answer["profileSaved"], json!(true));
     // An empty name is refused at once.
     let none: Value =
         serde_json::from_str(&text(world.store_call("delete_device", &["  ", ""]))).unwrap();
@@ -392,6 +410,15 @@ fn delete_device_takes_the_devices_wires_out_of_the_open_profile() {
     p.profile.with_open(|m| {
         assert!(m.input(&own).is_none(), "the device's input left");
         assert!(m.input(&other).is_none(), "an input with no actions left");
+        // Python pops the device's key itself: no empty group stays (not only its inputs).
+        assert!(
+            !m.device_order().contains(&uid.as_str()),
+            "the device's group left the profile"
+        );
+        assert!(
+            !m.device_order().contains(&"11111111-2222-3333-4444-555555555555"),
+            "a group left empty by the prune leaves too"
+        );
     });
     drop(library);
     p.w.finish();

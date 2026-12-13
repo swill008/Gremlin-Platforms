@@ -124,8 +124,8 @@ impl DeleteEnv for DeleteWorld<'_> {
     }
 
     /// `_drop_profile_wires(name, guid)`: the device's actions leave the open profile in
-    /// memory (the profile is left unsaved, so its own Save keeps the removal, 03 Q4). Not
-    /// while the profile runs (S49: nothing is edited then; Delete Device has refused already).
+    /// memory, its empty group too (the profile is left unsaved, so its own Save keeps the
+    /// removal, 03 Q4). Not while the profile runs (S49: nothing is edited then; Delete Device has refused already).
     fn drop_profile_wires(&self, name: &str, guid: &str) {
         let profile = &self.world.profile;
         if profile.editing_locked() {
@@ -158,6 +158,8 @@ impl DeleteEnv for DeleteWorld<'_> {
                 for (device, keys) in &empty {
                     model.drop_inputs(device, keys);
                 }
+                // Python pops a device's key once it has no inputs left.
+                model.drop_empty_devices();
                 Ok(())
             });
         });
