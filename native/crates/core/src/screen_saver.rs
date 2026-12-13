@@ -1138,42 +1138,47 @@ impl ScreenSaverMode {
 
     /// Listens for presses while the mode is off too (no timers run).
     pub fn start_detection(&self) -> bool {
-        self.with(|i| {
-            if i.detecting || i.running {
-                i.detecting = true;
-                return self.listener.listening();
-            }
+        let already = self.with(|i| {
+            let already = i.detecting || i.running;
             i.detecting = true;
-            self.input.restart();
-            match self.listener.start() {
-                Ok(()) => {
-                    self.trace("listener started for Wake PC");
-                    true
-                }
-                Err(reason) => {
-                    let reason = if reason.is_empty() {
-                        "unknown reason".into()
-                    } else {
-                        reason
-                    };
-                    self.trace(&format!("listener for Wake PC not started: {reason}"));
-                    false
-                }
+            already
+        });
+        if already {
+            return self.listener.listening();
+        }
+        // The listener starts with the mode's lock let go: its thread may call the mode
+        // (LOCK-AUDIT item 3). Python's order of effects is kept.
+        self.input.restart();
+        match self.listener.start() {
+            Ok(()) => {
+                self.trace("listener started for Wake PC");
+                true
             }
-        })
+            Err(reason) => {
+                let reason = if reason.is_empty() {
+                    "unknown reason".into()
+                } else {
+                    reason
+                };
+                self.trace(&format!("listener for Wake PC not started: {reason}"));
+                false
+            }
+        }
     }
 
     pub fn stop_detection(&self) {
-        self.with(|i| {
+        let stop = self.with(|i| {
             if !i.detecting {
-                return;
+                return false;
             }
             i.detecting = false;
-            if !i.running {
-                self.listener.stop();
-                self.trace("listener for Wake PC stopped");
-            }
+            !i.running
         });
+        // With the mode's lock let go (LOCK-AUDIT item 3).
+        if stop {
+            self.listener.stop();
+            self.trace("listener for Wake PC stopped");
+        }
     }
 
     pub fn settings(&self) -> Settings {
@@ -1191,7 +1196,10 @@ impl ScreenSaverMode {
         settings.devices_wait_s = settings
             .devices_wait_s
             .clamp(DEVICES_WAIT_MIN_S, DEVICES_WAIT_MAX_S);
-        self.with(|i| {
+        // Under the lock up to the listener's start; the start runs with the lock let go (its
+        // thread may call the mode, LOCK-AUDIT item 3), then the rest under the lock again.
+        // Python's order of effects is kept.
+        let start = self.with(|i| {
             i.settings = settings.clone();
             i.off_read = None;
             let s = &settings;
@@ -1214,30 +1222,9 @@ impl ScreenSaverMode {
                 i.wakes = 0;
                 i.wakes_total = 0;
                 i.events.clear();
-                self.input.restart();
-                match self.listener.start() {
-                    Ok(()) => {
-                        i.listening = true;
-                        self.trace("listener started");
-                        let notify = self.listener.notify_error();
-                        if !notify.is_empty() {
-                            self.error(&format!("{notify}: the displays can't be kept off"));
-                        }
-                    }
-                    Err(reason) => {
-                        i.listening = false;
-                        let reason = if reason.is_empty() { "unknown reason".into() } else { reason };
-                        if self.listener.hooks_enabled() {
-                            self.error(&format!("listener failed: {reason}"));
-                        } else {
-                            self.trace(&format!("listener not started: {reason}"));
-                        }
-                    }
-                }
-                let now = self.mono();
-                self.new_period(i, self.input.last_input(), now, false);
-                Self::arm(i);
-            } else if !s.enabled && i.running {
+                return true;
+            }
+            if !s.enabled && i.running {
                 self.stop(i);
             } else if i.running {
                 if !s.power_off_on {
@@ -1247,12 +1234,48 @@ impl ScreenSaverMode {
                 self.read_waits(i);
                 self.trace_countdown(i);
             }
-            self.update_status(i, None, "", None);
-            if i.running {
-                let problems = self.problems(i);
-                self.note_problems(i, problems);
-            }
+            self.apply_end(i);
+            false
         });
+        if !start {
+            return;
+        }
+        self.input.restart();
+        let started = self.listener.start();
+        self.with(|i| {
+            match started {
+                Ok(()) => {
+                    i.listening = true;
+                    self.trace("listener started");
+                    let notify = self.listener.notify_error();
+                    if !notify.is_empty() {
+                        self.error(&format!("{notify}: the displays can't be kept off"));
+                    }
+                }
+                Err(reason) => {
+                    i.listening = false;
+                    let reason = if reason.is_empty() { "unknown reason".into() } else { reason };
+                    if self.listener.hooks_enabled() {
+                        self.error(&format!("listener failed: {reason}"));
+                    } else {
+                        self.trace(&format!("listener not started: {reason}"));
+                    }
+                }
+            }
+            let now = self.mono();
+            self.new_period(i, self.input.last_input(), now, false);
+            Self::arm(i);
+            self.apply_end(i);
+        });
+    }
+
+    /// The end of [`Self::apply`]: the status, and the problems while on.
+    fn apply_end(&self, i: &mut Inner) {
+        self.update_status(i, None, "", None);
+        if i.running {
+            let problems = self.problems(i);
+            self.note_problems(i, problems);
+        }
     }
 
     pub fn shutdown(&self) {
@@ -1283,7 +1306,10 @@ impl ScreenSaverMode {
         if i.detecting {
             self.trace("listener kept for Wake PC");
         } else {
-            self.listener.stop();
+            // Runs once the mode's lock is let go: the stop waits for the listener thread,
+            // which may be waiting on that lock (LOCK-AUDIT item 3).
+            let listener = self.listener.clone();
+            i.deferred.push(Box::new(move || listener.stop()));
         }
         i.listening = false;
         let held = !i.last_hold.is_empty();
@@ -1488,6 +1514,8 @@ impl ScreenSaverMode {
             if i.hooked {
                 i.hooked = false;
                 if let Some(hook) = &i.after_input {
+                    // LOCK-OK: Python runs it here, before the new period and the hold, and its
+                    // trace line sits between theirs; contract: fast, never calls the mode.
                     self.call_hook("after input", hook);
                 }
             }
@@ -1685,6 +1713,8 @@ impl ScreenSaverMode {
         }
         i.hooked = true;
         let record = match &i.before_power_off {
+            // LOCK-OK: its record decides the rest of this power-off in the same tick
+            // (Python); contract: fast, never calls the mode.
             Some(hook) => self.call_hook("before power off", hook).flatten(),
             None => None,
         };

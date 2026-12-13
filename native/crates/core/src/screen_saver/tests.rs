@@ -139,13 +139,25 @@ struct ListenerState {
     watching: bool,
     reason: String,
     notify: String,
+    /// Called at each start and stop, with the listener's own lock let go.
+    probe: Option<Arc<dyn Fn() + Send + Sync>>,
 }
 
 #[derive(Default)]
 struct FakeListener(Mutex<ListenerState>);
 
+impl FakeListener {
+    fn call_probe(&self) {
+        let probe = lock(&self.0).probe.clone();
+        if let Some(probe) = probe {
+            probe();
+        }
+    }
+}
+
 impl Listener for FakeListener {
     fn start(&self) -> Result<(), String> {
+        self.call_probe();
         let mut s = lock(&self.0);
         s.started += 1;
         if s.fail {
@@ -159,6 +171,7 @@ impl Listener for FakeListener {
         }
     }
     fn stop(&self) {
+        self.call_probe();
         lock(&self.0).stopped += 1;
     }
     fn listening(&self) -> bool {
@@ -3346,4 +3359,108 @@ fn test_hold_change_with_tracing_on_does_not_deadlock() {
         details.get(changed + 1).map(String::as_str),
         Some("SSM hold: locked")
     );
+}
+
+/// LOCK-FIX (LOCK-AUDIT item 1): Screen Saver Mode switched off, and the program shut down,
+/// with tracing on and a hold active. `stop` tells the tracer the snapshot changed and the
+/// tracer's provider reads the mode's hold (`hold_now`, as the UI backend's provider does).
+/// Before SSM-DEADLOCK's outbox (fu21-b6) `stop` called the tracer inside `with`: the provider
+/// waited on the mode's lock on the same thread, the thread never ended and the 5 s wait
+/// failed. Now the call goes out once the lock is let go.
+#[test]
+fn test_switch_off_and_shutdown_with_a_hold_and_tracing_do_not_deadlock() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let tracer = Tracer::new(
+        Arc::new(VirtualClock::new(
+            UNIX_EPOCH + Duration::from_secs(5000),
+            Duration::from_secs(1000),
+        )),
+        None,
+    );
+    let (to_line, to_snapshot) = (tracer.clone(), tracer.clone());
+    let e = Arc::new(Env::with_trace(Some(SsmTrace {
+        line: Box::new(move |text, ring, t| to_line.screen_saver(text, ring, t)),
+        snapshot_changed: Box::new(move || to_snapshot.snapshot_changed(SNAPSHOT_SECTION)),
+    })));
+    let weak = Arc::downgrade(&e);
+    tracer.register_snapshot(SNAPSHOT_SECTION, move || {
+        let Some(e) = weak.upgrade() else {
+            return Vec::new();
+        };
+        let (hold, _by) = e.mode.hold_now();
+        vec![format!("SSM hold: {hold}")]
+    });
+    tracer.set_screen_saver(true);
+    tracer.set_enabled(true);
+    let done = Arc::new(AtomicUsize::new(0));
+    let (worker, finished) = (Arc::clone(&e), Arc::clone(&done));
+    let handle = crate::threads::start(
+        "ssm-stop-lock-test",
+        move || {
+            for shut_down in [false, true] {
+                worker.mode.apply(&both());
+                worker.api.s().locked = true;
+                worker.adv(1.0);
+                worker.mode.tick();
+                if shut_down {
+                    worker.mode.shutdown();
+                } else {
+                    worker.mode.apply(&Settings::default());
+                }
+                worker.api.s().locked = false;
+                finished.fetch_add(1, Ordering::SeqCst);
+            }
+        },
+        None,
+    )
+    .expect("the test thread starts");
+    assert!(
+        handle.wait(Duration::from_secs(5)),
+        "stop called the tracer under the mode's lock (deadlock)"
+    );
+    assert_eq!(done.load(Ordering::SeqCst), 2);
+    let details: Vec<String> = tracer.lines().iter().map(|l| l.detail.clone()).collect();
+    let count = |text: &str| details.iter().filter(|d| *d == text).count();
+    assert_eq!(count("hold began: locked"), 2);
+    // Each hold began and each stop with the hold active told the tracer.
+    assert_eq!(count("State (Screen Saver Mode changed)"), 4);
+}
+
+/// LOCK-FIX (LOCK-AUDIT item 3): the listener starts and stops with the mode's lock let go,
+/// so a listener whose start or stop calls the mode back (its thread reading the mode) does
+/// not deadlock. The old code started and stopped it inside `with`: the call back waited on
+/// the mode's lock on the same thread, the thread never ended and the 5 s wait failed.
+#[test]
+fn test_listener_start_and_stop_may_call_the_mode() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let e = Arc::new(Env::new());
+    let calls = Arc::new(AtomicUsize::new(0));
+    let (weak, seen) = (Arc::downgrade(&e), Arc::clone(&calls));
+    lock(&e.listener.0).probe = Some(Arc::new(move || {
+        if let Some(env) = weak.upgrade() {
+            let _ = env.mode.settings();
+            seen.fetch_add(1, Ordering::SeqCst);
+        }
+    }));
+    let worker = Arc::clone(&e);
+    let handle = crate::threads::start(
+        "ssm-listener-lock-test",
+        move || {
+            worker.mode.apply(&both()); // start
+            worker.mode.apply(&Settings::default()); // stop
+            worker.mode.start_detection(); // start
+            worker.mode.stop_detection(); // stop
+            worker.mode.apply(&both()); // start
+            worker.mode.shutdown(); // stop
+        },
+        None,
+    )
+    .expect("the test thread starts");
+    assert!(
+        handle.wait(Duration::from_secs(5)),
+        "the listener was started or stopped under the mode's lock (deadlock)"
+    );
+    assert_eq!(calls.load(Ordering::SeqCst), 6);
+    let s = lock(&e.listener.0);
+    assert_eq!((s.started, s.stopped), (3, 3));
 }

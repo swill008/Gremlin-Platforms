@@ -1907,7 +1907,10 @@ impl Tracer {
 
     /// Saves Keep tracing on and writes the Program section again (Python `set_keep_on`).
     pub fn set_keep_on(&self, on: bool) {
-        if let Some(config) = self.state().config.clone() {
+        // Own statement: an `if let` head would keep the Tracer lock for the whole body
+        // (edition 2021), and `config.set` runs the `on_change` hook (LOCK-AUDIT item 2).
+        let config = self.state().config.clone();
+        if let Some(config) = config {
             let result = register_keep_on(&config)
                 .and_then(|()| config.set("global", "trace", CFG_KEEP_ON, Setting::Bool(on)));
             if let Err(e) = result {
@@ -2789,6 +2792,34 @@ Broken: not available\n"
         assert!((t.axis_rate() - 0.123).abs() < f64::EPSILON);
         assert_eq!(t.set_axis_rate(60.0), AXIS_RATE_TEXT);
         assert_eq!(saved(&config, "axis-rate"), Setting::Float(0.123));
+    }
+
+    /// LOCK-FIX (LOCK-AUDIT item 2): `set_keep_on` saves with the Tracer lock let go. The old
+    /// `if let Some(config) = self.state().config.clone()` kept the lock for the whole body
+    /// (edition 2021), so the settings' change hook writing a trace line waited on it on the
+    /// same thread: the thread never ended and the 5 s wait failed.
+    #[test]
+    fn set_keep_on_with_a_tracing_change_hook_does_not_deadlock() {
+        let (t, clock, dir) = make("keep_hook");
+        let config = config_in(&dir, &clock);
+        t.attach_config(Arc::clone(&config));
+        t.set_screen_saver(true);
+        t.set_enabled(true);
+        let hooked = t.clone();
+        config.use_on_change(Some(Arc::new(move || {
+            hooked.screen_saver("settings changed", false, None);
+        })));
+        let worker = t.clone();
+        let handle =
+            crate::threads::start("keep-on-lock-test", move || worker.set_keep_on(true), None)
+                .expect("the test thread starts");
+        assert!(
+            handle.wait(Duration::from_secs(5)),
+            "set_keep_on ran the change hook under the Tracer lock (deadlock)"
+        );
+        config.use_on_change(None);
+        assert!(t.keep_on());
+        assert!(t.lines().iter().any(|l| l.detail == "settings changed"));
     }
 
     /// test_trace_snapshot.py `test_keep_on_restores_tracing_at_start`, and the keep-on setting
