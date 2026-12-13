@@ -108,7 +108,8 @@ fn load(app: &Arc<App>, osc: &Arc<Osc>) -> ScriptHost {
         saved_values: HashMap::from([("OscIn".to_string(), ScriptValue::Uid("osc-1".into()))]),
         ..ScriptServices::default()
     };
-    ScriptHost::load_services(&fixture("host_parts.py"), &[], services).expect("the host_parts script must load")
+    ScriptHost::load_services(&fixture("host_parts.py"), &[], services)
+        .expect("the host_parts script must load")
 }
 
 fn repr(host: &ScriptHost, name: &str) -> String {
