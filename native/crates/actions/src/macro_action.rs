@@ -356,13 +356,11 @@ fn read_input_type(e: &Element) -> Result<InputType> {
 // property, a missing value, a wrong `type` and an unparsable value are errors.
 
 fn read_u32(element: &Element, name: &str) -> Result<u32> {
-    u32::try_from(read_int(element, name)?)
-        .map_err(|_| unlogged_range(name))
+    u32::try_from(read_int(element, name)?).map_err(|_| unlogged_range(name))
 }
 
 fn read_i32(element: &Element, name: &str) -> Result<i32> {
-    i32::try_from(read_int(element, name)?)
-        .map_err(|_| unlogged_range(name))
+    i32::try_from(read_int(element, name)?).map_err(|_| unlogged_range(name))
 }
 
 fn unlogged_range(name: &str) -> GremlinError {

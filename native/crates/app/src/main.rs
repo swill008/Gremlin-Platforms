@@ -93,7 +93,6 @@ mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 )]
 mod mode_manager; // MODE-LOCK: the stopped program's mode, the stored last mode per profile
 mod module_sources;
-mod trace_watch_env;
 #[cfg(feature = "qt")]
 mod modules_world; // J3: what Home's cards and Configure Module ask of the program
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
@@ -142,6 +141,7 @@ mod search_health; // J3 WIRE-2: Search's and Health's program side
 #[cfg(feature = "qt")]
 mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
+mod trace_watch_env;
 #[cfg(feature = "qt")]
 mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
 #[cfg_attr(

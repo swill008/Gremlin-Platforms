@@ -19,7 +19,9 @@ use std::sync::{Arc, Weak};
 use serde_json::Value as Json;
 
 use crate::burst::{Burst, Turns};
-use crate::dest_text::{axis_short, int_of, vjoy_dest_short, xbox_dest_labelled, xbox_dest_short, DestFacts, PyRaise};
+use crate::dest_text::{
+    axis_short, int_of, vjoy_dest_short, xbox_dest_labelled, xbox_dest_short, DestFacts, PyRaise,
+};
 use crate::device_aliases::{id_upper, python_uuid};
 use crate::error::Result;
 use crate::notices::{Delivery, Notice, NoticeHub, Origin, Topic};

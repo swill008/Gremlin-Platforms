@@ -887,11 +887,9 @@ impl ScriptHost {
                     described,
                 })
             }
-            Err(mpsc::RecvTimeoutError::Disconnected) => {
-                Err(LoadFailure::plain(plumbing(format!(
-                    "{file_name}: the script's thread ended without a result"
-                ))))
-            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => Err(LoadFailure::plain(plumbing(
+                format!("{file_name}: the script's thread ended without a result"),
+            ))),
         }
     }
 

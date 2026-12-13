@@ -24,15 +24,15 @@ use crate::event::{
     normalize_guid, AxisButtonDirection, Event, HatDirection, InputId, InputKey, InputType,
     InputValue, ModeType, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL,
 };
+use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
 use crate::keys::{KeyLayout, KeyTables};
 use crate::log::panic_text;
+use crate::modules::TraceTap;
 use crate::output::{Key, OscRuntime, Outputs, VJoyReader};
 use crate::profile_xml::{parse_py_float, Element, Profile};
 use crate::pyfloat::python_float;
 use crate::run_scope::{ActionTimer, ActionTimerFn, AtStop, RunScope};
 use crate::sync::lock;
-use crate::input_monitor::{callback_text, ActionLabel, Callback as MonitorCallback};
-use crate::modules::TraceTap;
 use crate::trace::{self, Tracer};
 
 /// How deep containers may nest before the build gives up (a library that loops).
@@ -597,7 +597,9 @@ fn load_row(
             let ty = (name.trim() == name)
                 .then(|| InputType::from_name(name).ok())
                 .flatten()
-                .ok_or_else(|| LoadRefusal::Gremlin(crate::error::ErrorText::made("Invalid type in lookup")))?;
+                .ok_or_else(|| {
+                    LoadRefusal::Gremlin(crate::error::ErrorText::made("Invalid type in lookup"))
+                })?;
             if !matches!(
                 ty,
                 InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
@@ -648,9 +650,9 @@ fn load_row(
         ));
     }
     if !label.is_empty() && labels.contains_key(&label) {
-        return Err(LoadRefusal::Gremlin(crate::error::ErrorText::made(format!(
-            "An input named {label} already exists"
-        ))));
+        return Err(LoadRefusal::Gremlin(crate::error::ErrorText::made(
+            format!("An input named {label} already exists"),
+        )));
     }
     // A number already used by this type becomes the lowest free one.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]

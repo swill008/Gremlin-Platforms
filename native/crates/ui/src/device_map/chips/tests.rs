@@ -13,19 +13,6 @@ const GOLDEN: &str = include_str!("../testdata/chips_golden.json");
 
 struct World {
     w: Value,
-    logged: std::cell::RefCell<Vec<String>>,
-}
-
-impl World {
-    /// What was logged since the last call, as the case's `logged` (absent when nothing).
-    fn take_logged(&self) -> Value {
-        let logged = std::mem::take(&mut *self.logged.borrow_mut());
-        if logged.is_empty() {
-            Value::Null
-        } else {
-            json!(logged)
-        }
-    }
 }
 
 fn type_number(name: &str) -> i64 {
@@ -207,14 +194,15 @@ fn chips_match_python() {
     let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let mut world = World {
         w: golden["world"].clone(),
-        logged: std::cell::RefCell::default(),
     };
-    let logged = |world: &World, c: &Value| {
-        assert_eq!(
-            world.take_logged(),
-            c.get("logged").cloned().unwrap_or(Value::Null),
-            "logs of {c}"
-        );
+    // The error line is written where the text is made (ERR-G2); the capture is shared by
+    // the crate's tests, so each case checks that its lines arrived.
+    crate::test_log::capture_logs();
+    let logged = |_world: &World, c: &Value| {
+        for line in c["logged"].as_array().into_iter().flatten() {
+            let line = format!("ERROR: {}", line.as_str().unwrap());
+            assert!(crate::test_log::logged(&line), "logs of {c}");
+        }
     };
     let cases = &golden["cases"];
     for c in cases["mapped"].as_array().unwrap() {
@@ -249,7 +237,6 @@ fn chips_match_python() {
             let items = world.items_for_guid(guid);
             let item = &items[i[0].as_u64().unwrap() as usize];
             if c.get("raised").is_some() {
-                world.take_logged();
                 continue;
             }
             assert_eq!(
@@ -300,7 +287,6 @@ fn a_claim_bucket_that_is_a_number_raises_like_python() {
     let golden: Value = gremlin_core::pyjson::parse(GOLDEN).unwrap();
     let world = World {
         w: golden["world"].clone(),
-        logged: std::cell::RefCell::default(),
     };
     let err = chips_for_guid(&world, "44444444-0000-0000-0000-000000000004").unwrap_err();
     assert_eq!(

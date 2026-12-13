@@ -58,13 +58,11 @@ fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Act
             name.to_lowercase()
         ))
     })?;
-    let actions = element
-        .child("actions")
-        .ok_or_else(|| {
-            // Python's `find("actions")` gives None, then an AttributeError (merge_axis/__init__.py:218).
-            // UNLOGGED: not a GremlinError in Python.
-            GremlinError::Profile(ErrorText::unlogged("Missing 'actions' node".to_owned()))
-        })?;
+    let actions = element.child("actions").ok_or_else(|| {
+        // Python's `find("actions")` gives None, then an AttributeError (merge_axis/__init__.py:218).
+        // UNLOGGED: not a GremlinError in Python.
+        GremlinError::Profile(ErrorText::unlogged("Missing 'actions' node".to_owned()))
+    })?;
     let children = ctx.build_ids(&action_ids(actions))?;
     Ok(Some(Box::new(MergeAxis {
         axis1,

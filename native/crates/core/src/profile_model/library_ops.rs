@@ -698,9 +698,7 @@ impl ProfileModel {
     pub fn commit(&mut self, draft: DraftId, real: &InputKey, at: CommitAt) -> Result<usize> {
         self.note_edit();
         let Some(draft) = self.draft(draft).cloned() else {
-            return Err(GremlinError::gremlin(
-                "That action editor copy is closed.",
-            ));
+            return Err(GremlinError::gremlin("That action editor copy is closed."));
         };
         let index = match at {
             CommitAt::Own => draft.index,

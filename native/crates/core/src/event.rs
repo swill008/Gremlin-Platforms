@@ -167,13 +167,10 @@ impl InputId {
     /// The id as the profile stores it (`InputItem.from_xml`, gremlin/profile.py:2085-2096):
     /// a key is `extended << 8 | scan_code`, extended when the high part is exactly 1.
     pub fn parse(input_type: InputType, text: &str) -> Result<Self> {
-        let number: u32 = text
-            .trim()
-            .parse()
-            .map_err(|_| {
-                // UNLOGGED: Python's int parser raises ValueError here (util.py read_subelement), not a GremlinError.
-                GremlinError::Profile(ErrorText::unlogged(format!("Invalid input id '{text}'")))
-            })?;
+        let number: u32 = text.trim().parse().map_err(|_| {
+            // UNLOGGED: Python's int parser raises ValueError here (util.py read_subelement), not a GremlinError.
+            GremlinError::Profile(ErrorText::unlogged(format!("Invalid input id '{text}'")))
+        })?;
         Ok(if input_type == InputType::Keyboard {
             Self::Key {
                 scan_code: number & 0xFF,
