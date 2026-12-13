@@ -109,11 +109,12 @@ fn load(app: &Arc<App>, osc: &Arc<Osc>) -> ScriptHost {
         ..ScriptServices::default()
     };
     ScriptHost::load_services(&fixture("host_parts.py"), &[], services)
-        .expect("the host_parts script must load")
+        .unwrap_or_else(|e| panic!("the host_parts script must load: {e}"))
 }
 
 fn repr(host: &ScriptHost, name: &str) -> String {
-    host.global_repr(name).expect("the global must have a repr")
+    host.global_repr(name)
+        .unwrap_or_else(|e| panic!("no repr for {name}: {e}"))
 }
 
 #[test]
