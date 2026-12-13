@@ -688,3 +688,29 @@ fn a_press_reaches_the_profile_before_a_stop_queued_after_it() {
         vec![InputValue::Button(true), InputValue::Button(false)]
     );
 }
+
+#[test]
+fn every_packet_reaches_incoming_once_and_a_dropped_guard_unsubscribes() {
+    let rig = Rig::new();
+    let heard: Arc<Mutex<Vec<(String, usize, SocketAddr)>>> = Arc::default();
+    let sink = Arc::clone(&heard);
+    let guard = rig
+        .host
+        .subscribe_incoming(Arc::new(move |address, args, peer| {
+            lock(&sink).push((address.to_owned(), args.len(), peer));
+        }));
+    // No Run, no row for it: still heard, once (`OscRuntime().incoming`).
+    rig.send("/nothing/here", vec![float(1.0), float(2.0)]);
+    rig.send("/fire", vec![]);
+    {
+        let heard = lock(&heard);
+        assert_eq!(heard.len(), 2);
+        assert_eq!(heard[0].0, "/nothing/here");
+        assert_eq!(heard[0].1, 2);
+        assert_eq!(heard[0].2, "127.0.0.1:9000".parse().unwrap());
+        assert_eq!(heard[1].0, "/fire");
+    }
+    drop(guard);
+    rig.send("/fire", vec![]);
+    assert_eq!(lock(&heard).len(), 2, "the guard unsubscribed");
+}

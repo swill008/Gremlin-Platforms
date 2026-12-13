@@ -32,6 +32,8 @@
 //! Monitor's traffic is noted by the manager, listener and sender (`osc_traffic`).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
@@ -555,6 +557,24 @@ enum Sink {
 /// Where the host reads OSC's module file (None: no readable file).
 pub type DocSource = Arc<dyn Fn() -> Option<Json> + Send + Sync>;
 
+/// Hears every packet (`OscRuntime().incoming`): address, data, sender.
+pub type Incoming = Arc<dyn Fn(&str, &[Value], SocketAddr) + Send + Sync>;
+
+/// Dropping it ends the subscription ([`AppOscHost::subscribe_incoming`]).
+#[must_use = "dropping the guard unsubscribes"]
+pub struct IncomingGuard {
+    host: Weak<AppOscHost>,
+    id: u64,
+}
+
+impl Drop for IncomingGuard {
+    fn drop(&mut self) {
+        if let Some(host) = self.host.upgrade() {
+            lock(&host.incoming).retain(|(id, _)| *id != self.id);
+        }
+    }
+}
+
 /// The host the OSC manager calls (see the module docs).
 pub struct AppOscHost {
     me: Weak<AppOscHost>,
@@ -573,6 +593,9 @@ pub struct AppOscHost {
     /// Where a message's or an auto-release's events go when made (`Out::now`); None: the
     /// sink.
     sink_now: Mutex<Option<Deliver>>,
+    /// The `incoming` subscribers (`OscRuntime().incoming.connect`), by id.
+    incoming: Mutex<Vec<(u64, Incoming)>>,
+    next_incoming: AtomicU64,
 }
 
 impl AppOscHost {
@@ -596,6 +619,8 @@ impl AppOscHost {
             feedback: Mutex::new(Weak::new()),
             input: Mutex::new(None),
             sink_now: Mutex::new(None),
+            incoming: Mutex::new(Vec::new()),
+            next_incoming: AtomicU64::new(0),
             inner: Mutex::new(Inner {
                 rows: OscRows::default(),
                 settings: OscServerSettings::default(),
@@ -767,6 +792,17 @@ impl AppOscHost {
         inner.state.pressed_since.clear();
         inner.state.last_address.clear();
         inner.state.live.clear();
+    }
+
+    /// `incoming.connect`: `hear` is called for every packet, on the receiving thread, with
+    /// no lock held. The guard disconnects (`incoming.disconnect`).
+    pub fn subscribe_incoming(&self, hear: Incoming) -> IncomingGuard {
+        let id = self.next_incoming.fetch_add(1, Ordering::Relaxed) + 1;
+        lock(&self.incoming).push((id, hear));
+        IncomingGuard {
+            host: self.me.clone(),
+            id,
+        }
     }
 
     /// `add_recorder`: the callback hears every OSC input event, with or without a Run.
@@ -1516,6 +1552,16 @@ fn round_half_even(value: f64) -> i64 {
 }
 
 impl OscHost for AppOscHost {
+    fn incoming(&self, address: &str, args: &[Value], peer: SocketAddr) {
+        let hearers: Vec<Incoming> = lock(&self.incoming)
+            .iter()
+            .map(|(_, h)| h.clone())
+            .collect();
+        for hear in hearers {
+            hear(address, args, peer);
+        }
+    }
+
     fn settings(&self) -> OscServerSettings {
         lock(&self.inner).settings.clone()
     }
