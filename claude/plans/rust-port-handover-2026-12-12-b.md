@@ -589,7 +589,7 @@ MEMORY ADDED TODAY: device-restart-can-reboot; speak-plainly (natural sentences,
 ### Decisions today (claude/decisions.md on rust-port, newest last)
 D-VOICE-* (Q1-Q2, Q3, GO, RUNTIME v1.13.8, MS-TERMS), D-NF-MERGE, D-REL-RECOMP-STYLE (notes/style only), D-REL-NO-CHECK (no Release check; releases manual), D-WN-CHANGELOG, D-WN-BUILD-GO, D-END-Q-2-0-0, D-VERSION-2-0-1, D-RELNOTES-2-0-1, D-PUSH-HOLD, D-NF2-BUILD, D-NF2-UNDO, D-NF2-UNSAVED-MARK, D-NF2-DC-DETAILS, D-SENS-FLOW, D-SENS-FLOW-DETAILS (lead), D-SENS-SPACE (incl. Stick Position heading, rows Stick/Output), D-SENS-TOOLTIPS, D-RC-EDITOR-FIT.
 
-### Running at handover (16:08: NOTES-GAPS also sweeps every living document on fu21-j3: indexes, glossary, Help, release-notes README, RELEASING, CHANGELOG, todo; the lead updated rust-port's todo 159, 160, 192 DONE)
+### Running at handover: nothing (NOTES-GAPS done 16:08: draft notes b743dcfb9, gaps closed 53818ac13 (open gaps 111), documents sweep 94796371d; the plans/audits index rows for today live on rust-port and join at the push merge)
 NOTES-GAPS (Sonnet, id af86d8b3aebdf0c90): writes release-notes/DRAFT-next.md for the new batch (restyled form, version not decided) and closes gaps SENSITIVITY-WINDOW-LIVE, SENSITIVITY-FROM-CARD-UNBUILT (05), DISCONNECTED-CARDS-UNBUILT (03), to-dos 159/160 DONE, README counts; commits on fu21-j3. Check its report.
 
 ### Next, in order (ask the user where marked)

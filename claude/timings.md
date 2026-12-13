@@ -2663,3 +2663,4 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-13 | SENS-BUILD: Sensitivity rework + DC harness fix: 1 round, 0 failures (ui 935/1004, app 669 ...), lint clean x5, 269 Python guards, window guard 5/5 (after a USERPROFILE setup slip), release build batch-sens-release, sens_app | batch build (Sonnet) | 20-30 min | 22 min | 15:36-15:58 |
 | 2026-12-13 | Lead: package + installer (still 2.0.1) from batch-sens-release, silent install over 2.0.1 (exit 0, vJoy same, new Sensitivity window present) | lead install | ~5 min | 3 min | 15:59-16:02 |
 | 2026-12-13 | Lead: full handover 16:05 | lead records | 5 min | 4 min | 16:02-16:06 |
+| 2026-12-13 | NOTES-GAPS: draft notes for the next version, 3 gaps closed (open 114 -> 111), to-dos 159/160 done, documents sweep (glossary, plans index); fu21-j3 b743dcfb9, 53818ac13, 94796371d | agent docs (Sonnet) | 10-15 min | ~5 min | 16:03-16:08 |
