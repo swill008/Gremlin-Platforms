@@ -17,7 +17,7 @@ use serde_json::Value;
 
 use crate::device_models_python::{report, DeviceFactsPy};
 use crate::input_identifier_python::call_backend;
-use crate::main_window::backend::{BackendHost, InputCommand, JsResult, SaveIssue};
+use crate::main_window::backend::{BackendHost, HighlightEvent, InputCommand, JsResult, SaveIssue};
 use crate::main_window::device::{DeviceFacts, DeviceInfo};
 use crate::main_window::hosts::{BackendLink, BackendObject};
 use crate::main_window::PyError;
@@ -302,7 +302,9 @@ impl BackendHost for PyHost<'_> {
     fn load_profile_slot(&mut self, path: &str) {
         self.quiet("load_profile_slot", (path,), |_| Ok(()));
     }
-    fn should_process(&mut self) -> bool {
+    fn should_process(&mut self, _event: &HighlightEvent) -> bool {
+        // The Python host keeps the event `_highlight_input` is deciding about and asks the
+        // monitor with it, so the event is not passed again.
         self.quiet("should_process", (), |v| v.extract())
     }
     fn updated_recent_profiles(&mut self, recent: &[Value], path: &str, limit: i64) -> Vec<Value> {

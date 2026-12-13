@@ -12,6 +12,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
 use gremlin_core::clock::VirtualClock;
+use gremlin_core::event::HatDirection;
 
 use super::*;
 
@@ -32,16 +33,23 @@ impl BackendCalls for FakeWindow {
     }
 
     fn joystick(&self, event: &Event) {
-        // The Backend asks the Run's `should_process` while it highlights.
-        let verdict = self
-            .run
-            .get()
-            .and_then(std::sync::Weak::upgrade)
-            .is_some_and(|run| run.should_process());
         let id = match event.identifier {
             InputId::Index(i) => i,
             InputId::Key { scan_code, .. } => scan_code,
         };
+        // The Backend asks the Run's `should_process` about the event it is highlighting.
+        let asked = HighlightEvent {
+            device_guid: event.device_guid.clone(),
+            event_type: event.event_type,
+            identifier: gremlin_core::references::IdKey::Num(i64::from(id)),
+            synthetic: event.synthetic,
+            value: event.value,
+        };
+        let verdict = self
+            .run
+            .get()
+            .and_then(std::sync::Weak::upgrade)
+            .is_some_and(|run| run.should_process(&asked));
         lock(&self.highlighted).push((format!("{} {id}", event.event_type.name()), verdict));
     }
 }
@@ -55,6 +63,7 @@ pub(crate) struct World {
     pub holds: Arc<HighlightHolds>,
     pub run: Arc<MainRun>,
     pub clock: VirtualClock,
+    pub significance: Arc<Significance>,
     pub notices: Arc<dyn NoticeHub>,
     pub shown: Arc<Mutex<Vec<(String, String)>>>,
 }
@@ -88,6 +97,7 @@ impl World {
                 }
             }),
         );
+        let significance: Arc<Significance> = Arc::default();
         let run = MainRun::new(MainRunParts {
             engine: Some(Arc::clone(&engine)),
             profile: Arc::clone(&host.host),
@@ -95,6 +105,7 @@ impl World {
             window: Arc::clone(&window) as _,
             waits: Arc::clone(&waits),
             clock: Arc::new(clock.clone()),
+            significance: Arc::clone(&significance),
             notices: Arc::clone(&notices),
         });
         window.run.set(Arc::downgrade(&run)).unwrap();
@@ -107,6 +118,7 @@ impl World {
             holds,
             run,
             clock,
+            significance,
             notices,
             shown,
         }
@@ -222,6 +234,7 @@ fn stop_before_a_load_is_not_an_error() {
         window: Arc::clone(&w.window) as _,
         waits: Arc::clone(&w.waits),
         clock: Arc::new(w.clock.clone()),
+        significance: Arc::default(),
         notices: Arc::clone(&w.notices),
     });
     assert!(!none.is_running());
@@ -352,6 +365,49 @@ fn the_highlight_feed_reaches_the_backend_with_the_significance_check() {
         .map(|(_, v)| *v)
         .collect();
     assert_eq!(verdicts, [false, true]);
+}
+
+/// `should_process(event)` is asked about the event it is given, with no feed in between, and
+/// answers from the shared `Significance`: an axis the input listener saw first is already
+/// known to the window (Python's one `JoystickInputSignificant`).
+#[test]
+fn should_process_takes_its_event_and_shares_the_significance() {
+    let w = World::new("shared");
+    let asked = |value: f64| HighlightEvent {
+        device_guid: "{11111111-2222-3333-4444-555555555555}".to_owned(),
+        event_type: InputType::JoystickAxis,
+        identifier: gremlin_core::references::IdKey::Num(1),
+        synthetic: false,
+        value: InputValue::Axis(value),
+    };
+    // Another asker (the listener) saw the axis at 0.0.
+    assert!(!w
+        .significance
+        .should_process(&asked(0.0).to_event().unwrap(), w.clock.monotonic()));
+    assert!(w.run.should_process(&asked(0.9)), "a move from what it saw");
+    assert!(!w.run.should_process(&asked(0.95)), "a drift");
+    // A button always counts, a centred hat never.
+    let mut button = asked(0.0);
+    button.event_type = InputType::JoystickButton;
+    button.value = InputValue::Button(false);
+    assert!(w.run.should_process(&button));
+    let mut hat = asked(0.0);
+    hat.event_type = InputType::JoystickHat;
+    hat.value = InputValue::Hat(HatDirection::Center);
+    assert!(!w.run.should_process(&hat));
+}
+
+/// The call into the Backend carries the event's value as its fifth argument.
+#[test]
+fn the_backend_call_carries_the_event_value() {
+    assert_eq!(
+        HighlightEvent::value_to_json(InputValue::Axis(0.5)),
+        json!(0.5)
+    );
+    assert_eq!(
+        HighlightEvent::value_to_json(InputValue::Hat(HatDirection::North)),
+        json!("north")
+    );
 }
 
 /// The mapping of a Run's facts: paused is the engine's, a Backend not installed yet drops the

@@ -37,7 +37,7 @@
 use super::device::{DeviceFacts, InputIdentifier};
 use super::ui_state::{CurrentInput, UiEmit, UiStateRules};
 use super::{path_name, py_truthy, py_uuid, PyError};
-use gremlin_core::event::InputType;
+use gremlin_core::event::{Event, HatDirection, InputId, InputType, InputValue};
 use gremlin_core::modules::{guid_key, UUID_OSC};
 use gremlin_core::py_repr::{str_repr, value_repr, value_str};
 use gremlin_core::references::IdKey;
@@ -67,6 +67,51 @@ pub struct HighlightEvent {
     pub event_type: InputType,
     pub identifier: IdKey,
     pub synthetic: bool,
+    /// `event.value`: an axis' position, a button's state or a hat's direction.
+    pub value: InputValue,
+}
+
+impl HighlightEvent {
+    /// The call's fifth argument: an axis' position as a number, a button's state as a
+    /// boolean, a hat's direction as its name.
+    pub fn value_to_json(value: InputValue) -> Value {
+        match value {
+            InputValue::Axis(v) => Value::from(v),
+            InputValue::Button(pressed) => Value::Bool(pressed),
+            InputValue::Hat(direction) => Value::from(direction.name()),
+        }
+    }
+
+    /// Reads [`Self::value_to_json`]. A missing or unreadable argument is the type's resting
+    /// value: the caller that sends none (the Python host, which keeps the event itself and
+    /// answers `should_process` from it) never has this value read.
+    pub fn value_from_json(event_type: InputType, arg: Option<&Value>) -> InputValue {
+        match event_type {
+            InputType::JoystickAxis => InputValue::Axis(arg.and_then(Value::as_f64).unwrap_or(0.0)),
+            InputType::JoystickHat => InputValue::Hat(
+                arg.and_then(Value::as_str)
+                    .and_then(|name| HatDirection::from_name(name).ok())
+                    .unwrap_or_default(),
+            ),
+            _ => InputValue::Button(arg.and_then(Value::as_bool).unwrap_or(false)),
+        }
+    }
+
+    /// The event as the program's significance check reads it (`None` when the identifier
+    /// is not an input number or a key).
+    pub fn to_event(&self) -> Option<Event> {
+        let identifier = match &self.identifier {
+            IdKey::Num(n) => InputId::Index(u32::try_from(*n).ok()?),
+            IdKey::Key(scan_code, extended) => InputId::Key {
+                scan_code: u32::try_from(*scan_code).ok()?,
+                extended: *extended,
+            },
+            _ => return None,
+        };
+        let mut event = Event::new(self.event_type, identifier, &self.device_guid, self.value);
+        event.synthetic = self.synthetic;
+        Some(event)
+    }
 }
 
 /// Why `profile.to_xml` did not simply succeed.
@@ -153,7 +198,7 @@ pub trait BackendHost: DeviceFacts {
     /// `self.loadProfile(path)`: the slot, for the model to call into its profile loading.
     fn load_profile_slot(&mut self, path: &str);
     /// `self.joystick_change_monitor.should_process(event)`.
-    fn should_process(&mut self) -> bool;
+    fn should_process(&mut self, event: &HighlightEvent) -> bool;
     /// `updated_recent_profiles(recent, path, limit)`.
     fn updated_recent_profiles(&mut self, recent: &[Value], path: &str, limit: i64) -> Vec<Value>;
     /// `to_local_path(url_or_path)`: the file's path as text (`str(Path)`); "." for none.
@@ -484,6 +529,17 @@ impl BackendRules {
         host.emit("propertyChanged", &[]);
     }
 
+    /// `profile._follow_editor(old, new)`: the mode shown in the main window follows a renamed
+    /// or deleted mode (the new name; for a delete, the profile's first mode). Nothing when
+    /// it shows another mode or there is no new name.
+    pub fn follow_editor(&self, host: &mut dyn BackendHost, old_name: &str, new_name: &str) {
+        let follows = self.ui_state.borrow().current_mode() == old_name && !new_name.is_empty();
+        if follows {
+            self.ui_state.borrow_mut().set_current_mode(new_name);
+            self.flush_ui(host);
+        }
+    }
+
     /// `selectMode(mode_name)`: the toolbar's mode pick.
     pub fn select_mode(
         &self,
@@ -640,7 +696,7 @@ impl BackendRules {
         if event.synthetic {
             return;
         }
-        if !host.should_process() {
+        if !host.should_process(event) {
             return;
         }
         if self.ui_state.borrow().current_room() == "status" {

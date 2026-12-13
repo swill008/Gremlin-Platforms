@@ -417,6 +417,7 @@ pub(crate) fn build(inputs: Inputs<'_>) -> MainWindow {
         window: Arc::clone(&backend_at) as _,
         waits: crate::main_run::program_waits(),
         clock: Arc::clone(&inputs.clock),
+        significance: gremlin_ui::input_listener::significance::program(),
         notices: Arc::clone(&inputs.notices),
     });
     let ports = MainPorts {

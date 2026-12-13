@@ -15,19 +15,18 @@
 //! delivers them on (Python queued them to the Qt thread); the Esc timer runs on the
 //! program clock's timer thread (Python's was a main-thread timer).
 
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
 use gremlin_core::clock::Clock;
 use gremlin_core::event::{
-    Event, HatDirection, InputId, InputKey, InputType, InputValue, UUID_LOGICAL_DEVICE,
-    UUID_VIRTUAL,
+    Event, HatDirection, InputId, InputType, InputValue, UUID_LOGICAL_DEVICE, UUID_VIRTUAL,
 };
 use gremlin_core::output::MouseButton;
 use gremlin_core::sync::lock;
 use gremlin_core::threads::TimerHandle;
 
+use super::significance::{self, Significance};
 use super::{Effect, Heard, ListenerRules};
 
 /// How long input highlighting stays held after listening ends (`util.LISTEN_RELEASE_DELAY`).
@@ -36,10 +35,6 @@ pub const RELEASE_DELAY: Duration = Duration::from_secs(2);
 pub const ABORT_AFTER: Duration = Duration::from_secs(1);
 /// The abort timer's name (`threads.main_timer("input listening abort", ...)`).
 pub const ABORT_TIMER: &str = "input listening abort";
-/// An axis must move more than this from where it was last seen to count.
-const AXIS_STEP: f64 = 0.33;
-/// An axis not heard from for this long is seen anew (`JoystickInputSignificant`).
-const AXIS_FORGET: Duration = Duration::from_secs(5);
 /// Esc: scan code 1, not extended (`keyboard.key_from_name("esc")`).
 const ESC_SCAN_CODE: u32 = 1;
 
@@ -94,7 +89,12 @@ pub fn make(done: Done) -> Option<Arc<InputListener>> {
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone()?;
-    Some(InputListener::new(source, clock, done))
+    Some(InputListener::with_significance(
+        source,
+        clock,
+        significance::program(),
+        done,
+    ))
 }
 
 /// What listening ended with (`listeningTerminated`): each input once, or none after Esc held.
@@ -109,8 +109,6 @@ struct State {
     mouse_hooked: bool,
     connection: Option<Box<dyn Send>>,
     abort: Option<TimerHandle>,
-    /// `JoystickInputSignificant`: each axis' last significant value and when it was seen.
-    seen: HashMap<InputKey, (f64, Duration)>,
 }
 
 /// One input listener.
@@ -118,6 +116,8 @@ pub struct InputListener {
     me: Weak<InputListener>,
     source: Arc<dyn ListenerSource>,
     clock: Arc<dyn Clock>,
+    /// `JoystickInputSignificant` (the program's one, shared with the main window's highlight).
+    significance: Arc<Significance>,
     done: Done,
     /// The name of its hold on input highlighting (`listen-N`).
     holder: String,
@@ -139,11 +139,23 @@ enum Kind {
 }
 
 impl InputListener {
+    /// A listener with its own significance record (tests, standalone use); the program's
+    /// listeners come from [`make`] and share the program's one.
     pub fn new(source: Arc<dyn ListenerSource>, clock: Arc<dyn Clock>, done: Done) -> Arc<Self> {
+        Self::with_significance(source, clock, Arc::default(), done)
+    }
+
+    pub fn with_significance(
+        source: Arc<dyn ListenerSource>,
+        clock: Arc<dyn Clock>,
+        significance: Arc<Significance>,
+        done: Done,
+    ) -> Arc<Self> {
         Arc::new_cyclic(|me| Self {
             me: me.clone(),
             source,
             clock,
+            significance,
             done,
             holder: next_holder(),
             state: Mutex::new(State::default()),
@@ -302,35 +314,6 @@ impl InputListener {
         self.finish(done);
     }
 
-    /// `AxisSignificance`: the first value seen, or one after 5 s of silence, only starts
-    /// the record; then a move of more than a third counts.
-    fn axis_significant(&self, event: &Event) -> bool {
-        let InputValue::Axis(value) = event.value else {
-            return false;
-        };
-        let now = self.clock.monotonic();
-        let mut state = lock(&self.state);
-        let key = event.key();
-        match state.seen.get(&key).copied() {
-            None => {
-                state.seen.insert(key, (value, now));
-                false
-            }
-            Some((_, at)) if at + AXIS_FORGET < now => {
-                state.seen.insert(key, (value, now));
-                false
-            }
-            Some((last, _)) if (last - value).abs() > AXIS_STEP => {
-                state.seen.insert(key, (value, now));
-                true
-            }
-            Some((last, _)) => {
-                state.seen.insert(key, (last, now));
-                false
-            }
-        }
-    }
-
     fn on_joystick(&self, event: &Event) {
         // Ignore events from non-physical devices and ones the program made (macro steps,
         // refresh axes, Hat as Buttons: GL-244).
@@ -359,7 +342,10 @@ impl InputListener {
                 self.send(event, &Kind::Button { pressed });
             }
             (InputType::JoystickAxis, _) => {
-                if self.axis_significant(event) {
+                if self
+                    .significance
+                    .should_process(event, self.clock.monotonic())
+                {
                     self.send(event, &Kind::Single);
                 }
             }

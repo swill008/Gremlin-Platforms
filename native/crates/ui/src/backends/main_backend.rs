@@ -27,7 +27,9 @@ use gremlin_core::owners::ConfigOwner;
 use gremlin_core::references::{path_key, IdKey};
 use serde_json::{json, Value};
 
-use crate::main_window::backend::{BackendHost, BackendRules, InputCommand, JsResult, SaveIssue};
+use crate::main_window::backend::{
+    BackendHost, BackendRules, HighlightEvent, InputCommand, JsResult, SaveIssue,
+};
 use crate::main_window::device::{
     DeviceFacts, DeviceInfo, DeviceInputFacts, DeviceSource, LogicalFacts,
 };
@@ -121,7 +123,7 @@ pub trait RunPort: Send + Sync {
     /// `device_disable.devices_switching()`.
     fn devices_switching(&self) -> bool;
     /// `joystick_change_monitor.should_process(event)` for the event being highlighted.
-    fn should_process(&self) -> bool;
+    fn should_process(&self, event: &HighlightEvent) -> bool;
 }
 
 /// Program facts, folders and the shared files (the shell and the stores).
@@ -735,8 +737,8 @@ impl BackendHost for RustHost<'_> {
             ));
         }
     }
-    fn should_process(&mut self) -> bool {
-        self.ports().run.should_process()
+    fn should_process(&mut self, event: &HighlightEvent) -> bool {
+        self.ports().run.should_process(event)
     }
     fn updated_recent_profiles(&mut self, recent: &[Value], path: &str, limit: i64) -> Vec<Value> {
         updated_recent_profiles(recent, path, limit)
@@ -875,24 +877,6 @@ impl Installed {
         crate::device_model::deliver(0, 0);
         crate::logical_selector_model::deliver(2, 1);
         self.call("device_change", &json!([]));
-    }
-
-    /// `EventListener.joystick_event`: the axis series (an axis event or not), then the
-    /// Backend's input highlight.
-    pub fn joystick_event(
-        &self,
-        guid: &str,
-        event_type: InputType,
-        identifier: i32,
-        value: f64,
-        synthetic: bool,
-    ) {
-        let axis = i32::from(event_type == InputType::JoystickAxis);
-        crate::logical_selector_model::axis_event(guid, axis, identifier, value, synthetic);
-        self.call(
-            "highlight_input",
-            &json!([guid, event_type.name(), identifier, synthetic]),
-        );
     }
 
     /// A Backend call by name (`run_started`: `on_run_started` [ok, error]; `on_run_stopped`;
