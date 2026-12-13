@@ -592,6 +592,8 @@ Time: `datetime.now()` stamps recovery copies and templates (`savedAt`); `Date.n
 ## 11. Size and test coverage
 - ~~OT-2b~~ (removed 2026-12-11, D-RUST-OT-REMOVED): `test_planes_convert_files.py` deleted with the code.
 
+- SIDE-PANELS (2026-12-13, S128-S131; batch 7 finding, side panels ticked but drawn ajar): `rs:ui::side_panel_state_qml_tests::side_panel_state_reaches_qml_as_python_returned_it` (off-screen) proves `DeviceMapOptions.sidePanelState` reaches QML as an object of number `width` and boolean `pinned` / `open`, as Python's `_clean_side` dict did, for the defaults and a saved state, so `restoreSides` gets a finite width. Fix: the slot answers the panel defaults rather than an empty map when it has no host or raises; `restoreSides` and `SidePanel.shownWidth` no longer let a NaN width through. No statement changed.
+
 - Covered from 2026-10-11 (D-TESTLIST-1, S138, G53): `test_device_mapping_editor_testlist.py` (1, `test_banner_and_edit_pictures`: the banner's two texts and links, and the edit's pictures let go before its folder is removed).
 
 **Size, roughly (2026-10-11, at b4f3ff13, `wc -l`):** about 30,050 lines. Python: `hardware_profile.py` 2512 (Device Mapping Editor part about 1,100), `device_map_labels.py` 179, `device_map_options.py` 869, `device_photo.py` 347, `click_trace.py` (ONE-TIME OT-5, removed 2026-11-20). QML: window 5244, editor 2054, face 574, 15 `Rig*.qml` files 4,235, `SidePanel` 361, `DeviceMapOptionsWindow` 130, `ShortcutsWindow` 109, `ShortcutList` 218, Print & Export 561, `DevicePhotoHost` 141, card 110. JavaScript: 29 `rig_*.js` files (with `rig_commands.js` 885), 11,897.

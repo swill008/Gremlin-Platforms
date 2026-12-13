@@ -63,6 +63,8 @@ Item {
     // The open panel's width, kept between minWidth and maxWidth.
     readonly property real shownWidth: {
         var w = liveWidth >= 0 ? liveWidth : panelWidth
+        if (!(w >= 0))
+            w = Style.dp(260)   // NaN would be ignored by Qt and leave the drawer ajar
         return Math.max(minWidth, Math.min(w, Math.max(minWidth, maxWidth)))
     }
     // What it takes from the map area's width.

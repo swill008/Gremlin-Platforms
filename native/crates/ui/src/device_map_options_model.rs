@@ -489,8 +489,12 @@ impl qobject::DeviceMapOptions {
         with(self.id, "sidePanelState", |h| {
             opts::side_panel_state(h.settings(), &id)
         })
-        .map(|m| qjson::map_of(&m))
-        .unwrap_or_default()
+        .map_or_else(
+            // No host or a raise: the panel's defaults, never an empty object (the editor
+            // reads `Number(st.width)`; none made it NaN and the drawer stayed ajar).
+            || qjson::map_of(&opts::side_panel_default(&id)),
+            |m| qjson::map_of(&m),
+        )
     }
 
     fn set_side_panel_state(self: Pin<&mut Self>, panel_id: &QString, state: &VariantMap) {
