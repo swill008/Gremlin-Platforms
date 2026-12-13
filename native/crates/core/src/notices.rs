@@ -233,14 +233,11 @@ pub enum Delivery {
     Queued,
 }
 
-/// Where a notice came from. The hub delivers both the same way; `Python` is only still
-/// named by the UI crate's tests (see the HYB-CORE entry in claude/program-map/14-native.md).
+/// Where a notice came from. Only the Rust program sends, so there is one origin.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origin {
     /// Sent by a Rust owner.
     Rust,
-    /// Kept only for the UI crate's tests (health, option); no longer different from `Rust`.
-    Python,
 }
 
 /// A subscriber's callback.

@@ -273,7 +273,7 @@ fn replay(scenario: &Json) -> Vec<Json> {
                     Topic::ModeDeleted => Notice::ModeDeleted(String::new()),
                     other => Notice::Plain(other),
                 };
-                hub.send(notice, Origin::Python);
+                hub.send(notice, Origin::Rust);
                 settle();
             }
             other => panic!("unknown op {other}"),
@@ -323,7 +323,7 @@ fn the_bindings_notice_comes_after_calls_queued_for_the_same_change() {
             queue_turns.to_main(Box::new(move || sink.lock().unwrap().push("viewer read")));
         }),
     );
-    hub.send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Python);
+    hub.send(Notice::Plain(Topic::LogicalDeviceModified), Origin::Rust);
     turns.run();
     assert_eq!(*order.lock().unwrap(), ["viewer read", "bindings"]);
 }
