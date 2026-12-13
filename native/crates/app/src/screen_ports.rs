@@ -233,7 +233,8 @@ impl Part for DiscoveryPart {
 
     /// `osc_discovery.shutdown()`.
     fn stop(&self, limit: Duration) -> Result<(), String> {
-        if let Some(id) = lock(&self.subscription).take() {
+        let id = lock(&self.subscription).take();
+        if let Some(id) = id {
             self.hub.unsubscribe(id);
         }
         self.discovery.shutdown(limit);

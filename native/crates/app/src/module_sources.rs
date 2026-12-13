@@ -356,7 +356,8 @@ impl Told {
             }
             Notice::CantSendChanged => {
                 told.asked.store(true, Ordering::SeqCst);
-                match lock(&told.wake).clone() {
+                let wake = lock(&told.wake).clone();
+                match wake {
                     Some(wake) => wake(),
                     None => told.turn(),
                 }

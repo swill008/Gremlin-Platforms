@@ -732,7 +732,8 @@ impl ProfileHost {
 
     /// Stops the timer; no copy is kept after this returns.
     pub fn stop_recovery_timer(&self) {
-        if let Some(timer) = lock(&self.timer).take() {
+        let timer = lock(&self.timer).take();
+        if let Some(timer) = timer {
             timer.stop();
         }
     }

@@ -175,8 +175,9 @@ impl Identifiers for AppIdentifiers {
     /// An axis pair editor's axis `idx`: one object per editor and axis, made when first
     /// asked, with no device, type or number yet.
     fn view(&self, handle: Handle, idx: i64) -> u64 {
-        if let Some(address) = lock(&self.views).get(&(handle, idx)) {
-            return *address;
+        let known = lock(&self.views).get(&(handle, idx)).copied();
+        if let Some(address) = known {
+            return address;
         }
         let address = self.made(
             handle,

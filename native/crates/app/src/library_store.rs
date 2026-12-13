@@ -227,7 +227,8 @@ impl LibraryStore {
 
     /// `device_pack.drop_preview`.
     pub fn drop_preview(&self) {
-        if let Some(dir) = lock(&self.preview).take() {
+        let dir = lock(&self.preview).take();
+        if let Some(dir) = dir {
             let _ = fs::remove_dir_all(dir);
         }
     }

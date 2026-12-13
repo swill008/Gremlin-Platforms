@@ -346,7 +346,8 @@ impl DeviceList {
 
     /// `stored_twins`: the twin names, the unsaved ones first.
     pub(crate) fn stored_twins(&self) -> BTreeMap<String, String> {
-        if let Some(unsaved) = lock(&self.twins_unsaved).clone() {
+        let unsaved = lock(&self.twins_unsaved).clone();
+        if let Some(unsaved) = unsaved {
             return unsaved;
         }
         self.env.saved_twins()
@@ -984,7 +985,8 @@ impl HotPlug {
     /// `terminate`'s hot-plug part: the timer is cancelled and later events are ignored.
     pub(crate) fn terminate(&self) {
         self.closed.store(true, Ordering::SeqCst);
-        if let Some(timer) = lock(&self.timer).take() {
+        let timer = lock(&self.timer).take();
+        if let Some(timer) = timer {
             timer.cancel();
         }
     }

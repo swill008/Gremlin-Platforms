@@ -112,7 +112,8 @@ pub fn register(factory: &mut ActionFactory) {
 /// Build hook: hands the Run's scripts the wiring's macro scheduler (Python's one
 /// `MacroManager`), whether or not a callback is bound (a periodic-only script).
 fn take_macro_scheduler(ctx: &BuildContext<'_>) {
-    if let Some(run) = lock(&ACTIVE).clone() {
+    let run = lock(&ACTIVE).clone();
+    if let Some(run) = run {
         *lock(&run.macros) = Some(macro_handle(ctx));
     }
 }
