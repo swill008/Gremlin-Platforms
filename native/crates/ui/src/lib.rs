@@ -79,6 +79,8 @@ pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profi
 pub mod py_log; // Rust log records into Python's logging
 pub mod py_value; // H15: Python ints and floats held in JSON values
 pub mod qt_guard;
+#[cfg(feature = "qt_base")]
+pub mod qt_picture_probe; // R26: Qt's picture header reader for the module store (`StoreEnv::picture_probe`)
 pub mod reset_devices; // H6: Reset Devices window rules
 pub mod screen_saver_state; // H13: Screen Saver Mode window state
 pub mod screen_saver_window; // H13: Screen Saver Mode window rules
