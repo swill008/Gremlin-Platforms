@@ -67,7 +67,10 @@ pub trait EditorWorld: Send + Sync {
     /// A new action's own start (Python `action.start_new(profile, item)`, Map to vJoy and
     /// the axis pairs; 05 S115), inside the profile lock: the world must not call the port.
     fn start_new(&self, model: &mut ProfileModel, tag: &str, action: &str, item: &ItemRef);
-    /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries.
+    /// `data.user_feedback()` of one action: `{"type": ..., "message": ...}` entries. The
+    /// owner is `gremlin_actions::action_feedback::feedback_json(model, action, facts)`; the
+    /// world supplies the `FeedbackFacts` (a file is readable, ViGEm, Windows speech, the
+    /// keyboard layout).
     fn action_feedback(&self, model: &ProfileModel, action: &Element) -> Vec<Value>;
     /// `trace.window(control, text)`.
     fn trace(&self, control: &str, text: &str);
