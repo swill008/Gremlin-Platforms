@@ -4669,17 +4669,27 @@ pub(crate) mod tests {
             args: vec![gremlin_core::osc::Value::Double(1.0)],
         })
         .unwrap();
+        // The receive thread and the manager's own pump hand the packet on in real time (no
+        // engine pump round moves them), so the test waits for the Monitor's note itself.
+        let noted = Arc::new(Signal::new());
+        let listener = {
+            let noted = Arc::clone(&noted);
+            engine
+                .osc_manager
+                .shared()
+                .traffic()
+                .add_listener(Arc::new(move |_| noted.set()))
+        };
         socket.send_to(&bytes, ("127.0.0.1", port)).unwrap();
         assert!(
-            eventually(&engine, || {
-                // The manager's pump reads the queue; polling here as well keeps the test
-                // from depending on that thread's timing (a program-wide thread shutdown by
-                // a parallel test ends it), and a panic in the receive path shows here.
-                engine.osc_manager.poll();
-                !engine.osc_manager.shared().traffic().recent().is_empty()
-            }),
+            noted.wait_timeout(Duration::from_secs(5)),
             "the packet reached the Monitor's receive path"
         );
+        engine
+            .osc_manager
+            .shared()
+            .traffic()
+            .remove_listener(listener);
         let seen = engine.osc_manager.shared().traffic().recent();
         assert_eq!(
             seen.first().map(|e| e.address.clone()),

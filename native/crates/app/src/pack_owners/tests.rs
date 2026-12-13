@@ -488,8 +488,10 @@ fn a_device_known_only_by_its_module_file_exports_and_previews_without_hanging()
         r#"{"kind": "control.hardware", "device": "OSC", "direction": "source", "inputs": []}"#,
     )
     .unwrap();
-    // The device folder holds its id, as the store writes it (rules check MODULES-NO-ID).
-    std::fs::write(folder.join("device.json"), r#"{"id": "OSC"}"#).unwrap();
+    // The device folder holds its id as the store writes it (rules check MODULES-NO-ID):
+    // OSC's fixed id in the files' form (`store.id_key`), the key its folder is found by.
+    let id = gremlin_core::modules::stored_guid_key(gremlin_core::modules::UUID_OSC);
+    std::fs::write(folder.join("device.json"), json!({ "id": id }).to_string()).unwrap();
     let dest = w.dir.join("osc.gmap").display().to_string();
     let backend = RustPackBackend::new(Arc::clone(&library.pack_owners) as Arc<dyn PackOwners>);
     let (tx, rx) = std::sync::mpsc::channel();
