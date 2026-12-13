@@ -436,6 +436,10 @@ impl XboxPads for XboxOut {
             .collect()
     }
 
+    fn user_index(&self, pad_id: u32) -> Option<u32> {
+        self.fake.user_index(pad_id)
+    }
+
     fn remove_all(&self) {
         for pad in 1..=MAX_PADS {
             self.fake.remove_pad(pad);

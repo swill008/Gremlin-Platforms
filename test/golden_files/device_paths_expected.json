@@ -1,0 +1,335 @@
+{
+ "instance_id": [
+  {
+   "input": "\\\\?\\hid#vid_045e&pid_02ff&ig_00#8&325ecaab&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "input": "\\\\.\\hid#vid_046d&pid_c216#7&aa&0&0000#{x}",
+   "result": "HID\\VID_046D&PID_C216\\7&AA&0&0000"
+  },
+  {
+   "input": "  \\\\?\\hid#vid_046d&pid_c216#7&aa#{x}  ",
+   "result": "HID\\VID_046D&PID_C216\\7&AA"
+  },
+  {
+   "input": "hid#vid_046d&pid_c216#7&aa",
+   "result": "HID\\VID_046D&PID_C216\\7&AA"
+  },
+  {
+   "input": "HID\\VID_046D&PID_C216\\7&AA",
+   "result": ""
+  },
+  {
+   "input": "nothing",
+   "result": ""
+  },
+  {
+   "input": "",
+   "result": ""
+  },
+  {
+   "input": null,
+   "result": ""
+  },
+  {
+   "input": "\\\\?\\a##c",
+   "result": ""
+  },
+  {
+   "input": "\\\\?\\#b#c",
+   "result": ""
+  },
+  {
+   "input": "\\\\?\\a#b#",
+   "result": ""
+  },
+  {
+   "input": "\\\\?\\a#b#c#d#e",
+   "result": "A\\B\\C"
+  },
+  {
+   "input": "\\\\?\\usb#vid_1234&pid_beaD#5&1#{z}",
+   "result": "USB\\VID_1234&PID_BEAD\\5&1"
+  },
+  {
+   "input": "//?/hid#a#b",
+   "result": "//?/HID\\A\\B"
+  }
+ ],
+ "hid_instance": [
+  {
+   "guid": "BF798031-483A-4DA2-AA99-5D64ED369700",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "BF798031-483A-4DA2-AA99-5D64ED369700",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "BF798031-483A-4DA2-AA99-5D64ED369700",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "bf798031-483a-4da2-aa99-5d64ed369700",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "bf798031-483a-4da2-aa99-5d64ed369700",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "bf798031-483a-4da2-aa99-5d64ed369700",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "{BF798031-483A-4DA2-AA99-5D64ED369700}",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "{BF798031-483A-4DA2-AA99-5D64ED369700}",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "{BF798031-483A-4DA2-AA99-5D64ED369700}",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "  {bf798031-483a-4da2-aa99-5d64ed369700}  ",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "  {bf798031-483a-4da2-aa99-5d64ed369700}  ",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "  {bf798031-483a-4da2-aa99-5d64ed369700}  ",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "BF798031483A4DA2AA995D64ED369700",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "BF798031483A4DA2AA995D64ED369700",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "BF798031483A4DA2AA995D64ED369700",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "urn:uuid:BF798031-483A-4DA2-AA99-5D64ED369700",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "urn:uuid:BF798031-483A-4DA2-AA99-5D64ED369700",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "urn:uuid:BF798031-483A-4DA2-AA99-5D64ED369700",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "{{BF798031-483A-4DA2-AA99-5D64ED369700}}",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "{{BF798031-483A-4DA2-AA99-5D64ED369700}}",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": ""
+  },
+  {
+   "guid": "{{BF798031-483A-4DA2-AA99-5D64ED369700}}",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "BF798031-483A-4DA2-AA99-5D64ED36970",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "BF798031-483A-4DA2-AA99-5D64ED36970",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "BF798031-483A-4DA2-AA99-5D64ED36970",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "not a guid",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "not a guid",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "not a guid",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "00000000-0000-0000-0000-000000000000",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "00000000000000000000000000000000",
+   "result": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000"
+  },
+  {
+   "guid": "00000000-0000-0000-0000-000000000000",
+   "real": true,
+   "raises": true,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "00000000000000000000000000000000",
+   "result": ""
+  },
+  {
+   "guid": "00000000-0000-0000-0000-000000000000",
+   "real": false,
+   "raises": false,
+   "answer": "HID\\VID_045E&PID_02FF&IG_00\\8&325ECAAB&0&0000",
+   "asked": "",
+   "result": ""
+  },
+  {
+   "guid": "bf798031-483a-4da2-aa99-5d64ed369700",
+   "real": true,
+   "raises": false,
+   "answer": "HID\\X\\Y",
+   "asked": "bf798031483a4da2aa995d64ed369700",
+   "result": "HID\\X\\Y",
+   "as_uuid": true
+  }
+ ]
+}

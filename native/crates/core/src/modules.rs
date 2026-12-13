@@ -1749,6 +1749,9 @@ pub trait XboxPads: Send + Sync {
     fn apply(&self, pad_id: u32, target: XboxTarget, value: XboxValue) -> Result<(), String>;
     /// The pads plugged in now.
     fn plugged(&self) -> Vec<u32>;
+    /// The 0-based XInput user index the bus gave a plugged pad; `None` when the pad is not
+    /// plugged in or the bus has none for it (`XboxPad.user_index`). Never plugs a pad in.
+    fn user_index(&self, pad_id: u32) -> Option<u32>;
     /// Unplugs every pad.
     fn remove_all(&self);
 }
@@ -1997,6 +2000,13 @@ impl OutputModule {
         let mut pads = self.xbox.plugged();
         pads.sort_unstable();
         pads
+    }
+
+    /// The XInput slot (1 to 4) the bus gave Xbox pad `pad`, or `None` when the pad is not
+    /// plugged in or has no slot yet. Never plugs a pad in (`output.xbox_slot`, 02 S105, S106).
+    pub fn xbox_slot(&self, pad: u32) -> Option<u32> {
+        // ViGEm's user index is XInput's 0-based dwUserIndex; slots are 1 to 4.
+        self.xbox.user_index(pad).filter(|&i| i <= 3).map(|i| i + 1)
     }
 
     /// True when the program opened this vJoy device and no longer owns it (another program
@@ -3013,6 +3023,8 @@ mod tests {
     struct FakePads {
         sent: Mutex<Vec<(u32, XboxTarget)>>,
         plugged: Mutex<BTreeSet<u32>>,
+        /// The index the bus answers for a plugged pad (`None`: the n-th plugged pad's n).
+        index: Mutex<Option<u32>>,
     }
 
     impl XboxPads for FakePads {
@@ -3023,6 +3035,11 @@ mod tests {
         }
         fn plugged(&self) -> Vec<u32> {
             lock(&self.plugged).iter().copied().collect()
+        }
+        fn user_index(&self, pad_id: u32) -> Option<u32> {
+            let plugged = lock(&self.plugged);
+            let at = plugged.iter().position(|&p| p == pad_id)?;
+            Some((*lock(&self.index)).unwrap_or(at as u32))
         }
         fn remove_all(&self) {
             lock(&self.plugged).clear();
@@ -3137,6 +3154,26 @@ mod tests {
         assert!(lock(&r.devices.held).is_empty());
         assert!(r.pads.plugged().is_empty());
         assert!(!r.module.write_vjoy(1, VJoyWrite::Button(1, true)));
+    }
+
+    // output.xbox_slot (02 S105, S106): the bus's 0-based user index plus 1; nothing for a pad
+    // that is not plugged in, and nothing for an index outside 0 to 3; asking never plugs.
+    #[test]
+    fn xbox_slot_is_the_bus_index_plus_one() {
+        let mut r = rig("xbox-slot");
+        assert_eq!(r.module.xbox_slot(1), None);
+        assert!(r.pads.plugged().is_empty());
+        assert_eq!(r.module.run_started(r.scope.clone()), vec![1]);
+        assert!(r
+            .module
+            .write_xbox(1, XboxTarget::A, XboxValue::Button(true)));
+        assert_eq!(r.module.xbox_slot(1), Some(1));
+        assert_eq!(r.module.xbox_slot(2), None);
+        *lock(&r.pads.index) = Some(3);
+        assert_eq!(r.module.xbox_slot(1), Some(4));
+        *lock(&r.pads.index) = Some(4);
+        assert_eq!(r.module.xbox_slot(1), None);
+        assert_eq!(r.pads.plugged(), vec![1]);
     }
 
     // output.reset_vjoy (the device list, when the vJoy devices changed): every held vJoy
