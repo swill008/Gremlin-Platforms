@@ -79,6 +79,10 @@ T.Popup {
             height: Style.menuRowH + Style.dp(12)
             T.TextField {
                 id: _field
+                // One Esc closes the palette (01 S134): the box does not take the first
+                // Esc for itself (the leave-text filter, leave_text.cpp), the popup's
+                // CloseOnEscape gets it.
+                property bool leaveTextOnEscape: false
                 anchors.fill: parent
                 anchors.margins: Style.dp(4)
                 leftPadding: Style.dp(10)

@@ -35,6 +35,21 @@ fn screen_saver_tabs_do_not_feed_their_width_to_the_layout() {
 }
 
 #[test]
+fn command_palette_search_box_opts_out_of_leave_text_on_escape() {
+    // PAL-ESC (D-END-Q-2-0-0 2a, 01 S134): one Esc closes the Command Palette. The leave-text
+    // filter walks the focused box and its parents for `leaveTextOnEscape: false`; the popup is
+    // not an item, so the box itself carries it. Without it the first Esc only left the box.
+    let qml = src(include_str!(
+        "../../../../theme/Gremlin/Menus/CommandPalette.qml"
+    ));
+    let field = block(&qml, "id: _field", 400);
+    assert!(
+        field.contains("property bool leaveTextOnEscape: false"),
+        "the palette's search box opts out of the leave-text Esc: {field}"
+    );
+}
+
+#[test]
 fn editor_keys_here_is_kept_not_bound() {
     // K2: `keysHere` was a binding on the other windows' focus that looped with the Shortcut
     // items it enables; now a plain property refreshed when those inputs change.
