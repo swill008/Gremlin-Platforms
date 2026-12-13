@@ -106,6 +106,10 @@ const NOT_RUN: &[(&str, &str)] = &[
         "the update check is off in test mode (it would ask the network)",
     ),
     ("help.diagnostics", "a native save picker"),
+    (
+        "tools.inputTester",
+        "starts the separate Input Tester program, which is not a window of this one",
+    ),
 ];
 
 /// Menu commands that change the main window's page (or switch something) and open no window of
