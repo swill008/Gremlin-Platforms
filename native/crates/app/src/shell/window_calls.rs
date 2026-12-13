@@ -21,7 +21,7 @@ use gremlin_core::control::{
 };
 use gremlin_core::notices::MainThread;
 use gremlin_ui::main_thread_qt::QtMainThread;
-use gremlin_ui::window_plumbing::tools::{self, Command, Commands, Seam};
+use gremlin_ui::window_plumbing::tools::{self, Command, Commands};
 use gremlin_ui::window_plumbing::windows as cw;
 use serde_json::{json, Map, Value};
 
@@ -80,26 +80,6 @@ fn tool(name: &'static str, program: Arc<str>) -> Handler {
         }
         Ok(done.result)
     })
-}
-
-/// `window.list`: every titled window, shown or not.
-fn list(seam: &dyn Seam) -> Value {
-    let all = seam
-        .windows()
-        .into_iter()
-        .enumerate()
-        .map(|(id, w)| cw::Win {
-            id,
-            title: w.title,
-            visible: w.visible,
-        })
-        .collect();
-    Value::Array(
-        cw::titled(all)
-            .into_iter()
-            .map(|w| json!({"title": w.title, "visible": w.visible}))
-            .collect(),
-    )
 }
 
 /// The main window's menu commands, through the Backend's own calls by name.
@@ -170,10 +150,11 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
     api.register(
         "window.list",
         spec(
-            "Every window: title and whether it is shown.",
+            "Every window: title and whether it is shown; also each open popup (popup: true, in \
+             window) (13 S53).",
             WINDOW_TIMEOUT,
         ),
-        Arc::new(|_| Ok(list(&tools::qt::QtSeam))),
+        tool("window.list", Arc::clone(&program)),
     );
     api.register(
         "window.open",
@@ -208,8 +189,8 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend
         .arg(
             "details",
             Arg::new(ArgType::Bool).help(
-                "also geometry, colour, focus, selection, tool tips, popups, values and named \
-                 items (13 S42)",
+                "also geometry, colour, focus, selection, tool tips, popups, values, named \
+                 items, visible, opacity and a side panel's open and panelWidth (13 S42, S52)",
             ),
         ),
         tool("window.read", Arc::clone(&program)),

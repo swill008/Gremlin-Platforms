@@ -897,3 +897,77 @@ fn window_read_without_details_is_the_plain_rows() {
     .unwrap();
     assert_eq!(flagged.result, done.result);
 }
+
+#[test]
+fn window_read_details_give_visible_and_opacity_on_every_row() {
+    // 13 S52. Fails on the old code: the rows had neither field.
+    let mut f = fake();
+    f.tree["children"][0]["opacity"] = json!(0.4);
+    let done = run(
+        &f,
+        "window.read",
+        json!({"window": "Main", "details": true}),
+    )
+    .unwrap();
+    let rows = done.result["items"].as_array().unwrap().clone();
+    for row in &rows {
+        assert_eq!(row["visible"], json!(true), "{row}");
+        assert!(row["opacity"].is_number(), "{row}");
+    }
+    assert_eq!(rows[0]["text"], json!("Apply"));
+    assert_eq!(rows[0]["opacity"], json!(0.4));
+    assert_eq!(rows[1]["opacity"], json!(1.0));
+    // The plain read has neither.
+    let plain = run(&f, "window.read", json!({"window": "Main"})).unwrap();
+    assert!(plain.result["items"][0].get("opacity").is_none());
+}
+
+#[test]
+fn window_read_details_give_open_and_panel_width_on_a_side_panel_only() {
+    // 13 S52. Fails on the old code: no `open` or `panelWidth` on the row.
+    let mut f = fake();
+    let mut panel = n(14, 0, "chipsSide", None, vec![]);
+    panel["open"] = json!(true);
+    panel["panelWidth"] = json!(260.0);
+    panel["width"] = json!(7);
+    f.tree["children"].as_array_mut().unwrap().push(panel);
+    let done = run(
+        &f,
+        "window.read",
+        json!({"window": "Main", "details": true}),
+    )
+    .unwrap();
+    let rows = done.result["items"].as_array().unwrap();
+    let side = rows.iter().find(|r| r["name"] == "chipsSide").unwrap();
+    assert_eq!(side["open"], json!(true));
+    assert_eq!(side["panelWidth"], json!(260.0));
+    assert_eq!(side["width"], json!(7));
+    // Rows that declare no panel have neither field.
+    for row in rows.iter().filter(|r| r["name"] != "chipsSide") {
+        assert!(
+            row.get("open").is_none() && row.get("panelWidth").is_none(),
+            "{row}"
+        );
+    }
+}
+
+#[test]
+fn window_list_names_each_open_popup_in_a_shown_window() {
+    // 13 S53. Fails on the old code: only windows were listed, with no `popup` field.
+    let mut f = fake();
+    f.windows[1].visible = false;
+    let done = run(&f, "window.list", json!({})).unwrap();
+    assert_eq!(
+        done.result,
+        json!([
+            {"title": "Main", "visible": true, "popup": false},
+            {"title": "History", "visible": false, "popup": false},
+            {"title": "rowMenu", "visible": true, "popup": true, "window": "Main"},
+        ])
+    );
+    // A popup without a name is "popup"; a hidden window's popups are not listed.
+    f.tree["children"][5]["popup"] = Value::Null;
+    let done = run(&f, "window.list", json!({})).unwrap();
+    assert_eq!(done.result[2]["title"], json!("popup"));
+    assert_eq!(done.result.as_array().unwrap().len(), 3);
+}

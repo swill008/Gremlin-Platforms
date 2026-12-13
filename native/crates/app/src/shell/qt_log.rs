@@ -17,10 +17,11 @@
 //! native library writes with `stderr` is kept too. Qt's messages reach the stream through
 //! Qt's message handler (`ui_shim`), which writes them there as Qt does itself.
 
+use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
 use gremlin_core::clock::Clock;
@@ -40,6 +41,49 @@ pub(crate) const MARKER: &str = "qt.log: capturing Qt messages";
 /// The line that ends a session that reached the cap.
 const FULL_LINE: &str = "[qt.log is full for this session]";
 
+/// The most lines [`Recent`] keeps.
+pub(crate) const RECENT_LINES: usize = 20_000;
+
+/// The lines of this session in memory, for the `qt.log` call (13 S54): what the file gets, with
+/// the time, kept past the file's own cap. Each line has a number (the marker a client
+/// passes back); the oldest go when there are more than [`RECENT_LINES`].
+#[derive(Default)]
+pub(crate) struct Recent {
+    state: Mutex<RecentState>,
+}
+
+#[derive(Default)]
+struct RecentState {
+    /// The number of the oldest line kept.
+    first: usize,
+    lines: VecDeque<String>,
+}
+
+impl Recent {
+    fn push(&self, line: String) {
+        let mut s = lock(&self.state);
+        s.lines.push_back(line);
+        if s.lines.len() > RECENT_LINES {
+            s.lines.pop_front();
+            s.first += 1;
+        }
+    }
+
+    /// (the lines from marker `after` on, the next marker, the oldest kept marker).
+    pub(crate) fn since(&self, after: usize) -> (Vec<String>, usize, usize) {
+        let s = lock(&self.state);
+        let next = s.first + s.lines.len();
+        let from = after.clamp(s.first, next) - s.first;
+        (s.lines.iter().skip(from).cloned().collect(), next, s.first)
+    }
+}
+
+/// The session's lines: the one every [`QtLog`] writes to and the `qt.log` call reads.
+pub(crate) fn recent() -> Arc<Recent> {
+    static RECENT: OnceLock<Arc<Recent>> = OnceLock::new();
+    Arc::clone(RECENT.get_or_init(Arc::default))
+}
+
 /// Python `_rotate`: the file moves to `<name>.1` when it is over `limit` bytes.
 pub(crate) fn rotate(path: &Path, limit: u64) {
     let over = std::fs::metadata(path).is_ok_and(|m| m.len() > limit);
@@ -58,6 +102,7 @@ pub(crate) struct QtLog {
     written: usize,
     partial: Vec<u8>,
     full: bool,
+    recent: Arc<Recent>,
 }
 
 impl QtLog {
@@ -78,6 +123,7 @@ impl QtLog {
             written: 0,
             partial: Vec::new(),
             full: false,
+            recent: recent(),
         }
     }
 
@@ -93,9 +139,6 @@ impl QtLog {
     /// reader makes): each complete line goes to the file with the time, until the session
     /// cap.
     pub(crate) fn write_chunk(&mut self, chunk: &[u8]) {
-        if self.out.is_none() || self.full {
-            return;
-        }
         let mut data = std::mem::take(&mut self.partial);
         data.extend_from_slice(chunk);
         let mut lines: Vec<&[u8]> = data.split(|b| *b == b'\n').collect();
@@ -103,9 +146,17 @@ impl QtLog {
         let stamp = self.stamp();
         let mut text = Vec::new();
         for line in lines {
+            let line = line.strip_suffix(b"\r").unwrap_or(line);
             text.extend_from_slice(&stamp);
-            text.extend_from_slice(line.strip_suffix(b"\r").unwrap_or(line));
+            text.extend_from_slice(line);
             text.push(b'\n');
+            let mut kept = String::from_utf8_lossy(&stamp).into_owned();
+            kept.push_str(&String::from_utf8_lossy(line));
+            self.recent.push(kept);
+        }
+        self.partial = rest;
+        if self.out.is_none() || self.full {
+            return;
         }
         if self.written + text.len() > self.cap {
             text = stamp;
@@ -113,7 +164,6 @@ impl QtLog {
             text.push(b'\n');
             self.full = true;
         }
-        self.partial = rest;
         if let Some(file) = self.out.as_mut() {
             if file.write_all(&text).is_ok() {
                 self.written += text.len();
@@ -210,4 +260,24 @@ pub(crate) fn write_to_error_stream(message: &str) {
     line.push_str(message);
     line.push(char::from(10));
     let _ = std::io::stderr().write_all(line.as_bytes());
+}
+
+#[cfg(test)]
+mod recent_tests {
+    use super::*;
+
+    #[test]
+    fn recent_keeps_the_last_lines_and_numbers_them() {
+        let r = Recent::default();
+        for n in 0..RECENT_LINES + 5 {
+            r.push(format!("line {n}"));
+        }
+        let (lines, next, first) = r.since(0);
+        assert_eq!((first, next), (5, RECENT_LINES + 5));
+        assert_eq!(lines.len(), RECENT_LINES);
+        assert_eq!(lines[0], "line 5");
+        let (lines, _, _) = r.since(RECENT_LINES + 3);
+        assert_eq!(lines, vec!["line 20003", "line 20004"]);
+        assert!(r.since(usize::MAX).0.is_empty());
+    }
 }

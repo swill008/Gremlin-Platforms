@@ -228,6 +228,26 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
             ),
         log_lines,
     );
+    api.register(
+        "qt.log",
+        CallSpec::new(
+            "Qt's own messages (QML warnings, binding loops) since the program started or since \
+             a marker {after?}: lines, next, first (13 S54).",
+        )
+        .arg(
+            "after",
+            Arg::new(ArgType::Int)
+                .min(0.0)
+                .help("A marker: the next an earlier answer gave (0 or none: from the start)."),
+        ),
+        Arc::new(|args: &Map<String, Value>| {
+            let after = args
+                .get("after")
+                .and_then(Value::as_u64)
+                .map_or(0, |n| usize::try_from(n).unwrap_or(usize::MAX));
+            Ok(qt_log_since(&super::qt_log::recent(), after))
+        }),
+    );
     if parts.test_mode {
         register_test_calls(api);
     }
@@ -819,6 +839,12 @@ fn tail(path: &Path, count: usize) -> Vec<String> {
     }
     let skip = lines.len().saturating_sub(count);
     lines.split_off(skip)
+}
+
+/// `qt.log` (13 S54): the lines from marker `after` on.
+fn qt_log_since(recent: &super::qt_log::Recent, after: usize) -> Value {
+    let (lines, next, first) = recent.since(after);
+    json!({"lines": lines, "next": next, "first": first})
 }
 
 fn log_lines(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> {
