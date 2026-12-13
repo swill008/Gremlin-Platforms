@@ -926,7 +926,11 @@ fn the_tick_box_hides_and_returns_the_cards_and_keeps_their_places() {
     home.set_show_disconnected(&st, false);
     assert_eq!(st.value(CFG_SHOW_DISCONNECTED), json!(false));
     assert!(!home.show_disconnected(&st));
-    assert_eq!(home.take_effects(), vec![Effect::Reload]);
+    // One Home Undo step, then the reload.
+    assert_eq!(
+        home.take_effects(),
+        vec![Effect::StepsChanged, Effect::Reload]
+    );
     home.reload(&st, &be);
     assert!(!slugs(&home).contains(&"beta-pedals".to_string()));
     // Its place in the saved order stays while it is not showing.
