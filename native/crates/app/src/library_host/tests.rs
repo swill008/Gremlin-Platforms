@@ -251,3 +251,6 @@ fn a_profile_save_is_recorded_in_history() {
         "{titles:?}"
     );
 }
+
+#[cfg(feature = "qt")]
+mod run_carry;
