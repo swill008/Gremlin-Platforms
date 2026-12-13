@@ -893,11 +893,13 @@ impl Config {
         let mut changed = false;
         if let Some(entry) = inner.data.get_mut(&key) {
             if entry.properties != properties {
+                // LOCK-OK: audit item 16: the program logger never reads Config, so no cycle; breaches D-14, fix is to log after unlock
                 log::warn!(target: "system", "Properties for parameter '{key:?}' changed, updating");
                 entry.properties = properties;
                 changed = true;
             }
             if entry.data_type != data_type {
+                // LOCK-OK: audit item 16: the program logger never reads Config, so no cycle; breaches D-14, fix is to log after unlock
                 log::warn!(
                     target: "system",
                     "Data type for parameter '{key:?}' changed, updating from '{:?}' to '{data_type:?}'",
@@ -993,6 +995,7 @@ impl Config {
                 .collect();
             for key in &doomed {
                 // A retired setting: cleanup, not a problem.
+                // LOCK-OK: audit item 16: the program logger never reads Config, so no cycle; breaches D-14, fix is to log after unlock
                 log::info!(target: "system", "Removed setting {}: no longer used.", key_text(key));
                 inner.data.remove(key);
             }

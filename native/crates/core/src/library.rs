@@ -1678,6 +1678,7 @@ impl Library {
             written.push(dest.clone());
             let created = self.iso();
             let mut setup = Map::new();
+            // LOCK-OK: new_key only makes a random key; takes no lock of its own
             setup.insert("key".into(), json!((self.new_key)("set")));
             setup.insert("name".into(), json!(draft.name));
             setup.insert("description".into(), json!(""));
@@ -1883,6 +1884,7 @@ impl Library {
             json!([{"name": "", "path": "", "modes": contents.modes, "actions": contents.actions}])
         };
         let setup = json!({
+            // LOCK-OK: new_key only makes a random key; takes no lock of its own
             "key": (self.new_key)("set"),
             "name": stem,
             "description": note,
