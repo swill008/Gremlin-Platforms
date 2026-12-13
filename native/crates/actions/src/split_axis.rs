@@ -69,14 +69,11 @@ impl Action for SplitAxis {
 
 /// The action ids below a required child element (`util.read_action_ids(node.find(..))`).
 pub(crate) fn list_ids(element: &Element, name: &str) -> Result<Vec<String>> {
-    element
-        .child(name)
-        .map(action_ids)
-        .ok_or_else(|| {
-            // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
-            // UNLOGGED: not a GremlinError in Python.
-            GremlinError::Profile(ErrorText::unlogged(format!("Missing '{name}' node")))
-        })
+    element.child(name).map(action_ids).ok_or_else(|| {
+        // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
+        // UNLOGGED: not a GremlinError in Python.
+        GremlinError::Profile(ErrorText::unlogged(format!("Missing '{name}' node")))
+    })
 }
 
 /// `SplitAxisData._from_xml` (:92), with the base `from_xml` activation mode (unused).

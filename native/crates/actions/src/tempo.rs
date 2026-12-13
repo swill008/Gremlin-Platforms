@@ -104,13 +104,13 @@ pub(crate) fn required_text(element: &Element, name: &str) -> Result<String> {
 /// The children of the slot element `tag` (`util.read_action_ids(node.find(tag))`; a
 /// missing slot raises in Python).
 pub(crate) fn slot(element: &Element, tag: &str, ctx: &BuildContext<'_>) -> Result<Children> {
-    let node = element
-        .child(tag)
-        .ok_or_else(|| {
-            // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
-            // UNLOGGED: not a GremlinError in Python.
-            GremlinError::Profile(ErrorText::unlogged(format!("Action has no '{tag}' element.")))
-        })?;
+    let node = element.child(tag).ok_or_else(|| {
+        // Python's `find` gives None, then `read_action_ids` raises an AttributeError.
+        // UNLOGGED: not a GremlinError in Python.
+        GremlinError::Profile(ErrorText::unlogged(format!(
+            "Action has no '{tag}' element."
+        )))
+    })?;
     ctx.build_ids(&action_ids(node))
 }
 

@@ -362,8 +362,8 @@ impl Runtime {
         match context.mode {
             Mode::Test => {
                 let main = Arc::new(MainJobs::default());
-                let engine = Engine::with(&options.user_folder, main, None)
-                    .map_err(engine_failed)?;
+                let engine =
+                    Engine::with(&options.user_folder, main, None).map_err(engine_failed)?;
                 Self::build_over(
                     engine,
                     Arc::clone(&context.clock),

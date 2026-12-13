@@ -361,12 +361,22 @@ mod logging_tests {
     fn quiet_is_per_thread() {
         let _ = lines();
         let _quiet = Quiet::enter();
-        std::thread::spawn(|| {
-            let _ = GremlinError::gremlin("other-thread-unique");
-            assert_eq!(lines(), ["ERROR: other-thread-unique"]);
-        })
-        .join()
+        let (sent, got) = std::sync::mpsc::channel();
+        let thread = crate::threads::start(
+            "quiet-other-thread",
+            move || {
+                let _ = GremlinError::gremlin("other-thread-unique");
+                sent.send(lines()).unwrap();
+            },
+            None,
+        )
         .unwrap();
+        assert_eq!(
+            got.recv_timeout(std::time::Duration::from_secs(10))
+                .unwrap(),
+            ["ERROR: other-thread-unique"]
+        );
+        assert!(thread.wait(std::time::Duration::from_secs(10)));
         assert!(lines().is_empty());
     }
 
@@ -435,7 +445,11 @@ mod logging_tests {
     #[test]
     fn an_error_text_cannot_be_made_without_its_log_decision() {
         let sources = all_sources();
-        assert!(sources.len() > 100, "the scan found {} files", sources.len());
+        assert!(
+            sources.len() > 100,
+            "the scan found {} files",
+            sources.len()
+        );
         let mut offenders = Vec::new();
         for (path, text) in &sources {
             let lines: Vec<&str> = text.lines().collect();
@@ -454,8 +468,11 @@ mod logging_tests {
                     offenders.push(format!("{place}: a conversion that skips the log"));
                 }
                 if code.contains("ErrorText::unlogged(") {
+                    // The reason may sit a few lines up (a wrapped call chain).
                     let said = line.contains("// UNLOGGED:")
-                        || (i > 0 && lines[i - 1].contains("// UNLOGGED:"));
+                        || lines[i.saturating_sub(4)..i]
+                            .iter()
+                            .any(|l| l.contains("// UNLOGGED:"));
                     if !said {
                         offenders.push(format!("{place}: unlogged without `// UNLOGGED:`"));
                     }
@@ -465,7 +482,6 @@ mod logging_tests {
         assert!(offenders.is_empty(), "{offenders:#?}");
     }
 }
-
 
 #[cfg(test)]
 mod parity_tests;

@@ -63,14 +63,11 @@ impl Comparator {
                 for p in comp.elements().filter(|e| e.tag == "property") {
                     if p.child("name").and_then(Element::text).as_deref() == Some("direction") {
                         let text = p.child("value").and_then(Element::text).unwrap_or_default();
-                        directions.push(
-                            HatDirection::from_name(&text)
-                                .map_err(|e| {
-                                    // Python lets `HatDirection.to_enum`'s GremlinError pass as it is (types.py).
-                                    // UNLOGGED: `from_name` already logged it.
-                                    GremlinError::Profile(ErrorText::unlogged(e.to_string()))
-                                })?,
-                        );
+                        directions.push(HatDirection::from_name(&text).map_err(|e| {
+                            // Python lets `HatDirection.to_enum`'s GremlinError pass as it is (types.py).
+                            // UNLOGGED: `from_name` already logged it.
+                            GremlinError::Profile(ErrorText::unlogged(e.to_string()))
+                        })?);
                     }
                 }
                 Ok(Self::Direction(directions))
@@ -389,11 +386,10 @@ impl Check {
         let kind = ConditionType::from_name(&read_string(node, "condition-type")?)?;
         let comparator = Comparator::from_condition(node)?;
         let input_type = |e: &Element| -> Result<InputType> {
-            InputType::from_name(&read_named(e, "input-type", "input_type")?)
-                .map_err(|err| {
-                    // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
-                    GremlinError::Profile(ErrorText::unlogged(err.to_string()))
-                })
+            InputType::from_name(&read_named(e, "input-type", "input_type")?).map_err(|err| {
+                // UNLOGGED: `InputType.to_enum` raised (and logged) it already (types.py).
+                GremlinError::Profile(ErrorText::unlogged(err.to_string()))
+            })
         };
         let number = |e: &Element, name: &str| -> Result<u32> {
             let n = read_int(e, name)?;

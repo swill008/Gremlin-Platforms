@@ -83,12 +83,13 @@ impl DestFacts for FakePort {
             claim.clone()
         }
     }
-
 }
 
 fn missing(what: &str) -> GremlinError {
     // UNLOGGED: Python's KeyError in a fake world, not a GremlinError.
-    GremlinError::Gremlin(crate::error::ErrorText::unlogged(format!("KeyError {what}")))
+    GremlinError::Gremlin(crate::error::ErrorText::unlogged(format!(
+        "KeyError {what}"
+    )))
 }
 
 impl PairingPort for FakePort {

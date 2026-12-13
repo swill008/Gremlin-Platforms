@@ -1856,7 +1856,6 @@ impl Engine {
             InputValue::Hat(direction) => {
                 (Kind::Hat, TraceValue::Text(format!("{direction:?}")), None)
             }
-            _ => return,
         };
         tracer.raw(device, kind, *index, &value, raw_text.as_deref(), || {
             self.sources.control_label(device, kind, *index)
@@ -4618,7 +4617,10 @@ mod tests {
         tracer.set_enabled(true);
         let stick = gremlin_drivers::fakes::stick_guid();
         assert!(engine.deliver(stick, INPUT_AXIS, 1, 16000));
-        assert!(engine.deliver(stick, INPUT_AXIS, 2, 16000), "axis 2 is not ticked");
+        assert!(
+            engine.deliver(stick, INPUT_AXIS, 2, 16000),
+            "axis 2 is not ticked"
+        );
         let lines: Vec<(String, String)> = tracer
             .lines()
             .into_iter()
@@ -4627,7 +4629,11 @@ mod tests {
             .collect();
         assert_eq!(lines.len(), 1, "{lines:?}");
         assert_eq!(lines[0].0, "Test Stick Axis 1");
-        assert!(lines[0].1.starts_with("raw 16000  calibrated +0."), "{}", lines[0].1);
+        assert!(
+            lines[0].1.starts_with("raw 16000  calibrated +0."),
+            "{}",
+            lines[0].1
+        );
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
@@ -4661,18 +4667,20 @@ mod tests {
                 .collect()
         };
         // The stick in step: the driver reads what the event said.
-        engine
-            .test_fakes()
-            .source
-            .set_axis_raw(stick, 1, gremlin_drivers::fakes::stick_axis_raw(0.1));
+        engine.test_fakes().source.set_axis_raw(
+            stick,
+            1,
+            gremlin_drivers::fakes::stick_axis_raw(0.1),
+        );
         watch.check(Some(0.0));
         watch.check(Some(3.0));
         assert!(warnings().is_empty(), "{:?}", warnings());
         // The driver now reads another value than the program was told.
-        engine
-            .test_fakes()
-            .source
-            .set_axis_raw(stick, 1, gremlin_drivers::fakes::stick_axis_raw(0.8));
+        engine.test_fakes().source.set_axis_raw(
+            stick,
+            1,
+            gremlin_drivers::fakes::stick_axis_raw(0.8),
+        );
         watch.check(Some(4.0));
         watch.check(Some(5.5));
         let got = warnings();
@@ -4697,7 +4705,7 @@ mod tests {
             .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
-        std::thread::sleep(Duration::from_millis(80));
+        SystemClock.sleep(Duration::from_millis(80));
         let device = guid_text(&gremlin_drivers::fakes::stick_guid());
         let mut event = Event::new(
             InputType::JoystickButton,
@@ -4725,10 +4733,12 @@ mod tests {
             .map(|l| l.detail)
             .collect();
         assert_eq!(lines.len(), 1, "{lines:?}");
-        assert!(lines[0].ends_with("; waited for Run start)"), "{}", lines[0]);
-        engine
-            .on_input(Engine::stop_here, RUN_WAIT)
-            .unwrap();
+        assert!(
+            lines[0].ends_with("; waited for Run start)"),
+            "{}",
+            lines[0]
+        );
+        engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

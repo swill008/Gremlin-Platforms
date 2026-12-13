@@ -1066,14 +1066,26 @@ fn role_ids_follow_the_python_roles() {
 #[test]
 fn a_refused_edit_during_a_run_is_not_logged_as_an_error() {
     crate::test_log::capture_logs();
-    let refused = PyError::new("GremlinError", gremlin_core::profile_model::EDIT_REFUSED_TEXT);
+    let refused = PyError::new(
+        "GremlinError",
+        gremlin_core::profile_model::EDIT_REFUSED_TEXT,
+    );
     assert!(refused.is_edit_refusal());
     log_raise("errg5 refused edit", &refused);
-    log_raise("errg5 other raise", &PyError::new("GremlinError", "errg5 boom"));
+    log_raise(
+        "errg5 other raise",
+        &PyError::new("GremlinError", "errg5 boom"),
+    );
     let lines = crate::test_log::lines();
-    assert!(!lines.iter().any(|l| l.contains("errg5 refused edit")), "{lines:?}");
+    assert!(
+        !lines.iter().any(|l| l.contains("errg5 refused edit")),
+        "{lines:?}"
+    );
     assert_eq!(
-        lines.iter().filter(|l| *l == "ERROR: errg5 other raise raised: GremlinError: errg5 boom").count(),
+        lines
+            .iter()
+            .filter(|l| *l == "ERROR: errg5 other raise raised: GremlinError: errg5 boom")
+            .count(),
         1
     );
 }
