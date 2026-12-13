@@ -418,9 +418,9 @@ fn rig(setting: Setting) -> Rig {
 }
 
 fn local(text: &str) -> LocalTime {
-    let stamp = parse_isoformat(text).expect("a time");
-    assert!(!stamp.aware);
-    stamp.time
+    let when = datetime_fromisoformat(text).expect("a time");
+    assert!(when.tz_offset_us.is_none());
+    local_time(&when)
 }
 
 fn game(pair: &Json) -> Game {
@@ -1006,13 +1006,37 @@ fn iso_times_read_as_python_reads_them() {
         ("2026-13-01", None),
         ("0000-01-01", None),
     ] {
-        let got = parse_isoformat(text).map(|st| (st.time.hhmm(), st.aware));
+        let got = datetime_fromisoformat(text)
+            .map(|when| (local_time(&when).hhmm(), when.tz_offset_us.is_some()));
         assert_eq!(
             got.as_ref().map(|(t, a)| (t.as_str(), *a)),
             want,
             "{text:?}"
         );
     }
+}
+
+/// A result written as an ISO week date (`2026-W50-1` is Monday 2026-12-07) reads its clock
+/// and is older than the change at 2026-12-12 10:30, so it is stale. The old reader answered
+/// "not a date" here: the clock was empty and nothing was stale.
+#[test]
+fn a_week_date_result_reads_its_clock_and_is_stale() {
+    let link = Link {
+        result: file_of(&serde_json::json!({
+            "verdict": "pass",
+            "written": "2026-W50-1T07:15:00",
+            "summary": "ok",
+        })),
+        change: Some(local("2026-12-12T10:30:00")),
+        ..Link::default()
+    };
+    let rig = rig(Setting {
+        link: Some(link),
+        ..Setting::default()
+    });
+    let got = rig.backend.tester_result();
+    assert_eq!(got.clock.as_deref(), Some("07:15"));
+    assert!(got.stale);
 }
 
 /// The window reloads its list while the Input Tester's result changes and the saved setup
