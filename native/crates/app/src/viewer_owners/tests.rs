@@ -104,6 +104,7 @@ fn stick() -> DeviceInfo {
         vendor_id: 0x7E57,
         product_id: 1,
         axes: vec![1, 2, 3],
+        axis_lookup: DeviceInfo::lookup_of_listed(&[1, 2, 3]),
         button_count: 5,
         hat_count: 1,
         vjoy_id: -1,
@@ -117,6 +118,7 @@ fn vjoy_device() -> DeviceInfo {
         vendor_id: 0x1234,
         product_id: 0xBEAD,
         axes: (1..=8).collect(),
+        axis_lookup: DeviceInfo::lookup_of_listed(&(1..=8).collect::<Vec<u32>>()),
         button_count: 8,
         hat_count: 4,
         vjoy_id: -1,
@@ -260,6 +262,10 @@ fn write(modules: &Path, folder: &str, id: Option<&str>, doc: Json) {
 }
 
 fn rig(tag: &str) -> Rig {
+    rig_with(tag, vec![stick(), vjoy_device()])
+}
+
+fn rig_with(tag: &str, devices: Vec<DeviceInfo>) -> Rig {
     let w = world(tag, 0);
     let modules = w.dir.0.join("modules");
     write(
@@ -276,9 +282,7 @@ fn rig(tag: &str) -> Rig {
         json!({"device": "vJoy 1", "direction": "dest",
                "claim": {"axes": [1, 2, 3], "buttons": [1, 2, 3], "hats": [1]}}),
     );
-    let drivers = Arc::new(Drivers {
-        devices: vec![stick(), vjoy_device()],
-    });
+    let drivers = Arc::new(Drivers { devices });
     let main: Arc<dyn MainThread> = Arc::new(HereMain);
     let list = DeviceList::new(
         drivers.clone(),
@@ -511,7 +515,7 @@ fn devices_are_plugged_in_by_their_id_and_report_their_shape() {
         .live_device(LEFT, "97B77B40-07D8-11F0-8028-444553540000")
         .unwrap();
     assert_eq!(live.uuid, "97b77b40-07d8-11f0-8028-444553540000");
-    assert_eq!(live.lookup, vec![(1, 1), (2, 2), (3, 3)]);
+    assert_eq!(live.lookup, vec![(1, 1), (2, 2), (3, 3), (0, 0)]);
     assert!(owners.live_device(LEFT, "not an id").is_none());
     assert_eq!(
         owners.vjoy_ids_by_guid(),
@@ -610,5 +614,109 @@ fn built_in_names_and_labels_and_the_inputs_own_names() {
     assert_eq!(
         owners.assert_main("viewer").as_deref(),
         Some("MainThreadError: viewer")
+    );
+}
+
+/// VIEWERAPP-AXIS-LOOKUP: Python's lookup is the driver's whole axis map as a dict, linear
+/// indexes as the driver gave them and the slots past `axis_count` too; an axis number that
+/// is not in the first `axis_count` slots still finds its row through it.
+#[test]
+fn the_axis_lookup_is_the_drivers_whole_axis_map_with_its_linear_indexes() {
+    let mut odd = stick();
+    odd.axes = vec![4, 2];
+    // Slots: (axis 4, linear 2), (axis 2, linear 1), then one past the count (axis 7,
+    // linear 1), a repeat of axis 4 (linear 3: the dict keeps the last value), the rest zero.
+    odd.axis_lookup = vec![(4, 3), (2, 1), (7, 1), (0, 0)];
+    let r = rig_with("viewer-owners-lookup", vec![odd, vjoy_device()]);
+    let live = r
+        .owners
+        .live_device(LEFT, "97B77B40-07D8-11F0-8028-444553540000")
+        .unwrap();
+    assert_eq!(live.axis_ids, vec![4, 2]);
+    assert_eq!(live.lookup, vec![(4, 3), (2, 1), (7, 1), (0, 0)]);
+}
+
+/// VIEWERAPP-XBOX-LABEL: Python's refs hold a Map to Xbox target as text too
+/// (`references.xbox` makes `str(value)`), so `labelled` is never true there; the flag only
+/// kept the "Unknown Xbox target" line out of the log, which no valid target raises.
+#[test]
+fn a_map_to_xbox_target_is_never_labelled_and_a_valid_one_logs_nothing() {
+    use gremlin_core::dest_text::xbox_short_name;
+    use gremlin_core::usages::Usage;
+    for value in [
+        "left_stick_x",
+        "left_stick_y",
+        "right_stick_x",
+        "right_stick_y",
+        "left_trigger",
+        "right_trigger",
+        "a",
+        "b",
+        "x",
+        "y",
+        "left_shoulder",
+        "right_shoulder",
+        "left_thumb",
+        "right_thumb",
+        "start",
+        "back",
+        "guide",
+        "dpad_up",
+        "dpad_down",
+        "dpad_left",
+        "dpad_right",
+        "dpad",
+    ] {
+        assert!(xbox_short_name(value).is_some(), "{value}");
+        let r = Ref {
+            usage: Usage {
+                device_guid: String::new(),
+                device_name: String::new(),
+                mode: String::new(),
+                input_type: 2,
+                input_id: IdKey::Num(1),
+                input_label: String::new(),
+                binding_index: 0,
+                role: "sends-output",
+                text: String::new(),
+                path: Vec::new(),
+                not_found: false,
+                why: String::new(),
+                action_tag: "map-to-xbox".to_owned(),
+                own: true,
+                texts: Vec::new(),
+            },
+            target: Target::Xbox(1, value.to_owned()),
+        };
+        let row = ref_row(&r);
+        assert!(!row.xbox_labelled, "{value}");
+        assert_eq!(row.target, vec![json!("xbox"), json!(1), json!(value)]);
+    }
+}
+
+/// VIEWERAPP-OUTPUT-DOC: Python's `output_for_vjoy` is the first output module (folder
+/// order) whose own name and bound id resolve to that vJoy, not the first of a name.
+#[test]
+fn the_output_module_of_a_vjoy_is_the_first_one_that_resolves_to_it() {
+    let r = rig("viewer-owners-output-doc");
+    let bound = crate::test_mode::guid_text(&gremlin_drivers::fakes::vjoy_guid(1)).to_lowercase();
+    write(
+        &r.modules,
+        "aaa",
+        None,
+        json!({"device": "Dup", "direction": "dest", "claim": {"axes": [4]}}),
+    );
+    write(
+        &r.modules,
+        "bbb",
+        None,
+        json!({"device": "Dup", "direction": "dest", "boundGuidLocal": bound,
+               "claim": {"axes": [5]}}),
+    );
+    let doc = r.owners.output_module(1).unwrap().unwrap();
+    assert_eq!(
+        doc["claim"]["axes"],
+        json!([5]),
+        "bbb resolves to vJoy 1, aaa does not"
     );
 }

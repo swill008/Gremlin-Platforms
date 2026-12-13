@@ -2406,4 +2406,20 @@ progress updates). Log those from now on so whole-batch quotes are measured.
 | 2026-12-12 | LISTEN-TRAY: Record Inputs listener + tray off pyext with Rust hosts (TMP-92, RUST-SSM-TRAY closed; 400/401 open) (fu21-listentray 3323f457a) | agent (Sonnet) port | 58-67 min | 149 min (builds under load) | 18:40-21:09 |
 | 2026-12-12 | SSM-LIST: Screen Saver Mode window tests 22 pass/5 xfail; test tools plug_keyboard, set_scans helper/remembered; D51 done; programs list/header were test faults (fu21-ssmlist cdae66fd5) | agent (Sonnet) fixes | 12-63 min | 61 min | 20:13-21:14 |
 | 2026-12-12 | RM-D: R22 curve int zero (D37 removed), R23 Viewer data (D43 no difference, D44 removed with real-driver gap, D45 removed); new open Xbox-target default gap (fu21-rmd 48015a788) | agent fixes | 12-63 min | 22 min | 20:59-21:21 |
+<<<<<<< HEAD
 | 2026-12-12 | XBOX-DEFAULT: Map to Xbox target default in the shared walk (D43 removed; Python loads every action as a button, so the default is A for all binding types; golden fixture, device pack reader merged) (fu21-xboxdefault) | agent fixes | 12-63 min | 13 min | 21:29-21:41 |
+=======
+| 2026-12-12 | J3-WIRE: lane B/C lists, History/Library/Viewer/DEV-DB/tester link installs, owners, 4 binding pages, control API state/profile.load (13 S20), Home cards + 8j guard fixes; handover section 11 (fu21-j3 24b277b9f, 5148e5e5a, 4f9798582) | agent (Sonnet) port | no estimate (long queue) | 244 min | 17:24-21:28 |
+| 2026-12-12 | CTL-DEV: control API devices call (golden from Python, TMP-500 wiring at J3), option.set/get error texts as Python (fu21-ctldev 27700644f, fb4d36707, 0c3a351e4) | agent fixes | 12-63 min | 52 min | 20:37-21:29 |
+| 2026-12-12 | PACK-GUARDS: packaging check items 8 (qrc used; keep resources.qrc at hybrid delete), 11 (CI Python 3.13.15 pin + test), 22, 34 (Qt pin agreement test), 36 (long-path check) (fu21-packguards 079166fcc) | agent fixes | 12-63 min | 8 min | 21:26-21:34 |
+| 2026-12-12 | SENS-WC: Sensitivity piece C profile writes (save_write/remove_write, golden 10 steps) + page pending-edit accessor (fu21-senswc ccab7445c) | agent (Sonnet) port | 58-67 min | 30 min | 21:04-21:34 |
+| 2026-12-12 | ACT-WORLDS: six editor family worlds, first_claimed_output, new-action firsts, Macro recorder + Condition notices; 11-item J3 list (fu21-actworlds b69a1dda4) | agent (Sonnet) port | 58-67 min | 73 min | 20:21-21:34 |
+| 2026-12-12 | SENS-BD: Sensitivity pieces B reads + D button, 13 calls, golden 49/59 steps (fu21-sensbd 84263d8b4) | agent (Sonnet) port | 58-67 min | 43 min | 21:03-21:46 |
+| 2026-12-12 | GUARD-QT: real-mode guards on driver DLL loads, instance_win run_bounded/terminate/message_box, OSC non-loopback, local addresses, Qt clipboard/open-folder/tray callers (fu21-guardqt ac57219fc) | agent fixes | 12-63 min | 70 min (Qt builds 12+9 min) | 20:37-21:47 |
+| 2026-12-12 | QT-PROBE: Qt picture probe (QImageReader) for R26, golden of 30 Python cases (fu21-qtprobe 805a95555) | agent fixes | 12-63 min | 30 min (first Qt build on a busy PC) | 21:26-21:56 |
+| 2026-12-12 | SCRIPT-HOST: R12 script host parts (OscOutput, OSC uid, MouseButton/AxisMode, create_decorator, playing_threads), Python golden (fu21-scripthost f98cab9a5) | agent fixes | 12-63 min | 43 min | 21:16-21:59 |
+| 2026-12-12 | ERR-TEXT: error log texts as Python (thread start, Drivers lost/pending PyOsError, What's New, Live Log); ERRT-1..7 left with reasons (fu21-errtext 65fe5fc3a) | agent fixes | 12-63 min | 32 min | 21:30-22:02 |
+| 2026-12-12 | IMG-PLUGINS: five Qt imageformats plugins required in the package; qt_fetch add-on qtimageformats, CI Qt cache key v3 (fu21-imgplugins 4bc0a5958) | agent fixes | 12-63 min | 3 min | 22:01-22:04 |
+| 2026-12-12 | PLAY-THREAD: PlayingMacro as threading.Thread subclass (stub), golden thread case; ident/native_id None left as difference (fu21-playthread 02888f99c) | agent fixes | 12-63 min | 8 min | 22:01-22:09 |
+| 2026-12-12 | MERGE-8M: fu21-rmd as batch 8m, differences list updated (368a5a40b) | merge | ~15 min | 44 min (Qt builds under load) | 21:26-22:10 |
+>>>>>>> rust-port
