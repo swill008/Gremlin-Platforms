@@ -115,6 +115,9 @@ impl EditorWorld for FakeWorld {
     fn plugin_file(&self, relative: &str) -> String {
         format!("core_plugins:{relative}")
     }
+    fn qml_file(&self, relative: &str) -> String {
+        format!("qml:{relative}")
+    }
 
     fn create_env(&self, _behavior: InputType) -> CreateEnv {
         CreateEnv::default()

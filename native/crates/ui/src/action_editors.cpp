@@ -113,6 +113,10 @@ std::size_t gremlin_ui_new_action_editor(const QString& tag, std::uint64_t handl
         return made<ConditionModel>(handle, parent);
     }
     // END FACTORY
+    // An action of a type this program doesn't have (`UnknownActionData.tag`).
+    if (tag == QStringLiteral("unknown")) {
+        return made<UnknownActionModel>(handle, parent);
+    }
     return 0;
 }
 

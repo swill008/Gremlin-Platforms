@@ -3791,6 +3791,107 @@ pub mod qobject {
 
         fn pad_label_get(self: &MapToXboxModel) -> QString;
         // END EDITOR MapToXboxModel
+        // BEGIN EDITOR UnknownActionModel (hand-written)
+        #[qobject]
+        #[qml_element]
+        #[qml_uncreatable]
+        #[qproperty(QString, note, cxx_name = "note", READ = note_get, CONSTANT)]
+        // BEGIN BASE UnknownActionModel (gen_bridge.py)
+        #[qproperty(i32, input_type, cxx_name = "inputType", READ = input_type_get, NOTIFY = action_changed)]
+        #[qproperty(QString, name, READ = name_get, NOTIFY = action_changed)]
+        #[qproperty(QString, qml_path, cxx_name = "qmlPath", READ = qml_path_get, NOTIFY = action_changed)]
+        #[qproperty(QString, icon, READ = icon_get, CONSTANT)]
+        #[qproperty(QList_QVariant, user_feedback, cxx_name = "userFeedback", READ = user_feedback_get, NOTIFY = action_changed)]
+        #[qproperty(QString, shared_with, cxx_name = "sharedWith", READ = shared_with_get, NOTIFY = action_changed)]
+        #[qproperty(bool, is_valid, cxx_name = "isValid", READ = is_valid_get, NOTIFY = action_changed)]
+        #[qproperty(QString, id, READ = id_get, NOTIFY = action_changed)]
+        #[qproperty(i32, sequence_index, cxx_name = "sequenceIndex", READ = sequence_index_get, NOTIFY = action_changed)]
+        #[qproperty(QString, root_action_id, cxx_name = "rootActionId", READ = root_action_id_get, NOTIFY = action_changed)]
+        #[qproperty(bool, last_in_container, cxx_name = "lastInContainer", READ = last_in_container_get, NOTIFY = action_changed)]
+        #[qproperty(bool, can_change_activation, cxx_name = "canChangeActivation", READ = can_change_activation_get, CONSTANT)]
+        #[qproperty(QString, action_behavior, cxx_name = "actionBehavior", READ = action_behavior_get, NOTIFY = action_changed)]
+        #[qproperty(QStringList, compatible_actions, cxx_name = "compatibleActions", READ = compatible_actions_get, NOTIFY = action_changed)]
+        #[qproperty(QString, action_label, cxx_name = "actionLabel", READ = action_label_get, WRITE = action_label_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_press, cxx_name = "activateOnPress", READ = activate_on_press_get, WRITE = activate_on_press_set, NOTIFY = action_changed)]
+        #[qproperty(bool, activate_on_release, cxx_name = "activateOnRelease", READ = activate_on_release_get, WRITE = activate_on_release_set, NOTIFY = action_changed)]
+        type UnknownActionModel = super::UnknownActionModelRust;
+
+        #[qsignal]
+        fn action_changed(self: Pin<&mut UnknownActionModel>);
+
+        fn input_type_get(self: &UnknownActionModel) -> i32;
+
+        fn name_get(self: &UnknownActionModel) -> QString;
+
+        fn qml_path_get(self: &UnknownActionModel) -> QString;
+
+        fn icon_get(self: &UnknownActionModel) -> QString;
+
+        fn user_feedback_get(self: &UnknownActionModel) -> QList_QVariant;
+
+        fn shared_with_get(self: &UnknownActionModel) -> QString;
+
+        fn is_valid_get(self: &UnknownActionModel) -> bool;
+
+        fn id_get(self: &UnknownActionModel) -> QString;
+
+        fn sequence_index_get(self: &UnknownActionModel) -> i32;
+
+        fn root_action_id_get(self: &UnknownActionModel) -> QString;
+
+        fn last_in_container_get(self: &UnknownActionModel) -> bool;
+
+        fn can_change_activation_get(self: &UnknownActionModel) -> bool;
+
+        fn action_behavior_get(self: &UnknownActionModel) -> QString;
+
+        fn compatible_actions_get(self: &UnknownActionModel) -> QStringList;
+
+        fn action_label_get(self: &UnknownActionModel) -> QString;
+        fn action_label_set(self: Pin<&mut UnknownActionModel>, value: &QString);
+
+        fn activate_on_press_get(self: &UnknownActionModel) -> bool;
+        fn activate_on_press_set(self: Pin<&mut UnknownActionModel>, value: bool);
+
+        fn activate_on_release_get(self: &UnknownActionModel) -> bool;
+        fn activate_on_release_set(self: Pin<&mut UnknownActionModel>, value: bool);
+
+        /// The child editors in the container `selector`.
+        #[qinvokable]
+        fn get_actions(self: &UnknownActionModel, selector: &QString) -> QList_QVariant;
+
+        /// Adds a new action to the end of the container.
+        #[qinvokable]
+        fn append_action(
+            self: Pin<&mut UnknownActionModel>,
+            action_name: &QString,
+            selector: &QString,
+        );
+
+        /// Handles dropping an action on another.
+        #[qinvokable]
+        fn drop_action(
+            self: Pin<&mut UnknownActionModel>,
+            source: i32,
+            target: i32,
+            method: &QString,
+        );
+
+        /// Removes the action with that sequence index.
+        #[qinvokable]
+        fn remove_action(self: Pin<&mut UnknownActionModel>, index: i32);
+
+        /// The binding's `behaviorChanged` (Python connects it).
+        #[qinvokable]
+        fn behavior_changed(self: Pin<&mut UnknownActionModel>);
+
+        /// The editor's backend record and its own address; set once by the factory.
+        fn set_handle(self: Pin<&mut UnknownActionModel>, handle: u64, address: usize);
+        // END BASE UnknownActionModel
+
+        /// The warning of an action of a type this program doesn't have (04 Q7).
+        fn note_get(self: &UnknownActionModel) -> QString;
+        // END EDITOR UnknownActionModel
         // EDITORS END (gen_bridge.py)
     }
 
@@ -3973,6 +4074,13 @@ type VariantMap = QMap<QMapPair_QString_QVariant>;
 /// `gremlin_ui.new_action_editor`: the new model's address, or 0 for a tag with no Rust
 /// editor.
 pub fn new_editor(tag: &str, handle: u64, parent: usize) -> usize {
+    // An action of a type this program doesn't have is one model, whatever its tag
+    // (Python `model_for` looks `UnknownActionData.tag` up).
+    let tag = if crate::action_editor_backend::is_unknown(tag) {
+        "unknown"
+    } else {
+        tag
+    };
     let address = qobject::new_action_editor(&QString::from(tag), handle, parent);
     if address != 0 {
         EDITOR_MODELS.with(|map| map.borrow_mut().insert(handle, address));
@@ -6189,6 +6297,29 @@ impl qobject::MapToXboxModel {
 }
 // END IMPL MapToXboxModel
 // IMPLS END (gen_bridge.py)
+
+// ---- Unknown action (hand-written) ----------------------------------------------------------
+
+/// Rust state behind `UnknownActionModel`: the editor of an action of a type this program
+/// doesn't have, a note and nothing to edit (`gremlin/ui/unknown_action_model.py`).
+#[derive(Default)]
+pub struct UnknownActionModelRust {
+    handle: Handle,
+    address: usize,
+}
+
+impl Behavior for UnknownActionModelRust {}
+
+action_base!(UnknownActionModel);
+
+#[cfg(test)]
+mod unknown_tests;
+
+impl qobject::UnknownActionModel {
+    fn note_get(&self) -> QString {
+        text_of(&host::base_get(self.handle(), "note"))
+    }
+}
 
 // ---- Macro ---------------------------------------------------------------------------------
 
