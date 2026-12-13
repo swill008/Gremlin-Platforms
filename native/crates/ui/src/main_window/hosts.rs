@@ -204,7 +204,6 @@ pub trait BackendLink {
     fn recent_profiles(&self) -> Result<Vec<String>, PyError>;
     fn profile_contains_unsaved_changes(&self) -> Result<bool, PyError>;
     fn profile_looks_unsaved(&self) -> Result<bool, PyError>;
-    fn current_mode(&self) -> Result<String, PyError>;
 
     // ---- slots ----
     fn open_program_folder(&self) -> Result<(), PyError>;

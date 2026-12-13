@@ -323,6 +323,14 @@ impl BackendRules {
         self.ui_state.borrow_mut()
     }
 
+    /// `Backend.currentMode` and the control API's `state.mode` (01 S63): the mode the toolbar's
+    /// Mode box shows, which is the UIState's, and which the Run starts in. The Run's own copy
+    /// (the engine's mode, the stopped mode) is not read: it kept the old value after a
+    /// profile load or a deleted mode.
+    pub fn window_mode(&self) -> String {
+        self.ui_state.borrow().current_mode().to_owned()
+    }
+
     /// `_wanted_active`: what the last Run or Stop asked for.
     pub fn wanted_active(&self) -> bool {
         self.wanted_active.get()

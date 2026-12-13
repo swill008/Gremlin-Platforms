@@ -55,6 +55,9 @@ impl RunEvents for Heard {
     fn run_profile(&self, path: &str) {
         self.push(format!("run_profile {path}"));
     }
+    fn on_activity_changed(&self) {
+        self.push("activity".to_owned());
+    }
     fn flush_last_modes(&self) {
         self.flushes
             .lock()
@@ -347,6 +350,40 @@ fn the_window_reads_paused_and_the_input_thread() {
     assert!(!w.engine.run_paused());
 }
 
+const PAUSE_PROFILE: &str =
+    include_str!("../../../../../../test/behaviour/profiles/pause_resume.xml");
+
+/// 01 S64 (F-UI17): the Pause and Resume actions change the Run's paused state, and the window
+/// is told (`EventHandler.is_active` -> `Backend.activityChanged`) so the footer reads
+/// "(Paused)". On the old code nothing told the window: the heard list stays empty after a
+/// pause and the footer kept "Running".
+#[test]
+fn pausing_and_resuming_the_run_tell_the_window() {
+    let w = World::new("pause-told", PAUSE_PROFILE);
+    w.engine
+        .run_snapshot(PAUSE_PROFILE.to_owned(), None, "Default".to_owned());
+    w.heard();
+    let tap = |id: i64, pressed: bool| {
+        let args: Map<String, Value> = serde_json::from_value(json!({
+            "device": "Test Stick", "kind": "button", "id": id, "value": pressed
+        }))
+        .unwrap();
+        w.engine.send_input(&args).unwrap();
+    };
+    // Button 1 pauses.
+    tap(1, true);
+    assert_eq!(w.heard(), ["activity"]);
+    assert!(w.engine.run_paused());
+    tap(1, false);
+    assert_eq!(w.heard(), Vec::<String>::new(), "a release changes nothing");
+    // Button 2 resumes.
+    tap(2, true);
+    assert_eq!(w.heard(), ["activity"]);
+    assert!(!w.engine.run_paused());
+    w.engine.run_stop();
+    w.heard();
+}
+
 /// What the notice hub was sent.
 #[derive(Default)]
 struct RecordingHub {
@@ -377,6 +414,7 @@ impl RunEvents for ShowsFailure {
     fn on_run_stopped(&self) {}
     fn on_mode_changed(&self, _name: &str) {}
     fn run_profile(&self, _path: &str) {}
+    fn on_activity_changed(&self) {}
 }
 
 /// 06 S102 / Python `signal.display_error("Could not run the profile.", error)`: a Run

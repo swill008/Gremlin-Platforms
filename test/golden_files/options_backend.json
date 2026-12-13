@@ -4648,7 +4648,7 @@
     "allow-other-programs"
    ],
    "roles": {
-    "name": "Allow other programs",
+    "name": "Allow control from other programs",
     "enabled": true,
     "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
     "value": false,
@@ -4657,7 +4657,7 @@
    },
    "description": "Lets the gremlin-ctl command line and other programs on this PC read and control Gremlin-Platforms.",
    "full_title": "Allow control from other programs",
-   "title": "Allow other programs"
+   "title": "Allow control from other programs"
   },
   {
    "key": [
@@ -5070,7 +5070,7 @@
     "controller-hold-min"
    ],
    "roles": {
-    "name": "Controller hold min",
+    "name": "Hold for",
     "enabled": true,
     "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
     "value": 5,
@@ -5082,7 +5082,7 @@
    },
    "description": "Screen Saver Mode: how many minutes the hold lasts after the last game controller button press or movement.",
    "full_title": "Hold for",
-   "title": "Controller hold min"
+   "title": "Hold for"
   },
   {
    "key": [
@@ -5091,7 +5091,7 @@
     "controller-movement-pct"
    ],
    "roles": {
-    "name": "Controller movement pct",
+    "name": "Movement needed",
     "enabled": true,
     "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
     "value": 5,
@@ -5103,7 +5103,7 @@
    },
    "description": "Screen Saver Mode: how far an axis must move within 1 second, in percent of its range, to count as game controller use.",
    "full_title": "Movement needed",
-   "title": "Controller movement pct"
+   "title": "Movement needed"
   },
   {
    "key": [
@@ -5112,7 +5112,7 @@
     "devices"
    ],
    "roles": {
-    "name": "Devices",
+    "name": "Saved Devices list",
     "enabled": true,
     "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
     "value": [],
@@ -5121,7 +5121,7 @@
    },
    "description": "Screen Saver Mode: the devices Refresh Devices found; the Automatic ones are disabled while the displays are off.",
    "full_title": "Saved Devices list",
-   "title": "Devices"
+   "title": "Saved Devices list"
   },
   {
    "key": [
@@ -5151,7 +5151,7 @@
     "enabled"
    ],
    "roles": {
-    "name": "Enabled",
+    "name": "Screen Saver Mode",
     "enabled": true,
     "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
     "value": false,
@@ -5160,7 +5160,7 @@
    },
    "description": "Screen Saver Mode: keep the program's own idle time from the keyboard and mouse only, and start the screen saver and power off the displays when their waits run out.",
    "full_title": "Screen Saver Mode",
-   "title": "Enabled"
+   "title": "Screen Saver Mode"
   },
   {
    "key": [
@@ -5169,7 +5169,7 @@
     "hold-controller"
    ],
    "roles": {
-    "name": "Hold controller",
+    "name": "Hold off while a game controller is in use",
     "enabled": true,
     "description": "Screen Saver Mode: hold off while a game controller is in use.",
     "value": true,
@@ -5178,7 +5178,7 @@
    },
    "description": "Screen Saver Mode: hold off while a game controller is in use.",
    "full_title": "Hold off while a game controller is in use",
-   "title": "Hold controller"
+   "title": "Hold off while a game controller is in use"
   },
   {
    "key": [
@@ -5187,7 +5187,7 @@
     "hold-fullscreen"
    ],
    "roles": {
-    "name": "Hold fullscreen",
+    "name": "Hold off during full-screen programs",
     "enabled": true,
     "description": "Screen Saver Mode: hold off during full-screen programs.",
     "value": true,
@@ -5196,7 +5196,7 @@
    },
    "description": "Screen Saver Mode: hold off during full-screen programs.",
    "full_title": "Hold off during full-screen programs",
-   "title": "Hold fullscreen"
+   "title": "Hold off during full-screen programs"
   },
   {
    "key": [
@@ -5205,7 +5205,7 @@
     "power-off-on"
    ],
    "roles": {
-    "name": "Power off on",
+    "name": "Power off displays",
     "enabled": true,
     "description": "Screen Saver Mode: power off the displays.",
     "value": true,
@@ -5214,7 +5214,7 @@
    },
    "description": "Screen Saver Mode: power off the displays.",
    "full_title": "Power off displays",
-   "title": "Power off on"
+   "title": "Power off displays"
   },
   {
    "key": [
@@ -5223,7 +5223,7 @@
     "power-off-wait-s"
    ],
    "roles": {
-    "name": "Power off wait s",
+    "name": "Power off wait",
     "enabled": true,
     "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
     "value": 0,
@@ -5235,7 +5235,7 @@
    },
    "description": "Screen Saver Mode's power off wait in seconds; 0 uses Windows' display-off time.",
    "full_title": "Power off wait",
-   "title": "Power off wait s"
+   "title": "Power off wait"
   },
   {
    "key": [
@@ -5244,7 +5244,7 @@
     "screen-saver-on"
    ],
    "roles": {
-    "name": "Screen saver on",
+    "name": "Screen saver",
     "enabled": true,
     "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
     "value": true,
@@ -5253,7 +5253,7 @@
    },
    "description": "Screen Saver Mode: start the screen saver chosen in Windows.",
    "full_title": "Screen saver",
-   "title": "Screen saver on"
+   "title": "Screen saver"
   },
   {
    "key": [
@@ -5262,7 +5262,7 @@
     "screen-saver-wait-s"
    ],
    "roles": {
-    "name": "Screen saver wait s",
+    "name": "Screen saver wait",
     "enabled": true,
     "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
     "value": 0,
@@ -5274,7 +5274,7 @@
    },
    "description": "Screen Saver Mode's screen saver wait in seconds; 0 uses Windows' screen saver wait.",
    "full_title": "Screen saver wait",
-   "title": "Screen saver wait s"
+   "title": "Screen saver wait"
   },
   {
    "key": [
@@ -5283,7 +5283,7 @@
     "wake-pc"
    ],
    "roles": {
-    "name": "Wake pc",
+    "name": "Wake PC list",
     "enabled": true,
     "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
     "value": [],
@@ -5292,7 +5292,7 @@
    },
    "description": "Screen Saver Mode: the keyboards and mice on the Wake PC tab; only the ticked ones' input counts.",
    "full_title": "Wake PC list",
-   "title": "Wake pc"
+   "title": "Wake PC list"
   },
   {
    "key": [
@@ -5301,7 +5301,7 @@
     "keep-alive"
    ],
    "roles": {
-    "name": "Keep alive",
+    "name": "Keep vJoy devices awake",
     "enabled": true,
     "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
     "value": false,
@@ -5310,7 +5310,7 @@
    },
    "description": "For older vJoy versions that stop responding when idle. Each reset counts as input, so Windows turns the displays on about once a minute.",
    "full_title": "Keep vJoy devices awake",
-   "title": "Keep alive"
+   "title": "Keep vJoy devices awake"
   },
   {
    "key": [

@@ -32,6 +32,10 @@ pub(crate) trait RunEvents: Send + Sync {
     /// `ModeManager.mode_changed(name)`: the running mode, or the toolbar's mode while
     /// stopped, is now `name`. Main thread.
     fn on_mode_changed(&self, name: &str);
+    /// `EventHandler.is_active`: the Run was paused or resumed (Pause, Resume or Toggle
+    /// Pause action); the window's footer and the tray follow it (`activityChanged`, 01 S64).
+    /// Main thread.
+    fn on_activity_changed(&self);
     /// `Backend.run_profile(path)`: a Load Profile action handed to the main window. Main
     /// thread. Called by `Engine::load_requested` when the events are set (port question 10, answered a: through the window; spec 04 row 104).
     fn run_profile(&self, path: &str);

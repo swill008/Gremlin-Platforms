@@ -243,6 +243,10 @@ impl RunEvents for WindowEvents {
         self.waits.stopped();
     }
 
+    fn on_activity_changed(&self) {
+        self.window.call("activity_changed", &json!([]));
+    }
+
     fn on_mode_changed(&self, name: &str) {
         self.modes.set_stopped_mode(name);
         self.window.call("on_mode_changed", &json!([name]));

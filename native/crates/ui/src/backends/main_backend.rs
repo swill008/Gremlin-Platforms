@@ -463,9 +463,6 @@ impl BackendLink for RustBackendLink {
             || self.ports.program.logical_unsaved()
             || self.ports.program.osc_unsaved())
     }
-    fn current_mode(&self) -> Result<String, PyError> {
-        Ok(self.ports.run.current_mode())
-    }
 
     fn open_program_folder(&self) -> Result<(), PyError> {
         self.ports

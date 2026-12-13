@@ -303,6 +303,8 @@ mod window_loops_tests; // WIN-LOOPS: two binding loops and the pool filter over
 mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
 #[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
+#[cfg(all(test, feature = "qt_base"))]
+mod config_group_heading_qml_tests; // F-UI17: Options group headings keep their capitals
 
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]

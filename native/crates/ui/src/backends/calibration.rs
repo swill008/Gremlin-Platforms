@@ -154,11 +154,13 @@ impl RustCalibrationBackend {
         let Some(canonical) = canonical_guid(guid) else {
             return Curve::default();
         };
-        match self.config.value(
-            "calibration",
-            &canonical.to_uppercase(),
-            &axis_id.to_string(),
-        ) {
+        let (group, name) = (canonical.to_uppercase(), axis_id.to_string());
+        // `Configuration.get_calibration`: `exists` first, so an axis with no older data is not
+        // a "No parameter with key" error line (02 S38).
+        if !self.config.exists("calibration", &group, &name) {
+            return Curve::default();
+        }
+        match self.config.value("calibration", &group, &name) {
             Ok(ConfigValue::Json(raw)) => Curve::from_value(&raw).unwrap_or_default(),
             _ => Curve::default(),
         }

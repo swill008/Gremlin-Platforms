@@ -450,7 +450,7 @@ impl OptionsBackend for RustOptionsWindowBackend {
 
     fn entry_value(&self, key: &Key, role: EntryRole) -> Value {
         match role {
-            EntryRole::Name => return Value::Text(layout::entry_title(&key.2, "")),
+            EntryRole::Name => return Value::Text(layout::row_name(key)),
             EntryRole::Enabled => return Value::Bool(self.enabled(key)),
             _ => {}
         }
