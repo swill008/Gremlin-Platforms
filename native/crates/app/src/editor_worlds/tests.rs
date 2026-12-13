@@ -184,3 +184,18 @@ fn the_keyboard_editor_reads_the_programs_one_layout() {
     );
     kit.finish();
 }
+
+// TEST-RULES checks each kit's module files when its engine ends. Two tests that pass the same
+// tag (the Text to Speech pair's shared helper) each get a folder of their own: neither one's
+// start nor its `finish` touches the other's module files.
+#[test]
+fn two_kits_with_one_tag_keep_their_own_module_files() {
+    let first = kit("twin", |_| {});
+    let second = kit("twin", |_| {});
+    assert_ne!(first.dir, second.dir);
+    let module = |dir: &std::path::Path| dir.join("modules").join("vJoy 1").join("module.json");
+    assert!(module(&first.dir).is_file());
+    first.finish();
+    assert!(module(&second.dir).is_file());
+    second.finish();
+}
