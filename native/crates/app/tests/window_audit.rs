@@ -123,6 +123,12 @@ const PAGE_COMMANDS: &[&str] = &[
     "debug.saveWindowState",
 ];
 
+/// Window commands that open nothing when the program has no card to open it for, as the spec
+/// says. Not a finding: the guard runs them, expects no window and notes it if one appears.
+/// `tools.configureOutput`: 03 S40 and the Output Module Setup entry (picks the first output
+/// card of the asked kind; with no output card there is nothing to open; W-LOOPS report, K5).
+const OPENS_NOTHING: &[&str] = &["tools.configureOutput"];
+
 /// API additions the guard still needs (each changes spec page 13 and goes to the user).
 /// Nothing reads this list; it is the one place the guard says what it cannot see yet. The
 /// window read's `visible`, `opacity`, `open` and `panelWidth` (13 S52), `window.list`'s popups
@@ -143,8 +149,9 @@ enum Effect {
     NoCommand,
     /// The command is run after all others, and never read, closed or followed.
     RunLast,
-    /// The command opens no window today; opening none is not a problem.
-    NoWindowYet,
+    /// The command is expected to open no window (the `OPENS_NOTHING` list); opening none is not
+    /// a problem.
+    OpensNothing,
 }
 
 /// One finding of the window audit that is not fixed yet. The guard is green with it and the
@@ -169,14 +176,6 @@ const KNOWN: &[Known] = &[
         log: &[],
         command: "view.palette",
         effect: Effect::RunLast,
-    },
-    Known {
-        id: "K5-OUTPUT-MODULE-SETUP-NO-WINDOW",
-        finding: "window audit 2026-12-13, row Output Module Setup: \"ran: yes\" but no window \
-                  appeared (undecided: needs a selected output, or a wiring gap)",
-        log: &[],
-        command: "tools.configureOutput",
-        effect: Effect::NoWindowYet,
     },
 ];
 
@@ -663,15 +662,16 @@ impl Audit {
             .filter(|t| !before.contains(t))
             .cloned()
             .collect();
-        if opens_window && new.is_empty() && effect != Effect::NoWindowYet {
+        if opens_window && new.is_empty() && effect != Effect::OpensNothing {
             self.problem(
                 id,
                 "window.open answered but no new window is shown".to_owned(),
             );
         }
-        if opens_window && !new.is_empty() && effect == Effect::NoWindowYet {
-            self.notes
-                .push(format!("{id}: now opens {new:?}; remove its KNOWN entry"));
+        if opens_window && !new.is_empty() && effect == Effect::OpensNothing {
+            self.notes.push(format!(
+                "{id}: is expected to open nothing but opens {new:?}; check OPENS_NOTHING"
+            ));
         }
         for title in &after {
             self.read_window(id, title);
@@ -909,7 +909,16 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
             a.known_seen.insert(k.id);
             last.push(id);
         } else if *window {
-            let effect = known.map_or(Effect::NoCommand, |k| k.effect);
+            let effect = known.map_or_else(
+                || {
+                    if OPENS_NOTHING.contains(&id.as_str()) {
+                        Effect::OpensNothing
+                    } else {
+                        Effect::NoCommand
+                    }
+                },
+                |k| k.effect,
+            );
             a.run_command(id, true, effect);
         } else if PAGE_COMMANDS.contains(&id.as_str()) {
             a.run_command(id, false, Effect::NoCommand);
@@ -1071,6 +1080,11 @@ fn every_not_run_and_page_command_has_one_place() {
         assert!(!why.is_empty(), "{id}");
         assert!(!PAGE_COMMANDS.contains(id), "{id} is in both lists");
         assert!(known_command(id).is_none(), "{id} is also KNOWN");
+    }
+    for id in OPENS_NOTHING {
+        assert!(!PAGE_COMMANDS.contains(id), "{id} is in both lists");
+        assert!(known_command(id).is_none(), "{id} is also KNOWN");
+        assert!(NOT_RUN.iter().all(|e| e.0 != *id), "{id} is also NOT_RUN");
     }
     for k in KNOWN {
         assert!(
