@@ -30,17 +30,21 @@ from __future__ import annotations
 import editor_backend_common as c  # noqa: I001 - first: the hooks go off before any program module
 
 # isort: on
-import importlib
-import itertools
-import json
-import sys
-import types
-from typing import Any
+import gremlin.windows_event_hook  # noqa: E402
 
-from gremlin import keyboard, references
-from gremlin.modules import output
-from gremlin.types import InputType
-from gremlin.ui import axis_pair_view, input_identifier
+# editor_backend_common already switched the hooks off; said again for the guard.
+gremlin.windows_event_hook.enabled = False
+import importlib  # noqa: E402
+import itertools  # noqa: E402
+import json  # noqa: E402
+import sys  # noqa: E402
+import types  # noqa: E402
+from typing import Any  # noqa: E402
+
+from gremlin import keyboard, references  # noqa: E402
+from gremlin.modules import output  # noqa: E402
+from gremlin.types import InputType  # noqa: E402
+from gremlin.ui import axis_pair_view, input_identifier  # noqa: E402
 
 OUT = c.ROOT / "native" / "crates" / "ui" / "src" / "action_editor_backend" / "testdata"
 
