@@ -33,9 +33,7 @@ use gremlin_ui::main_window::device::{
 use gremlin_ui::main_window::PyError;
 use serde_json::Value;
 
-use crate::profile_host::{
-    ProfileHost, RestoreOutcome,
-};
+use crate::profile_host::{ProfileHost, RestoreOutcome};
 use crate::runtime::devices::{DeviceInfo, DeviceList};
 
 /// What is not built yet: logged once per name, as a loud TODO.

@@ -356,9 +356,9 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
+mod screens;
 #[cfg(test)]
-mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode
-mod screens; // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
+mod ssm_feeds_tests; // SSM-GAPS: the engine's feeds into Screen Saver Mode // WIRE-6: what the Calibration, OSC Server and Feedback screens ask of the engine
 
 /// The names the Input Monitor shows: the device as every screen shows it, the key's name.
 struct EngineNames(
@@ -2514,7 +2514,8 @@ mod tests {
     const LOGICAL_DEVICE: &str = include_str!(
         "../../../../test/behaviour/user/Gremlin Platforms/modules/Logical Device/device.json"
     );
-    pub(super) const KEY_LOOPBACK: &str = include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
+    pub(super) const KEY_LOOPBACK: &str =
+        include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
 
     /// The behaviour suite's user folder (the Test Stick's and vJoy 1's modules) under a
     /// fresh engine, a profile file in it opened.

@@ -837,8 +837,8 @@ impl Program for AppProgram {
 
     fn shutdown_cleanup(&mut self) {
         crate::search_health::stop(); // WIRE-2
-        // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
-        // main window's notice links go before the hub closes.
+                                      // `app.aboutToQuit -> _recovery.forget_session` (a clean close), the timer first; the
+                                      // main window's notice links go before the hub closes.
         if let Some(window) = self.main_window.take() {
             window.profile.quit();
         }
