@@ -13,11 +13,11 @@ use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::library_profiles::ProfileHistory;
-use gremlin_core::notices::NoticeHub;
+use gremlin_core::notices::{Delivery, NoticeHub, Topic};
 use gremlin_core::owners::ConfigOwner;
 use gremlin_ui::backends::edit_lock::{self, EditLockBackend};
 use gremlin_ui::backends::whats_new::{RustWhatsNewBackend, SystemLogLines};
-use gremlin_ui::backends::{device_library, device_pack, history};
+use gremlin_ui::backends::{device_library, device_map_pairing, device_pack, history};
 
 use crate::library_wiring::{self, LibraryParts, ProgramLibrary};
 use crate::profile_host::ProfileHost;
@@ -94,8 +94,62 @@ pub(crate) fn install_history_library(parts: HistoryLibraryParts<'_>) -> Option<
     device_library::install(&history.history);
     // Export / Import Device.
     device_pack::install(Arc::clone(&library.pack_owners) as Arc<dyn device_pack::PackOwners>);
-    library_wiring::publish(&library);
     Some(library)
+}
+
+/// The Device Library window's model, the `deviceLibrary` context property (Python
+/// `new_device_library_model`): one model over the Library's owners. It reads the Library
+/// again when a device's shown name changes and when a device comes or goes, and says its Undo
+/// steps are empty after History's Clear (`device_library::install`).
+pub(crate) fn install_library_model(
+    engine_address: usize,
+    runtime: &Runtime,
+    notices: &Arc<dyn NoticeHub>,
+    library: &ProgramLibrary,
+) -> bool {
+    let owners = Arc::clone(&library.library_owners) as Arc<dyn device_library::LibraryOwners>;
+    let model = device_library::new_model(owners);
+    notices.subscribe(
+        Topic::DeviceNamesChanged,
+        Delivery::Auto,
+        Arc::new(|_| gremlin_ui::device_library_model::refresh_all()),
+    );
+    if let Some(engine) = runtime.engine() {
+        engine.follow_device_changes(Arc::new(gremlin_ui::device_library_model::refresh_all));
+    }
+    gremlin_ui_shim::set_context_property(engine_address, "deviceLibrary", model)
+}
+
+/// The Update window's model, the `updater` context property (Python `new_update_model`):
+/// made after What's New, because it records the running version (01 S121). Its backend is
+/// WIRE-4's (`tool_hosts`): in test mode no request leaves and no page opens.
+pub(crate) fn install_updater_model(engine_address: usize) -> bool {
+    let model = gremlin_ui::update_model::new_address();
+    gremlin_ui_shim::set_context_property(engine_address, "updater", model)
+}
+
+/// The Device Mapping Editor's pairing (the open profile's inputs of a device and their
+/// uses): the mapped-control models read through it.
+pub(crate) fn install_device_map_pairing(
+    runtime: &Runtime,
+    profile: &Arc<ProfileHost>,
+    library: &ProgramLibrary,
+) {
+    let (Some(engine), Some(devices), Some(store)) =
+        (runtime.engine(), runtime.devices(), runtime.store())
+    else {
+        return;
+    };
+    let world = crate::device_map_world::ProgramDeviceMapWorld::new(
+        engine,
+        Arc::clone(devices),
+        Arc::clone(profile),
+        Arc::clone(&library.store),
+    );
+    device_map_pairing::install(Arc::new(device_map_pairing::RustDeviceMapPairing::new(
+        Arc::new(world),
+        Arc::clone(store),
+    )));
 }
 
 /// What's New: the model the banner and window read, made before the Update model records the

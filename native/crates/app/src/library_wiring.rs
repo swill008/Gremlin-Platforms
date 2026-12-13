@@ -449,22 +449,6 @@ pub(crate) struct ProgramLibrary {
     pub(crate) pack_owners: Arc<AppPackOwners>,
 }
 
-/// The Device Library window's owners, kept for the window's model factory: each window's
-/// `DeviceLibraryModel` is made over them (`device_library::new_model`).
-static LIBRARY_OWNERS: std::sync::OnceLock<Arc<AppLibraryOwners>> = std::sync::OnceLock::new();
-
-/// Keeps the program's Library owners (once).
-pub(crate) fn publish(library: &ProgramLibrary) {
-    let _ = LIBRARY_OWNERS.set(Arc::clone(&library.library_owners));
-}
-
-/// The owners a new `DeviceLibraryModel` is made over; None before the program installed them.
-// TEMP (TMP-314): removed at J3 (the model factory's DeviceLibraryModel maker calls it)
-#[allow(dead_code, reason = "the model factory calls it (TMP-314)")]
-pub(crate) fn library_owners() -> Option<Arc<AppLibraryOwners>> {
-    LIBRARY_OWNERS.get().cloned()
-}
-
 /// What the Library is built over.
 pub(crate) struct LibraryParts<'a> {
     pub(crate) engine: &'a Arc<Engine>,

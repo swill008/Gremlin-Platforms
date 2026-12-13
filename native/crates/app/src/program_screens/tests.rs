@@ -100,10 +100,28 @@ impl World {
 #[test]
 fn history_the_library_and_the_pack_window_are_installed() {
     let w = world("install");
-    let _library = w.install();
+    let library = w.install();
     assert!(gremlin_ui::history_window::backend().is_some());
     assert!(gremlin_ui::device_pack_window::backend().is_some());
-    assert!(library_wiring::library_owners().is_some());
+    // The Device Library's model is made over the owners; with no QML engine (address 0) the
+    // context property cannot be set, and nothing else goes wrong.
+    assert!(!install_library_model(0, &w.runtime, &w.notices, &library));
+    // Models that do not run on a Qt loop here: a refresh and History's Clear reach none.
+    gremlin_ui::device_library_model::refresh_all();
+    gremlin_ui::device_library_model::history_cleared();
+    // The Device Mapping Editor's pairing: the mapped-control models read the open profile.
+    let profile = search_health::install_program(
+        &w.runtime,
+        &w.config,
+        &w.notices,
+        Some(&w.folders),
+        &w.clock,
+    )
+    .expect("the open profile");
+    install_device_map_pairing(&w.runtime, &profile, &library);
+    assert!(gremlin_ui::mapped_model::pairing().is_some());
+    // No QML engine: the model's context property cannot be set.
+    assert!(!install_updater_model(0));
     w.finish();
 }
 

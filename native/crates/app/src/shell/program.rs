@@ -414,7 +414,7 @@ impl AppProgram {
         if let (Some(profile), Some(folders), Some(history)) =
             (profile.as_ref(), self.folders.as_deref(), runtime.history())
         {
-            crate::program_screens::install_history_library(
+            let library = crate::program_screens::install_history_library(
                 crate::program_screens::HistoryLibraryParts {
                     runtime,
                     config,
@@ -429,9 +429,24 @@ impl AppProgram {
                     test_mode: self.test_mode(),
                 },
             );
+            if let Some(library) = library {
+                crate::program_screens::install_device_map_pairing(runtime, profile, &library);
+                if !crate::program_screens::install_library_model(
+                    engine_address,
+                    runtime,
+                    notices,
+                    &library,
+                ) {
+                    ::log::error!(target: "system", "Device Library: the model could not be installed");
+                }
+            }
         }
         // WIRE-4: Reset Devices + Drivers + HidHide + Update
         self.install_device_tools(runtime, config, profile.clone());
+        // The Update window's model, after What's New (it records the running version).
+        if !crate::program_screens::install_updater_model(engine_address) {
+            ::log::error!(target: "system", "Update: the model could not be installed");
+        }
         // WIRE-3: Xbox page + Xbox Setup + Auto Mapping, over the same open profile.
         let auto_mapping = profile.as_ref().and_then(|profile| {
             crate::xbox_wiring::install_program(
@@ -567,8 +582,6 @@ impl backends::option::LogLevelApplier for LogLevels {
 // TEMP (TMP-80): removed at J3 (the list empties as each screen is installed)
 const NOT_INSTALLED: &[&str] = &[
     "Scripts",
-    "Device Map pairing",
-    "Device Library window's model factory",
     "vJoy Viewer",
     "Keyboard page",
     "Logical Device page",
@@ -870,8 +883,9 @@ impl Program for AppProgram {
         }
     }
 
+    /// S21: a verified download the user chose to install starts its installer.
     fn start_pending_install(&mut self, _app: &mut App) -> bool {
-        false
+        gremlin_ui::update_model::start_pending_install()
     }
 
     fn restart_requested(&mut self, _app: &mut App) -> bool {
