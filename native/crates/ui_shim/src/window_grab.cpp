@@ -2,6 +2,7 @@
 // The eyedropper's window grab: gremlin/ui/hardware_profile.py `color_at` and
 // gremlin/ui/debug_mode.py `hidden_frames`. The window must be a QQuickWindow made on the
 // calling (GUI) thread; the caller keeps it alive for the call.
+#include "gremlin_debug_frame.h"
 #include "gremlin_pictures_shim.h"
 
 #include <QtCore/QCoreApplication>
@@ -15,14 +16,8 @@ namespace gremlin_pictures {
 
 namespace {
 
-// debug_mode.FRAME_NAME: the red frame every program window carries in debug mode.
-const char kFrameName[] = "gremlinDebugFrame";
-
-QQuickItem* frame_of(QQuickWindow* window)
-{
-    QQuickItem* root = window->contentItem();
-    return root != nullptr ? root->findChild<QQuickItem*>(QString::fromLatin1(kFrameName)) : nullptr;
-}
+using gremlin_debug_frame::frame_of;
+const char* const kFrameName = gremlin_debug_frame::kFrameName;
 
 }  // namespace
 
@@ -32,13 +27,11 @@ rust::String color_at_window(std::size_t window, double x, double y)
     if (quick == nullptr)
         return rust::String();
     // The red debug frame is not part of what the user picks from (hidden_frames).
-    QQuickItem* frame = frame_of(quick);
-    const double before = frame != nullptr ? frame->opacity() : 1.0;
-    if (frame != nullptr)
-        frame->setOpacity(0.0);
-    const QImage image = quick->grabWindow();
-    if (frame != nullptr)
-        frame->setOpacity(before);
+    QImage image;
+    {
+        gremlin_debug_frame::HiddenFrames hidden(quick);
+        image = quick->grabWindow();
+    }
     return color_at_image(image, x, y);
 }
 

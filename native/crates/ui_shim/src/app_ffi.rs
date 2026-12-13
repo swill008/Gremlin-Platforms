@@ -83,6 +83,11 @@ pub mod app_shim {
         fn desktop_location() -> String;
         /// `QStandardPaths::writableLocation(PicturesLocation)`; "" when Qt knows none.
         fn pictures_location() -> String;
+        /// Red debug mode: adds `DebugFrame.qml` (`qml_file`) to every QQuickWindow now, when a
+        /// window gets focus and every 1500 ms (Python `debug_mode.install`); false without a
+        /// GUI application or when already installed. Each window gets one frame, named
+        /// `gremlinDebugFrame`, over everything in it.
+        fn debug_frame_install(qml_file: &str) -> bool;
         /// `QClipboard::dataChanged` calls `sink` (an `extern "C" fn()`), on the Qt thread;
         /// false without a GUI application.
         fn clipboard_changed_connect(sink: usize) -> bool;
@@ -147,5 +152,7 @@ pub fn clipboard_on_change(callback: Box<dyn Fn() + Send + Sync>) -> bool {
 
 #[cfg(test)]
 pub(crate) mod test_app;
+#[cfg(test)]
+mod debug_frame_tests;
 #[cfg(test)]
 mod tests;
