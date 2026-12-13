@@ -29,6 +29,7 @@ import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
+import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -102,10 +103,10 @@ def _markers_by_git() -> tuple[tuple[Path, int, str], ...] | None:
     if shutil.which("git") is None or not (_ROOT / ".git").exists():
         return None
     try:
-        done = subprocess.run(
+        done = proc_tree.run(
             ["git", "grep", "-F", "-I", "-n", "--untracked", "-e", "TEMP (TMP-",
              "--", *_SCAN],
-            cwd=_ROOT, capture_output=True, timeout=300, check=False,
+            cwd=_ROOT, timeout=300,
         )
     except (OSError, subprocess.SubprocessError):
         return None

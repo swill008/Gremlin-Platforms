@@ -42,6 +42,11 @@ from typing import Any
 
 from PySide6 import QtCore
 
+import gremlin.windows_event_hook as _hooks
+
+# No keyboard or mouse hook, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.types import InputType
 from gremlin.ui import rust_install as ri
 

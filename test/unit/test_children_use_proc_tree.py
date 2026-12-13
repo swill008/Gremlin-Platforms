@@ -32,8 +32,6 @@ _ALLOWED = {
     "unit/test_control_menu.py": "git show only",
     "unit/test_dependency_lock.py": "git ls-files only",
     "unit/test_spec_line.py": "git log only",
-    # A PowerShell device query, no Python child.
-    "integration/conftest.py": "PowerShell query only",
     # cmd.exe runs the batch file as the program's launcher would (check=True
     # on its exit code); no Python child.
     "unit/test_device_reset_core.py": "cmd.exe batch, as the program runs it",
@@ -42,12 +40,6 @@ _ALLOWED = {
     # a one-line probe that writes its command line and exits at once (manual
     # script, never part of a test run).
     "golden_files/make_launcher_expected.py": "measures QProcess.startDetached",
-    # Being changed by another agent (CRASH-G2, 2026-10-10); move it to
-    # proc_tree when that work lands, then drop this line.
-    # A generator run by hand (not a test): it measures what Qt's own
-    # startDetached writes as the command line; its child is a probe that
-    # exits at once.
-    "unit/test_handson_G2_options_labels.py": "in progress elsewhere (CRASH-G2)",
 }
 
 _SUBPROCESS = {
