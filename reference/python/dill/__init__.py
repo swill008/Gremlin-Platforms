@@ -297,9 +297,15 @@ def dll_path(meipass: str | None = None, package_dir: str | None = None) -> str:
         meipass = getattr(sys, "_MEIPASS", None)
     if meipass is not None:
         return os.path.abspath(os.path.join(meipass, DLL_NAME))
-    return os.path.abspath(
+    here = os.path.abspath(
         os.path.join(package_dir or os.path.dirname(__file__), DLL_NAME)
     )
+    if package_dir is None and not os.path.isfile(here):
+        # Frozen copy (reference/python/): the DLL stays in the repo's dill/ folder.
+        return os.path.abspath(
+            os.path.join(os.path.dirname(__file__), "..", "..", "..", "dill", DLL_NAME)
+        )
+    return here
 
 
 def _load_dll(path: str) -> ctypes.CDLL:

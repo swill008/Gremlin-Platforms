@@ -23,6 +23,8 @@ from gremlin import device_helper_protocol as protocol
 from gremlin import pipe_wire
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
+# The Python helper is frozen (J3 gate); the Rust helper has its own tests.
+_REF = _ROOT / "reference" / "python"
 
 PAD = "HID\\VID_231D&PID_0200&MI_00\\7&1A2B3C4D&0&0000"
 MIC = "HID\\VID_352F&PID_0100&MI_03&COL01\\8&2B&0&0000"
@@ -144,7 +146,7 @@ def test_non_string_op_answers_unknown_operation(
 
 def test_protocol_imports_nothing_from_the_program() -> None:
     tree = ast.parse(
-        (_ROOT / "gremlin" / "device_helper_protocol.py").read_text("utf-8")
+        (_REF / "gremlin" / "device_helper_protocol.py").read_text("utf-8")
     )
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
@@ -155,7 +157,7 @@ def test_protocol_imports_nothing_from_the_program() -> None:
 def test_helper_imports_only_the_protocol_and_driver_modules() -> None:
     """The helper ships with the protocol and, for its driver jobs (S25),
     gremlin.drivers and gremlin.driver_jobs: nothing else of the program."""
-    tree = ast.parse((_ROOT / "gremlin_device_helper.py").read_text("utf-8"))
+    tree = ast.parse((_REF / "gremlin_device_helper.py").read_text("utf-8"))
     program = set()
     for node in ast.walk(tree):
         if (
@@ -180,7 +182,7 @@ def test_helper_imports_only_the_protocol_and_driver_modules() -> None:
 def test_helper_never_unpickles() -> None:
     """S25: the elevated helper takes JSON only; nothing in it can unpickle
     (no pickle, no multiprocessing.connection)."""
-    tree = ast.parse((_ROOT / "gremlin_device_helper.py").read_text("utf-8"))
+    tree = ast.parse((_REF / "gremlin_device_helper.py").read_text("utf-8"))
     for node in ast.walk(tree):
         names: list[str] = []
         if isinstance(node, ast.Import):
@@ -577,72 +579,7 @@ def test_real_runner_command_line(monkeypatch: pytest.MonkeyPatch) -> None:
     )
 
 
-# Packaging ---------------------------------------------------------------------
-
-
-def _spec_calls(func: str) -> list[ast.Call]:
-    tree = ast.parse((_ROOT / "joystick_gremlin.spec").read_text(encoding="utf-8"))
-    return [
-        n
-        for n in ast.walk(tree)
-        if isinstance(n, ast.Call)
-        and isinstance(n.func, ast.Name)
-        and n.func.id == func
-    ]
-
-
-def _kw(call: ast.Call, name: str) -> ast.expr:
-    for keyword in call.keywords:
-        if keyword.arg == name:
-            return keyword.value
-    raise AssertionError(name)
-
-
-def test_spec_builds_the_helper_exe_with_admin_rights() -> None:
-    helpers = [
-        c
-        for c in _spec_calls("EXE")
-        if isinstance(_kw(c, "name"), ast.Name) and _kw(c, "name").id == "helper_name"
-    ]
-    assert len(helpers) == 1
-    (call,) = helpers
-    assert ast.literal_eval(_kw(call, "uac_admin")) is True
-    assert ast.literal_eval(_kw(call, "console")) is False
-    assert ast.literal_eval(_kw(call, "exclude_binaries")) is True
-    spec = (_ROOT / "joystick_gremlin.spec").read_text(encoding="utf-8")
-    assert 'helper_name = "Gremlin Device Helper"' in spec
-    scripts = [ast.literal_eval(c.args[0]) for c in _spec_calls("Analysis")]
-    assert ["gremlin_device_helper.py"] in scripts
-
-
-def test_helper_shares_the_main_folder_and_tester_only_build_skips_it() -> None:
-    collects = _spec_calls("COLLECT")
-    main = [
-        c
-        for c in collects
-        if isinstance(_kw(c, "name"), ast.Constant)
-        and _kw(c, "name").value == "gremlin_platforms"
-    ]
-    (main_collect,) = main
-    names = [a.id for a in main_collect.args if isinstance(a, ast.Name)]
-    assert {"exe", "tester_exe", "helper_exe"} <= set(names)
-    tester = [c for c in collects if isinstance(_kw(c, "name"), ast.Name)]
-    (tester_collect,) = tester
-    assert not any(
-        isinstance(a, ast.Name) and a.id.startswith("helper")
-        for a in tester_collect.args
-    )
-    # The helper's Analysis sits in the full-build branch, not the tester-only one.
-    tree = ast.parse((_ROOT / "joystick_gremlin.spec").read_text(encoding="utf-8"))
-    (branch,) = [
-        n
-        for n in tree.body
-        if isinstance(n, ast.If)
-        and isinstance(n.test, ast.Name)
-        and n.test.id == "tester_only"
-    ]
-    assert "gremlin_device_helper.py" not in ast.unparse(ast.Module(branch.body, []))
-    assert "gremlin_device_helper.py" in ast.unparse(ast.Module(branch.orelse, []))
+# Packaging (the PyInstaller spec went with the Python program) ----------------
 
 
 def test_release_checks_the_helper_was_built() -> None:

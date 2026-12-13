@@ -20,11 +20,6 @@ void gremlin_ui_ui_state_register(const UIState& state);
 // as the Python connections did (queued from another thread, direct in the model's own).
 void gremlin_ui_ui_state_deliver(int kind);
 
-// Calls a UIState slot by number (0 setCurrentDevice, 1 setCurrentInput, 2 clearKeyboardInput,
-// 3 setCurrentMode, 4 setCurrentTab, 5 setCurrentRoom) on the UIState at `address`, now.
-void gremlin_ui_ui_state_call(std::size_t address, int slot, const QString& text, int index,
-                              std::size_t object);
-
 // A QObject by address, kept as a guarded pointer: a handle, 0 for none.
 std::uint64_t gremlin_ui_keep_object(std::size_t address);
 // The kept object as a QVariant holding a QObject* (null when it was deleted).

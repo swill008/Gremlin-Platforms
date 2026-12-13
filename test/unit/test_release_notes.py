@@ -122,7 +122,9 @@ def test_workflow_checks_notes_before_building_and_uses_body_path() -> None:
     ]
     assert helper_steps, "no step runs tools/release_body.py"
     first = helper_steps[0]
-    assert first < names.index("Build executable"), "notes check must come first"
+    assert first < names.index("Build the program folder"), (
+        "notes check must come first"
+    )
     assert "steps.version.outputs.version" in steps[first]["run"]
 
     release = next(s for s in steps if s.get("name") == "Create GitHub Release")

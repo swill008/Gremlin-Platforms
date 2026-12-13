@@ -17,7 +17,6 @@ python = ">=3.13, <3.14"
 # by the tests crash (access violation) and menus come up different on CI
 # (runs 37754952665, both attempts). To-do 39.
 PySide6 = ">=6.8, <6.12"
-PyInstaller = ">=6.10"
 pywin32 = ">=308"
 pytest = ">=9.0"
 pytest-qt = ">=4.5.0"
@@ -34,8 +33,8 @@ zeroconf = "0.147.0"
 mcp = "^2.3.0"
 
 [tool.pytest.ini_options]
-# "." first: while the program's own gremlin/ exists it wins; after the J3 gate
-# deletes it, the frozen copy in reference/python/ answers the same imports.
+# The Python program is gone (J3 gate): the frozen copy in reference/python/ answers
+# the imports of the golden generators and the frozen tests.
 pythonpath = [".", "reference/python"]
 addopts = "--import-mode=importlib"
 
@@ -47,7 +46,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 88
 indent-width = 4
 target-version = "py313"
-extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "test/golden_files/scripts_owner_fixtures/", "resources.py", "reference/python", "dist", "doc", "rust/spike"]
+extend-exclude = ["gremlin/user_scripts/", "native/crates/scripting/tests/fixtures/", "test/golden_files/scripts_owner_fixtures/", "resources.py", "reference/python", "dist", "doc"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -56,14 +55,9 @@ indent-style = "space"
 [tool.ruff.lint]
 extend-select = ["ANN", "I", "E501"]
 
-[tool.ruff.lint.per-file-ignores]
-# Qt's display settings (high-DPI scaling) and the user folder are set up
-# before Qt and the program's modules load, so most imports come after code.
-"joystick_gremlin.py" = ["E402"]
-
 [tool.pyright]
-include = ["action_plugins", "dill", "gremlin", "gremlin_ctl", "joystick_gremlin.py", "vjoy"]
-exclude = ["**/__pycache__", "**/.git", "**/.venv", "**/venv", "rust/spike"]
+include = ["gremlin_ctl"]
+exclude = ["**/__pycache__", "**/.git", "**/.venv", "**/venv"]
 reportMissingImports = true
 reportMissingTypeStubs = false
 pythonVersion = "3.13"

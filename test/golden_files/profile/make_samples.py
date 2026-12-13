@@ -62,7 +62,8 @@ def _fake_hardware() -> None:
 _fake_hardware()
 
 import dill  # noqa: E402
-import joystick_gremlin  # noqa: E402,F401  (creates the temporary data folder)
+sys.path.insert(0, str(ROOT / "test" / "golden_files"))
+import golden_boot  # noqa: E402,F401  (the start-up of the removed joystick_gremlin.py; makes the data folder)
 from gremlin import (  # noqa: E402
     keyboard,
     plugin_manager,  # noqa: E402

@@ -1,29 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! cxx-qt backend objects for the QML UI. The Qt parts are behind the `qt` feature; without
+//! cxx-qt backend objects for the QML UI. The Qt parts are behind the `qt_base` feature; without
 //! it only the Qt-free logic builds (the start-up guard's comparison, the What's New version
 //! choice, the release-notes renderer) and its tests need no Qt.
 //!
-//! Features (stage J0, claude/plans/rust-port-j0-contract.md section 5): `qt` is
-//! `qt_base` (the Qt code) plus `pyext` (the Python extension and its adapters). Every Qt
-//! model below is behind `pyext` today because it still holds a Python adapter; a J2 batch
-//! moves a model to `qt_base` when its Rust backend replaces the adapter, and its
-//! `build.rs` line from `PYEXT_FILES` to `QT_FILES` in the same commit.
-//!
-//! Building the Python module (dev flow, CI and the installer):
-//! `python tools/build_ui.py` runs `cargo build --release -p gremlin_ui --features qt`
-//! (`QMAKE` names the Qt to compile against, the same version as PySide6; `PYO3_PYTHON` is
-//! the running Python) and copies `target/release/gremlin_ui.dll` to
-//! `gremlin/gremlin_ui.pyd`. Python imports it as `gremlin.gremlin_ui` through
-//! `gremlin/rust_ui.py` (`load()`), the app at start-up and the tests alike; PyInstaller
-//! finds it as an extension module of the `gremlin` package. `gremlin/gremlin_ui.pyi` is
-//! its typed interface. Feature tests (`cargo test -p gremlin_ui --features qt`) need the
-//! Qt `bin` folder on `PATH`.
-//!
-//! Stage H runs these objects inside the PySide6 process: this crate is also the `gremlin_ui`
-//! Python extension module (`python.rs`). Python adds PySide6's folder with
-//! `os.add_dll_directory` before importing it, so it binds to PySide6's Qt DLLs, then calls
-//! `check_qt` (the start-up guard) and `init_qml` before any QML engine loads.
+//! The Rust program (`native/crates/app`, feature `qt`) links this crate with `qt_base`:
+//! the QML types registered under [`QML_URI`] and the C++ shim, no Python. Feature tests
+//! (`cargo test -p gremlin_ui --features qt_base`) need the Qt `bin` folder on `PATH`.
 //!
 //! QML module naming plan:
 //! - cxx-qt-build 0.10 builds one QML module per crate (`CxxQtBuilder` holds a single
@@ -76,7 +59,6 @@ pub mod osc_feedback_window; // H15: OSC Module Setup Feedback section rules
 pub mod osc_monitor_window; // H15: OSC Monitor, card line and Add window text rules
 pub mod osc_server_window; // H15: OSC Module Setup server section rules
 pub mod profile_qml; // QML-PROFILE: the Gremlin.Profile models' rules (ui/profile.py)
-pub mod py_log; // Rust log records into Python's logging
 pub mod py_value; // H15: Python ints and floats held in JSON values
 pub mod qt_guard;
 #[cfg(feature = "qt_base")]
@@ -140,35 +122,21 @@ pub mod drivers_model;
 #[cfg(feature = "qt_base")]
 pub mod hidhide_model;
 // H11 (Health window)
-#[cfg(feature = "pyext")]
-mod action_editor_python;
 #[cfg(feature = "qt_base")]
 pub mod health_model; // J2-W1A: Rust backend `backends::health`, no Python adapter
-#[cfg(feature = "pyext")]
-mod health_python;
 #[cfg(feature = "qt_base")]
 pub mod title_bars; // 01 S57: the title bars' Qt part, started by the Rust program
-                    // H26: window plumbing (Python entry points, C++ bridge)
-#[cfg(feature = "pyext")]
-mod window_plumbing_python;
-// H26: the system tray (Python entry points, C++ bridge)
 #[cfg(feature = "qt_base")]
 pub mod system_tray; // H26 / LISTEN-TRAY: the tray's flow over a TrayBackend (no Python inside)
-#[cfg(feature = "pyext")]
-mod system_tray_python;
 // H10 (Search window)
 #[cfg(feature = "qt_base")]
 pub mod search_model; // J2-W1A: Rust backend `backends::search`, no Python adapter
-#[cfg(feature = "pyext")]
-mod search_python;
 // H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
 #[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener)
 #[cfg(feature = "qt_base")]
-pub mod input_listener_model; // screen 25: Rust relay; the hybrid's Python relay is input_listener_python
-#[cfg(feature = "pyext")]
-mod input_listener_python;
+pub mod input_listener_model; // screen 25: Rust relay
 // H23 (Device Mapping Editor)
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
@@ -179,8 +147,6 @@ pub mod device_photo_model;
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod hardware_profile_model;
-#[cfg(feature = "pyext")]
-pub mod hardware_store;
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod mapped_model;
@@ -254,8 +220,6 @@ pub mod input_viewer_model;
 // MAIN-HOSTS (J3): no Python inside the models (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod module_model;
-#[cfg(feature = "pyext")]
-mod module_python;
 
 // H24 (binding pages); MAIN-HOSTS (J3): `EditLock` has no Python adapter (J2-W6 backend).
 #[cfg(feature = "qt_base")]
@@ -280,8 +244,6 @@ pub mod sensitivity_backend;
 #[cfg(feature = "qt_base")]
 pub mod sensitivity_model;
 // J3 PACK-SENS piece E: the window's Qt side (the page, the timers, the feed, the editors' objects).
-#[cfg(feature = "pyext")]
-mod sensitivity_python;
 #[cfg(feature = "qt_base")]
 pub mod sensitivity_world;
 
@@ -289,13 +251,9 @@ pub mod sensitivity_world;
 // MAIN-HOSTS (J3): no Python inside (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod tools_model;
-#[cfg(feature = "pyext")]
-mod tools_python;
 // MAIN-HOSTS (J3): no Python adapter inside (the backend is a trait).
 #[cfg(feature = "qt_base")]
 pub mod window_placement_model;
-#[cfg(feature = "pyext")]
-mod window_placement_python;
 
 // H25 part b (the main window's models); MAIN-HOSTS (J3): the models read installed hosts
 // (`main_window::hosts`), so they build with `qt_base`; Python's hosts stay `pyext`.
@@ -303,20 +261,14 @@ mod window_placement_python;
 pub mod axis_series_model;
 #[cfg(feature = "qt_base")]
 pub mod backend_model;
-#[cfg(feature = "pyext")]
-pub mod backend_python;
 #[cfg(feature = "qt_base")]
 pub mod control_picker_model;
 #[cfg(feature = "qt_base")]
 pub mod device_list_model;
 #[cfg(feature = "qt_base")]
 pub mod device_model;
-#[cfg(feature = "pyext")]
-pub mod device_models_python;
 #[cfg(feature = "qt_base")]
 pub mod input_identifier_model;
-#[cfg(feature = "pyext")]
-pub mod input_identifier_python;
 #[cfg(feature = "qt_base")]
 pub mod logical_selector_model;
 #[cfg(feature = "qt_base")]
@@ -352,8 +304,6 @@ pub mod signal_object;
 #[cfg(feature = "qt_base")]
 pub mod window_trace_model;
 
-#[cfg(feature = "pyext")]
-mod python;
 
 /// URI of the QML module this crate registers (must match `build.rs`).
 pub const QML_URI: &str = "Gremlin.Backend";

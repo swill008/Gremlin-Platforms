@@ -10,6 +10,19 @@ Marks: **FLAG** = the code is still referenced by code the Rust program keeps, o
 turned on by creating `claude/plans/rust-port-j3-gate.flag`, which does not exist yet) fails on any `open` row, so every
 `open` J3 row below is also a gate item.
 
+## Done: the J3 gate deletion (GATE-DEL, 2026-12-13, branch fu21-gatedel)
+
+Nothing below was built or tested by the helper; the batch builder builds and tests.
+
+| Section | Done | Commit |
+|---|---|---|
+| A. Python hybrid layer (TMP-1 to 7, 34, 36, 40-46, 49, 51) | Deleted, with the rest of the Python program under `gremlin/`, `action_plugins/` (the `.py` files only; QML, SVG, JS stay), `vigem/`, `vjoy/`, `dill/` (the DLLs and `PROVENANCE.md` stay), `joystick_gremlin.py`, `input_tester.py`, `gremlin_device_helper.py` and `gremlin_ctl/cli.py`, `__main__.py`. Reason: the whole root Python package would otherwise shadow `reference/python/` (pytest's `pythonpath` finds `.` first). `gremlin_ctl/__init__.py` and `client.py` stay: the behaviour and parity_ui harnesses and the MCP server import them. | 17603e9ab |
+| B. ui crate pyext side (TMP-8 to 16, 21-25, 27, 33, 35, 48, 50, 61) | `python.rs`, all `*_python.rs`, `facade/` (12 bridges), `py_log.rs`, `hardware_store.rs`, `window_plumbing.cpp` and its header deleted; features `pyext` and `qt` removed (`qt_base` stays), `cdylib` and the optional `pyo3` dependency of `gremlin_ui` removed, `PYEXT_*` lists gone. `facade.rs` keeps `python_exception` (FLAG 2: still used by the Rust program), now permanent. | e6a7d8d60 |
+| C. Hybrid tests and helpers | `test/rust_*.py`, `fake_tray.py`, `inert_drivers.py`, `backend_fakes.py`, journeys, action_interaction, integration and every test that imported the hybrid or its helpers or started `JoystickGremlinApp` deleted (about 740 files). `test/conftest.py` and `test/unit/conftest.py` no longer import the shell; the settings registration moved to `test/unit/program_options.py`. | 8c533b711, 17603e9ab |
+| D. Build, packaging, CI | `tools/build_ui.py`, `tools/build_input_tester.py`, `joystick_gremlin.spec`, `packaging/pyi_rth_native_dlls.py`, `tools/parity_corpus.py` and its baseline deleted; `ci.yml` check job lost the Qt, build-the-module, PySide6 import, parity steps; the rust job uses `gremlin_ui/qt_base`. `pylint.yml`, `resources.py`, `resources.qrc`, `installer/` untouched. | 17603e9ab |
+| `rust/spike` | Deleted. | 17603e9ab |
+| Dependencies | PyInstaller (and its six dependencies) out of `pyproject.toml` and `poetry.lock` (re-locked, only removals); PySide6 and pytest-qt stay for the frozen copy (D-J3-GATE-2026-12-13-C). | 17603e9ab |
+
 ## Size in one table
 
 | Area | Tracker rows | Files (about) | Lines (about) |

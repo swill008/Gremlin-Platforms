@@ -29,7 +29,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PROFILES = pathlib.Path(__file__).resolve().parent / "profiles"
 USER_SEED = pathlib.Path(__file__).resolve().parent / "user"
 
-# The program to test, as a command line. Empty: today's Python program.
+# The program to test, as a command line. Empty: the Rust program
+# (gremlin_app.exe), found by `rust_program()`.
 PROGRAM_ENV = "GREMLIN_BEHAVIOUR_PROGRAM"
 # The fake stick test mode provides (gremlin/test_api.py; spec 13 S32).
 STICK = "Test Stick"
@@ -39,6 +40,24 @@ START_TIMEOUT_S = 90.0
 # The child's hang watch (test/hang_trace) ends a test program that runs
 # longer than this: the whole session, not one test.
 SESSION_HANG_LIMIT_S = 900
+
+
+def rust_program() -> pathlib.Path:
+    """The Rust program (native/crates/app, `gremlin_app.exe`): in the folder
+    CARGO_TARGET_DIR names, else native/target; release before debug."""
+    folders = []
+    if os.environ.get("CARGO_TARGET_DIR"):
+        folders.append(pathlib.Path(os.environ["CARGO_TARGET_DIR"]))
+    folders.append(ROOT / "native" / "target")
+    for folder in folders:
+        for profile in ("release", "debug"):
+            exe = folder / profile / "gremlin_app.exe"
+            if exe.is_file():
+                return exe
+    raise ProgramNotBuilt(
+        "no Rust program build found (gremlin_app.exe in CARGO_TARGET_DIR or "
+        "native/target); build it, or set GREMLIN_BEHAVIOUR_PROGRAM"
+    )
 
 
 def program_command() -> list[str]:
@@ -51,7 +70,7 @@ def program_command() -> list[str]:
             for part in shlex.split(text, posix=(os.name != "nt"))
         ]
     else:
-        command = [sys.executable, str(ROOT / "joystick_gremlin.py")]
+        command = [str(rust_program())]
     if "--test-api" not in command:
         command.append("--test-api")
     return command
@@ -91,12 +110,17 @@ def program_child_env(home: pathlib.Path) -> dict[str, str]:
     return env
 
 
-# What today's program logs when it won't start beside another copy.
+# What the program logs when it won't start beside another copy.
 ANOTHER_COPY = "Another Gremlin-Platforms window is already running"
 
 
 class AnotherCopyOpen(RuntimeError):
     """The program would not start next to the copy the user has open."""
+
+
+class ProgramNotBuilt(AnotherCopyOpen):
+    """No Rust program build was found to test. Skips the tests like an open
+    copy does (the callers catch AnotherCopyOpen)."""
 
 
 class Program:
@@ -111,6 +135,7 @@ class Program:
         self._log: Any = None
 
     def start(self) -> None:
+        command = program_command()  # first: no build, no start
         sys.path.insert(0, str(ROOT / "test"))
         import proc_tree  # pyright: ignore[reportMissingImports]  (test/)
 
@@ -120,7 +145,7 @@ class Program:
         (self.home / ctl.USER_DATA_FOLDER).mkdir(parents=True, exist_ok=True)
         self._log = open(self.log_path, "w", encoding="utf-8", errors="replace")
         self._tree = proc_tree.popen(
-            program_command(), cwd=ROOT, env=program_child_env(self.home),
+            command, cwd=ROOT, env=program_child_env(self.home),
             stdout=self._log, stderr=self._log,
         )
         self.client = self._connect()

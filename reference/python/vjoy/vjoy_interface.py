@@ -26,6 +26,12 @@ class VJoyInterface:
     # Attempt to find the correct location of the dll for development
     # and installed use cases.
     dev_path = os.path.join(os.path.dirname(__file__), "vJoyInterface.dll")
+    if not os.path.isfile(dev_path):
+        # Frozen copy (reference/python/): the DLL stays in the repo's vjoy/ folder.
+        dev_path = os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "..", "..", "..", "vjoy", "vJoyInterface.dll",
+        )
     if os.path.isfile("vJoyInterface.dll"):
         dll_path = "vJoyInterface.dll"
     if "_MEIPASS" in sys.__dict__:
