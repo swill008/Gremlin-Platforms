@@ -276,3 +276,29 @@ fn the_oscs_rows_ask_the_profile_and_the_monitor_through_the_program() {
     assert_eq!(world.owners.osc.seen_addresses(), vec!["/seen".to_owned()]);
     world.finish();
 }
+
+#[test]
+fn what_the_start_up_read_of_a_module_file_warned_of_is_kept_to_be_told_once() {
+    // A Logical Device file that can't be read: one warning, told once the window is up
+    // (`Backend.__init__`'s `_tell_load_warnings`); the build used to drop it.
+    let world = world("start-warnings", |dir| {
+        let folder = dir.join("modules").join("Logical Device");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("module.json"), "{ this is not json").unwrap();
+        std::fs::write(
+            folder.join("device.json"),
+            r#"{"format": 1, "id": "F0AF472F8E17493BA1EB7333EE8543F2", "name": "Logical Device"}"#,
+        )
+        .unwrap();
+    });
+    let (logical, osc) = world.owners.take_start_warnings();
+    assert_eq!(logical.len(), 1, "{logical:?}");
+    assert!(logical[0].contains("can't be read"), "{logical:?}");
+    assert!(osc.is_empty(), "{osc:?}");
+    assert_eq!(
+        world.owners.take_start_warnings(),
+        (Vec::new(), Vec::new()),
+        "told once"
+    );
+    world.finish();
+}

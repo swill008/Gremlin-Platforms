@@ -151,6 +151,9 @@ struct AppProgram {
 }
 
 impl ProgramPort for AppProgram {
+    fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
+        crate::program_owners::program().map_or_else(Default::default, |o| o.take_start_warnings())
+    }
     fn is_main_thread(&self) -> bool {
         gremlin_core::notices::MainThread::is_main(&gremlin_ui::main_thread_qt::QtMainThread)
     }

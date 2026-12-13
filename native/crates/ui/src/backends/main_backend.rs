@@ -128,6 +128,11 @@ pub trait RunPort: Send + Sync {
 
 /// Program facts, folders and the shared files (the shell and the stores).
 pub trait ProgramPort: Send + Sync {
+    /// What reading the Logical Device and OSC files at start-up warned of (logical, osc),
+    /// handed over once (`Backend.__init__`'s `_load_logical_device()`, `_load_osc_device()`).
+    fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
+        (Vec::new(), Vec::new())
+    }
     /// Whether the caller is on the main (window) thread.
     fn is_main_thread(&self) -> bool;
     /// The calling thread's name (for the wrong-thread text).
@@ -911,10 +916,22 @@ impl Drop for Installed {
 /// `profileChanged` (`installed.call("profile_changed", &json!([]))`) once QML is loaded.
 #[cfg(feature = "qt_base")]
 pub fn install(ports: MainPorts, parent: usize) -> Installed {
-    use gremlin_core::notices::Delivery;
+    use gremlin_core::notices::{Delivery, MainThread};
 
     crate::main_window::hosts::install_facts(Arc::clone(&ports.facts));
     let notices = Arc::clone(&ports.notices);
+    // `QTimer.singleShot(0, _tell_load_warnings)`: said when the event loop starts, after QML
+    // has connected to `showNotification` (AD1).
+    let (logical, osc) = ports.program.take_start_warnings();
+    let notes = BackendRules::load_notes(&logical, &osc);
+    if !notes.is_empty() {
+        let hub = Arc::clone(&notices);
+        crate::main_thread_qt::QtMainThread.post(Box::new(move || {
+            for (title, text) in notes {
+                hub.send(Notice::ShowNotification { title, text }, Origin::Rust);
+            }
+        }));
+    }
     let ui_state = crate::ui_state_model::new_address(parent);
     let link = std::rc::Rc::new(RustBackendLink::new(ports));
     let backend = crate::backend_model::new_address(link, ui_state, parent);

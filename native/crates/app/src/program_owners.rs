@@ -39,6 +39,7 @@ use gremlin_core::osc_device::{DevicePorts, DeviceState, OscDevice};
 use gremlin_core::osc_files::{OscError, OscResult};
 use gremlin_core::osc_rows::IdSource;
 use gremlin_core::owners::{ModuleStoreOwner, OscFilesOwner};
+use gremlin_core::sync::lock;
 use gremlin_core::trace;
 use gremlin_os_win::osc_discovery::HostInfo;
 use gremlin_os_win::osc_traffic::OscTraffic;
@@ -74,6 +75,9 @@ pub(crate) struct ProgramOwners {
     pub(crate) keys: Arc<Mutex<KeyTables>>,
     /// The program's one keyboard layout.
     pub(crate) key_layout: Arc<dyn KeyLayout + Send + Sync>,
+    /// What reading the Logical Device and OSC files at start-up warned of, told once when
+    /// the window is up (`Backend.__init__`'s `QTimer.singleShot(0, _tell_load_warnings)`).
+    start_warnings: Mutex<Option<(Vec<String>, Vec<String>)>>,
 }
 
 static PROGRAM: std::sync::OnceLock<Arc<ProgramOwners>> = std::sync::OnceLock::new();
@@ -230,12 +234,19 @@ pub(crate) fn build(runtime: &Runtime, inputs: OwnerInputs) -> Option<ProgramOwn
         device.file_replaced(path);
     }));
     // Python's `Backend` fills them at the profile's open; they are filled from the start.
-    if let Err(error) = logical.load_file() {
+    // A file that can't be read at all is logged and says nothing more (Python's
+    // `_load_logical_device` / `_load_osc_device` returned no warnings then).
+    let logical_warnings = logical.load_file().unwrap_or_else(|error| {
         ::log::error!(target: "system", "Could not read the Logical Device file\n{error}");
-    }
-    if let Err(error) = osc.load_file() {
-        ::log::error!(target: "system", "Could not read OSC's file\n{error}");
-    }
+        Vec::new()
+    });
+    let osc_warnings = match osc.load_file() {
+        Ok(_) => osc.load_warnings(),
+        Err(error) => {
+            ::log::error!(target: "system", "Could not read OSC's file\n{error}");
+            Vec::new()
+        }
+    };
     // The first `watch()`: the Logical page's listener starts.
     logical.notify_rows();
     engine.set_logical_rows(Arc::clone(&logical));
@@ -244,6 +255,7 @@ pub(crate) fn build(runtime: &Runtime, inputs: OwnerInputs) -> Option<ProgramOwn
         osc,
         keys: Arc::new(Mutex::new(KeyTables::new())),
         key_layout: key_layout(),
+        start_warnings: Mutex::new(Some((logical_warnings, osc_warnings))),
     })
 }
 
@@ -251,6 +263,12 @@ impl ProgramOwners {
     /// Program end (the Logical Device's notice stops listening).
     pub(crate) fn close(&self) {
         self.logical.close();
+    }
+
+    /// The start-up load warnings (Logical Device, OSC), once: the window's first turn tells
+    /// them; a second call gets none.
+    pub(crate) fn take_start_warnings(&self) -> (Vec<String>, Vec<String>) {
+        lock(&self.start_warnings).take().unwrap_or_default()
     }
 
     /// The edits the rows hold that their files don't (`_internal_unsaved`: Save writes both).

@@ -85,6 +85,16 @@ impl StoreEnv for AppStoreEnv {
         ));
     }
 
+    /// `module_file.report_refused`: `signal.display_error(message, path)`, the main window's
+    /// error box; sent on the main thread (a save may run on any thread).
+    fn report_refused(&self, title: &str, text: &str) {
+        let hub = Arc::clone(&self.hub);
+        let (message, details) = (title.to_owned(), text.to_owned());
+        self.main.post(Box::new(move || {
+            hub.send(Notice::ShowError { message, details }, Origin::Rust);
+        }));
+    }
+
     fn refresh_output(&self) -> Result<(), String> {
         (self.refresh)()
     }

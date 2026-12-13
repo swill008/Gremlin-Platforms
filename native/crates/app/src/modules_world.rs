@@ -431,8 +431,11 @@ impl ModulesWorld for ProgramModulesWorld {
 
     /// `module_file.report_refused(error)`: the refused-save message for the error dialog.
     fn report_refused(&self, error: &ModuleFileDamaged) {
-        let (message, detail) = gremlin_core::module_file_io::refused_report(error);
-        ::log::error!(target: "system", "{message}\n{detail}");
+        let (message, details) = gremlin_core::module_file_io::refused_report(error);
+        ::log::error!(target: "system", "{message}\n{details}");
+        // `signal.display_error(message, path)`: the main window's error box.
+        self.notices
+            .send(Notice::ShowError { message, details }, Origin::Rust);
     }
 
     fn slot_overflow(&self, value: &str, past_64_bits: bool) {
