@@ -645,7 +645,7 @@ function topics() {
                     "Step <b>1 Control style</b>: choose <b>Center (sticks)</b> for a stick or <b>One end (throttles)</b> for a throttle.",
                     "Step <b>2 Curve</b>: choose <b>Basic</b> or <b>Advanced</b> at the top. For a Basic curve, click <b>Linear</b>, <b>Gentle</b>, <b>Very gentle</b> or <b>Half speed</b>, then choose <b>Gentle at</b> under them: <b>None</b> for no gentle part, <b>Center</b> for a stick, or <b>Start</b> or <b>End</b> for a throttle. Then adjust <b>Curvature</b> and <b>Output range</b> under the chart. <b>Curvature</b> works even with <b>Gentle at</b> on <b>None</b>: moving it starts the curve (and turns <b>Gentle at</b> on).",
                     "Step <b>3 Precision mode</b>: for a slower setting on a button, switch on <b>Precision mode</b>.",
-                    "Click <b>Press…</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel. Choose <b>Hold</b> or <b>Toggle</b>.",
+                    "Click <b>Bind Button</b> and press the stick button or key to use as the <b>Precision button</b>. Hold Esc to cancel. Choose <b>Hold</b> or <b>Toggle</b>.",
                     "While Precision mode is on, <b>Editing</b> appears in step 2. Choose <b>Precision</b> beside <b>Editing</b> (or click the Precision curve on the chart) and set the Precision curve in step 2 the same way. Choose <b>Normal</b> to go back to the Normal curve.",
                     "Click <b>Save</b>."
                 ])
@@ -660,7 +660,7 @@ function topics() {
                     "The chart is the same size every time, with the table beside it, so nothing jumps when you change a setting. If the window is shorter than its contents, a scrollbar shows on the right.",
                     "The first time it opens, the window fits its content. After that it never changes size by itself, and it opens at the size you last left it.",
                     "Hold the pointer over a control to read its note: the chart says what the gold dot is and <b>Precision mode</b> says what it does. At the left of the bottom bar, the note <b>Save writes every edited axis.</b> reminds you what Save does; <b>Save</b> shows the same note when you hold the pointer over it.",
-                    "If Save is greyed, the same place in the bottom bar says why and names the axis that is not finished, for example <b>Y Axis: set a precision button to save.</b> When the missing piece is the precision button, <b>Needed to save</b> also shows beside it. Save checks every axis you changed before it writes any, so it never saves only some of them. While the profile runs the window can be looked at but not saved."
+                    "If Save is greyed, the same place in the bottom bar says why and names the axis that is not finished, for example <b>Y Axis: bind a precision button to save.</b> When the missing piece is the precision button, <b>Needed to save</b> also shows beside it. Save checks every axis you changed before it writes any, so it never saves only some of them. While the profile runs the window can be looked at but not saved."
                 ])
                 + "<h4>Every axis of a controller</h4>"
                 + "<p>When you open the window from an input module card on Home, its title is <b>Sensitivity —</b> followed by the controller's name, and a list of the controller's axes runs down the left side. A dot next to an axis means it already has sensitivity settings. Click an axis to show and change its settings.</p>"
