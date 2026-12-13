@@ -203,7 +203,12 @@ fn the_usage_text_wraps_as_argparse_wraps_it() {
 fn a_refused_command_line_prints_usage_and_exits_with_code_2() {
     let os = Exits::default();
     let mut err: Vec<u8> = Vec::new();
-    let got = read_command_line(&strings(&["C:\\apps\\g.exe", "--profile"]), &os, &mut err);
+    let got = read_command_line(
+        &strings(&["C:\\apps\\g.exe", "--profile"]),
+        &os,
+        &mut Vec::new(),
+        &mut err,
+    );
     assert!(got.is_none());
     assert_eq!(*os.0.lock().unwrap(), [2]);
     assert_eq!(
@@ -216,9 +221,51 @@ fn a_refused_command_line_prints_usage_and_exits_with_code_2() {
     // A good line exits nothing and prints nothing.
     let os = Exits::default();
     let mut err: Vec<u8> = Vec::new();
-    let got = read_command_line(&strings(&["g.exe", "--enable"]), &os, &mut err);
+    let got = read_command_line(&strings(&["g.exe", "--enable"]), &os, &mut Vec::new(), &mut err);
     assert!(got.is_some_and(|a| a.enable));
     assert!(os.0.lock().unwrap().is_empty() && err.is_empty());
+}
+
+/// What Python's `ArgumentParser.format_help()` prints for these arguments (captured with
+/// COLUMNS=80 for `PROG = joystick_gremlin.py`).
+const CAPTURED_HELP: &str = "usage: joystick_gremlin.py [-h] [--profile PROFILE] [--enable]
+                           [--start-minimized] [--test-api]
+
+options:
+  -h, --help         show this help message and exit
+  --profile PROFILE  Path to the profile to load on startup
+  --enable           Enable Gremlin-Platforms upon launch
+  --start-minimized  Start Gremlin-Platforms minimized
+  --test-api         Test mode: fake drivers and clock, test.* control calls
+";
+
+#[test]
+fn help_prints_argparses_help_and_exits_zero_before_any_window() {
+    // Fails on the old code: `-h` / `--help` were ignored, the program went on to open its window.
+    for flag in ["-h", "--help", "--he", "--h"] {
+        let os = Exits::default();
+        let (mut out, mut err): (Vec<u8>, Vec<u8>) = (Vec::new(), Vec::new());
+        let got = read_command_line(
+            &strings(&["C:\\apps\\joystick_gremlin.py", "--enable", flag]),
+            &os,
+            &mut out,
+            &mut err,
+        );
+        assert!(got.is_none(), "{flag}");
+        assert_eq!(*os.0.lock().unwrap(), [0], "{flag}");
+        assert_eq!(String::from_utf8(out).unwrap(), CAPTURED_HELP, "{flag}");
+        assert!(err.is_empty(), "{flag}");
+    }
+    // A refused argument before `--help` is an error first (argparse reads left to right).
+    let os = Exits::default();
+    let (mut out, mut err): (Vec<u8>, Vec<u8>) = (Vec::new(), Vec::new());
+    read_command_line(&strings(&["g.exe", "--profile", "--help"]), &os, &mut out, &mut err);
+    assert_eq!(*os.0.lock().unwrap(), [2]);
+    assert!(out.is_empty());
+    // After `--` nothing is an option.
+    let os = Exits::default();
+    let got = read_command_line(&strings(&["g.exe", "--", "--help"]), &os, &mut Vec::new(), &mut Vec::new());
+    assert!(got.is_some() && os.0.lock().unwrap().is_empty());
 }
 
 #[test]

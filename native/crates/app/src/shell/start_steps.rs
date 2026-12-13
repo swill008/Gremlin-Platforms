@@ -44,8 +44,9 @@ pub(crate) struct StartArgs {
     pub start_minimized: bool,
 }
 
-/// The four options Python's parser knows (`--test-api` is the program's own).
-const OPTIONS: [&str; 4] = ["--profile", "--enable", "--start-minimized", "--test-api"];
+/// The long options Python's parser knows (`--test-api` is the program's own; `--help` is
+/// argparse's own).
+const OPTIONS: [&str; 5] = ["--profile", "--enable", "--start-minimized", "--test-api", "--help"];
 
 /// The option an argument names: exactly, or by a prefix that is one option's only match
 /// (argparse's `allow_abbrev`).
@@ -97,11 +98,20 @@ impl StartArgs {
     /// argparse refuses is an error: `--profile` with no value (or an option where the value
     /// should be), and a value given to a switch (`--enable=1`).
     pub(crate) fn parse(argv: &[String]) -> Result<Self, UsageError> {
+        Self::scan(argv).map(|(args, _)| args)
+    }
+
+    /// [`Self::parse`] and whether `-h` / `--help` was met (argparse prints its help and exits
+    /// at that argument, so an argument refused before it is an error first).
+    fn scan(argv: &[String]) -> Result<(Self, bool), UsageError> {
         let mut args = Self::default();
         let mut rest = argv.iter().skip(1).peekable();
         while let Some(arg) = rest.next() {
             if arg == "--" {
                 break;
+            }
+            if arg == "-h" {
+                return Ok((args, true));
             }
             if !arg.starts_with("--") {
                 continue;
@@ -125,7 +135,7 @@ impl StartArgs {
                     };
                     args.profile = Some(given);
                 }
-                Some(switch @ ("--enable" | "--start-minimized" | "--test-api")) => {
+                Some(switch @ ("--enable" | "--start-minimized" | "--test-api" | "--help")) => {
                     if let Some(value) = value {
                         return Err(UsageError(format!(
                             "argument {switch}: ignored explicit argument '{value}'"
@@ -134,13 +144,14 @@ impl StartArgs {
                     match switch {
                         "--enable" => args.enable = true,
                         "--start-minimized" => args.start_minimized = true,
+                        "--help" => return Ok((args, true)),
                         _ => {}
                     }
                 }
                 _ => {}
             }
         }
-        Ok(args)
+        Ok((args, false))
     }
 }
 
@@ -183,6 +194,19 @@ pub(crate) fn usage_text(prog: &str) -> String {
     format!("{PREFIX}{}\n", lines.join("\n"))
 }
 
+/// argparse's `format_help()` for the program called `prog` (the text `-h` prints), wrapped at
+/// 78 columns: the usage, a blank line, then the options with their help in one column.
+pub(crate) fn help_text(prog: &str) -> String {
+    format!(
+        "{}\noptions:\n  -h, --help         show this help message and exit\n  \
+         --profile PROFILE  Path to the profile to load on startup\n  \
+         --enable           Enable Gremlin-Platforms upon launch\n  \
+         --start-minimized  Start Gremlin-Platforms minimized\n  \
+         --test-api         Test mode: fake drivers and clock, test.* control calls\n",
+        usage_text(prog)
+    )
+}
+
 /// The program's name as argparse shows it (`os.path.basename(sys.argv[0])`).
 fn program_name(argv: &[String]) -> String {
     argv.first()
@@ -196,15 +220,23 @@ fn program_name(argv: &[String]) -> String {
 /// Python's `ArgumentParser.parse_known_args` at the top of `JoystickGremlinApp.__init__`: a
 /// command line argparse refuses prints the usage and `PROG: error: MESSAGE` to `err` and ends
 /// the process with exit code 2 (a `SystemExit`, which `main` does not catch), before Qt or the
-/// window exists. Returns `None` after asking `os` to exit (in the program that call does not
-/// return).
+/// window exists. `-h` / `--help` prints the help to `out` and ends the process with exit code
+/// 0 (argparse's help action). Returns `None` after asking `os` to exit (in the program that
+/// call does not return).
 pub(crate) fn read_command_line(
     argv: &[String],
     os: &dyn ShellOs,
+    out: &mut dyn Write,
     err: &mut dyn Write,
 ) -> Option<StartArgs> {
-    match StartArgs::parse(argv) {
-        Ok(args) => Some(args),
+    match StartArgs::scan(argv) {
+        Ok((_, true)) => {
+            let _ = out.write_all(help_text(&program_name(argv)).as_bytes());
+            let _ = out.flush();
+            os.exit_process(0);
+            None
+        }
+        Ok((args, false)) => Some(args),
         Err(UsageError(message)) => {
             let prog = program_name(argv);
             let _ = write!(err, "{}{prog}: error: {message}\n", usage_text(&prog));
