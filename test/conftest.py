@@ -44,6 +44,8 @@ import pytest
 # anything that could load vJoyInterface.dll. By its folder: as a plain module
 # (pytest -p conftest), "test" is Python's own.
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
+# The one Python control-pipe client lives with the MCP server (tests import tools).
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "tools" / "gremlin_mcp"))
 import vjoy_guard  # noqa: E402  # pyright: ignore[reportMissingImports]
 
 vjoy_guard.install()

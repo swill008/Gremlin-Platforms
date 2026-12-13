@@ -19,7 +19,7 @@ import time
 import pytest
 from behaviour.harness import Program  # pyright: ignore[reportMissingImports]
 
-import ctl_client as ctl  # pyright: ignore[reportMissingImports]  (test/)
+import mcp_ctl_client as ctl  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
 
 from .harness import WAIT_S, Ui
 from .j3_pending import TEST_TOOLS

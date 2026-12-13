@@ -123,10 +123,12 @@ const PAGE_COMMANDS: &[&str] = &[
     "debug.saveWindowState",
 ];
 
-/// Window commands that open nothing when the program has no card to open it for, as the spec
-/// says. Not a finding: the guard runs them, expects no window and notes it if one appears.
-/// `tools.configureOutput`: 03 S40 and the Output Module Setup entry (picks the first output
-/// card of the asked kind; with no output card there is nothing to open; W-LOOPS report, K5).
+/// Window commands that open nothing when the program has no card to open it for. Not a
+/// finding: the guard runs them, expects no window and notes it if one appears.
+/// `tools.configureOutput`: the code's behaviour (`qml/Main.qml` `openConfigureModule(direction,
+/// card)`, called by `qml/main_commands.js`, returns when a kind is asked and there is no card
+/// of it). 03 S38 only says it opens the first device of the asked kind; no spec statement
+/// says what happens with none (reported to the lead; W-LOOPS report, K5).
 const OPENS_NOTHING: &[&str] = &["tools.configureOutput"];
 
 /// API additions the guard still needs (each changes spec page 13 and goes to the user).

@@ -10,7 +10,7 @@ and drives its windows only through the control API's window calls
 `window.screenshot`, `window.close`), as another program would. Nothing here
 imports the program's code; the shared pieces with `test/behaviour` are its
 `Program` (start, stop, second-copy skip) and the control API client
-`test/ctl_client.py`.
+`tools/gremlin_mcp/mcp_ctl_client.py`.
 
 ## Running
 

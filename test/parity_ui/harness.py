@@ -10,7 +10,7 @@ Nothing here imports the program's code. The program is a command line
 (GREMLIN_BEHAVIOUR_PROGRAM, as for test/behaviour: empty is today's Python
 program) started by test/behaviour/harness.py with an off-screen Qt, a
 temporary user folder and no network, and every check goes through
-test/ctl_client.py. The same test files therefore run against the hybrid
+tools/gremlin_mcp/mcp_ctl_client.py. The same test files therefore run against the hybrid
 program today and against the Rust program after J3.
 
 `Ui` also keeps a transcript of what the windows showed (each read, press and
