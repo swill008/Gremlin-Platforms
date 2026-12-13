@@ -6,9 +6,10 @@
 //! `gremlin_ui::window_plumbing::tools` over `ui_shim/src/window_tools.cpp`, shared with the
 //! Python program; every call runs on Qt's main thread through the API's main runner.
 //!
-//! `window.open`, `window.close`, `window.press`, `window.type` and `window.screenshot` need
-//! the main window's command list and the window plumbing's Qt half, which are not in the Rust
-//! program yet: they answer `failed` with that reason (TMP-81).
+//! `window.open` runs a main window command through the Backend's `command_list` /
+//! `run_command_id` (by the address `register` is given); `window.close`, `window.press`,
+//! `window.type`, `window.screenshot` and `window.read` (with or without details) are
+//! `window_plumbing::tools::call` as well.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
@@ -20,7 +21,7 @@ use gremlin_core::control::{
 };
 use gremlin_core::notices::MainThread;
 use gremlin_ui::main_thread_qt::QtMainThread;
-use gremlin_ui::window_plumbing::tools::{self, Seam};
+use gremlin_ui::window_plumbing::tools::{self, Command, Commands, Seam};
 use gremlin_ui::window_plumbing::windows as cw;
 use serde_json::{json, Map, Value};
 
@@ -101,18 +102,59 @@ fn list(seam: &dyn Seam) -> Value {
     )
 }
 
-/// A call whose Qt half the Rust program does not have yet.
-// TEMP (TMP-81): removed at J3 (the window plumbing's Qt half and the main window's commands)
-fn not_built(name: &'static str) -> Handler {
-    Arc::new(move |_| {
-        ::log::error!(
-            target: "system",
-            "TODO (TMP-81): {name} is not built in the Rust program yet"
-        );
-        Err(CallError::new(
-            format!("{name} is not built in the Rust program yet."),
-            Code::Failed,
-        ))
+/// The main window's menu commands, through the Backend's own calls by name.
+struct BackendCommands(usize);
+
+impl BackendCommands {
+    fn ask(&self, name: &str, args: &Value) -> Result<Value, cw::CallError> {
+        let answer = gremlin_ui::backend_model::call_address(self.0, name, args);
+        if let Some(ok) = answer.get("ok") {
+            return Ok(ok.clone());
+        }
+        let error = answer.get("error");
+        let text = |k: &str| error.and_then(|e| e.get(k)).and_then(Value::as_str);
+        Err(cw::CallError {
+            text: text("message")
+                .unwrap_or("The backend can't be reached.")
+                .to_owned(),
+            code: Code::from_text(text("code").unwrap_or("failed")).as_str(),
+        })
+    }
+}
+
+impl Commands for BackendCommands {
+    fn list(&self) -> Result<Vec<Command>, cw::CallError> {
+        let rows = self.ask("command_list", &json!([]))?;
+        Ok(rows
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .map(|r| Command {
+                        id: r["id"].as_str().unwrap_or("").to_owned(),
+                        window: r["window"].as_bool().unwrap_or(false),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    fn run(&self, id: &str) -> Result<bool, cw::CallError> {
+        Ok(self
+            .ask("run_command_id", &json!([id]))?
+            .as_bool()
+            .unwrap_or(false))
+    }
+}
+
+/// `window.open` (13 S29) through the shared rules; its "... by API" line logged.
+fn open(backend: usize) -> Handler {
+    Arc::new(move |args: &Map<String, Value>| {
+        let done = tools::open_call(&BackendCommands(backend), &Value::Object(args.clone()))
+            .map_err(|e| CallError::new(e.text, Code::from_text(e.code)))?;
+        if let Some(line) = done.log {
+            ::log::warn!(target: "system", "{line} by API");
+        }
+        Ok(done.result)
     })
 }
 
@@ -121,8 +163,9 @@ fn spec(summary: &str, timeout: Duration) -> CallSpec {
 }
 
 /// Registers the window calls (and in test mode `test.clipboard` and `test.fire_timers`).
-/// `program` is the program's title (windows may be named by their title bar text).
-pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
+/// `program` is the program's title (windows may be named by their title bar text);
+/// `backend` the main window's `Backend` address (0: none, `window.open` is not ready).
+pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool, backend: usize) {
     let program: Arc<str> = Arc::from(program);
     api.register(
         "window.list",
@@ -144,7 +187,7 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
                 .required()
                 .help("a menu command id from commands"),
         ),
-        not_built("window.open"),
+        open(backend),
     );
     api.register(
         "window.close",
@@ -153,7 +196,7 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
             WINDOW_TIMEOUT,
         )
         .arg("window", window_arg()),
-        not_built("window.close"),
+        tool("window.close", Arc::clone(&program)),
     );
     api.register(
         "window.read",
@@ -169,8 +212,6 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
                  items (13 S42)",
             ),
         ),
-        // TEMP (TMP-81): removed at J3 (the plain read needs the window plumbing's Qt half;
-        // until then every read gives the details)
         tool("window.read", Arc::clone(&program)),
     );
     api.register(
@@ -183,7 +224,7 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
                     .required()
                     .help("the full path of a .png file"),
             ),
-        not_built("window.screenshot"),
+        tool("window.screenshot", Arc::clone(&program)),
     );
     api.register(
         "window.press",
@@ -198,7 +239,7 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
                 .required()
                 .help("its text or objectName"),
         ),
-        not_built("window.press"),
+        tool("window.press", Arc::clone(&program)),
     );
     api.register(
         "window.type",
@@ -217,7 +258,7 @@ pub(crate) fn register(api: &ControlApi, program: &str, test_mode: bool) {
                     .allow_empty()
                     .help("the text; \"\" clears the field"),
             ),
-        not_built("window.type"),
+        tool("window.type", Arc::clone(&program)),
     );
     api.register(
         "window.key",

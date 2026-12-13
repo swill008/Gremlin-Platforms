@@ -791,7 +791,9 @@ impl Program for AppProgram {
         }
         if let Some(api) = runtime.control_api() {
             window_calls::set_qt_main_runner(api);
-            window_calls::register(api, &self.program_title(), self.test_mode());
+            // CTL-WIN: the Backend's address for `window.open`.
+            let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
+            window_calls::register(api, &self.program_title(), self.test_mode(), backend);
         }
         // Step 77: the vJoy notice once the window is up.
         if let (Some(activity), Some(folders)) = (runtime.activity(), self.folders.as_ref()) {
