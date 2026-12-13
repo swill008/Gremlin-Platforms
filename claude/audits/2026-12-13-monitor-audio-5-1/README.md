@@ -40,3 +40,8 @@ last hour. The test build (wn_app, its own copy of the same dill.dll) starts and
 Cause not found yet. Two leads: (1) a start right after sign-in (Start with Windows) racing something DirectInput or
 the runtime needs; (2) a build/runtime version mismatch (built with a newer toolset than the installed 14.51 runtime).
 Also: the error text should carry the Windows error code (GetLastError) so this is diagnosable from the box alone.
+
+Recheck 14:00: started by hand (Start menu path, real profile), the installed 2.0.0 loads dill.dll and starts
+normally (pid 28580: "Initializing joystick devices", OSC, control pipe, Screen Saver Mode helper). The user reports it
+also started normally when they restarted it. So the failure is tied to that one start at sign-in after the restart;
+the user's guess: the program was hanging and that stopped the load. Still open: whether a start at sign-in repeats it.
