@@ -38,9 +38,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const TRUSTED_CLIENT_TOKEN: &str = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
 /// `BASE_URL` without its scheme.
 const BASE: &str = "speech.platform.bing.com/consumer/speech/synthesize/readaloud";
-/// `CHROMIUM_FULL_VERSION` / `CHROMIUM_MAJOR_VERSION` (edge-tts constants.py).
+/// `CHROMIUM_FULL_VERSION` (edge-tts constants.py; the major version is inside `USER_AGENT`).
 pub const CHROMIUM_FULL_VERSION: &str = "143.0.3650.75";
-const CHROMIUM_MAJOR_VERSION: &str = "143";
 /// `SEC_MS_GEC_VERSION`: "2-" selects the v2 token.
 pub const SEC_MS_GEC_VERSION: &str = "2-143.0.3650.75";
 /// The Edge browser's user agent (edge-tts `BASE_HEADERS`).

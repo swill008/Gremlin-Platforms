@@ -47,10 +47,10 @@ use gremlin_os_win::voice_downloads::{DownloadEvent, DownloadPlan};
 use gremlin_ui::backends::options_window::{
     ProcessList, RowOption, RustOptionsWindowBackend, StartupEntry,
 };
-use gremlin_ui::backends::voice_settings::{EngineRow, RustVoiceSettingsBackend, VoicePanel};
+use gremlin_ui::backends::voice_settings::{EngineRow, VoicePanel};
 
 use crate::host::Host;
-use crate::runtime::hosts::{voice_settings, VoiceParts};
+use crate::runtime::hosts::VoiceParts;
 
 // ---- Start with Windows --------------------------------------------------------------------
 
@@ -544,11 +544,24 @@ pub(crate) fn rows_in(root: &Path) -> Vec<RowOption> {
 
 // ---- Install -------------------------------------------------------------------------------
 
+/// Voice Settings' panel backend over the same settings (09 S181); the Qt model exists only in
+/// the Qt build.
+#[cfg(feature = "qt")]
+fn install_voice_settings(config: &Arc<dyn ConfigOwner>, host: Host) {
+    use crate::runtime::hosts::voice_settings;
+    use gremlin_ui::backends::voice_settings::RustVoiceSettingsBackend;
+    let voice = ProgramVoice::new(host, voice_settings(&**config));
+    gremlin_ui::voice_settings_model::set_backend(Arc::new(RustVoiceSettingsBackend::new(
+        Arc::clone(config),
+        Arc::new(voice) as Arc<dyn VoicePanel>,
+    )));
+}
+
 /// The Options window's backend over the owners (J3 wiring group 5).
 pub(crate) fn backend(
     config: Arc<dyn ConfigOwner>,
     notices: Arc<dyn NoticeHub>,
-    host: Host,
+    #[cfg_attr(not(feature = "qt"), allow(unused_variables))] host: Host,
     exe: &Path,
     root: &Path,
     test_mode: bool,
@@ -564,11 +577,8 @@ pub(crate) fn backend(
         Arc::new(ProgramProcesses::real())
     };
     // Voice Settings' panel (09 S181): its own backend over the same settings.
-    let voice = ProgramVoice::new(host, voice_settings(&*config));
-    gremlin_ui::voice_settings_model::set_backend(Arc::new(RustVoiceSettingsBackend::new(
-        Arc::clone(&config),
-        Arc::new(voice) as Arc<dyn VoicePanel>,
-    )));
+    #[cfg(feature = "qt")]
+    install_voice_settings(&config, host);
     Arc::new(RustOptionsWindowBackend::new(
         config,
         rows_in(root),
