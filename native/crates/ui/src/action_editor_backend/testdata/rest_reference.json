@@ -1,0 +1,3185 @@
+{
+ "world": {
+  "priorities": [
+   [
+    "Map to vJoy",
+    true
+   ],
+   [
+    "Description",
+    true
+   ],
+   [
+    "Tempo",
+    false
+   ]
+  ],
+  "actions": {
+   "axis": [
+    [
+     "Axis Delta",
+     "axis-delta"
+    ],
+    [
+     "Axis Sensitivity",
+     "axis-sensitivity"
+    ],
+    [
+     "Condition",
+     "condition"
+    ],
+    [
+     "Description",
+     "description"
+    ],
+    [
+     "Dual Axis Deadzone",
+     "dual-axis-deadzone"
+    ],
+    [
+     "Map to Logical Device",
+     "map-to-logical-device"
+    ],
+    [
+     "Map to Mouse",
+     "map-to-mouse"
+    ],
+    [
+     "Map to Xbox",
+     "map-to-xbox"
+    ],
+    [
+     "Merge Axis",
+     "merge-axis"
+    ],
+    [
+     "Reference",
+     "reference"
+    ],
+    [
+     "Response Curve",
+     "response-curve"
+    ],
+    [
+     "Root",
+     "root"
+    ],
+    [
+     "Send OSC",
+     "send-osc"
+    ],
+    [
+     "Split Axis",
+     "split-axis"
+    ]
+   ],
+   "button": [
+    [
+     "Chain",
+     "chain"
+    ],
+    [
+     "Change Mode",
+     "change-mode"
+    ],
+    [
+     "Condition",
+     "condition"
+    ],
+    [
+     "Description",
+     "description"
+    ],
+    [
+     "Double Tap",
+     "double-tap"
+    ],
+    [
+     "Load Profile",
+     "load-profile"
+    ],
+    [
+     "Macro",
+     "macro"
+    ],
+    [
+     "Map to Keyboard",
+     "map-to-keyboard"
+    ],
+    [
+     "Map to Logical Device",
+     "map-to-logical-device"
+    ],
+    [
+     "Map to Mouse",
+     "map-to-mouse"
+    ],
+    [
+     "Map to Xbox",
+     "map-to-xbox"
+    ],
+    [
+     "Pause and Resume",
+     "pause-resume"
+    ],
+    [
+     "Play Sound",
+     "play-sound"
+    ],
+    [
+     "Reference",
+     "reference"
+    ],
+    [
+     "Root",
+     "root"
+    ],
+    [
+     "Run Command",
+     "run-command"
+    ],
+    [
+     "Send OSC",
+     "send-osc"
+    ],
+    [
+     "Smart Toggle",
+     "smart-toggle"
+    ],
+    [
+     "Tempo",
+     "tempo"
+    ],
+    [
+     "Text to Speech",
+     "text-to-speech"
+    ]
+   ],
+   "hat": [
+    [
+     "Condition",
+     "condition"
+    ],
+    [
+     "Description",
+     "description"
+    ],
+    [
+     "Hat as Buttons",
+     "hat-buttons"
+    ],
+    [
+     "Map to Logical Device",
+     "map-to-logical-device"
+    ],
+    [
+     "Map to Mouse",
+     "map-to-mouse"
+    ],
+    [
+     "Map to Xbox",
+     "map-to-xbox"
+    ],
+    [
+     "Reference",
+     "reference"
+    ],
+    [
+     "Root",
+     "root"
+    ]
+   ]
+  },
+  "icons": {
+   "axis-delta": "",
+   "axis-sensitivity": "",
+   "chain": "",
+   "change-mode": "",
+   "condition": "",
+   "description": "",
+   "double-tap": "",
+   "dual-axis-deadzone": "",
+   "hat-buttons": "",
+   "load-profile": "",
+   "macro": "",
+   "map-to-keyboard": "",
+   "map-to-logical-device": "",
+   "map-to-mouse": "",
+   "map-to-vjoy": "",
+   "map-to-xbox": "",
+   "merge-axis": "",
+   "pause-resume": "",
+   "play-sound": "",
+   "reference": "",
+   "response-curve": "",
+   "root": "",
+   "run-command": "",
+   "send-osc": "",
+   "smart-toggle": "",
+   "split-axis": "",
+   "tempo": "",
+   "text-to-speech": ""
+  },
+  "layout": {
+   "scan_to_vk": {
+    "2": 49,
+    "3": 50,
+    "4": 51,
+    "5": 52,
+    "6": 53,
+    "7": 54,
+    "8": 55,
+    "9": 56,
+    "10": 57,
+    "11": 48,
+    "16": 81,
+    "17": 87,
+    "18": 69,
+    "19": 82,
+    "20": 84,
+    "21": 89,
+    "22": 85,
+    "23": 73,
+    "24": 79,
+    "25": 80,
+    "30": 65,
+    "31": 83,
+    "32": 68,
+    "33": 70,
+    "34": 71,
+    "35": 72,
+    "36": 74,
+    "37": 75,
+    "38": 76,
+    "44": 90,
+    "45": 88,
+    "46": 67,
+    "47": 86,
+    "48": 66,
+    "49": 78,
+    "50": 77,
+    "125": 112,
+    "126": 255,
+    "57423": 35
+   },
+   "to_unicode": {
+    "35": "end",
+    "48": "0",
+    "49": "1",
+    "50": "2",
+    "51": "3",
+    "52": "4",
+    "53": "5",
+    "54": "6",
+    "55": "7",
+    "56": "8",
+    "57": "9",
+    "65": "a",
+    "66": "b",
+    "67": "c",
+    "68": "d",
+    "69": "e",
+    "70": "f",
+    "71": "g",
+    "72": "h",
+    "73": "i",
+    "74": "j",
+    "75": "k",
+    "76": "l",
+    "77": "m",
+    "78": "n",
+    "79": "o",
+    "80": "p",
+    "81": "q",
+    "82": "r",
+    "83": "s",
+    "84": "t",
+    "85": "u",
+    "86": "v",
+    "87": "w",
+    "88": "x",
+    "89": "y",
+    "90": "z"
+   }
+  },
+  "osc_targets": [
+   {
+    "id": "296f02b125fa584ea2f77f94cd8de38d",
+    "name": "Default",
+    "host": "127.0.0.1",
+    "port": 9000
+   },
+   {
+    "id": "t2",
+    "name": "Second & <b>",
+    "host": "10.0.0.2",
+    "port": 9001
+   }
+  ],
+  "xbox_pads": [
+   1,
+   2
+  ]
+ },
+ "bindings": [
+  {
+   "root": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+   "steps": [
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "library_create",
+     "args": [
+      "Reference"
+     ],
+     "answer": {
+      "behavior": "button",
+      "id": "00000000-0000-4000-8000-000000000045",
+      "start_new": false
+     },
+     "log": []
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "data.insert_action",
+     "args": [
+      "00000000-0000-4000-8000-000000000045,children"
+     ],
+     "answer": null,
+     "log": []
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "binding.sync_data",
+     "args": [
+      ""
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659": {
+       "action-label": [
+        "string",
+        ""
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "disallowed"
+       ]
+      }
+     }
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_state",
+     "args": [],
+     "answer": {
+      "own": "00000000-0000-4000-8000-000000000045",
+      "behavior": "button",
+      "acts": [
+       {
+        "id": "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+        "tag": "description",
+        "behavior": "button",
+        "label": "Label desc & <1>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-b & <2>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-a & <3>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+        "tag": "map-to-vjoy",
+        "behavior": "hat",
+        "label": "Label vjoy-h & <4>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8ea79b91-741e-5dce-8967-4493e33b4770",
+        "tag": "map-to-vjoy",
+        "behavior": "key",
+        "label": "Label vjoy-k & <5>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-b & <6>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "75425a3c-1ea0-5d77-b786-3350064a6249",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-a & <7>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+        "tag": "map-to-logical-device",
+        "behavior": "hat",
+        "label": "Label ld-h & <8>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+        "tag": "map-to-xbox",
+        "behavior": "button",
+        "label": "Label xbox-b & <9>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d8bf921e-0103-5387-8ea3-cd56f6158926",
+        "tag": "map-to-xbox",
+        "behavior": "axis",
+        "label": "Label xbox-a & <10>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "903e81e4-a13e-52c1-934d-495be12b3ac1",
+        "tag": "map-to-xbox",
+        "behavior": "hat",
+        "label": "Label xbox-h & <11>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "c3bb088e-239e-53d0-8605-cb29158bf54e",
+        "tag": "map-to-mouse",
+        "behavior": "button",
+        "label": "Label mouse-b & <12>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+        "tag": "map-to-mouse",
+        "behavior": "axis",
+        "label": "Label mouse-a & <13>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0ed00319-e5c7-5786-8c32-3f44efefd830",
+        "tag": "map-to-keyboard",
+        "behavior": "button",
+        "label": "Label keys & <14>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+        "tag": "pause-resume",
+        "behavior": "button",
+        "label": "Label pause & <15>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "18ab5d14-88e9-5e8a-b667-25f1885a0912",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-sw & <16>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-cycle & <17>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+        "tag": "load-profile",
+        "behavior": "button",
+        "label": "Label load & <18>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+        "tag": "play-sound",
+        "behavior": "button",
+        "label": "Label sound & <19>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "86cd9940-b309-5436-b5c5-47318b728c33",
+        "tag": "run-command",
+        "behavior": "button",
+        "label": "Label run & <20>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+        "tag": "text-to-speech",
+        "behavior": "button",
+        "label": "Label tts & <21>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+        "tag": "send-osc",
+        "behavior": "button",
+        "label": "Label osc & <22>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+        "tag": "axis-sensitivity",
+        "behavior": "axis",
+        "label": "Label sens & <23>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "b01ad0ef-2425-5cef-90a9-d689e99e91dd",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta-leaf-p & <24>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7a79c853-a689-5f50-a249-d541d264844b",
+        "tag": "macro",
+        "behavior": "button",
+        "label": "Label macro & <25>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+        "tag": "response-curve",
+        "behavior": "axis",
+        "label": "Label curve & <26>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+        "tag": "tempo",
+        "behavior": "button",
+        "label": "Label tempo & <27>",
+        "icon": "",
+        "children": [
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+        ]
+       },
+       {
+        "id": "9cc1acc4-401b-575d-939a-1742f6db081a",
+        "tag": "double-tap",
+        "behavior": "button",
+        "label": "Label dtap & <28>",
+        "icon": "",
+        "children": [
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+        "tag": "smart-toggle",
+        "behavior": "button",
+        "label": "Label toggle & <29>",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830"
+        ]
+       },
+       {
+        "id": "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+        "tag": "chain",
+        "behavior": "button",
+        "label": "Label chain & <30>",
+        "icon": "",
+        "children": [
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+         "86cd9940-b309-5436-b5c5-47318b728c33"
+        ]
+       },
+       {
+        "id": "624e0a51-906a-5e98-b594-b4e04a61890e",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta & <31>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "9559311c-9caa-595c-97b1-c7c10921ac42",
+        "tag": "split-axis",
+        "behavior": "axis",
+        "label": "Label split & <32>",
+        "icon": "",
+        "children": [
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "3b09ef63-6753-595e-87c5-3b1bb848249c",
+        "tag": "hat-buttons",
+        "behavior": "hat",
+        "label": "Label hatbtn & <33>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+        "tag": "dual-axis-deadzone",
+        "behavior": "axis",
+        "label": "Label dual & <34>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "595060aa-d9b5-5197-b136-ac0a7abfee30",
+        "tag": "merge-axis",
+        "behavior": "axis",
+        "label": "Label merge & <35>",
+        "icon": "",
+        "children": [
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+        "tag": "condition",
+        "behavior": "button",
+        "label": "Label cond & <36>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+         "9cc1acc4-401b-575d-939a-1742f6db081a"
+        ]
+       },
+       {
+        "id": "95f173a3-cffd-5664-9e84-408fa5254307",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+         "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+         "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+         "7a79c853-a689-5f50-a249-d541d264844b"
+        ]
+       },
+       {
+        "id": "c1fa5804-999e-551d-9458-99666909908e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830",
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+         "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+         "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+         "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "c3bb088e-239e-53d0-8605-cb29158bf54e",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
+        ]
+       },
+       {
+        "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+         "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+         "624e0a51-906a-5e98-b594-b4e04a61890e",
+         "9559311c-9caa-595c-97b1-c7c10921ac42",
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+        ]
+       },
+       {
+        "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+         "595060aa-d9b5-5197-b136-ac0a7abfee30",
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926",
+         "b01ad0ef-2425-5cef-90a9-d689e99e91dd"
+        ]
+       },
+       {
+        "id": "4a94f393-8f08-5406-8313-e2162d021c38",
+        "tag": "root",
+        "behavior": "hat",
+        "label": "",
+        "icon": "",
+        "children": [
+         "3b09ef63-6753-595e-87c5-3b1bb848249c",
+         "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+         "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+         "903e81e4-a13e-52c1-934d-495be12b3ac1"
+        ]
+       },
+       {
+        "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+        "tag": "root",
+        "behavior": "key",
+        "label": "",
+        "icon": "",
+        "children": [
+         "8ea79b91-741e-5dce-8967-4493e33b4770",
+         "00000000-0000-4000-8000-000000000045"
+        ]
+       },
+       {
+        "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "tag": "reference",
+        "behavior": "button",
+        "label": "Reference",
+        "icon": "",
+        "children": []
+       }
+      ],
+      "inputs": [
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9f36fc0b-e362-5169-bd56-084a6cf1db8e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "95f173a3-cffd-5664-9e84-408fa5254307"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Combat",
+        "device": "Device 11111111",
+        "name": "button 3",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "c1fa5804-999e-551d-9458-99666909908e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Landing",
+        "device": "Device 11111111",
+        "name": "button 4",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "8645fdd3-8ac8-58b3-a97e-745677ceae69"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "axis 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "69a42b5a-c478-5b20-8fdd-0336752fa946"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Cargo & <bay>",
+        "device": "Device 11111111",
+        "name": "axis 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9d539bc2-eedc-5b46-985e-808b4a4eb661"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "hat 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "4a94f393-8f08-5406-8313-e2162d021c38"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 6f1d2b61",
+        "name": "key 30",
+        "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+        "roots": [
+         "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+        ],
+        "is_item": true
+       }
+      ],
+      "item": {
+       "mode": "Default",
+       "device": "Device 6f1d2b61",
+       "name": "key 30",
+       "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+       "roots": [
+        "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+       ],
+       "is_item": true
+      },
+      "selected": null
+     },
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_pick",
+     "args": [
+      [
+       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+       "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+       "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+       "903e81e4-a13e-52c1-934d-495be12b3ac1",
+       "00000000-0000-4000-8000-0000000000ff"
+      ]
+     ],
+     "answer": [
+      {
+       "id": "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "tag": "description",
+       "behavior": "button",
+       "label": "Label desc & <1>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+       "tag": "map-to-vjoy",
+       "behavior": "button",
+       "label": "Label vjoy-b & <2>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+       "tag": "map-to-vjoy",
+       "behavior": "button",
+       "label": "Label vjoy-a & <3>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+       "tag": "map-to-vjoy",
+       "behavior": "hat",
+       "label": "Label vjoy-h & <4>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "903e81e4-a13e-52c1-934d-495be12b3ac1",
+       "tag": "map-to-xbox",
+       "behavior": "hat",
+       "label": "Label xbox-h & <11>",
+       "icon": "",
+       "children": []
+      }
+     ],
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_pick",
+     "args": [
+      []
+     ],
+     "answer": [],
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_listing",
+     "args": [
+      [
+       "A",
+       "B"
+      ],
+      [
+       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+      ],
+      [
+       "x",
+       "y"
+      ],
+      false,
+      0
+     ],
+     "answer": 3000,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_state",
+     "args": [],
+     "answer": {
+      "own": "00000000-0000-4000-8000-000000000045",
+      "behavior": "button",
+      "acts": [
+       {
+        "id": "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+        "tag": "description",
+        "behavior": "button",
+        "label": "Label desc & <1>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-b & <2>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-a & <3>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+        "tag": "map-to-vjoy",
+        "behavior": "hat",
+        "label": "Label vjoy-h & <4>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8ea79b91-741e-5dce-8967-4493e33b4770",
+        "tag": "map-to-vjoy",
+        "behavior": "key",
+        "label": "Label vjoy-k & <5>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-b & <6>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "75425a3c-1ea0-5d77-b786-3350064a6249",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-a & <7>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+        "tag": "map-to-logical-device",
+        "behavior": "hat",
+        "label": "Label ld-h & <8>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+        "tag": "map-to-xbox",
+        "behavior": "button",
+        "label": "Label xbox-b & <9>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d8bf921e-0103-5387-8ea3-cd56f6158926",
+        "tag": "map-to-xbox",
+        "behavior": "axis",
+        "label": "Label xbox-a & <10>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "903e81e4-a13e-52c1-934d-495be12b3ac1",
+        "tag": "map-to-xbox",
+        "behavior": "hat",
+        "label": "Label xbox-h & <11>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "c3bb088e-239e-53d0-8605-cb29158bf54e",
+        "tag": "map-to-mouse",
+        "behavior": "button",
+        "label": "Label mouse-b & <12>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+        "tag": "map-to-mouse",
+        "behavior": "axis",
+        "label": "Label mouse-a & <13>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0ed00319-e5c7-5786-8c32-3f44efefd830",
+        "tag": "map-to-keyboard",
+        "behavior": "button",
+        "label": "Label keys & <14>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+        "tag": "pause-resume",
+        "behavior": "button",
+        "label": "Label pause & <15>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "18ab5d14-88e9-5e8a-b667-25f1885a0912",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-sw & <16>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-cycle & <17>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+        "tag": "load-profile",
+        "behavior": "button",
+        "label": "Label load & <18>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+        "tag": "play-sound",
+        "behavior": "button",
+        "label": "Label sound & <19>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "86cd9940-b309-5436-b5c5-47318b728c33",
+        "tag": "run-command",
+        "behavior": "button",
+        "label": "Label run & <20>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+        "tag": "text-to-speech",
+        "behavior": "button",
+        "label": "Label tts & <21>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+        "tag": "send-osc",
+        "behavior": "button",
+        "label": "Label osc & <22>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+        "tag": "axis-sensitivity",
+        "behavior": "axis",
+        "label": "Label sens & <23>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "b01ad0ef-2425-5cef-90a9-d689e99e91dd",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta-leaf-p & <24>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7a79c853-a689-5f50-a249-d541d264844b",
+        "tag": "macro",
+        "behavior": "button",
+        "label": "Label macro & <25>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+        "tag": "response-curve",
+        "behavior": "axis",
+        "label": "Label curve & <26>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+        "tag": "tempo",
+        "behavior": "button",
+        "label": "Label tempo & <27>",
+        "icon": "",
+        "children": [
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+        ]
+       },
+       {
+        "id": "9cc1acc4-401b-575d-939a-1742f6db081a",
+        "tag": "double-tap",
+        "behavior": "button",
+        "label": "Label dtap & <28>",
+        "icon": "",
+        "children": [
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+        "tag": "smart-toggle",
+        "behavior": "button",
+        "label": "Label toggle & <29>",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830"
+        ]
+       },
+       {
+        "id": "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+        "tag": "chain",
+        "behavior": "button",
+        "label": "Label chain & <30>",
+        "icon": "",
+        "children": [
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+         "86cd9940-b309-5436-b5c5-47318b728c33"
+        ]
+       },
+       {
+        "id": "624e0a51-906a-5e98-b594-b4e04a61890e",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta & <31>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "9559311c-9caa-595c-97b1-c7c10921ac42",
+        "tag": "split-axis",
+        "behavior": "axis",
+        "label": "Label split & <32>",
+        "icon": "",
+        "children": [
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "3b09ef63-6753-595e-87c5-3b1bb848249c",
+        "tag": "hat-buttons",
+        "behavior": "hat",
+        "label": "Label hatbtn & <33>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+        "tag": "dual-axis-deadzone",
+        "behavior": "axis",
+        "label": "Label dual & <34>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "595060aa-d9b5-5197-b136-ac0a7abfee30",
+        "tag": "merge-axis",
+        "behavior": "axis",
+        "label": "Label merge & <35>",
+        "icon": "",
+        "children": [
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+        "tag": "condition",
+        "behavior": "button",
+        "label": "Label cond & <36>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+         "9cc1acc4-401b-575d-939a-1742f6db081a"
+        ]
+       },
+       {
+        "id": "95f173a3-cffd-5664-9e84-408fa5254307",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+         "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+         "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+         "7a79c853-a689-5f50-a249-d541d264844b"
+        ]
+       },
+       {
+        "id": "c1fa5804-999e-551d-9458-99666909908e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830",
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+         "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+         "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+         "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "c3bb088e-239e-53d0-8605-cb29158bf54e",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
+        ]
+       },
+       {
+        "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+         "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+         "624e0a51-906a-5e98-b594-b4e04a61890e",
+         "9559311c-9caa-595c-97b1-c7c10921ac42",
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+        ]
+       },
+       {
+        "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+         "595060aa-d9b5-5197-b136-ac0a7abfee30",
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926",
+         "b01ad0ef-2425-5cef-90a9-d689e99e91dd"
+        ]
+       },
+       {
+        "id": "4a94f393-8f08-5406-8313-e2162d021c38",
+        "tag": "root",
+        "behavior": "hat",
+        "label": "",
+        "icon": "",
+        "children": [
+         "3b09ef63-6753-595e-87c5-3b1bb848249c",
+         "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+         "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+         "903e81e4-a13e-52c1-934d-495be12b3ac1"
+        ]
+       },
+       {
+        "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+        "tag": "root",
+        "behavior": "key",
+        "label": "",
+        "icon": "",
+        "children": [
+         "8ea79b91-741e-5dce-8967-4493e33b4770",
+         "00000000-0000-4000-8000-000000000045"
+        ]
+       },
+       {
+        "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "tag": "reference",
+        "behavior": "button",
+        "label": "Reference",
+        "icon": "",
+        "children": []
+       }
+      ],
+      "inputs": [
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9f36fc0b-e362-5169-bd56-084a6cf1db8e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "95f173a3-cffd-5664-9e84-408fa5254307"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Combat",
+        "device": "Device 11111111",
+        "name": "button 3",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "c1fa5804-999e-551d-9458-99666909908e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Landing",
+        "device": "Device 11111111",
+        "name": "button 4",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "8645fdd3-8ac8-58b3-a97e-745677ceae69"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "axis 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "69a42b5a-c478-5b20-8fdd-0336752fa946"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Cargo & <bay>",
+        "device": "Device 11111111",
+        "name": "axis 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9d539bc2-eedc-5b46-985e-808b4a4eb661"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "hat 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "4a94f393-8f08-5406-8313-e2162d021c38"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 6f1d2b61",
+        "name": "key 30",
+        "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+        "roots": [
+         "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+        ],
+        "is_item": true
+       }
+      ],
+      "item": {
+       "mode": "Default",
+       "device": "Device 6f1d2b61",
+       "name": "key 30",
+       "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+       "roots": [
+        "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+       ],
+       "is_item": true
+      },
+      "selected": 0
+     },
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_listing",
+     "args": [
+      [
+       "A",
+       "B"
+      ],
+      [
+       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+      ],
+      [
+       "x",
+       "y"
+      ],
+      true,
+      1
+     ],
+     "answer": 3000,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_listing",
+     "args": [
+      [
+       "A",
+       "B"
+      ],
+      [
+       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+      ],
+      [
+       "x",
+       "y"
+      ],
+      false,
+      1
+     ],
+     "answer": 3001,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_state",
+     "args": [],
+     "answer": {
+      "own": "00000000-0000-4000-8000-000000000045",
+      "behavior": "button",
+      "acts": [
+       {
+        "id": "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+        "tag": "description",
+        "behavior": "button",
+        "label": "Label desc & <1>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-b & <2>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-a & <3>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+        "tag": "map-to-vjoy",
+        "behavior": "hat",
+        "label": "Label vjoy-h & <4>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8ea79b91-741e-5dce-8967-4493e33b4770",
+        "tag": "map-to-vjoy",
+        "behavior": "key",
+        "label": "Label vjoy-k & <5>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-b & <6>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "75425a3c-1ea0-5d77-b786-3350064a6249",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-a & <7>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+        "tag": "map-to-logical-device",
+        "behavior": "hat",
+        "label": "Label ld-h & <8>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+        "tag": "map-to-xbox",
+        "behavior": "button",
+        "label": "Label xbox-b & <9>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d8bf921e-0103-5387-8ea3-cd56f6158926",
+        "tag": "map-to-xbox",
+        "behavior": "axis",
+        "label": "Label xbox-a & <10>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "903e81e4-a13e-52c1-934d-495be12b3ac1",
+        "tag": "map-to-xbox",
+        "behavior": "hat",
+        "label": "Label xbox-h & <11>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "c3bb088e-239e-53d0-8605-cb29158bf54e",
+        "tag": "map-to-mouse",
+        "behavior": "button",
+        "label": "Label mouse-b & <12>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+        "tag": "map-to-mouse",
+        "behavior": "axis",
+        "label": "Label mouse-a & <13>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0ed00319-e5c7-5786-8c32-3f44efefd830",
+        "tag": "map-to-keyboard",
+        "behavior": "button",
+        "label": "Label keys & <14>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+        "tag": "pause-resume",
+        "behavior": "button",
+        "label": "Label pause & <15>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "18ab5d14-88e9-5e8a-b667-25f1885a0912",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-sw & <16>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-cycle & <17>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+        "tag": "load-profile",
+        "behavior": "button",
+        "label": "Label load & <18>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+        "tag": "play-sound",
+        "behavior": "button",
+        "label": "Label sound & <19>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "86cd9940-b309-5436-b5c5-47318b728c33",
+        "tag": "run-command",
+        "behavior": "button",
+        "label": "Label run & <20>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+        "tag": "text-to-speech",
+        "behavior": "button",
+        "label": "Label tts & <21>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+        "tag": "send-osc",
+        "behavior": "button",
+        "label": "Label osc & <22>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+        "tag": "axis-sensitivity",
+        "behavior": "axis",
+        "label": "Label sens & <23>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "b01ad0ef-2425-5cef-90a9-d689e99e91dd",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta-leaf-p & <24>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7a79c853-a689-5f50-a249-d541d264844b",
+        "tag": "macro",
+        "behavior": "button",
+        "label": "Label macro & <25>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+        "tag": "response-curve",
+        "behavior": "axis",
+        "label": "Label curve & <26>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+        "tag": "tempo",
+        "behavior": "button",
+        "label": "Label tempo & <27>",
+        "icon": "",
+        "children": [
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+        ]
+       },
+       {
+        "id": "9cc1acc4-401b-575d-939a-1742f6db081a",
+        "tag": "double-tap",
+        "behavior": "button",
+        "label": "Label dtap & <28>",
+        "icon": "",
+        "children": [
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+        "tag": "smart-toggle",
+        "behavior": "button",
+        "label": "Label toggle & <29>",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830"
+        ]
+       },
+       {
+        "id": "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+        "tag": "chain",
+        "behavior": "button",
+        "label": "Label chain & <30>",
+        "icon": "",
+        "children": [
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+         "86cd9940-b309-5436-b5c5-47318b728c33"
+        ]
+       },
+       {
+        "id": "624e0a51-906a-5e98-b594-b4e04a61890e",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta & <31>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "9559311c-9caa-595c-97b1-c7c10921ac42",
+        "tag": "split-axis",
+        "behavior": "axis",
+        "label": "Label split & <32>",
+        "icon": "",
+        "children": [
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "3b09ef63-6753-595e-87c5-3b1bb848249c",
+        "tag": "hat-buttons",
+        "behavior": "hat",
+        "label": "Label hatbtn & <33>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+        "tag": "dual-axis-deadzone",
+        "behavior": "axis",
+        "label": "Label dual & <34>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "595060aa-d9b5-5197-b136-ac0a7abfee30",
+        "tag": "merge-axis",
+        "behavior": "axis",
+        "label": "Label merge & <35>",
+        "icon": "",
+        "children": [
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+        "tag": "condition",
+        "behavior": "button",
+        "label": "Label cond & <36>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+         "9cc1acc4-401b-575d-939a-1742f6db081a"
+        ]
+       },
+       {
+        "id": "95f173a3-cffd-5664-9e84-408fa5254307",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+         "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+         "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+         "7a79c853-a689-5f50-a249-d541d264844b"
+        ]
+       },
+       {
+        "id": "c1fa5804-999e-551d-9458-99666909908e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830",
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+         "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+         "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+         "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "c3bb088e-239e-53d0-8605-cb29158bf54e",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
+        ]
+       },
+       {
+        "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+         "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+         "624e0a51-906a-5e98-b594-b4e04a61890e",
+         "9559311c-9caa-595c-97b1-c7c10921ac42",
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+        ]
+       },
+       {
+        "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+         "595060aa-d9b5-5197-b136-ac0a7abfee30",
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926",
+         "b01ad0ef-2425-5cef-90a9-d689e99e91dd"
+        ]
+       },
+       {
+        "id": "4a94f393-8f08-5406-8313-e2162d021c38",
+        "tag": "root",
+        "behavior": "hat",
+        "label": "",
+        "icon": "",
+        "children": [
+         "3b09ef63-6753-595e-87c5-3b1bb848249c",
+         "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+         "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+         "903e81e4-a13e-52c1-934d-495be12b3ac1"
+        ]
+       },
+       {
+        "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+        "tag": "root",
+        "behavior": "key",
+        "label": "",
+        "icon": "",
+        "children": [
+         "8ea79b91-741e-5dce-8967-4493e33b4770",
+         "00000000-0000-4000-8000-000000000045"
+        ]
+       },
+       {
+        "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000045",
+        "tag": "reference",
+        "behavior": "button",
+        "label": "Reference",
+        "icon": "",
+        "children": []
+       }
+      ],
+      "inputs": [
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9f36fc0b-e362-5169-bd56-084a6cf1db8e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "95f173a3-cffd-5664-9e84-408fa5254307"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Combat",
+        "device": "Device 11111111",
+        "name": "button 3",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "c1fa5804-999e-551d-9458-99666909908e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Landing",
+        "device": "Device 11111111",
+        "name": "button 4",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "8645fdd3-8ac8-58b3-a97e-745677ceae69"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "axis 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "69a42b5a-c478-5b20-8fdd-0336752fa946"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Cargo & <bay>",
+        "device": "Device 11111111",
+        "name": "axis 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9d539bc2-eedc-5b46-985e-808b4a4eb661"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "hat 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "4a94f393-8f08-5406-8313-e2162d021c38"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 6f1d2b61",
+        "name": "key 30",
+        "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+        "roots": [
+         "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+        ],
+        "is_item": true
+       }
+      ],
+      "item": {
+       "mode": "Default",
+       "device": "Device 6f1d2b61",
+       "name": "key 30",
+       "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+       "roots": [
+        "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+       ],
+       "is_item": true
+      },
+      "selected": 1
+     },
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_listing",
+     "args": [
+      [
+       "C"
+      ],
+      [
+       "7073f0f2-99f8-5a73-9d3d-6369514a9ea7"
+      ],
+      [
+       "z"
+      ],
+      true,
+      0
+     ],
+     "answer": 3001,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_exists",
+     "args": [
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"
+     ],
+     "answer": true,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_exists",
+     "args": [
+      "bogus"
+     ],
+     "answer": false,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_exists",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "answer": false,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_prepare_duplicate",
+     "args": [
+      "bogus"
+     ],
+     "error": "ValueError: badly formed hexadecimal UUID string",
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "ref_prepare_duplicate",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "error": "GremlinError: 'Invalid key for library action: 00000000-0000-4000-8000-0000000000ff'",
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "library.get_action",
+     "args": [
+      "00000000-0000-4000-8000-0000000000ff"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "library.adopt",
+     "args": [
+      ""
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "library.get_action",
+     "args": [
+      "bogus"
+     ],
+     "error": "ValueError: badly formed hexadecimal UUID string",
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "library.adopt",
+     "args": [
+      ""
+     ],
+     "error": "KeyError: 'found'",
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "library.get_action",
+     "args": [
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "library.adopt",
+     "args": [
+      ""
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "binding.append_action",
+     "args": [
+      "x"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "00000000-0000-4000-8000-000000000045"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#2",
+     "name": "binding.remove_action",
+     "args": [
+      "2"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "library_create",
+     "args": [
+      "Reference"
+     ],
+     "answer": {
+      "behavior": "button",
+      "id": "00000000-0000-4000-8000-000000000046",
+      "start_new": false
+     },
+     "log": []
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "data.insert_action",
+     "args": [
+      "00000000-0000-4000-8000-000000000046,children"
+     ],
+     "answer": null,
+     "log": []
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "binding.sync_data",
+     "args": [
+      ""
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000046"
+     ],
+     "props": {
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659": {
+       "action-label": [
+        "string",
+        ""
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "disallowed"
+       ]
+      }
+     }
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#3",
+     "name": "ref_prepare_duplicate",
+     "args": [
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"
+     ],
+     "answer": "00000000-0000-4000-8000-000000000047",
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000046"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#3",
+     "name": "library.duplicate",
+     "args": [
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000046"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#3",
+     "name": "binding.append_action",
+     "args": [
+      "x"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000046"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#3",
+     "name": "binding.remove_action",
+     "args": [
+      "3"
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000047"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "library_create",
+     "args": [
+      "Reference"
+     ],
+     "answer": {
+      "behavior": "button",
+      "id": "00000000-0000-4000-8000-000000000049",
+      "start_new": false
+     },
+     "log": []
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "data.insert_action",
+     "args": [
+      "00000000-0000-4000-8000-000000000049,children"
+     ],
+     "answer": null,
+     "log": []
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#0",
+     "name": "binding.sync_data",
+     "args": [
+      ""
+     ],
+     "answer": null,
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000047",
+      "00000000-0000-4000-8000-000000000049"
+     ],
+     "props": {
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659": {
+       "action-label": [
+        "string",
+        ""
+       ],
+       "activation-mode": [
+        "activation-mode",
+        "disallowed"
+       ]
+      }
+     }
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#4",
+     "name": "ref_state",
+     "args": [],
+     "answer": {
+      "own": "00000000-0000-4000-8000-000000000049",
+      "behavior": "button",
+      "acts": [
+       {
+        "id": "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+        "tag": "description",
+        "behavior": "button",
+        "label": "Label desc & <1>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-b & <2>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+        "tag": "map-to-vjoy",
+        "behavior": "button",
+        "label": "Label vjoy-a & <3>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+        "tag": "map-to-vjoy",
+        "behavior": "hat",
+        "label": "Label vjoy-h & <4>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8ea79b91-741e-5dce-8967-4493e33b4770",
+        "tag": "map-to-vjoy",
+        "behavior": "key",
+        "label": "Label vjoy-k & <5>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-b & <6>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "75425a3c-1ea0-5d77-b786-3350064a6249",
+        "tag": "map-to-logical-device",
+        "behavior": "button",
+        "label": "Label ld-a & <7>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+        "tag": "map-to-logical-device",
+        "behavior": "hat",
+        "label": "Label ld-h & <8>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+        "tag": "map-to-xbox",
+        "behavior": "button",
+        "label": "Label xbox-b & <9>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "d8bf921e-0103-5387-8ea3-cd56f6158926",
+        "tag": "map-to-xbox",
+        "behavior": "axis",
+        "label": "Label xbox-a & <10>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "903e81e4-a13e-52c1-934d-495be12b3ac1",
+        "tag": "map-to-xbox",
+        "behavior": "hat",
+        "label": "Label xbox-h & <11>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "c3bb088e-239e-53d0-8605-cb29158bf54e",
+        "tag": "map-to-mouse",
+        "behavior": "button",
+        "label": "Label mouse-b & <12>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+        "tag": "map-to-mouse",
+        "behavior": "axis",
+        "label": "Label mouse-a & <13>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0ed00319-e5c7-5786-8c32-3f44efefd830",
+        "tag": "map-to-keyboard",
+        "behavior": "button",
+        "label": "Label keys & <14>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+        "tag": "pause-resume",
+        "behavior": "button",
+        "label": "Label pause & <15>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "18ab5d14-88e9-5e8a-b667-25f1885a0912",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-sw & <16>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+        "tag": "change-mode",
+        "behavior": "button",
+        "label": "Label mode-cycle & <17>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+        "tag": "load-profile",
+        "behavior": "button",
+        "label": "Label load & <18>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+        "tag": "play-sound",
+        "behavior": "button",
+        "label": "Label sound & <19>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "86cd9940-b309-5436-b5c5-47318b728c33",
+        "tag": "run-command",
+        "behavior": "button",
+        "label": "Label run & <20>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+        "tag": "text-to-speech",
+        "behavior": "button",
+        "label": "Label tts & <21>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+        "tag": "send-osc",
+        "behavior": "button",
+        "label": "Label osc & <22>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+        "tag": "axis-sensitivity",
+        "behavior": "axis",
+        "label": "Label sens & <23>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "b01ad0ef-2425-5cef-90a9-d689e99e91dd",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta-leaf-p & <24>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "7a79c853-a689-5f50-a249-d541d264844b",
+        "tag": "macro",
+        "behavior": "button",
+        "label": "Label macro & <25>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+        "tag": "response-curve",
+        "behavior": "axis",
+        "label": "Label curve & <26>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+        "tag": "tempo",
+        "behavior": "button",
+        "label": "Label tempo & <27>",
+        "icon": "",
+        "children": [
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5"
+        ]
+       },
+       {
+        "id": "9cc1acc4-401b-575d-939a-1742f6db081a",
+        "tag": "double-tap",
+        "behavior": "button",
+        "label": "Label dtap & <28>",
+        "icon": "",
+        "children": [
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+        "tag": "smart-toggle",
+        "behavior": "button",
+        "label": "Label toggle & <29>",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830"
+        ]
+       },
+       {
+        "id": "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+        "tag": "chain",
+        "behavior": "button",
+        "label": "Label chain & <30>",
+        "icon": "",
+        "children": [
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "6e36491e-3f19-5dc1-9bc4-85fa3ede09f8",
+         "86cd9940-b309-5436-b5c5-47318b728c33"
+        ]
+       },
+       {
+        "id": "624e0a51-906a-5e98-b594-b4e04a61890e",
+        "tag": "axis-delta",
+        "behavior": "axis",
+        "label": "Label delta & <31>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "9559311c-9caa-595c-97b1-c7c10921ac42",
+        "tag": "split-axis",
+        "behavior": "axis",
+        "label": "Label split & <32>",
+        "icon": "",
+        "children": [
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "3b09ef63-6753-595e-87c5-3b1bb848249c",
+        "tag": "hat-buttons",
+        "behavior": "hat",
+        "label": "Label hatbtn & <33>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+        "tag": "dual-axis-deadzone",
+        "behavior": "axis",
+        "label": "Label dual & <34>",
+        "icon": "",
+        "children": [
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249"
+        ]
+       },
+       {
+        "id": "595060aa-d9b5-5197-b136-ac0a7abfee30",
+        "tag": "merge-axis",
+        "behavior": "axis",
+        "label": "Label merge & <35>",
+        "icon": "",
+        "children": [
+         "d8bf921e-0103-5387-8ea3-cd56f6158926"
+        ]
+       },
+       {
+        "id": "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+        "tag": "condition",
+        "behavior": "button",
+        "label": "Label cond & <36>",
+        "icon": "",
+        "children": [
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743"
+        ]
+       },
+       {
+        "id": "9f36fc0b-e362-5169-bd56-084a6cf1db8e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+         "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+         "1a1ca0b8-0bdc-5c04-ae13-ec5a48c3a112",
+         "9cc1acc4-401b-575d-939a-1742f6db081a"
+        ]
+       },
+       {
+        "id": "95f173a3-cffd-5664-9e84-408fa5254307",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "dc2ec175-f89d-5e9b-bd7a-c9d64a92f369",
+         "30b0b50b-7349-5a0e-ad2d-d8b926a78168",
+         "761ed7cd-4b40-5bb5-bc9d-9595177b86a1",
+         "7a79c853-a689-5f50-a249-d541d264844b"
+        ]
+       },
+       {
+        "id": "c1fa5804-999e-551d-9458-99666909908e",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "0ed00319-e5c7-5786-8c32-3f44efefd830",
+         "0769dd54-dcfd-5a42-ae23-6fbefc13d03e",
+         "5edb3bcb-5957-558b-b69e-84d3c5b06a1b",
+         "1af9631e-011a-5fe7-9558-a63d7914f9e0",
+         "2b6fb713-54d1-50b8-bdf0-da0c0b102b32",
+         "9671f999-8e61-559f-8c7a-b35f3a9e0fe4",
+         "8dbe14e3-ba46-5cbb-819f-9ec2450dd7db",
+         "c3bb088e-239e-53d0-8605-cb29158bf54e",
+         "d62efa89-d73c-5fa8-b019-30b71c46c27a"
+        ]
+       },
+       {
+        "id": "69a42b5a-c478-5b20-8fdd-0336752fa946",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "1817d74b-fc8d-56e7-8e74-09bd06d89889",
+         "912b1dda-1db7-55fb-a0d5-3b6ebb800b5d",
+         "624e0a51-906a-5e98-b594-b4e04a61890e",
+         "9559311c-9caa-595c-97b1-c7c10921ac42",
+         "2f703ab6-2887-50ae-a0c0-900aa89a057b"
+        ]
+       },
+       {
+        "id": "9d539bc2-eedc-5b46-985e-808b4a4eb661",
+        "tag": "root",
+        "behavior": "axis",
+        "label": "",
+        "icon": "",
+        "children": [
+         "a7038129-dac6-5bb6-91b0-9fa68e0fa48b",
+         "595060aa-d9b5-5197-b136-ac0a7abfee30",
+         "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+         "75425a3c-1ea0-5d77-b786-3350064a6249",
+         "d8bf921e-0103-5387-8ea3-cd56f6158926",
+         "b01ad0ef-2425-5cef-90a9-d689e99e91dd"
+        ]
+       },
+       {
+        "id": "4a94f393-8f08-5406-8313-e2162d021c38",
+        "tag": "root",
+        "behavior": "hat",
+        "label": "",
+        "icon": "",
+        "children": [
+         "3b09ef63-6753-595e-87c5-3b1bb848249c",
+         "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+         "f87e0427-d834-53b7-a8f0-8b7e6bf6cd66",
+         "903e81e4-a13e-52c1-934d-495be12b3ac1"
+        ]
+       },
+       {
+        "id": "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+        "tag": "root",
+        "behavior": "key",
+        "label": "",
+        "icon": "",
+        "children": [
+         "8ea79b91-741e-5dce-8967-4493e33b4770",
+         "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+         "00000000-0000-4000-8000-000000000047",
+         "00000000-0000-4000-8000-000000000049"
+        ]
+       },
+       {
+        "id": "8645fdd3-8ac8-58b3-a97e-745677ceae69",
+        "tag": "root",
+        "behavior": "button",
+        "label": "",
+        "icon": "",
+        "children": [
+         "18ab5d14-88e9-5e8a-b667-25f1885a0912"
+        ]
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000047",
+        "tag": "map-to-vjoy",
+        "behavior": "hat",
+        "label": "Label vjoy-h & <4>",
+        "icon": "",
+        "children": []
+       },
+       {
+        "id": "00000000-0000-4000-8000-000000000049",
+        "tag": "reference",
+        "behavior": "button",
+        "label": "Reference",
+        "icon": "",
+        "children": []
+       }
+      ],
+      "inputs": [
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9f36fc0b-e362-5169-bd56-084a6cf1db8e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "button 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "95f173a3-cffd-5664-9e84-408fa5254307"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Combat",
+        "device": "Device 11111111",
+        "name": "button 3",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "c1fa5804-999e-551d-9458-99666909908e"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Landing",
+        "device": "Device 11111111",
+        "name": "button 4",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "8645fdd3-8ac8-58b3-a97e-745677ceae69"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "axis 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "69a42b5a-c478-5b20-8fdd-0336752fa946"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Cargo & <bay>",
+        "device": "Device 11111111",
+        "name": "axis 2",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "9d539bc2-eedc-5b46-985e-808b4a4eb661"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 11111111",
+        "name": "hat 1",
+        "uid": "11111111-1111-4111-8111-111111111111",
+        "roots": [
+         "4a94f393-8f08-5406-8313-e2162d021c38"
+        ],
+        "is_item": false
+       },
+       {
+        "mode": "Default",
+        "device": "Device 6f1d2b61",
+        "name": "key 30",
+        "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+        "roots": [
+         "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+        ],
+        "is_item": true
+       }
+      ],
+      "item": {
+       "mode": "Default",
+       "device": "Device 6f1d2b61",
+       "name": "key 30",
+       "uid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+       "roots": [
+        "b7de6ac8-5f37-55b7-86d6-a79750c56659"
+       ],
+       "is_item": true
+      },
+      "selected": null
+     },
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000047",
+      "00000000-0000-4000-8000-000000000049"
+     ],
+     "props": {}
+    },
+    {
+     "who": "b7de6ac8-5f37-55b7-86d6-a79750c56659#4",
+     "name": "ref_pick",
+     "args": [
+      [
+       "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+       "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+       "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+       "903e81e4-a13e-52c1-934d-495be12b3ac1",
+       "00000000-0000-4000-8000-0000000000ff"
+      ]
+     ],
+     "answer": [
+      {
+       "id": "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+       "tag": "map-to-vjoy",
+       "behavior": "hat",
+       "label": "Label vjoy-h & <4>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "0cc10f87-1b31-5ea8-b192-176a1a13b743",
+       "tag": "description",
+       "behavior": "button",
+       "label": "Label desc & <1>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "f5380bc0-e5c4-525a-a2af-657080a53ac5",
+       "tag": "map-to-vjoy",
+       "behavior": "button",
+       "label": "Label vjoy-b & <2>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "7073f0f2-99f8-5a73-9d3d-6369514a9ea7",
+       "tag": "map-to-vjoy",
+       "behavior": "button",
+       "label": "Label vjoy-a & <3>",
+       "icon": "",
+       "children": []
+      },
+      {
+       "id": "903e81e4-a13e-52c1-934d-495be12b3ac1",
+       "tag": "map-to-xbox",
+       "behavior": "hat",
+       "label": "Label xbox-h & <11>",
+       "icon": "",
+       "children": []
+      }
+     ],
+     "log": [],
+     "tree": [
+      "b7de6ac8-5f37-55b7-86d6-a79750c56659",
+      "8ea79b91-741e-5dce-8967-4493e33b4770",
+      "82a26537-8c7f-55fc-9b0d-34c6fe1e95e2",
+      "00000000-0000-4000-8000-000000000047",
+      "00000000-0000-4000-8000-000000000049"
+     ],
+     "props": {}
+    }
+   ]
+  }
+ ]
+}

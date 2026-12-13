@@ -114,6 +114,19 @@ fn collect_targets(element: &Element, out: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
+/// What Change Mode's warnings read (`user_feedback`, :241): whether its type needs a target
+/// mode (Switch, Temporary, Cycle) and its target modes; None when the data can't be read.
+pub(crate) fn feedback_data(element: &Element) -> Option<(bool, Vec<String>)> {
+    let change_type = ChangeType::lookup(&property_text(element, "change-type")?);
+    let mut targets = Vec::new();
+    collect_targets(element, &mut targets).ok()?;
+    let needs_target = matches!(
+        change_type,
+        ChangeType::Switch | ChangeType::Temporary | ChangeType::Cycle
+    );
+    Some((needs_target, targets))
+}
+
 /// `ChangeModeData._from_xml` (:213): "change-type" (required), the `target-mode` nodes,
 /// and the base class's "activation-mode" (base_classes.py:265).
 fn build(element: &Element, ctx: &BuildContext<'_>) -> Result<Option<Box<dyn Action>>> {

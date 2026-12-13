@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `testdata/expected.json` was written by `test/golden_files/make_action_feedback_expected.py`:
+//! Python's `user_feedback()` of every action type in `actions_all.xml` and of variants made
+//! for each warning and error branch (a mode that is gone, no steps, a bad address, a file
+//! that is not there, ...), with the facts outside the profile fixed per case. The same
+//! actions are asked here and must answer the same list of (severity, text).
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use gremlin_core::profile_model::{LoadContext, ProfileModel};
+use serde_json::Value;
+
+use super::*;
+use crate::testkit::FakeKeyLayout;
+
+const EXPECTED: &str = include_str!("testdata/expected.json");
+const ACTIONS_ALL: &str = include_str!("../../../../../test/golden_files/profile/actions_all.xml");
+
+/// The facts one case recorded.
+struct Facts {
+    files: HashSet<String>,
+    xbox: bool,
+    speech: bool,
+    keys: KeyService,
+}
+
+impl Facts {
+    fn of(case: &Value) -> Self {
+        let facts = &case["facts"];
+        Self {
+            files: facts["files"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|f| f.as_str().unwrap().to_owned())
+                .collect(),
+            xbox: facts["xbox"].as_bool().unwrap(),
+            speech: facts["speech"].as_bool().unwrap(),
+            keys: KeyService::new(Arc::new(FakeKeyLayout)),
+        }
+    }
+}
+
+impl FeedbackFacts for Facts {
+    fn file_readable(&self, path: &str) -> bool {
+        self.files.contains(path)
+    }
+
+    fn xbox_available(&self) -> bool {
+        self.xbox
+    }
+
+    fn speech_available(&self) -> bool {
+        self.speech
+    }
+
+    fn keys(&self) -> &KeyService {
+        &self.keys
+    }
+}
+
+fn model(expected: &Value) -> ProfileModel {
+    let extras: String = expected["extra_actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| a.as_str().unwrap())
+        .collect();
+    let text = ACTIONS_ALL.strip_prefix('\u{feff}').unwrap_or(ACTIONS_ALL);
+    let text = text.replacen("</library>", &format!("{extras}</library>"), 1);
+    let mut model = ProfileModel::load(&text, None, &LoadContext::default()).unwrap();
+    model.set_rules(Some(Arc::new(crate::validity::rules())));
+    model
+}
+
+/// The one difference from Python (ACTFB-MACRO-PROBLEM-TEXT): the reason a Macro step can't be
+/// read comes from the Macro's own reader (`macro_action::failed`), which words a value that
+/// does not parse as `... which should be of type 'bool` where Python's `ProfileError` text
+/// reads `("... which should be of type 'PropertyType.Bool")`. Only that tail differs.
+fn rust_wording(python: &str) -> String {
+    python.replace(
+        "(\"Failed parsing property value 'Maybe' which should be of type 'PropertyType.Bool\")",
+        "(Failed parsing property value 'Maybe' which should be of type 'bool)",
+    )
+}
+
+fn pairs(list: &[Feedback]) -> Vec<(u8, String)> {
+    list.iter()
+        .map(|f| (f.severity as u8, f.text.clone()))
+        .collect()
+}
+
+#[test]
+fn every_case_answers_what_python_answered() {
+    let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+    let model = model(&expected);
+    let cases = expected["cases"].as_array().unwrap();
+    assert!(cases.len() > 80);
+    let mut wrong = Vec::new();
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let action = model
+            .action(id)
+            .unwrap_or_else(|| panic!("{id} not loaded"));
+        let want: Vec<(u8, String)> = case["feedback"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| {
+                (
+                    e[0].as_u64().unwrap() as u8,
+                    rust_wording(e[1].as_str().unwrap()),
+                )
+            })
+            .collect();
+        let got = pairs(&feedback(&model, action, &Facts::of(case)));
+        if got != want {
+            wrong.push(format!(
+                "{}\n  python: {want:?}\n  rust:   {got:?}",
+                case["name"]
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Every action type the program has is asked in at least one case, with and without
+/// something to say.
+#[test]
+fn every_action_type_is_in_the_golden() {
+    let expected: Value = serde_json::from_str(EXPECTED).unwrap();
+    let tags: HashSet<&str> = expected["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| c["tag"].as_str().unwrap())
+        .collect();
+    for tag in KNOWN_TAGS {
+        // The root only has a rule-less "finished" answer and is not a library action.
+        if tag != "root" {
+            assert!(tags.contains(tag), "no case for {tag}");
+        }
+    }
+}
+
+#[test]
+fn json_entries_carry_the_number_and_the_message() {
+    let entry = Feedback::warning("x").to_json();
+    assert_eq!(entry, serde_json::json!({"type": 2, "message": "x"}));
+}

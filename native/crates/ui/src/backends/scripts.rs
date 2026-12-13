@@ -6,17 +6,16 @@
 //! `keyboard`, `logical_device` and `InputType`.
 //!
 //! The scripts, their variables and the manager that adds, removes and renames them are the
-//! script host's ([`ScriptHost`]; the scripting crate with the profile owner, J1-D: the
-//! `ScriptManager` and the loaded `Script` objects are not Rust yet). What this file does is
+//! script host's ([`ScriptHost`]; the program's is [`owner::OwnerHost`] over
+//! `gremlin_core::script_list::ScriptList`, the open profile's scripts). What this file does is
 //! what the Python class did on top of them: the text a script row shows, the model class a
 //! variable gets, a chosen file's `file:` address as a local path (`to_local_path`), a
 //! keyboard key from its scan code (`keyboard.key_from_code`), the input type names
 //! (`InputType.to_string` / `to_enum`), the Logical Device control check, the device id's
 //! UUID check.
 //!
-//! One thing stays behind a port: the Logical Device model's `InputIdentifier` objects are
-//! Python QObjects today ([`IdentifierObjects`]); the Rust program needs its own
-//! (`gremlin/ui/device.py`, page 02), which is not part of this screen.
+//! One thing stays behind a port: the Logical Device model's `InputIdentifier` objects
+//! ([`IdentifierObjects`]; the Qt object is `input_identifier_model::QtIdentifiers`).
 
 use std::sync::Arc;
 
@@ -450,6 +449,25 @@ pub fn install(backend: &Arc<RustScriptsBackend>) {
         .host
         .on_started(Arc::new(crate::scripts_model::started));
 }
+
+/// What the program supplies for the Scripts page: the scripts owner (over the one open
+/// profile, J3), the label of a physical input, the key tables and the identifier objects.
+pub struct ScriptsParts {
+    pub list: gremlin_core::script_list::ScriptList,
+    pub labels: Arc<dyn owner::PhysicalLabels>,
+    pub keys: Arc<dyn KeyLookup>,
+    pub identifiers: Arc<dyn IdentifierObjects>,
+}
+
+impl RustScriptsBackend {
+    /// The backend over the program's scripts owner.
+    pub fn from_parts(parts: ScriptsParts) -> Arc<Self> {
+        let host = Arc::new(owner::OwnerHost::new(parts.list, parts.labels));
+        Arc::new(Self::new(host, parts.keys, parts.identifiers))
+    }
+}
+
+pub mod owner;
 
 #[cfg(test)]
 mod tests;

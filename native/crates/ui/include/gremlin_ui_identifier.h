@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QtCore/QString>
+#include <QtCore/QStringList>
 #include <cstddef>
 
 class InputIdentifier;
@@ -26,3 +27,9 @@ void gremlin_ui_identifier_raise(const InputIdentifier& identifier, const QStrin
 // Deletes the QObject at `address` later (`deleteLater`): the Python reference to an object Python
 // owns went away. The caller knows the object is still there.
 void gremlin_ui_delete_later(std::size_t address);
+
+// Writes the `fields` property of the identifier at `address` (all three parts, `changed` once).
+void gremlin_ui_identifier_set_fields(std::size_t address, const QStringList& fields);
+
+// Reads the `fields` property of the identifier at `address` (empty when there is none).
+QStringList gremlin_ui_identifier_get_fields(std::size_t address);
