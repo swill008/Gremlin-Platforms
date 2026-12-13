@@ -183,6 +183,9 @@ impl gremlin_ui::backends::trace::TraceTargets for ProgramTraceTargets {
 }
 
 #[cfg(test)]
+mod parity_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
