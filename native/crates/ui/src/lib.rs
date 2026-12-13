@@ -342,10 +342,10 @@ pub mod program_types;
 #[cfg(test)]
 mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
-mod qml_types_tests;
+mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
 #[cfg(all(test, feature = "qt_base"))]
-mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it // QML-TYPES: the three types in QML, off-screen
-                                                                                          // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
+mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
+// MAIN-HOSTS (J3): the `signal` context property over the notice hub.
 #[cfg(feature = "qt_base")]
 pub mod signal_object;
 // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties (hosts are traits).
