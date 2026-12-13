@@ -281,3 +281,16 @@ fn the_tray_host_passes_the_window_memory_calls_to_the_program() {
         ["graphics 4096", "enter 4096 8192", "leave 4096"]
     );
 }
+
+// Not with the Qt side: the reader there asks a real tray object, and 7 is no address.
+#[cfg(not(feature = "qt"))]
+#[test]
+fn the_tray_gives_the_window_state_its_trayed_flag() {
+    // Python: `window_state.set_tray_state_reader(lambda: self._trayed)` at the tray's install.
+    let (host, _) = make(None, None, (None, false));
+    window_state::global().set_tray_state_reader(None);
+    assert_eq!(window_state::global().tray_says(), None);
+    host.set_tray_reader(7).unwrap();
+    assert_eq!(window_state::global().tray_says(), Some(false));
+    window_state::global().set_tray_state_reader(None);
+}

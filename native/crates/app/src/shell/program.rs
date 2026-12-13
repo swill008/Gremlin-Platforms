@@ -984,6 +984,10 @@ impl Program for AppProgram {
                 format!("{}: {error}", logs_dir.display()),
             ));
         }
+        // `error_report.install` (01 S100): crash.log and the minidump in the logs folder.
+        if let Err(error) = crate::logs::install_crash_records(&logs_dir) {
+            ::log::error!(target: "system", "Could not open the crash log: {error}");
+        }
         // Keep tracing on (01 S186), then the saved HidHide setup (Python's order after
         // `apply_log_level`); not in test mode, whose driver is a fake.
         start_steps::restore_trace(trace::global());
