@@ -6,7 +6,7 @@ Entries are newest first (by the time of the fixing commit). Each has: id; title
 
 **Pre-port commit** (the last pure-Python commit, parent of the first rust-port commit 42047191): `23a1a322`. "Affects" says "main Python repo" when the faulty code is present at `23a1a322` and "hybrid-only" when it came from a port batch (new files such as `gremlin/test_api.py`, `gremlin/ui/rust_install.py`, `gremlin/ui/rust_action_editors.py`, the Rust `InputIdentifier`); hybrid-only entries need no action in the main repo.
 
-**Count (2026-12-12):** 50 entries: 25 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
+**Count (2026-12-12):** 51 entries: 26 affect the main Python repository (22 fixed in Python on rust-port, 2 logged only because they were fixed on the Rust side only: MR-RECORDING-DELETE, RACE-OSCCARD) and 9 are hybrid-only regressions from port batches (the MAIN-HEALTH-* entries, FAM3-SET-DRIVER-VJOY and the three CRASH-* entries, open). A short list of bugs not traced to code is at the end. New bugs are added at the top.
 
 ## How to apply an entry in the main Python repository
 
@@ -2552,6 +2552,15 @@ index 5e4d8ddb..9ab60309 100644
 ````
 
 - **Test:** `test/unit/test_device_library_FX_gaps.py::test_lowering_the_limit_removes_the_dropped_autosaves_files`.
+
+## PY-HIDHIDE-WATCH-DEVICE-CHANGE-MID-CHECK: a device change during a HidHide watch check ends that pass early
+
+- **Status:** logged only, found by HH-WATCH (fu21-hhwatch 0f8adb806, 2026-12-12); not fixed (decision 13)
+- **Affects:** main Python repo, `gremlin/hidhide_watch.py` `device_changed` (sets the module global `_rows = None`) with `_not_hidden` -> `_stick_rows`
+- **Symptom:** a device change arriving while a watch check is between reading the rows and `_stick_rows` ends that pass with the debug line "HidHide watch failed" and skips its standing warnings until the next tick.
+- **Cause:** `_not_hidden` reads the global `_rows` again after `device_changed` cleared it and passes `None` to `_stick_rows`, which raises.
+- **Fix:** take a local copy of the rows for the whole pass and do not store rows read before a device change. Test (fails on the old code): call `device_changed()` between the rows read and `_stick_rows`; the pass still finishes with its warnings.
+- **Spec:** none. Rust pin: `rs:drivers::hidhide_watch::tests::a_device_change_during_a_check_is_not_lost`
 
 ## PY-LOADED-ACTION-TYPE: An action read from a saved profile keeps the Button input type, so an axis or hat Condition acts like a button after a restart
 
