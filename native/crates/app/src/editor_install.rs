@@ -148,6 +148,7 @@ pub(crate) fn install_program(parts: EditorInstallParts<'_>) -> Option<Arc<AppPr
             clock,
             objects: Arc::new(QtEditorObjects::new(engine.main_thread())),
             bus: engine.program_bus(),
+            engine: Arc::downgrade(engine),
             osc_recording: Arc::new(EngineOscRecording::new(engine)),
             hooks: Arc::new(crate::hook_host::ProgramRecorderHooks::program()),
         },

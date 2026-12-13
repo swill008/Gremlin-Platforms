@@ -131,6 +131,7 @@ fn the_installed_editors_have_their_recorder_bound_and_their_notices_wired() {
             clock: Arc::clone(&kit.clock),
             objects: Arc::clone(&kit.objects) as _,
             bus: engine.program_bus(),
+            engine: Arc::downgrade(engine),
             osc_recording: Arc::new(NoOsc),
             hooks: Arc::new(NoHooks),
         },
