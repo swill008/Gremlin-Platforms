@@ -934,6 +934,10 @@ impl Program for AppProgram {
         ) {
             ::log::error!(target: "system", "{failed}");
         }
+        // Every title bar starts with the program's name (01 S57); off-screen nothing is written.
+        if qt.platform_name() == "windows" {
+            gremlin_ui::title_bars::start(&self.program_title());
+        }
         // Jobs other threads hand to the main thread run on Qt's next turn.
         let jobs = Arc::downgrade(&self.main_jobs);
         self.main_jobs.set_waker(Box::new(move || {

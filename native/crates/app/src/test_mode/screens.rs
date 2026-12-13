@@ -110,6 +110,10 @@ impl Engine {
 
     /// Hands the engine OSC's targets from the program's file owner (once): a script's
     /// `osc.send` finds its target by name there (`osc_output._settings()` targets).
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the Qt program's Scripts install calls it (feature qt)")
+    )]
     pub(crate) fn set_script_targets(&self, targets: crate::script_osc::Targets) {
         let _ = self.script_targets.set(targets);
     }

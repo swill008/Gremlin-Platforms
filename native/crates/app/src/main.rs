@@ -108,6 +108,7 @@ mod script_osc; // SCRIPT-HOST: scripts' OSC output and OSC inputs
 #[cfg(test)]
 mod script_owner_tests; // WIRE5-SCRIPTS: the scripts owner against Python's Scripts backend
 mod scripts;
+#[cfg(feature = "qt")]
 mod scripts_wiring; // J3 WIRE-SCRIPTS: the Scripts page's list and a script's OSC targets
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side

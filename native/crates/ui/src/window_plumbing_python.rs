@@ -69,9 +69,6 @@ pub mod ffi {
         fn cw_folder_qt(path: &QString) -> QString;
         #[cxx_name = "gremlin_ui_cw_grab"]
         fn cw_grab_qt(window: i32, path: &QString) -> QString;
-        /// Installs the application-wide text box filter (01 S134); its address.
-        #[cxx_name = "gremlin_ui_leave_text_install"]
-        fn leave_text_install(app: u64) -> u64;
         /// Sets a root context property of the engine at `engine`.
         #[cxx_name = "gremlin_ui_set_context_property"]
         fn set_context_property(engine: u64, name: &QString, object: u64);
@@ -243,7 +240,7 @@ fn release_hidden_graphics(window: u64) {
 /// Installs the text box filter on the application at `app`; its address.
 #[pyfunction]
 fn install_leave_text(app: u64) -> u64 {
-    ffi::leave_text_install(app)
+    crate::main_thread_qt::install_leave_text_on(app)
 }
 
 // ---- Window tracing (01 S175-S178) ---------------------------------------------------------

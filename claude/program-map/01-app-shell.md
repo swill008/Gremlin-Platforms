@@ -659,7 +659,7 @@ Then add the new file or function to this page (sections 2-5, 11).
 
 ## 10. Known gaps
 
-- TITLE-WIRE (2026-12-12, WIRE-TITLE; OPEN until the J3 owner adds one line): the Rust program does not start its title bars yet; `gremlin_ui::title_bars::start` is built and tested. Add in `native/crates/app/src/shell/program.rs` `build_app`, after `qt.setup(...)`: `if qt.platform_name() == "windows" { gremlin_ui::title_bars::start(&self.program_title()); }`.
+- TITLE-WIRE (2026-12-12, WIRE-TITLE; CLOSED 2026-12-12 by J3-OWN2: `build_app` calls it after `qt.setup`): the Rust program does not start its title bars yet; `gremlin_ui::title_bars::start` is built and tested. Add in `native/crates/app/src/shell/program.rs` `build_app`, after `qt.setup(...)`: `if qt.platform_name() == "windows" { gremlin_ui::title_bars::start(&self.program_title()); }`.
 - OFFSCREEN-HOOK-AT-IMPORT (fixed 2026-12-12, MAIN-HEALTH): importing `gremlin.ui.hardware_profile` runs the TMP-6 `install_viewer()`, which makes the first `EventListener` and starts the keyboard hook, before the app's `_no_hooks_offscreen()` ran; an off-screen app (every smoke script) installed a real hook. `joystick_gremlin.py` now switches the hooks off before its imports when running off-screen. [test: test_audit3_startup.py::test_the_app_built_off_screen_installs_no_hook_hidhide_or_tray]
 
 - WINDOW-PLUMBING-SMALL-DIFFERENCES (H26, 2026-12-12, known small differences from the Python it replaced): (1) a tray-timer `RuntimeError` is logged without Python's traceback frames; (2) a pressed item deleted before its queued click assumes type `QQuickItem` in the message (unmeasured); (3) `window.open` finds `Backend` through `QQmlEngine` in Python; (4) screen 26's `system_tray` is still Python (in progress).
