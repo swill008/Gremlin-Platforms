@@ -46,7 +46,7 @@ use gremlin_ui::backends::search::{PluggedDevices, RustSearchBackend, SearchSink
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
-use crate::editor_worlds::creation::CreationFacts;
+use crate::editor_worlds::creation::CreationSlot;
 use crate::profile_host::{
     AppProfileFiles, HistoryRecorder, HostEditEnv, OtherFile, ProfileEnv, ProfileHost, StepFailure,
 };
@@ -206,7 +206,7 @@ pub(crate) struct ProgramProfileEnv {
     /// The Device Bindings page's unsaved layouts (unsaved check, Save).
     held: crate::layout_pages::HeldSlot,
     /// What a new action takes from the program (the Logical Device, the vJoy outputs, OSC).
-    creation: Option<Arc<dyn CreationFacts>>,
+    creation: CreationSlot,
 }
 
 impl ProgramProfileEnv {
@@ -222,7 +222,7 @@ impl ProgramProfileEnv {
             engine,
             facts,
             held: crate::layout_pages::HeldSlot::default(),
-            creation: None,
+            creation: CreationSlot::default(),
         }
     }
 
@@ -232,11 +232,10 @@ impl ProgramProfileEnv {
         self
     }
 
-    /// A new action's defaults come from the program's owners (`CreationFacts`).
-    // TEMP (TMP-340): removed at J3 (the switch builds the program's env with its owners)
-    #[cfg_attr(not(test), allow(dead_code, reason = "the switch calls it (J3)"))]
-    pub(crate) fn with_creation(mut self, creation: Arc<dyn CreationFacts>) -> Self {
-        self.creation = Some(creation);
+    /// A new action's defaults come from the program's owners: the slot is filled when the
+    /// editors are installed (`editor_install::install_program`).
+    pub(crate) fn with_creation(mut self, creation: CreationSlot) -> Self {
+        self.creation = creation;
         self
     }
 
@@ -328,15 +327,15 @@ impl ProfileEnv for ProgramProfileEnv {
     }
 
     fn osc_first_target(&self) -> Option<(String, String)> {
-        self.creation.as_ref()?.osc_first_target()
+        self.creation.get()?.osc_first_target()
     }
 
     fn logical_first(&self, kind: InputType) -> Option<(i64, String)> {
-        self.creation.as_ref()?.logical_first(kind)
+        self.creation.get()?.logical_first(kind)
     }
 
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
-        self.creation.as_ref()?.vjoy_first()
+        self.creation.get()?.vjoy_first()
     }
 }
 
@@ -531,7 +530,8 @@ pub(crate) fn install_program(
             Arc::downgrade(engine),
             Arc::clone(&facts),
         )
-        .with_held(runtime.held().clone()),
+        .with_held(runtime.held().clone())
+        .with_creation(runtime.creation().clone()),
     );
     let profile = program_profile(
         env,

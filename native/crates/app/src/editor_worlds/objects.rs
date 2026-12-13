@@ -48,8 +48,6 @@ pub(crate) trait EditorObjects: Send + Sync {
 }
 
 #[cfg(feature = "qt")]
-// TEMP (TMP-340): removed at J3 (the switch builds `QtEditorObjects`)
-#[allow(unused_imports, reason = "the switch builds it (J3)")]
 pub(crate) use qt::QtEditorObjects;
 
 #[cfg(feature = "qt")]

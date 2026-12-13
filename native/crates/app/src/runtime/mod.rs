@@ -286,6 +286,8 @@ pub(crate) struct Runtime {
     store_host: Option<Arc<StoreHost>>,
     /// The Device Bindings page's unsaved layouts (set when the binding pages are installed).
     held: crate::layout_pages::HeldSlot,
+    /// What a new action takes from the program's owners (set when the editors are installed).
+    creation: crate::editor_worlds::creation::CreationSlot,
     /// The module files' owner and its environment, for what works on the pictures (the device
     /// photo maker's store); none until test mode builds them.
     pictures: Option<(Arc<dyn ModulePicturesOwner>, Arc<dyn StoreEnv>)>,
@@ -591,6 +593,7 @@ impl Runtime {
             history: None,
             store_host: None,
             held: crate::layout_pages::HeldSlot::default(),
+            creation: crate::editor_worlds::creation::CreationSlot::default(),
             pictures: None,
             log: Arc::default(),
         })
@@ -613,6 +616,7 @@ impl Runtime {
             history: None,
             store_host: None,
             held: crate::layout_pages::HeldSlot::default(),
+            creation: crate::editor_worlds::creation::CreationSlot::default(),
             pictures: None,
             log: Arc::default(),
         }
@@ -709,6 +713,16 @@ impl Runtime {
     )]
     pub(crate) fn held(&self) -> &crate::layout_pages::HeldSlot {
         &self.held
+    }
+
+    /// Where the program's first-control facts for a new action are put: the open profile's env
+    /// asks it, the editors' install fills it.
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the editors' install and Search (feature qt)")
+    )]
+    pub(crate) fn creation(&self) -> &crate::editor_worlds::creation::CreationSlot {
+        &self.creation
     }
 
     /// Test mode's engine (the Qt shell's ports read it: MH-OUTDEV's vJoy selector).

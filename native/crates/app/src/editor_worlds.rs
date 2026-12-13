@@ -20,7 +20,6 @@ use gremlin_core::keys::{KeyLayout, KeyTables};
 use gremlin_core::notices::{Delivery, NoticeHub, SubscriptionId, Topic};
 use gremlin_core::osc_device::OscDevice;
 use gremlin_ui::action_editor_backend::condition::ConditionCalls;
-use gremlin_ui::action_editor_backend::registry::Registered;
 use gremlin_ui::action_editor_backend::RustEditorBackend;
 use gremlin_ui::action_editor_host::Handle;
 use gremlin_ui::profile_qml::ProfilePort;
@@ -115,8 +114,11 @@ impl ConditionNotices {
 
 /// What [`install_editors`] made.
 pub(crate) struct InstalledEditors {
-    pub(crate) backend: Arc<RustEditorBackend>,
-    pub(crate) registered: Registered,
+    // TEMP (TMP-481): removed at J3 (the Condition model's own change notice reads it)
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "the Condition model calls it at the switch (J3)")
+    )]
     pub(crate) notices: Arc<ConditionNotices>,
     subscription: SubscriptionId,
     hub: Arc<dyn NoticeHub>,
@@ -189,8 +191,6 @@ pub(crate) fn install_editors(
         Arc::new(move |_| again.device_names_changed()),
     );
     InstalledEditors {
-        backend,
-        registered,
         notices: wired,
         subscription,
         hub: Arc::clone(notices),

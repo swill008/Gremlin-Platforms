@@ -6,7 +6,7 @@
 //! (`LogicalDevice()`, `device_initialization.output_vjoy_devices()`, OSC's file) when an
 //! action was made.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use serde_json::Value;
 
@@ -25,6 +25,23 @@ pub(crate) trait CreationFacts: Send + Sync {
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)>;
     /// OSC's first target: (id, name).
     fn osc_first_target(&self) -> Option<(String, String)>;
+}
+
+/// Where the program's [`CreationFacts`] are put once its owners exist: the open profile's env
+/// is made before the Logical Device's and OSC's owners are, and asks the slot each time.
+/// Until it is set a new action takes no first control (an owner that is not there).
+#[derive(Clone, Default)]
+pub(crate) struct CreationSlot(Arc<OnceLock<Arc<dyn CreationFacts>>>);
+
+impl CreationSlot {
+    /// Sets the facts; false when they were set already.
+    pub(crate) fn set(&self, facts: Arc<dyn CreationFacts>) -> bool {
+        self.0.set(facts).is_ok()
+    }
+
+    pub(crate) fn get(&self) -> Option<&Arc<dyn CreationFacts>> {
+        self.0.get()
+    }
 }
 
 /// The facts over the program's owners.

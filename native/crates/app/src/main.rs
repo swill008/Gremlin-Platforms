@@ -14,11 +14,23 @@ mod context; // J0: the app context (owners and their threads)
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
-                 // TEMP (TMP-340): removed at J3 (the switch): the attribute below goes when the switch calls `editor_world::install`
-#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
 mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the program
-#[allow(dead_code, reason = "built by the runtime at the switch (J3)")]
-mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners (TMP-340)
+                  // TEMP (TMP-660): removed at J3 (the call of `install_program` and `close` in the shell)
+#[cfg(feature = "qt")]
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the shell calls it at the switch (J3, TMP-660)")
+)]
+mod editor_install; // WIRE-ACT: the action editors' install over the program
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
+mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -80,6 +92,11 @@ mod pack_owners; // J2-W8: the Export / Import Device window's owners
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod profile_host; // J1-D2: the open profile's owner
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
+mod profile_port; // WIRE-ACT: `gremlin_ui::profile_qml::ProfilePort` over the open profile
 mod program_history; // J3: the program's one History and its host
 #[cfg(any(test, feature = "qt"))]
 #[cfg_attr(
