@@ -575,4 +575,6 @@ impl LibraryOwners for AppLibraryOwners {
 }
 
 #[cfg(test)]
+mod history_tests;
+#[cfg(test)]
 mod tests;

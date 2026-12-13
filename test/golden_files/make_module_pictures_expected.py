@@ -862,6 +862,11 @@ def _do(op: list, store: Any, abs_of: Any, clean: Any, root: Path) -> Any:  # no
 
 def main() -> None:
     sys.path.insert(0, str(ROOT))
+
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
     cases = run()
     text = json.dumps(cases, indent=1, ensure_ascii=False) + "\n"
     if "--check" in sys.argv:

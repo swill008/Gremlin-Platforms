@@ -41,6 +41,11 @@ assert _spec is not None and _spec.loader is not None
 sw = importlib.util.module_from_spec(_spec)
 sys.modules["sensitivity_py_model"] = sw
 _spec.loader.exec_module(sw)
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import spline, trace  # noqa: E402
 from gremlin.axis_shaping import basic_to_bezier  # noqa: E402
 from gremlin.types import Event, InputType  # noqa: E402

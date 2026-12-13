@@ -25,6 +25,11 @@ sys.path.insert(0, str(HERE.parents[2] / "control_layout" / "testdata"))
 import frozen_hardware_layout as hl  # noqa: E402
 import gen_golden as base  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin.signal import signal  # noqa: E402
 from gremlin.types import InputType  # noqa: E402
 

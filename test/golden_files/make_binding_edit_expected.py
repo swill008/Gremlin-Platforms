@@ -35,6 +35,11 @@ spec = importlib.util.spec_from_file_location("fh", ROOT / "test" / "fake_hardwa
 fh = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fh)
 fh.install(vjoy_ids=(1,))
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 # isort: split
 import joystick_gremlin  # noqa: E402, F401
 

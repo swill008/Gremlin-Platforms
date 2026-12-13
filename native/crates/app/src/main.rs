@@ -12,12 +12,20 @@ mod axis_refresh;
 mod context; // J0: the app context (owners and their threads)
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
+mod alias_port; // DEV-DB: the device aliases' port over the settings, device list and store (TMP-300)
+mod device_names; // DEV-DB: a stick's own input names (TMP-300)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
+// TEMP (TMP-258): removed at J3 (the switch): the attribute below
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -83,6 +91,10 @@ mod trace_targets; // J3: what the Trace tab reads from the program
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")
 )]
 mod xbox_wiring; // J3 WIRE-3: the Xbox page, Xbox Setup and Auto Mapping's program side
+// TEMP (TMP-240): removed at J3 (the switch): the attribute below
+    not(test),
+    allow(dead_code, reason = "built by the J3 assembly (TMP-240)")
+mod viewer_owners; // LIB-VIEW: the vJoy Viewer's and the Device Mapping Editor's list owners
 
 #[cfg(not(feature = "qt"))]
 use std::path::{Path, PathBuf};

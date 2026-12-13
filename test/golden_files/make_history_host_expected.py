@@ -66,6 +66,11 @@ def main() -> None:
     sys.dont_write_bytecode = True
     sys.path.insert(0, str(Path(args.repo).resolve()))
 
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
+
     from gremlin import (
         config,
         device_library,

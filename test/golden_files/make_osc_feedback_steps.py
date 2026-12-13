@@ -17,6 +17,11 @@ import qt_app
 qt_app.app()
 import frozen_osc_feedback_model as fbm
 import test_osc_feedback_rust_parity as t
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import osc_device_file as odf
 
 d = pathlib.Path(tempfile.mkdtemp()) / "osc.json"

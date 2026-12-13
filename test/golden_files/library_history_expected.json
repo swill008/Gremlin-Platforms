@@ -1,0 +1,4358 @@
+{
+ "calls": [
+  {
+   "op": "save_setup",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000",
+    []
+   ],
+   "at": 20,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [],
+    "setups": [
+     {
+      "key": "set-00000001",
+      "device": "dev-ec08619a",
+      "name": "Left stick",
+      "description": "",
+      "created": "2026-12-11T10:30:20",
+      "origin": "user",
+      "own": true,
+      "reason": "",
+      "holds": [
+       "setup",
+       "device_map"
+      ],
+      "profiles": [],
+      "vjoys": {},
+      "pack": "<library>/Left stick\\Left stick 2026-12-11 103020.gmap",
+      "history": [
+       {
+        "at": "2026-12-11T10:30:20",
+        "text": "Saved"
+       }
+      ]
+     }
+    ],
+    "setup": {
+     "key": "set-00000001",
+     "device": "dev-ec08619a",
+     "name": "Left stick",
+     "description": "",
+     "created": "2026-12-11T10:30:20",
+     "origin": "user",
+     "own": true,
+     "reason": "",
+     "holds": [
+      "setup",
+      "device_map"
+     ],
+     "profiles": [],
+     "vjoys": {},
+     "pack": "<library>/Left stick\\Left stick 2026-12-11 103020.gmap",
+     "history": [
+      {
+       "at": "2026-12-11T10:30:20",
+       "text": "Saved"
+      }
+     ]
+    },
+    "keys": [
+     "set-00000001"
+    ],
+    "device": "dev-ec08619a",
+    "paths": [
+     "<library>/Left stick\\Left stick 2026-12-11 103020.gmap"
+    ]
+   },
+   "noted": true,
+   "undoText": "Undo Saved Left stick to the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Saved Left stick to the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 20.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103020.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": null
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "library.json": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 22,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "",
+   "redoText": "Redo Saved Left stick to the Device Library",
+   "added": [
+    {
+     "title": "Restored: Saved Left stick to the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 22.0,
+     "of": 0,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103020.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": null
+     }
+    }
+   ],
+   "library": {}
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 23,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Saved Left stick to the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Saved Left stick to the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 23.0,
+     "of": 0,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103020.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": null
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "library.json": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+   }
+  },
+  {
+   "op": "save_setup",
+   "args": [
+    "Left stick",
+    "97b77b40-07d8-11f0-8028-444553540000",
+    []
+   ],
+   "at": 30,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [],
+    "setups": [
+     {
+      "key": "set-00000002",
+      "device": "dev-ec08619a",
+      "name": "Left stick",
+      "description": "",
+      "created": "2026-12-11T10:30:30",
+      "origin": "user",
+      "own": true,
+      "reason": "",
+      "holds": [
+       "setup",
+       "device_map"
+      ],
+      "profiles": [],
+      "vjoys": {},
+      "pack": "<library>/Left stick\\Left stick 2026-12-11 103030.gmap",
+      "history": [
+       {
+        "at": "2026-12-11T10:30:30",
+        "text": "Saved"
+       }
+      ]
+     }
+    ],
+    "setup": {
+     "key": "set-00000002",
+     "device": "dev-ec08619a",
+     "name": "Left stick",
+     "description": "",
+     "created": "2026-12-11T10:30:30",
+     "origin": "user",
+     "own": true,
+     "reason": "",
+     "holds": [
+      "setup",
+      "device_map"
+     ],
+     "profiles": [],
+     "vjoys": {},
+     "pack": "<library>/Left stick\\Left stick 2026-12-11 103030.gmap",
+     "history": [
+      {
+       "at": "2026-12-11T10:30:30",
+       "text": "Saved"
+      }
+     ]
+    },
+    "keys": [
+     "set-00000002"
+    ],
+    "device": "dev-ec08619a",
+    "paths": [
+     "<library>/Left stick\\Left stick 2026-12-11 103030.gmap"
+    ]
+   },
+   "noted": true,
+   "undoText": "Undo Saved Left stick to the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Saved Left stick to the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 30.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103030.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+   }
+  },
+  {
+   "op": "save_setup",
+   "args": [
+    "Right stick",
+    "12345678-1234-1234-1234-1234567890ab",
+    []
+   ],
+   "at": 40,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [],
+    "setups": [
+     {
+      "key": "set-00000003",
+      "device": "dev-9e6ad9d7",
+      "name": "Right stick",
+      "description": "",
+      "created": "2026-12-11T10:30:40",
+      "origin": "user",
+      "own": true,
+      "reason": "",
+      "holds": [],
+      "profiles": [],
+      "vjoys": {},
+      "pack": "<library>/Right stick\\Right stick 2026-12-11 103040.gmap",
+      "history": [
+       {
+        "at": "2026-12-11T10:30:40",
+        "text": "Saved"
+       }
+      ]
+     }
+    ],
+    "setup": {
+     "key": "set-00000003",
+     "device": "dev-9e6ad9d7",
+     "name": "Right stick",
+     "description": "",
+     "created": "2026-12-11T10:30:40",
+     "origin": "user",
+     "own": true,
+     "reason": "",
+     "holds": [],
+     "profiles": [],
+     "vjoys": {},
+     "pack": "<library>/Right stick\\Right stick 2026-12-11 103040.gmap",
+     "history": [
+      {
+       "at": "2026-12-11T10:30:40",
+       "text": "Saved"
+      }
+     ]
+    },
+    "keys": [
+     "set-00000003"
+    ],
+    "device": "dev-9e6ad9d7",
+    "paths": [
+     "<library>/Right stick\\Right stick 2026-12-11 103040.gmap"
+    ]
+   },
+   "noted": true,
+   "undoText": "Undo Saved Right stick to the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Saved Right stick to the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 40.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Right stick/Right stick 2026-12-11 103040.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "rename",
+   "args": [
+    "set-00000002",
+    "Left base"
+   ],
+   "at": 50,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Renamed saved setup Left stick to Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 50.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+     },
+     "after": {
+      "files": [],
+      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 52,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Saved Right stick to the Device Library",
+   "redoText": "Redo Renamed saved setup Left stick to Left base",
+   "added": [
+    {
+     "title": "Restored: Renamed saved setup Left stick to Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 52.0,
+     "of": 5,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+     },
+     "after": {
+      "files": [],
+      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 53,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Renamed saved setup Left stick to Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 53.0,
+     "of": 5,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+     },
+     "after": {
+      "files": [],
+      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "rename",
+   "args": [
+    "set-00000002",
+    "   "
+   ],
+   "at": 54,
+   "out": {
+    "ok": false,
+    "error": "Type a name.",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": false,
+   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "redoText": "",
+   "added": [],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "describe",
+   "args": [
+    "set-00000002",
+    "the base setup"
+   ],
+   "at": 55,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Edited the description of saved setup Left base",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Edited the description of saved setup Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 55.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+     },
+     "after": {
+      "files": [],
+      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "fb75d229067e904e66ca8bb2d1d4e4be3889878c",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 57,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Renamed saved setup Left stick to Left base",
+   "redoText": "Redo Edited the description of saved setup Left base",
+   "added": [
+    {
+     "title": "Restored: Edited the description of saved setup Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 57.0,
+     "of": 8,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+     },
+     "after": {
+      "files": [],
+      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 58,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Edited the description of saved setup Left base",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Edited the description of saved setup Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 58.0,
+     "of": 8,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+     },
+     "after": {
+      "files": [],
+      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "fb75d229067e904e66ca8bb2d1d4e4be3889878c",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "describe",
+   "args": [
+    "dev-ec08619a",
+    "a device"
+   ],
+   "at": 60,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Edited the description of Left stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Edited the description of Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 60.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+     },
+     "after": {
+      "files": [],
+      "text": "6f6fde0431665490ca123d81991e180783702470"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "6f6fde0431665490ca123d81991e180783702470",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 62,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Edited the description of saved setup Left base",
+   "redoText": "Redo Edited the description of Left stick",
+   "added": [
+    {
+     "title": "Restored: Edited the description of Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 62.0,
+     "of": 11,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "6f6fde0431665490ca123d81991e180783702470"
+     },
+     "after": {
+      "files": [],
+      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "fb75d229067e904e66ca8bb2d1d4e4be3889878c",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 63,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Edited the description of Left stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Edited the description of Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 63.0,
+     "of": 11,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+     },
+     "after": {
+      "files": [],
+      "text": "6f6fde0431665490ca123d81991e180783702470"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "6f6fde0431665490ca123d81991e180783702470",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "set_settings",
+   "args": [
+    {
+     "keep": 3,
+     "default_parts": [
+      "setup",
+      "bindings"
+     ]
+    }
+   ],
+   "at": 65,
+   "out": null,
+   "noted": true,
+   "undoText": "Undo Changed the Device Library's settings",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Changed the Device Library's settings",
+     "area": "modules",
+     "kind": "library",
+     "at": 65.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": []
+     },
+     "before": {
+      "files": [],
+      "text": "6f6fde0431665490ca123d81991e180783702470"
+     },
+     "after": {
+      "files": [],
+      "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 67,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Edited the description of Left stick",
+   "redoText": "Redo Changed the Device Library's settings",
+   "added": [
+    {
+     "title": "Restored: Changed the Device Library's settings",
+     "area": "modules",
+     "kind": "library",
+     "at": 67.0,
+     "of": 14,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": []
+     },
+     "before": {
+      "files": [],
+      "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+     },
+     "after": {
+      "files": [],
+      "text": "6f6fde0431665490ca123d81991e180783702470"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "6f6fde0431665490ca123d81991e180783702470",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 68,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Changed the Device Library's settings",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Changed the Device Library's settings",
+     "area": "modules",
+     "kind": "library",
+     "at": 68.0,
+     "of": 14,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": []
+     },
+     "before": {
+      "files": [],
+      "text": "6f6fde0431665490ca123d81991e180783702470"
+     },
+     "after": {
+      "files": [],
+      "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "export_setup",
+   "args": [
+    "set-00000002",
+    "<exports>/base.gmap"
+   ],
+   "at": 70,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [],
+    "path": "<exports>/base.gmap",
+    "folderUrl": "file:///<exports>",
+    "device": "Left stick",
+    "sizeText": "723 bytes"
+   },
+   "noted": false,
+   "undoText": "Undo Changed the Device Library's settings",
+   "redoText": "",
+   "added": [],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "cbafb20a6e8727d8543276d874f2fc47eea4643c",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "import_pack",
+   "args": [
+    "<exports>/base.gmap"
+   ],
+   "at": 72,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [],
+    "setup": {
+     "key": "set-00000004",
+     "device": "dev-ec08619a",
+     "name": "base",
+     "description": "",
+     "created": "2026-12-11T10:31:12",
+     "origin": "pack",
+     "own": false,
+     "reason": "From a device file",
+     "holds": [
+      "setup",
+      "device_map"
+     ],
+     "profiles": [],
+     "vjoys": {},
+     "pack": "<library>/Left stick\\base 2026-12-11 103112.gmap",
+     "history": [
+      {
+       "at": "2026-12-11T10:31:12",
+       "text": "Imported from base.gmap"
+      }
+     ]
+    },
+    "device": "dev-ec08619a"
+   },
+   "noted": true,
+   "undoText": "Undo Imported base.gmap into the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Imported base.gmap into the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 72.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/base 2026-12-11 103112.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/base 2026-12-11 103112.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/base 2026-12-11 103112.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "d4c69a48d983caa293839fedca2283b44edf0af4",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 74,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Changed the Device Library's settings",
+   "redoText": "Redo Imported base.gmap into the Device Library",
+   "added": [
+    {
+     "title": "Restored: Imported base.gmap into the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 74.0,
+     "of": 17,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/base 2026-12-11 103112.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/base 2026-12-11 103112.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/base 2026-12-11 103112.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "cbafb20a6e8727d8543276d874f2fc47eea4643c",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 75,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Imported base.gmap into the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Imported base.gmap into the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 75.0,
+     "of": 17,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/base 2026-12-11 103112.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/base 2026-12-11 103112.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/base 2026-12-11 103112.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "d4c69a48d983caa293839fedca2283b44edf0af4",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "import_pack",
+   "args": [
+    "<exports>/phantom.gmap"
+   ],
+   "at": 80,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [],
+    "setup": {
+     "key": "set-00000005",
+     "device": "dev-ad321baa",
+     "name": "phantom",
+     "description": "a note",
+     "created": "2026-12-11T10:31:20",
+     "origin": "pack",
+     "own": false,
+     "reason": "From Pat's device file",
+     "holds": [
+      "setup",
+      "device_map"
+     ],
+     "profiles": [],
+     "vjoys": {},
+     "pack": "<library>/Phantom stick\\phantom 2026-12-11 103120.gmap",
+     "history": [
+      {
+       "at": "2026-12-11T10:31:20",
+       "text": "Imported from phantom.gmap"
+      }
+     ]
+    },
+    "device": "dev-ad321baa"
+   },
+   "noted": true,
+   "undoText": "Undo Imported phantom.gmap into the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Imported phantom.gmap into the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 80.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Phantom stick/phantom 2026-12-11 103120.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "",
+        "name": "Phantom stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "63809afae2634d936c00b253df96d88c85f40943"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "63809afae2634d936c00b253df96d88c85f40943",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   },
+   "put": {
+    "<exports>/phantom.gmap": "504b030414000000080067878c5d5969395db00000000e01000009000000676d61702e6a736f6e658f4f0bc2300cc5bfcae8d90d3b75606f7a16f1e04d76286ba6c5f50f6d1c8af8dd4d3bd1839043f27e2fe4e5c97a178c44260a760e60066d4b05a3ee80cd0a364288da59829ca68f4ecec3455a74a688a8bb2bfba2bd3419efa0c71fd32a699698f8dfd3013a9c4eb0e86e61ba0b77ef0282dae45cf5bc6e4a5e531d7923566bc197c924bd4f9457bc5aa4d9cb80919413bd342808ac25d14805db47ce4c4f92601de68cb2c85db2380579af7dbd01504b030414000000080067878c5d9b24727cbf000000970100000b0000006d6f64756c652e6a736f6e858f4d0e83201085f79e82b036366d773d436fd0b8180181aa4070ac4d8c772fa2adb631e90678ef9b9fc79010422b6d38bd10caac416feb4c81e73d7841d38972f1d04c4cfc2a4a242d6a56cd84d5a09b008620822c3a446bda60dca241c8315d1ea778e7b3a4f014dbaaf317548011e6418e718db17c533f2c5d54c7cc85a4ef259f7f700ffdeab60a5c8caf1b9062f55d0d26fa05b04a7adb85e6b5c9b30939cdb0f3a23d3865d166772769ac18d3bd2ce54e969fa5ffe686334fc6e405504b030414000000080067878c5d54633fe50c0000000a0000001200000070696374757265732f70686f746f2e6a7067cb494d2b5128c8c82fc90700504b0102140014000000080067878c5d5969395db00000000e010000090000000000000000000000800100000000676d61702e6a736f6e504b0102140014000000080067878c5d9b24727cbf000000970100000b00000000000000000000008001d70000006d6f64756c652e6a736f6e504b0102140014000000080067878c5d54633fe50c0000000a0000001200000000000000000000008001bf01000070696374757265732f70686f746f2e6a7067504b05060000000003000300b0000000fb0100000000"
+   }
+  },
+  {
+   "op": "copy",
+   "args": [
+    "set-00000002",
+    "Right stick",
+    "12345678-1234-1234-1234-1234567890ab",
+    [
+     "setup",
+     "device_map",
+     "appearance"
+    ],
+    [
+     "<profiles>/e2e.xml"
+    ],
+    []
+   ],
+   "at": 90,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [
+     "Saved Right stick\\module.json for Right stick.",
+     "The previous file was kept as Right stick\\imported\\module <stamp>.json.",
+     "Left out controls Right stick doesn't have: Axis 3."
+    ],
+    "autosaves": [
+     "set-00000006"
+    ],
+    "changed": [],
+    "failed": []
+   },
+   "noted": true,
+   "undoText": "Undo Autosave: Autosave: before Copy from Left stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Autosave: Autosave: before Copy from Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 90.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Right stick/Autosave 2026-12-11 103130.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "63809afae2634d936c00b253df96d88c85f40943"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "aa2d8a07d03c63cc40ad741749019a51e76069e1"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "f9a911cbbe9a2d53bb5f1719a7b3517dfc12eda4",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "copy",
+   "args": [
+    "set-00000002",
+    "Twin stick",
+    "aaaaaaaa-0000-0000-0000-000000000001",
+    [
+     "setup"
+    ],
+    [],
+    []
+   ],
+   "at": 95,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": [
+     "Saved Twin stick\\module.json for Twin stick.",
+     "The previous file was kept as Twin stick\\imported\\module <stamp>.json.",
+     "Left out controls Twin stick doesn't have: Axis 3."
+    ],
+    "autosaves": [
+     "set-00000007"
+    ],
+    "changed": [],
+    "failed": []
+   },
+   "noted": true,
+   "undoText": "Undo Autosave: Autosave: before Copy from Left stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Autosave: Autosave: before Copy from Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 95.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Twin stick/Autosave 2026-12-11 103135.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "name": "Twin stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "f9a911cbbe9a2d53bb5f1719a7b3517dfc12eda4"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "a168ecb49a5f12f6b79dcb02f3cc49b5cb20e9cd"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "111513fdbd477a9bb3fce89518064bb7697808e2",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+   }
+  },
+  {
+   "op": "keep",
+   "args": [
+    "set-00000006"
+   ],
+   "at": 100,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Kept autosave Autosave: before Copy from Left stick as your own",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Kept autosave Autosave: before Copy from Left stick as your own",
+     "area": "modules",
+     "kind": "library",
+     "at": 100.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+     },
+     "after": {
+      "files": [],
+      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "ea2699071c3462edec6141259693a619d191f9bf",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 102,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Autosave: Autosave: before Copy from Left stick",
+   "redoText": "Redo Kept autosave Autosave: before Copy from Left stick as your own",
+   "added": [
+    {
+     "title": "Restored: Kept autosave Autosave: before Copy from Left stick as your own",
+     "area": "modules",
+     "kind": "library",
+     "at": 102.0,
+     "of": 23,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+     },
+     "after": {
+      "files": [],
+      "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "111513fdbd477a9bb3fce89518064bb7697808e2",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 103,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Kept autosave Autosave: before Copy from Left stick as your own",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Kept autosave Autosave: before Copy from Left stick as your own",
+     "area": "modules",
+     "kind": "library",
+     "at": 103.0,
+     "of": 23,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+     },
+     "after": {
+      "files": [],
+      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "ea2699071c3462edec6141259693a619d191f9bf",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+   }
+  },
+  {
+   "op": "tidy",
+   "args": [
+    [
+     "set-00000007",
+     "set-00000002"
+    ]
+   ],
+   "at": 105,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [
+     "set-00000002 was left: Tidy removes only old autosaves and empty deleted devices."
+    ],
+    "notes": [],
+    "removed": 1
+   },
+   "noted": true,
+   "undoText": "Undo Tidied the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Tidied the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 105.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Twin stick/Autosave 2026-12-11 103135.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "name": "Twin stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 107,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Kept autosave Autosave: before Copy from Left stick as your own",
+   "redoText": "Redo Tidied the Device Library",
+   "added": [
+    {
+     "title": "Restored: Tidied the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 107.0,
+     "of": 26,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Twin stick/Autosave 2026-12-11 103135.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "name": "Twin stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "ea2699071c3462edec6141259693a619d191f9bf",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack",
+    "Twin stick/Autosave 2026-12-11 103135.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 108,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Tidied the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Tidied the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 108.0,
+     "of": 26,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Twin stick/Autosave 2026-12-11 103135.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+        "name": "Twin stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "ea2699071c3462edec6141259693a619d191f9bf"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "delete",
+   "args": [
+    "set-00000001"
+   ],
+   "at": 110,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Deleted saved setup Left stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Deleted saved setup Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 110.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103020.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "86b8226f7316e3c23e6f7986a35522c1fefc799f",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 112,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Tidied the Device Library",
+   "redoText": "Redo Deleted saved setup Left stick",
+   "added": [
+    {
+     "title": "Restored: Deleted saved setup Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 112.0,
+     "of": 29,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103020.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103020.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 113,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Deleted saved setup Left stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Deleted saved setup Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 113.0,
+     "of": 29,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103020.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "86b8226f7316e3c23e6f7986a35522c1fefc799f",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "delete_saved_setups",
+   "args": [
+    "dev-9e6ad9d7"
+   ],
+   "at": 115,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Deleted the saved setups of Right stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Deleted the saved setups of Right stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 115.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Right stick/Autosave 2026-12-11 103130.gmap",
+       "Right stick/Right stick 2026-12-11 103040.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       },
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": false,
+        "keptFile": ""
+       },
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "9c28416047dca046e9d5db7cff67f016bb8def8a",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 117,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Deleted saved setup Left stick",
+   "redoText": "Redo Deleted the saved setups of Right stick",
+   "added": [
+    {
+     "title": "Restored: Deleted the saved setups of Right stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 117.0,
+     "of": 32,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Right stick/Autosave 2026-12-11 103130.gmap",
+       "Right stick/Right stick 2026-12-11 103040.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": false,
+        "keptFile": ""
+       },
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       },
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "86b8226f7316e3c23e6f7986a35522c1fefc799f",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack",
+    "Right stick/Autosave 2026-12-11 103130.gmap": "pack",
+    "Right stick/Right stick 2026-12-11 103040.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 118,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Deleted the saved setups of Right stick",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Deleted the saved setups of Right stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 118.0,
+     "of": 32,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Right stick/Autosave 2026-12-11 103130.gmap",
+       "Right stick/Right stick 2026-12-11 103040.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "12345678-1234-1234-1234-1234567890ab",
+        "name": "Right stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       },
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+        "exists": false,
+        "keptFile": ""
+       },
+       {
+        "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "9c28416047dca046e9d5db7cff67f016bb8def8a",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+   }
+  },
+  {
+   "op": "delete_many",
+   "args": [
+    [
+     "set-00000002",
+     "nothing"
+    ]
+   ],
+   "at": 120,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [
+     "That device is no longer in the Device Library."
+    ],
+    "notes": [],
+    "removed": [
+     "set-00000002"
+    ],
+    "refused": [
+     {
+      "key": "nothing",
+      "error": "That device is no longer in the Device Library."
+     }
+    ]
+   },
+   "noted": true,
+   "undoText": "Undo Deleted saved setup Left base",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Deleted saved setup Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 120.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103030.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 122,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Deleted the saved setups of Right stick",
+   "redoText": "Redo Deleted saved setup Left base",
+   "added": [
+    {
+     "title": "Restored: Deleted saved setup Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 122.0,
+     "of": 35,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103030.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "Left stick/Left stick 2026-12-11 103030.gmap": "pack",
+    "library.json": "9c28416047dca046e9d5db7cff67f016bb8def8a",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 123,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Deleted saved setup Left base",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Deleted saved setup Left base",
+     "area": "modules",
+     "kind": "library",
+     "at": 123.0,
+     "of": 35,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Left stick/Left stick 2026-12-11 103030.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+   }
+  },
+  {
+   "op": "remove_device",
+   "args": [
+    "dev-ad321baa"
+   ],
+   "at": 125,
+   "out": {
+    "ok": true,
+    "error": "",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": true,
+   "undoText": "Undo Removed Phantom stick from the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Removed Phantom stick from the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 125.0,
+     "of": null,
+     "restore": null,
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Phantom stick/phantom 2026-12-11 103120.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "",
+        "name": "Phantom stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  },
+  {
+   "op": "undo",
+   "args": [],
+   "at": 127,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Restored that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Deleted saved setup Left base",
+   "redoText": "Redo Removed Phantom stick from the Device Library",
+   "added": [
+    {
+     "title": "Restored: Removed Phantom stick from the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 127.0,
+     "of": 38,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Phantom stick/phantom 2026-12-11 103120.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "",
+        "name": "Phantom stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc",
+    "Phantom stick/phantom 2026-12-11 103120.gmap": "pack"
+   }
+  },
+  {
+   "op": "redo",
+   "args": [],
+   "at": 128,
+   "out": {
+    "ok": true,
+    "notes": [
+     "Reapplied that Device Library change; later changes stay."
+    ]
+   },
+   "noted": null,
+   "undoText": "Undo Removed Phantom stick from the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Removed Phantom stick from the Device Library",
+     "area": "modules",
+     "kind": "library",
+     "at": 128.0,
+     "of": 38,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [
+       "Phantom stick/phantom 2026-12-11 103120.gmap"
+      ],
+      "devices": [
+       {
+        "guid": "",
+        "name": "Phantom stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": true,
+        "keptFile": "<kept>.gmap"
+       }
+      ],
+      "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+     },
+     "after": {
+      "files": [
+       {
+        "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+        "exists": false,
+        "keptFile": ""
+       }
+      ],
+      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  },
+  {
+   "op": "delete",
+   "args": [
+    "nothing"
+   ],
+   "at": 130,
+   "out": {
+    "ok": false,
+    "error": "That is no longer in the Device Library.",
+    "warnings": [],
+    "notes": []
+   },
+   "noted": false,
+   "undoText": "Undo Removed Phantom stick from the Device Library",
+   "redoText": "",
+   "added": [],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  },
+  {
+   "op": "restore",
+   "args": [
+    11,
+    "before"
+   ],
+   "at": 140,
+   "out": {
+    "ok": true,
+    "message": "Restored that Device Library change; later changes stay."
+   },
+   "noted": null,
+   "undoText": "Undo Removed Phantom stick from the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Restored: Edited the description of Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 140.0,
+     "of": 11,
+     "restore": "before",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+     },
+     "after": {
+      "files": [],
+      "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+   }
+  },
+  {
+   "op": "restore",
+   "args": [
+    11,
+    "after"
+   ],
+   "at": 141,
+   "out": {
+    "ok": true,
+    "message": "Reapplied that Device Library change; later changes stay."
+   },
+   "noted": null,
+   "undoText": "Undo Removed Phantom stick from the Device Library",
+   "redoText": "",
+   "added": [
+    {
+     "title": "Reapplied: Edited the description of Left stick",
+     "area": "modules",
+     "kind": "library",
+     "at": 141.0,
+     "of": 11,
+     "restore": "after",
+     "subject": {
+      "library": "<library>",
+      "files": [],
+      "devices": [
+       {
+        "guid": "97b77b40-07d8-11f0-8028-444553540000",
+        "name": "Left stick"
+       }
+      ]
+     },
+     "before": {
+      "files": [],
+      "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+     },
+     "after": {
+      "files": [],
+      "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+     }
+    }
+   ],
+   "library": {
+    "Left stick/base 2026-12-11 103112.gmap": "pack",
+    "library.json": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  }
+ ],
+ "entries": [
+  {
+   "title": "Saved Left stick to the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 20.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103020.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": null
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+   }
+  },
+  {
+   "title": "Restored: Saved Left stick to the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 22.0,
+   "of": 0,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103020.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": null
+   }
+  },
+  {
+   "title": "Reapplied: Saved Left stick to the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 23.0,
+   "of": 0,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103020.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": null
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+   }
+  },
+  {
+   "title": "Saved Left stick to the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 30.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103030.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "0ea2f7fa88772c22b09697715f79d9e637e0f468"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+   }
+  },
+  {
+   "title": "Saved Right stick to the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 40.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Right stick/Right stick 2026-12-11 103040.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "9ea4830fa9ce69cd4808561713d33ee9cb30f0ad"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+   }
+  },
+  {
+   "title": "Renamed saved setup Left stick to Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 50.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+   },
+   "after": {
+    "files": [],
+    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+   }
+  },
+  {
+   "title": "Restored: Renamed saved setup Left stick to Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 52.0,
+   "of": 5,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+   },
+   "after": {
+    "files": [],
+    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+   }
+  },
+  {
+   "title": "Reapplied: Renamed saved setup Left stick to Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 53.0,
+   "of": 5,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "06f65aafd1fe1e7bf95540c7ce7c85fad639db22"
+   },
+   "after": {
+    "files": [],
+    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+   }
+  },
+  {
+   "title": "Edited the description of saved setup Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 55.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+   },
+   "after": {
+    "files": [],
+    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+   }
+  },
+  {
+   "title": "Restored: Edited the description of saved setup Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 57.0,
+   "of": 8,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+   },
+   "after": {
+    "files": [],
+    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+   }
+  },
+  {
+   "title": "Reapplied: Edited the description of saved setup Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 58.0,
+   "of": 8,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "94f8124dcbb5aef84ca9a5ce9e89f46c208f34d4"
+   },
+   "after": {
+    "files": [],
+    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+   }
+  },
+  {
+   "title": "Edited the description of Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 60.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+   },
+   "after": {
+    "files": [],
+    "text": "6f6fde0431665490ca123d81991e180783702470"
+   }
+  },
+  {
+   "title": "Restored: Edited the description of Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 62.0,
+   "of": 11,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "6f6fde0431665490ca123d81991e180783702470"
+   },
+   "after": {
+    "files": [],
+    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+   }
+  },
+  {
+   "title": "Reapplied: Edited the description of Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 63.0,
+   "of": 11,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "fb75d229067e904e66ca8bb2d1d4e4be3889878c"
+   },
+   "after": {
+    "files": [],
+    "text": "6f6fde0431665490ca123d81991e180783702470"
+   }
+  },
+  {
+   "title": "Changed the Device Library's settings",
+   "area": "modules",
+   "kind": "library",
+   "at": 65.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": []
+   },
+   "before": {
+    "files": [],
+    "text": "6f6fde0431665490ca123d81991e180783702470"
+   },
+   "after": {
+    "files": [],
+    "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+   }
+  },
+  {
+   "title": "Restored: Changed the Device Library's settings",
+   "area": "modules",
+   "kind": "library",
+   "at": 67.0,
+   "of": 14,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": []
+   },
+   "before": {
+    "files": [],
+    "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+   },
+   "after": {
+    "files": [],
+    "text": "6f6fde0431665490ca123d81991e180783702470"
+   }
+  },
+  {
+   "title": "Reapplied: Changed the Device Library's settings",
+   "area": "modules",
+   "kind": "library",
+   "at": 68.0,
+   "of": 14,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": []
+   },
+   "before": {
+    "files": [],
+    "text": "6f6fde0431665490ca123d81991e180783702470"
+   },
+   "after": {
+    "files": [],
+    "text": "3d2c1c1e94cd090825e4ab7e60812b6bdac3de06"
+   }
+  },
+  {
+   "title": "Imported base.gmap into the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 72.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/base 2026-12-11 103112.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/base 2026-12-11 103112.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/base 2026-12-11 103112.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+   }
+  },
+  {
+   "title": "Restored: Imported base.gmap into the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 74.0,
+   "of": 17,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/base 2026-12-11 103112.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/base 2026-12-11 103112.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/base 2026-12-11 103112.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+   }
+  },
+  {
+   "title": "Reapplied: Imported base.gmap into the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 75.0,
+   "of": 17,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/base 2026-12-11 103112.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/base 2026-12-11 103112.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "cbafb20a6e8727d8543276d874f2fc47eea4643c"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/base 2026-12-11 103112.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+   }
+  },
+  {
+   "title": "Imported phantom.gmap into the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 80.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Phantom stick/phantom 2026-12-11 103120.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "",
+      "name": "Phantom stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "d4c69a48d983caa293839fedca2283b44edf0af4"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "63809afae2634d936c00b253df96d88c85f40943"
+   }
+  },
+  {
+   "title": "Autosave: Autosave: before Copy from Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 90.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Right stick/Autosave 2026-12-11 103130.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "63809afae2634d936c00b253df96d88c85f40943"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "aa2d8a07d03c63cc40ad741749019a51e76069e1"
+   }
+  },
+  {
+   "title": "Autosave: Autosave: before Copy from Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 95.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Twin stick/Autosave 2026-12-11 103135.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "name": "Twin stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "f9a911cbbe9a2d53bb5f1719a7b3517dfc12eda4"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "a168ecb49a5f12f6b79dcb02f3cc49b5cb20e9cd"
+   }
+  },
+  {
+   "title": "Kept autosave Autosave: before Copy from Left stick as your own",
+   "area": "modules",
+   "kind": "library",
+   "at": 100.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+   },
+   "after": {
+    "files": [],
+    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+   }
+  },
+  {
+   "title": "Restored: Kept autosave Autosave: before Copy from Left stick as your own",
+   "area": "modules",
+   "kind": "library",
+   "at": 102.0,
+   "of": 23,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+   },
+   "after": {
+    "files": [],
+    "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+   }
+  },
+  {
+   "title": "Reapplied: Kept autosave Autosave: before Copy from Left stick as your own",
+   "area": "modules",
+   "kind": "library",
+   "at": 103.0,
+   "of": 23,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "111513fdbd477a9bb3fce89518064bb7697808e2"
+   },
+   "after": {
+    "files": [],
+    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+   }
+  },
+  {
+   "title": "Tidied the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 105.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Twin stick/Autosave 2026-12-11 103135.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "name": "Twin stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+   }
+  },
+  {
+   "title": "Restored: Tidied the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 107.0,
+   "of": 26,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Twin stick/Autosave 2026-12-11 103135.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "name": "Twin stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+   }
+  },
+  {
+   "title": "Reapplied: Tidied the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 108.0,
+   "of": 26,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Twin stick/Autosave 2026-12-11 103135.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "aaaaaaaa-0000-0000-0000-000000000001",
+      "name": "Twin stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "ea2699071c3462edec6141259693a619d191f9bf"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Twin stick/Autosave 2026-12-11 103135.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+   }
+  },
+  {
+   "title": "Deleted saved setup Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 110.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103020.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+   }
+  },
+  {
+   "title": "Restored: Deleted saved setup Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 112.0,
+   "of": 29,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103020.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+   }
+  },
+  {
+   "title": "Reapplied: Deleted saved setup Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 113.0,
+   "of": 29,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103020.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "5c51315c7732a4a0e41fbfdf132b7f1128c7c964"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103020.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+   }
+  },
+  {
+   "title": "Deleted the saved setups of Right stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 115.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Right stick/Autosave 2026-12-11 103130.gmap",
+     "Right stick/Right stick 2026-12-11 103040.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     },
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": false,
+      "keptFile": ""
+     },
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+   }
+  },
+  {
+   "title": "Restored: Deleted the saved setups of Right stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 117.0,
+   "of": 32,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Right stick/Autosave 2026-12-11 103130.gmap",
+     "Right stick/Right stick 2026-12-11 103040.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": false,
+      "keptFile": ""
+     },
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     },
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+   }
+  },
+  {
+   "title": "Reapplied: Deleted the saved setups of Right stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 118.0,
+   "of": 32,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Right stick/Autosave 2026-12-11 103130.gmap",
+     "Right stick/Right stick 2026-12-11 103040.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "12345678-1234-1234-1234-1234567890ab",
+      "name": "Right stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     },
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "86b8226f7316e3c23e6f7986a35522c1fefc799f"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Right stick/Autosave 2026-12-11 103130.gmap",
+      "exists": false,
+      "keptFile": ""
+     },
+     {
+      "file": "Right stick/Right stick 2026-12-11 103040.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+   }
+  },
+  {
+   "title": "Deleted saved setup Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 120.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103030.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+   }
+  },
+  {
+   "title": "Restored: Deleted saved setup Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 122.0,
+   "of": 35,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103030.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+   }
+  },
+  {
+   "title": "Reapplied: Deleted saved setup Left base",
+   "area": "modules",
+   "kind": "library",
+   "at": 123.0,
+   "of": 35,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Left stick/Left stick 2026-12-11 103030.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "9c28416047dca046e9d5db7cff67f016bb8def8a"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Left stick/Left stick 2026-12-11 103030.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+   }
+  },
+  {
+   "title": "Removed Phantom stick from the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 125.0,
+   "of": null,
+   "restore": null,
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Phantom stick/phantom 2026-12-11 103120.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "",
+      "name": "Phantom stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  },
+  {
+   "title": "Restored: Removed Phantom stick from the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 127.0,
+   "of": 38,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Phantom stick/phantom 2026-12-11 103120.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "",
+      "name": "Phantom stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+   }
+  },
+  {
+   "title": "Reapplied: Removed Phantom stick from the Device Library",
+   "area": "modules",
+   "kind": "library",
+   "at": 128.0,
+   "of": 38,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [
+     "Phantom stick/phantom 2026-12-11 103120.gmap"
+    ],
+    "devices": [
+     {
+      "guid": "",
+      "name": "Phantom stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": true,
+      "keptFile": "<kept>.gmap"
+     }
+    ],
+    "text": "3ad2d27cdc8349e913d0e214f4a6060be8d1badc"
+   },
+   "after": {
+    "files": [
+     {
+      "file": "Phantom stick/phantom 2026-12-11 103120.gmap",
+      "exists": false,
+      "keptFile": ""
+     }
+    ],
+    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  },
+  {
+   "title": "Restored: Edited the description of Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 140.0,
+   "of": 11,
+   "restore": "before",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   },
+   "after": {
+    "files": [],
+    "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+   }
+  },
+  {
+   "title": "Reapplied: Edited the description of Left stick",
+   "area": "modules",
+   "kind": "library",
+   "at": 141.0,
+   "of": 11,
+   "restore": "after",
+   "subject": {
+    "library": "<library>",
+    "files": [],
+    "devices": [
+     {
+      "guid": "97b77b40-07d8-11f0-8028-444553540000",
+      "name": "Left stick"
+     }
+    ]
+   },
+   "before": {
+    "files": [],
+    "text": "d85676dd5e5b253b80bb631e9b1ea86f8b013f9a"
+   },
+   "after": {
+    "files": [],
+    "text": "cfa86ed6cabe380ead56279569bd29720790cf60"
+   }
+  }
+ ]
+}

@@ -44,6 +44,7 @@ use crate::profile_qml::action_tree::BindingTree;
 use crate::profile_qml::bindings::BindingAt;
 use crate::profile_qml::{with_open, ProfilePort};
 
+pub mod condition;
 pub mod fields;
 
 #[cfg(test)]
@@ -155,6 +156,11 @@ impl CallCx<'_> {
 /// for a name it doesn't have (the shared call then runs).
 pub trait TagCalls: Send + Sync {
     fn call(&self, cx: &CallCx<'_>, name: &str, args: &[Value]) -> Option<Result<Value, PyError>>;
+
+    /// The editor `handle` of this tag is gone (Python kept per-editor state in the
+    /// record's `extra`, which went with the record): a tag that keeps state per editor
+    /// lets it go here.
+    fn closed(&self, _handle: Handle) {}
 }
 
 /// The editors' backend over the open profile.
@@ -425,7 +431,10 @@ impl RustEditorBackend {
 
     /// The editor is gone (Python `_released`).
     pub fn close_editor(&self, handle: Handle) {
-        lock(&self.records).remove(&handle);
+        let gone = lock(&self.records).remove(&handle);
+        if let Some(calls) = gone.and_then(|r| self.tag_calls(&r.tag)) {
+            calls.closed(handle);
+        }
     }
 
     pub fn record(&self, handle: Handle) -> Option<Record> {

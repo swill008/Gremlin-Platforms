@@ -26,6 +26,11 @@ tmp = pathlib.Path(tempfile.mkdtemp(prefix="startup-gen-"))
 os.environ["USERPROFILE"] = str(tmp / "home")
 os.environ["HOME"] = str(tmp / "home")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import startup_entry as se  # noqa: E402
 
 

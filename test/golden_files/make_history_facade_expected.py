@@ -473,6 +473,11 @@ def main() -> None:
     if "Temp" not in home and "tmp" not in home.lower():
         raise SystemExit(f"Run with a temporary USERPROFILE (now {home}, home {real}).")
     sys.path.insert(0, str(ROOT))
+
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
     if "--old" in sys.argv:
         history = load_old()
     else:

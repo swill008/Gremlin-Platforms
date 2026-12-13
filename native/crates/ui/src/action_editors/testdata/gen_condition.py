@@ -27,6 +27,11 @@ sys.path.insert(0, str(ROOT))
 
 from PySide6 import QtCore  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 import action_plugins.condition as cond_mod  # noqa: E402
 import action_plugins.condition.condition as ca  # noqa: E402
 import action_plugins.map_to_logical_device as ld_mod  # noqa: E402

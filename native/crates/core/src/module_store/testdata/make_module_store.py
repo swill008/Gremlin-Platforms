@@ -34,6 +34,11 @@ os.environ["USERPROFILE"] = str(TMP / "home")
 os.environ["HOME"] = str(TMP / "home")
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import clock, history  # noqa: E402
 from gremlin.modules import module_file, registry, store  # noqa: E402
 

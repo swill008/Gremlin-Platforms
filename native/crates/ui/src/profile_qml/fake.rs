@@ -8,7 +8,6 @@ use std::sync::Mutex;
 use gremlin_core::notices::Notice;
 use gremlin_core::profile_model::{LoadContext, ProfileModel};
 
-use super::bindings::{BindingAt, Feedback};
 use super::ProfilePort;
 
 /// What the fake answers and records.
@@ -142,9 +141,5 @@ impl ProfilePort for FakePort {
 
     fn follow_editor(&self, old: &str, new: &str) {
         self.note(format!("follow:{old}>{new}"));
-    }
-
-    fn binding_feedback(&self, _at: &BindingAt) -> Vec<Feedback> {
-        Vec::new()
     }
 }

@@ -211,5 +211,10 @@ def render(doc: dict[str, object]) -> str:
 
 if __name__ == "__main__":
     sys.path.insert(0, str(ROOT))
+
+    import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+    # No keyboard or mouse hook on this PC, whatever the modules start on import.
+    _hooks.enabled = False
     OUT.write_text(render(build()), encoding="utf-8", newline="\n")
     print(f"wrote {OUT}")

@@ -31,6 +31,11 @@ app = QtCore.QCoreApplication.instance() or QtCore.QCoreApplication([])
 
 import frozen_input_listener as frozen  # noqa: E402
 
+import gremlin.windows_event_hook as _hooks  # noqa: E402
+
+# No keyboard or mouse hook on this PC, whatever the modules start on import.
+_hooks.enabled = False
+
 from gremlin import keyboard  # noqa: E402
 from gremlin.types import Event, InputType, MouseButton  # noqa: E402
 
