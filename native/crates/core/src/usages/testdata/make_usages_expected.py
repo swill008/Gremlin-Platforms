@@ -130,6 +130,7 @@ PROFILES = [
     ("native/crates/core/src/health/testdata/macro_osc.xml", ["everything_there"]),
     ("native/crates/core/tests/testdata/profile_script_variable.xml", ["partly"]),
     ("native/crates/core/src/usages/testdata/usages_extra.xml", list(SCENARIOS)),
+    ("native/crates/core/src/usages/testdata/usages_xbox_default.xml", ["partly"]),
     ("test/unit/xml/profile_realistic.xml", ["partly"]),
     ("test/unit/xml/profile_simple.xml", ["partly"]),
     ("test/unit/xml/profile_hierarchy.xml", ["partly"]),
