@@ -1944,3 +1944,8 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 
 - `ProgramWires` (`library_wiring.rs`) now overrides `WireEnv::key_layout` (the program's one layout, `ProgramOwners::key_layout`) and `osc_target_name` (OSC's file owner `read_targets`; `LibraryParts` / `ProgramOutside::new` take the runtime's `osc_files`, given in `program_screens::install_history_library`). Before, both returned none: macros with key steps and keyboard Conditions failed to write and were dropped from Device Pack exports and saved setups, and Send OSC target names stayed stale. Spec: 08 and 10 (export / saved setup content).
 - Section 11 (tests): `rs:app::library_wiring::tests::the_program_wires_write_keyboard_conditions_and_send_osc_names` (fails on the old code: no layout, so the keyboard Condition is not written and Send OSC keeps "stale name").
+
+### F-SHAPE (2026-12-13): Insert › Shape froze the Device Mapping Editor (walk C FAIL F1)
+
+- QML only (`qml/DialogDeviceMappingEditor.qml` `buildCommandMenus` / `_cmdWhyComp`): the greyed-row watcher was created in the menu's list, the Menu made it a row, and its `anchors.fill: parent` inside the list's layout kept the submenu's ListView polishing for ever. It is now a child of the popup's item, anchored to the list. Both programs load this QML file (logged for the Python repo as PY-DME-WATCHER-ROW).
+- Section 11 (tests): `rs:gremlin_app::window_audit::the_editor_insert_submenus_open_and_the_program_keeps_answering` (fails on the old code: the detailed read after Insert › Shape times out).

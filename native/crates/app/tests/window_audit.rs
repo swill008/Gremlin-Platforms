@@ -988,6 +988,104 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
     );
 }
 
+/// F-SHAPE (behaviour walk C, FAIL 1 of page 07): in the Device Mapping Editor, after File >
+/// Edit Mapping on the Test Stick, opening Insert > Shape (or Line) froze the program: the
+/// greyed-row watcher (`dmeCmdWhy`, 07 S121) was made inside the submenu's list, the Menu took
+/// it as a row, and a row filling the list it is laid out in kept the list's layout from
+/// settling (one thread at 100%, every control call timed out). Each submenu is opened and the
+/// window read with details; a frozen program fails the read within `CALL_TIMEOUT_S` (the
+/// child is killed when the test ends), and the watcher must not be laid out as a menu row.
+#[test]
+fn the_editor_insert_submenus_open_and_the_program_keeps_answering() {
+    const EDITOR: &str = "Device Mapping Editor";
+    let mut a = match start() {
+        Ok(a) => a,
+        Err(Skip(why)) => {
+            assert!(
+                !require(),
+                "{REQUIRE_ENV} is set but the Insert menu check cannot run: {why}"
+            );
+            eprintln!("SKIPPED: the Insert menu check cannot run here: {why}");
+            return;
+        }
+    };
+    if let Err(e) = a.call("test.clipboard", &json!({})) {
+        panic!(
+            "the program did not confirm the off-screen platform (test.clipboard: {} ({})); \
+             no window is touched",
+            e.text(),
+            e.code()
+        );
+    }
+    a.call("window.open", &json!({"id": "tools.deviceMappingEditor"}))
+        .unwrap_or_else(|e| panic!("window.open failed: {} ({})", e.text(), e.code()));
+    let mut waited = Duration::ZERO;
+    while !a.visible().iter().any(|t| t.starts_with(EDITOR)) {
+        assert!(waited < WINDOW_WAIT, "the {EDITOR} did not open");
+        a.pause(TICK);
+        waited += TICK;
+    }
+    let press = |a: &mut Audit, button: &str| {
+        if let Err(e) = a.call("window.press", &json!({"window": EDITOR, "button": button})) {
+            panic!(
+                "pressing '{button}' failed: {} ({}); program output:\n{}",
+                e.text(),
+                e.code(),
+                a.guard.output(2000)
+            );
+        }
+        a.pause(PAGE_SETTLE);
+    };
+    for step in ["File", "Device", "Test Stick", "File", "Edit Mapping"] {
+        press(&mut a, step);
+    }
+    for sub in ["Shape", "Line"] {
+        press(&mut a, "Insert");
+        press(&mut a, sub);
+        // Twice: the freeze began at the first layout after the submenu showed.
+        for _ in 0..2 {
+            let read = a
+                .call("window.read", &json!({"window": EDITOR, "details": true}))
+                .unwrap_or_else(|e| {
+                    panic!(
+                        "after Insert > {sub} the program stopped answering: window.read {} ({})",
+                        e.text(),
+                        e.code()
+                    )
+                });
+            let rows = read["items"].as_array().cloned().unwrap_or_default();
+            let watchers: Vec<&Value> = rows.iter().filter(|r| r["name"] == "dmeCmdWhy").collect();
+            assert!(
+                watchers.len() >= 2,
+                "Insert and its {sub} submenu should each show a greyed-row watcher: {watchers:?}"
+            );
+            // A watcher laid out as a row is a row high or squashed to nothing; it covers its
+            // menu's rows instead (more than one row high).
+            for w in &watchers {
+                let h = num(&w["height"]).unwrap_or(0.0);
+                assert!(
+                    h > 30.0,
+                    "a greyed-row watcher is laid out as a menu row (height {h}): {w}"
+                );
+            }
+            for text in check_window_read(&read) {
+                a.problem(sub, text);
+            }
+            a.pause(PAGE_SETTLE);
+        }
+        let _ = a.call("window.key", &json!({"window": EDITOR, "keys": "Escape"}));
+        let _ = a.call("window.key", &json!({"window": EDITOR, "keys": "Escape"}));
+        a.pause(PAGE_SETTLE);
+    }
+    let _ = a.call("command.run", &json!({"id": "file.exit"}));
+    assert!(
+        a.problems.is_empty(),
+        "the Insert menu check found {} problem(s):\n{}",
+        a.problems.len(),
+        a.problems.join("\n")
+    );
+}
+
 // ---- The guard's own checks (no program needed) ----------------------------------------------
 
 #[test]

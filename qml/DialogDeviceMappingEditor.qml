@@ -2374,12 +2374,15 @@ ApplicationWindow {
         var subs = {}
         var rows = []
         // Each menu that holds command rows gets one hover watcher, which
-        // shows a greyed row's reason (07 S121).
+        // shows a greyed row's reason (07 S121). It sits beside the menu's
+        // list, not in it: a Menu takes every item put in its list as a row,
+        // and a row that fills the list it is laid out in never settles (the
+        // window froze on opening Insert > Shape, F-SHAPE).
         var watched = []
         function watch(m) {
             if (watched.indexOf(m) < 0) {
                 watched.push(m)
-                _cmdWhyComp.createObject(m.contentItem, { list: m.contentItem })
+                _cmdWhyComp.createObject(m.contentItem.parent, { list: m.contentItem })
             }
         }
         var entries = RigCommands.list(_ed()) || []
@@ -2458,14 +2461,14 @@ ApplicationWindow {
             Component.onCompleted: _editorWin.addStar(this, cmdId)
         }
     }
-    // A disabled row gets no hover of its own, so the menu's list watches
+    // A disabled row gets no hover of its own, so an item over the menu's list watches
     // the pointer and shows the reason of the greyed row under it.
     Component {
         id: _cmdWhyComp
         Item {
             objectName: "dmeCmdWhy"
             property var list: null
-            anchors.fill: parent
+            anchors.fill: list
             z: 100
             HoverHandler { id: _whyHover }
             // The reason of the greyed row at (x, y) in this item, or "".
