@@ -238,6 +238,7 @@ impl LiveFeed {
                 return;
             }
             self.active.store(false, Ordering::SeqCst);
+            // LOCK-OK: audit item 15: order control -> Config only; Config never calls apply_level under its lock
             let saved = (self.saved_level)();
             self.apply_locked(&saved);
         }

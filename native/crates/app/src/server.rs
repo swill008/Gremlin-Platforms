@@ -133,6 +133,8 @@ struct SwitchState {
     started: bool,
     watching: Option<SubscriptionId>,
     server: Option<Box<dyn OpenPipe>>,
+    /// An `apply` is opening the pipe outside the lock.
+    opening: bool,
 }
 
 /// `control_api.start` / `apply` / `stop`: the pipe follows the switch.
@@ -216,30 +218,56 @@ impl ControlSwitch {
     }
 
     /// `apply`: opens or closes the pipe to match the switch.
+    ///
+    /// The open (pipe, endpoint.json) runs outside the state lock: `opening` marks it under the
+    /// lock so a second `apply` does not open twice, and the result is recorded under the lock
+    /// again, after the switch is read once more (a `stop` or an off-switch in between wins).
     pub fn apply(&self) {
         let allowed = self.allowed();
-        let mut state = lock(&self.state);
-        let want = state.started && allowed;
-        if want && state.server.is_none() {
-            match (self.open)() {
-                Ok(server) => {
-                    state.server = Some(server);
-                    log::warn!(target: "system", "API: control from other programs is on (pipe open)");
+        let open_now = {
+            let mut state = lock(&self.state);
+            let want = state.started && allowed;
+            if want && state.server.is_none() {
+                if state.opening {
+                    return;
                 }
-                Err(error) => {
-                    let what = if error.starts_with(ENDPOINT_FAILED) {
-                        "API: endpoint.json could not be written"
-                    } else {
-                        "API: the pipe could not open"
-                    };
-                    log::error!(target: "system", "{what}\n{error}");
+                state.opening = true;
+                true
+            } else {
+                if !want && state.server.is_some() {
+                    Self::close_server(&mut state, &self.endpoint);
+                } else if !want {
+                    // One left by a program that ended badly.
+                    remove_file(&self.endpoint);
+                }
+                false
+            }
+        };
+        if !open_now {
+            return;
+        }
+        let opened = (self.open)();
+        let allowed = self.allowed();
+        let mut state = lock(&self.state);
+        state.opening = false;
+        match opened {
+            Ok(server) => {
+                state.server = Some(server);
+                if state.started && allowed {
+                    log::warn!(target: "system", "API: control from other programs is on (pipe open)");
+                } else {
+                    // Switched off or stopped while it opened.
+                    Self::close_server(&mut state, &self.endpoint);
                 }
             }
-        } else if !want && state.server.is_some() {
-            Self::close_server(&mut state, &self.endpoint);
-        } else if !want {
-            // One left by a program that ended badly.
-            remove_file(&self.endpoint);
+            Err(error) => {
+                let what = if error.starts_with(ENDPOINT_FAILED) {
+                    "API: endpoint.json could not be written"
+                } else {
+                    "API: the pipe could not open"
+                };
+                log::error!(target: "system", "{what}\n{error}");
+            }
         }
     }
 
