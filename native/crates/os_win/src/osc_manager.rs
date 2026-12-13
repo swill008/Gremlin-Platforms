@@ -162,6 +162,9 @@ enum Note {
     ListenChanged,
     PortChanged(ListenInfo),
     ShowError(String, String),
+    /// A listener opened: its messages need the pump (Python's `OscListener(host, port,
+    /// self._from_thread)` hands every packet on from the moment it binds).
+    Bound,
 }
 
 #[derive(Default)]
@@ -266,6 +269,12 @@ impl OscManager {
                     self.inner.shared.signals().emit_listen_changed();
                 }
                 Note::ShowError(title, detail) => self.inner.host.show_error(&title, &detail),
+                Note::Bound => {
+                    if let Err(error) = self.start_pump() {
+                        log::error!(target: "system",
+                            "OSC: the receive pump could not start; messages are not read ({error})");
+                    }
+                }
             }
         }
     }
@@ -599,6 +608,7 @@ impl OscManager {
                 });
                 s.bind_failure = None;
                 self.port_changed(s);
+                s.notes.push(Note::Bound);
                 if self.on(OscArea::Receive) {
                     self.osc(
                         OscArea::Receive,
@@ -771,21 +781,28 @@ impl OscManager {
         }
     }
 
-    /// The pump: a thread that calls [`poll`](Self::poll) until [`shutdown`](Self::shutdown).
+    /// The pump: a thread that calls [`poll`](Self::poll) until [`shutdown`](Self::shutdown)
+    /// or the last clone of the manager is gone. Started by the first port that opens, so
+    /// every bound listener's messages are read; calling it again does nothing.
     pub fn start_pump(&self) -> std::io::Result<()> {
         let mut pump = lock(&self.inner.pump);
         if pump.is_some() {
             return Ok(());
         }
-        let me = self.clone();
+        // Weak: the pump doesn't keep the manager (and its port) alive.
+        let me = Arc::downgrade(&self.inner);
         let stop = Arc::clone(&self.inner.stop);
         stop.clear();
         let handle = threads::start(
             "OSC manager",
             move || {
-                while !me.inner.stop.is_set() {
-                    if me.poll() == 0 {
-                        me.inner.stop.wait_timeout(PUMP_POLL);
+                while !stop.is_set() {
+                    let Some(inner) = me.upgrade() else {
+                        return;
+                    };
+                    let polled = OscManager { inner }.poll();
+                    if polled == 0 {
+                        stop.wait_timeout(PUMP_POLL);
                     }
                 }
             },
@@ -1331,13 +1348,10 @@ mod tests {
         done()
     }
 
-    /// Polls until one message was dispatched.
-    fn wait_polled(m: &OscManager) -> bool {
-        let mut got = 0;
-        wait_until(|| {
-            got += m.poll();
-            got > 0
-        })
+    /// Waits until the pump (started by the open port) has handled `count` messages in all:
+    /// the Monitor's traffic note is the last step of each.
+    fn wait_handled(m: &OscManager, count: usize) -> bool {
+        wait_until(|| m.shared().traffic().recent().len() >= count)
     }
 
     fn row(uid: &str, name: &str) -> OscRow {
@@ -1498,9 +1512,7 @@ mod tests {
         let (m, tr) = manager("norun", &fake);
         m.hold_open("monitor");
         send(m.bound_addr().expect("open"), "/a", vec![Value::Int(1)]);
-        assert!(wait_until(
-            || m.poll() > 0 || !details(&tr, "Inputs").is_empty()
-        ));
+        assert!(wait_handled(&m, 1));
         assert!(lock(&fake.applied).is_empty());
         assert!(details(&tr, "Inputs").contains(&"OSC Button 1: not running (no event)".to_owned()));
         m.release_open("monitor");
@@ -1513,12 +1525,39 @@ mod tests {
         m.hold_open("monitor");
         let addr = m.bound_addr().expect("open");
         send(addr, "/zzz", vec![]);
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 1));
         let inputs = details(&tr, "Inputs");
         assert!(inputs.contains(&"/zzz: no input answers".to_owned()));
         let receive = details(&tr, "Receive");
         assert!(receive.iter().any(|d| d.ends_with(" /zzz (no values)")));
         m.release_open("monitor");
+    }
+
+    #[test]
+    fn a_monitor_hold_alone_reads_messages_into_the_monitor_and_the_trace() {
+        // OSC-RX (finding 9): the program never called `start_pump` or `poll`, so a received
+        // message waited in the listener's queue: no Monitor row, no "in" line. Python's
+        // listener hands every packet on from the moment it binds (`_from_thread`); here the
+        // port that opens starts the pump. Nobody polls in this test.
+        let fake = fake_with_port0();
+        lock(&fake.rows).push(("/gear_toggle".to_owned(), row("u1", "OSC Button 1")));
+        let (m, tr) = manager("holdonly", &fake);
+        assert!(m.hold_open("monitor"));
+        send(
+            m.bound_addr().expect("open"),
+            "/gear_toggle",
+            vec![Value::Float(1.0)],
+        );
+        assert!(wait_handled(&m, 1), "the Monitor got the message");
+        let entry = m.shared().traffic().recent()[0].clone();
+        assert_eq!(entry.address, "/gear_toggle");
+        assert_eq!(entry.matched, vec!["OSC Button 1".to_owned()]);
+        assert_eq!(lock(&fake.incoming).len(), 1, "incoming heard it once");
+        assert!(details(&tr, "Receive")
+            .iter()
+            .any(|d| d.starts_with("in 127.0.0.1:") && d.contains(" /gear_toggle ,f ")));
+        m.release_open("monitor");
+        assert!(m.shutdown(WAIT));
     }
 
     #[test]
@@ -1572,7 +1611,7 @@ mod tests {
             "/learn",
             vec![Value::Float(0.5)],
         );
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 1));
         assert_eq!(lock(&fake.learned).clone(), vec!["/learn".to_owned()]);
         assert_eq!(
             lock(&learned).clone(),
@@ -1597,9 +1636,9 @@ mod tests {
         assert!(m.listen_bulk(None));
         let addr = m.bound_addr().expect("open");
         send(addr, "/one", vec![]);
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 1));
         send(addr, "/two", vec![]);
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 2));
         assert_eq!(lock(&fake.learned).len(), 2);
         assert!(m.is_listening());
         m.cancel_listen(None);
@@ -1618,9 +1657,9 @@ mod tests {
         assert!(m.listen_bulk(None));
         let addr = m.bound_addr().expect("open");
         send(addr, "/one", vec![Value::Float(0.5)]);
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 1));
         send(addr, "/two", vec![]);
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 2));
         let got = lock(&fake.incoming).clone();
         assert_eq!(got.len(), 2, "once per packet");
         assert_eq!(
@@ -1696,7 +1735,7 @@ mod tests {
         let (m, tr) = manager("pad", &fake);
         m.start();
         send(m.bound_addr().expect("open"), "/a", vec![]);
-        assert!(wait_polled(&m));
+        assert!(wait_handled(&m, 1));
         assert_eq!(lock(&fake.applied)[0].1, vec![Value::Double(1.0)]);
         assert!(
             details(&tr, "Inputs").contains(&"/a: no values; Pad arguments adds 1.0".to_owned())
