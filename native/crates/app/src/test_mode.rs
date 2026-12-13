@@ -367,6 +367,12 @@ impl HotPlugSink for EngineHotPlug {
     }
 }
 
+// TEMP (TMP-761): removed at MAIN-RUN (the main window's `MainRun` calls the Run entry points)
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "the main window's Run (MAIN-RUN) calls it")
+)]
+mod main_run; // ENGINE-RUN (J3): the engine's side of the main window's Run
 mod screens;
 mod sensitivity_feed; // PACK-SENS (J3): the input cache's axis for the Sensitivity window
 #[cfg(test)]
@@ -530,6 +536,12 @@ pub struct Engine {
     /// The engine's own list and the profile it follows; dropped when the program's list
     /// takes over.
     own_scripts: Mutex<Option<crate::own_scripts::OwnScripts>>,
+    /// Who hears the Run's start, stop and mode changes (the main window), once set
+    /// (`main_run`); none in the headless test mode.
+    run_events: Mutex<Option<Arc<dyn main_run::RunEvents>>>,
+    /// The program's Health count (`health.broken_count`), once the program hands it over;
+    /// unset: `state` counts the engine's own copy.
+    health_count: OnceLock<main_run::HealthCount>,
     me: Weak<Engine>,
 }
 
@@ -786,6 +798,8 @@ impl Engine {
             script_targets: OnceLock::new(),
             script_errors: Mutex::new(Arc::clone(&own_errors)),
             own_scripts: Mutex::new(Some(own_scripts)),
+            run_events: Mutex::new(None),
+            health_count: OnceLock::new(),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -1156,9 +1170,11 @@ impl Engine {
         state.mode = wiring.current_mode().to_owned();
         state.paused = !wiring.is_active();
         drop(state);
-        // Feedback resends at each mode change of a Run (`_on_mode_changed`).
-        for _ in &mode_changes {
+        // Feedback resends at each mode change of a Run (`_on_mode_changed`); the window
+        // hears each one (`ModeManager.mode_changed`, queued to `Backend._on_mode_changed`).
+        for name in mode_changes {
             self.feedback.mode_changed();
+            self.tell(move |events| events.on_mode_changed(&name));
         }
         wiring.take_profile_loads()
     }
@@ -1222,11 +1238,15 @@ impl Engine {
         let Some(path) = loads.into_iter().next() else {
             return;
         };
+        // QUESTION 10 (open): whether Load Profile goes through the main window
+        // (`Backend.run_profile`, 04 row 104). If it does, this is where the engine posts
+        // `RunEvents::run_profile(path)` (`main_run::Engine::tell`) instead of the two steps
+        // below; until the user answers, the engine opens the file and runs it itself.
         if let Err(error) = self.open_here(&path) {
             log::warn!(target: "system", "Load Profile: {error}");
             return;
         }
-        if let Err(error) = self.start_here() {
+        if let Err(error) = self.start_here(None) {
             log::warn!(target: "system", "Load Profile: {error}");
         }
     }
@@ -1264,9 +1284,16 @@ impl Engine {
         }
         drop(slot);
         lock(&self.state).running = false;
+        if running {
+            // The last mode, kept in memory during play, is saved now (`CodeRunner.stop`:
+            // `mode_manager.flush_last_modes`, on the input thread).
+            self.flush_last_modes();
+        }
     }
 
-    fn start_here(&self) -> Result<(), String> {
+    /// Runs the open profile in `mode` (the toolbar mode, `RunControl.start`), or, without
+    /// one, its start-up mode (the headless test mode's `run.start` and Load Profile).
+    fn start_here(&self, mode: Option<&str>) -> Result<(), String> {
         let (mut profile, mode) = {
             let state = lock(&self.state);
             if state.running {
@@ -1276,7 +1303,7 @@ impl Engine {
                 .profile
                 .clone()
                 .ok_or_else(|| "no profile is open".to_owned())?;
-            let mode = startup_mode(&profile);
+            let mode = mode.map_or_else(|| startup_mode(&profile), str::to_owned);
             (profile, mode)
         };
         // This Run's actions report their state afresh (`action_state.clear`, 09 S157).
@@ -1416,8 +1443,9 @@ impl Engine {
         outcome.ok_or_else(|| CallError::failed("The program is closing."))
     }
 
-    fn run_start(&self) -> Result<Value, CallError> {
-        let started = self.on_input(Engine::start_here, RUN_WAIT)?;
+    /// The headless test mode's `run.start`: the engine's own copy in its start-up mode.
+    fn ctl_run_start(&self) -> Result<Value, CallError> {
+        let started = self.on_input(|e| e.start_here(None), RUN_WAIT)?;
         started.map_err(|reason| {
             let mut text = format!("Could not run the profile: {reason}");
             if !text.ends_with('.') {
@@ -1428,7 +1456,8 @@ impl Engine {
         Ok(json!({"run": "running"}))
     }
 
-    fn run_stop(&self) -> Result<Value, CallError> {
+    /// The headless test mode's `run.stop`.
+    fn ctl_run_stop(&self) -> Result<Value, CallError> {
         self.on_input(Engine::stop_here, RUN_WAIT)?;
         Ok(json!({"run": "stopped"}))
     }
@@ -1469,9 +1498,12 @@ impl Engine {
     pub(crate) fn state(&self) -> Value {
         // Health reads the open profile; taken before `state` so the facts (which read
         // the output module, not the state) never wait on it.
-        let health = lock(&self.state).profile.as_ref().map_or(0, |profile| {
-            health::broken_count_of(profile, &self.health_facts())
-        });
+        let health = match self.health_count.get() {
+            Some(count) => count(),
+            None => lock(&self.state).profile.as_ref().map_or(0, |profile| {
+                health::broken_count_of(profile, &self.health_facts())
+            }),
+        };
         let state = lock(&self.state);
         let name = Path::new(&state.path)
             .file_stem()
@@ -1969,6 +2001,9 @@ impl Engine {
                     gremlin_core::input_thread::NAME,
                     limit.as_secs_f64()
                 );
+                // The last mode is still saved at quit (Python's hourly write is held and
+                // written at quit, `deferred_write.schedule(..., hold=True)`).
+                self.flush_last_modes();
             }
             Err(_) => self.stop_here(),
         }
@@ -2473,10 +2508,10 @@ pub fn register_calls(api: &ControlApi, engine: &Arc<Engine>) {
     add(
         "run.start",
         CallSpec::new("Runs the open profile."),
-        |e, _| e.run_start(),
+        |e, _| e.ctl_run_start(),
     );
     add("run.stop", CallSpec::new("Stops the Run."), |e, _| {
-        e.run_stop()
+        e.ctl_run_stop()
     });
     add(
         "profile.load",
@@ -2914,7 +2949,7 @@ mod tests {
     fn send_input_is_not_settled_while_a_macro_is_playing() {
         let (engine, dir) = behaviour_engine("settled", KEY_LOOPBACK);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let args = |value: bool| {
@@ -3011,7 +3046,7 @@ mod tests {
         let stick = stick_guid();
         for run in 1..=2 {
             engine
-                .on_input(Engine::start_here, RUN_WAIT)
+                .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
                 .unwrap()
                 .unwrap();
             for pressed in [1, 0, 1] {
@@ -3037,7 +3072,7 @@ mod tests {
     fn keys_the_program_sends_come_back_as_keyboard_input() {
         let (engine, dir) = behaviour_engine("loopback", KEY_LOOPBACK);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let stick = stick_guid();
@@ -3079,7 +3114,7 @@ mod tests {
         );
         let (engine, dir) = behaviour_engine("unfinished", &profile);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
@@ -3110,7 +3145,7 @@ mod tests {
             is_own: true,
         };
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(engine.hook_queue.push(own));
@@ -3159,7 +3194,7 @@ mod tests {
     fn stop_waits_for_the_key_sender_after_releasing_held_keys() {
         let (engine, dir) = behaviour_engine("stopwait", KEY_LOOPBACK);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
@@ -3237,7 +3272,7 @@ mod tests {
         let (engine, dir) = behaviour_engine("host", &xml);
         let stick_id = stick_guid();
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         for button in 1..=3 {
@@ -3458,7 +3493,7 @@ mod tests {
         let path = dir.join("p.xml");
         fs::write(&path, PROFILE).unwrap();
         engine.open_here(path.to_str().unwrap()).unwrap();
-        engine.run_start().unwrap();
+        engine.ctl_run_start().unwrap();
         let send = |pressed: bool| {
             let args: Map<String, Value> = serde_json::from_value(json!({
                 "device": "Test Stick", "kind": "button", "id": 1, "value": pressed
@@ -3479,7 +3514,7 @@ mod tests {
             "{:?}",
             entries[0].1
         );
-        engine.run_stop().unwrap();
+        engine.ctl_run_stop().unwrap();
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }
@@ -3911,7 +3946,7 @@ mod tests {
             .unwrap();
             assert!(engine.modules.reload_configured());
             engine
-                .on_input(Engine::start_here, RUN_WAIT)
+                .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
                 .unwrap()
                 .unwrap();
             assert!(engine.deliver(stick_guid(), INPUT_BUTTON, 1, 1));
@@ -4023,7 +4058,7 @@ mod tests {
         // The first is fixed before the Run: retried (a run), then loaded (a second).
         fs::remove_file(counted.join("fail.flag")).unwrap();
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert_eq!(fs::read_to_string(counted.join("runs.txt")).unwrap(), "xx");
@@ -4035,7 +4070,7 @@ mod tests {
         engine.on_input(Engine::stop_here, RUN_WAIT).unwrap();
         fs::write(counted.join("fail.flag"), "").unwrap();
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert!(errors.load_error(FIRST).contains("RuntimeError"));
@@ -4192,7 +4227,7 @@ mod tests {
     fn an_osc_message_runs_the_binding_found_by_uid_and_a_condition_reads_its_state() {
         let (engine, dir) = osc_engine("binding", &osc_profile());
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let buttons = |engine: &Engine| engine.vjoy_out.read()["1"]["buttons"].clone();
@@ -4263,7 +4298,7 @@ mod tests {
         );
         let (engine, dir) = osc_engine("macro-osc", &xml);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let buttons = |engine: &Engine| engine.vjoy_out.read()["1"]["buttons"].clone();
@@ -4301,7 +4336,7 @@ mod tests {
             Some(true)
         );
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -4371,7 +4406,7 @@ mod tests {
             .unwrap();
         assert!((macro_delay(engine.sources.config()) - 0.3).abs() < 1e-9);
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let buttons = |engine: &Engine| engine.vjoy_out.read()["1"]["buttons"].clone();
@@ -4457,7 +4492,7 @@ mod tests {
             engine.input.call_wait(|| (), INPUT_WAIT).unwrap();
         };
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -4508,7 +4543,7 @@ mod tests {
         file["feedback"] = json!([{"id": "f2", "source": {"kind": "mode"}, "address": "/fb/mode"}]);
         fs::write(&path, file.to_string()).unwrap();
         engine
-            .on_input(Engine::start_here, RUN_WAIT)
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
             .unwrap()
             .unwrap();
         let addresses = |engine: &Engine| -> Vec<String> {

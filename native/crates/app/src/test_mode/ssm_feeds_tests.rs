@@ -94,7 +94,7 @@ fn own_vjoy_and_xbox_output_reaches_the_modes_facts() {
     assert_eq!(info.plugged_xbox_pads(), Vec::<u32>::new());
     assert_eq!(info.last_write_age_s(), None, "nothing written yet");
     engine
-        .on_input(Engine::start_here, RUN_WAIT)
+        .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
         .unwrap()
         .unwrap();
     // The stick's button 1 sends a key whose binding sets vJoy 1 button 2.
