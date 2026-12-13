@@ -372,6 +372,14 @@ impl FakeVJoy {
         lock(&self.devices).values_mut().for_each(FakeDevice::rest);
     }
 
+    /// Another program holds the device: marked busy and not this program's
+    /// (`vjoy.held_by_another_program`).
+    pub fn held_by_another_program(&self, vjoy_id: u32) -> bool {
+        lock(&self.devices)
+            .get(&vjoy_id)
+            .is_some_and(|device| device.busy && !device.owned)
+    }
+
     /// Marks the device as held by another program (or not): acquiring it fails as busy.
     pub fn set_busy(&self, vjoy_id: u32, busy: bool) {
         if let Some(device) = lock(&self.devices).get_mut(&vjoy_id) {
@@ -775,6 +783,21 @@ mod tests {
         assert!(!state.owned);
         assert!(state.buttons.is_empty());
         assert!(state.axes.values().all(|&v| v == 0.0));
+    }
+
+    /// G6: busy and not this program's is "held by another program"; the program's own
+    /// hold is not. Fails on old code: there was no such question to ask the driver.
+    #[test]
+    fn a_vjoy_is_held_by_another_program_only_while_busy_and_not_owned() {
+        let vjoy = FakeVJoy::new(&[1]);
+        assert!(!vjoy.held_by_another_program(1));
+        vjoy.set_busy(1, true);
+        assert!(vjoy.held_by_another_program(1));
+        assert!(!vjoy.held_by_another_program(2));
+        vjoy.set_busy(1, false);
+        vjoy.acquire(1).unwrap();
+        vjoy.set_busy(1, true);
+        assert!(!vjoy.held_by_another_program(1));
     }
 
     #[test]

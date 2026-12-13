@@ -8,6 +8,7 @@
 #include <QtCore/QMetaObject>
 #include <QtCore/QPointer>
 #include <QtCore/QThread>
+#include <QtGui/QGuiApplication>
 #include <QtQml/QQmlEngine>
 
 #include <algorithm>
@@ -92,4 +93,16 @@ bool gremlin_ui_modules_deliver(int32_t cls, const QString& kind, const QString&
                                   Q_ARG(double, n));
     }
     return true;
+}
+
+bool gremlin_ui_modules_typing()
+{
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) == nullptr) {
+        return false;
+    }
+    QObject* focus = QGuiApplication::focusObject();
+    if (focus == nullptr) {
+        return false;
+    }
+    return focus->inherits("QQuickTextInput") || focus->inherits("QQuickTextEdit");
 }
