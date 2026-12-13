@@ -21,7 +21,7 @@ use serde_json::Value;
 
 use crate::screen_saver_window::{
     self as w, py_strip, py_truthy, DeviceRow, DevicesResult, InputDevice, Lists, LocalTime,
-    RequestsResult, StatusRow, Typed, View, WaitTyped, WakeRow, WakeState, PROGRAMS, SYSTEM,
+    RequestsResult, StatusRow, Typed, View, WaitTyped, WakeState, SYSTEM,
 };
 
 /// What the window needs from the program (one call each).
@@ -675,10 +675,6 @@ impl ScreenSaverState {
         self.wake.views()
     }
 
-    pub fn wake_open(&self) -> bool {
-        self.wake.open
-    }
-
     pub fn reading_inputs(&self) -> bool {
         self.reading_inputs
     }
@@ -1103,20 +1099,6 @@ pub fn status_from_json(v: &Value) -> Option<Status> {
 /// `str(name)` of a QML argument, stripped where Python stripped it.
 pub fn stripped(text: &str) -> &str {
     py_strip(text)
-}
-
-/// `PROGRAMS` or `SYSTEM` as a `'static` name.
-pub fn which_of(name: &str) -> &'static str {
-    if name == SYSTEM {
-        SYSTEM
-    } else {
-        PROGRAMS
-    }
-}
-
-/// The saved Wake PC rows (for tests and the snapshot).
-pub fn saved_wake(be: &dyn ScreenSaverBackend) -> Vec<WakeRow> {
-    w::saved_wake_rows(&be.value(w::WAKE_PC))
 }
 
 /// The Python slot that saved the setting `name` (the name in a "<slot> raised" log line).

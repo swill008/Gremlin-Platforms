@@ -1255,11 +1255,6 @@ impl Tracer {
         self.enabled() && self.state().timing_on
     }
 
-    /// The device id of the OSC module (the control of an OSC input's lines).
-    pub fn set_osc_device(&self, device: DeviceKey) {
-        self.state().osc_device = device;
-    }
-
     /// The rows in the Trace tab's order (`hidhide`, `screen-saver-mode`, `window`,
     /// `timing`, `osc`, then `osc/<area>`), each with whether it is ticked.
     pub fn categories(&self) -> Vec<Category> {

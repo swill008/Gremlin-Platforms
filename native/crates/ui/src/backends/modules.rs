@@ -209,30 +209,6 @@ pub fn status_options() -> Vec<StatusOption> {
     ]
 }
 
-/// Registers the page's options (the app calls it at start-up; Python did it at the first
-/// read, `_ensure_display_options`). A refusal is logged as Python did.
-pub fn register_status_options(config: &gremlin_core::config::Config) {
-    for option in status_options() {
-        let properties: Map<String, Value> = option
-            .properties
-            .iter()
-            .map(|(k, v)| ((*k).to_owned(), json!(v)))
-            .collect();
-        if let Err(error) = config.register(
-            SECTION,
-            GROUP,
-            option.name,
-            option.data_type,
-            option.initial.clone(),
-            option.description,
-            properties,
-            option.expose,
-        ) {
-            log::warn!(target: "system", "status option {}: {error}", option.name);
-        }
-    }
-}
-
 // ---- Python's text of values ---------------------------------------------------------------
 
 /// `repr(exc)` of an `OSError` as the store raised it: `PermissionError(13, 'Access is

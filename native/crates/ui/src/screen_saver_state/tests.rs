@@ -11,7 +11,7 @@ use gremlin_core::screen_saver::Status;
 use serde_json::{json, Value};
 
 use super::*;
-use crate::screen_saver_window::{InputDevice, ProgramInfo};
+use crate::screen_saver_window::{InputDevice, ProgramInfo, PROGRAMS};
 
 #[derive(Default)]
 struct Fake {
