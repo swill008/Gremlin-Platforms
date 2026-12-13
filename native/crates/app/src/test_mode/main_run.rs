@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use gremlin_core::notices::{Notice, NoticeHub, Origin};
+use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_xml;
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::Request;
@@ -151,6 +151,23 @@ impl Engine {
     /// Queued on the input thread; returns at once.
     pub(crate) fn follow_open_profile(&self, snapshot: String, path: Option<PathBuf>) {
         self.to_input(move |engine| engine.follow_here(&snapshot, path.as_deref()));
+    }
+
+    /// `signal.configChanged` reaches the engine from now on (`InputModuleRuntime` and the
+    /// Run's `_listen_to_config`): a setting or a module file saved, also during a Run, is
+    /// handed to the input thread without waiting (the sender may be any thread), where the
+    /// input modules read again ([`Engine::config_changed`]).
+    pub(crate) fn follow_config_changes(&self, hub: &Arc<dyn NoticeHub>) {
+        let weak = self.me.clone();
+        hub.subscribe(
+            Topic::ConfigChanged,
+            Delivery::Direct,
+            Arc::new(move |_| {
+                if let Some(engine) = weak.upgrade() {
+                    engine.to_input(Engine::config_changed);
+                }
+            }),
+        );
     }
 
     /// Waits (bounded) until every command queued before has run; true when it got there

@@ -375,7 +375,7 @@ fn register_test_calls(api: &ControlApi, program: &Arc<str>) {
     api.register(
         "test.clipboard",
         CallSpec::new(
-            "Test mode: reads the program's clipboard, or sets it {text?}; off-screen window              system only.",
+            "Test mode: reads the program's clipboard, or sets it {text?}; off-screen window system only.",
         )
         .main_thread()
         .arg(

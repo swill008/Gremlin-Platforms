@@ -314,6 +314,8 @@ pub struct InputStateTable(Arc<Mutex<StateTable>>);
 struct StateTable {
     inputs: HashMap<InputKey, InputValue>,
     switched: HashSet<InputKey>,
+    /// A Run is on: a press switches its button or key (02 S41a).
+    switching: bool,
     connected: HashSet<String>,
     vjoy: HashMap<(u32, InputType, u32), InputValue>,
     /// Inputs named by uid (an OSC input, a Logical Device control): device, type, uid.
@@ -325,11 +327,39 @@ impl InputStateTable {
         Self::default()
     }
 
-    /// Takes the event's value as its input's state; its device counts as plugged in.
+    /// Takes the event's value as its input's state; its device counts as plugged in. While
+    /// a Run is on, a press of a stick button or key (not the release, not a press without
+    /// a release before it) flips its Switched on state (`Button.update`, `Keyboard.update`,
+    /// 02 S41a); one lock keeps a flip and the Run start's reset apart.
     pub fn set(&self, event: &Event) {
+        let key = event.key();
         let mut table = lock(&self.0);
         table.connected.insert(event.device_guid.clone());
-        table.inputs.insert(event.key(), event.value);
+        let switchable = matches!(
+            event.event_type,
+            InputType::JoystickButton | InputType::Keyboard
+        );
+        if table.switching && switchable && event.value == InputValue::Button(true) {
+            let was_pressed = table.inputs.get(&key) == Some(&InputValue::Button(true));
+            if !was_pressed && !table.switched.remove(&key) {
+                table.switched.insert(key.clone());
+            }
+        }
+        table.inputs.insert(key, event.value);
+    }
+
+    /// Run start (`input_cache.reset_switched`, `run_scope.begin`): every stick button and
+    /// key is switched off, and presses switch them from now on (02 S41a).
+    pub fn run_started(&self) {
+        let mut table = lock(&self.0);
+        table.switched.clear();
+        table.switching = true;
+    }
+
+    /// Stop: presses no longer switch anything; the states stay as they are until the next
+    /// Run start.
+    pub fn run_stopped(&self) {
+        lock(&self.0).switching = false;
     }
 
     /// Takes the event's value as its input's state and leaves "connected" alone (Python's
@@ -4285,6 +4315,54 @@ mod tests {
             table.vjoy_value(1, InputType::JoystickHat, 1),
             InputValue::Hat(HatDirection::Center)
         );
+    }
+
+    /// 02 S41a (`Button.update`, `Keyboard.update`, `reset_switched`): a press flips the
+    /// Switched on state only while a Run is on; a release, a press without a release
+    /// before it and an axis flip nothing; the Run start switches every one off.
+    #[test]
+    fn a_press_switches_a_button_or_key_only_while_a_run_is_on() {
+        let table = InputStateTable::new();
+        let key = |pressed: bool| {
+            Event::new(
+                InputType::Keyboard,
+                InputId::Key {
+                    scan_code: 30,
+                    extended: false,
+                },
+                UUID_KEYBOARD,
+                InputValue::Button(pressed),
+            )
+        };
+        let on = |t: &InputStateTable| t.button_switched_on(STICK, &ControlId::Index(2));
+        // No Run: nothing switches.
+        table.set(&button(2, true));
+        table.set(&button(2, false));
+        assert!(!on(&table));
+        table.run_started();
+        table.set(&button(2, true));
+        assert!(on(&table), "a press switches it on");
+        table.set(&button(2, true));
+        assert!(on(&table), "a press with no release before it is not a new press");
+        table.set(&button(2, false));
+        assert!(on(&table), "a release switches nothing");
+        table.set(&button(2, true));
+        assert!(!on(&table), "the next press switches it off");
+        table.set(&button(2, false));
+        table.set(&key(true));
+        assert!(table.key_switched_on(30, false));
+        table.set(&key(false));
+        table.set(&axis(1, 0.5));
+        table.set(&button(2, true));
+        assert!(on(&table));
+        // Stop: presses switch nothing; the states stay.
+        table.run_stopped();
+        table.set(&button(2, false));
+        table.set(&button(2, true));
+        assert!(on(&table) && table.key_switched_on(30, false));
+        // The next Run starts with every one off.
+        table.run_started();
+        assert!(!on(&table) && !table.key_switched_on(30, false));
     }
 
     #[test]
