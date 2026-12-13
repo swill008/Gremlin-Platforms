@@ -1,6 +1,6 @@
 # Full window and behaviour audit (saved, not scheduled)
 
-Status: STARTED 2026-12-13 08:48 (user: "do the behaviour audit and code audit on the python program vs the rust program as we discussed before"). Wave 1: code audit A/B/C (claude/audits/2026-12-13-code-audit-{A,B,C}.md) + window audit; wave 2: behaviour walk per page; soak asked first (needs the user test program closed). Earlier: saved for later 2026-12-13.
+Status: STARTED 2026-12-13 08:48 (user: "do the behaviour audit and code audit on the python program vs the rust program as we discussed before"). Wave 1: code audit A/B/C (claude/audits/2026-12-13-code-audit-{A,B,C}.md) + window audit; wave 2: behaviour walk per page; soak asked first (needs the user test program closed). Earlier: saved for later 2026-12-13. Soak (step 3) DROPPED from this audit: user 2026-12-13 "we will skip the soak testing. I will do that myself."
 
 ## Why
 
