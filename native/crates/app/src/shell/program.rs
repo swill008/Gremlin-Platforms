@@ -30,11 +30,11 @@ use gremlin_ui_shim::app_ffi::app_shim;
 use super::instance::{check_second_copy, RealInstance};
 use super::qt_app::{self, QtApplication};
 use super::quit::{self, release_timed_out_message};
+use super::start_steps::{self, CallFailed, StartArgs, StartWindow};
 use super::startup::{
     self, restart_command, running_offscreen, spawn_detached, windows_scaling_disabled,
     RestartCommand, HIGHDPI_VARIABLE, IDENTITY, USER_DATA_FOLDER,
 };
-use super::start_steps::{self, CallFailed, StartArgs, StartWindow};
 use super::window_calls;
 use super::{Program, ShellOs, StartupError, WindowsOs};
 use crate::context::Mode;
@@ -305,7 +305,7 @@ impl AppProgram {
         let window = crate::main_window::build(crate::main_window::Inputs {
             config,
             folders,
-            notices,
+            notices: Arc::clone(&notices),
             profile,
             held: runtime.held().clone(),
             clock: Arc::clone(&self.clock),
@@ -820,6 +820,44 @@ impl AppProgram {
             }
         }
     }
+
+    /// Python's steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
+    /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
+    fn after_main_loaded(
+        &self,
+        config: &Arc<Config>,
+        notices: &Arc<dyn NoticeHub>,
+        args: &StartArgs,
+    ) -> Result<(), StartupError> {
+        let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
+        if backend != 0 {
+            let mut window = MainBackend {
+                backend,
+                window: self
+                    .main_window_address
+                    .load(std::sync::atomic::Ordering::SeqCst),
+            };
+            start_steps::process_cmd_args(
+                args,
+                &self.launch_dir,
+                config,
+                notices.as_ref(),
+                &mut window,
+            )?;
+        }
+        // `update_model.startup(self.updater)`: said after a failed update, then the check when
+        // the user wants one (01 S11); called at once, as Python's was.
+        let updater = self
+            .updater_address
+            .load(std::sync::atomic::Ordering::SeqCst);
+        if updater != 0 && !gremlin_ui::action_editor_models::invoke_json(updater, "startup", &[]) {
+            ::log::error!(target: "system", "Update: the model has no startup call");
+        }
+        if let Some(folders) = self.folders.as_ref() {
+            start_steps::announce_start_notices(config, folders, notices);
+        }
+        Ok(())
+    }
 }
 
 /// The Options rows' log level port over the program's logs (`apply_log_level`).
@@ -958,15 +996,16 @@ impl Program for AppProgram {
     fn build_app(&mut self) -> Result<App, StartupError> {
         // The command line is read first, as `JoystickGremlinApp.__init__` reads it: one argparse
         // refuses ends the process here (usage on stderr, exit code 2), before Qt or a window.
-        let Some(start_args) =
-            start_steps::read_command_line(
-                &self.argv,
-                &*self,
-                &mut std::io::stdout(),
-                &mut std::io::stderr(),
-            )
-        else {
-            return Err(StartupError::new("The command line was not understood.", ""));
+        let Some(start_args) = start_steps::read_command_line(
+            &self.argv,
+            &*self,
+            &mut std::io::stdout(),
+            &mut std::io::stderr(),
+        ) else {
+            return Err(StartupError::new(
+                "The command line was not understood.",
+                "",
+            ));
         };
         set_qt_environment();
         let qt = QtApplication::create(&self.argv, self.scaling_off, None).ok_or_else(|| {
@@ -1146,42 +1185,6 @@ impl Program for AppProgram {
             .ok();
         }
         Ok(app)
-    }
-
-    /// Python's steps once `Main.qml` is up (`process_cmd_args`, the update check, the settings
-    /// and folder notices; the vJoy notice follows in `build_app`): HYBRID-AUDIT G2-G4.
-    fn after_main_loaded(
-        &self,
-        config: &Arc<Config>,
-        notices: &Arc<dyn NoticeHub>,
-        args: &StartArgs,
-    ) -> Result<(), StartupError> {
-        let backend = self.main_window.as_ref().map_or(0, |w| w.installed.backend);
-        if backend != 0 {
-            let mut window = MainBackend {
-                backend,
-                window: self.main_window_address.load(std::sync::atomic::Ordering::SeqCst),
-            };
-            start_steps::process_cmd_args(
-                args,
-                &self.launch_dir,
-                config,
-                notices.as_ref(),
-                &mut window,
-            )?;
-        }
-        // `update_model.startup(self.updater)`: said after a failed update, then the check when
-        // the user wants one (01 S11); called at once, as Python's was.
-        let updater = self.updater_address.load(std::sync::atomic::Ordering::SeqCst);
-        if updater != 0
-            && !gremlin_ui::action_editor_models::invoke_json(updater, "startup", &[])
-        {
-            ::log::error!(target: "system", "Update: the model has no startup call");
-        }
-        if let Some(folders) = self.folders.as_ref() {
-            start_steps::announce_start_notices(config, folders, notices);
-        }
-        Ok(())
     }
 
     fn start_osc_discovery(&mut self) -> Result<(), String> {

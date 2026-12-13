@@ -9,13 +9,13 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use ::log::Level;
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::{Config, Value};
 use gremlin_core::data_folder::DataFolders;
 use gremlin_core::notices::{Delivery, Handler, Notice, NoticeHub, Origin, SubscriptionId, Topic};
 use gremlin_core::trace::Tracer;
 use gremlin_drivers::hidhide::FakeHidHide;
-use ::log::Level;
 
 use super::*;
 
@@ -221,7 +221,12 @@ fn a_refused_command_line_prints_usage_and_exits_with_code_2() {
     // A good line exits nothing and prints nothing.
     let os = Exits::default();
     let mut err: Vec<u8> = Vec::new();
-    let got = read_command_line(&strings(&["g.exe", "--enable"]), &os, &mut Vec::new(), &mut err);
+    let got = read_command_line(
+        &strings(&["g.exe", "--enable"]),
+        &os,
+        &mut Vec::new(),
+        &mut err,
+    );
     assert!(got.is_some_and(|a| a.enable));
     assert!(os.0.lock().unwrap().is_empty() && err.is_empty());
 }
@@ -259,12 +264,22 @@ fn help_prints_argparses_help_and_exits_zero_before_any_window() {
     // A refused argument before `--help` is an error first (argparse reads left to right).
     let os = Exits::default();
     let (mut out, mut err): (Vec<u8>, Vec<u8>) = (Vec::new(), Vec::new());
-    read_command_line(&strings(&["g.exe", "--profile", "--help"]), &os, &mut out, &mut err);
+    read_command_line(
+        &strings(&["g.exe", "--profile", "--help"]),
+        &os,
+        &mut out,
+        &mut err,
+    );
     assert_eq!(*os.0.lock().unwrap(), [2]);
     assert!(out.is_empty());
     // After `--` nothing is an option.
     let os = Exits::default();
-    let got = read_command_line(&strings(&["g.exe", "--", "--help"]), &os, &mut Vec::new(), &mut Vec::new());
+    let got = read_command_line(
+        &strings(&["g.exe", "--", "--help"]),
+        &os,
+        &mut Vec::new(),
+        &mut Vec::new(),
+    );
     assert!(got.is_some() && os.0.lock().unwrap().is_empty());
 }
 
@@ -283,7 +298,12 @@ fn with_no_profile_given_the_last_profile_opens_and_enable_and_minimize_follow()
     let dir = temp("last");
     let (config, _) = registered(&dir);
     config
-        .set("global", "internal", "last-profile", Value::Text("L.xml".to_owned()))
+        .set(
+            "global",
+            "internal",
+            "last-profile",
+            Value::Text("L.xml".to_owned()),
+        )
         .unwrap();
     let hub = Sent::default();
     let mut window = Calls::default();
@@ -315,7 +335,12 @@ fn a_profile_path_is_read_from_the_launch_folder_and_opens_in_place_of_the_last_
     let dir = temp("profile");
     let (config, _) = registered(&dir);
     config
-        .set("global", "internal", "last-profile", Value::Text("L.xml".to_owned()))
+        .set(
+            "global",
+            "internal",
+            "last-profile",
+            Value::Text("L.xml".to_owned()),
+        )
         .unwrap();
     std::fs::create_dir_all(dir.join("sub")).unwrap();
     std::fs::write(dir.join("p.xml"), "<profile/>").unwrap();
@@ -326,7 +351,10 @@ fn a_profile_path_is_read_from_the_launch_folder_and_opens_in_place_of_the_last_
         ..StartArgs::default()
     };
     process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap();
-    assert_eq!(window.seen, [format!("load {}", dir.join("p.xml").display())]);
+    assert_eq!(
+        window.seen,
+        [format!("load {}", dir.join("p.xml").display())]
+    );
     assert!(hub.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -336,7 +364,12 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
     let dir = temp("missing");
     let (config, _) = registered(&dir);
     config
-        .set("global", "internal", "last-profile", Value::Text("L.xml".to_owned()))
+        .set(
+            "global",
+            "internal",
+            "last-profile",
+            Value::Text("L.xml".to_owned()),
+        )
         .unwrap();
     let hub = Sent::default();
     let mut window = Calls::default();
@@ -356,7 +389,12 @@ fn a_profile_that_is_not_there_says_so_and_the_last_profile_opens_instead() {
     );
     // With no last profile the new one stays open (04 Q16).
     config
-        .set("global", "internal", "last-profile", Value::Text(String::new()))
+        .set(
+            "global",
+            "internal",
+            "last-profile",
+            Value::Text(String::new()),
+        )
         .unwrap();
     let hub = Sent::default();
     let mut window = Calls::default();
@@ -380,7 +418,12 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
     let dir = temp("failed");
     let (config, _) = registered(&dir);
     config
-        .set("global", "internal", "last-profile", Value::Text("L.xml".to_owned()))
+        .set(
+            "global",
+            "internal",
+            "last-profile",
+            Value::Text("L.xml".to_owned()),
+        )
         .unwrap();
     let hub = Sent::default();
     let mut window = Calls {
@@ -394,7 +437,11 @@ fn a_failed_call_ends_the_start_and_skips_the_rest() {
     };
     let error = process_cmd_args(&args, &dir, &config, &hub, &mut window).unwrap_err();
     assert_eq!(error.summary, "RuntimeError: boom");
-    assert!(error.details.contains("open_last_profile"), "{}", error.details);
+    assert!(
+        error.details.contains("open_last_profile"),
+        "{}",
+        error.details
+    );
     // Run was not started and the window not minimized.
     assert_eq!(window.seen, ["last L.xml"]);
     // The same for a later call.
@@ -422,7 +469,7 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
             "global",
             "files",
             "data-folder",
-            Value::Text(wanted.display().to_string()),
+            Value::path(&wanted.display().to_string()),
         )
         .unwrap();
     let _ = folders.data_folder();
@@ -443,7 +490,11 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
     }
     // Once: a second call has nothing to say.
     let again = Arc::new(Sent::default());
-    announce_start_notices(&config, &folders, &(Arc::clone(&again) as Arc<dyn NoticeHub>));
+    announce_start_notices(
+        &config,
+        &folders,
+        &(Arc::clone(&again) as Arc<dyn NoticeHub>),
+    );
     assert!(again.all().is_empty());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -456,7 +507,9 @@ fn a_damaged_settings_file_and_an_unreachable_folder_are_told_once_at_start() {
 fn a_failed_settings_write_after_the_start_is_told_at_once_and_once() {
     let dir = temp("write-failed");
     let (config, folders) = registered(&dir);
-    config.use_writer(Some(Arc::new(|_: &std::path::Path, _: &str| Err(std::io::Error::other("disk full")))));
+    config.use_writer(Some(Arc::new(|_: &std::path::Path, _: &str| {
+        Err(std::io::Error::other("disk full"))
+    })));
     let hub = Arc::new(Sent::default());
     let as_hub = || Arc::clone(&hub) as Arc<dyn NoticeHub>;
     announce_start_notices(&config, &folders, &as_hub());
@@ -475,7 +528,9 @@ fn a_failed_settings_write_after_the_start_is_told_at_once_and_once() {
     // Failed before the start: told by the start's hand-over, not twice.
     let dir = temp("write-failed-early");
     let (config, folders) = registered(&dir);
-    config.use_writer(Some(Arc::new(|_: &std::path::Path, _: &str| Err(std::io::Error::other("disk full")))));
+    config.use_writer(Some(Arc::new(|_: &std::path::Path, _: &str| {
+        Err(std::io::Error::other("disk full"))
+    })));
     assert!(config.save_now().is_err());
     let hub = Arc::new(Sent::default());
     announce_start_notices(&config, &folders, &(Arc::clone(&hub) as Arc<dyn NoticeHub>));

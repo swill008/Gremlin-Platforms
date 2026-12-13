@@ -116,6 +116,11 @@ mod outputs;
 mod own_scripts; // SCRIPTS-FIN: the engine's own scripts list (test mode, before the program's)
 mod pack_owners; // J2-W8: the Export / Import Device window's owners
 #[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "wired by the Qt program (feature qt)")
+)]
+mod process_watch; // FG-WATCH: the foreground-program watcher's wiring (gremlin/process_monitor.py)
+#[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
@@ -125,11 +130,6 @@ mod profile_host; // J1-D2: the open profile's owner
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod profile_port; // WIRE-ACT: `gremlin_ui::profile_qml::ProfilePort` over the open profile
-#[cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "wired by the Qt program (feature qt)")
-)]
-mod process_watch; // FG-WATCH: the foreground-program watcher's wiring (gremlin/process_monitor.py)
 mod program_bus; // HOOKS: the program's one bus for the four EventListener signals
 mod program_history; // J3: the program's one History and its host
 mod program_key_layout; // FIX-KEYS: the program's one keyboard layout (every mode)

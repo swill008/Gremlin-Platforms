@@ -350,8 +350,10 @@ impl TrayProgram for WindowCalls {
     // Rust program has no garbage collector of its own, so the release's collection step is
     // the JavaScript one only (`MemoryReleaseHost::collect` is empty).
     fn enter_tray(&self) -> bool {
-        self.memory
-            .enter(self.window.load(Ordering::SeqCst) as u64, self.engine as u64)
+        self.memory.enter(
+            self.window.load(Ordering::SeqCst) as u64,
+            self.engine as u64,
+        )
     }
     fn leave_tray(&self) -> bool {
         self.memory.leave(self.window.load(Ordering::SeqCst) as u64)

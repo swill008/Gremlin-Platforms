@@ -3316,7 +3316,10 @@ mod tests {
         assert_eq!(dest_last_change(&held, &held), None);
         // A button missing from the old state counts as off; an axis missing is skipped.
         assert_eq!(
-            dest_last_change(&[(Kind::Axis, 1, 0.0)], &[(Kind::Axis, 1, 0.0), (Kind::Button, 3, 1.0)]),
+            dest_last_change(
+                &[(Kind::Axis, 1, 0.0)],
+                &[(Kind::Axis, 1, 0.0), (Kind::Button, 3, 1.0)]
+            ),
             Some((Kind::Button, 3))
         );
         assert_eq!(

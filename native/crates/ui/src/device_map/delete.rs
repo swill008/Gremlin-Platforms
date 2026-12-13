@@ -87,11 +87,7 @@ pub fn autosave(
 
 /// The end of `_autosave`: what the autosave's answer says. `trace(target, result)` writes the
 /// activity line (`SAVE`, `Device Library`, the trigger, which the caller knows). Why it could not be kept, or "".
-pub fn kept_note(
-    result: &Value,
-    name: &str,
-    trace: &mut dyn FnMut(&str, &str),
-) -> String {
+pub fn kept_note(result: &Value, name: &str, trace: &mut dyn FnMut(&str, &str)) -> String {
     let ok = result
         .get("ok")
         .is_some_and(|v| super::pynum::truthy(Some(v)));

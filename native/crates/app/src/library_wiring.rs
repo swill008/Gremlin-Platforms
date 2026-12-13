@@ -619,7 +619,9 @@ impl PackOs for ProgramPackOs {
             swap: &*self.store,
             gmap: &*self.store,
         };
-        let answer = self.host.autosave(&world, name, guid, "pack", label, &paths);
+        let answer = self
+            .host
+            .autosave(&world, name, guid, "pack", label, &paths);
         gremlin_ui::device_map::delete::kept_note(
             &json!({"ok": answer.ok, "error": answer.error, "paths": answer.paths}),
             name,
@@ -745,32 +747,34 @@ pub(crate) fn build(parts: LibraryParts<'_>) -> ProgramLibrary {
     let photo_cache = std::env::temp_dir()
         .join("Gremlin Platforms")
         .join("device library photos");
-    let library_owners = Arc::new(AppLibraryOwners::new(
-        Arc::clone(&host),
-        Arc::clone(&store),
-        history,
-        Arc::clone(&parts.clock),
-        parts.modules.clone(),
-        library_dir,
-        photo_cache,
-        Arc::new(ProgramLibraryOs {
-            engine: Arc::downgrade(parts.engine),
-            splits: Arc::new(PlacementSplits(Arc::new(BackendStore(Arc::new(
-                AppPlacement::new(Arc::clone(parts.config)),
-            ))))),
-            host: Arc::clone(&host),
-            root: root.clone(),
-            config: Arc::clone(parts.config),
-            forget: ProgramForget {
+    let library_owners = Arc::new(
+        AppLibraryOwners::new(
+            Arc::clone(&host),
+            Arc::clone(&store),
+            history,
+            Arc::clone(&parts.clock),
+            parts.modules.clone(),
+            library_dir,
+            photo_cache,
+            Arc::new(ProgramLibraryOs {
+                engine: Arc::downgrade(parts.engine),
+                splits: Arc::new(PlacementSplits(Arc::new(BackendStore(Arc::new(
+                    AppPlacement::new(Arc::clone(parts.config)),
+                ))))),
+                host: Arc::clone(&host),
+                root: root.clone(),
                 config: Arc::clone(parts.config),
-                aliases: parts.aliases,
-                history: Arc::clone(&parts.history.history),
-                host: Arc::clone(&parts.history.host),
-                notices: Arc::clone(&parts.notices),
-            },
-        }),
-    )
-    .sharing_root(root));
+                forget: ProgramForget {
+                    config: Arc::clone(parts.config),
+                    aliases: parts.aliases,
+                    history: Arc::clone(&parts.history.history),
+                    host: Arc::clone(&parts.history.host),
+                    notices: Arc::clone(&parts.notices),
+                },
+            }),
+        )
+        .sharing_root(root),
+    );
     let pack_owners = Arc::new(AppPackOwners::new(
         Arc::clone(&store),
         parts.profile,

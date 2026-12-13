@@ -16,9 +16,7 @@ use gremlin_ui::window_placement::BackendStore;
 
 use super::*;
 use crate::program_screens::tests::{world, World};
-use crate::program_screens::{
-    install_device_names, install_hardware, install_owners, DeviceNames,
-};
+use crate::program_screens::{install_device_names, install_hardware, install_owners, DeviceNames};
 use crate::search_health;
 
 struct Parts {
@@ -44,14 +42,7 @@ fn parts(tag: &str) -> Parts {
         .expect("the device names");
     let owners = install_owners(&w.runtime, &w.notices, &profile).expect("the owners");
     let hardware = install_hardware(
-        &w.runtime,
-        &w.notices,
-        &profile,
-        &owners,
-        &w.clock,
-        &w.folders,
-        &root,
-        true,
+        &w.runtime, &w.notices, &profile, &owners, &w.clock, &w.folders, &root, true,
     )
     .expect("the hardware host");
     Parts {

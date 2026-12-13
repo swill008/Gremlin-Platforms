@@ -2264,6 +2264,10 @@ impl Engine {
 
     /// How many screens follow the module feed (tests).
     #[cfg(test)]
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the screens' tests (feature qt)")
+    )]
     pub(crate) fn module_listener_count(&self) -> usize {
         lock(&self.module_listeners).len()
     }
@@ -3121,7 +3125,7 @@ pub fn control_api(engine: &Arc<Engine>) -> Arc<ControlApi> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use gremlin_core::modules::default_calibration;
     use gremlin_core::output::Key;
@@ -3241,12 +3245,12 @@ mod tests {
     const LOGICAL_DEVICE: &str = include_str!(
         "../../../../test/behaviour/user/Gremlin Platforms/modules/Logical Device/device.json"
     );
-    pub(super) const KEY_LOOPBACK: &str =
+    pub(crate) const KEY_LOOPBACK: &str =
         include_str!("../../../../test/behaviour/profiles/key_loopback.xml");
 
     /// The behaviour suite's user folder (the Test Stick's and vJoy 1's modules) under a
     /// fresh engine, a profile file in it opened.
-    pub(super) fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
+    pub(crate) fn behaviour_engine(tag: &str, profile: &str) -> (Arc<Engine>, PathBuf) {
         let dir = std::env::temp_dir().join(format!(
             "gremlin-app-behaviour-{tag}-{}",
             std::process::id()
@@ -4533,7 +4537,11 @@ mod tests {
     /// PUMP-WAKE: the joystick events the program bus heard, and a signal set on each.
     fn hear_joystick(
         engine: &Engine,
-    ) -> (Arc<Mutex<Vec<Event>>>, Arc<Signal>, crate::program_bus::Guard) {
+    ) -> (
+        Arc<Mutex<Vec<Event>>>,
+        Arc<Signal>,
+        crate::program_bus::Guard,
+    ) {
         let (seen, heard) = (Arc::<Mutex<Vec<Event>>>::default(), Arc::new(Signal::new()));
         let (sink, signal) = (Arc::clone(&seen), Arc::clone(&heard));
         let guard = engine.listen.connect_kind(
@@ -4560,6 +4568,7 @@ mod tests {
     /// event the driver queues, with no wake from the engine, reaches the listeners at once,
     /// not at the pump's next idle pass (up to 100 ms later on the old wait).
     #[test]
+    #[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
     fn a_driver_event_reaches_the_listeners_without_waiting_for_the_idle_pass() {
         let (engine, dir) = engine("pump-wake");
         let (seen, heard, _guard) = hear_joystick(&engine);
@@ -4589,6 +4598,7 @@ mod tests {
 
     /// PUMP-WAKE: a burst the driver queues with no wake is handed on whole, in order, at once.
     #[test]
+    #[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
     fn a_burst_of_driver_events_is_handed_on_in_order_at_once() {
         let (engine, dir) = engine("pump-burst");
         let (seen, _heard, _guard) = hear_joystick(&engine);
@@ -4616,7 +4626,10 @@ mod tests {
             })
             .collect();
         assert_eq!(got.len(), values.len(), "every event handed on");
-        assert!(got.windows(2).all(|w| w[0] <= w[1]), "out of order: {got:?}");
+        assert!(
+            got.windows(2).all(|w| w[0] <= w[1]),
+            "out of order: {got:?}"
+        );
         assert!(got[0] < got[got.len() - 1], "the values moved");
         assert!(
             took < Duration::from_millis(50),
@@ -4629,6 +4642,7 @@ mod tests {
     /// PUMP-WAKE: shutdown ends the pump thread within its bound from the new wait, also when
     /// the driver queue is full (the engine's wake is dropped; the queued events wake it).
     #[test]
+    #[allow(clippy::disallowed_methods, reason = "a test waits in real time")]
     fn shutdown_ends_the_pump_also_with_a_full_driver_queue() {
         let (engine, dir) = engine("pump-stop");
         let stick = gremlin_drivers::fakes::stick_guid();
@@ -4648,7 +4662,10 @@ mod tests {
             let started = std::time::Instant::now();
             engine.pump_stop.store(true, Ordering::SeqCst);
             engine.wake_pump();
-            assert!(started.elapsed() < Duration::from_millis(50), "the wake blocked");
+            assert!(
+                started.elapsed() < Duration::from_millis(50),
+                "the wake blocked"
+            );
         }
         let started = std::time::Instant::now();
         assert!(engine.stop_pump(), "the pump did not end within its bound");

@@ -28,8 +28,8 @@ use gremlin_core::history::History;
 use gremlin_core::library::{
     HistoryPort, HistoryRecorder, HistoryRef, LibResult, Library, LibraryEnv, LibraryFs, Steps,
 };
-use gremlin_core::library_build::{BuildPort, ExportPort, Exported, LibraryBuild};
-use gremlin_core::library_copy::{Copier, OpResult, PackPort, StickPort};
+use gremlin_core::library_build::{ExportPort, Exported, LibraryBuild};
+use gremlin_core::library_copy::{BuildPort, Copier, OpResult, PackPort, StickPort};
 use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory, Profiles};
 use gremlin_core::library_swap::{Stick, SwapStore, Swapper};
 use serde_json::{json, Map, Value};
@@ -195,6 +195,10 @@ impl LibraryHost {
         }
     }
 
+    #[cfg_attr(
+        not(feature = "qt"),
+        allow(dead_code, reason = "the program's Library wiring (feature qt)")
+    )]
     /// `device_library.autosave(name, guid, trigger, reason, profiles)` (S16-S20): an autosave
     /// of the stick, one per profile the action changes. Not `ok`: the caller must not go on.
     pub fn autosave(

@@ -474,7 +474,10 @@ pub(crate) fn install_viewer(
 /// The hub's notices the Viewer's models follow, as the number `input_viewer_model::notice`
 /// takes: 0 bindings, 1 config, 2 device names, 5 profile, 6 an input item. Direct: the model's
 /// own slot queues a call from another thread.
-pub(crate) fn follow_viewer_notices(notices: &Arc<dyn NoticeHub>, tell: Arc<dyn Fn(i32) + Send + Sync>) {
+pub(crate) fn follow_viewer_notices(
+    notices: &Arc<dyn NoticeHub>,
+    tell: Arc<dyn Fn(i32) + Send + Sync>,
+) {
     for (topic, code) in [
         (Topic::BindingsChanged, 0),
         (Topic::ConfigChanged, 1),
@@ -579,7 +582,11 @@ pub(crate) fn viewer_live_args(event: &gremlin_core::event::Event) -> ViewerLive
     };
     ViewerLiveArgs {
         device_key: gremlin_core::modules::guid_key(&event.device_guid),
-        device_uuid: if uuid.len() == 36 { uuid } else { String::new() },
+        device_uuid: if uuid.len() == 36 {
+            uuid
+        } else {
+            String::new()
+        },
         kind,
         identifier,
         value,

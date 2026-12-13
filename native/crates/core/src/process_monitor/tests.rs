@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
+#![allow(clippy::disallowed_methods, reason = "tests wait in real time")]
+
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
@@ -86,7 +88,8 @@ fn stop_ends_the_thread_and_a_restart_announces_again() {
     assert!(until(|| lock(&seen).len() == 1));
     monitor.stop();
     assert!(!monitor.running());
-    assert!(!threads::running().iter().any(|n| n.ends_with(THREAD_NAME)));
+    // (The thread registry is shared with the other tests' monitors, so the name alone
+    // cannot say this one ended; `stop` waited for its handle.)
     monitor.start().unwrap();
     assert!(until(|| lock(&seen).len() == 2));
     monitor.stop();

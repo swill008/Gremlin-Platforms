@@ -56,7 +56,6 @@ pub mod ffi {
         #[cxx_name = "gremlin_ui_set_context_property"]
         fn set_context_property(engine: u64, name: &QString, object: u64);
     }
-
 }
 
 use std::sync::{Arc, Mutex};

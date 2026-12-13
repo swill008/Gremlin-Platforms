@@ -12,6 +12,7 @@ pub mod diagnostics;
 pub mod dll_search;
 pub mod event_hook;
 pub mod file_identity;
+pub mod foreground_watch; // FG-WATCH: the real foreground-window reader
 pub mod hid_report_scan;
 pub mod http;
 pub mod input_tester_link; // INPUT-TESTER-LINK: gremlin/input_tester_link.py
@@ -24,7 +25,6 @@ pub mod osc_net;
 pub mod osc_traffic;
 pub mod pipe;
 pub mod power_requests;
-pub mod foreground_watch; // FG-WATCH: the real foreground-window reader
 pub mod process;
 pub mod process_paths;
 pub mod registry;
