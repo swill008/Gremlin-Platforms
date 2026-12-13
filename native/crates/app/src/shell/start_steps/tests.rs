@@ -620,3 +620,65 @@ fn the_programs_start_calls_each_step() {
     assert!(vjoy < at("tray_wiring::make("));
     assert_eq!(program.matches("announce_vjoy()").count(), 1);
 }
+
+fn priorities(config: &Config) -> serde_json::Value {
+    match config.value("action", "general", "action-priorities").unwrap() {
+        Value::Json(list) => list,
+        other => panic!("not a list: {other:?}"),
+    }
+}
+
+/// 05 S7, 01 S53: a first start (the stored list is the empty default) fills the Add Action
+/// list with every action type, Map to vJoy, Macro and Response Curve first, all offered.
+/// The old code never filled it ("0 of 0 offered").
+#[test]
+fn a_first_start_fills_the_add_action_list() {
+    let dir = temp("priorities-first");
+    let (config, _) = registered(&dir);
+    assert_eq!(priorities(&config), serde_json::json!([]));
+    update_action_priorities(&config);
+    let list = priorities(&config);
+    let rows = list.as_array().unwrap();
+    let names: Vec<&str> = rows.iter().map(|r| r[0].as_str().unwrap()).collect();
+    assert_eq!(names[..4], ["Map to vJoy", "Macro", "Response Curve", "Axis Delta"]);
+    assert_eq!(names.len(), gremlin_actions::plugin_table::PLUGINS.len());
+    assert!(rows.iter().all(|r| r[1] == serde_json::json!(true)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// 05 S7: the user's order and hidden choice are kept, a missing action type is added shown at
+/// the end, and a name no action type has is dropped.
+#[test]
+fn a_later_start_keeps_the_users_list_adds_new_types_and_drops_gone_ones() {
+    let dir = temp("priorities-later");
+    let (config, _) = registered(&dir);
+    config
+        .set(
+            "action",
+            "general",
+            "action-priorities",
+            Value::Json(serde_json::json!([["Tempo", false], ["Gone Action", true], ["Macro", true]])),
+        )
+        .unwrap();
+    update_action_priorities(&config);
+    let list = priorities(&config);
+    let rows = list.as_array().unwrap();
+    assert_eq!(rows[0], serde_json::json!(["Tempo", false]));
+    assert_eq!(rows[1], serde_json::json!(["Macro", true]));
+    assert!(!rows.iter().any(|r| r[0] == "Gone Action"));
+    assert_eq!(rows[2], serde_json::json!(["Map to vJoy", true]));
+    assert_eq!(rows.len(), gremlin_actions::plugin_table::PLUGINS.len());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The fill is part of the program's start: `tidy_settings` (after `purge_unused`, as Python's
+/// `update_action_priorities` follows it) makes it.
+#[test]
+fn tidying_the_settings_at_start_fills_the_list() {
+    let dir = temp("priorities-tidy");
+    let (config, _) = registered(&dir);
+    let tracer = Tracer::new(Arc::new(SystemClock) as Arc<dyn Clock>, Some(dir.join("logs")));
+    tidy_settings(&config, &tracer, "1.0.0").expect("tidied");
+    assert!(!priorities(&config).as_array().unwrap().is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}

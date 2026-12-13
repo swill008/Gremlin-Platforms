@@ -775,7 +775,7 @@ impl qobject::ActionSequenceOrdering {
 
     fn reset_defaults(mut self: Pin<&mut Self>) {
         let Some(b) = backend() else { return };
-        let order = rules::default_order(&b.action_priorities());
+        let order = rules::default_order();
         self.as_mut().begin_reset_model();
         b.set_action_priorities(&order);
         self.as_mut().end_reset_model();

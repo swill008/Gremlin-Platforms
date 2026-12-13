@@ -21,6 +21,9 @@ use super::claims::ClaimSource;
 pub(crate) trait CreationFacts: Send + Sync {
     /// The Logical Device's first control of this type: (number, uid).
     fn logical_first(&self, kind: InputType) -> Option<(i64, String)>;
+    /// The Logical Device's first control of this type, made first when it has none (Python
+    /// `MapToLogicalDeviceData.create`: `logical.create(input_type)`).
+    fn ensure_logical(&self, kind: InputType) -> Option<(i64, String)>;
     /// The first vJoy output device and its first axis number (None: no axis).
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)>;
     /// OSC's first target: (id, name).
@@ -77,6 +80,15 @@ impl CreationFacts for AppCreation {
     fn logical_first(&self, kind: InputType) -> Option<(i64, String)> {
         let row = self.logical.inputs_of_type(&[kind]).into_iter().next()?;
         Some((row.id, row.uid))
+    }
+
+    fn ensure_logical(&self, kind: InputType) -> Option<(i64, String)> {
+        if self.logical.inputs_of_type(&[kind]).is_empty() {
+            self.logical
+                .edit(|rows| rows.create(kind, None, None, "", "", None))
+                .ok()?;
+        }
+        self.logical_first(kind)
     }
 
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {

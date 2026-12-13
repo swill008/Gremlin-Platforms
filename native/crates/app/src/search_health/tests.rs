@@ -717,5 +717,31 @@ fn the_search_index_finds_a_device_library_setups_bindings() {
     assert!(refresh.wait(Duration::from_secs(10)));
     assert!(in_library(&index) > 0, "the saved setup's bindings are rows");
     stop();
+
+/// Options > Action defaults reach a new action: the program's env reads the four saved
+/// numbers (a new Axis Delta, Double Tap, Tempo and Smart Toggle ignored them before).
+#[test]
+fn the_profile_env_reads_the_saved_action_defaults() {
+    let w = world("env-action-defaults");
+    let env = ProgramProfileEnv::new(
+        Arc::clone(&w.config),
+        w.runtime.devices().cloned(),
+        Arc::downgrade(w.engine()),
+        w.engine().program_facts(),
+    );
+    let set = |group: &str, name: &str, v: f64| {
+        w.config
+            .set("action", group, name, gremlin_core::config::Value::Float(v))
+            .unwrap();
+    };
+    set("axis-delta", "threshold", 0.3);
+    set("double-tap", "duration", 0.8);
+    set("tempo", "duration", 1.25);
+    set("smart-toggle", "duration", 2.5);
+    let defaults = env.action_defaults();
+    assert_eq!(defaults.axis_delta_threshold, Some(0.3));
+    assert_eq!(defaults.double_tap_duration, Some(0.8));
+    assert_eq!(defaults.tempo_duration, Some(1.25));
+    assert_eq!(defaults.smart_toggle_duration, Some(2.5));
     w.finish();
 }

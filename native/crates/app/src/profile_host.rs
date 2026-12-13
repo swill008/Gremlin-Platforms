@@ -45,8 +45,8 @@ use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
-    normalize_uuid, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup, OutsideEdits,
-    ProfileModel,
+    normalize_uuid, ActionDefaults, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
+    OutsideEdits, ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
 use gremlin_core::recovery::{Offer, ProfileRecovery, RecoveryTimer, INTERVAL};
@@ -262,9 +262,29 @@ pub trait ProfileEnv: Send + Sync {
     fn logical_first(&self, _kind: InputType) -> Option<(i64, String)> {
         None
     }
+    /// The Logical Device's first control of this type, made first when it has none (a new
+    /// Map to Logical Device on an empty Logical Device, `MapToLogicalDeviceData.create`).
+    fn ensure_logical(&self, _kind: InputType) -> Option<(i64, String)> {
+        None
+    }
     /// The first vJoy output device and its first axis number.
     fn vjoy_first(&self) -> Option<(i64, Option<i64>)> {
         None
+    }
+    /// Options > Action defaults a new action starts from (`Configuration().value("action",
+    /// <tag>, ..)` in each plugin's `__init__`); none set reads as the settings' own defaults.
+    fn action_defaults(&self) -> ActionDefaults {
+        ActionDefaults::default()
+    }
+}
+
+/// The input type of the Logical Device control a binding of `behavior` drives (a key is a
+/// button; Python `MapToLogicalDeviceData._control_type`).
+fn logical_control_type(behavior: InputType) -> InputType {
+    if behavior == InputType::Keyboard {
+        InputType::JoystickButton
+    } else {
+        behavior
     }
 }
 
@@ -694,9 +714,20 @@ impl ProfileHost {
     pub fn create_env(&self, behavior: InputType) -> CreateEnv {
         CreateEnv {
             osc_target: self.env.osc_first_target(),
-            logical_first: self.env.logical_first(behavior),
+            logical_first: self.env.logical_first(logical_control_type(behavior)),
             vjoy_first: self.env.vjoy_first(),
+            defaults: self.env.action_defaults(),
         }
+    }
+
+    /// [`ProfileHost::create_env`] for a new action of type `tag`: a Map to Logical Device
+    /// first makes the Logical Device's control of its type when there is none
+    /// (`MapToLogicalDeviceData.create`), so the action has a control to drive.
+    pub fn create_env_for(&self, tag: &str, behavior: InputType) -> CreateEnv {
+        if tag == "map-to-logical-device" {
+            self.env.ensure_logical(logical_control_type(behavior));
+        }
+        self.create_env(behavior)
     }
 
     /// A new action of type `tag` in the open profile (`library.create`); its id.
@@ -707,7 +738,7 @@ impl ProfileHost {
         item: Option<&ItemRef>,
         reuse: bool,
     ) -> Option<String> {
-        let env = self.create_env(behavior);
+        let env = self.create_env_for(tag, behavior);
         lock(&self.slots)
             .open
             .create_action(tag, behavior, item, reuse, &env)

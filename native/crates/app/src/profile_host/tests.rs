@@ -101,6 +101,8 @@ pub(crate) struct TestEnv {
     pub outside: Arc<OutsideEdits>,
     /// Tells whether a Run is going (`editing_locked`); none: never.
     pub run_going: Mutex<Option<Arc<dyn Fn() -> bool + Send + Sync>>>,
+    /// The Logical Device control types a new action asked to have made (`ensure_logical`).
+    pub ensured: Mutex<Vec<InputType>>,
 }
 
 impl TestEnv {
@@ -113,6 +115,7 @@ impl TestEnv {
             bindings_notified: AtomicUsize::new(0),
             outside: Arc::new(OutsideEdits::default()),
             run_going: Mutex::new(None),
+            ensured: Mutex::new(Vec::new()),
         })
     }
 
@@ -130,6 +133,11 @@ impl TestEnv {
 impl ProfileEnv for TestEnv {
     fn options_macro_delay(&self) -> f64 {
         0.05
+    }
+
+    fn ensure_logical(&self, kind: InputType) -> Option<(i64, String)> {
+        lock(&self.ensured).push(kind);
+        None
     }
 
     fn connected_name(&self, device_id: &str) -> Option<String> {
@@ -1192,4 +1200,25 @@ fn a_profile_world_left_damaged_fails_at_its_end() {
         let root = model.add_binding(&key);
         model.delete_action(&root);
     });
+
+    /// 05 (Map to Logical Device create): a new Map to Logical Device asks the program to make
+    /// the Logical Device's control of its type first (a key drives a button); no other action
+    /// type does. The old host never asked, so an empty Logical Device got no control.
+    #[test]
+    fn a_new_map_to_logical_device_has_the_logical_device_make_its_control() {
+        let w = world("ensure-logical", 0);
+        w.host
+            .create_action("map-to-logical-device", InputType::JoystickAxis, None, false)
+            .unwrap();
+        w.host
+            .create_action("map-to-logical-device", InputType::Keyboard, None, false)
+            .unwrap();
+        w.host
+            .create_action("play-sound", InputType::JoystickButton, None, false)
+            .unwrap();
+        assert_eq!(
+            *lock(&w.env.ensured),
+            [InputType::JoystickAxis, InputType::JoystickButton]
+        );
+    }
 }

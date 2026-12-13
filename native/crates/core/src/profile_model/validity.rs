@@ -37,6 +37,22 @@ pub struct CreateEnv {
     /// The first vJoy output device and its first axis number; None: no vJoy output, and a
     /// Map to vJoy can't be created (`MapToVjoyData.can_create`).
     pub vjoy_first: Option<(i64, Option<i64>)>,
+    /// Options > Action defaults (`Configuration().value("action", <tag>, ..)`): None reads as
+    /// the setting's own default.
+    pub defaults: ActionDefaults,
+}
+
+/// The Options > Action defaults a new action starts from.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ActionDefaults {
+    /// `action/axis-delta/threshold`.
+    pub axis_delta_threshold: Option<f64>,
+    /// `action/double-tap/duration`.
+    pub double_tap_duration: Option<f64>,
+    /// `action/tempo/duration`.
+    pub tempo_duration: Option<f64>,
+    /// `action/smart-toggle/duration`.
+    pub smart_toggle_duration: Option<f64>,
 }
 
 /// What a template gets to make a new action (Python `cls.create(DataCreationMode.Create,

@@ -145,6 +145,25 @@ fn the_logical_devices_first_control_of_a_type() {
     kit.finish();
 }
 
+// MapToLogicalDeviceData.create: a new Map to Logical Device on a Logical Device with no control
+// of the type makes one (`logical.create(input_type)`); one that has it makes none.
+#[test]
+fn a_new_map_to_logical_device_makes_the_control_when_there_is_none() {
+    let kit = kit("creation-ensure-logical", |_| {});
+    let creation = over(&kit, Vec::new());
+    let rows = &kit.owners.logical;
+    assert_eq!(creation.logical_first(InputType::JoystickAxis), None);
+    let (number, uid) = creation.ensure_logical(InputType::JoystickAxis).unwrap();
+    assert_eq!(number, 1);
+    assert_eq!(Some(uid), rows.uid_of(InputType::JoystickAxis, 1));
+    assert_eq!(rows.inputs_of_type(&[InputType::JoystickAxis]).len(), 1);
+    // Asked again, it makes no second control.
+    creation.ensure_logical(InputType::JoystickAxis).unwrap();
+    assert_eq!(rows.inputs_of_type(&[InputType::JoystickAxis]).len(), 1);
+    assert!(rows.inputs_of_type(&[InputType::JoystickButton]).is_empty());
+    kit.finish();
+}
+
 // Send OSC: `_first_target`: str(targets[0]["id"]), the reply target when there is none.
 #[test]
 fn osc_starts_on_its_first_target() {
