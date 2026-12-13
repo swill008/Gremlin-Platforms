@@ -304,8 +304,21 @@ impl AppProgram {
         // `whatsNew` was made first, in `install_screens`: before the Update model records the
         // running version (01 S121).
         // MH-WIN: `windowTrace` and `memoryRelease` before Main.qml loads (its first page loads
-        // are seen); no Screen Saver Mode text reader yet (the block says "off").
-        let (release, trace) = crate::main_window::window_trace_objects(engine, None);
+        // are seen); Screen Saver Mode's line of the Save Window State block
+        // (`on, keeping displays off no`).
+        let ssm_text: Option<gremlin_ui::backends::window_trace::ScreenSaverText> =
+            runtime.engine().map(|engine| {
+                let ssm = Arc::clone(engine.screen_saver());
+                Arc::new(move || {
+                    let status = ssm.mode().status();
+                    format!(
+                        "{}, keeping displays off {}",
+                        if status.listening { "on" } else { "off" },
+                        if status.keeping_off { "yes" } else { "no" }
+                    )
+                }) as _
+            });
+        let (release, trace) = crate::main_window::window_trace_objects(engine, ssm_text);
         // MH-WIN: the three context properties of the window trace, the memory release and the
         // device photo maker (the maker works over the module files' owner).
         app_shim::engine_set_context_object(engine, "windowTrace", trace);
@@ -843,10 +856,13 @@ impl Program for AppProgram {
                 &self.root.join(MAIN_QML).display().to_string(),
                 &mut errors,
             );
-            self.main_window_address.store(
-                app_shim::engine_root_window(engine),
-                std::sync::atomic::Ordering::SeqCst,
-            );
+            let window = app_shim::engine_root_window(engine);
+            self.main_window_address
+                .store(window, std::sync::atomic::Ordering::SeqCst);
+            // The window trace's taps on the main window (MH-WIN).
+            if window != 0 {
+                gremlin_ui::window_trace_model::window_trace_attach(window as u64, engine as u64);
+            }
             if roots <= 0 {
                 let keep = std::env::var(KEEP_RUNNING_ENV).is_ok_and(|v| v == "1");
                 if !keep {
@@ -912,10 +928,8 @@ impl Program for AppProgram {
         app.qt.exec();
     }
 
-    fn close_photo_maker(&mut self, _app: &mut App) {
-        // TEMP (TMP-80): removed at J3 (the Device Photo Maker is installed)
-        ::log::debug!(target: "system", "TODO (TMP-80): no Device Photo Maker to close");
-    }
+    /// The Device Photo Maker is a child of the QML engine: it goes with it (MH-WIN).
+    fn close_photo_maker(&mut self, _app: &mut App) {}
 
     fn release_tray(&mut self, _app: &mut App) {
         // TEMP (TMP-80): removed at J3 (the tray, D-RUST-J-TRAY)
