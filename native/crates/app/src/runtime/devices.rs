@@ -378,8 +378,8 @@ impl DeviceList {
                         "The device scan is still busy after {:.0} s.",
                         self.scan_wait.as_secs_f64()
                     );
-                    // `GremlinError.__init__` logs its text.
-                    self.env.log(Level::Error, &text);
+                    // Python `joystick_devices_initialization` raises a GremlinError here;
+                    // making it logs the text (once).
                     return Err(GremlinError::gremlin(text));
                 }
             }

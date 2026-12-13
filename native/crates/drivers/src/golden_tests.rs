@@ -380,6 +380,24 @@ fn vjoy_loader_refuses_the_real_dll_without_the_variable() {
     assert!(GremlinError::from(err).is_vjoy());
 }
 
+/// D-14-ERRORS-LOG-WHEN-MADE: a refused or failed DLL load is Rust-only (Python prints an
+/// `OSError`), so turning it into a `GremlinError` writes no line. Fails on the old code,
+/// where the conversion went through the logging constructors.
+#[test]
+fn a_dll_load_error_becomes_a_gremlin_error_without_a_log_line() {
+    crate::test_log::capture_logs();
+    let _ = GremlinError::from(DllError::RealVJoyRefused {
+        path: "g4-unique-dll-path".into(),
+    });
+    let _ = GremlinError::from(DllError::MissingSymbol {
+        dll: "g4-unique-dll",
+        symbol: "x",
+    });
+    assert!(crate::test_log::lines()
+        .iter()
+        .all(|l| !l.contains("g4-unique-dll")));
+}
+
 /// Symbols from a name list; addresses are dangling and never called.
 struct FakeExports(HashSet<&'static str>);
 

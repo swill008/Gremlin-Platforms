@@ -36,7 +36,7 @@ use gremlin_core::activity_log::ActivityLog;
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
 use gremlin_core::data_folder::DataFolders;
-use gremlin_core::error::GremlinError;
+use gremlin_core::error::{ErrorText, GremlinError};
 use gremlin_core::history::History;
 use gremlin_core::history_modules::ModuleHistory;
 use gremlin_core::module_pictures::ModulePicturesOwner;
@@ -345,6 +345,14 @@ fn program_store(
     (store, env)
 }
 
+/// The engine's own start-up failure text as an error.
+fn engine_failed(text: String) -> GremlinError {
+    // Rust-only plumbing around `Engine::with`/`over`'s `String` error; the engine's own steps
+    // log what they report.
+    // UNLOGGED: Python has no GremlinError at this point.
+    GremlinError::Gremlin(ErrorText::unlogged(text))
+}
+
 impl Runtime {
     /// Builds the runtime over `context`: test mode over fakes; normal mode's real drivers
     /// are not built yet (the program refuses to start without test mode until J3).
@@ -355,8 +363,7 @@ impl Runtime {
             Mode::Test => {
                 let main = Arc::new(MainJobs::default());
                 let engine = Engine::with(&options.user_folder, main, None)
-                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                    .map_err(GremlinError::gremlin)?;
+                    .map_err(engine_failed)?;
                 Self::build_over(
                     engine,
                     Arc::clone(&context.clock),
@@ -366,9 +373,10 @@ impl Runtime {
                     &options,
                 )
             }
-            Mode::Normal => Err(GremlinError::missing_implementation(
-                "the runtime over the real drivers (normal mode) is built at stage J3".to_owned(),
-            )),
+            // UNLOGGED: Rust-only stage marker (TMP-37); Python has no such error.
+            Mode::Normal => Err(GremlinError::MissingImplementation(ErrorText::unlogged(
+                "the runtime over the real drivers (normal mode) is built at stage J3",
+            ))),
         }
     }
 
@@ -394,8 +402,7 @@ impl Runtime {
             inputs.main,
             Some(Arc::clone(&inputs.config)),
         )
-        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G4): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-        .map_err(GremlinError::gremlin)?;
+        .map_err(engine_failed)?;
         // The program's one activity log (`logs.txt`): the stores and the Live Log share it.
         let activity = Arc::new(ActivityLog::new());
         // The program's one History: its folder and the profiles folder follow the settings.

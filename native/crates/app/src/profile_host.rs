@@ -566,7 +566,11 @@ impl ProfileHost {
                         .unwrap_or_else(|| files.write(&target.to_string_lossy(), bytes))
                         .map_err(|error| {
                             failure = Some(error);
-                            gremlin_core::error::GremlinError::gremlin("not written")
+                            gremlin_core::error::GremlinError::Gremlin(
+                                // Carries the failure out of the save closure (`failure` holds the real error).
+                                // UNLOGGED: Rust-only; Python has no such error.
+                                gremlin_core::error::ErrorText::unlogged("not written"),
+                            )
                         })
                 },
             );
