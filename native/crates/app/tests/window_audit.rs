@@ -127,8 +127,8 @@ const PAGE_COMMANDS: &[&str] = &[
 /// finding: the guard runs them, expects no window and notes it if one appears.
 /// `tools.configureOutput`: the code's behaviour (`qml/Main.qml` `openConfigureModule(direction,
 /// card)`, called by `qml/main_commands.js`, returns when a kind is asked and there is no card
-/// of it). 03 S38 only says it opens the first device of the asked kind; no spec statement
-/// says what happens with none (reported to the lead; W-LOOPS report, K5).
+/// of it): 03 S38a, "If no output device has been set up yet, Tools > Configure Output does
+/// nothing" (D-AUDIT-Q17-23).
 const OPENS_NOTHING: &[&str] = &["tools.configureOutput"];
 
 /// API additions the guard still needs (each changes spec page 13 and goes to the user).
