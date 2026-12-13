@@ -784,3 +784,17 @@ fn a_kept_axis_with_its_editor_open_or_its_row_gone_stops_save_by_name() {
         ""
     );
 }
+
+/// The bottom bar keeps why Save wrote nothing: the live reason wins, else the refused one.
+/// Fails on the old code: `shown_save_problem` did not exist (the bar went blank when Save
+/// stopped on a kept axis's open editor).
+#[test]
+fn the_bar_keeps_the_reason_save_stopped_on() {
+    let refused = "Y Axis: close its action editor first.";
+    assert_eq!(shown_save_problem(String::new(), refused), refused);
+    assert_eq!(shown_save_problem(String::new(), ""), "");
+    assert_eq!(
+        shown_save_problem("Profile running: stop it to edit".to_owned(), refused),
+        "Profile running: stop it to edit"
+    );
+}

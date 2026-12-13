@@ -315,6 +315,9 @@ pub struct SensitivityWindowModelRust {
     axes: Vec<Value>,
     /// The other axes' unsaved edits, by key, until Save or Cancel (D-05-KEPT-EDITS, 3a).
     parked: BTreeMap<String, Parked>,
+    /// Why the last Save wrote nothing (a kept axis's open editor or missing row), shown as
+    /// `saveProblem` until the next edit, axis switch, refresh or successful Save.
+    save_refused: String,
 }
 
 impl Default for SensitivityWindowModelRust {
@@ -332,6 +335,7 @@ impl Default for SensitivityWindowModelRust {
             device_wide: false,
             axes: Vec::new(),
             parked: BTreeMap::new(),
+            save_refused: String::new(),
         }
     }
 }
@@ -782,6 +786,19 @@ impl qobject::SensitivityWindowModel {
         win::save_problem_text(&state.axes, &state.key, self.problem(), &state.parked)
     }
 
+    /// `saveProblem`: the live reason, else why the last Save wrote nothing.
+    fn shown_problem(&self) -> String {
+        win::shown_save_problem(self.problem_text(), &self.rust().save_refused)
+    }
+
+    /// The pre-check of Save stopped: nothing was written; the bar says why.
+    fn refuse_save(mut self: Pin<&mut Self>, problem: String) {
+        log::info!("Sensitivity: not saved: {problem}");
+        self.as_mut().rust_mut().save_refused = problem;
+        self.as_mut().emit_changed();
+        self.saved(false);
+    }
+
     fn end_capture(mut self: Pin<&mut Self>, taken: bool) {
         if !self.rust().capturing {
             return;
@@ -793,6 +810,10 @@ impl qobject::SensitivityWindowModel {
 
     fn quiet<R>(self: Pin<&mut Self>, run: impl FnOnce(&mut Rules) -> R) -> R {
         let mut me = self;
+        if !me.rust().save_refused.is_empty() {
+            me.as_mut().rust_mut().save_refused.clear();
+            me.as_mut().changed();
+        }
         let out = run(&mut me.as_mut().rust_mut().rules);
         me.drain();
         out
@@ -805,6 +826,7 @@ impl qobject::SensitivityWindowModel {
         self.as_mut().end_capture(false);
         {
             let mut state = self.as_mut().rust_mut();
+            state.save_refused.clear();
             state.key = key.to_owned();
             state.rules.reset_values();
             state.rules.set_pane_held(Vec::new());
@@ -1216,11 +1238,11 @@ impl qobject::SensitivityWindowModel {
     }
 
     fn get_can_save(&self) -> bool {
-        self.problem_text().is_empty()
+        self.shown_problem().is_empty()
     }
 
     fn get_save_problem(&self) -> QString {
-        text(&self.problem_text())
+        text(&self.shown_problem())
     }
 
     fn get_capturing(&self) -> bool {
@@ -1510,8 +1532,7 @@ impl qobject::SensitivityWindowModel {
             &mut |key| be_bool(handle, "save", "pane_holds", vec![json!([key])]),
         );
         if !problem.is_empty() {
-            log::info!("Sensitivity: not saved: {problem}");
-            self.saved(false);
+            self.refuse_save(problem);
             return false;
         }
         let shown = self.rust().key.clone();

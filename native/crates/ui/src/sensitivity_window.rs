@@ -143,6 +143,16 @@ pub fn kept_write_problem(
     String::new()
 }
 
+/// What the bottom bar shows: the live reason, else the one Save stopped on (`refused`, kept
+/// until the next edit, axis switch, refresh or successful Save).
+pub fn shown_save_problem(live: String, refused: &str) -> String {
+    if live.is_empty() {
+        refused.to_owned()
+    } else {
+        live
+    }
+}
+
 /// Why Save is off for the whole window, as the sentence ("" when it can run): the shown axis's
 /// reason (`shown_reason`, from `Rules::problem_live`) comes first, then the kept axes
 /// (`kept`) in the axis list's order that have Precision on and no button (05 S155, S156;
