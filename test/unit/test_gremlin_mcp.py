@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 
 """The MCP server (tools/gremlin_mcp/server.py): one tool per API call, each
-mapped to the right gremlin_ctl client call; errors come back as tool errors
+mapped to the right control-pipe client call; errors come back as tool errors
 carrying the client's message and code; hints, strict schemas, the log limit
 and the screenshot picture (page 13, S10, S25, S30, S31)."""
 
@@ -188,12 +188,12 @@ def test_connect_error_is_a_tool_error(monkeypatch: pytest.MonkeyPatch) -> None:
         asyncio.run(server.mcp.call_tool("gremlin_run_start", {}))
 
 
-def test_default_connect_uses_gremlin_ctl_client(
+def test_default_connect_uses_the_pipe_client(
     monkeypatch: pytest.MonkeyPatch, tmp_path: pathlib.Path
 ) -> None:
     """With no program (no endpoint file) the real client's message comes
     back as the tool error."""
-    client = pytest.importorskip("gremlin_ctl.client")
+    import mcp_ctl_client as client  # pyright: ignore[reportMissingImports]  (tools/gremlin_mcp/)
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
     monkeypatch.setenv(client.ENDPOINT_ENV, str(tmp_path / "missing.json"))
     with pytest.raises(ToolError) as info:
