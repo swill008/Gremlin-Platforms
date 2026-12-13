@@ -471,6 +471,8 @@ pub struct Engine {
     device_listeners: Mutex<Vec<DeviceListener>>,
     /// The input module feed's listeners (`follow_module_events`).
     module_listeners: Mutex<Vec<ModuleEventListener>>,
+    /// The input listener's streams (`EventListener().joystick_event` / `keyboard_event`).
+    listen: Arc<crate::listener_host::ListenBus>,
     /// OSC's inputs and what they do (`OscRuntime._apply`); no port opens in test mode.
     osc: Arc<AppOscHost>,
     osc_manager: OscManager,
@@ -725,6 +727,7 @@ impl Engine {
             hot_plug: Mutex::new(None),
             device_listeners: Mutex::new(Vec::new()),
             module_listeners: Mutex::new(Vec::new()),
+            listen: Arc::default(),
             feedback,
             osc,
             osc_manager,
@@ -927,6 +930,36 @@ impl Engine {
     )]
     pub(crate) fn program_facts(self: &Arc<Self>) -> Arc<EngineFacts> {
         Arc::new(EngineFacts(Arc::downgrade(self)))
+    }
+
+    /// The input listener's event streams (what `EventListener()`'s signals are for it).
+    pub(crate) fn listen_bus(&self) -> Arc<crate::listener_host::ListenBus> {
+        Arc::clone(&self.listen)
+    }
+
+    /// `util._is_output_device`: a vJoy device the profile writes to (not one read as an input)
+    /// or one of Gremlin's own Xbox pads.
+    pub(crate) fn is_output_device(&self, guid: &str) -> bool {
+        let wanted = gremlin_core::modules::guid_key(guid);
+        let same = |text: &str| gremlin_core::modules::guid_key(text) == wanted;
+        if self.sources.input_axes().iter().any(|(g, _)| same(g)) {
+            return false;
+        }
+        self.sources.devices().iter().any(|summary| {
+            if !same(&guid_text(&summary.device_guid)) {
+                return false;
+            }
+            VJOY_IDS
+                .iter()
+                .any(|&id| gremlin_drivers::fakes::vjoy_guid(id) == summary.device_guid)
+                || self.own_pads.as_ref().is_some_and(|pads| {
+                    pads.note_device(
+                        summary.vendor_id,
+                        summary.product_id,
+                        &guid_text(&summary.device_guid),
+                    )
+                })
+        })
     }
 
     /// The Xbox bus (the fake ViGEm in test mode): the Xbox page reads each pad's last report.
@@ -1402,6 +1435,8 @@ impl Engine {
             // `joystick_event.emit` reaches Screen Saver Mode's controller tracker (DirectConnection)
             // before any input module's gate.
             self.screen_saver.joystick_event(&event);
+            // Likewise the input listener (Record Inputs, Search's Listen).
+            self.listen.joystick(&event);
             if !self.modules.forward_joystick(
                 &event.device_guid,
                 event.event_type,
@@ -1511,6 +1546,8 @@ impl Engine {
         );
         event.synthetic = key.is_own;
         self.table.set(&event);
+        // `keyboard_event.emit`: the input listener hears every key, before the module gate.
+        self.listen.keyboard(&event);
         // Only what the keyboard's module passes enters the wiring (`_on_key`).
         if !self
             .modules
@@ -2570,6 +2607,59 @@ mod tests {
         drop(playing);
         let answer = engine.send_input(&args(true)).unwrap();
         assert_eq!(answer["settled"], json!(true));
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// LISTEN-TRAY: a stick button sent through the control API's path ends a listener's
+    /// listening, a key reaches it, and the program's own vJoy is one of its outputs.
+    #[test]
+    fn a_listener_hears_what_send_input_and_the_key_hook_deliver() {
+        use crate::listener_host::{HighlightHolds, ProgramSource};
+        use gremlin_ui::input_listener::relay::InputListener;
+        let (engine, dir) = behaviour_engine("listen", KEY_LOOPBACK);
+        let source = ProgramSource::new(
+            engine.listen_bus(),
+            Arc::new(HighlightHolds::new(Arc::clone(&engine.time))),
+            Arc::clone(&engine) as Arc<dyn crate::listener_host::Program>,
+        );
+        let heard: Arc<Mutex<Vec<Vec<gremlin_ui::input_listener::Heard>>>> = Arc::default();
+        let sink = Arc::clone(&heard);
+        let listener = InputListener::new(
+            Arc::new(source),
+            Arc::clone(&engine.time),
+            Arc::new(move |inputs| lock(&sink).push(inputs)),
+        );
+        listener
+            .set_event_types(&["button".to_owned(), "key".to_owned()])
+            .unwrap();
+        listener.set_enabled(true);
+        let mut map = Map::new();
+        map.insert("device".into(), json!("Test Stick"));
+        map.insert("kind".into(), json!("button"));
+        map.insert("id".into(), json!(3));
+        map.insert("value".into(), json!(true));
+        engine.send_input(&map).unwrap();
+        let first = lock(&heard).clone();
+        assert_eq!(first.len(), 1, "{first:?}");
+        assert_eq!(first[0][0].event_type, "button");
+        assert_eq!(first[0][0].identifier, vec![3]);
+        // Listening ended (the page switches it off and on to listen again), then a key.
+        listener.set_enabled(false);
+        listener.set_enabled(true);
+        engine.key_heard(&KeyEvent {
+            scan_code: 30,
+            is_extended: false,
+            is_pressed: true,
+            is_injected: false,
+            is_own: false,
+        });
+        let both = lock(&heard).clone();
+        assert_eq!(both.len(), 2);
+        assert_eq!(both[1][0].event_type, "key");
+        assert_eq!(both[1][0].identifier, vec![30, 0]);
+        assert!(engine.is_output_device(&guid_text(&gremlin_drivers::fakes::vjoy_guid(1))));
+        assert!(!engine.is_output_device(&guid_text(&gremlin_drivers::fakes::stick_guid())));
         engine.shutdown();
         let _ = fs::remove_dir_all(&dir);
     }

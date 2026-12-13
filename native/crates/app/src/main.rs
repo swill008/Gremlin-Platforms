@@ -18,12 +18,15 @@ mod diag_source; // J3: what Save Diagnostics reads from the program
 )]
 mod history_host; // J3-ASM: History's host (what the History owner asks of the app)
 mod host;
+// TEMP (TMP-401): removed at J3-WIRE (the program's wiring installs the listener and the tray)
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
 )]
-mod library_host; // J1-D2: the Device Library's owner
-                  // TEMP (TMP-63): removed at J3 (the switch): the attribute below
+mod library_host;
+#[allow(dead_code, reason = "installed by the program's wiring (J3-WIRE)")]
+mod listener_host; // LISTEN-TRAY: the input listener's program side // J1-D2: the Device Library's owner
+                   // TEMP (TMP-63): removed at J3 (the switch): the attribute below
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -40,6 +43,7 @@ mod main_window; // MAIN-HOSTS (J3): the main window's backend and uiState
 mod module_sources;
 mod monitor_tap; // J3: the Input Monitor's tap in the input path
 mod options_host; // J3 WIRE-5: what the Options window asks of the program
+                  // TEMP (TMP-401): removed at J3-WIRE
 mod osc_feedback;
 mod osc_files_env; // J3: what OSC's file owner asks of the program
 mod osc_host;
@@ -60,7 +64,9 @@ mod scripts;
 #[cfg(feature = "qt")]
 mod search_health; // J3 WIRE-2: Search's and Health's program side
 mod server;
-// TEMP (TMP-52): removed at J3 (main wires the shell)
+#[allow(dead_code, reason = "installed by the program's wiring (J3-WIRE)")]
+mod tray_host; // LISTEN-TRAY: the system tray's program side
+               // TEMP (TMP-52): removed at J3 (main wires the shell)
 #[allow(
     dead_code,
     reason = "called by the switch (J3); main's normal mode is off until then"

@@ -229,7 +229,7 @@ fn new_whats_new_model(current: &str, last_run: &str, notes_dir: &str) -> usize 
 /// (`rust_install._ListenerRelay`). Replaces an earlier one.
 #[pyfunction]
 fn set_input_listener_backend(factory: Py<PyAny>) {
-    crate::input_listener_model::set_factory(factory);
+    crate::input_listener_python::set_factory(factory);
 }
 
 /// A new parentless `InputListenerModel` (screen 25); returns its `QObject*` address (the

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The system tray's Win32 and Qt parts (see include/gremlin_ui_system_tray.h).
 #include "gremlin_ui_system_tray.h"
-#include "gremlin_ui/src/system_tray_python.cxxqt.h"
+#include "gremlin_ui/src/system_tray.cxxqt.h"
 
 #include <QtCore/QAbstractNativeEventFilter>
 #include <QtCore/QCoreApplication>

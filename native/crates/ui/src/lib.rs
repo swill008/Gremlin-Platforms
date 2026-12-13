@@ -147,6 +147,8 @@ mod health_python;
 #[cfg(feature = "pyext")]
 mod window_plumbing_python;
 // H26: the system tray (Python entry points, C++ bridge)
+#[cfg(feature = "qt_base")]
+pub mod system_tray; // H26 / LISTEN-TRAY: the tray's flow over a TrayBackend (no Python inside)
 #[cfg(feature = "pyext")]
 mod system_tray_python;
 // H10 (Search window)
@@ -158,8 +160,10 @@ mod search_python;
 #[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener)
+#[cfg(feature = "qt_base")]
+pub mod input_listener_model; // screen 25: Rust relay; the hybrid's Python relay is input_listener_python
 #[cfg(feature = "pyext")]
-pub mod input_listener_model;
+mod input_listener_python;
 // H23 (Device Mapping Editor)
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]

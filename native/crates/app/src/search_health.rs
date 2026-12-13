@@ -20,6 +20,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
 
+use crate::listener_host::{ProgramListen, ProgramWords};
 use gremlin_core::binding_edit::{EditEnv, InputId, Target as EditTarget};
 use gremlin_core::clock::Clock;
 use gremlin_core::config::Config;
@@ -41,7 +42,7 @@ use gremlin_core::search_query::Labels;
 use gremlin_core::usages::UsageFacts;
 use gremlin_ui::backends::binding_edits::EditHost;
 use gremlin_ui::backends::health::{DeviceChanges, HealthFacts, HealthResults, RustHealthBackend};
-use gremlin_ui::backends::search::{ListenPort, PluggedDevices, RustSearchBackend};
+use gremlin_ui::backends::search::{PluggedDevices, RustSearchBackend, SearchSink};
 use gremlin_ui::backends::{health, search, Clipboard};
 use serde_json::Value;
 
@@ -337,19 +338,6 @@ impl Clipboard for QtClipboard {
     }
 }
 
-/// Listen waits for the program's input listener (Esc-hold, vJoy filter, OSC) in Rust.
-// TEMP (TMP-92): removed at J3 (the input listener's Rust owner)
-pub(crate) struct NoListen;
-
-impl ListenPort for NoListen {
-    fn start(&self) -> bool {
-        log::error!(target: "system", "TODO (TMP-92): Search's Listen has no input listener yet");
-        false
-    }
-
-    fn stop(&self, _unhook_osc: bool) {}
-}
-
 // ---- the install ----------------------------------------------------------------------------------
 
 /// What the program gives the two screens.
@@ -420,7 +408,13 @@ pub(crate) fn install(parts: Parts<'_>) {
         Arc::clone(parts.config) as Arc<dyn ConfigOwner>,
         Arc::new(ProgramPlugged(Arc::clone(&parts.facts))),
         Arc::clone(&clipboard),
-        Arc::new(NoListen),
+        Arc::new(ProgramListen::new(
+            Arc::new(ProgramWords {
+                facts: Arc::clone(&parts.facts),
+                labels: Arc::new(ProgramLabels(Arc::clone(&parts.facts))),
+            }),
+            Arc::new(|heard| search::QtSearchSink.listened(heard)),
+        )),
     );
     search::install(backend, parts.notices.as_ref());
     // Health.
