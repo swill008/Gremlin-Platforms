@@ -232,6 +232,10 @@ impl AppProgram {
             &self.exe,
             &self.root,
         );
+        // MH-OUTDEV: the vJoy selector's port over the engine's output module.
+        if let Some(engine) = runtime.engine() {
+            crate::output_devices::install(engine);
+        }
         let window = crate::main_window::build(crate::main_window::Inputs {
             config,
             folders,
@@ -244,6 +248,13 @@ impl AppProgram {
         });
         app_shim::engine_set_context_object(engine, "backend", window.installed.backend);
         app_shim::engine_set_context_object(engine, "uiState", window.installed.ui_state);
+        // `gremlin.signal.signal`: the hub as a QObject (made by `install_program_types`).
+        app_shim::engine_set_context_object(engine, "signal", gremlin_ui::signal_object::address());
+        app_shim::engine_set_context_object(
+            engine,
+            "whatsNew",
+            crate::main_window::whats_new_model(config, &self.version, &self.root),
+        );
         window
             .installed
             .call("profile_changed", &serde_json::json!([]));

@@ -11,16 +11,70 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::Value;
 
+use gremlin_actions::action_feedback::{feedback_json, FeedbackFacts};
 use gremlin_core::event::InputType;
+use gremlin_core::keys::KeyLayout;
 use gremlin_core::profile_model::library_ops::ItemRef;
 use gremlin_core::profile_model::{CreateEnv, InputKey, ProfileModel};
 use gremlin_core::profile_xml::Element;
+use gremlin_core::wiring::KeyService;
 
 use super::*;
 use crate::profile_qml::fake::{self, FakePort};
 
 /// The binding model's parent's enumeration index in the generators.
 const ENUMERATION_INDEX: i64 = 5;
+
+/// A layout that has a key for every scan code (the generators' PC did).
+struct AllKeys;
+
+impl KeyLayout for AllKeys {
+    fn scan_to_virtual(&self, value: u32) -> u32 {
+        if value == 0 {
+            0xFF
+        } else {
+            0x1000 + value
+        }
+    }
+    fn virtual_to_scan(&self, _: u32) -> u32 {
+        0
+    }
+    fn vk_key_scan(&self, _: char) -> i16 {
+        -1
+    }
+    fn to_unicode(&self, _: u32) -> Option<String> {
+        None
+    }
+}
+
+/// What the generators' PC had outside the profile: no file of the profile there, ViGEm
+/// and Windows speech present.
+struct GoldenFacts {
+    keys: KeyService,
+}
+
+impl GoldenFacts {
+    fn new() -> Self {
+        Self {
+            keys: KeyService::new(Arc::new(AllKeys)),
+        }
+    }
+}
+
+impl FeedbackFacts for GoldenFacts {
+    fn file_readable(&self, _path: &str) -> bool {
+        false
+    }
+    fn xbox_available(&self) -> bool {
+        true
+    }
+    fn speech_available(&self) -> bool {
+        true
+    }
+    fn keys(&self) -> &KeyService {
+        &self.keys
+    }
+}
 
 /// The world the generators patched in (editor_backend_common.py).
 pub(crate) struct FakeWorld {
@@ -70,12 +124,10 @@ impl EditorWorld for FakeWorld {
         self.port.note(format!("start_new:{tag}:{action}"));
     }
 
-    fn action_feedback(&self, _model: &ProfileModel, action: &Element) -> Vec<Value> {
-        let id = action.attribute("id").unwrap_or_default();
-        self.facts["feedback"][id]
-            .as_array()
-            .cloned()
-            .unwrap_or_default()
+    // The real owner answers (`gremlin_actions::action_feedback`); the golden's recorded
+    // `feedback` is Python's answer to compare against, in `the_feedback_is_pythons`.
+    fn action_feedback(&self, model: &ProfileModel, action: &Element) -> Vec<Value> {
+        feedback_json(model, action, &GoldenFacts::new())
     }
 
     fn trace(&self, control: &str, text: &str) {

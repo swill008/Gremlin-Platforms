@@ -19,6 +19,9 @@ use pyo3::pyclass::PyClass;
 use pyo3::pyclass_init::PyClassInitializer;
 use pyo3::types::{PyList, PyTuple};
 
+use gremlin_core::event::InputType;
+use gremlin_core::script_list::{Declared, Shape};
+
 use crate::key::Key;
 use crate::services::saved_value as saved;
 
@@ -156,6 +159,27 @@ fn valid_type_list(valid_types: &Bound<'_, PyAny>) -> PyResult<Vec<Py<PyAny>>> {
         return Err(PyIndexError::new_err("valid_types is empty"));
     }
     Ok(types)
+}
+
+/// `gremlin.error.PluginError(text)` as the error to raise (a `ValueError` if the class is
+/// not there).
+fn plugin_error(py: Python<'_>, text: String) -> PyErr {
+    match py
+        .import("gremlin.error")
+        .and_then(|m| m.getattr("PluginError"))
+        .and_then(|c| c.call1((text.clone(),)))
+    {
+        Ok(error) => PyErr::from_value(error),
+        Err(_) => PyValueError::new_err(text),
+    }
+}
+
+/// The member names (`JoystickAxis`, ...) of the `InputType`s a variable accepts.
+fn type_names(py: Python<'_>, types: &[Py<PyAny>]) -> PyResult<Vec<String>> {
+    types
+        .iter()
+        .map(|t| t.bind(py).getattr("name")?.extract())
+        .collect()
 }
 
 #[pyclass(extends=AbstractVariable, module="gremlin.user_script", name="BoolVariable")]
@@ -354,6 +378,7 @@ impl SelectionVariable {
     #[new]
     #[pyo3(signature = (name, description, is_optional, option_list, default_index=0))]
     fn new(
+        py: Python<'_>,
         name: String,
         description: String,
         is_optional: bool,
@@ -364,11 +389,14 @@ impl SelectionVariable {
             .ok()
             .filter(|i| *i < option_list.len())
             .ok_or_else(|| {
-                PyValueError::new_err(format!(
-                    "Default index {default_index} is out of range for option list of length {} \
-                     for selection variable '{name}'",
-                    option_list.len()
-                ))
+                plugin_error(
+                    py,
+                    format!(
+                        "Default index {default_index} is out of range for option list of length {} \
+                         for selection variable '{name}'",
+                        option_list.len()
+                    ),
+                )
             })?;
         // Saved as an index (`_from_xml`, user_script.py:1642); one out of range is ignored
         // with a warning (`_set_current_index`).
@@ -533,6 +561,8 @@ pub struct LogicalDeviceVariable {
     value: Option<Py<PyAny>>,
     /// The first of `valid_types`: the type the control has until the app resolves `uid`.
     input_type: Py<PyAny>,
+    /// Every type it accepts, as `InputType` member names.
+    valid_types: Vec<String>,
 }
 
 #[pymethods]
@@ -555,6 +585,7 @@ impl LogicalDeviceVariable {
                 uid,
                 value: None,
                 input_type: valid_types[0].clone_ref(py),
+                valid_types: type_names(py, &valid_types)?,
             },
             AbstractVariable::make(Some(name), description, is_optional),
         ))
@@ -590,6 +621,8 @@ pub struct OscInputVariable {
     value: Option<Py<PyAny>>,
     /// The first of `valid_types`: the type the input has until the app resolves `uid`.
     input_type: Py<PyAny>,
+    /// Every type it accepts, as `InputType` member names.
+    valid_types: Vec<String>,
 }
 
 #[pymethods]
@@ -603,10 +636,16 @@ impl OscInputVariable {
         is_optional: bool,
         valid_types: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<PyClassInitializer<Self>> {
-        let input_type = match valid_types {
-            Some(types) => valid_type_list(types)?[0].clone_ref(py),
+        let (input_type, names) = match valid_types {
+            Some(types) => {
+                let list = valid_type_list(types)?;
+                (list[0].clone_ref(py), type_names(py, &list)?)
+            }
             // Python's default is [JoystickAxis, JoystickButton].
-            None => input_type_member(py, "JoystickAxis")?.unbind(),
+            None => (
+                input_type_member(py, "JoystickAxis")?.unbind(),
+                vec!["JoystickAxis".to_owned(), "JoystickButton".to_owned()],
+            ),
         };
         let uid = match saved(&name) {
             Some(ScriptValue::Uid(uid)) => Some(uid).filter(|u| !u.is_empty()),
@@ -617,6 +656,7 @@ impl OscInputVariable {
                 uid,
                 value: None,
                 input_type,
+                valid_types: names,
             },
             AbstractVariable::make(Some(name), description, is_optional),
         ))
@@ -657,6 +697,7 @@ pub struct PhysicalInputVariable {
     device_guid: Option<Py<PyAny>>,
     input_type: Py<PyAny>,
     input_id: i64,
+    valid_types: Vec<String>,
 }
 
 #[pymethods]
@@ -674,6 +715,7 @@ impl PhysicalInputVariable {
             device_guid: None,
             input_type: valid_types[0].clone_ref(py),
             input_id: 1,
+            valid_types: type_names(py, &valid_types)?,
         };
         if let Some(ScriptValue::Physical {
             device_guid,
@@ -761,6 +803,7 @@ pub struct VirtualInputVariable {
     vjoy_id: i64,
     #[pyo3(get)]
     input_id: i64,
+    valid_types: Vec<String>,
 }
 
 #[pymethods]
@@ -778,6 +821,7 @@ impl VirtualInputVariable {
             input_type: valid_types[0].clone_ref(py),
             vjoy_id: 1,
             input_id: 1,
+            valid_types: type_names(py, &valid_types)?,
         };
         if let Some(ScriptValue::VJoy {
             vjoy_id,
@@ -977,6 +1021,91 @@ pub fn input_source(var: &Bound<'_, PyAny>) -> PyResult<InputSource> {
         });
     }
     Err(PyValueError::new_err("not an input variable"))
+}
+
+/// An `InputType` member name as the program's type.
+fn member_type(name: &str) -> Option<InputType> {
+    Some(match name {
+        "JoystickAxis" => InputType::JoystickAxis,
+        "JoystickButton" => InputType::JoystickButton,
+        "JoystickHat" => InputType::JoystickHat,
+        "Keyboard" => InputType::Keyboard,
+        "Mouse" => InputType::Mouse,
+        "VirtualButton" => InputType::VirtualButton,
+        "Invalid" => InputType::Invalid,
+        _ => return None,
+    })
+}
+
+fn member_types(names: &[String]) -> Vec<InputType> {
+    names.iter().filter_map(|n| member_type(n)).collect()
+}
+
+/// What a script variable declares (its class, name, description and own arguments, with
+/// the defaults it was built with), or `None` for something that is no script variable.
+pub fn declare(var: &Bound<'_, PyAny>) -> Option<Declared> {
+    let base = var.cast::<AbstractVariable>().ok()?.borrow();
+    let name = base.name.clone()?;
+    let description = base.description.clone();
+    let is_optional = base.is_optional;
+    drop(base);
+    let shape = if let Ok(v) = var.cast::<BoolVariable>() {
+        Shape::Bool {
+            value: v.borrow().value,
+        }
+    } else if let Ok(v) = var.cast::<FloatVariable>() {
+        let v = v.borrow();
+        Shape::Float {
+            value: v.value,
+            min: v.min_value,
+            max: v.max_value,
+        }
+    } else if let Ok(v) = var.cast::<IntegerVariable>() {
+        let v = v.borrow();
+        Shape::Int {
+            value: v.value,
+            min: v.min_value,
+            max: v.max_value,
+        }
+    } else if var.cast::<KeyboardVariable>().is_ok() {
+        Shape::Keyboard
+    } else if let Ok(v) = var.cast::<LogicalDeviceVariable>() {
+        Shape::LogicalDevice {
+            valid_types: member_types(&v.borrow().valid_types),
+        }
+    } else if let Ok(v) = var.cast::<OscInputVariable>() {
+        Shape::OscInput {
+            valid_types: member_types(&v.borrow().valid_types),
+        }
+    } else if var.cast::<ModeVariable>().is_ok() {
+        Shape::Mode
+    } else if let Ok(v) = var.cast::<SelectionVariable>() {
+        let v = v.borrow();
+        Shape::Selection {
+            options: v.options.clone(),
+            index: v.index,
+        }
+    } else if let Ok(v) = var.cast::<StringVariable>() {
+        Shape::String {
+            value: v.borrow().value.clone(),
+        }
+    } else if let Ok(v) = var.cast::<PhysicalInputVariable>() {
+        Shape::PhysicalInput {
+            valid_types: member_types(&v.borrow().valid_types),
+        }
+    } else if let Ok(v) = var.cast::<VirtualInputVariable>() {
+        Shape::VirtualInput {
+            valid_types: member_types(&v.borrow().valid_types),
+        }
+    } else {
+        return None;
+    };
+    Some(Declared {
+        name,
+        description,
+        is_optional,
+        shape,
+    })
 }
 
 /// Gives the variable `var` the saved `value`.

@@ -6,6 +6,7 @@
 #include "gremlin_ui/src/folder_memory_model.cxxqt.h"
 #include "gremlin_ui/src/input_tester_link_model.cxxqt.h"
 #include "gremlin_ui/src/osc_setup_link_model.cxxqt.h"
+#include "gremlin_ui/src/output_devices_model.cxxqt.h" // MH-OUTDEV
 
 #include <QtCore/QThread>
 #include <QtCore/QVariant>
@@ -56,6 +57,12 @@ InputTesterLink* gremlin_ui_new_input_tester_link(std::size_t parent)
 OscModuleSetupLink* gremlin_ui_new_osc_setup_link(std::size_t parent)
 {
     return made<OscModuleSetupLink>(parent);
+}
+
+// MH-OUTDEV
+OutputModuleDevices* gremlin_ui_new_output_devices(std::size_t parent)
+{
+    return made<OutputModuleDevices>(parent);
 }
 
 GremlinModelFactory::GremlinModelFactory(QObject* parent) : QObject(parent) {}
@@ -139,4 +146,7 @@ void gremlin_ui_register_program_types()
     qmlRegisterUncreatableType<OscModuleSetupLink>("Gremlin.Config", 1, 0,
                                                    "OscModuleSetupLink",
                                                    uncreatable("OscModuleSetupLink"));
+    // MH-OUTDEV: `Gremlin.Device`'s one type (VJoySelector.qml).
+    qmlRegisterUncreatableType<OutputModuleDevices>("Gremlin.Device", 1, 0, "OutputModuleDevices",
+                                                    uncreatable("OutputModuleDevices"));
 }

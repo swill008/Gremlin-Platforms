@@ -12,7 +12,8 @@
 //! ([`factory_register`]: each type's own module, at install), with `parent` as its Qt parent,
 //! then sets the props in the literal's order, with Python's error texts.
 //!
-//! The types' hosts are installed once ([`Hosts`]).
+//! The types' hosts are installed once ([`Hosts`]). The same call links the `signal` context
+//! property to the hub (`signal_object`) and starts the crate's Qt resources.
 
 // cxx-qt's generated bridge code holds `unsafe` blocks, `extern` blocks and `export_name`;
 // this file has no hand-written unsafe.
@@ -121,10 +122,16 @@ pub fn hosts() -> Option<Arc<Hosts>> {
 /// Installs the hosts, puts every program type in the factory's list and registers the URIs
 /// and types with QML (main thread, before the first engine loads).
 pub fn install(hosts: Hosts) {
+    // The crate's Qt resources (`qrc:///BootstrapIcons`, `resources.qrc`) and the `signal`
+    // object over the hub.
+    cxx_qt::init_crate!(gremlin_ui);
+    crate::signal_object::install(&hosts.notices);
     *HOSTS.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(hosts));
     crate::folder_memory_model::register();
     crate::input_tester_link_model::register();
     crate::osc_setup_link_model::register();
+    // MH-OUTDEV
+    crate::output_devices_model::register();
     // `Gremlin.Profile` (QML-PROFILE): its 12 types; the six the factory makes.
     crate::profile_qml_model::register_types();
     for name in crate::profile_qml_model::FACTORY_MADE {

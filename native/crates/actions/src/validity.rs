@@ -15,7 +15,7 @@ use gremlin_core::profile_model::{actions::property, ActionRules, CreateCtx};
 use gremlin_core::profile_xml::{parse_py_float, Element, Node};
 
 /// A property's value text; None when the property or its value is missing.
-fn value(action: &Element, name: &str) -> Option<String> {
+pub(crate) fn value(action: &Element, name: &str) -> Option<String> {
     action
         .elements()
         .filter(|e| e.tag == "property")
@@ -25,7 +25,7 @@ fn value(action: &Element, name: &str) -> Option<String> {
 }
 
 /// The value text, "" when missing (Python's empty string).
-fn text(action: &Element, name: &str) -> String {
+pub(crate) fn text(action: &Element, name: &str) -> String {
     value(action, name).unwrap_or_default()
 }
 
