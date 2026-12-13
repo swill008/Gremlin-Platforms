@@ -22,6 +22,7 @@ pub mod health;
 pub mod history; // J2-W8
 pub mod rows; // the rows Search and Health share
 pub mod search;
+pub mod sensitivity; // J3 PACK-SENS: the Sensitivity window (pieces B, D; C adds write)
 pub mod viewer; // LIB-VIEW
 pub mod xbox_setup;
 
