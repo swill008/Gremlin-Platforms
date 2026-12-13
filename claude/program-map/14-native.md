@@ -1944,3 +1944,12 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 
 - `ProgramWires` (`library_wiring.rs`) now overrides `WireEnv::key_layout` (the program's one layout, `ProgramOwners::key_layout`) and `osc_target_name` (OSC's file owner `read_targets`; `LibraryParts` / `ProgramOutside::new` take the runtime's `osc_files`, given in `program_screens::install_history_library`). Before, both returned none: macros with key steps and keyboard Conditions failed to write and were dropped from Device Pack exports and saved setups, and Send OSC target names stayed stale. Spec: 08 and 10 (export / saved setup content).
 - Section 11 (tests): `rs:app::library_wiring::tests::the_program_wires_write_keyboard_conditions_and_send_osc_names` (fails on the old code: no layout, so the keyboard Condition is not written and Send OSC keeps "stale name").
+## F-OSC (2026-12-13; Spec: 09 S172a, S18, S142, D-09-OSC-FILE; matches Python; audit C-01, C-02, C-03, C-06, C-07)
+
+- Section 2 (files): `app/src/screen_ports.rs` (`OscListenPart`, registered by `install` for `Step::OscAlwaysListen`; `install` also gives the OSC host the hub), `app/src/osc_host.rs` (`set_notices`, `OscHost::show_error` sends `Notice::ShowError`), `app/src/search_health.rs` (`follow_osc`, called by `install_program`), `app/src/runtime/hosts.rs` (`LiveOsc::with_tracer`, `read_routes`), `os_win/src/osc_manager.rs` (the unused `trace_settings` and its test removed).
+- Section 3 (owns): the always-listen part owns the port's start-up open, the quit close and the three OSC notices (`oscServerSettingsChanged`, `oscDeviceModified`, `oscDeviceReloaded`: the host reads OSC's file again, then `sync_bind`). The open profile follows the last two (`refresh_osc_items`). `LiveOsc` writes the settings Trace line.
+- Section 4 (entry points): `Runtime::start_step(Step::OscAlwaysListen)` (from `ProgramShell::open_osc_always`) now finds a part.
+- Section 5 (talks to): the hub (`Topic::ShowError`, the three OSC topics), `OscManager`, `ProfileHost::with_open`.
+- Section 10 (known gaps): audit C-01, C-02, C-03, C-06, C-07 closed (page 09).
+- Section 11 (tests): see page 09 section 11 (four tests, written without cargo; each fails to compile or fails on the old code: no part for the step, no subscriber, `show_error` the default, no settings line).
+

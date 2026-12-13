@@ -33,7 +33,7 @@ use gremlin_core::trace::{self, OscArea, OscOpts, Tracer};
 
 use crate::osc_net::{
     args_text, bind_address, bind_error_detail, bind_error_reason, trace_received,
-    trace_settings_read, LimitedLog, OscListener, OscRoutes, OscServerSettings, OscShared,
+    LimitedLog, OscListener, OscRoutes, OscServerSettings, OscShared,
     Received,
 };
 use crate::osc_traffic::{self, Direction};
@@ -1206,11 +1206,6 @@ impl OscManager {
         }
     }
 
-    /// The settings line written where a Run reads the module file.
-    pub fn trace_settings(&self, routes: &OscRoutes) {
-        trace_settings_read(&self.inner.tracer, routes);
-    }
-
     /// The program's own tracer, for hosts that have none of their own.
     pub fn global_tracer() -> &'static Tracer {
         trace::global()
@@ -1745,15 +1740,5 @@ mod tests {
             details(&tr, "Inputs").contains(&"/a: no values; Pad arguments adds 1.0".to_owned())
         );
         m.stop();
-    }
-
-    #[test]
-    fn settings_line_text() {
-        let fake = fake_with_port0();
-        let (m, tr) = manager("settings", &fake);
-        m.trace_settings(&OscRoutes::default());
-        assert!(details(&tr, "Setup and files")
-            .iter()
-            .any(|d| d.starts_with("settings read from OSC/module.json (")));
     }
 }

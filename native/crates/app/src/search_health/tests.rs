@@ -70,6 +70,7 @@ struct World {
     runtime: Runtime,
     config: Arc<Config>,
     notices: Arc<dyn NoticeHub>,
+    main: Arc<MainJobs>,
     folders: DataFolders,
     clock: Arc<dyn Clock>,
 }
@@ -90,7 +91,7 @@ fn world(tag: &str) -> World {
             clock: Arc::clone(&clock),
             config: Arc::clone(&config),
             notices: Arc::clone(&notices),
-            main,
+            main: Arc::clone(&main),
         },
         &Options {
             user_folder: dir.clone(),
@@ -104,6 +105,7 @@ fn world(tag: &str) -> World {
         runtime,
         config,
         notices,
+        main,
         folders,
         clock,
     }
@@ -465,6 +467,56 @@ fn a_loaded_osc_input_follows_its_uid_in_oscs_rows() {
         );
         assert!(model.input(&key(saved_number)).is_none());
     });
+    owners.close();
+    w.finish();
+}
+
+/// `Profile._osc_changed` (profile.py:98-99): when OSC's rows change (`oscDeviceModified`,
+/// `oscDeviceReloaded`) the open profile's OSC bindings are refreshed: a binding whose input
+/// is gone is missing. Fails on the old code: nothing subscribed, so the model kept its
+/// old state until it was reloaded.
+#[test]
+fn the_open_profile_refreshes_its_osc_inputs_when_oscs_rows_change() {
+    let w = world("osc-refresh");
+    let slot = ProfileOwnersSlot::default();
+    let profile = w.profile_over(&slot);
+    let owners = w.owners();
+    assert!(slot.set_owners(Arc::clone(&owners)));
+    let _subscriptions = follow_osc(&profile, w.notices.as_ref());
+    let row = owners
+        .osc
+        .with_rows(|rows| {
+            rows.create(
+                InputType::JoystickButton,
+                "/fire",
+                None,
+                None,
+                &serde_json::Map::new(),
+            )
+        })
+        .unwrap();
+    let uid = row.uid_text().expect("a uid").to_owned();
+    let action = "11111111-1111-1111-1111-111111111111";
+    let xml = format!(
+        "<?xml version=\"1.0\" ?><profile version=\"16\"><inputs><input><device-id>{UUID_OSC}</device-id><input-type>button</input-type><mode>Default</mode><input-id>{}</input-id><osc-uid>{uid}</osc-uid><action-configuration><root-action>{action}</root-action><behavior>button</behavior></action-configuration></input></inputs><settings><startup-mode>Last Active</startup-mode><macro-default-delay>0.05</macro-default-delay><macro-delay-source>options</macro-delay-source></settings><library><action id=\"{action}\" type=\"root\"><actions/></action></library><modes><mode>Default</mode></modes><scripts/><devices/></profile>",
+        row.input_id
+    );
+    let path = w.dir.join("osc-refresh.xml");
+    std::fs::write(&path, xml).unwrap();
+    profile.load(&path).unwrap();
+    let key = gremlin_core::profile_model::InputKey::new(
+        UUID_OSC,
+        InputType::JoystickButton,
+        row.input_id,
+        "Default",
+    );
+    profile.with_open(|model| assert!(!model.is_osc_missing(&key)));
+    // The input is deleted in OSC's page; the notice reaches the open profile.
+    owners.osc.with_rows(|rows| rows.delete(&uid)).unwrap();
+    w.notices
+        .send(Notice::Plain(Topic::OscDeviceModified), Origin::Rust);
+    w.main.run_pending();
+    profile.with_open(|model| assert!(model.is_osc_missing(&key), "its input is gone"));
     owners.close();
     w.finish();
 }
