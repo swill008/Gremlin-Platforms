@@ -3770,6 +3770,8 @@ pub(crate) mod tests {
                 .into_iter()
                 .filter(|l| l.point == gremlin_core::trace::EVENT)
                 .map(|l| l.detail)
+                // Turning tracing on writes its own header lines; keep the Run's.
+                .filter(|d| d.starts_with("Profile "))
                 .collect()
         };
         engine
@@ -4669,12 +4671,13 @@ pub(crate) mod tests {
         .unwrap();
         socket.send_to(&bytes, ("127.0.0.1", port)).unwrap();
         assert!(
-            eventually(&engine, || !engine
-                .osc_manager
-                .shared()
-                .traffic()
-                .recent()
-                .is_empty()),
+            eventually(&engine, || {
+                // The manager's pump reads the queue; polling here as well keeps the test
+                // from depending on that thread's timing (a program-wide thread shutdown by
+                // a parallel test ends it), and a panic in the receive path shows here.
+                engine.osc_manager.poll();
+                !engine.osc_manager.shared().traffic().recent().is_empty()
+            }),
             "the packet reached the Monitor's receive path"
         );
         let seen = engine.osc_manager.shared().traffic().recent();
