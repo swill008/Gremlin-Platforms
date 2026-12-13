@@ -45,7 +45,7 @@ use gremlin_core::library_profiles::{OpenProfile, ProfileFiles, ProfileHistory};
 use gremlin_core::module_file_io;
 use gremlin_core::notices::{Delivery, Notice, NoticeHub, Origin, Topic};
 use gremlin_core::profile_model::{
-    normalize_uuid, note_outside_edit, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup,
+    normalize_uuid, ActionRules, CreateEnv, ItemRef, LoadContext, OscLookup, OutsideEdits,
     ProfileModel,
 };
 use gremlin_core::profile_xml::Element;
@@ -198,6 +198,11 @@ pub trait ProfileEnv: Send + Sync {
     fn connected_name(&self, _device_id: &str) -> Option<String> {
         None
     }
+    /// Python's one edit count, outside the open profile (`edits.note_edit()`): the program's.
+    /// A test's world gives its own, so other tests' edits in the same process don't move it.
+    fn outside_edits(&self) -> Arc<OutsideEdits> {
+        OutsideEdits::program()
+    }
     /// `_logical_unsaved`: the Logical Device's or OSC's file, or a Device Bindings layout,
     /// has changes the profile's Save writes.
     fn other_unsaved(&self) -> bool {
@@ -318,6 +323,8 @@ pub struct ProfileHost {
     notices: Arc<dyn NoticeHub>,
     clock: Arc<dyn Clock>,
     rules: Arc<ActionRules>,
+    /// The edit count outside the open profile its models count (`ProfileEnv::outside_edits`).
+    outside: Arc<OutsideEdits>,
     /// The working folder a relative path is made absolute against (recovery keys).
     cwd: String,
     slots: Mutex<Slots>,
@@ -343,8 +350,10 @@ impl ProfileHost {
         cwd: &str,
     ) -> Arc<Self> {
         let rules = Arc::new(gremlin_actions::validity::rules());
+        let outside = env.outside_edits();
         let host = Self {
             env,
+            outside,
             history,
             files,
             notices,
@@ -379,6 +388,7 @@ impl ProfileHost {
     /// OSC's rows and the other files' unsaved check.
     fn bind(&self, model: &mut ProfileModel) {
         model.set_rules(Some(Arc::clone(&self.rules)));
+        model.set_outside_edits(Arc::clone(&self.outside));
         model.set_osc_lookup(self.env.osc_lookup());
         model.set_options_macro_delay(self.env.options_macro_delay());
         let env = Arc::clone(&self.env);
@@ -447,7 +457,7 @@ impl ProfileHost {
     /// the read), traces the read (`READ | Profile | from_xml | <path> | ok/error`, error
     /// only when the XML can't be parsed) and raises what it couldn't read.
     pub fn read_pending(&self, path: &Path) -> Result<(), LoadIssue> {
-        note_outside_edit();
+        self.outside.note();
         let bytes = match self.files.read(&path.to_string_lossy()) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -785,7 +795,7 @@ impl ProfileHost {
             snapshot.as_deref(),
             |copy, scratch| {
                 let fpath = copy.path.as_ref().map(PathBuf::from);
-                note_outside_edit();
+                self.outside.note();
                 match self.read_text(&copy.xml, scratch, None) {
                     Ok(mut model) => {
                         model.set_fpath(fpath);

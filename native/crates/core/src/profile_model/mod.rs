@@ -29,7 +29,7 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::error::{GremlinError, Result};
 use crate::event::InputType;
@@ -175,9 +175,29 @@ impl std::fmt::Debug for OscLookup {
 }
 
 /// Edits to what a profile's Save also writes, or to other profiles, that Python counts in
-/// its one global edit count (Logical Device, OSC rows, a scratch library); see
-/// [`note_outside_edit`].
-static OUTSIDE_EDITS: AtomicU64 = AtomicU64::new(0);
+/// its one global edit count (Logical Device, OSC rows, a scratch library). The program has
+/// one ([`OutsideEdits::program`], what [`note_outside_edit`] moves and every model counts
+/// unless given another); a profile owner's world may hand its models a count of their own
+/// (`ProfileEnv::outside_edits`), so that owner's copies and "*" follow only its world.
+#[derive(Debug, Default)]
+pub struct OutsideEdits(AtomicU64);
+
+impl OutsideEdits {
+    /// The program's count.
+    pub fn program() -> Arc<Self> {
+        static PROGRAM: OnceLock<Arc<OutsideEdits>> = OnceLock::new();
+        Arc::clone(PROGRAM.get_or_init(|| Arc::new(Self::default())))
+    }
+
+    /// One edit outside the open profile.
+    pub fn note(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn count(&self) -> u64 {
+        self.0.load(Ordering::Relaxed)
+    }
+}
 
 /// Python `edits.note_edit()` called outside the open profile (`logical_device.py`,
 /// `osc_device_model.py`, `binding_edit.py`, user scripts finishing their start): Python's
@@ -185,7 +205,7 @@ static OUTSIDE_EDITS: AtomicU64 = AtomicU64::new(0);
 /// "*" works the answer out again and a recovery copy is written). Each model counts its own
 /// edits, plus these.
 pub fn note_outside_edit() {
-    OUTSIDE_EDITS.fetch_add(1, Ordering::Relaxed);
+    OutsideEdits::program().note();
 }
 
 /// Why a profile's text didn't load, as Python's `Profile.from_xml` raised it: the
@@ -391,6 +411,8 @@ pub struct ProfileModel {
     fpath: Option<PathBuf>,
     id: u64,
     edits: u64,
+    /// The outside edits this model counts as its own ([`OutsideEdits`]).
+    outside: Arc<OutsideEdits>,
     saved_snapshot: Option<String>,
     unsaved_seen: Option<(u64, bool)>,
     load_warnings: Vec<String>,
@@ -705,6 +727,7 @@ impl ProfileModel {
             fpath: None,
             id: NEXT_PROFILE_ID.fetch_add(1, Ordering::Relaxed),
             edits: 0,
+            outside: OutsideEdits::program(),
             saved_snapshot: None,
             unsaved_seen: None,
             load_warnings: Vec::new(),
@@ -955,7 +978,13 @@ impl ProfileModel {
     /// This model's edits and the outside ones ([`note_outside_edit`]): Python's global
     /// count.
     pub fn edit_count(&self) -> u64 {
-        self.edits + OUTSIDE_EDITS.load(Ordering::Relaxed)
+        self.edits + self.outside.count()
+    }
+
+    /// The outside edits this model counts (the program's unless set).
+    pub fn set_outside_edits(&mut self, outside: Arc<OutsideEdits>) {
+        self.outside = outside;
+        self.unsaved_seen = None;
     }
 
     /// This model's own edits, without the program-wide outside ones (a test that
