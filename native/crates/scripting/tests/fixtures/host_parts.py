@@ -6,6 +6,7 @@
 button and axis mode enums, playing_threads, and OSC sends. It declares and calls only;
 it never sends real input."""
 
+import threading
 import uuid
 
 from gremlin import macro, types, user_script
@@ -160,3 +161,28 @@ def sends():
             user_script.osc.send("Nobody", "/b"),
         )
     )
+
+
+thread_facts = []
+
+
+@user_script.periodic(3.0)
+def thread_fields():
+    """What a listed run's thread has that a real thread has too, and what it lacks."""
+    for t in macro.MacroManager().playing_threads():
+        try:
+            t.run()
+            ran = "ran"
+        except RuntimeError as error:
+            ran = str(error)
+        thread_facts.append(
+            (
+                isinstance(t, threading.Thread),
+                t.ident,
+                t.native_id,
+                t.daemon,
+                ran,
+                repr(t),
+                t in threading.enumerate(),
+            )
+        )

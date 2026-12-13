@@ -15,9 +15,11 @@
 //! re-pointing does: the app then resolves it by type and number. `MouseButton` and `AxisMode`
 //! are `gremlin.types` enums (`MouseButton.Left`, `AxisMode.Relative`), as in Python; a step
 //! reaches the app with the member's name. `MacroManager.playing_threads` lists one
-//! [`PlayingMacro`] per macro run the app is playing now (the app plays macros on its own
-//! scheduler, not on Python threads).
+//! `PlayingMacro` (a `threading.Thread` subclass, stubs/playing_macro.py, kept as the private
+//! `_PlayingMacro`: Python's `gremlin.macro` has no such name) per macro run the
+//! app is playing now (the app plays macros on its own scheduler, not on Python threads).
 
+use std::ffi::CString;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use pyo3::exceptions::PyValueError;
@@ -25,6 +27,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyList, PyTuple};
 
 use crate::services::{current, sleep_detached};
+
+const PLAYING_MACRO_SRC: &str = include_str!("stubs/playing_macro.py");
 
 /// The value a joystick or vJoy step writes.
 #[derive(Debug, Clone, PartialEq)]
@@ -507,50 +511,34 @@ impl Macro {
 /// waits are bounded.
 const JOIN_LIMIT: f64 = 30.0;
 
-/// One macro run the app is playing, as `MacroManager.playing_threads()` lists it: what a
-/// script can ask of Python's thread of that run (`name`, `is_alive`, `join`).
-#[pyclass(frozen, module = "gremlin.macro", name = "PlayingMacro")]
-pub struct PlayingMacro {
-    run: u64,
+/// Whether the app is still playing macro run `run`: `PlayingMacro.is_alive`
+/// (stubs/playing_macro.py, a `threading.Thread` subclass).
+#[pyfunction]
+fn _run_alive(run: u64) -> PyResult<bool> {
+    Ok(current()?.app.playing_macros().contains(&run))
 }
 
-#[pymethods]
-impl PlayingMacro {
-    /// `threads.start("macro", ...)`'s name.
-    #[getter]
-    fn name(&self) -> &'static str {
-        "Gremlin-Platforms: macro"
-    }
-
-    #[getter]
-    fn daemon(&self) -> bool {
-        false
-    }
-
-    fn is_alive(&self) -> PyResult<bool> {
-        Ok(current()?.app.playing_macros().contains(&self.run))
-    }
-
-    /// Waits until the run ends, at most `timeout` seconds (`JOIN_LIMIT` without one).
-    #[pyo3(signature = (timeout=None))]
-    fn join(&self, py: Python<'_>, timeout: Option<f64>) -> PyResult<()> {
-        let services = current()?;
-        let limit = timeout.unwrap_or(JOIN_LIMIT).min(JOIN_LIMIT);
-        let start = services.clock.monotonic();
-        while services.app.playing_macros().contains(&self.run) {
-            if services
-                .clock
-                .monotonic()
-                .saturating_sub(start)
-                .as_secs_f64()
-                >= limit
-            {
-                break;
-            }
-            sleep_detached(py, 0.005)?;
+/// Waits until the app's macro run `run` ends, at most `timeout` seconds (`JOIN_LIMIT`
+/// without one): `PlayingMacro.join`.
+#[pyfunction]
+#[pyo3(signature = (run, timeout=None))]
+fn _run_join(py: Python<'_>, run: u64, timeout: Option<f64>) -> PyResult<()> {
+    let services = current()?;
+    let limit = timeout.unwrap_or(JOIN_LIMIT).min(JOIN_LIMIT);
+    let start = services.clock.monotonic();
+    while services.app.playing_macros().contains(&run) {
+        if services
+            .clock
+            .monotonic()
+            .saturating_sub(start)
+            .as_secs_f64()
+            >= limit
+        {
+            break;
         }
-        Ok(())
+        sleep_detached(py, 0.005)?;
     }
+    Ok(())
 }
 
 /// `gremlin.macro.MacroManager`: scripts run macros through it; the app plays them.
@@ -610,12 +598,13 @@ impl MacroManager {
 
     /// The macro runs being played now, except those held behind a preemptive macro
     /// (Python's `playing_threads`: the threads of the running macros). Each is a
-    /// [`PlayingMacro`], which stands in for the `threading.Thread` the app does not have.
+    /// `PlayingMacro` (stubs/playing_macro.py), a `threading.Thread` that was never started.
     fn playing_threads(&self, py: Python<'_>) -> PyResult<Py<PyList>> {
         let runs = current()?.app.playing_macros();
+        let class = py.import("gremlin.macro")?.getattr("_PlayingMacro")?;
         let list = PyList::empty(py);
         for run in runs {
-            list.append(Bound::new(py, PlayingMacro { run })?)?;
+            list.append(class.call1((run,))?)?;
         }
         Ok(list.unbind())
     }
@@ -773,6 +762,7 @@ fn describe(macro_: &Bound<'_, Macro>) -> PyResult<MacroDescription> {
 
 /// Adds the classes to the module `gremlin.macro`.
 pub fn add_to(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    let py = module.py();
     module.add_class::<AbstractAction>()?;
     module.add_class::<AbstractRepeat>()?;
     module.add_class::<CountRepeat>()?;
@@ -791,5 +781,14 @@ pub fn add_to(module: &Bound<'_, PyModule>) -> PyResult<()> {
     // The bases only anchor the subclasses; the script API lists them as bases, not names.
     module.delattr("AbstractAction")?;
     module.delattr("AbstractRepeat")?;
+    module.add_function(wrap_pyfunction!(_run_alive, module)?)?;
+    module.add_function(wrap_pyfunction!(_run_join, module)?)?;
+    // `PlayingMacro`, the thread `playing_threads` lists, is Python: it subclasses
+    // `threading.Thread`.
+    py.run(
+        &CString::new(PLAYING_MACRO_SRC).map_err(|e| PyValueError::new_err(e.to_string()))?,
+        Some(&module.dict()),
+        None,
+    )?;
     Ok(())
 }

@@ -242,6 +242,22 @@ fn playing_threads_lists_the_macro_runs_the_app_is_playing() {
 }
 
 #[test]
+fn a_listed_run_is_a_thread_that_was_never_started() {
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    let app = Arc::new(App::default());
+    let host = load(&app, &Arc::new(Osc::default()));
+    *app.playing.lock().unwrap() = vec![7];
+    host.call_periodic(2).unwrap();
+    // `isinstance(t, threading.Thread)`, ident and native_id None (a recorded difference:
+    // no Python thread exists, Python's were integers), non-daemon, `run()` refused, a
+    // `repr` that says whether the run is going, and not in `threading.enumerate()`.
+    assert_eq!(
+        repr(&host, "thread_facts"),
+        "[(True, None, None, False, 'the app plays this macro run; it cannot be run from a script', '<PlayingMacro(Gremlin-Platforms: macro, started)>', False)]"
+    );
+}
+
+#[test]
 fn a_script_sends_osc_through_the_osc_object() {
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     let osc = Arc::new(Osc::default());

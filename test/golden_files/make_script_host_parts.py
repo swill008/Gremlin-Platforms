@@ -4,8 +4,11 @@
 """Builds test/golden_files/script_host_parts.json: what today's Python answers for the
 parts of the script API the Rust script host builds (RUST-SCRIPT-HOST-PARTIAL): the
 `MouseButton` and `AxisMode` lookups and their error texts, `MouseButtonAction`'s
-check, `OscRow` (`identifier`, `address`, `is_pattern`, `match_key`) and the fields a
-`JoystickDecorator` has for a good and a bad guid. Read by
+check, `OscRow` (`identifier`, `address`, `is_pattern`, `match_key`), the fields a
+`JoystickDecorator` has for a good and a bad guid, and what a macro run's thread answers
+(`isinstance`, `name`, `daemon`, `is_alive`, `join(timeout)`, `start`, setting `daemon` and
+`name`; `ident` and `native_id` are not here: the host has no Python thread, so it answers
+None, a recorded difference). Read by
 native/crates/scripting/tests/host_golden.rs.
 
 Update the file ONLY when the behaviour changes on purpose (spec change):
@@ -22,6 +25,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 from collections.abc import Callable
 from pathlib import Path
 
@@ -34,7 +38,7 @@ import gremlin.windows_event_hook as _hooks  # noqa: E402
 # No keyboard or mouse hook on this PC, whatever the modules start on import.
 _hooks.enabled = False
 
-from gremlin import macro, user_script  # noqa: E402
+from gremlin import macro, threads, user_script  # noqa: E402
 from gremlin.osc_rows import OscRow  # noqa: E402
 from gremlin.types import AxisMode, InputType, MouseButton  # noqa: E402
 
@@ -155,8 +159,38 @@ def decorator_cases() -> list[dict]:
     return out
 
 
+def thread_cases() -> dict:
+    """The thread a macro run has (`threads.start("macro", ...)`), asked the same questions
+    while it runs and after it ends."""
+    release = threading.Event()
+    thread = threads.start("macro", release.wait)
+
+    def answers() -> dict:
+        def set_daemon() -> None:
+            thread.daemon = True
+
+        return {
+            "is_thread": isinstance(thread, threading.Thread),
+            "name": thread.name,
+            "daemon": thread.daemon,
+            "is_alive": thread.is_alive(),
+            "join_short": thread.join(0.01),
+            "is_alive_after_join": thread.is_alive(),
+            "start": failure(thread.start),
+            "set_daemon": failure(set_daemon),
+        }
+
+    running = answers()
+    release.set()
+    thread.join(5.0)
+    ended = answers()
+    thread.name = "renamed"
+    return {"running": running, "ended": ended, "renamed": thread.name}
+
+
 def main() -> None:
     golden = {
+        "thread": thread_cases(),
         **lookups(),
         "osc_rows": row_cases(),
         "decorators": decorator_cases(),

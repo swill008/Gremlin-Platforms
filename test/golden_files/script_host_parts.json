@@ -293,5 +293,40 @@
         0
       ]
     }
-  ]
+  ],
+  "thread": {
+    "ended": {
+      "daemon": false,
+      "is_alive": false,
+      "is_alive_after_join": false,
+      "is_thread": true,
+      "join_short": null,
+      "name": "Gremlin-Platforms: macro",
+      "set_daemon": [
+        "RuntimeError",
+        "cannot set daemon status of active thread"
+      ],
+      "start": [
+        "RuntimeError",
+        "threads can only be started once"
+      ]
+    },
+    "renamed": "renamed",
+    "running": {
+      "daemon": false,
+      "is_alive": true,
+      "is_alive_after_join": true,
+      "is_thread": true,
+      "join_short": null,
+      "name": "Gremlin-Platforms: macro",
+      "set_daemon": [
+        "RuntimeError",
+        "cannot set daemon status of active thread"
+      ],
+      "start": [
+        "RuntimeError",
+        "threads can only be started once"
+      ]
+    }
+  }
 }

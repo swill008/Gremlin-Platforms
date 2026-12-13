@@ -7,6 +7,7 @@
 # Only plain objects are built; nothing is sent and no device is touched.
 
 import json
+import threading
 
 from gremlin import macro, user_script
 from gremlin.types import AxisMode, InputType, MouseButton
@@ -91,6 +92,38 @@ for case in GOLDEN["decorators"]:
         }
     )
 computed["decorators"] = decorators
+
+# The thread of a macro run the app is playing, asked what the golden asks of Python's. The
+# app (host_golden.rs) plays run 7 until `MacroManager().stop()`.
+thread = macro.MacroManager().playing_threads()[0]
+
+
+def thread_answers():
+    def set_daemon():
+        thread.daemon = True
+
+    return {
+        "is_thread": isinstance(thread, threading.Thread),
+        "name": thread.name,
+        "daemon": thread.daemon,
+        "is_alive": thread.is_alive(),
+        "join_short": thread.join(0.01),
+        "is_alive_after_join": thread.is_alive(),
+        "start": failure(thread.start),
+        "set_daemon": failure(set_daemon),
+    }
+
+
+thread_running = thread_answers()
+macro.MacroManager().stop()
+thread.join(5.0)
+thread_ended = thread_answers()
+thread.name = "renamed"
+computed["thread"] = {
+    "running": thread_running,
+    "ended": thread_ended,
+    "renamed": thread.name,
+}
 
 differences = sorted(
     key
