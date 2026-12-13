@@ -15,6 +15,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
+use gremlin_core::notices::{Notice, NoticeHub, Origin};
 use gremlin_core::profile_xml;
 use gremlin_core::sync::lock;
 use gremlin_core::wiring::Request;
@@ -45,6 +46,26 @@ pub(crate) trait RunEvents: Send + Sync {
 
 /// The program's Health count (`health.broken_count()`); any thread.
 pub(crate) type HealthCount = Arc<dyn Fn() -> usize + Send + Sync>;
+
+/// The message of a failed start (Python `CodeRunner.start`'s
+/// `signal.display_error`, `gremlin/code_runner.py`).
+pub(crate) const START_FAILED: &str = "Could not run the profile.";
+
+/// A Run that failed to start shows its error as Python did: `showError(message, details)`
+/// through the notice hub (the one owner of `display_error`; the main window's error box
+/// listens to it), message "Could not run the profile." and the error as the details
+/// (`RunEvents::on_run_started`'s `error`, `CodeRunner.last_error`). Call it from
+/// `on_run_started` when `ok` is false. The wording for a missing script module (06 S12) is
+/// not here: the Rust Run has no script imports to fail.
+pub(crate) fn show_start_failed(hub: &dyn NoticeHub, error: &str) {
+    hub.send(
+        Notice::ShowError {
+            message: START_FAILED.to_owned(),
+            details: error.to_owned(),
+        },
+        Origin::Rust,
+    );
+}
 
 impl Engine {
     /// Who hears the Run from now on (the main window).
