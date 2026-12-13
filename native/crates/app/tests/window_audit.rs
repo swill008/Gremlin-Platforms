@@ -14,7 +14,7 @@
 //! * a new line of Qt's messages (the `qt.log` call, 13 S54; `logs/qt.log` after the program has
 //!   ended) that is a QML or Qt problem (a binding loop, "is not a type",
 //!   "unavailable", ReferenceError, TypeError, "Cannot assign", a file not found, any line that
-//!   names a `.qml` file, a "warning" or "error"), after the `KNOWN` list below is taken away;
+//!   names a `.qml` file, a "warning" or "error");
 //! * a window or item whose x, y, width or height is not a finite number (a NaN comes through
 //!   the control API as null), is negative, or is zero-sized while it shows text (text and
 //!   button rows);
@@ -54,7 +54,6 @@
     reason = "test code; the report goes to the test's error output"
 )]
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
@@ -135,67 +134,12 @@ const PAGE_COMMANDS: &[&str] = &[
 /// nothing" (D-AUDIT-Q17-23).
 const OPENS_NOTHING: &[&str] = &["tools.configureOutput"];
 
-/// API additions the guard still needs (each changes spec page 13 and goes to the user).
-/// Nothing reads this list; it is the one place the guard says what it cannot see yet. The
-/// window read's `visible`, `opacity`, `open` and `panelWidth` (13 S52), `window.list`'s popups
-/// (S53) and the `qt.log` call (S54) are built and used below.
-#[allow(
-    dead_code,
-    reason = "a record in code, read by the person fixing a KNOWN entry"
-)]
-const API_GAPS: &[&str] =
-    &["a way to dismiss the Command Palette by key (window.key Esc / Enter did not reach it)"];
-
-// ---- The KNOWN list ---------------------------------------------------------------------------
-
-/// What a KNOWN command entry changes in the run.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Effect {
-    /// A log-line entry: the command is run as usual.
-    NoCommand,
-    /// The command is run after all others, and never read, closed or followed.
-    RunLast,
-    /// The command is expected to open no window (the `OPENS_NOTHING` list); opening none is not
-    /// a problem.
-    OpensNothing,
-}
-
-/// One finding of the window audit that is not fixed yet. The guard is green with it and the
-/// entry goes when the finding is fixed (the code and the program map are then updated).
-struct Known {
-    id: &'static str,
-    /// The audit's finding, where to read it.
-    finding: &'static str,
-    /// A log line is this finding when it contains every word of any one of these.
-    log: &'static [&'static [&'static str]],
-    /// The menu command id this entry is about ("" for a log entry).
-    command: &'static str,
-    effect: Effect,
-}
-
-// TEMP (TMP-995): removed at each entry when its finding is fixed; the list goes when it is empty
-const KNOWN: &[Known] = &[Known {
-    id: "K4-PALETTE-NO-CLOSE",
-    finding: "window audit 2026-12-13, row Command Palette: once open it cannot be closed \
-                  through the API and blocks the main window; it is not in `windows`",
-    log: &[],
-    command: "view.palette",
-    effect: Effect::RunLast,
-}];
-
-fn known_command(id: &str) -> Option<&'static Known> {
-    KNOWN
-        .iter()
-        .find(|k| !k.command.is_empty() && k.command == id)
-}
-
-fn known_log(line: &str) -> Option<&'static Known> {
-    KNOWN.iter().find(|k| {
-        k.log
-            .iter()
-            .any(|words| words.iter().all(|w| line.contains(w)))
-    })
-}
+/// The Command Palette's menu command. The palette is a popup of the main window (it is in
+/// `window.list` as a popup, S53), not a window: the guard opens it, sees the popup, and closes it
+/// the way a user does. Its search box has the focus, so the first Esc only leaves the box and
+/// the second closes the palette (01 S134; S68). The 2026-12-13 hand run pressed one Esc, then
+/// Enter in a palette whose box had been left, and read that as "cannot be closed" (finding K4).
+const PALETTE: &str = "view.palette";
 
 // ---- Reading qt.log and window reads (pure, with their own tests below) ----------------------
 
@@ -429,7 +373,6 @@ struct Audit {
     base: Vec<String>,
     problems: Vec<String>,
     notes: Vec<String>,
-    known_seen: BTreeSet<&'static str>,
     /// The lines of Qt's messages looked at so far (the `qt.log` call's marker).
     qt_marker: u64,
     marker_seen: bool,
@@ -576,7 +519,7 @@ impl Audit {
     }
 
     /// New lines of Qt's messages since the last look (the `qt.log` call, 13 S54), sorted into
-    /// problems, known findings and notes.
+    /// problems and notes.
     fn scan_qt_log(&mut self, ctx: &str) {
         let answer = self.call("qt.log", &json!({"after": self.qt_marker}));
         match answer {
@@ -623,8 +566,6 @@ impl Audit {
             }
             if !is_problem_line(line) {
                 self.notes.push(format!("qt.log [{ctx}]: {line}"));
-            } else if let Some(known) = known_log(line) {
-                self.known_seen.insert(known.id);
             } else {
                 self.problem(ctx, format!("qt.log: {line}"));
             }
@@ -632,7 +573,7 @@ impl Audit {
     }
 
     /// Runs one menu command, reads what is shown, closes what it opened.
-    fn run_command(&mut self, id: &str, opens_window: bool, effect: Effect) {
+    fn run_command(&mut self, id: &str, opens_window: bool, opens_nothing: bool) {
         let before = self.visible();
         let call = if opens_window {
             "window.open"
@@ -666,13 +607,13 @@ impl Audit {
             .filter(|t| !before.contains(t))
             .cloned()
             .collect();
-        if opens_window && new.is_empty() && effect != Effect::OpensNothing {
+        if opens_window && new.is_empty() && !opens_nothing {
             self.problem(
                 id,
                 "window.open answered but no new window is shown".to_owned(),
             );
         }
-        if opens_window && !new.is_empty() && effect == Effect::OpensNothing {
+        if opens_window && !new.is_empty() && opens_nothing {
             self.notes.push(format!(
                 "{id}: is expected to open nothing but opens {new:?}; check OPENS_NOTHING"
             ));
@@ -694,6 +635,47 @@ impl Audit {
                 .push(format!("{id}: popups still open: {left:?}"));
         }
         self.scan_qt_log(id);
+    }
+
+    /// Opens the Command Palette, reads the main window with it open, and closes it with Esc
+    /// twice (the first leaves its search box, 01 S134). A palette that does not open or
+    /// does not close is a problem.
+    fn palette(&mut self) {
+        let before = self.popups();
+        if let Err(e) = self.call("command.run", &json!({"id": PALETTE})) {
+            self.problem(
+                PALETTE,
+                format!("command.run failed: {} ({})", e.text(), e.code()),
+            );
+            self.scan_qt_log(PALETTE);
+            return;
+        }
+        self.pause(PAGE_SETTLE);
+        if self.popups().len() <= before.len() {
+            self.problem(PALETTE, "the Command Palette did not open".to_owned());
+        }
+        for title in self.base.clone() {
+            self.read_window(PALETTE, &title);
+        }
+        let main = self.base.first().cloned().unwrap_or_default();
+        let esc = json!({"window": main, "keys": "Escape"});
+        for _ in 0..2 {
+            if let Err(e) = self.call("window.key", &esc) {
+                self.problem(
+                    PALETTE,
+                    format!("window.key Escape failed: {} ({})", e.text(), e.code()),
+                );
+            }
+            self.pause(PAGE_SETTLE);
+        }
+        let left = self.popups();
+        if left.len() > before.len() {
+            self.problem(
+                PALETTE,
+                format!("the Command Palette is still open after Esc twice: {left:?}"),
+            );
+        }
+        self.scan_qt_log(PALETTE);
     }
 }
 
@@ -825,7 +807,6 @@ fn start() -> Result<Audit, Skip> {
         base: Vec::new(),
         problems: Vec::new(),
         notes: Vec::new(),
-        known_seen: BTreeSet::new(),
         qt_marker: 0,
         marker_seen: false,
         reads: 0,
@@ -905,32 +886,19 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
         a.read_window("start-up", &title);
     }
 
-    let mut last: Vec<&str> = Vec::new();
     for (id, window) in &commands {
-        let known = known_command(id);
         if let Some(why) = NOT_RUN
             .iter()
             .find(|entry| entry.0 == id.as_str())
             .map(|entry| entry.1)
         {
             a.notes.push(format!("not run: {id}: {why}"));
-        } else if let Some(k) = known.filter(|k| k.effect == Effect::RunLast) {
-            a.known_seen.insert(k.id);
-            last.push(id);
+        } else if id == PALETTE {
+            a.palette();
         } else if *window {
-            let effect = known.map_or_else(
-                || {
-                    if OPENS_NOTHING.contains(&id.as_str()) {
-                        Effect::OpensNothing
-                    } else {
-                        Effect::NoCommand
-                    }
-                },
-                |k| k.effect,
-            );
-            a.run_command(id, true, effect);
+            a.run_command(id, true, OPENS_NOTHING.contains(&id.as_str()));
         } else if PAGE_COMMANDS.contains(&id.as_str()) {
-            a.run_command(id, false, Effect::NoCommand);
+            a.run_command(id, false, false);
         } else {
             a.problem(
                 id,
@@ -940,18 +908,6 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
             );
         }
     }
-    // The commands that leave something open run after everything else (KNOWN K4).
-    for id in last {
-        if let Err(e) = a.call("command.run", &json!({"id": id})) {
-            a.problem(
-                id,
-                format!("command.run failed: {} ({})", e.text(), e.code()),
-            );
-        }
-        a.pause(PAGE_SETTLE);
-        a.scan_qt_log(id);
-    }
-
     // End the program the way a user does, then read the rest of qt.log.
     let _ = a.call("command.run", &json!({"id": "file.exit"}));
     let mut waited = Duration::ZERO;
@@ -965,19 +921,10 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
         waited += TICK;
     }
     if !exited {
-        let palette_open = KNOWN
-            .iter()
-            .any(|k| k.effect == Effect::RunLast && a.known_seen.contains(k.id));
-        if palette_open {
-            a.notes.push(
-                "the program did not exit after file.exit (KNOWN K4: the palette is open)".into(),
-            );
-        } else {
-            a.problem(
-                "file.exit",
-                format!("the program did not exit within {EXIT_LIMIT_S} s"),
-            );
-        }
+        a.problem(
+            "file.exit",
+            format!("the program did not exit within {EXIT_LIMIT_S} s"),
+        );
         let _ = a.guard.child.kill();
         let _ = a.guard.child.wait();
     }
@@ -1000,14 +947,6 @@ fn every_window_the_menu_reaches_opens_and_reads_clean() {
     a.save("program-output.txt", a.guard.output(200_000).as_bytes());
 
     eprintln!("window audit: {} window reads, {:?}", a.reads, a.elapsed());
-    for k in KNOWN {
-        let state = if a.known_seen.contains(k.id) {
-            "seen"
-        } else {
-            "NOT SEEN (fixed? remove it and its TMP-995 part)"
-        };
-        eprintln!("KNOWN {} {state}: {}", k.id, k.finding);
-    }
     for note in &a.notes {
         eprintln!("note: {note}");
     }
@@ -1121,7 +1060,7 @@ fn the_editor_insert_submenus_open_and_the_program_keeps_answering() {
 // ---- The guard's own checks (no program needed) ----------------------------------------------
 
 #[test]
-fn a_binding_loop_is_a_problem_and_none_is_known() {
+fn a_binding_loop_is_a_problem() {
     let ssm =
         "2026-12-13 09:00:00 qrc:/qml/WindowScreenSaverMode.qml:402:9: QML TabBar: Binding loop \
                detected for property \"implicitWidth\"";
@@ -1133,10 +1072,6 @@ fn a_binding_loop_is_a_problem_and_none_is_known() {
     for line in [ssm, dme, new] {
         assert!(is_problem_line(line), "{line}");
     }
-    // K1 and K2 are fixed (W-LOOPS): their loops are no longer known, so they fail the audit.
-    assert!(known_log(ssm).is_none());
-    assert!(known_log(dme).is_none());
-    assert!(known_log(new).is_none());
     assert!(!is_problem_line(&format!(
         "2026-12-13 09:00:00 {QT_MARKER}"
     )));
@@ -1186,18 +1121,15 @@ fn every_not_run_and_page_command_has_one_place() {
     for (id, why) in NOT_RUN {
         assert!(!why.is_empty(), "{id}");
         assert!(!PAGE_COMMANDS.contains(id), "{id} is in both lists");
-        assert!(known_command(id).is_none(), "{id} is also KNOWN");
+        assert_ne!(*id, PALETTE, "{id} has its own step");
     }
     for id in OPENS_NOTHING {
         assert!(!PAGE_COMMANDS.contains(id), "{id} is in both lists");
-        assert!(known_command(id).is_none(), "{id} is also KNOWN");
+        assert_ne!(*id, PALETTE, "{id} has its own step");
         assert!(NOT_RUN.iter().all(|e| e.0 != *id), "{id} is also NOT_RUN");
     }
-    for k in KNOWN {
-        assert!(
-            !k.log.is_empty() || !k.command.is_empty(),
-            "{} matches nothing",
-            k.id
-        );
-    }
+    assert!(
+        !PAGE_COMMANDS.contains(&PALETTE),
+        "{PALETTE} has its own step"
+    );
 }
