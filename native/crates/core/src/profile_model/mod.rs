@@ -905,7 +905,9 @@ impl ProfileModel {
     /// The refusal as an error, for the edits that answer a `Result` (shown nowhere; the
     /// callers log it).
     pub(crate) fn refused_error() -> GremlinError {
-        profile_error(EDIT_REFUSED_TEXT)
+        // UNLOGGED: a refused edit is silent apart from the INFO "Edit refused" line
+        // `refuse_edit` writes (04 S49); Python has no error here.
+        GremlinError::Profile(crate::error::ErrorText::unlogged(EDIT_REFUSED_TEXT))
     }
 
     /// Options > Action > Macro > Default delay, written while the profile follows it.

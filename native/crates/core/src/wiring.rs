@@ -19,7 +19,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use crate::clock::Clock;
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 use crate::event::{
     normalize_guid, AxisButtonDirection, Event, HatDirection, InputId, InputKey, InputType,
     InputValue, ModeType, Value, UUID_KEYBOARD, UUID_LOGICAL_DEVICE, UUID_VIRTUAL,
@@ -561,8 +561,8 @@ impl InputState for Inputs {
 enum LoadRefusal {
     /// A `ValueError` of `_load_entry`: its text as is.
     Value(&'static str),
-    /// A `GremlinError`: shown in its repr form (`'text'`), and logged when raised.
-    Gremlin(String),
+    /// A `GremlinError`: shown in its repr form (`'text'`); its text logs when made.
+    Gremlin(crate::error::ErrorText),
     /// A `ValueError` with a text made for the row.
     Text(String),
 }
@@ -572,7 +572,7 @@ impl LoadRefusal {
         match self {
             Self::Value(t) => (*t).to_owned(),
             Self::Text(t) => t.clone(),
-            Self::Gremlin(t) => crate::py_repr::str_repr(t),
+            Self::Gremlin(t) => crate::py_repr::str_repr(t.as_str()),
         }
     }
 }
@@ -595,7 +595,7 @@ fn load_row(
             let ty = (name.trim() == name)
                 .then(|| InputType::from_name(name).ok())
                 .flatten()
-                .ok_or_else(|| LoadRefusal::Gremlin("Invalid type in lookup".to_owned()))?;
+                .ok_or_else(|| LoadRefusal::Gremlin(crate::error::ErrorText::made("Invalid type in lookup")))?;
             if !matches!(
                 ty,
                 InputType::JoystickAxis | InputType::JoystickButton | InputType::JoystickHat
@@ -646,9 +646,9 @@ fn load_row(
         ));
     }
     if !label.is_empty() && labels.contains_key(&label) {
-        return Err(LoadRefusal::Gremlin(format!(
+        return Err(LoadRefusal::Gremlin(crate::error::ErrorText::made(format!(
             "An input named {label} already exists"
-        )));
+        ))));
     }
     // A number already used by this type becomes the lowest free one.
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
@@ -824,10 +824,6 @@ impl LogicalDevice {
             match load_row(row, &controls, &mut labels, &mut names) {
                 Ok(control) => controls.push(control),
                 Err(error) => {
-                    // `GremlinError` logs itself where it is raised (`logging.exception`).
-                    if let LoadRefusal::Gremlin(text) = &error {
-                        log::error!(target: "system", "{text}");
-                    }
                     let mut short = crate::py_repr::value_repr(row);
                     if short.chars().count() > 80 {
                         short = short.chars().take(77).collect::<String>() + "...";
@@ -1346,10 +1342,11 @@ impl BuildContext<'_> {
         };
         let depth = self.depth.get();
         if depth >= BUILD_DEPTH_LIMIT {
-            return Err(GremlinError::profile(format!(
+            // UNLOGGED: Rust-only depth limit; Python has none.
+            return Err(GremlinError::Profile(ErrorText::unlogged(format!(
                 "Actions on {} nest deeper than {BUILD_DEPTH_LIMIT}",
                 self.place
-            )));
+            ))));
         }
         self.depth.set(depth + 1);
         let built = builder(element, self);
@@ -1845,22 +1842,26 @@ impl VirtualButton {
             element
                 .child(tag)
                 .and_then(Element::text)
-                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+                // Python `read_subelement` raises ProfileError here (logged when made).
                 .ok_or_else(|| GremlinError::profile(format!("<virtual-button> has no <{tag}>")))
         };
         let float = |tag: &str| -> Result<f64> {
             let t = text(tag)?;
             parse_py_float(&t)
-                // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                .ok_or_else(|| GremlinError::profile(format!("<{tag}> '{t}' is not a number")))
+                // UNLOGGED: Python's `float(x.text)` raises ValueError, not a GremlinError.
+                .ok_or_else(|| {
+                    GremlinError::Profile(ErrorText::unlogged(format!(
+                        "<{tag}> '{t}' is not a number"
+                    )))
+                })
         };
         match input_type {
             InputType::JoystickAxis => Ok(Self::Axis(VirtualAxisButton::new(
                 float("lower-limit")?,
                 float("upper-limit")?,
                 AxisButtonDirection::from_name(&text("axis-button-direction")?)
-                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                    .map_err(|e| GremlinError::profile(e.to_string()))?,
+                    // UNLOGGED: `e` is Python's GremlinError from `to_enum`, already logged when made.
+                    .map_err(|e| GremlinError::Profile(ErrorText::unlogged(e.to_string())))?,
             ))),
             InputType::JoystickHat => {
                 let directions = element
@@ -1868,14 +1869,15 @@ impl VirtualButton {
                     .filter(|e| e.tag == "hat-direction")
                     .map(|e| HatDirection::from_name(&e.text().unwrap_or_default()))
                     .collect::<Result<Vec<_>>>()
-                    // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-                    .map_err(|e| GremlinError::profile(e.to_string()))?;
+                    // UNLOGGED: `e` is Python's GremlinError from `to_enum`, already logged when made.
+                    .map_err(|e| GremlinError::Profile(ErrorText::unlogged(e.to_string())))?;
                 Ok(Self::Hat(VirtualHatButton::new(directions)))
             }
-            other => Err(GremlinError::profile(format!(
+            // UNLOGGED: Rust-only guard; Python has no such text.
+            other => Err(GremlinError::Profile(ErrorText::unlogged(format!(
                 "A {} input has no virtual button",
                 other.name()
-            ))),
+            )))),
         }
     }
 
@@ -2153,7 +2155,11 @@ impl Wiring {
         };
         for input in &profile.inputs {
             let input_type = InputType::from_name(&input.input_type).map_err(|_| {
-                GremlinError::profile(format!("Bad input type {}", input.input_type))
+                // UNLOGGED: `from_name` already made (and logged) Python's "Invalid type in lookup".
+                GremlinError::Profile(ErrorText::unlogged(format!(
+                    "Bad input type {}",
+                    input.input_type
+                )))
             })?;
             let identifier = InputId::parse(input_type, &input.input_id)?;
             let device_guid = normalize_guid(&input.device_id);
@@ -4597,6 +4603,24 @@ mod tests {
 
     fn kept(ld: &LogicalDevice) -> Vec<(InputType, u32)> {
         ld.controls().iter().map(|c| (c.input_type, c.id)).collect()
+    }
+
+    /// ERR-G1 (D-14-ERRORS-LOG-WHEN-MADE): a refused Logical Device row's `GremlinError` writes
+    /// exactly one ERROR line with Python's text (the hand-written copy is gone, the made text
+    /// logs it). A second copy would make this two.
+    #[test]
+    fn a_refused_logical_row_logs_its_error_once() {
+        let _ = crate::log::tests::test_log();
+        let _ = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        let _ = load_rows(serde_json::json!([
+            {"type": "button", "id": 1, "label": "errg1-dup-label"},
+            {"type": "button", "id": 2, "label": "errg1-dup-label"}
+        ]));
+        let lines = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+        assert_eq!(
+            lines,
+            ["ERROR: An input named errg1-dup-label already exists"]
+        );
     }
 
     #[test]

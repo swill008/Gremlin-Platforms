@@ -13,7 +13,7 @@
 //! both round-trip. Raw XML with mixed content is written without added
 //! indentation, so repeated saves do not grow it (to-do 168, Python quirk Q1).
 
-use crate::error::{GremlinError, Result};
+use crate::error::{ErrorText, GremlinError, Result};
 
 /// The version a new profile is written with (Python `Profile.current_version`).
 pub const CURRENT_VERSION: u32 = 16;
@@ -117,7 +117,7 @@ impl Element {
 
     fn required_text(&self, tag: &str) -> Result<String> {
         self.child_text(tag)
-            // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
+            // Python `read_subelement` raises ProfileError here (logged when made).
             .ok_or_else(|| GremlinError::profile(format!("<{}> has no <{tag}> entry", self.tag)))
     }
 
@@ -397,8 +397,12 @@ fn read_root(root: &Element) -> Result<Profile> {
 pub fn parse_element(text: &str) -> Result<Element> {
     let text = text.strip_prefix(BOM).unwrap_or(text);
     let doc = roxmltree::Document::parse(text)
-        // TEMP (TMP-985): removed at the G1-G5 sweep. ERR-SWEEP (G1): check the Python counterpart; keep `made` or use `ErrorText::unlogged`.
-        .map_err(|e| GremlinError::profile(format!("The profile's XML can't be read: {e}")))?;
+        // UNLOGGED: Python's `ElementTree.parse` raises its own ParseError, not a GremlinError.
+        .map_err(|e| {
+            GremlinError::Profile(ErrorText::unlogged(format!(
+                "The profile's XML can't be read: {e}"
+            )))
+        })?;
     Ok(convert(doc.root_element()))
 }
 

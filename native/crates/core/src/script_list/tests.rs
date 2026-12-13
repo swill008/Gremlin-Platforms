@@ -364,8 +364,15 @@ fn the_scripts_list_and_settings_do_nothing_while_a_run_goes() {
         .set_edit_lock(Some(Box::new(move || flag_on.load(Ordering::SeqCst))));
     let before = saved_xml(&rig);
     assert!(rig.list.set_value(flag, Value::Int(1)).is_err());
-    assert!(rig.list.add_script("b.py").is_err());
-    assert!(rig.list.rename_script("a.py", "One", "Two").is_err());
+    // A refused add or rename is silent: no error to log (SMOKE4 F2: "addScript raised: ProfileError").
+    let _ = crate::error::LOGGED.with(|l| std::mem::take(&mut *l.borrow_mut()));
+    assert!(rig.list.add_script("b.py").is_ok());
+    assert!(rig.list.rename_script("a.py", "One", "Two").is_ok());
+    assert_eq!(
+        crate::error::LOGGED.with(|l| l.borrow().clone()),
+        Vec::<String>::new(),
+        "no error is made for a refused edit"
+    );
     rig.list.remove_script("a.py", "One").unwrap();
     assert_eq!(rig.list.script_count(), 1, "the script stays");
     assert_eq!(saved_xml(&rig), before, "nothing changed in the profile");

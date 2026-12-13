@@ -548,6 +548,11 @@ impl ScriptList {
         let added = self
             .with_ctx(|model, _| {
                 let model = model.ok_or_else(no_profile)?;
+                // A Run is going: nothing is added and nothing is raised (04 S49, SMOKE4 F2);
+                // `refuse_edit` wrote the one "Edit refused" line.
+                if model.refuse_edit() {
+                    return Ok(None);
+                }
                 let id = model
                     .add_script(path, Vec::new())
                     .map_err(|e| PyFail::from(&e))?;
@@ -597,6 +602,10 @@ impl ScriptList {
         let _st = lock(&self.0.state);
         self.with_ctx(|model, _| {
             let model = model.ok_or_else(no_profile)?;
+            // A Run is going: nothing is renamed and nothing is raised (04 S49).
+            if model.refuse_edit() {
+                return Ok(());
+            }
             // Python raised an `AttributeError` out of `None.name = ..`
             // (PY-RENAME-SCRIPT-NOT-FOUND); the page now hears what `index_of` says.
             model
