@@ -139,7 +139,7 @@ engine CI's parity corpus runs (`tools/parity_corpus.py`), until the switch.
 | 2 | Search, Health | WIRE-2 | installed (merged 3526dbaf; its TMP rows renumbered 90-92) |
 | 3 | Xbox page, Xbox Setup, Auto Mapping | WIRE-3 | installed (merged; the program's one ProfileHost passed in, TMP-97 removed; NoGroups History is TMP-98; Auto Mapping follows device changes; the Xbox page's live view follows the input module feed) |
 | 4 | Reset Devices, Drivers, HidHide, Update | WIRE-4 | installed (merged; TMP rows 94-96, 96 removed; one ProfileHost, one DataFolders, device changes followed) |
-| 5 | Options window, Scripts | WIRE-5 (Options window); Scripts to its own agent (WIRE5-SCRIPTS) | Options window installed (merged); Scripts open |
+| 5 | Options window, Scripts | WIRE-5 (Options window); Scripts to its own agent (WIRE5-SCRIPTS) | Options window installed (merged); Scripts: `scripts_wiring::install_program` built (WIRE-SCRIPTS, fu21-wirescripts), J3 adds the call |
 | 6 | Calibration, OSC Server, OSC Feedback | WIRE-6 (fu21-wire6) | installed (merged) (`app/src/screen_ports.rs`); merge pending (J3-ASM reconciles the `WIRE-6` block in `shell/program.rs`) |
 | 7 | Device Bindings, Keyboard, Logical Device, OSC pages | WIRE-PAGES (fu21-wirepages) | built and tested (`app/src/layout_pages.rs`, `install_program`); the call in `program.rs` is J3-WIRE's (TMP-390) |
 | - | Device Map pairing, map store, photo maker | waits for MAIN-HOSTS' model hosts (their installs are still `pyext`) | blocked |

@@ -108,6 +108,14 @@ impl Engine {
         let _ = self.logical_rows.set(rows);
     }
 
+    /// Hands the engine OSC's targets from the program's file owner (once): a script's
+    /// `osc.send` finds its target by name there (`osc_output._settings()` targets).
+    // TEMP (TMP-670): removed at J3 (the shell calls `scripts_wiring::install_program`): the attribute below goes
+    #[allow(dead_code, reason = "called by the shell at J3 (TMP-670)")]
+    pub(crate) fn set_script_targets(&self, targets: crate::script_osc::Targets) {
+        let _ = self.script_targets.set(targets);
+    }
+
     /// `LogicalDevice().to_dict()["controls"]`: the controls in memory, unsaved ones included
     /// (none until the program's owners stand).
     pub(crate) fn logical_controls(&self) -> Vec<Doc> {
