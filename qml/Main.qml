@@ -2156,8 +2156,9 @@ ApplicationWindow {
             }
         }
 
-        // After an update: "Updated — now 1.0.40" with What's New and a
-        // close button (01 S183).
+        // After an update, when Show What's New after an update is on:
+        // "Updated to <version>" with What's New, which opens the full list
+        // with the new versions unfolded, and a close button (01 S183).
         WhatsNewBanner {
             id: _whatsNewBanner
             onOpenNotes: _root.openTool("WindowWhatsNew.qml")

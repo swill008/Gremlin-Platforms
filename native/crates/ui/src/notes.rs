@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Release notes Markdown to the small safe HTML the Update window (01 S133) and the What's
-//! New window (01 S183) show. Moved from `gremlin/updater.py` (`safe_notes`, `whats_new`,
+//! New window (01 S203) show. Moved from `gremlin/updater.py` (`safe_notes`, `whats_new`,
 //! `_inline_html`, `_section_html`, `notes_html`); Python's `updater.notes_html` calls
 //! [`notes_html`] through the `gremlin_ui` module. The patterns are Python `re` patterns,
 //! run by `fancy-regex` for the same lookaround and backtracking results. No Qt.
@@ -49,6 +49,9 @@ static ITALIC: LazyLock<Regex> =
 static LINK: LazyLock<Regex> = LazyLock::new(|| pattern(r"\[([^\]]*)\]\(([^)\s]*)\)"));
 static BULLET: LazyLock<Regex> = LazyLock::new(|| pattern(r"^([ \t]*)[-*+][ \t]+(.*)$"));
 static HEADING: LazyLock<Regex> = LazyLock::new(|| pattern(r"^#{1,6}[ \t]+(.*?)[ \t#]*$"));
+// A notes file's date line, right after its heading (01 S203f).
+static RELEASED: LazyLock<Regex> =
+    LazyLock::new(|| pattern(r"^Released[ \t]+([0-9]{4}-[0-9]{2}-[0-9]{2})[ \t]*$"));
 
 /// `re.sub`: every match replaced; on a matcher error (backtrack limit) the text is kept.
 fn sub<'t, F>(re: &Regex, text: &'t str, rep: F) -> Cow<'t, str>
@@ -266,6 +269,30 @@ pub fn whats_new(body: &str, version: &str) -> String {
     py_strip(section).to_owned()
 }
 
+/// A What's new part split into its "Released <YYYY-MM-DD>" date (01 S203f), when its first
+/// line is one, and the rest.
+fn split_released(part: &str) -> (Option<String>, &str) {
+    let (first, rest) = part.split_once('\n').unwrap_or((part, ""));
+    match RELEASED.captures(py_strip(first)) {
+        Ok(Some(caps)) => (Some(group(&caps, 1).to_owned()), py_strip(rest)),
+        _ => (None, part),
+    }
+}
+
+/// The release date of a notes file: its "Released <YYYY-MM-DD>" line, on the line after
+/// "## What's new in <version>" (01 S203f); `None` when it has none.
+pub fn released_date(body: &str, version: &str) -> Option<String> {
+    split_released(&whats_new(body, version)).0
+}
+
+/// One version's notes for its section in the What's New window (01 S203): the What's new
+/// part as HTML, without the file's own heading and "Released" line (the section's header
+/// shows the version and date). "" when there is no What's new part.
+pub fn version_html(body: &str, version: &str) -> String {
+    let part = whats_new(body, version);
+    section_html(split_released(&part).1)
+}
+
 fn link_html(caps: &Caps<'_>) -> String {
     let (label, url) = (group(caps, 1), group(caps, 2));
     if !is_https(&unescape(url)) {
@@ -430,6 +457,7 @@ mod tests {
             &LINK,
             &BULLET,
             &HEADING,
+            &RELEASED,
         ] {
             assert!(re.is_match("").is_ok());
         }
@@ -508,6 +536,44 @@ mod tests {
             "<ul><li>a<ul><li>b more</li></ul></li><li>c</li></ul>\
              <p>para line</p><p class=\"kind\"><b>Fixes</b></p><ul><li>tab</li></ul>"
         );
+    }
+
+    /// 01 S203, S203f, D-REL-RECOMP-STYLE: a section shows the summary paragraph and the icon
+    /// headings, never the file's own heading or its "Released" line; the date is read apart.
+    #[test]
+    fn version_html_leaves_out_heading_and_released_line() {
+        let body = "## What's new in 2.0.1\nReleased 2026-12-20\n\n\
+                    **Gremlin-Platforms 2.0.1 fixes things.** More text.\n\n\
+                    ### ✨ New Features\n\n- **A Thing**: it works.\n\n\
+                    ### 🐛 Fixes\n\n- **Other**: fixed.\n\n## How to install\n- x\n";
+        assert_eq!(released_date(body, "2.0.1").as_deref(), Some("2026-12-20"));
+        assert_eq!(
+            version_html(body, "2.0.1"),
+            "<p><b>Gremlin-Platforms 2.0.1 fixes things.</b> More text.</p>\
+             <p class=\"kind\"><b>✨ New Features</b></p><ul><li><b>A Thing</b>: it works.</li></ul>\
+             <p class=\"kind\"><b>🐛 Fixes</b></p><ul><li><b>Other</b>: fixed.</li></ul>"
+        );
+    }
+
+    /// A file with no date line (a draft, or GitHub's text) has no date and keeps all of
+    /// its notes; a "Released" line further down is only text.
+    #[test]
+    fn no_released_line_means_no_date() {
+        let body = "## What's new in 1.0.0\n\n### New\n- a\n\nReleased 2026-01-01\n";
+        assert_eq!(released_date(body, "1.0.0"), None);
+        assert_eq!(
+            version_html(body, "1.0.0"),
+            "<p class=\"kind\"><b>New</b></p><ul><li>a</li></ul><p>Released 2026-01-01</p>"
+        );
+        assert_eq!(
+            released_date("## What's new in 1.0.0\nReleased 2026-02-03", "1.0.0").as_deref(),
+            Some("2026-02-03")
+        );
+        assert_eq!(
+            version_html("## What's new in 1.0.0\nReleased 2026-02-03", "1.0.0"),
+            ""
+        );
+        assert_eq!(released_date("no heading", "1.0.0"), None);
     }
 
     #[test]

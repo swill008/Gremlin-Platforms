@@ -17,3 +17,9 @@ before building; it stops when the file for the version in `version.json` is
 missing or doesn't start with that heading. The release text on GitHub is the
 file followed by a "How to install" section. `test/unit/test_release_notes.py`
 also fails when `version.json` names a version without a file here.
+
+When a version is released, add the line `Released <YYYY-MM-DD>` (the date
+of its release tag) right after the heading, e.g. `Released 2026-12-06`
+(01 S203f). The What's New window shows that date beside the version; a
+file without the line shows no date. `tools/release_body.py` leaves the line
+out of the GitHub release text, because GitHub shows the release's own date.

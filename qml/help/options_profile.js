@@ -57,6 +57,7 @@ function topics() {
                 + "<li><b>Startup and Tray</b>:<ul>"
                 + "<li><b>Start Gremlin-Platforms when Windows starts</b>: opens the program minimized each time you sign in to Windows. Off at first. See <a href=\"topic:options-profile-start-with-windows\">Start the program with Windows</a>.</li>"
                 + "<li><b>Check for updates</b> <a href=\"show:option/Check for updates\">Show me ›</a>: looks online for a new version each time the program starts.</li>"
+                + "<li><b>Show What's New after an update</b> <a href=\"show:option/Show What's New after an update\">Show me ›</a>: after the program has been updated, a bar under the toolbar says so and leads to what changed. Turn it off if you don't want the bar; the change counts from the next start, and <b>Help › What's New…</b> still lists every version.</li>"
                 + "<li><b>Minimize to tray</b>: closing or minimizing the window keeps the program running in the tray. See <a href=\"topic:options-profile-tray\">Keep the program running in the tray</a>.</li>"
                 + "<li><b>HidHide</b>: a pointer only. To turn HidHide on each time the program starts, use <b>Automatically Start</b> in <b>Tools › Device Setup › HidHide</b> <a href=\"open:tools.hidhide\">Open ›</a>.</li>"
                 + "</ul></li>"
