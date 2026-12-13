@@ -2512,40 +2512,6 @@ pub fn part_label(part: &str) -> &'static str {
     }
 }
 
-/// Python's `OSError` texts for the Windows error codes the Library's file work can hit
-/// (made by `tests/testdata/make_os_errors.py`): (code, `strerror` of a Windows call,
-/// the errno Python maps it to, that errno's `strerror`).
-const OS_ERRORS: [(i32, &str, i32, &str); 28] = [
-    (2, "The system cannot find the file specified", 2, "No such file or directory"),
-    (3, "The system cannot find the path specified", 2, "No such file or directory"),
-    (4, "The system cannot open the file", 24, "Too many open files"),
-    (5, "Access is denied", 13, "Permission denied"),
-    (6, "The handle is invalid", 9, "Bad file descriptor"),
-    (15, "The system cannot find the drive specified", 2, "No such file or directory"),
-    (19, "The media is write protected", 13, "Permission denied"),
-    (21, "The device is not ready", 13, "Permission denied"),
-    (29, "The system cannot write to the specified device", 13, "Permission denied"),
-    (30, "The system cannot read from the specified device", 13, "Permission denied"),
-    (32, "The process cannot access the file because it is being used by another process", 13, "Permission denied"),
-    (33, "The process cannot access the file because another process has locked a portion of the file", 13, "Permission denied"),
-    (39, "The disk is full", 22, "Invalid argument"),
-    (53, "The network path was not found", 2, "No such file or directory"),
-    (64, "The specified network name is no longer available", 22, "Invalid argument"),
-    (67, "The network name cannot be found", 2, "No such file or directory"),
-    (80, "The file exists", 17, "File exists"),
-    (82, "The directory or file cannot be created", 13, "Permission denied"),
-    (87, "The parameter is incorrect", 22, "Invalid argument"),
-    (112, "There is not enough space on the disk", 28, "No space left on device"),
-    (121, "The semaphore timeout period has expired", 22, "Invalid argument"),
-    (123, "The filename, directory name, or volume label syntax is incorrect", 22, "Invalid argument"),
-    (161, "The specified path is invalid", 2, "No such file or directory"),
-    (183, "Cannot create a file when that file already exists", 17, "File exists"),
-    (206, "The filename or extension is too long", 2, "No such file or directory"),
-    (225, "Operation did not complete successfully because the file contains a virus or potentially unwanted software", 22, "Invalid argument"),
-    (267, "The directory name is invalid", 20, "Not a directory"),
-    (1224, "The requested operation cannot be performed on a file with a user-mapped section open", 22, "Invalid argument"),
-];
-
 /// Which way Python raised the error: a C-runtime call such as `open()` (`[Errno 13]
 /// Permission denied: 'p'`) or a Windows call such as `os.unlink` (`[WinError 5] Access
 /// is denied: 'p'`).
@@ -2555,15 +2521,16 @@ pub enum OsStyle {
     WinError,
 }
 
-/// An error's `strerror` as Python gives it (no path).
+/// An error's `strerror` as Python gives it (no path): for a Windows call the message
+/// Windows has for the code, for a C-runtime call the text of the errno Python maps it to
+/// (`os_errors`: every code).
 pub fn os_strerror(e: &io::Error, style: OsStyle) -> String {
     let Some(code) = e.raw_os_error() else {
         return e.to_string();
     };
-    match OS_ERRORS.iter().find(|r| r.0 == code) {
-        Some(r) if style == OsStyle::WinError => r.1.to_owned(),
-        Some(r) => r.3.to_owned(),
-        None => e.to_string(),
+    match style {
+        OsStyle::WinError => crate::os_errors::win_message(code),
+        OsStyle::Errno => crate::os_errors::errno_text(crate::os_errors::win_errno(code)),
     }
 }
 
@@ -2601,17 +2568,9 @@ pub fn getaddrinfo_text(e: &io::Error) -> String {
 /// The class Python raises for an error (`OSError` picks its subclass by errno):
 /// `FileNotFoundError`, `PermissionError`, `FileExistsError`, ... or plain `OSError`.
 pub fn os_error_class(e: &io::Error) -> &'static str {
-    let errno = e
-        .raw_os_error()
-        .and_then(|code| OS_ERRORS.iter().find(|r| r.0 == code))
-        .map(|r| r.2);
-    match errno {
-        Some(2) => "FileNotFoundError",
-        Some(1 | 13) => "PermissionError",
-        Some(17) => "FileExistsError",
-        Some(20) => "NotADirectoryError",
-        Some(21) => "IsADirectoryError",
-        _ => "OSError",
+    match e.raw_os_error() {
+        Some(code) => crate::os_errors::errno_class(crate::os_errors::win_errno(code)),
+        None => "OSError",
     }
 }
 
@@ -2626,33 +2585,46 @@ pub fn os_error_text_paths(e: &io::Error, paths: &[&str], style: OsStyle) -> Str
     let Some(code) = e.raw_os_error() else {
         return e.to_string();
     };
-    let Some(r) = OS_ERRORS.iter().find(|r| r.0 == code) else {
-        return e.to_string();
-    };
-    let shown: Vec<String> = paths
-        .iter()
-        .map(|path| {
-            let mut one = String::from("'");
-            for c in path.chars() {
-                match c {
-                    '\\' => one.push_str("\\\\"),
-                    '\'' => one.push_str("\\'"),
-                    c => one.push(c),
-                }
-            }
-            one.push('\'');
-            one
-        })
-        .collect();
+    let errno = crate::os_errors::win_errno(code);
+    let shown: Vec<String> = paths.iter().map(|path| py_str_repr(path)).collect();
     let head = match style {
-        OsStyle::WinError => format!("[WinError {}] {}", r.0, r.1),
-        OsStyle::Errno => format!("[Errno {}] {}", r.2, r.3),
+        OsStyle::WinError => format!("[WinError {code}] {}", crate::os_errors::win_message(code)),
+        OsStyle::Errno => format!("[Errno {errno}] {}", crate::os_errors::errno_text(errno)),
     };
     if shown.is_empty() {
         head
     } else {
         format!("{head}: {}", shown.join(" -> "))
     }
+}
+
+/// `repr(str)`: single quotes, double quotes when the text has a `'` and no `"`; the
+/// backslash, the quote, `\n`, `\r`, `\t` and the control characters escaped.
+pub fn py_str_repr(text: &str) -> String {
+    let quote = if text.contains('\'') && !text.contains('"') {
+        '"'
+    } else {
+        '\''
+    };
+    let mut out = String::from(quote);
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c == quote => {
+                out.push('\\');
+                out.push(c);
+            }
+            c if (c as u32) < 0x20 || (0x7f..=0xa0).contains(&(c as u32)) || c == '\u{ad}' => {
+                out.push_str(&format!("\\x{:02x}", c as u32));
+            }
+            c => out.push(c),
+        }
+    }
+    out.push(quote);
+    out
 }
 
 /// `util.is_inside(path, library folder)` for a relative name: not absolute, no `..`.
@@ -4665,7 +4637,7 @@ mod tests {
 
     #[test]
     fn os_errors_read_as_python_words_them() {
-        // str(OSError) from open() / os.unlink on Windows, run in Python (make_os_errors.py).
+        // str(OSError) from open() / os.unlink on Windows, run in Python (make_os_error_table.py).
         let path = r"C:\x\a.gmap";
         let err = |code| io::Error::from_raw_os_error(code);
         assert_eq!(
@@ -4702,10 +4674,20 @@ mod tests {
         assert_eq!(os_error_class(&err(183)), "FileExistsError");
         assert_eq!(os_error_class(&err(267)), "NotADirectoryError");
         assert_eq!(os_error_class(&err(112)), "OSError");
-        // A code the table lacks keeps Rust's text.
+        // A code with no entry of its own: EINVAL for the errno, "Windows Error 0x..." as
+        // Python words a code Windows has no text for (every code: `os_errors` tests).
         assert_eq!(
             os_error_text(&err(9999), path, OsStyle::Errno),
-            err(9999).to_string()
+            r"[Errno 22] Invalid argument: 'C:\\x\\a.gmap'"
+        );
+        assert_eq!(
+            os_error_text(&err(9999), path, OsStyle::WinError),
+            r"[WinError 9999] Windows Error 0x270f: 'C:\\x\\a.gmap'"
+        );
+        // `repr` picks double quotes for a path with an apostrophe.
+        assert_eq!(
+            os_error_text(&err(5), r"C:\O'Brien", OsStyle::WinError),
+            r#"[WinError 5] Access is denied: "C:\\O'Brien""#
         );
     }
 }
