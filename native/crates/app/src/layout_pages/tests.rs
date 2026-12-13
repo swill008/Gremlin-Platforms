@@ -53,6 +53,7 @@ fn the_host_models_give_the_pages_the_one_open_profile() {
     assert_eq!(seen, 1);
 }
 
+#[cfg(feature = "qt")]
 #[test]
 fn the_pages_world_names_inputs_as_options_input_names_ask() {
     use gremlin_core::layout_world::LayoutWorld;

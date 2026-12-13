@@ -86,9 +86,6 @@ impl StoreEnv for Env {
             json!(["refused", self.shown.text(text), self.shown.text(reason)]),
         );
     }
-    fn saved(&self) {
-        push(&self.events, json!(["saved"]));
-    }
     fn dirs_changed(&self) {
         push(&self.events, json!(["dirs_changed"]));
     }

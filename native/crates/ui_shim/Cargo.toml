@@ -22,7 +22,7 @@ disallowed_methods = "warn"
 
 [features]
 # Off by default: without it the crate builds no C++ and needs no Qt.
-qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-build", "dep:cxx-qt-lib"]
+qt = ["dep:cxx", "dep:cxx-qt", "dep:cxx-qt-build", "dep:cxx-qt-lib", "dep:log"]
 
 [dependencies]
 cxx = { workspace = true, optional = true }
@@ -30,7 +30,7 @@ cxx-qt = { workspace = true, optional = true }
 # Group H: `QImage` crosses the picture bridge as cxx-qt-lib's type.
 cxx-qt-lib = { workspace = true, optional = true }
 # The test-mode dialog answers log a cancelled dialog (13 S48).
-log.workspace = true
+log = { workspace = true, optional = true }
 
 [build-dependencies]
 cxx-qt-build = { workspace = true, optional = true }

@@ -105,6 +105,7 @@ impl StartArgs {
     /// Python `parse_known_args`: `argv` is the whole command line, the program first. What
     /// argparse refuses is an error: `--profile` with no value (or an option where the value
     /// should be), and a value given to a switch (`--enable=1`).
+    #[cfg(test)]
     pub(crate) fn parse(argv: &[String]) -> Result<Self, UsageError> {
         Self::scan(argv).map(|(args, _)| args)
     }

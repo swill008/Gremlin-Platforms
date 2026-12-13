@@ -124,20 +124,20 @@ pub mod hidhide_model;
 #[cfg(feature = "qt_base")]
 pub mod health_model; // J2-W1A: Rust backend `backends::health`, no Python adapter
 #[cfg(feature = "qt_base")]
-pub mod title_bars; // 01 S57: the title bars' Qt part, started by the Rust program
+pub mod system_tray;
 #[cfg(feature = "qt_base")]
-pub mod system_tray; // H26 / LISTEN-TRAY: the tray's flow over a TrayBackend (no Python inside)
-// H10 (Search window)
+pub mod title_bars; // 01 S57: the title bars' Qt part, started by the Rust program // H26 / LISTEN-TRAY: the tray's flow over a TrayBackend (no Python inside)
+                                                                                    // H10 (Search window)
 #[cfg(feature = "qt_base")]
 pub mod search_model; // J2-W1A: Rust backend `backends::search`, no Python adapter
-// H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
+                      // H12 (History window); J2-W8: Rust backend `backends::history`, no Python adapter inside
 #[cfg(feature = "qt_base")]
 pub mod history_model;
 // Screen 25 (the input listener)
 #[cfg(feature = "qt_base")]
 pub mod input_listener_model; // screen 25: Rust relay
-// H23 (Device Mapping Editor)
-// MAIN-HOSTS (J3): no Python inside (the hosts are traits).
+                              // H23 (Device Mapping Editor)
+                              // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod device_map_options_model;
 // MAIN-HOSTS (J3): no Python inside (the hosts are traits).
@@ -303,7 +303,6 @@ pub mod signal_object;
 // MH-WIN (J3): the `memoryRelease` and `windowTrace` context properties (hosts are traits).
 #[cfg(feature = "qt_base")]
 pub mod window_trace_model;
-
 
 /// URI of the QML module this crate registers (must match `build.rs`).
 pub const QML_URI: &str = "Gremlin.Backend";

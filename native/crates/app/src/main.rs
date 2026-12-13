@@ -13,6 +13,8 @@ mod alias_port; // DEV-DB: the device aliases' port over the settings, device li
 mod axis_refresh;
 #[cfg(feature = "qt")]
 mod context; // the program's mode (normal or test)
+#[cfg(feature = "qt")]
+mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
 mod device_names; // DEV-DB: a stick's own input names
 #[cfg(feature = "qt")]
 mod diag_source; // J3: what Save Diagnostics reads from the program
@@ -28,6 +30,8 @@ mod editor_world; // ACT-INSTALL: what the action editors' backend asks of the p
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
 )]
 mod editor_worlds; // ACT-WORLDS: the editors' families' worlds over the program's owners
+#[cfg(feature = "qt")]
+mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks of the program
 #[cfg_attr(
     not(test),
     allow(dead_code, reason = "built by the runtime at the switch (J3)")
@@ -45,15 +49,6 @@ mod host;
 )]
 mod input_tester_link; // INPUT-TESTER-LINK: the Input Tester link's host and real launcher
 #[cfg_attr(
-    not(test),
-    allow(dead_code, reason = "built by the runtime at the switch (J3)")
-)]
-mod library_host; // J1-D2: the Device Library's owner
-#[cfg(feature = "qt")]
-mod device_map_world; // J3: what the Device Mapping Editor's pairing reads of the program
-#[cfg(feature = "qt")]
-mod hardware_world; // J3: what the Device Mapping Editor's hardware host asks of the program
-#[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
@@ -63,6 +58,11 @@ mod layout_pages; // J3 WIRE-PAGES: the four binding pages' program side
     allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod layout_world; // J2-W7 PG-P: what the layout pages ask of the program
+#[cfg_attr(
+    not(test),
+    allow(dead_code, reason = "built by the runtime at the switch (J3)")
+)]
+mod library_host; // J1-D2: the Device Library's owner
 mod library_owners; // LIB-VIEW: the Device Library window's owners
 mod library_store; // J1-D2 follow-up: the Library's module-store ports
 #[cfg(feature = "qt")]
@@ -157,14 +157,6 @@ mod search_health; // J3 WIRE-2: Search's and Health's program side
 #[cfg(feature = "qt")]
 mod sensitivity_wiring; // J3 PACK-SENS: the Sensitivity window's program side
 mod server;
-mod trace_watch_env;
-#[cfg(feature = "qt")]
-mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
-#[cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "installed by the Qt program (feature qt)")
-)]
-mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py), installed by the shell
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program runs the shell (feature qt)")
@@ -183,6 +175,7 @@ mod tester_wiring; // J3: the Input Tester's link and the HidHide watch over the
 mod tool_hosts; // J3 WIRE-4: Reset Devices, Drivers, HidHide and Update windows
 #[cfg(feature = "qt")]
 mod trace_targets; // J3: what the Trace tab reads from the program
+mod trace_watch_env;
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "installed by the Qt program (feature qt)")
@@ -195,6 +188,13 @@ mod tray_wiring; // J3: the tray made for the main window
     allow(dead_code, reason = "built by the Qt program (feature qt)")
 )]
 mod viewer_owners;
+#[cfg(feature = "qt")]
+mod viewer_world; // J3: what the vJoy Viewer's lists ask of the program
+#[cfg_attr(
+    not(feature = "qt"),
+    allow(dead_code, reason = "installed by the Qt program (feature qt)")
+)]
+mod watchdog; // WATCHDOG: Log When Not Responding (gremlin/watchdog.py), installed by the shell
 #[cfg_attr(
     not(feature = "qt"),
     allow(dead_code, reason = "the Qt program installs the screens (feature qt)")

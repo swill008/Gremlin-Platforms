@@ -111,7 +111,10 @@ impl Step {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
+        allow(
+            dead_code,
+            reason = "the headless test mode without Qt (CI's parity corpus)"
+        )
     )]
     /// `main()`'s steps after the window (83-87).
     pub(crate) const AFTER_WINDOW: [Step; 4] = [
@@ -140,7 +143,10 @@ impl Step {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
+        allow(
+            dead_code,
+            reason = "the headless test mode without Qt (CI's parity corpus)"
+        )
     )]
     /// The log line when its start fails (only the steps of [`Step::AFTER_WINDOW`]).
     pub(crate) fn start_failure(self) -> &'static str {
@@ -257,7 +263,10 @@ pub(crate) struct Runtime {
     /// `str(e)[1:-1]` of a failed start-up scan, for `MainFailure.qml`'s `errorString`.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the Qt shell's MainFailure.qml reads it (feature qt)")
+        allow(
+            dead_code,
+            reason = "the Qt shell's MainFailure.qml reads it (feature qt)"
+        )
     )]
     device_error: Option<String>,
     /// Test mode's engine (fakes, the test clock, the control calls).
@@ -605,7 +614,10 @@ impl Runtime {
     /// The failed start-up scan's text (step 68), if it failed.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the Qt shell's MainFailure.qml reads it (feature qt)")
+        allow(
+            dead_code,
+            reason = "the Qt shell's MainFailure.qml reads it (feature qt)"
+        )
     )]
     pub(crate) fn device_error(&self) -> Option<&str> {
         self.device_error.as_deref()
@@ -730,7 +742,10 @@ impl Runtime {
 
     #[cfg_attr(
         feature = "qt",
-        allow(dead_code, reason = "the headless test mode without Qt (CI's parity corpus)")
+        allow(
+            dead_code,
+            reason = "the headless test mode without Qt (CI's parity corpus)"
+        )
     )]
     /// The window is up: the vJoy notice (step 77), then steps 83-87 in order.
     pub(crate) fn after_window(&self) {

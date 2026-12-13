@@ -103,7 +103,7 @@ fn the_model_follows_the_relay_and_emits_off_screen() {
         Arc::clone(&fake) as Arc<dyn ListenerSource>,
         Arc::new(SystemClock),
     );
-    let address = new_address();
+    let address = qobject::new_input_listener_model() as usize;
     assert_ne!(address, 0);
     // SAFETY: the address is the live object `new_input_listener_model` just made, used on
     // this (the Qt) thread only.

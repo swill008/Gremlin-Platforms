@@ -607,7 +607,8 @@ mod tests {
     /// registered.
     #[test]
     fn every_python_action_type_has_its_name() {
-        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../reference/python/action_plugins");
+        let dir =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../reference/python/action_plugins");
         let mut python: BTreeMap<String, String> = BTreeMap::new();
         for entry in std::fs::read_dir(&dir).unwrap() {
             let init = entry.unwrap().path().join("__init__.py");

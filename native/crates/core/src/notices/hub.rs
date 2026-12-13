@@ -83,12 +83,7 @@ impl Hub {
 }
 
 impl Shared {
-    fn add(
-        &self,
-        topic: Topic,
-        delivery: Delivery,
-        handler: Handler,
-    ) -> SubscriptionId {
+    fn add(&self, topic: Topic, delivery: Delivery, handler: Handler) -> SubscriptionId {
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let mut state = lock(&self.state);
         if !state.closed {

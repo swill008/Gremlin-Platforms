@@ -1239,12 +1239,7 @@ fn record_history(shared: &Mutex<Inner>) {
         let mut inner = lock(shared);
         let after = settings_view(&inner.data);
         let before = inner.view.replace(after.clone());
-        (
-            before,
-            after,
-            inner.history.clone(),
-            inner.title.clone(),
-        )
+        (before, after, inner.history.clone(), inner.title.clone())
     };
     let Some(before) = before else {
         return;

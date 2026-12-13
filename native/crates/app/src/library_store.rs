@@ -216,6 +216,7 @@ impl Drop for LibraryStore {
 
 impl LibraryStore {
     /// `folder` is the modules folder (`store.folder()`).
+    #[cfg(any(feature = "qt", test))]
     pub fn new(folder: PathBuf, host: Arc<StoreHost>, outside: Arc<dyn Outside>) -> Self {
         Self {
             folder,
@@ -1381,8 +1382,10 @@ impl LibraryEnv for LibraryStore {
 }
 
 /// `LibraryEnv` for the Library's folder, over the shared store (the Library host's `env`).
+#[cfg(any(feature = "qt", test))]
 pub(crate) struct EnvOf(pub(crate) Arc<LibraryStore>);
 
+#[cfg(any(feature = "qt", test))]
 impl LibraryEnv for EnvOf {
     fn connected(&self) -> Vec<(String, String)> {
         self.0.connected()

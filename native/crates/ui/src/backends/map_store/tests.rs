@@ -77,9 +77,6 @@ impl StoreEnv for Env {
             self.shown.text(reason)
         ]));
     }
-    fn saved(&self) {
-        self.push(json!(["saved"]));
-    }
     fn error(&self, message: &str) {
         self.push(json!(["log", "ERROR", self.shown.text(message)]));
     }

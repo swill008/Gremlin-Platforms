@@ -34,13 +34,19 @@ pub(crate) const HOT_PLUG_DELAY: Duration = Duration::from_millis(200);
 /// `NOTE_LEFT_OUT`: Device Information's note on a vJoy device left out (02 Q6).
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "the Device Information screen reads it (feature qt)")
+    allow(
+        dead_code,
+        reason = "the Device Information screen reads it (feature qt)"
+    )
 )]
 pub(crate) const NOTE_LEFT_OUT: &str = "left out (see message)";
 /// `NOTE_OWN_PAD`: Device Information's note on one of the program's Xbox pads.
 #[cfg_attr(
     not(feature = "qt"),
-    allow(dead_code, reason = "the Device Information screen reads it (feature qt)")
+    allow(
+        dead_code,
+        reason = "the Device Information screen reads it (feature qt)"
+    )
 )]
 pub(crate) const NOTE_OWN_PAD: &str = "this program's Xbox pad";
 /// vJoy's hardware ID (`dill.DeviceSummary.is_virtual`).
@@ -240,7 +246,10 @@ impl DeviceList {
     /// `vjoy_devices`.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the Qt program's device screens read it (feature qt)")
+        allow(
+            dead_code,
+            reason = "the Qt program's device screens read it (feature qt)"
+        )
     )]
     pub(crate) fn vjoy_devices(&self) -> Vec<DeviceInfo> {
         let state = lock(&self.state);
@@ -265,7 +274,10 @@ impl DeviceList {
     /// `information_devices`: the list (left-out vJoy devices noted), then the own pads.
     #[cfg_attr(
         not(feature = "qt"),
-        allow(dead_code, reason = "the Qt program's device screens read it (feature qt)")
+        allow(
+            dead_code,
+            reason = "the Qt program's device screens read it (feature qt)"
+        )
     )]
     pub(crate) fn information_devices(&self) -> Vec<(DeviceInfo, &'static str)> {
         let state = lock(&self.state);

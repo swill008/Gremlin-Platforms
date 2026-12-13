@@ -27,8 +27,6 @@ pub(crate) struct AppIdentity {
     pub domain: &'static str,
     pub name: &'static str,
     pub font_family: &'static str,
-    /// The font's size in dp (`ui_scale_option.dp(15)` gives the pixels).
-    pub font_dp: i32,
 }
 
 /// The names Python gave Qt.
@@ -38,7 +36,6 @@ pub(crate) const IDENTITY: AppIdentity = AppIdentity {
     domain: "https://whitemagic.github.io/JoystickGremlin/",
     name: "Gremlin-Platforms R2",
     font_family: "Segoe UI",
-    font_dp: 15,
 };
 
 impl AppIdentity {
