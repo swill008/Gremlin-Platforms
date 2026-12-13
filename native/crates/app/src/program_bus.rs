@@ -18,7 +18,7 @@
 //! disconnects (a disconnect that finds nothing is ignored, as Python ignores it).
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use gremlin_core::event::{Event, InputId, InputType, InputValue, UUID_KEYBOARD};
 use gremlin_core::sync::lock;
@@ -170,33 +170,6 @@ pub(crate) fn mouse_event(hook: &MouseEvent) -> Option<Event> {
         UUID_KEYBOARD,
         InputValue::Button(hook.is_pressed),
     ))
-}
-
-#[cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "kept by the Qt program")
-)]
-static PROGRAM: OnceLock<Arc<ProgramBus>> = OnceLock::new();
-
-/// Keeps the program's bus (once): the shell gives the engine's.
-#[cfg_attr(
-    not(feature = "qt"),
-    allow(dead_code, reason = "called by the Qt program")
-)]
-pub(crate) fn set_program_bus(bus: Arc<ProgramBus>) {
-    // A test's bus is never the process's: other tests read `program_bus()` for none.
-    #[cfg(not(test))]
-    let _ = PROGRAM.set(bus);
-    #[cfg(test)]
-    drop(bus);
-}
-
-/// The program's bus; `None` before the shell kept it.
-// Nothing in the program reads the process bus yet (HOOK-B pumps through `MouseFeed`): a test
-// reads it to show a test never sets it.
-#[cfg(test)]
-pub(crate) fn program_bus() -> Option<Arc<ProgramBus>> {
-    PROGRAM.get().cloned()
 }
 
 #[cfg(test)]

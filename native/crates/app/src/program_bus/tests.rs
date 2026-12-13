@@ -180,9 +180,3 @@ fn a_mouse_hook_event_is_converted_and_an_unknown_button_is_dropped() {
     assert_eq!(heard[1].identifier, InputId::Index(11));
     assert_eq!(heard[1].value, InputValue::Button(false));
 }
-
-#[test]
-fn the_program_bus_is_not_set_by_a_test() {
-    set_program_bus(ProgramBus::new());
-    assert!(program_bus().is_none());
-}

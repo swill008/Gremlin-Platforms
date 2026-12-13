@@ -961,9 +961,8 @@ impl Program for AppProgram {
         self.notices = Some(Arc::clone(&notices));
         let runtime = self.build_runtime(&config, &notices)?;
         if let Some(engine) = runtime.engine() {
-            // The program's one bus and hook host (TMP-923, TMP-930), kept before the editors,
-            // the listener and the tray use them.
-            crate::program_bus::set_program_bus(engine.program_bus());
+            // The program's hook host (TMP-930), kept before the editors, the listener and the
+            // tray use it.
             crate::hook_host::set_program_hooks(engine.hook_host());
             // WATCHDOG-WIRE (TMP-970): installed on the window thread, input thread watched.
             match crate::watchdog::wire(
