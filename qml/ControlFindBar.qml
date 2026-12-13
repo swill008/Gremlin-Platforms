@@ -133,8 +133,15 @@ ColumnLayout {
         }
         Label {
             // Why nothing here can be changed, and how to change it.
+            objectName: _bar.namePrefix + "LockedNote"
             text: _bar.locked ? "Profile running: stop it to edit" : ""
             color: Style.fgMuted
+            // Full width when there is room; shortened when the row is narrow,
+            // not run off the window's edge.
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Layout.maximumWidth: implicitWidth
+            Layout.minimumWidth: Style.dp(40)
         }
     }
     // The filters, on a line of their own: they wrap when the page is

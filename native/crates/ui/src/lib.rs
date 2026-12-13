@@ -298,6 +298,8 @@ mod qml_types_guard; // QML-TYPES: every type the QML files make is registered
 #[cfg(all(test, feature = "qt_base"))]
 mod qml_types_tests; // QML-TYPES: the three types in QML, off-screen
 #[cfg(all(test, feature = "qt_base"))]
+mod layout_qml_tests; // W-LAYOUT: narrow rows stay inside the window
+#[cfg(all(test, feature = "qt_base"))]
 mod side_panel_state_qml_tests; // SIDE-PANELS: the kept side-panel state as QML reads it
 
 // MAIN-HOSTS (J3): the `signal` context property over the notice hub.
