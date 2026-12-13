@@ -1506,3 +1506,6 @@ mod tests {
         assert!(!is_leftover_installer("setup.LOG"));
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

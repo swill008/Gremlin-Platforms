@@ -240,3 +240,6 @@ mod tests {
         assert_eq!(parse_bool(Some("TRUE")), Some(true));
     }
 }
+
+#[cfg(test)]
+mod parity_tests;

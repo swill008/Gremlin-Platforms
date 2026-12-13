@@ -1039,4 +1039,6 @@ impl<B: KeyboardBackend> super::control_layout::ControlLayout<KeyboardPage<B>> {
 }
 
 #[cfg(test)]
+mod parity_tests;
+#[cfg(test)]
 pub(crate) mod tests;

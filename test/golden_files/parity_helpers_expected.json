@@ -1,0 +1,6260 @@
+{
+ "natural_sorted": [
+  "",
+  "1.5",
+  "1.10",
+  "2x",
+  "5 ",
+  "007",
+  "07",
+  "7",
+  "10x",
+  " 5",
+  "-1",
+  "-10",
+  "A",
+  "a",
+  "a999999999999999999990",
+  "aaa99999999999999999999999",
+  "Axis 3",
+  "axis 3",
+  "B2",
+  "b2",
+  "b10",
+  "Button 001",
+  "Button 01",
+  "Button 1",
+  "Button 2",
+  "button 2",
+  "Button 10",
+  "Button 100",
+  "Hat 1",
+  "Hat 2",
+  "Hat 12",
+  "SS",
+  "ss",
+  "ß",
+  "Straße 2",
+  "Strasse 10",
+  "x",
+  "x1y2",
+  "x1y9",
+  "x1y10",
+  "x٣",
+  "x10",
+  "x١٠"
+ ],
+ "natural_inputs": [
+  "Button 10",
+  "Button 2",
+  "button 2",
+  "Button 1",
+  "Button 01",
+  "Button 001",
+  "Button 100",
+  "Axis 3",
+  "axis 3",
+  "",
+  "a",
+  "A",
+  "b2",
+  "B2",
+  "b10",
+  "2x",
+  "10x",
+  "x",
+  "x1y2",
+  "x1y10",
+  "x1y9",
+  "Hat 1",
+  "Hat 12",
+  "Hat 2",
+  "007",
+  "7",
+  "07",
+  "x٣",
+  "x10",
+  "x١٠",
+  "ß",
+  "ss",
+  "SS",
+  "Straße 2",
+  "Strasse 10",
+  " 5",
+  "5 ",
+  "-1",
+  "-10",
+  "1.5",
+  "1.10",
+  "aaa99999999999999999999999",
+  "a999999999999999999990"
+ ],
+ "ui_string": [
+  {
+   "type": "axis",
+   "id": -1,
+   "text": "Axis -1"
+  },
+  {
+   "type": "axis",
+   "id": 0,
+   "text": "Axis 0"
+  },
+  {
+   "type": "axis",
+   "id": 1,
+   "text": "X Axis"
+  },
+  {
+   "type": "axis",
+   "id": 2,
+   "text": "Y Axis"
+  },
+  {
+   "type": "axis",
+   "id": 3,
+   "text": "Z Axis"
+  },
+  {
+   "type": "axis",
+   "id": 4,
+   "text": "X Rotation"
+  },
+  {
+   "type": "axis",
+   "id": 5,
+   "text": "Y Rotation"
+  },
+  {
+   "type": "axis",
+   "id": 6,
+   "text": "Z Rotation"
+  },
+  {
+   "type": "axis",
+   "id": 7,
+   "text": "Slider 1"
+  },
+  {
+   "type": "axis",
+   "id": 8,
+   "text": "Slider 2"
+  },
+  {
+   "type": "axis",
+   "id": 9,
+   "text": "Axis 9"
+  },
+  {
+   "type": "axis",
+   "id": 10,
+   "text": "Axis 10"
+  },
+  {
+   "type": "axis",
+   "id": 100,
+   "text": "Axis 100"
+  },
+  {
+   "type": "button",
+   "id": 0,
+   "text": "Button 0"
+  },
+  {
+   "type": "button",
+   "id": 1,
+   "text": "Button 1"
+  },
+  {
+   "type": "button",
+   "id": 7,
+   "text": "Button 7"
+  },
+  {
+   "type": "button",
+   "id": 128,
+   "text": "Button 128"
+  },
+  {
+   "type": "hat",
+   "id": 0,
+   "text": "Hat 0"
+  },
+  {
+   "type": "hat",
+   "id": 1,
+   "text": "Hat 1"
+  },
+  {
+   "type": "hat",
+   "id": 7,
+   "text": "Hat 7"
+  },
+  {
+   "type": "hat",
+   "id": 128,
+   "text": "Hat 128"
+  },
+  {
+   "type": "mouse",
+   "id": 0,
+   "text": "Mouse 0"
+  },
+  {
+   "type": "mouse",
+   "id": 1,
+   "text": "Mouse 1"
+  },
+  {
+   "type": "mouse",
+   "id": 7,
+   "text": "Mouse 7"
+  },
+  {
+   "type": "mouse",
+   "id": 128,
+   "text": "Mouse 128"
+  },
+  {
+   "type": "virtual-button",
+   "id": 0,
+   "text": "Virtual-button 0"
+  },
+  {
+   "type": "virtual-button",
+   "id": 1,
+   "text": "Virtual-button 1"
+  },
+  {
+   "type": "virtual-button",
+   "id": 7,
+   "text": "Virtual-button 7"
+  },
+  {
+   "type": "virtual-button",
+   "id": 128,
+   "text": "Virtual-button 128"
+  }
+ ],
+ "levels": [
+  [
+   null,
+   "Warning"
+  ],
+  [
+   "",
+   "Warning"
+  ],
+  [
+   " ",
+   "Warning"
+  ],
+  [
+   "off",
+   "Off"
+  ],
+  [
+   "OFF",
+   "Off"
+  ],
+  [
+   "Off",
+   "Off"
+  ],
+  [
+   "all",
+   "ALL"
+  ],
+  [
+   "ALL",
+   "ALL"
+  ],
+  [
+   "All",
+   "ALL"
+  ],
+  [
+   "debug",
+   "ALL"
+  ],
+  [
+   "DeBuG",
+   "ALL"
+  ],
+  [
+   "info",
+   "Info"
+  ],
+  [
+   "INFO",
+   "Info"
+  ],
+  [
+   "iNFO",
+   "Info"
+  ],
+  [
+   "Info ",
+   "Info"
+  ],
+  [
+   "  info\t",
+   "Info"
+  ],
+  [
+   "warning",
+   "Warning"
+  ],
+  [
+   "WARNING",
+   "Warning"
+  ],
+  [
+   "warn",
+   "Warning"
+  ],
+  [
+   "WARN",
+   "Warning"
+  ],
+  [
+   "Warn ",
+   "Warning"
+  ],
+  [
+   "error",
+   "Error"
+  ],
+  [
+   "ERROR",
+   "Error"
+  ],
+  [
+   "eRRoR",
+   "Error"
+  ],
+  [
+   "\tinfo\n",
+   "Info"
+  ],
+  [
+   "nonsense",
+   "Warning"
+  ],
+  [
+   "warnings",
+   "Warning"
+  ],
+  [
+   "inf",
+   "Warning"
+  ],
+  [
+   "0",
+   "Warning"
+  ],
+  [
+   "false",
+   "Warning"
+  ],
+  [
+   "ınfo",
+   "Info"
+  ],
+  [
+   "İNFO",
+   "Warning"
+  ],
+  [
+   " info",
+   "Info"
+  ],
+  [
+   " error",
+   "Error"
+  ],
+  [
+   "\u001cinfo",
+   "Info"
+  ],
+  [
+   "\u001finfo",
+   "Info"
+  ],
+  [
+   "ＥＲＲＯＲ",
+   "Warning"
+  ],
+  [
+   "all debug",
+   "Warning"
+  ],
+  [
+   "Off ",
+   "Off"
+  ],
+  [
+   "CRITICAL",
+   "Warning"
+  ]
+ ],
+ "bools": [
+  [
+   "0",
+   false
+  ],
+  [
+   "1",
+   true
+  ],
+  [
+   "2",
+   "err"
+  ],
+  [
+   "10",
+   "err"
+  ],
+  [
+   "00",
+   false
+  ],
+  [
+   "01",
+   true
+  ],
+  [
+   "true",
+   true
+  ],
+  [
+   "True",
+   true
+  ],
+  [
+   "TRUE",
+   true
+  ],
+  [
+   "tRuE",
+   true
+  ],
+  [
+   "false",
+   false
+  ],
+  [
+   "False",
+   false
+  ],
+  [
+   "FALSE",
+   false
+  ],
+  [
+   "yes",
+   "err"
+  ],
+  [
+   "no",
+   "err"
+  ],
+  [
+   "",
+   "err"
+  ],
+  [
+   " ",
+   "err"
+  ],
+  [
+   "  1",
+   "err"
+  ],
+  [
+   "1 ",
+   "err"
+  ],
+  [
+   " true ",
+   "err"
+  ],
+  [
+   "०",
+   false
+  ],
+  [
+   "١",
+   true
+  ],
+  [
+   "٣",
+   "err"
+  ],
+  [
+   "²",
+   "err"
+  ],
+  [
+   "½",
+   "err"
+  ],
+  [
+   "００",
+   false
+  ],
+  [
+   "１",
+   true
+  ],
+  [
+   "1_0",
+   "err"
+  ],
+  [
+   "-1",
+   "err"
+  ],
+  [
+   "+1",
+   "err"
+  ],
+  [
+   "1.0",
+   "err"
+  ],
+  [
+   "İ",
+   "err"
+  ],
+  [
+   "TRUE ",
+   "err"
+  ],
+  [
+   "trüe",
+   "err"
+  ]
+ ],
+ "clamps": [
+  [
+   -2.0,
+   -1.0,
+   1.0,
+   -1.0
+  ],
+  [
+   -2.0,
+   1.0,
+   -1.0,
+   -1.0
+  ],
+  [
+   -2.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   -2.0,
+   0.25,
+   0.75,
+   0.25
+  ],
+  [
+   -2.0,
+   -5.0,
+   -2.0,
+   -2.0
+  ],
+  [
+   -1.0,
+   -1.0,
+   1.0,
+   -1.0
+  ],
+  [
+   -1.0,
+   1.0,
+   -1.0,
+   -1.0
+  ],
+  [
+   -1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   -1.0,
+   0.25,
+   0.75,
+   0.25
+  ],
+  [
+   -1.0,
+   -5.0,
+   -2.0,
+   -2.0
+  ],
+  [
+   0.0,
+   -1.0,
+   1.0,
+   0.0
+  ],
+  [
+   0.0,
+   1.0,
+   -1.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.25,
+   0.75,
+   0.25
+  ],
+  [
+   0.0,
+   -5.0,
+   -2.0,
+   -2.0
+  ],
+  [
+   0.5,
+   -1.0,
+   1.0,
+   0.5
+  ],
+  [
+   0.5,
+   1.0,
+   -1.0,
+   0.5
+  ],
+  [
+   0.5,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.5,
+   0.25,
+   0.75,
+   0.5
+  ],
+  [
+   0.5,
+   -5.0,
+   -2.0,
+   -2.0
+  ],
+  [
+   1.0,
+   -1.0,
+   1.0,
+   1.0
+  ],
+  [
+   1.0,
+   1.0,
+   -1.0,
+   1.0
+  ],
+  [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   1.0,
+   0.25,
+   0.75,
+   0.75
+  ],
+  [
+   1.0,
+   -5.0,
+   -2.0,
+   -2.0
+  ],
+  [
+   3.0,
+   -1.0,
+   1.0,
+   1.0
+  ],
+  [
+   3.0,
+   1.0,
+   -1.0,
+   1.0
+  ],
+  [
+   3.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   3.0,
+   0.25,
+   0.75,
+   0.75
+  ],
+  [
+   3.0,
+   -5.0,
+   -2.0,
+   -2.0
+  ]
+ ],
+ "versions": [
+  [
+   "Release 1.0.0",
+   "1.0.0"
+  ],
+  [
+   "Gremlin-Platforms-R2-1.0.0",
+   "1.0.0"
+  ],
+  [
+   "v1.2.3",
+   "1.2.3"
+  ],
+  [
+   "1.2.3",
+   "1.2.3"
+  ],
+  [
+   "1.2",
+   null
+  ],
+  [
+   "1.2.3.4",
+   "2.3.4"
+  ],
+  [
+   "R2-10.20.30",
+   "10.20.30"
+  ],
+  [
+   "  1.2.3  ",
+   "1.2.3"
+  ],
+  [
+   "1.2.3-beta",
+   null
+  ],
+  [
+   "",
+   null
+  ],
+  [
+   "x",
+   null
+  ],
+  [
+   "12.3.4",
+   "12.3.4"
+  ],
+  [
+   "a.1.2.3",
+   "1.2.3"
+  ],
+  [
+   "1..2.3",
+   null
+  ],
+  [
+   ".1.2.3",
+   "1.2.3"
+  ],
+  [
+   "1.2.3.",
+   null
+  ],
+  [
+   "R2-001.002.003",
+   "001.002.003"
+  ],
+  [
+   "1.2.٣",
+   "1.2.٣"
+  ],
+  [
+   "9.9.9\n",
+   "9.9.9"
+  ]
+ ],
+ "curves": [
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": -40000,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": -32769,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": -32768,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": -16384,
+   "value": -0.5
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 0,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 1,
+   "value": 3.051850947599719e-05
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 0,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 1,
+   "value": 3.051850947599719e-05
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 16383,
+   "value": 0.499984740745262
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 32767,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 32768,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    -32768,
+    0,
+    0,
+    32767,
+    true
+   ],
+   "raw": 40000,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": -40000,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": -1,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 0,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 50,
+   "value": -0.5
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 100,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 101,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 200,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 201,
+   "value": 0.00125
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 600,
+   "value": 0.5
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 1000,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 1001,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    100,
+    200,
+    1000,
+    true
+   ],
+   "raw": 40000,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": -40000,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": -1,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 0,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 0,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 0,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 1,
+   "value": -0.9999694819562066
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 0,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 1,
+   "value": -0.9999694819562066
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 32767,
+   "value": -1.5259021896696368e-05
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 65535,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 65536,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    0,
+    0,
+    65535,
+    false
+   ],
+   "raw": 40000,
+   "value": 0.22072175173571384
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": -40000,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": -101,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": -100,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": -75,
+   "value": -0.5
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": -50,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": -49,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": 50,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": 51,
+   "value": 0.02
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": 75,
+   "value": 0.5
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": 100,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": 101,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    -100,
+    -50,
+    50,
+    100,
+    true
+   ],
+   "raw": 40000,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": -40000,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 9,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 10,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 10,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 10,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 11,
+   "value": 0.1
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 10,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 11,
+   "value": 0.1
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 15,
+   "value": 0.5
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 20,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 21,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    10,
+    10,
+    10,
+    20,
+    true
+   ],
+   "raw": 40000,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": -40000,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": -1,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 0,
+   "value": -1.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 2,
+   "value": -0.6
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 5,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 6,
+   "value": 0.19999999999999996
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 5,
+   "value": 0.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 6,
+   "value": 0.19999999999999996
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 7,
+   "value": 0.3999999999999999
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 10,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 11,
+   "value": 1.0
+  },
+  {
+   "curve": [
+    0,
+    5,
+    5,
+    10,
+    false
+   ],
+   "raw": 40000,
+   "value": 1.0
+  }
+ ],
+ "unknown_notes": [
+  [
+   "foo",
+   "This program has no 'foo' action. It is kept as it is and saved with the profile, but does nothing."
+  ],
+  [
+   "map-to-bar",
+   "This program has no 'map-to-bar' action. It is kept as it is and saved with the profile, but does nothing."
+  ],
+  [
+   "",
+   "This program has no '' action. It is kept as it is and saved with the profile, but does nothing."
+  ],
+  [
+   "it's",
+   "This program has no 'it's' action. It is kept as it is and saved with the profile, but does nothing."
+  ],
+  [
+   "x y",
+   "This program has no 'x y' action. It is kept as it is and saved with the profile, but does nothing."
+  ]
+ ],
+ "errors": [
+  {
+   "class": "GremlinError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": false
+  },
+  {
+   "class": "GremlinError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": false
+  },
+  {
+   "class": "GremlinError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": false
+  },
+  {
+   "class": "GremlinError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": false
+  },
+  {
+   "class": "GremlinError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": false
+  },
+  {
+   "class": "ProfileError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": false
+  },
+  {
+   "class": "ProfileError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": false
+  },
+  {
+   "class": "ProfileError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": false
+  },
+  {
+   "class": "ProfileError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": false
+  },
+  {
+   "class": "ProfileError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": false
+  },
+  {
+   "class": "KeyboardError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": false
+  },
+  {
+   "class": "KeyboardError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": false
+  },
+  {
+   "class": "KeyboardError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": false
+  },
+  {
+   "class": "KeyboardError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": false
+  },
+  {
+   "class": "KeyboardError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": false
+  },
+  {
+   "class": "MouseError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": false
+  },
+  {
+   "class": "MouseError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": false
+  },
+  {
+   "class": "MouseError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": false
+  },
+  {
+   "class": "MouseError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": false
+  },
+  {
+   "class": "MouseError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": false
+  },
+  {
+   "class": "MissingImplementationError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": false
+  },
+  {
+   "class": "MissingImplementationError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": false
+  },
+  {
+   "class": "MissingImplementationError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": false
+  },
+  {
+   "class": "MissingImplementationError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": false
+  },
+  {
+   "class": "MissingImplementationError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": false
+  },
+  {
+   "class": "VJoyError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyBusyError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyBusyError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyBusyError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyBusyError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyBusyError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyConcurrencyError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyConcurrencyError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyConcurrencyError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyConcurrencyError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": true
+  },
+  {
+   "class": "VJoyConcurrencyError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": true
+  },
+  {
+   "class": "PluginError",
+   "value": "plain",
+   "str": "'plain'",
+   "is_vjoy": false
+  },
+  {
+   "class": "PluginError",
+   "value": "it's",
+   "str": "\"it's\"",
+   "is_vjoy": false
+  },
+  {
+   "class": "PluginError",
+   "value": "say \"x\"",
+   "str": "'say \"x\"'",
+   "is_vjoy": false
+  },
+  {
+   "class": "PluginError",
+   "value": "line\nbreak",
+   "str": "'line\\nbreak'",
+   "is_vjoy": false
+  },
+  {
+   "class": "PluginError",
+   "value": "",
+   "str": "''",
+   "is_vjoy": false
+  }
+ ],
+ "device_kinds": [
+  {
+   "guid": null,
+   "name": "",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Keyboard",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "  keyboard ",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "KEYBOARD",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "OSC",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "osc",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Logical  Device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "logical device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "logical_device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "vJoy Device 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "vJoy 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "vjoy",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Xbox 360 Controller",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Xbox 360 2",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Xbox pad 3",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "xbox",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Xbox Wireless Controller",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Xbox 360 5",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Stick",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Keyboard.json",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "Gremlin Xbox",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "vjoy_2.json",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": null,
+   "name": "é",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Keyboard",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "  keyboard ",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "KEYBOARD",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "OSC",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "osc",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Logical  Device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "logical device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "logical_device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "vJoy Device 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "vJoy 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "vjoy",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Xbox 360 Controller",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Xbox 360 2",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Xbox pad 3",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "xbox",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Xbox Wireless Controller",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Xbox 360 5",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Stick",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Keyboard.json",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "Gremlin Xbox",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "vjoy_2.json",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "",
+   "name": "é",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Keyboard",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "  keyboard ",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "KEYBOARD",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "OSC",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "osc",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Logical  Device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "logical device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "logical_device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "vJoy Device 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "vJoy 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "vjoy",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Xbox 360 Controller",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Xbox 360 2",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Xbox pad 3",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "xbox",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Xbox Wireless Controller",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Xbox 360 5",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Stick",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Keyboard.json",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "Gremlin Xbox",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "vjoy_2.json",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "none",
+   "name": "é",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Keyboard",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "  keyboard ",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "KEYBOARD",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "OSC",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "osc",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Logical  Device",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "logical device",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "logical_device",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "vJoy Device 1",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "vJoy 1",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "vjoy",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Xbox 360 Controller",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Xbox 360 2",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Xbox pad 3",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "xbox",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Xbox Wireless Controller",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Xbox 360 5",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Stick",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Keyboard.json",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "Gremlin Xbox",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "vjoy_2.json",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "6f1d2b61-d5a0-11cf-bfc7-444553540000",
+   "name": "é",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Keyboard",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "  keyboard ",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "KEYBOARD",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "OSC",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "osc",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Logical  Device",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "logical device",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "logical_device",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "vJoy Device 1",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "vJoy 1",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "vjoy",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Xbox 360 Controller",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Xbox 360 2",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Xbox pad 3",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "xbox",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Xbox Wireless Controller",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Xbox 360 5",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Stick",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Keyboard.json",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "Gremlin Xbox",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "vjoy_2.json",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "{6F1D2B61-D5A0-11CF-BFC7-444553540000}",
+   "name": "é",
+   "kind": "keyboard",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": true,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Keyboard",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "  keyboard ",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "KEYBOARD",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "OSC",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "osc",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Logical  Device",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "logical device",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "logical_device",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "vJoy Device 1",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "vJoy 1",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "vjoy",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Xbox 360 Controller",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Xbox 360 2",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Xbox pad 3",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "xbox",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Xbox Wireless Controller",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Xbox 360 5",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Stick",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Keyboard.json",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "Gremlin Xbox",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "vjoy_2.json",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "a7c3e91b-4d2f-4e18-9b06-2f8c1d5a6e70",
+   "name": "é",
+   "kind": "osc",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Keyboard",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "  keyboard ",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "KEYBOARD",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "OSC",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "osc",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Logical  Device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "logical device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "logical_device",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "vJoy Device 1",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "vJoy 1",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "vjoy",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Xbox 360 Controller",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Xbox 360 2",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Xbox pad 3",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "xbox",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Xbox Wireless Controller",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Xbox 360 5",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Stick",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Keyboard.json",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "Gremlin Xbox",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "vjoy_2.json",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "f0af472f-8e17-493b-a1eb-7333ee8543f2",
+   "name": "é",
+   "kind": "logical_device",
+   "class": "internal-input",
+   "can": {
+    "delete_device": true,
+    "library_device": false,
+    "library_builtin": true,
+    "no_hardware_limits": true,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": true,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Keyboard",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "  keyboard ",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "KEYBOARD",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "OSC",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "osc",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Logical  Device",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "logical device",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "logical_device",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "vJoy Device 1",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "vJoy 1",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "vjoy",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Xbox 360 Controller",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Xbox 360 2",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Xbox pad 3",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "xbox",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Xbox Wireless Controller",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Xbox 360 5",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Stick",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Keyboard.json",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "Gremlin Xbox",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "vjoy_2.json",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "c8e4b6a1-3d92-4f17-9a50-7b2c4e8f1d60",
+   "name": "é",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Keyboard",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "  keyboard ",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "KEYBOARD",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "OSC",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "osc",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Logical  Device",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "logical device",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "logical_device",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "vJoy Device 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "vJoy 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "vjoy",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Xbox 360 Controller",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Xbox 360 2",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Xbox pad 3",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "xbox",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Xbox Wireless Controller",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Xbox 360 5",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Stick",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Keyboard.json",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "Gremlin Xbox",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "vjoy_2.json",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "11111111-2222-3333-4444-555555555555",
+   "name": "é",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Keyboard",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "  keyboard ",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "KEYBOARD",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "OSC",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "osc",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Logical  Device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "logical device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "logical_device",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "vJoy Device 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "vJoy 1",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "vjoy",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Xbox 360 Controller",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Xbox 360 2",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Xbox pad 3",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "xbox",
+   "kind": "xbox",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Xbox Wireless Controller",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Xbox 360 5",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Stick",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Keyboard.json",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "Gremlin Xbox",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "vjoy_2.json",
+   "kind": "vjoy",
+   "class": "internal-output",
+   "can": {
+    "delete_device": false,
+    "library_device": false,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": false,
+    "swap": false,
+    "calibrate": false,
+    "always_present": true,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  },
+  {
+   "guid": "99999999-2222-3333-4444-555555555555",
+   "name": "é",
+   "kind": "",
+   "class": "external",
+   "can": {
+    "delete_device": true,
+    "library_device": true,
+    "library_builtin": false,
+    "no_hardware_limits": false,
+    "key_claim": false,
+    "copy": true,
+    "swap": true,
+    "calibrate": true,
+    "always_present": false,
+    "no_claim_needed": false,
+    "device_map": true
+   }
+  }
+ ],
+ "live_vjoy": "11111111222233334444555555555555"
+}
