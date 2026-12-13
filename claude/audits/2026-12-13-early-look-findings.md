@@ -10,5 +10,5 @@ Startup log (lead): one false ERROR "TODO (TMP-83) ... profile_qml::install" (st
 | 1b | (lead, live via gremlin_ctl with USERPROFILE=early_profile) state says tracing: yes; the main window read has no DEBUG badge/frame item (only the Debug menu button) | confirms #1 | — |
 Note: the gremlin MCP server cannot reach the early-look program because it reads the control key from the real USERPROFILE; gremlin_ctl with USERPROFILE set to the temp folder works.
 | 2 | Sensitivity window does not capture control stick input when opened | (investigating: SENS-INPUT) | — |
-| 3 | Device Bindings: moving a control highlights the row's edge, not the whole row as in Python | (investigating + fix: HL-ROW) | — |
-| 4 | Moving a control does not animate its value slider (the row edge does light) | (with HL-ROW; SENS-INPUT told, may share the live-value feed) | — |
+| 3 | Device Bindings: moving a control highlights the row's edge, not the whole row as in Python | The whole-row fill (`ControlTree.qml` `ledOn`) and the axis bar read `DeviceLiveState`; Python feeds it from the input module (`rust_install._viewer_state_forward`, `viewer_run_changed`), the Rust program never did. The edge is the jump flash, which works | HL-ROW (fu21-hlrow 747dcf696 + vJoy Viewer feed) |
+| 4 | Moving a control does not animate its value slider (the row edge does light) | Same cause as 3 (the axis bar reads `DeviceLiveState`) | HL-ROW |
