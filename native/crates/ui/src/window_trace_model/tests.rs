@@ -44,6 +44,10 @@ impl MemoryReleaseHost for FakeRelease {
     fn note(&self, text: &str) {
         self.0.push(format!("release note|{text}"));
     }
+
+    fn deleted(&self, type_name: &str) {
+        self.0.push(format!("release deleted|{type_name}"));
+    }
 }
 
 struct FakeTrace(Arc<Heard>);

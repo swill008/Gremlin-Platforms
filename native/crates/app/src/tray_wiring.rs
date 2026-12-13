@@ -16,7 +16,7 @@ use gremlin_ui::backends::options_window::StartupEntry;
 
 use crate::options_host::ProgramStartup;
 use crate::test_mode::Engine;
-use crate::tray_host::{self, SsmTray, TrayHost, WindowCalls};
+use crate::tray_host::{self, SsmTray, TrayHost, TrayMemory, WindowCalls};
 
 /// The tray's address (0: none made), for `test.read_tray` and the release at quit.
 static TRAY: AtomicU64 = AtomicU64::new(0);
@@ -29,6 +29,8 @@ pub(crate) struct Parts<'a> {
     /// The main window's `Backend` object (toggle) and the window itself (placement, the tray).
     pub(crate) backend: usize,
     pub(crate) window: &'a Arc<AtomicUsize>,
+    /// The main window's `QQmlApplicationEngine` address.
+    pub(crate) qml_engine: usize,
     pub(crate) exe: &'a Path,
     pub(crate) root: &'a Path,
     pub(crate) test_mode: bool,
@@ -49,6 +51,7 @@ pub(crate) fn make(parts: &Parts<'_>) {
     let engine: Weak<Engine> = Arc::downgrade(parts.engine);
     let backend = parts.backend;
     let placement_window = Arc::clone(parts.window);
+    let tray_window = Arc::clone(parts.window);
     let calls = WindowCalls {
         // The Run's own state, as the pages' edit lock reads it (TMP-83: the main window's
         // `Backend` still answers `gremlinActive` over its stand-in Run).
@@ -68,6 +71,9 @@ pub(crate) fn make(parts: &Parts<'_>) {
                 placement_window.load(Ordering::SeqCst),
             );
         }),
+        window: tray_window,
+        engine: parts.qml_engine,
+        memory: Arc::new(QtTrayMemory),
     };
     let ssm = gremlin_ui::screen_saver_state::backend().map(|backend| {
         Arc::new(SsmTray {
@@ -95,6 +101,25 @@ pub(crate) fn make(parts: &Parts<'_>) {
             }));
         }
         Err(text) => ::log::error!(target: "system", "The system tray could not be made: {text}"),
+    }
+}
+
+/// The hidden window's memory release over Qt (`gremlin_ui::window_trace_model`, 01 S87, S199).
+struct QtTrayMemory;
+
+/// The names a gone window or engine is reported by (Python named its PySide wrapper types).
+const WINDOW_TYPE: &str = "QQuickWindow";
+const ENGINE_TYPE: &str = "QQmlApplicationEngine";
+
+impl TrayMemory for QtTrayMemory {
+    fn enter(&self, window: u64, engine: u64) -> bool {
+        gremlin_ui::window_trace_model::tray_enter_window(window, engine, WINDOW_TYPE, ENGINE_TYPE)
+    }
+    fn leave(&self, window: u64) -> bool {
+        gremlin_ui::window_trace_model::tray_leave_window(window)
+    }
+    fn release_graphics(&self, window: u64) {
+        gremlin_ui::window_trace_model::release_hidden_graphics(window);
     }
 }
 

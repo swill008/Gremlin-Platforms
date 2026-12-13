@@ -130,6 +130,13 @@ impl MemoryReleaseHost for RustMemoryReleaseHost {
     fn note(&self, text: &str) {
         self.state.note(MAIN, text, true);
     }
+
+    fn deleted(&self, type_name: &str) {
+        log::error!(
+            target: "system",
+            "The tray memory release found its {type_name} gone"
+        );
+    }
 }
 
 /// Connects the program's window trace and memory release (`install_window_trace` and
