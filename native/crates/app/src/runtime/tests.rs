@@ -1307,3 +1307,32 @@ fn a_devices_names_come_from_the_list_with_the_vjoy_number() {
     assert_eq!(list.device_name(gone), "");
     assert_eq!(list.shown_name(gone), "");
 }
+
+/// LOCK-FIX2: the pipe opens outside the switch's state lock. An opener that asks the switch
+/// (`running`) or stops it hangs on the old code, which opened under that lock; the waits are
+/// bounded. A stop during the open leaves the pipe closed.
+#[test]
+fn the_pipe_opens_outside_the_switch_lock() {
+    use std::sync::OnceLock;
+    let dir = temp_dir("switch-open-outside");
+    let config = config_in(&dir);
+    let hub = Arc::new(SentNotices::default());
+    let closed = Arc::new(AtomicUsize::new(0));
+    let cell: Arc<OnceLock<Arc<ControlSwitch>>> = Arc::new(OnceLock::new());
+    let (c, k) = (Arc::clone(&cell), Arc::clone(&closed));
+    let open: PipeOpener = Box::new(move || {
+        if let Some(switch) = c.get() {
+            assert!(!switch.running());
+            switch.stop();
+        }
+        Ok(Box::new(FakePipe(Arc::clone(&k))) as Box<dyn OpenPipe>)
+    });
+    let switch = ControlSwitch::with_opener(open, config as Arc<dyn ConfigOwner>, hub, &dir, true);
+    cell.set(Arc::clone(&switch)).ok();
+    let s = Arc::clone(&switch);
+    let done = gremlin_core::threads::start("switch-open-test", move || s.start(), None).unwrap();
+    assert!(done.wait(Duration::from_secs(5)), "the pipe opened under the switch lock");
+    assert!(!switch.running(), "stopped while it opened");
+    assert_eq!(closed.load(Ordering::SeqCst), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}

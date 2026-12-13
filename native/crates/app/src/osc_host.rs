@@ -1340,6 +1340,8 @@ impl AppOscHost {
     /// recorded; only while a profile runs. Returns false when it was refused.
     pub fn play(&self, uid: &str, kind: &str, value: f64) -> bool {
         let mut out = Out::default();
+        // The mode locks the engine state: read before the OSC lock, never under it.
+        let mode = (self.mode)();
         let played = {
             let mut guard = lock(&self.inner);
             let inner = &mut *guard;
@@ -1353,7 +1355,6 @@ impl AppOscHost {
             let Some(row) = inner.rows.by_uid(uid).cloned() else {
                 return refused(format!("macro step: no OSC input {uid}"));
             };
-            let mode = (self.mode)();
             let (live_axis, live_pressed);
             if kind == "axis" && row.input_type == InputType::JoystickAxis {
                 if !value.is_finite() {
@@ -1401,6 +1402,8 @@ impl AppOscHost {
     /// while a profile runs. True when it reached the running input.
     pub fn send_test(&self, uid: &str, kind: &str, value: f64) -> bool {
         let mut out = Out::default();
+        // The mode locks the engine state: read before the OSC lock, never under it.
+        let mode = (self.mode)();
         let reached = {
             let mut guard = lock(&self.inner);
             let inner = &mut *guard;
@@ -1438,7 +1441,6 @@ impl AppOscHost {
                 );
                 return false;
             }
-            let mode = (self.mode)();
             let address = inner
                 .state
                 .last_address

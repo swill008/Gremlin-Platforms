@@ -891,20 +891,19 @@ impl Config {
         check_properties(data_type, &properties, &key)?;
         let mut inner = lock(&self.inner);
         let mut changed = false;
+        // D-14: log lines are collected under the lock and written after it drops.
+        let mut notes: Vec<String> = Vec::new();
         if let Some(entry) = inner.data.get_mut(&key) {
             if entry.properties != properties {
-                // LOCK-OK: audit item 16: the program logger never reads Config, so no cycle; breaches D-14, fix is to log after unlock
-                log::warn!(target: "system", "Properties for parameter '{key:?}' changed, updating");
+                notes.push(format!("Properties for parameter '{key:?}' changed, updating"));
                 entry.properties = properties;
                 changed = true;
             }
             if entry.data_type != data_type {
-                // LOCK-OK: audit item 16: the program logger never reads Config, so no cycle; breaches D-14, fix is to log after unlock
-                log::warn!(
-                    target: "system",
+                notes.push(format!(
                     "Data type for parameter '{key:?}' changed, updating from '{:?}' to '{data_type:?}'",
                     entry.data_type
-                );
+                ));
                 entry.data_type = data_type;
                 changed = true;
             }
@@ -933,6 +932,9 @@ impl Config {
             inner.dirty = true;
         }
         drop(inner);
+        for note in &notes {
+            log::warn!(target: "system", "{note}");
+        }
         if changed {
             self.after_change();
         }
@@ -985,6 +987,8 @@ impl Config {
                 self.after_change();
             }
         }
+        // D-14: log lines are collected under the lock and written after it drops.
+        let mut notes: Vec<String> = Vec::new();
         let doomed: Vec<Key> = {
             let mut inner = lock(&self.inner);
             let doomed: Vec<Key> = inner
@@ -995,8 +999,7 @@ impl Config {
                 .collect();
             for key in &doomed {
                 // A retired setting: cleanup, not a problem.
-                // LOCK-OK: audit item 16: the program logger never reads Config, so no cycle; breaches D-14, fix is to log after unlock
-                log::info!(target: "system", "Removed setting {}: no longer used.", key_text(key));
+                notes.push(format!("Removed setting {}: no longer used.", key_text(key)));
                 inner.data.remove(key);
             }
             if !doomed.is_empty() {
@@ -1004,6 +1007,9 @@ impl Config {
             }
             doomed
         };
+        for note in &notes {
+            log::info!(target: "system", "{note}");
+        }
         if !doomed.is_empty() {
             self.after_change();
         }

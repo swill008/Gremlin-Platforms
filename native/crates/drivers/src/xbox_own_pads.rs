@@ -89,17 +89,20 @@ impl OwnPads {
             return false;
         }
         let key = key(guid);
-        let mut state = lock(&self.state);
-        if state.known.contains(&key) {
-            return true;
-        }
-        if self.clock.monotonic() <= state.expect_until && !state.before.contains(&key) {
+        let known: Vec<String> = {
+            let mut state = lock(&self.state);
+            if state.known.contains(&key) {
+                return true;
+            }
+            if self.clock.monotonic() > state.expect_until || state.before.contains(&key) {
+                return false;
+            }
             state.known.insert(key);
-            let known: Vec<String> = state.known.iter().cloned().collect();
-            (self.save)(&known);
-            return true;
-        }
-        false
+            state.known.iter().cloned().collect()
+        };
+        // The save runs config.set and its change notices: never under the state lock.
+        (self.save)(&known);
+        true
     }
 
     /// Nothing remembered, nothing expected (Python `forget_all`).
@@ -201,5 +204,38 @@ mod tests {
         assert!(r.pads.note_device(0x045E, 0x028E, "ABC"));
         r.pads.forget_all();
         assert!(!r.pads.note_device(0x045E, 0x028E, "ABC"));
+    }
+
+    /// LOCK-FIX2: the save runs config.set and its notices, so it must run with the state lock
+    /// free: a save that reads the owner again would hang (the bounded wait fails) on the old
+    /// code, which saved under the lock.
+    #[test]
+    fn the_save_runs_after_the_state_lock_is_released() {
+        use std::sync::OnceLock;
+        let clock = Arc::new(VirtualClock::starting_now());
+        let cell: Arc<OnceLock<Arc<OwnPads>>> = Arc::new(OnceLock::new());
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let (c, s) = (cell.clone(), seen.clone());
+        let pads = Arc::new(OwnPads::new(
+            clock.clone(),
+            std::iter::empty(),
+            Box::new(BTreeSet::new),
+            Box::new(move |keys| {
+                // Reads the owner, as an on_change listener might.
+                let again = c.get().is_some_and(|p| p.note_device(0x045E, 0x028E, GUID));
+                lock(&s).push((keys.len(), again));
+            }),
+        ));
+        cell.set(pads.clone()).ok();
+        pads.before_plug();
+        let p = pads.clone();
+        let handle = gremlin_core::threads::start(
+            "own-pads-save-test",
+            move || assert!(p.note_device(0x045E, 0x028E, GUID)),
+            None,
+        )
+        .unwrap();
+        assert!(handle.wait(Duration::from_secs(5)), "the save ran under the lock");
+        assert_eq!(*lock(&seen), vec![(1, true)]);
     }
 }
