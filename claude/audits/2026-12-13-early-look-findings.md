@@ -7,3 +7,5 @@ The user tried the batch-2 build (fu21-b2 2528e722d) on the side monitor: normal
 | 1 | Tracing on, but no red frame / warning on screen (01 S110, S147) | `qml/DebugFrame.qml` and its model exist and follow tracing, but nothing in the Rust program adds the frame to the windows; Python's `gremlin/ui/debug_mode.py` `DebugFrameAdder` did (coverage map missed it) | DEBUG-FRAME (fu21-debugframe): port the adder and `hidden_frames` |
 
 Startup log (lead): one false ERROR "TODO (TMP-83) ... profile_qml::install" (stale line; deleted by MAPPER, batch 4).
+| 1b | (lead, live via gremlin_ctl with USERPROFILE=early_profile) state says tracing: yes; the main window read has no DEBUG badge/frame item (only the Debug menu button) | confirms #1 | — |
+Note: the gremlin MCP server cannot reach the early-look program because it reads the control key from the real USERPROFILE; gremlin_ctl with USERPROFILE set to the temp folder works.
