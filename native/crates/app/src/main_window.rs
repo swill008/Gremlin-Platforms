@@ -296,7 +296,10 @@ impl ProgramPort for AppProgram {
         lock(&self.script_path).insert(0, folder.to_owned());
     }
     fn profile_changed(&self) {
-        todo("profile change's scripts step (user_script.forget_other_scripts)");
+        // `user_script.forget_other_scripts`: Python's script registries (callbacks, timers,
+        // saved variables of a profile before) are the Run's and the Scripts list's here; the
+        // list starts the new profile's scripts when its `profileChanged` is heard
+        // (`scripts_wiring::follow_profile`), and a Run has its own callbacks and timers.
     }
     /// `_logical_unsaved()`: the Logical Device has edits its file doesn't have yet.
     fn logical_unsaved(&self) -> bool {

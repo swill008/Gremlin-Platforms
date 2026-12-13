@@ -521,6 +521,9 @@ pub struct Engine {
     /// The Logical Device's rows (`program_owners`), once the program's owners stand: OSC
     /// Feedback's picker reads the controls in memory from it.
     logical_rows: OnceLock<Arc<gremlin_core::logical_device::LogicalDeviceRows>>,
+    /// OSC's targets as the program's file owner reads them (`OscFilesOwner::read_targets`), for
+    /// a script's `osc.send`; unset: the module file is read here (an engine without the shell).
+    script_targets: OnceLock<Targets>,
     me: Weak<Engine>,
 }
 
@@ -768,6 +771,7 @@ impl Engine {
             screen_saver,
             calibration_feed: OnceLock::new(),
             logical_rows: OnceLock::new(),
+            script_targets: OnceLock::new(),
             me: me.clone(),
         });
         // The program's own keys come back as keyboard input (Python test mode's
@@ -2160,6 +2164,9 @@ fn osc_targets(modules_folder: &Path) -> Vec<(String, String)> {
 impl Engine {
     /// Where a script's `osc.send` finds its target by name.
     fn script_osc_targets(&self) -> Targets {
+        if let Some(owned) = self.script_targets.get() {
+            return Arc::clone(owned);
+        }
         let folder = self.modules_folder.clone();
         Arc::new(move || osc_targets(&folder))
     }
