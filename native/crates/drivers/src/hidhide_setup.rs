@@ -13,9 +13,8 @@
 //! * A row of the saved program list whose `name` or `path` is not text is shown as
 //!   Python's `str()` of the JSON value only for the kinds `py_repr::value_str` knows; lists
 //!   and objects give Python's repr as well. (The program never writes such rows.)
-//! * [`to_local_file`] reads a `file:` URL as `QUrl.toLocalFile()` does for the forms the
-//!   file dialog gives (checked against Qt over fixed URLs); a URL Qt reads as invalid
-//!   answers "" here only for the forms in the golden file.
+//! * [`card_photo`] reads a `file:` URL through a `local_file` port (`QUrl(url).toLocalFile()`;
+//!   the Qt side of the program gives it), so Qt's own rules decide what a URL means.
 //! * Python's `tester_link()` (the Input Tester link module, or `None` when it cannot be
 //!   imported) is [`SetupEnv::tester_link`].
 
@@ -877,55 +876,6 @@ pub fn reset_rows(groups: &[HidDevice], sys: &dyn HidSystem) -> Vec<ResetRow> {
 
 // ---------------------------------------------------------------- photo URLs
 
-/// `QUrl(text).toLocalFile()`: the path of a `file:` URL ("" for any other URL).
-pub fn to_local_file(url: &str) -> String {
-    let Some((scheme, rest)) = url.split_once(':') else {
-        return String::new();
-    };
-    if !scheme.eq_ignore_ascii_case("file") {
-        return String::new();
-    }
-    let rest = rest.split('#').next().unwrap_or("");
-    let rest = rest.split('?').next().unwrap_or("");
-    let (host, path) = match rest.strip_prefix("//") {
-        Some(after) => match after.find('/') {
-            Some(i) => (&after[..i], &after[i..]),
-            None => (after, ""),
-        },
-        None => ("", rest),
-    };
-    let path = percent_decode(path);
-    let host = percent_decode(host).to_lowercase();
-    if !host.is_empty() {
-        return format!("//{host}{path}");
-    }
-    // "/C:/x" is "C:/x" on Windows.
-    let bytes = path.as_bytes();
-    if bytes.len() >= 3 && bytes[0] == b'/' && bytes[1].is_ascii_alphabetic() && bytes[2] == b':' {
-        return path[1..].to_owned();
-    }
-    path
-}
-
-fn percent_decode(text: &str) -> String {
-    let bytes = text.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' && i + 2 < bytes.len() {
-            let hex = std::str::from_utf8(&bytes[i + 1..i + 3]).ok();
-            if let Some(v) = hex.and_then(|h| u8::from_str_radix(h, 16).ok()) {
-                out.push(v);
-                i += 3;
-                continue;
-            }
-        }
-        out.push(bytes[i]);
-        i += 1;
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
-
 /// `PureWindowsPath(path).as_uri()` for an absolute path: `file:///C:/a%20b.png`, or
 /// `file://server/share/a.png`. "" for a path that is not absolute (Python raises).
 pub fn as_uri(path: &str) -> String {
@@ -967,13 +917,13 @@ pub fn file_url(path: &Path) -> String {
 
 /// The picture for a device card: the picked file (a URL); "" when one was picked but is no
 /// longer there (no picture until another is picked); `None` when none was picked (the
-/// module's photo is shown).
-pub fn card_photo(stored: &str) -> Option<String> {
+/// module's photo is shown). `local_file` is `QUrl(url).toLocalFile()`.
+pub fn card_photo(stored: &str, local_file: &dyn Fn(&str) -> String) -> Option<String> {
     if stored.is_empty() {
         return None;
     }
     let path = if stored.starts_with("file:") {
-        to_local_file(stored)
+        local_file(stored)
     } else {
         stored.to_owned()
     };

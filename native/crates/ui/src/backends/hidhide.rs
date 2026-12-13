@@ -167,6 +167,7 @@ pub struct RustHidHideBackend {
     photos: Arc<dyn ModulePhotos>,
     splits: Arc<dyn SplitShares>,
     shell: Arc<dyn Shell>,
+    local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
     /// Python's module global: the last setting that could not be saved.
     error: Arc<Mutex<String>>,
     watching: AtomicBool,
@@ -184,6 +185,17 @@ pub struct HidHideParts {
     pub photos: Arc<dyn ModulePhotos>,
     pub splits: Arc<dyn SplitShares>,
     pub shell: Arc<dyn Shell>,
+    /// `QUrl(url).toLocalFile()` (use [`qt_local_file`] in the program).
+    pub local_file: Arc<dyn Fn(&str) -> String + Send + Sync>,
+}
+
+/// Qt's own `QUrl(url).toLocalFile()`: what a `file:` URL means is Qt's rule, not a copy of it.
+#[cfg(feature = "qt_base")]
+pub fn qt_local_file(url: &str) -> String {
+    cxx_qt_lib::QUrl::from(&cxx_qt_lib::QString::from(url))
+        .to_local_file()
+        .map(|f| f.to_string())
+        .unwrap_or_default()
 }
 
 impl RustHidHideBackend {
@@ -199,6 +211,7 @@ impl RustHidHideBackend {
             photos: parts.photos,
             splits: parts.splits,
             shell: parts.shell,
+            local_file: parts.local_file,
             error: Arc::default(),
             watching: AtomicBool::new(false),
         }
@@ -449,7 +462,7 @@ impl HidHideBackend for RustHidHideBackend {
         self.setup().save_links(links);
     }
     fn card_photo(&self, stored: &str) -> Option<String> {
-        hidhide_setup::card_photo(stored)
+        hidhide_setup::card_photo(stored, self.local_file.as_ref())
     }
     fn forget_unlisted_photos(&self, rows: &[Row]) {
         // `row.get("instanceIds") or [row.get("instanceId")]`, each as `str(i)`.
