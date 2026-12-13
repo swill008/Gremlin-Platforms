@@ -37,8 +37,7 @@ _ROOT = pathlib.Path(__file__).parents[1]
 _CODE = ["gremlin", "action_plugins", "vjoy", "vigem", "dill", "test"]
 _QML = ["qml", "theme"]
 _TESTS = [
-    "test/unit", "test/action_interaction", "test/integration", "test/behaviour",
-    "test/parity_ui", "test/qml",
+    "test/unit", "test/behaviour", "test/parity_ui", "test/qml",
 ]
 # The Qt Quick Test runner of the stand-alone QML piece tests (test/qml): any QML
 # or theme file, the tests themselves and the C++ they build in re-run it.

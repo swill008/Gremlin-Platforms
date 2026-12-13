@@ -16,8 +16,7 @@
                                              device, in one process (only when asked;
                                              every other run uses the stand-in vJoy)
 
-The folders run at the same time in separate pytest runs (test/unit can't
-share a process with the two that need the Gremlin app), and test/unit is
+The folders run at the same time in separate pytest runs, and test/unit is
 split into parts, balanced by how long each file took last time (chosen
 unit files and --failed tests too: a heavy file test by test; a file with
 no time of its own here takes its time from test/test_times.json). Every
@@ -54,7 +53,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import proc_tree  # noqa: E402  (test/)
 
 FOLDERS = [
-    "test/unit", "test/action_interaction", "test/integration", "test/journeys",
+    "test/unit",
     # The behaviour suite: the program in test mode, driven through the
     # control API only (test/behaviour/README.md).
     "test/behaviour",

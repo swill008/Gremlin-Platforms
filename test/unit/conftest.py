@@ -19,9 +19,8 @@ import gremlin.config
 import gremlin.device_initialization
 import gremlin.event_handler
 
-# Import creates required user profile directory.
-import joystick_gremlin
 from test import fake_hardware
+from test.unit import program_options
 
 # The fake joystick driver and vJoy from the start: the unit tests never
 # read the real joysticks or vJoy (same results on every PC, and no clash
@@ -203,15 +202,12 @@ def _check_state_leaks(item: pytest.Item) -> None:
 
 @pytest.fixture(autouse=True)
 def _no_real_clipboard(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
-    """The Input Tester's and Search's Copy never reach the real clipboard in
-    a test: it is the user's, and under a full run it crashed the part
-    (access violation in setText, twice on 2026-10-10; Search's copy test on
-    2026-10-12)."""
-    from gremlin.input_tester import model
+    """Search's Copy never reaches the real clipboard in a test: it is the
+    user's, and under a full run it crashed the part (access violation in
+    setText, twice on 2026-10-10; Search's copy test on 2026-10-12)."""
     from gremlin.ui import search_model
 
     copied: list[str] = []
-    monkeypatch.setattr(model, "_set_clipboard", copied.append)
     monkeypatch.setattr(search_model, "_set_clipboard", copied.append)
     yield copied
 
@@ -294,9 +290,6 @@ def _backends_stop_ticking() -> Iterator[None]:
         for be in made:
             with contextlib.suppress(RuntimeError):  # deleted by the test
                 be.release()  # type: ignore[attr-defined]
-        from test.unit import backend_fakes
-
-        backend_fakes.release_all()
 
 
 @pytest.fixture(autouse=True)
@@ -368,7 +361,7 @@ def register_config_options() -> None:
     """The program's settings, registered first as at start (items 31, 47):
     the fixtures below read them (twin device names), and pytest doesn't
     set up autouse fixtures in the order they are written."""
-    joystick_gremlin.register_config_options()
+    program_options.register_config_options()
 
 
 @pytest.fixture(scope="package", autouse=True)
