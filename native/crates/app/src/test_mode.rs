@@ -530,6 +530,9 @@ pub struct Engine {
     /// Inputs sent that are not at rest: (dill type, index, device) -> GUID (13 S36).
     moved: Mutex<BTreeMap<(u8, u8, String), Guid>>,
     fired: AtomicUsize,
+    /// TEST-RULES: set by a test that damages its world on purpose (`rules_off`).
+    #[cfg(test)]
+    rules_off: AtomicBool,
     /// Keys the program sent: when each was last heard (`EventHandler._key_times`).
     key_times: Mutex<BTreeMap<(u32, bool), Duration>>,
     /// The pump thread: the inputs queued, and the count it has handed on (13 S36).
@@ -838,6 +841,8 @@ impl Engine {
             wiring: Mutex::new(None),
             moved: Mutex::default(),
             fired: AtomicUsize::new(0),
+            #[cfg(test)]
+            rules_off: AtomicBool::new(false),
             key_times: Mutex::default(),
             pump_requested: AtomicU64::new(0),
             pump_done: AtomicU64::new(0),
@@ -958,6 +963,84 @@ impl Engine {
         self.hooks.start();
     }
 
+    /// TEST-RULES: this test builds damage on purpose; its world's checks are left out.
+    #[cfg(test)]
+    pub(crate) fn rules_off(&self) {
+        self.rules_off.store(true, Ordering::SeqCst);
+    }
+
+    /// TEST-RULES: the rule problems of the open profile, the module files and (the Run
+    /// stopped first when it still runs) what a Run leaves behind.
+    #[cfg(test)]
+    pub(crate) fn rules_problems(&self) -> Vec<String> {
+        use gremlin_core::rules;
+        let mut out = Vec::new();
+        let keys = gremlin_core::wiring::KeyService::new(crate::program_key_layout::key_layout());
+        let logical = self.logical.clone();
+        let logical_has = move |uid: Option<&str>, kind: Option<InputType>, id: Option<i64>| {
+            let (Some(kind), Some(id)) = (kind, id.and_then(|i| u32::try_from(i).ok())) else {
+                return false;
+            };
+            logical.resolve(uid.unwrap_or(""), kind, id).is_some()
+        };
+        let macro_problems = move |action: &profile_xml::Element| {
+            gremlin_actions::macro_action::MacroData::from_element(action, &keys)
+                .map(|data| data.problems)
+                .unwrap_or_default()
+        };
+        let env = rules::ProfileEnv {
+            logical_has: Some(&logical_has),
+            macro_problems: Some(&macro_problems),
+        };
+        if let Some(profile) = lock(&self.state).profile.clone() {
+            out.extend(rules::profile(
+                &profile,
+                &std::collections::HashSet::new(),
+                &env,
+            ));
+        }
+        out.extend(rules::modules(
+            &self.modules_folder,
+            &[],
+            &gremlin_core::modules::DeviceContext::default(),
+        ));
+        if lock(&self.state).running {
+            self.stop_here();
+        }
+        out.extend(self.rules_run_problems());
+        out
+    }
+
+    /// TEST-RULES: what the Run in its present state holds (`rules::after_stop`), without
+    /// stopping it.
+    #[cfg(test)]
+    pub(crate) fn rules_run_problems(&self) -> Vec<String> {
+        use gremlin_core::rules;
+        let mut out = Vec::new();
+        if let Some(wiring) = lock(&self.wiring).as_ref() {
+            let (held_keys, held_buttons, temporary_modes) = wiring.rules_state();
+            out.extend(rules::after_stop(&rules::Stopped {
+                scope: Some(wiring.run_scope()),
+                output: Some(&self.output),
+                held_keys,
+                held_buttons,
+                temporary_modes,
+                active: lock(&self.state).running,
+                ..rules::Stopped::default()
+            }));
+        }
+        out
+    }
+
+    /// TEST-RULES: fails the test with the damage its world is left in.
+    #[cfg(test)]
+    fn rules_check(&self) {
+        if self.rules_off.load(Ordering::SeqCst) || std::thread::panicking() {
+            return;
+        }
+        gremlin_core::rules::fail_on_damage(&self.rules_problems(), "in the test's engine");
+    }
+
     /// Test mode's fakes (the tests).
     #[cfg(test)]
     pub(crate) fn test_fakes(&self) -> &Fakes {
@@ -966,6 +1049,10 @@ impl Engine {
 
     /// Ends the input thread (bounded).
     pub fn shutdown(&self) {
+        // TEST-RULES (D-TEST-RULES-FAIL): a test that left the profile, the module files or
+        // the Run damaged fails here, with the rule's code.
+        #[cfg(test)]
+        self.rules_check();
         self.hooks.stop();
         self.screen_saver.end();
         self.keys.0.stop();
@@ -3004,6 +3091,61 @@ mod tests {
         (engine, dir)
     }
 
+    /// TEST-RULES: the engine world's end-of-test checks see a Run still on (what a Run
+    /// leaves behind) and a damaged module file, and stay quiet on a good world.
+    #[test]
+    fn the_rule_checks_see_a_run_left_on_and_a_damaged_module_file() {
+        let codes = |found: &[String]| -> Vec<String> {
+            found
+                .iter()
+                .map(|p| gremlin_core::rules::code_of(p).to_owned())
+                .collect()
+        };
+        let (engine, dir) = behaviour_engine("rules", KEY_LOOPBACK);
+        assert_eq!(engine.rules_problems(), Vec::<String>::new());
+        engine
+            .on_input(|e: &Engine| e.start_here(None), RUN_WAIT)
+            .unwrap()
+            .unwrap();
+        let found = codes(&engine.rules_run_problems());
+        for code in ["RUN-OPEN", "RUN-ACTIVE", "RUN-VJOY-HELD"] {
+            assert!(found.contains(&code.to_owned()), "{code} in {found:?}");
+        }
+        // The check stops the Run, then finds nothing left.
+        assert_eq!(engine.rules_problems(), Vec::<String>::new());
+        fs::write(
+            dir.join("modules").join("Test Stick").join("module.json"),
+            "{bad",
+        )
+        .unwrap();
+        assert_eq!(
+            engine.rules_problems(),
+            ["MODULES-DAMAGED: Test Stick/module.json can't be read"]
+        );
+        engine.rules_off();
+        engine.shutdown();
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// TEST-RULES: a test that leaves its world damaged fails when the world ends.
+    #[test]
+    #[should_panic(expected = "MODULES-NO-ID")]
+    fn an_engine_world_left_damaged_fails_at_its_end() {
+        let (engine, dir) = behaviour_engine("rules-fail", KEY_LOOPBACK);
+        let _ = fs::remove_file(dir.join("modules").join("Test Stick").join("device.json"));
+        // Removed after the test (the panic skips the line below, the folder is a temp one).
+        let _clean = RemoveDir(dir);
+        engine.shutdown();
+    }
+
+    struct RemoveDir(PathBuf);
+
+    impl Drop for RemoveDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
     /// RUST-APP-SETTLED (13 S33, `test_api._send_input`): `settled` is `handled` and no
     /// macro still playing; an input answered while a macro step is mid-play is handled
     /// but not settled, and settled again once that step ends.
@@ -4102,6 +4244,7 @@ mod tests {
             .join(gremlin_core::modules::folder_name_for("Test Stick"));
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join(MODULE_FILE), "{}").unwrap();
+        fs::write(folder.join("device.json"), TEST_STICK_DEVICE).unwrap();
         let driver = gremlin_drivers::hidhide::FakeHidHide::default();
         let log = crate::runtime::device_env::HidHideLog::plain();
         let setup =
@@ -4289,6 +4432,7 @@ mod tests {
         let module = dir.join("modules").join("vJoy 1");
         fs::create_dir_all(&module).unwrap();
         fs::write(module.join("module.json"), VJOY_MODULE).unwrap();
+        fs::write(module.join("device.json"), VJOY_1_DEVICE).unwrap();
         engine.test_fakes().vjoy.set_busy(1, true);
         engine
             .output
@@ -4374,6 +4518,7 @@ mod tests {
         let module = dir.join("modules").join("vJoy 1");
         fs::create_dir_all(&module).unwrap();
         fs::write(module.join("module.json"), VJOY_MODULE).unwrap();
+        fs::write(module.join("device.json"), VJOY_1_DEVICE).unwrap();
         engine
             .output
             .run_started(gremlin_core::run_scope::RunScope::new());

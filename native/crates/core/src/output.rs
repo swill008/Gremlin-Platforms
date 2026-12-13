@@ -811,6 +811,20 @@ impl Outputs {
             .collect()
     }
 
+    #[cfg(any(test, feature = "test-rules"))]
+    /// TEST-RULES: what is still held: (keys, mouse buttons), as text.
+    pub fn rules_held(&self) -> (Vec<String>, Vec<String>) {
+        let mut keys = Vec::new();
+        let mut buttons = Vec::new();
+        for (held, _) in &self.held {
+            match held {
+                Held::Key(key) => keys.push(format!("{key:?}")),
+                Held::Mouse(button) => buttons.push(format!("{button:?}")),
+            }
+        }
+        (keys, buttons)
+    }
+
     /// Releases what is still down, last pressed first (`run_scope.release_held`).
     pub fn release_held(&mut self) {
         for (held, _) in std::mem::take(&mut self.held).into_iter().rev() {

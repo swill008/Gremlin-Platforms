@@ -220,6 +220,16 @@ impl RunScope {
         lock(&self.inner).timers.len()
     }
 
+    #[cfg(any(test, feature = "test-rules"))]
+    /// TEST-RULES: each timer that has neither run nor been cancelled: (name, fires at Stop).
+    pub fn rules_pending(&self) -> Vec<(String, bool)> {
+        lock(&self.inner)
+            .timers
+            .values()
+            .map(|e| (e.name.clone(), e.at_stop == AtStop::Fire))
+            .collect()
+    }
+
     /// Calls `f` on the input thread after `delay` (Python `run_scope.timer`). Without a
     /// host the timer is dead at once (logged).
     pub fn timer<F>(&self, name: &str, delay: Duration, at_stop: AtStop, f: F) -> ActionTimer

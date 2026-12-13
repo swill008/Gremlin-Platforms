@@ -9,6 +9,12 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[features]
+# TEST-RULES (user 2026-12-13): the rule checks of Python's gremlin/validate.py as test
+# support (`gremlin_core::rules`). Never part of the shipped program: only the crates'
+# dev-dependencies turn it on.
+test-rules = []
+
 [dependencies]
 time.workspace = true
 log.workspace = true
