@@ -3239,6 +3239,33 @@ mod tests {
         garble: Arc<AtomicBool>,
     }
 
+    /// R7 (J2W8-LIB-IMPORT-TEXT): a file the Library can't read is refused in
+    /// `_read_pack`'s own words (and `_too_new`'s), for every kind of unreadable pack.
+    #[test]
+    fn an_unreadable_pack_is_refused_in_pythons_words() {
+        let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+            "../../../../test/golden_files/library_import_text_expected.json"
+        ))
+        .unwrap();
+        assert!(cases.len() >= 19);
+        let mut bad = Vec::new();
+        for case in &cases {
+            let hex = case["hex"].as_str().unwrap();
+            let data: Vec<u8> = (0..hex.len() / 2)
+                .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap())
+                .collect();
+            let got = fx().lib.import_pack("case.gmap", "case", &data);
+            let want = case["error"].as_str().unwrap();
+            if got.ok || got.error != want {
+                bad.push(format!(
+                    "{}\n  Python {want}\n  Rust   {} (ok {})",
+                    case["name"], got.error, got.ok
+                ));
+            }
+        }
+        assert!(bad.is_empty(), "{} differ:\n{}", bad.len(), bad.join("\n"));
+    }
+
     fn fx() -> Fx {
         let dir = Dir::new();
         let env = Arc::new(Mutex::new(EnvState::default()));
