@@ -6,13 +6,12 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
 
 | Status | Items |
 |---|---|
-| OPEN | 10 |
+| OPEN | 11 |
 | PARTLY | 5 |
 | HANDS-ON | 1 |
 | PLANNED | 11 |
-| PLANNED | 12 |
 | PARKED | 10 |
-| Total | 37 |
+| Total | 38 |
 
 ## Open concerns
 
@@ -117,16 +116,7 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     The rest of item 106 (device folders, planes, questions a, c, d, e, and the spec wording) is built or closed; the one-time code OT-2 and OT-2b is tracked in item 109.
     Kept: the user's decision (one of the "Planes, open for the user" questions from 2026-10-11).
 
-159. DONE (2026-12-13, built, installed, user: "the gaps are closed") **SENSITIVITY-FROM-CARD** A Sensitivity… entry on the input module card's right-click menu, to set every axis of the controller in one window with the axis list on the left.
-    The axis row's own right-click Sensitivity… stays. Open questions 1-3: where the settings are kept, how the axes are shown, and what happens to edits when switching axes.
-    Plan `claude/plans/sensitivity-on-cards-and-disconnected-cards.md`; map 05 sections 9 and 10.
-    Kept: the user's request of 2026-12-11 ("lets save this as the next set of features in the program map"); answered 2026-12-13 (user: "approved"): 1a settings stay in the profile bindings (the card is a second way in), 2a axis list on the left with a dot on axes that have sensitivity and Apply to other axes kept, 3a each axis keeps its edits until Save or Cancel, Save writes every changed axis with one Undo step each. Spec next (05 S126, S155-S157; 03 card menu S88), no build until the user says.
 
-160. DONE (2026-12-13, built, installed, user: "the gaps are closed") **DISCONNECTED-CARDS** Show the module cards of unplugged devices on Home, with a show/hide filter.
-    It changes 03 S96 (and the wording of Q10 and S81) once the user answers questions 4-6.
-    Plan `claude/plans/sensitivity-on-cards-and-disconnected-cards.md`; map 03 sections 9 and 10.
-    Kept: the user's request of 2026-12-11 (same request as 159); waits for the user's answers.
-    Answer 6 (user, 2026-12-13, on a screenshot of Home: "lets put the show disconnected next to the compact view, deal?"): a "Show disconnected" tick box on the Home band, right after Compact view (before Layout). Default and remembering as in 6a (on, kept across restarts) unless the user says otherwise. Answers 4a and 5a (user, 2026-12-13: "ok to this"): every device seen before (has a module folder) gets a card; greyed with a "Not connected" tag, menu keeps Sensitivity, Module Setup (view only), Image and Delete Device, the rest greyed with the reason as a tooltip; keeps its place in order and stacks. All questions 4-6 answered; spec next (03 S96, Q10, S81, S90a, Home band), no build until the user says.
 
 166. PLANNED (checked 2026-12-11) Idea: a "Racing wheel" vJoy device type with Steering, Accelerator and Brake, so driving games accept vJoy as a wheel.
     (Numbered 0g before 2026-12-11.)
@@ -140,11 +130,9 @@ Only valid concerns are tracked here (user, 2026-12-11: "I want to track only va
     Kept: the user's choice (2026-11-22: 16c, to-do only).
 191. PLANNED (checked 2026-12-13) **MODE-VIEW** Showing what a mode or modifier button does (discussion 2026-12-13, future feature). Today a modifier is Change Mode › Temporary (or a Condition); while a Run is on, the Mode box, Device Bindings and the Device Mapping Editor's labels (Follow the Program) follow the running mode (04 S51, 07 S71). Ideas: (1) preview another mode's labels on the stick picture without running (hold a preview key or hover the modifier's binding); (2) show the shifted action as a small second line under each label, like a keyboard's shifted legend; (3) a live "now active" strip or Home card with the current mode and the held modifier; (4) a behaviour test that holds a Temporary Change Mode during a Run and checks the views swap (not yet checked live in the Rust program).
     Kept: the user's choice (2026-12-13: "lets put it on a todo list"; record only, no spec or code until the user starts it).
-192. DONE (2026-12-13, delivered by Voice Settings in 2.0.1) **VOICE-FROM-SC-ASSISTANT** Bring the voice setup and settings from the user's Star Citizen overlay into Gremlin-Platforms' speech (Text to Speech action, spoken notices). Source (user 2026-12-13: "has kokoro etc in the drop down with all the available engines"): E:\Users\Stacie\Documents\GitHub\citizen-assistant (github.com/swill008/sc-assistant), Settings > VOICE, code in app/tts/ (base.py, windows.py, piper.py, kokoro.py, edge.py, addons.py, player.py, worker.py, phrases.py) and app/config.py voice settings (`voice_engine`: "windows" built in, "piper" and "kokoro" add-ons downloaded on demand, "edge" Microsoft online; a voice id per engine). An older Piper-only voice with effects is in E:\Users\Stacie\Documents\GitHub\SC-Toolbox tools/Mining_Signals/voice/. Not studied yet: which engines and settings to bring, add-on downloads (size, where kept, the user's OK per download), the online engine's privacy, and how it fits Gremlin-Platforms' Text to Speech action and Options. Today speech has one setting (Options > Actions > Text to Speech > Voice, Windows voices only; 09 S56-S59) and no engine, rate, volume or test button: consider a dedicated voice-and-sound Options page or window.
-    Kept: the user's choice (2026-12-13: "lets put it on a todo list"; record only, study first when the user starts it).
 
-193. OPEN (2026-12-13) **LOOK-CACHE-FLAKE** `backends::hardware_host::tests::the_qt_cases_match_python` (case the_look_cache_keeps_twelve) failed once inside the full qt_base `gremlin_ui --lib` run in batch NF2-BUILD (one kept cache file differed: 0599b621…:113 instead of 64149cbf…:116) and passed alone 3 of 3. Likely the keep-the-newest-twelve order depends on file times that tie under load. Fix: make the test (or the cache) order by a value that cannot tie. Not caused by the NF2 features (hardware_host untouched).
-    Kept: found by the lead in batch NF2-BUILD; record only until the user starts it.
+193. OPEN (checked 2026-12-13) **LOOK-CACHE-FLAKE** `backends::hardware_host::tests::the_qt_cases_match_python` (case the_look_cache_keeps_twelve) failed once inside the full qt_base `gremlin_ui --lib` run in batch NF2-BUILD (one kept cache file differed: 0599b621…:113 instead of 64149cbf…:116) and passed alone 3 of 3. Likely the keep-the-newest-twelve order depends on file times that tie under load. Fix: make the test (or the cache) order by a value that cannot tie. Not caused by the NF2 features (hardware_host untouched).
+    Proof: batch NF2-BUILD run of `gremlin_ui --lib` (qt_base), 2026-12-13: one kept cache file differed in `backends::hardware_host::tests::the_qt_cases_match_python` (the_look_cache_keeps_twelve); record only until the user starts it.
 
 170. PLANNED (checked 2026-12-13) **J3-GATE-DIFFERENCES** At the J3 gate show the user the differences list (`claude/audits/rust-port-differences.md`): D31 (open question) and the accepted rows with no date, D29, D32, D33, D74 and D87.
     Also the open-ended differences of table 2 marked for review at the gate (D105 Symmetric read, D106 Logical Device value object, D104 playing-thread ids, and the rest).
