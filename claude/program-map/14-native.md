@@ -1929,3 +1929,8 @@ Traced from `main()` (feature `qt`: `shell::program::run` -> `shell::startup::ru
 
 - Section 2 (files): `native/crates/ui/src/backends/map_store/tests.rs` and `modules/tests.rs`. `StoreEnv::saved` is gone (HYB-CORE); the real path is `HostHooks::saved` = `refresh_output()` then `notify_module_files()`. The golden files (`test/golden_files/map_store_expected.json`, modules, unchanged: Python's truth) record `["saved"]` where Python's `_saved` ran.
 - Section 11 (tests): the test `Env`s record `["saved"]` in `refresh_output` (only `HostHooks::saved` calls it); the map-store `Env` drops the one `notify_module_files` that directly follows it (Python's patched `_saved` hid it inside the `saved` event). Written without cargo; the batch build must run both golden tests.
+
+### F-EXPORT (2026-12-13): the program's export wires carry the key layout and OSC target names (audit C-04)
+
+- `ProgramWires` (`library_wiring.rs`) now overrides `WireEnv::key_layout` (the program's one layout, `ProgramOwners::key_layout`) and `osc_target_name` (OSC's file owner `read_targets`; `LibraryParts` / `ProgramOutside::new` take the runtime's `osc_files`, given in `program_screens::install_history_library`). Before, both returned none: macros with key steps and keyboard Conditions failed to write and were dropped from Device Pack exports and saved setups, and Send OSC target names stayed stale. Spec: 08 and 10 (export / saved setup content).
+- Section 11 (tests): `rs:app::library_wiring::tests::the_program_wires_write_keyboard_conditions_and_send_osc_names` (fails on the old code: no layout, so the keyboard Condition is not written and Send OSC keeps "stale name").
