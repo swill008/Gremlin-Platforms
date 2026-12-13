@@ -27,3 +27,16 @@ headphone jack). Fixed by the user: Sound panel > LG ULTRAGEAR+ > Configure > **
 
 **If it happens again.** First check the endpoint's Default Format (Sound panel > Advanced) and Speaker setup
 (Configure): it should be stereo for this monitor.
+
+## Also found after the restart: installed 2.0.0 could not start (dill.dll)
+
+At the first sign-in after the 13:39 restart, the installed 2.0.0 (started by Start with Windows, pid 25012) showed
+"Gremlin-Platforms could not start. Could not load dill.dll from %LOCALAPPDATA%\Programs\Gremlin-Platforms\dill\dill.dll:
+LoadLibraryExW failed" (no error code in the message). The same 2.0.0 started fine at 12:33. Read-only checks:
+dill.dll is there (353,792 bytes, 2026-12-12 12:16, unsigned); it needs DINPUT8, ole32, KERNEL32, USER32, MSVCP140,
+VCRUNTIME140, VCRUNTIME140_1 and the api-ms-win-crt set; System32 has msvcp140/vcruntime140/vcruntime140_1 14.51.36247
+(the installer bundles VC_redist 14.52 but installs it only when missing); no Code Integrity block of dill.dll in the
+last hour. The test build (wn_app, its own copy of the same dill.dll) starts and reads DirectInput normally at 13:52.
+Cause not found yet. Two leads: (1) a start right after sign-in (Start with Windows) racing something DirectInput or
+the runtime needs; (2) a build/runtime version mismatch (built with a newer toolset than the installed 14.51 runtime).
+Also: the error text should carry the Windows error code (GetLastError) so this is diagnosable from the box alone.
