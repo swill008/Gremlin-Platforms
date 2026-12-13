@@ -89,11 +89,22 @@ fn scans_for(ssm: &Ssm, clock: &Arc<dyn Clock>) -> Arc<dyn Scans> {
 struct Program {
     backend: Arc<RustScreenSaverBackend>,
     ports: ProgramPorts,
+    ssm: Arc<Ssm>,
 }
 
 impl SsmProgram for Program {
     fn start(&self) {
+        // The mode is given the settings first (`apply_saved`, its own config subscription),
+        // then the window's models follow the config and the device list, as Python's model
+        // connected when the window opened (D51).
         self.backend.start(&self.ports);
+        self.ports.hub.subscribe(
+            Topic::ConfigChanged,
+            Delivery::Auto,
+            Arc::new(|_| screen_saver_model::config_changed()),
+        );
+        self.ssm
+            .connect_device_change(Arc::new(screen_saver_model::devices_changed));
     }
     fn shutdown(&self) {
         self.backend.shutdown();
@@ -135,18 +146,13 @@ pub(crate) fn install(
     let backend = make_backend(ssm, config, clock);
     backend::install(Arc::clone(&backend));
     // An open window reads again after History's Restore or the tray's switch, and its Wake PC
-    // tab after a device change.
-    notices.subscribe(
-        Topic::ConfigChanged,
-        Delivery::Auto,
-        Arc::new(|_| screen_saver_model::config_changed()),
-    );
-    ssm.connect_device_change(Arc::new(screen_saver_model::devices_changed));
+    // tab after a device change: connected in `Program::start`, after the mode has its settings.
     ssm.set_program(Arc::new(Program {
         backend,
         ports: ProgramPorts {
             hub: Arc::clone(notices),
             arrival: Arc::new(Arrivals(Arc::clone(ssm))),
         },
+        ssm: Arc::clone(ssm),
     }));
 }
