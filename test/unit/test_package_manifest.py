@@ -20,6 +20,7 @@ from __future__ import annotations
 import io
 import os
 import pathlib
+import re
 import sys
 import zipfile
 
@@ -48,6 +49,7 @@ def _fake_source(root: pathlib.Path) -> pathlib.Path:
     for folder in pn.DATA_DIRS:
         _touch(root / folder / "stand_in.txt")
     _touch(root / "qml" / "sub" / "Main.qml", "import QtQuick\n")
+    _touch(root / "action_plugins" / "chain" / "ChainAction.qml", "import QtQuick\n")
     for name in pn.DATA_FILES:
         _touch(root / name, "{}")
     for rel in pn.DRIVER_DLLS:
@@ -437,3 +439,73 @@ def test_real_built_folder_passes_the_check() -> None:
     assert (folder / "python313.dll").stat().st_size > 1_000_000
     assert (folder / "DLLs").is_dir() and any((folder / "DLLs").iterdir())
     assert not list(folder.rglob("*.pdb")), "symbols are never installed"
+
+
+# -- every folder the Rust program reads at run time is packaged -----------------
+
+_NATIVE = _ROOT / "native" / "crates"
+# `root.join("<name>")` / `self.root.join("gfx")` in non-test program code.
+_ROOT_JOIN = re.compile(r"\broot\w*(?:\(\))?\s*\.join\(\s*\"([^\"/\\]+)\"")
+# `const X_QML: &str = "qml/Main.qml"`: a path from the root as one string.
+_ROOT_CONST = re.compile(r"const\s+\w+\s*:\s*&str\s*=\s*\"([A-Za-z_]+)/[^\"]*\.(?:qml|js|svg|png)\"")
+# Folders under the root that belong to the user's data or to tests, not the install.
+_RUNTIME_ONLY = {"modules", "library", "exports", "history", "photos", "logs"}
+
+
+def _program_sources() -> list[pathlib.Path]:
+    out = []
+    for p in _NATIVE.rglob("*.rs"):
+        parts = p.relative_to(_NATIVE).parts
+        if "tests" in parts or "testdata" in parts or p.stem.endswith("tests") or p.stem == "tests":
+            continue
+        out.append(p)
+    return out
+
+
+def _root_names() -> dict[str, str]:
+    """Top-level name the program reads below the install root -> a file that does."""
+    found: dict[str, str] = {}
+    for p in _program_sources():
+        text = p.read_text(encoding="utf-8")
+        # Drop an inline `mod tests { ... }` tail: its folders are fixtures.
+        text = text.split("#[cfg(test)]", 1)[0]
+        for rx in (_ROOT_JOIN, _ROOT_CONST):
+            for m in rx.finditer(text):
+                found.setdefault(m.group(1), p.relative_to(_ROOT).as_posix())
+    return found
+
+
+def test_every_root_folder_the_program_loads_is_in_the_package_lists() -> None:
+    """A folder the program reads from its install root must be copied by the script
+    and named in required_files.txt: action_plugins was missing from both, so every
+    action editor would have failed to load in the installed program."""
+    names = _root_names()
+    # The scan itself must see the folders we know: a regex that finds nothing passes.
+    assert {"qml", "theme", "gfx", "action_plugins", "release-notes"} <= set(names), names
+    shipped = set(pn.DATA_DIRS) | set(pn.DATA_FILES) | {p.split("/")[0] for p in pn.DRIVER_DLLS}
+    listed = {r[1].split("/")[0] for r in pn.read_list("required_files.txt")}
+    # A driver DLL is found by its own folder (the driver check covers it).
+    missing = {
+        n: where
+        for n, where in names.items()
+        if n not in _RUNTIME_ONLY and n not in shipped and not n.endswith(".dll")
+    }
+    assert not missing, f"read at run time but not in DATA_DIRS / DATA_FILES: {missing}"
+    unlisted = {n for n in names if n in shipped and n not in listed}
+    assert not unlisted, f"shipped but not in required_files.txt: {unlisted}"
+
+
+def test_action_plugins_is_copied_and_its_editors_are_required(built: pathlib.Path) -> None:
+    assert "action_plugins" in pn.DATA_DIRS
+    assert (built / "action_plugins" / "stand_in.txt").is_file()
+    assert "action_plugins" in pn.required()
+    assert "action_plugins/chain/ChainAction.qml" in pn.required()
+    assert (_ROOT / "action_plugins" / "chain" / "ChainAction.qml").is_file()
+
+
+def test_check_catches_a_missing_action_plugins_folder(built: pathlib.Path) -> None:
+    import shutil
+
+    shutil.rmtree(built / "action_plugins")
+    problems = pn.check_folder(built)
+    assert any("action_plugins" in p for p in problems), problems
