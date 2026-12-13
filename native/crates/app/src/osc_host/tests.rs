@@ -722,7 +722,7 @@ fn every_packet_reaches_incoming_once_and_a_dropped_guard_unsubscribes() {
 fn the_mode_is_read_outside_the_osc_lock() {
     use std::sync::OnceLock;
     let clock = VirtualClock::starting_now();
-    let input = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
+    let input: InputThread<Event> = InputThread::new(Arc::new(clock.clone()) as Arc<dyn Clock>);
     input.start().unwrap();
     let cell: Arc<OnceLock<Arc<AppOscHost>>> = Arc::new(OnceLock::new());
     let c = cell.clone();
@@ -751,5 +751,8 @@ fn the_mode_is_read_outside_the_osc_lock() {
         None,
     )
     .unwrap();
-    assert!(done.wait(Duration::from_secs(5)), "the mode was read under the OSC lock");
+    assert!(
+        done.wait(Duration::from_secs(5)),
+        "the mode was read under the OSC lock"
+    );
 }

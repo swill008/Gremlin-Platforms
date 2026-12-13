@@ -235,7 +235,10 @@ mod tests {
             None,
         )
         .unwrap();
-        assert!(handle.wait(Duration::from_secs(5)), "the save ran under the lock");
+        assert!(
+            handle.wait(Duration::from_secs(5)),
+            "the save ran under the lock"
+        );
         assert_eq!(*lock(&seen), vec![(1, true)]);
     }
 }
