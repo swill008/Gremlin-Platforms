@@ -4,11 +4,16 @@
 //! (`test/golden_files/make_ctl_option_answers.py`) and its rules.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use gremlin_core::clock::{Clock, SystemClock};
 use gremlin_core::config::{Config, PropertyType, Value as Setting};
+use gremlin_core::device_pack::LiveDevice;
+use gremlin_core::error::GremlinError;
+use gremlin_core::modules::{ConnectedDevice, ConnectedVJoy};
 use gremlin_core::notices::hub::Hub;
 use gremlin_core::notices::{MainThread, NoticeHub};
+use gremlin_core::owners::FileOwner;
 use gremlin_ui::backends::options_window::{
     ProcessList, RowOption, RustOptionsWindowBackend, Speech, StartupEntry,
 };
@@ -62,6 +67,16 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 /// The control API over the golden settings, registered as the program's file does.
 fn api(dir: &Path, backend: usize) -> (Arc<ControlApi>, Arc<Config>) {
+    api_over(dir, backend, |config| config, None)
+}
+
+/// The same, with the settings owner `wrap` makes of the real one and a device source.
+fn api_over(
+    dir: &Path,
+    backend: usize,
+    wrap: impl FnOnce(Arc<dyn ConfigOwner>) -> Arc<dyn ConfigOwner>,
+    devices: Option<Arc<dyn DeviceSource>>,
+) -> (Arc<ControlApi>, Arc<Config>) {
     let config = Arc::new(Config::open(
         dir.join("configuration.json"),
         Arc::new(SystemClock) as Arc<dyn Clock>,
@@ -92,7 +107,7 @@ fn api(dir: &Path, backend: usize) -> (Arc<ControlApi>, Arc<Config>) {
     }
     let main = Arc::new(MainJobs::default());
     let notices: Arc<dyn NoticeHub> = Arc::new(Hub::new(Arc::clone(&main) as Arc<dyn MainThread>));
-    let owner = Arc::clone(&config) as Arc<dyn ConfigOwner>;
+    let owner = wrap(Arc::clone(&config) as Arc<dyn ConfigOwner>);
     let window: Arc<dyn OptionsBackend> = Arc::new(RustOptionsWindowBackend::new(
         Arc::clone(&owner),
         // A custom row shares the key of a stored setting (as Options' scaling check does):
@@ -121,6 +136,7 @@ fn api(dir: &Path, backend: usize) -> (Arc<ControlApi>, Arc<Config>) {
             backend,
             test_mode: true,
             options: Some(window),
+            devices,
         },
     );
     (api, config)
@@ -340,5 +356,212 @@ fn the_tray_reads_as_python_answers_with_no_tray() {
         api.dispatch("test.read_tray", None)["result"],
         json!({"shown": false, "trayed": false, "tooltip": "", "menu": []})
     );
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A settings owner that fails on demand, as an unreadable `configuration.json` would.
+struct Failing {
+    inner: Arc<dyn ConfigOwner>,
+    value: AtomicBool,
+    set: AtomicBool,
+}
+
+impl Failing {
+    fn new(inner: Arc<dyn ConfigOwner>) -> Arc<Self> {
+        Arc::new(Self {
+            inner,
+            value: AtomicBool::new(false),
+            set: AtomicBool::new(false),
+        })
+    }
+}
+
+impl FileOwner for Failing {
+    fn owner_name(&self) -> &'static str {
+        self.inner.owner_name()
+    }
+    fn owned_paths(&self) -> Vec<PathBuf> {
+        self.inner.owned_paths()
+    }
+    fn flush(&self) {
+        self.inner.flush();
+    }
+}
+
+impl ConfigOwner for Failing {
+    fn value(&self, s: &str, g: &str, n: &str) -> gremlin_core::error::Result<Setting> {
+        if self.value.load(Ordering::SeqCst) {
+            return Err(GremlinError::Gremlin("the file is damaged".into()));
+        }
+        self.inner.value(s, g, n)
+    }
+    fn set(&self, s: &str, g: &str, n: &str, value: Setting) -> gremlin_core::error::Result<()> {
+        if self.set.load(Ordering::SeqCst) {
+            return Err(GremlinError::Plugin("cannot write".into()));
+        }
+        self.inner.set(s, g, n, value)
+    }
+    fn exists(&self, s: &str, g: &str, n: &str) -> bool {
+        self.inner.exists(s, g, n)
+    }
+    fn data_type(&self, s: &str, g: &str, n: &str) -> gremlin_core::error::Result<PropertyType> {
+        self.inner.data_type(s, g, n)
+    }
+    fn sections(&self) -> Vec<String> {
+        self.inner.sections()
+    }
+    fn groups(&self, s: &str) -> Vec<String> {
+        self.inner.groups(s)
+    }
+    fn entries(&self, s: &str, g: &str) -> Vec<String> {
+        self.inner.entries(s, g)
+    }
+    fn description(&self, s: &str, g: &str, n: &str) -> gremlin_core::error::Result<String> {
+        self.inner.description(s, g, n)
+    }
+    fn properties(
+        &self,
+        s: &str,
+        g: &str,
+        n: &str,
+    ) -> gremlin_core::error::Result<Map<String, Value>> {
+        self.inner.properties(s, g, n)
+    }
+}
+
+#[test]
+fn an_owner_error_answers_as_python_answers_an_unexpected_fault() {
+    let dir = temp_dir("fault");
+    let handle: Arc<std::sync::Mutex<Option<Arc<Failing>>>> = Arc::default();
+    let keep = Arc::clone(&handle);
+    let (api, _) = api_over(
+        &dir,
+        0,
+        move |inner| {
+            let failing = Failing::new(inner);
+            *keep.lock().unwrap() = Some(Arc::clone(&failing));
+            failing
+        },
+        None,
+    );
+    let failing = handle.lock().unwrap().clone().unwrap();
+    // option.get: "<exception class>: <text>", code failed (Python: type(error).__name__).
+    failing.value.store(true, Ordering::SeqCst);
+    let got = api.dispatch("option.get", Some(&json!({"key": "global/general/debug"})));
+    assert_eq!(got["error"], json!("GremlinError: the file is damaged"));
+    assert_eq!(got["code"], json!("failed"));
+    failing.value.store(false, Ordering::SeqCst);
+    // option.set: the owner's own error, not "The setting was not changed.".
+    failing.set.store(true, Ordering::SeqCst);
+    let set = json!({"key": "global/general/debug", "value": "more"});
+    let got = api.dispatch("option.set", Some(&set));
+    assert_eq!(got["error"], json!("PluginError: cannot write"));
+    assert_eq!(got["code"], json!("failed"));
+    failing.set.store(false, Ordering::SeqCst);
+    assert_eq!(api.dispatch("option.set", Some(&set))["ok"], json!(true));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn option_get_reads_the_stored_value_where_a_custom_row_shares_the_key() {
+    let dir = temp_dir("row");
+    let (api, config) = api(&dir, 0);
+    let key = "global/general/refresh-axis-on-activation";
+    config
+        .set(
+            "global",
+            "general",
+            "refresh-axis-on-activation",
+            Setting::Bool(true),
+        )
+        .unwrap();
+    let got = api.dispatch("option.get", Some(&json!({ "key": key })));
+    assert_eq!(got["result"]["value"], json!(true), "{got}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// What the `devices` call reads, from one golden scenario.
+struct FakeDevices {
+    plugged: Vec<OutsideDevice>,
+    known: Vec<Map<String, Value>>,
+}
+
+impl FakeDevices {
+    fn from(scenario: &Value) -> Arc<Self> {
+        let number = |v: &Value| v.as_i64().unwrap_or_default();
+        let plugged = scenario["plugged"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|d| OutsideDevice {
+                name: d["name"].as_str().unwrap().to_owned(),
+                live: LiveDevice {
+                    guid: d["guid"].as_str().unwrap().to_owned(),
+                    axis_count: number(&d["axes"]),
+                    button_count: number(&d["buttons"]),
+                    hat_count: number(&d["hats"]),
+                    axis_indices: Vec::new(),
+                    is_virtual: d["virtual"] == json!(true),
+                    vjoy_id: number(&d["vjoy_id"]),
+                },
+            })
+            .collect();
+        let known = scenario["known"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r.as_object().unwrap().clone())
+            .collect();
+        Arc::new(Self { plugged, known })
+    }
+}
+
+impl DeviceSource for FakeDevices {
+    fn plugged(&self) -> Vec<OutsideDevice> {
+        self.plugged.clone()
+    }
+    fn known(&self) -> Vec<Map<String, Value>> {
+        self.known.clone()
+    }
+    fn context(&self) -> DeviceContext {
+        DeviceContext {
+            sticks: self
+                .plugged
+                .iter()
+                .filter(|d| !d.live.is_virtual)
+                .map(|d| ConnectedDevice {
+                    guid: d.live.guid.clone(),
+                    name: d.name.clone(),
+                })
+                .collect(),
+            vjoys: self
+                .plugged
+                .iter()
+                .filter(|d| d.live.is_virtual)
+                .map(|d| ConnectedVJoy {
+                    vjoy_id: d.live.vjoy_id as u32,
+                    guid: d.live.guid.clone(),
+                    name: d.name.clone(),
+                })
+                .collect(),
+            ..DeviceContext::default()
+        }
+    }
+}
+
+#[test]
+fn the_devices_call_lists_devices_as_python_does() {
+    let dir = temp_dir("devices");
+    let scenarios = golden()["devices"].as_array().unwrap().clone();
+    assert!(scenarios.len() >= 2);
+    for scenario in scenarios {
+        let source = FakeDevices::from(&scenario);
+        let (api, _) = api_over(&dir, 0, |c| c, Some(source));
+        let got = api.dispatch("devices", None);
+        assert_eq!(got, same_shape(&scenario["answer"]), "{scenario}");
+    }
+    // Before the program gives the lists the call waits, as the others do.
+    let (api, _) = api(&dir, 0);
+    assert_eq!(api.dispatch("devices", None)["code"], json!("not_ready"));
     let _ = std::fs::remove_dir_all(dir);
 }

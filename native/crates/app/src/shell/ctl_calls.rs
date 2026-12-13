@@ -4,23 +4,30 @@
 //! program (13 S10, S17, S19, S20, S22, S47, S48; Python `control_api._register_own` / `Backend.register_api_calls`
 //! and `test_api.register_calls`). Same names, arguments, answers, error codes and texts:
 //! `option.get`, `option.set`, `options.list`, `commands`, `command.run`, `trace.on`,
-//! `trace.off`, `trace.status`, `log`, `profile.save`, and in test mode `test.answer_dialog`
-//! and `test.read_tray`.
+//! `trace.off`, `trace.status`, `log`, `devices`, `profile.save`, and in test mode
+//! `test.answer_dialog` and `test.read_tray`.
 //!
 //! The Options calls sit on the Options window's backend (`gremlin_ui::options_window`), which
 //! is Python's `settings_layout` (the layout, the shown words, `change_setting`); the command
 //! calls go to the main window's `Backend` rules over the menu's command list (`main_commands.js`
 //! through `command_list` / `api_command_run`), as Python does.
 
+use std::collections::HashSet;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use crate::library_store::{LibraryStore, OutsideDevice};
 use gremlin_core::config::{PropertyType, Value as Setting};
 use gremlin_core::control::{Arg, ArgType, CallError, CallSpec, Code, ControlApi, Handler};
+use gremlin_core::device_aliases::{python_uuid, uuid_text};
+use gremlin_core::fingerprint::stored_guid_key;
 use gremlin_core::history::History;
+use gremlin_core::modules::DeviceContext;
 use gremlin_core::owners::ConfigOwner;
+use gremlin_core::pytext;
 use gremlin_ui::backends::options_window::layout;
+use gremlin_ui::facade::python_exception;
 use gremlin_ui::options_window::{self as options, EntryRole, Key, OptionsBackend};
 use serde_json::{json, Map, Value};
 
@@ -30,6 +37,30 @@ const SWITCH_KEY: (&str, &str, &str) = ("global", "control", "allow-other-progra
 const BY_API: &str = "(by API)";
 /// `settings_layout.LIVE_VALUES`' key: Windows' own sign-in list answers it.
 const START_WITH_WINDOWS: (&str, &str, &str) = ("global", "general", "start-with-windows");
+
+/// What the `devices` call reads: Python's `device_initialization.joystick_devices()`,
+/// `store.known_devices()` and the `device_class` rules. `LibraryStore` is the program's.
+pub(crate) trait DeviceSource: Send + Sync {
+    /// The devices plugged in now, with their counts.
+    fn plugged(&self) -> Vec<OutsideDevice>;
+    /// `store.known_devices()`: one row per device the program knows (`name`, `guid`,
+    /// `connected`, `hasFile`, `fileName`, `label`).
+    fn known(&self) -> Vec<Map<String, Value>>;
+    /// What `device_class.device_kind` knows of the connected devices.
+    fn context(&self) -> DeviceContext;
+}
+
+impl DeviceSource for LibraryStore {
+    fn plugged(&self) -> Vec<OutsideDevice> {
+        self.live_devices_listed()
+    }
+    fn known(&self) -> Vec<Map<String, Value>> {
+        self.known_rows()
+    }
+    fn context(&self) -> DeviceContext {
+        self.device_context()
+    }
+}
 
 /// What the calls read from the program.
 pub(crate) struct Parts {
@@ -45,6 +76,8 @@ pub(crate) struct Parts {
     pub test_mode: bool,
     /// The Options window's backend (installed before the calls register).
     pub options: Option<Arc<dyn OptionsBackend>>,
+    /// The device lists (`devices`); none until the program gives them.
+    pub devices: Option<Arc<dyn DeviceSource>>,
 }
 
 impl Parts {
@@ -63,7 +96,16 @@ impl Parts {
             backend,
             test_mode,
             options: options::backend(),
+            devices: None,
         }
+    }
+
+    /// The device lists the `devices` call reads.
+    // TEMP (TMP-500): removed at J3-WIRE (`shell/program.rs` calls it with the `LibraryStore`)
+    #[allow(dead_code)]
+    pub(crate) fn with_devices(mut self, devices: Arc<dyn DeviceSource>) -> Self {
+        self.devices = Some(devices);
+        self
     }
 }
 
@@ -83,9 +125,10 @@ fn failed(text: impl Into<String>) -> CallError {
     CallError::new(text, Code::Failed)
 }
 
-/// An owner's error as an unexpected fault answers it (`"<Type>: <text>"`, code failed).
+/// An owner's error as an unexpected fault answers it (`"<Type>: <text>"`, code failed;
+/// `<Type>` is the Python exception class of the error, `type(error).__name__`).
 fn fault(error: &gremlin_core::error::GremlinError) -> CallError {
-    failed(format!("GremlinError: {error}"))
+    failed(format!("{}: {error}", python_exception(error).1))
 }
 
 /// The program's start: the calls, and in test mode each QML file or folder dialog takes the
@@ -119,6 +162,11 @@ pub(crate) fn register(api: &ControlApi, parts: Parts) {
         main_spec("Runs a main window menu command by its id, as the menus do.")
             .arg("id", text_arg("The menu command id, from 'commands'.")),
         command_run,
+    );
+    add(
+        "devices",
+        main_spec("Devices, plugged in or not."),
+        |p, _| devices(p),
     );
     add(
         "profile.save",
@@ -324,6 +372,80 @@ fn profile_save(p: &Parts, _args: &Map<String, Value>) -> Result<Value, CallErro
         }));
     }
     Ok(json!({"profile": path, "saved": true}))
+}
+
+// --- devices ---------------------------------------------------------------------------
+
+/// `_device_id`: a device id in the Library's form (lower case, dashes, no braces), whether
+/// DILL's upper-case text or a stored one ("" for none; text that isn't an id as it is).
+fn device_id(raw: &str) -> String {
+    let text = pytext::strip(raw);
+    if text.is_empty() || text.eq_ignore_ascii_case("none") {
+        return String::new();
+    }
+    python_uuid(text).map_or_else(|| text.to_owned(), uuid_text)
+}
+
+/// `_devices`: the devices plugged in now, then the other hardware the program knows (the open
+/// profile's, saved module files), each once with `plugged_in`. Known rows without an id and
+/// the built-in devices (`device_class.can("library_device")`: external devices only) are
+/// not listed; an unplugged one's counts are null.
+fn devices(p: &Parts) -> Result<Value, CallError> {
+    let source = p
+        .devices
+        .clone()
+        .ok_or_else(|| CallError::new("The program's window isn't ready yet.", Code::NotReady))?;
+    let mut found: Vec<Value> = Vec::new();
+    let mut plugged: HashSet<String> = HashSet::new();
+    for dev in source.plugged() {
+        let guid = device_id(&dev.live.guid);
+        plugged.insert(stored_guid_key(&guid));
+        found.push(json!({
+            "name": dev.name,
+            "label": dev.name,
+            "guid": guid,
+            "virtual": dev.live.is_virtual,
+            "vjoy_id": if dev.live.is_virtual { json!(dev.live.vjoy_id) } else { Value::Null },
+            "axes": dev.live.axis_count,
+            "buttons": dev.live.button_count,
+            "hats": dev.live.hat_count,
+            "plugged_in": true,
+        }));
+    }
+    let context = source.context();
+    let text = |row: &Map<String, Value>, key: &str| {
+        row.get(key)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    for row in source.known() {
+        let guid = device_id(&text(&row, "guid"));
+        let key = stored_guid_key(&guid);
+        let name = text(&row, "name");
+        let connected = row.get("connected").is_some_and(truthy);
+        if connected || key.is_empty() || plugged.contains(&key) {
+            continue;
+        }
+        // `device_class.can("library_device", guid, name)`: an external device.
+        if !context.device_kind(&guid, &name).is_empty() {
+            continue;
+        }
+        plugged.insert(key);
+        let label = text(&row, "label");
+        found.push(json!({
+            "name": name,
+            "label": if label.is_empty() { name.clone() } else { label },
+            "guid": guid,
+            "virtual": Value::Null,
+            "vjoy_id": Value::Null,
+            "axes": Value::Null,
+            "buttons": Value::Null,
+            "hats": Value::Null,
+            "plugged_in": false,
+        }));
+    }
+    Ok(Value::Array(found))
 }
 
 // --- options ------------------------------------------------------------------------------
@@ -593,13 +715,14 @@ fn option_set(p: &Parts, args: &Map<String, Value>) -> Result<Value, CallError> 
     let value = converted(p, &key, args.get("value").unwrap_or(&Value::Null))?;
     let full = key_text(&key);
     let title = history_title(&full);
-    let done = by_api(p, &title, "settings", || b.set_entry(&key, value));
+    // Python's `change_setting` raises, the answer is the fault "<Type>: <text>".
+    let done = by_api(p, &title, "settings", || b.change_entry(&key, value));
     match done {
-        Some(true) => describe(p, &*b, &key, &place),
-        Some(false) => Err(failed(
+        Ok(true) => describe(p, &*b, &key, &place),
+        Ok(false) => Err(failed(
             "The setting was not changed (Windows kept its own).",
         )),
-        None => Err(failed("The setting was not changed.")),
+        Err(error) => Err(fault(&error)),
     }
 }
 

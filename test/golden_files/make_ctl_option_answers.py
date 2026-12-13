@@ -179,6 +179,85 @@ def run(call: Any, args: dict) -> dict:  # noqa: ANN401
     return out
 
 
+class FakeDevice:
+    """What `device_initialization.joystick_devices()` lists."""
+
+    def __init__(self, spec: dict) -> None:
+        self.name = spec["name"]
+        self.device_guid = spec["guid"]
+        self.is_virtual = spec["virtual"]
+        self.vjoy_id = spec["vjoy_id"]
+        self.axis_count = spec["axes"]
+        self.button_count = spec["buttons"]
+        self.hat_count = spec["hats"]
+
+
+def device_cases() -> list[dict]:
+    """The `devices` call over fixed plugged-in and known devices."""
+    from gremlin import device_initialization  # noqa: PLC0415
+    from gremlin.modules import device_class, store  # noqa: PLC0415
+
+    def plugged(
+        name: str, guid: str, axes: int, buttons: int, hats: int, vjoy: int = 0
+    ) -> dict:
+        return {
+            "name": name,
+            "guid": guid,
+            "virtual": bool(vjoy),
+            "vjoy_id": vjoy or None,
+            "axes": axes,
+            "buttons": buttons,
+            "hats": hats,
+        }
+
+    def known(name: str, guid: str, connected: bool = False, label: str = "") -> dict:
+        row = {"name": name, "guid": guid, "connected": connected}
+        if label:
+            row["label"] = label
+        return row
+
+    keyboard = "{" + str(device_class.guid_of_kind("keyboard")).upper() + "}"
+    stick = "{6D30B8B5-1111-2222-3333-444455556666}"
+    vjoy = "{AAAA0000-1111-2222-3333-444455556666}"
+    scenarios = [
+        {"plugged": [], "known": []},
+        {
+            "plugged": [
+                plugged("Stick A", stick, 6, 32, 1),
+                plugged("Stick B", "11111111-2222-3333-4444-555555555555", 2, 8, 0),
+                plugged("vJoy Device", vjoy, 8, 128, 4, vjoy=1),
+            ],
+            "known": [
+                known("Stick A", stick),
+                known("Stick B again", "{11111111-2222-3333-4444-555555555555}"),
+                known("Plugged", "{22222222-2222-3333-4444-555555555555}", True),
+                known("Old Stick", "{33333333-2222-3333-4444-555555555555}"),
+                known("Old Stick Twin", "33333333222233334444555555555555"),
+                known(
+                    "Pedals",
+                    "{44444444-2222-3333-4444-555555555555}",
+                    label="Rudder pedals",
+                ),
+                known("No Id", ""),
+                known("Keyboard", keyboard),
+                known("vJoy Device 1", "{55555555-2222-3333-4444-555555555555}"),
+                known("Gremlin vJoy", vjoy),
+                known("Odd", "not-a-guid"),
+                known("", "{66666666-2222-3333-4444-555555555555}"),
+                known("Urn", "urn:uuid:77777777-2222-3333-4444-555555555555"),
+            ],
+        },
+    ]
+    out = []
+    for scenario in scenarios:
+        fakes = [FakeDevice(spec) for spec in scenario["plugged"]]
+        device_initialization.joystick_devices = lambda fakes=fakes: fakes  # type: ignore[assignment]
+        store.live_devices = lambda fakes=fakes: fakes  # type: ignore[assignment]
+        store.known_devices = lambda rows=scenario["known"]: rows  # type: ignore[assignment]
+        out.append({**scenario, "answer": run(control_api._devices, {})})
+    return out
+
+
 def main() -> None:
     cases: list[dict] = []
 
@@ -257,6 +336,7 @@ def main() -> None:
             for s, g, n, kind, val, desc, props in SETTINGS
         ],
         "switch_refused": control_api.SWITCH_REFUSED_TEXT,
+        "devices": device_cases(),
         "cases": cases,
     }
     OUT.write_text(
