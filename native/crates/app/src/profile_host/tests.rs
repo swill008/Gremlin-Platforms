@@ -210,6 +210,32 @@ pub(crate) struct World {
     pub hub: Arc<Hub>,
     pub main: Arc<MainJobs>,
     pub host: Arc<ProfileHost>,
+    /// TEST-RULES: see [`World::rules_off`].
+    pub rules_off: std::sync::atomic::AtomicBool,
+}
+
+impl World {
+    /// TEST-RULES: the open profile's rule problems (the library holds what the inputs use,
+    /// the modes and bindings hold together). A test that builds damage on purpose calls
+    /// `rules_off` first.
+    pub(crate) fn rules_problems(&self) -> Vec<String> {
+        self.host.with_open(|model| {
+            gremlin_core::rules::profile_model(model, &gremlin_core::rules::ProfileEnv::default())
+        })
+    }
+
+    /// TEST-RULES: this test builds damage on purpose; the end-of-test check is left out.
+    pub(crate) fn rules_off(&self) {
+        self.rules_off.store(true, Ordering::SeqCst);
+    }
+}
+
+impl Drop for World {
+    fn drop(&mut self) {
+        if !self.rules_off.load(Ordering::SeqCst) {
+            gremlin_core::rules::fail_on_damage(&self.rules_problems(), "in the test's profile");
+        }
+    }
 }
 
 pub(crate) fn world(tag: &str, offset_seconds: i32) -> World {
@@ -251,6 +277,7 @@ pub(crate) fn world(tag: &str, offset_seconds: i32) -> World {
         hub,
         main,
         host,
+        rules_off: std::sync::atomic::AtomicBool::new(false),
     }
 }
 
@@ -1113,4 +1140,49 @@ fn a_queued_subscriber_reads_the_finished_change() {
     );
     w.main.run_pending();
     assert_eq!(*lock(&seen), vec![Some(0.9)]);
+}
+
+/// TEST-RULES: the profile world's checks name what a test left broken: a library action an
+/// input still uses, deleted (04 S14, S71). The world ends damaged on purpose, so it is
+/// switched off.
+#[test]
+fn the_rule_checks_name_an_action_an_input_uses_that_the_library_lost() {
+    let w = world("rules", 0);
+    assert!(w.rules_problems().is_empty());
+    let key = gremlin_core::profile_model::InputKey::new(
+        STICK,
+        gremlin_core::event::InputType::JoystickButton,
+        1,
+        "Default",
+    );
+    let root = w.host.with_open(|model| {
+        let root = model.add_binding(&key);
+        model.delete_action(&root);
+        root
+    });
+    let found = w.rules_problems();
+    assert!(
+        found
+            .iter()
+            .any(|p| p.starts_with("PROFILE-DANGLING:") && p.contains(&root)),
+        "{found:?}"
+    );
+    w.rules_off();
+}
+
+/// TEST-RULES: the same damage, left in a world whose checks are on, fails the test.
+#[test]
+#[should_panic(expected = "PROFILE-DANGLING")]
+fn a_profile_world_left_damaged_fails_at_its_end() {
+    let w = world("rules-fail", 0);
+    let key = gremlin_core::profile_model::InputKey::new(
+        STICK,
+        gremlin_core::event::InputType::JoystickButton,
+        1,
+        "Default",
+    );
+    w.host.with_open(|model| {
+        let root = model.add_binding(&key);
+        model.delete_action(&root);
+    });
 }

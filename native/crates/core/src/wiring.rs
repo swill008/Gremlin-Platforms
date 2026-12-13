@@ -2078,6 +2078,22 @@ struct Dispatch {
 }
 
 impl Wiring {
+    #[cfg(any(test, feature = "test-rules"))]
+    /// TEST-RULES: what is still held (keys, mouse buttons) and the temporary modes still on
+    /// the mode stack.
+    pub fn rules_state(&self) -> (Vec<String>, Vec<String>, Vec<String>) {
+        let (keys, buttons) = self.outputs.rules_held();
+        let temporary = self
+            .dispatch
+            .modes
+            .stack()
+            .iter()
+            .filter(|m| m.is_temporary)
+            .map(|m| m.name.clone())
+            .collect();
+        (keys, buttons, temporary)
+    }
+
     /// Builds every binding of `profile` (`CodeRunner._setup_profile`) and the lookup with
     /// mode inheritance (`EventHandler.build_event_lookup`).
     pub fn build(profile: &Profile, factory: &ActionFactory) -> Result<Self> {

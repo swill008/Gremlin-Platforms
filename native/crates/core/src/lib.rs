@@ -75,6 +75,8 @@ pub mod pytime; // Python datetime.fromisoformat (H13)
 pub mod real_mode; // GUARD-FIX: real ports refuse unless the real program enabled real mode
 pub mod recovery;
 pub mod references;
+#[cfg(any(test, feature = "test-rules"))]
+pub mod rules; // TEST-RULES: gremlin/validate.py as test support (never shipped)
 pub mod run_scope;
 pub mod screen_saver;
 pub mod script_list; // WIRE5-SCRIPTS: the open profile's scripts and their variables (ScriptManager, Script)

@@ -192,6 +192,12 @@ fn the_logical_rows_are_filled_from_the_file_and_feedback_reads_the_controls_in_
             ]}}"#,
         )
         .unwrap();
+        // The id file a module folder has (03 S130); the rule checks want it.
+        std::fs::write(
+            folder.join("device.json"),
+            r#"{"format": 1, "id": "F0AF472F8E17493BA1EB7333EE8543F2", "name": "Logical Device"}"#,
+        )
+        .unwrap();
     });
     let controls = world.engine().logical_controls();
     assert_eq!(controls.len(), 1, "{controls:?}");
